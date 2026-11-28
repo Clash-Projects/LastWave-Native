@@ -911,6 +911,7 @@ class MusicPlayer @Inject constructor(
         } else 1.0
         val completedNaturally = reason == Player.MEDIA_ITEM_TRANSITION_REASON_AUTO || playedRatio >= 0.85
         val wasSkip = !completedNaturally
+        com.lastwave.app.data.taste.TasteHook.record(appContext, previousTrack, previousPositionMs, previousDurationMs, completedNaturally)
         applicationScope.launch(Dispatchers.IO) {
             val repo = songPlayStatsRepository.get()
             repo.recordListenedMs(
@@ -2617,6 +2618,7 @@ class MusicPlayer @Inject constructor(
         startPositionMs: Long = 0L,
         playWhenReady: Boolean = true,
     ) {
+        if (com.lastwave.app.data.connect.RemoteHook.interceptPlay(listOf(track), 0, "NOW")) return
         pendingRestoredSession = null
         disableDiscoverQueue()
         disableRadioQueue()
@@ -2651,6 +2653,7 @@ class MusicPlayer @Inject constructor(
         startShuffled: Boolean = false,
         enableRadioContinuation: Boolean = false,
     ) {
+        if (com.lastwave.app.data.connect.RemoteHook.interceptPlay(tracks, startIndex, "NOW")) return
         val tracks = PlaybackTrackHook.apply(tracks)
         swipeQueuedKeys.clear()
         if (!enableRadioContinuation) disableRadioQueue()
@@ -2862,7 +2865,7 @@ class MusicPlayer @Inject constructor(
                     player.setMediaItems(mediaItems, selectedIndex, targetStartCue)
                     if (isShuffle) {
                         if (mediaItems.size > 1) {
-                            val remaining = mediaItems.indices.filter { it != selectedIndex }.shuffled()
+                            val remaining = com.lastwave.app.data.taste.TasteHook.shuffled(appContext, mediaItems.indices.filter { it != selectedIndex }) { tracks.getOrNull(it) }
                             val order = (listOf(selectedIndex) + remaining).toIntArray()
                             player.setShuffleOrder(DefaultShuffleOrder(order, Random.nextLong()))
                         }
@@ -2934,7 +2937,7 @@ class MusicPlayer @Inject constructor(
                             player.setMediaItems(mediaItems, selectedIndex, startPositionMs.coerceAtLeast(0L))
                             if (isShuffle) {
                                 if (mediaItems.size > 1) {
-                                    val remaining = mediaItems.indices.filter { it != selectedIndex }.shuffled()
+                                    val remaining = com.lastwave.app.data.taste.TasteHook.shuffled(appContext, mediaItems.indices.filter { it != selectedIndex }) { tracks.getOrNull(it) }
                                     val order = (listOf(selectedIndex) + remaining).toIntArray()
                                     player.setShuffleOrder(DefaultShuffleOrder(order, Random.nextLong()))
                                 }
@@ -3047,6 +3050,7 @@ class MusicPlayer @Inject constructor(
     private fun PlayableTrack.swipeKey(): String = internalTrackId?.takeIf { it.isNotBlank() } ?: mediaIdKey()
 
     fun playNext(track: PlayableTrack, afterQueued: Int = 0) = onMain {
+        if (com.lastwave.app.data.connect.RemoteHook.interceptPlay(listOf(track), 0, "NEXT")) return@onMain
         val enriched = PlaybackTrackHook.apply(track).withYoutubeArtwork()
         if (isCasting) {
             _state.update { snapshot ->
@@ -3080,6 +3084,7 @@ class MusicPlayer @Inject constructor(
     }
 
     fun addToQueue(track: PlayableTrack) = onMain {
+        if (com.lastwave.app.data.connect.RemoteHook.interceptPlay(listOf(track), 0, "LAST")) return@onMain
         val enriched = PlaybackTrackHook.apply(track).withYoutubeArtwork()
         if (isCasting) {
             _state.update { it.copy(queue = it.queue + enriched) }
@@ -3193,6 +3198,7 @@ class MusicPlayer @Inject constructor(
     }
 
     fun resume() = onMain {
+        if (com.lastwave.app.data.connect.RemoteHook.intercept(com.lastwave.app.data.connect.RemoteHook.Cmd.PLAY)) return@onMain
         // An explicit resume replaces any focus-induced pause we owed.
         focusPauseAwaitingRecovery = false
         exclusiveUsbOutput.setPaused(false)
@@ -3262,7 +3268,10 @@ class MusicPlayer @Inject constructor(
         runCatching { autoMixCoordinator.get().setTransportPaused(false) }
     }
 
-    fun pause() = pauseInternal(focusInitiated = false)
+    fun pause() {
+        if (com.lastwave.app.data.connect.RemoteHook.intercept(com.lastwave.app.data.connect.RemoteHook.Cmd.PAUSE)) return
+        pauseInternal(focusInitiated = false)
+    }
 
     /**
      * @param focusInitiated true when this pause answers an audio-focus loss.
@@ -3425,6 +3434,7 @@ class MusicPlayer @Inject constructor(
     }
 
     fun togglePlayPause() = onMain {
+        if (com.lastwave.app.data.connect.RemoteHook.intercept(com.lastwave.app.data.connect.RemoteHook.Cmd.TOGGLE)) return@onMain
         if (isCasting) {
             if (_state.value.isPlaying || _state.value.isBuffering) pause() else resume()
             return@onMain
@@ -3479,6 +3489,7 @@ class MusicPlayer @Inject constructor(
         return _state.value.positionMs
     }
     fun seekTo(positionMs: Long) = onMain {
+        if (com.lastwave.app.data.connect.RemoteHook.intercept(com.lastwave.app.data.connect.RemoteHook.Cmd.SEEK, positionMs)) return@onMain
         if (isCasting) {
             castPlayback?.seek(positionMs.coerceAtLeast(0))
             return@onMain
@@ -3716,6 +3727,7 @@ class MusicPlayer @Inject constructor(
         }
     }
     fun previous() = onMain {
+        if (com.lastwave.app.data.connect.RemoteHook.intercept(com.lastwave.app.data.connect.RemoteHook.Cmd.PREVIOUS)) return@onMain
         if (isCasting) {
             if (_state.value.positionMs > 5_000) seekTo(0)
             else seekToQueueItem(previousQueueIndex(_state.value))
@@ -3778,6 +3790,7 @@ class MusicPlayer @Inject constructor(
     }
 
     fun next() = onMain {
+        if (com.lastwave.app.data.connect.RemoteHook.intercept(com.lastwave.app.data.connect.RemoteHook.Cmd.NEXT)) return@onMain
         if (isCasting) {
             seekToQueueItem(nextQueueIndex(_state.value))
             return@onMain
@@ -4868,7 +4881,7 @@ class MusicPlayer @Inject constructor(
                 try {
                     if (expectedGeneration != playRequestGeneration.get() || !radioQueueActive) return@withLock
 
-                    val seedVideoId = seed.videoId?.takeIf(String::isNotBlank)
+                    val seedVideoId = if (com.lastwave.app.data.taste.TasteHook.radioTakesOver(appContext)) null else seed.videoId?.takeIf(String::isNotBlank)
                         ?: innerTube.findBestMatchOrNull(seed.title, seed.artist, prefetchStreams = false)?.videoId
 
                     if (seedVideoId != null) {
@@ -4886,7 +4899,7 @@ class MusicPlayer @Inject constructor(
                     val existingSongKeys = existingTracks.mapTo(mutableSetOf()) { PureRadioQueue.normalizedSongKey(it.title, it.artist) }
                     val recentHistoryKeys = playHistory.takeLast(50).toSet()
 
-                    val toAdd: List<PlayableTrack> = if (seedVideoId != null && recommendationRepository.isSpotifyActive()) {
+                    val toAdd: List<PlayableTrack> = com.lastwave.app.data.taste.TasteHook.radio(appContext, existingTracks) ?: if (seedVideoId != null && recommendationRepository.isSpotifyActive()) {
                         val seeded = recommendationRepository.relatedFor(
                             seedVideoId = seedVideoId,
                             title = seed.title,
@@ -5041,7 +5054,7 @@ class MusicPlayer @Inject constructor(
                 val continuationToken = currentRadioContinuationToken
                 val automixId = currentRadioAutomixPlaylistId
 
-                val toAdd: List<PlayableTrack> = if (!continuationToken.isNullOrBlank()) {
+                val toAdd: List<PlayableTrack> = com.lastwave.app.data.taste.TasteHook.radio(appContext, currentQueue) ?: if (!continuationToken.isNullOrBlank()) {
                     val result = retryRadioRequest { innerTube.fetchRadioContinuation(continuationToken) }
                     if (expectedGeneration != playRequestGeneration.get() || !radioQueueActive) return@launch
 

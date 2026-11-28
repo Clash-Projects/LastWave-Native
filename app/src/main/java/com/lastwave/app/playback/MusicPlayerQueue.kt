@@ -254,7 +254,7 @@ internal fun MusicPlayer.replaceMediaItemPreservingShuffle(index: Int, mediaItem
  */
 internal fun MusicPlayer.shuffledUnplayedFirst(indices: List<Int>, keyAt: (Int) -> String?): List<Int> {
         val played = synchronized(playHistory) { playHistory.toHashSet() }
-        return indices.shuffled().sortedBy { keyAt(it) in played }
+        return com.lastwave.app.data.taste.TasteHook.shuffled(appContext, indices) { state.value.queue.getOrNull(it) }.sortedBy { keyAt(it) in played }
     }
 
 /** [wrap] = false stops at the end of the queue (shuffle: no replays) instead

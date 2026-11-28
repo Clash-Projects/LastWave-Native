@@ -452,7 +452,14 @@ fun LastWaveNavHost(
             PredictiveBackScreen(onBack = { navController.safePopBackStack(backStackEntry) }) {
                 com.lastwave.app.ui.stats.ListeningStatsScreen(
                     onBack = { navController.safePopBackStack(backStackEntry) },
+                    onOpenInsights = { navController.navigate(Screen.Insights.route) },
                 )
+            }
+        }
+
+        composable(Screen.Insights.route) { backStackEntry ->
+            PredictiveBackScreen(onBack = { navController.safePopBackStack(backStackEntry) }) {
+                com.lastwave.app.ui.stats.InsightsScreen(onBack = { navController.safePopBackStack(backStackEntry) })
             }
         }
 

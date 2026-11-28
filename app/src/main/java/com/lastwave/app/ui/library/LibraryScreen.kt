@@ -414,6 +414,7 @@ private fun DownloadedGrid(session: JellyfinSession, viewModel: LibraryViewModel
     val wifiOnly by viewModel.wifiOnly.collectAsStateWithLifecycle()
     val pins by viewModel.pins.collectAsStateWithLifecycle()
     LazyVerticalGrid(
+        state = viewModel.gridState("downloaded"),
         columns = GridCells.Adaptive(150.dp),
         contentPadding = PaddingValues(
             start = 12.dp, end = 12.dp, top = 4.dp + LocalTopInset.current,
@@ -470,6 +471,7 @@ private fun DownloadedGrid(session: JellyfinSession, viewModel: LibraryViewModel
 private fun PlaylistsGrid(session: JellyfinSession, state: ListState, viewModel: LibraryViewModel) {
     val pins by viewModel.pins.collectAsStateWithLifecycle()
     LazyVerticalGrid(
+        state = viewModel.gridState("playlists"),
         columns = GridCells.Adaptive(150.dp),
         contentPadding = PaddingValues(
             start = 12.dp, end = 12.dp, top = 4.dp + LocalTopInset.current,
@@ -555,7 +557,7 @@ internal fun CoverGrid(
     onClick: (JfItem) -> Unit,
     subtitleOf: (JfItem) -> String?,
 ) {
-    val gridState = rememberLazyGridState()
+    val gridState = viewModel.gridState(emptyText)
     val pins by viewModel.pins.collectAsStateWithLifecycle()
     GridLoadMoreEffect(gridState, state.items.size, state.hasMore && !state.loading && state.error == null, onLoadMore)
 
@@ -721,7 +723,7 @@ internal fun CoverImage(url: String?, shape: androidx.compose.ui.graphics.Shape,
 private fun AllSongsList(viewModel: LibraryViewModel) {
     val state by viewModel.songs.collectAsStateWithLifecycle()
     val player = LocalMusicPlayer.current
-    val listState = rememberLazyListState()
+    val listState = viewModel.listState("songs")
     ListLoadMoreEffect(listState, state.tracks.size, state.hasMore && !state.loading && state.error == null, viewModel::loadMoreSongs)
 
     if (state.tracks.isEmpty()) {
@@ -1042,6 +1044,10 @@ val overCover = (detail is LibraryDetail.Playlist && heroCoverUrl != null) || (d
                             if (leftCount > 0) DropdownMenuItem(
                                 text = { Text("Unmatched songs ($leftCount)") },
                                 onClick = { menuOpen = false; showLeft = true },
+                            )
+                            if (detail is LibraryDetail.Playlist) DropdownMenuItem(
+                                text = { Text("Remove duplicates") },
+                                onClick = { menuOpen = false; viewModel.removeDuplicates() },
                             )
                             DropdownMenuItem(
                                 text = { Text("Add all to another playlist") },

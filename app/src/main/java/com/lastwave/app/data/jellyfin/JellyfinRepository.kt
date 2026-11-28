@@ -134,6 +134,16 @@ class JellyfinRepository @Inject constructor(
 
     suspend fun refreshLibrary() = api.refreshLibrary(requireSession())
 
+    /** Songs for these item ids, in the same order (ids the server doesn't know are skipped). */
+    suspend fun tracksByIds(ids: List<String>): List<PlayableTrack> {
+        val s = requireSession()
+        val kbps = effectiveKbps()
+        return ids.mapNotNull { id -> runCatching { toPlayable(s, api.item(s, id), kbps) }.getOrNull() }
+    }
+
+    suspend fun currentSession(): JellyfinSession? = store.current()
+    fun api() = api
+
     suspend fun albumTrackIds(albumId: String): List<String> =
         api.albumTracks(requireSession(), albumId).items.map { it.id }
 
@@ -362,6 +372,26 @@ class JellyfinRepository @Inject constructor(
         val tag = item.imageTags["Primary"] ?: return null
         return api.imageUrl(s, item.id, tag, size)
     }
+
+    suspend fun randomSongs(genres: List<String>, limit: Int, favouritesOnly: Boolean = false): List<JfItem> =
+        api.randomSongs(requireSession(), genres, limit, favouritesOnly).items
+
+    /** Each item with its playable track (uses the downloaded file when there is one). */
+    suspend fun playablePairs(items: List<JfItem>): List<Pair<JfItem, PlayableTrack>> {
+        val s = requireSession()
+        val kbps = effectiveKbps()
+        return items.map { it to toPlayable(s, it, kbps) }
+    }
+
+    /** Every finished download as a playable track, for the downloads-only radio. */
+    fun downloadedTracks(): List<PlayableTrack> = downloads.downloadedEntities().map { e ->
+        PlayableTrack(
+            title = e.title, artist = e.artist.ifBlank { e.albumArtist.orEmpty() }.ifBlank { "Unknown artist" }, album = e.album,
+            artworkUrl = downloads.localCover(e.albumId ?: e.itemId),
+            internalTrackId = JELLYFIN_TRACK_PREFIX + e.itemId,
+            playbackUrl = downloads.localUri(e.itemId), durationMs = e.durationMs, trackNumber = e.trackNumber,
+        )
+    }.filter { it.playbackUrl != null }
 
     fun toPlayable(session: JellyfinSession, item: JfItem, maxKbps: Int): PlayableTrack {
         val source = item.mediaSources.firstOrNull()

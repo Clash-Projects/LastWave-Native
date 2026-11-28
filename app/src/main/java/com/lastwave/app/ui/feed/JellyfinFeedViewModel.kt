@@ -43,6 +43,7 @@ class JellyfinFeedViewModel @Inject constructor(
     private val connectivity: com.lastwave.app.data.jellyfin.JellyConnectivity,
     private val downloads: com.lastwave.app.data.jellyfin.download.JellyDownloads,
     private val recents: com.lastwave.app.data.jellyfin.JellyRecents,
+    private val taste: TasteShelves,
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(JellyfinFeedState())
@@ -65,11 +66,18 @@ class JellyfinFeedViewModel @Inject constructor(
         shelvesJob = viewModelScope.launch {
             _state.update { it.copy(shelves = emptyList()) }
             coroutineScope {
-                launch { runCatching { shelfBuilder.because() }.onSuccess(::addShelves) }
+                if (!taste.ready) launch { runCatching { shelfBuilder.because() }.onSuccess(::addShelves) }
+                if (taste.ready) {
+                    launch { runCatching { taste.forNow() }.getOrNull()?.let { addShelves(listOf(it)) } }
+                    launch { runCatching { taste.somethingNew() }.getOrNull()?.let { addShelves(listOf(it)) } }
+                    launch { runCatching { taste.topArtists() }.getOrNull()?.let { addShelves(listOf(it)) } }
+                    launch { runCatching { taste.rediscover() }.getOrNull()?.let { addShelves(listOf(it)) } }
+                    launch { runCatching { taste.becauseYouPlayed() }.onSuccess(::addShelves) }
+                }
                 launch {
                     val genres = runCatching { shelfBuilder.genres() }.getOrNull().orEmpty()
                     if (genres.isEmpty()) return@launch
-                    launch { runCatching { shelfBuilder.timeOfDay(genres) }.getOrNull()?.let { addShelves(listOf(it)) } }
+                    if (!taste.ready) launch { runCatching { shelfBuilder.timeOfDay(genres) }.getOrNull()?.let { addShelves(listOf(it)) } }
                     launch { addShelves(shelfBuilder.moods(genres)) }
                 }
             }

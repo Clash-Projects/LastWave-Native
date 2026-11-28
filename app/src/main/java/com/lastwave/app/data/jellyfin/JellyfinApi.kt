@@ -339,6 +339,21 @@ class JellyfinApi @Inject constructor(
         }.build(),
     )
 
+    /** Random songs, optionally from certain genres or only your favourites (for the taste-based radio). */
+    suspend fun randomSongs(session: JellyfinSession, genres: List<String>, limit: Int, favouritesOnly: Boolean = false): JfPage = getItems(
+        session,
+        urlBuilder(session.serverUrl, "Items").apply {
+            addQueryParameter("userId", session.userId)
+            addQueryParameter("includeItemTypes", "Audio")
+            addQueryParameter("recursive", "true")
+            if (genres.isNotEmpty()) addQueryParameter("genres", genres.joinToString("|"))
+            if (favouritesOnly) addQueryParameter("filters", "IsFavorite")
+            addQueryParameter("sortBy", "Random")
+            addQueryParameter("fields", "MediaSources,ProviderIds,Genres")
+            addQueryParameter("limit", limit.toString())
+        }.build(),
+    )
+
     suspend fun item(session: JellyfinSession, itemId: String): JfItem =
         JellyfinJson.decodeFromString(
             execute(authed(session, urlBuilder(session.serverUrl, "Users", session.userId, "Items", itemId).build()).get().build()),
@@ -391,6 +406,30 @@ class JellyfinApi @Inject constructor(
             execute(authed(session, url).post("".toRequestBody(JSON_MEDIA)).build())
         }
     }
+
+    /** Generic calls for Jelly Connect (sessions and remote control). [path] is slash-separated, e.g. "Sessions/Playing". */
+    suspend fun rawGet(session: JellyfinSession, path: String, query: Map<String, String> = emptyMap()): String {
+        val url = urlBuilder(session.serverUrl, *path.split('/').toTypedArray()).apply { query.forEach { (k, v) -> addQueryParameter(k, v) } }.build()
+        return execute(authed(session, url).get().build())
+    }
+
+    suspend fun rawPost(session: JellyfinSession, path: String, query: Map<String, String> = emptyMap(), json: String? = null): String {
+        val url = urlBuilder(session.serverUrl, *path.split('/').toTypedArray()).apply { query.forEach { (k, v) -> addQueryParameter(k, v) } }.build()
+        return execute(authed(session, url).post((json ?: "").toRequestBody(JSON_MEDIA)).build())
+    }
+
+    /** The server's WebSocket address (ws:// or wss://) for this device. */
+    fun socketUrl(session: JellyfinSession): String {
+        val base = urlBuilder(session.serverUrl, "socket").apply {
+            addQueryParameter("api_key", session.token)
+            addQueryParameter("deviceId", session.deviceId)
+        }.build().toString()
+        return if (base.startsWith("https://")) "wss://" + base.removePrefix("https://") else "ws://" + base.removePrefix("http://")
+    }
+
+    fun newSocket(session: JellyfinSession, listener: okhttp3.WebSocketListener): okhttp3.WebSocket =
+        http.newBuilder().pingInterval(30, java.util.concurrent.TimeUnit.SECONDS).build()
+            .newWebSocket(Request.Builder().url(socketUrl(session).replaceFirst("ws", "http")).build(), listener)
 
     /** Asks the server to rescan its libraries. Needs an admin account; callers ignore failures. */
     suspend fun refreshLibrary(session: JellyfinSession) {

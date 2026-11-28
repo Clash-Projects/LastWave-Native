@@ -92,6 +92,8 @@ class JellyDownloads @Inject constructor(
     // ---- lookups used while mapping server items to playable songs (no I/O beyond File.exists) ----
 
     /** `file://` URI of a finished download, or null. */
+    fun downloadedEntities(): List<JfTrackEntity> = tracks.value.values.filter { it.state == JF_STATE_DONE }
+
     fun localUri(itemId: String): String? {
         val t = tracks.value[itemId] ?: return null
         val path = t.filePath ?: return null

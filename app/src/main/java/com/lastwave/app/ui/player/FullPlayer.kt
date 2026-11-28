@@ -99,6 +99,7 @@ import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.RowScope
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
@@ -714,14 +715,18 @@ internal fun FullPlayer(
             var heroBottomPx by remember { mutableFloatStateOf(0f) }
             var heroTopPx by remember { mutableFloatStateOf(0f) }
 
+            LyricsLook.load(androidx.compose.ui.platform.LocalContext.current)
+            val lyricsExtraBlur by LyricsLook.blur.collectAsStateWithLifecycle()
             val isLyricsTab = currentTab == FullPlayerTab.LYRICS
-            val showLyricsFluid = lyricsRotatingBackgroundEnabled && rotatingBackgroundEnabled
+            // Lyrics shown on Now Playing get the same backdrop settings as the lyrics tab.
+            val lyricsMode = isLyricsTab || (playerLyricsActive && currentTab == FullPlayerTab.NOW_PLAYING)
+            val showLyricsFluid = lyricsRotatingBackgroundEnabled
             // Drives the Now Playing <-> Lyrics backdrop hand-over: the fluid
             // layer fades out while the full-bleed cover backdrop fades in when
             // lyrics rotating background is disabled. When enabled, the fluid
             // background stays active across tabs.
             val lyricsVeil by animateFloatAsState(
-                targetValue = if (isLyricsTab && !showLyricsFluid) 1f else 0f,
+                targetValue = if (lyricsMode && !showLyricsFluid) 1f else 0f,
                 animationSpec = tween(350),
                 label = "lyricsVeil",
             )
@@ -777,8 +782,8 @@ internal fun FullPlayer(
                 modifier = Modifier
                     .fillMaxSize()
                     .graphicsLayer { alpha = (1f - lyricsVeil).coerceIn(0f, 1f) },
-                extraBlur = isLyricsTab,
-                rotatingBackgroundEnabled = if (isLyricsTab) showLyricsFluid else rotatingBackgroundEnabled,
+                extraBlur = lyricsMode,
+                rotatingBackgroundEnabled = if (lyricsMode) showLyricsFluid else rotatingBackgroundEnabled,
                 lyricsRotatingBackgroundEnabled = lyricsRotatingBackgroundEnabled,
                 fluidBeatSyncEnabled = fluidBeatSyncEnabled,
                 fallback = {
@@ -805,8 +810,8 @@ internal fun FullPlayer(
                             }
                             .then(
                                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                                    if (currentTab == FullPlayerTab.LYRICS) {
-                                        Modifier.blur(36.dp)
+                                    if (currentTab == FullPlayerTab.LYRICS || playerLyricsActive) {
+                                        Modifier.blur(48.dp + 56.dp * lyricsExtraBlur)
                                     } else {
                                         Modifier.blur(20.dp)
                                     }
@@ -1086,9 +1091,9 @@ internal fun FullPlayer(
                     val appleMusicBackgroundBrush = remember(colors) {
                         Brush.verticalGradient(
                             listOf(
-                                colors.getOrElse(0) { AppleMusicFallbackGradient[0] }.copy(alpha = 0.88f),
-                                colors.getOrElse(1) { AppleMusicFallbackGradient[1] }.copy(alpha = 0.76f),
-                                colors.getOrElse(2) { AppleMusicFallbackGradient[2] }.copy(alpha = 0.96f),
+                                colors.getOrElse(0) { AppleMusicFallbackGradient[0] }.copy(alpha = 0.46f),
+                                colors.getOrElse(1) { AppleMusicFallbackGradient[1] }.copy(alpha = 0.40f),
+                                colors.getOrElse(2) { AppleMusicFallbackGradient[2] }.copy(alpha = 0.50f),
                             ),
                         )
                     }
@@ -1114,11 +1119,11 @@ internal fun FullPlayer(
                                 .graphicsLayer {
                                     scaleX = 1.35f
                                     scaleY = 1.35f
-                                    alpha = 0.62f
+                                    alpha = 0.92f
                                 }
                                 .then(
                                     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                                        Modifier.blur(46.dp)
+                                        Modifier.blur(30.dp + 100.dp * lyricsExtraBlur)
                                     } else {
                                         Modifier
                                     }
@@ -1149,6 +1154,20 @@ internal fun FullPlayer(
                     }
                 }
             }
+            // Status bar scrim: a soft tinted glass that fades out, so the clock and icons stay readable over any cover.
+            Box(
+                Modifier
+                    .align(Alignment.TopCenter)
+                    .fillMaxWidth()
+                    .height(WindowInsets.statusBars.asPaddingValues().calculateTopPadding() + 26.dp)
+                    .background(
+                        Brush.verticalGradient(
+                            0.00f to Color.Black.copy(alpha = 0.55f),
+                            0.55f to ambientDeep.copy(alpha = 0.28f),
+                            1.00f to Color.Transparent,
+                        )
+                    )
+            )
             // Bottom inset is applied per tab below, so the queue can run under the gesture pill.
             val showError = state.error != null && !lyricsFullscreen
             val bottomInset = WindowInsets.safeDrawing.asPaddingValues().calculateBottomPadding()
@@ -1308,6 +1327,7 @@ internal fun FullPlayer(
                                         )
                                     }
                                 }
+                                com.lastwave.app.ui.connect.ConnectNowPlayingButton(isThemeLight)
                                 LiquidGlassSurface(
                                     onClick = hapticClick { showTrackMenu = true },
                                     shape = CircleShape,
@@ -1968,7 +1988,7 @@ internal fun FullPlayer(
                                             contentAlignment = Alignment.CenterEnd,
                                             label = "playerTitleActions",
                                         ) { lyricsActions ->
-                                            if (lyricsActions) {
+                                            if (lyricsActions) Row(verticalAlignment = Alignment.CenterVertically) {
                                                 PlayerLyricsActions(
                                                     ui = playerLyricsUi,
                                                     lyricsState = lyricsState,
@@ -1985,6 +2005,19 @@ internal fun FullPlayer(
                                                     onSelectLyricsProvider = onSelectLyricsProvider,
                                                     onTryAnotherLyricsSource = onTryAnotherLyricsSource,
                                                 )
+                                                Spacer(Modifier.width(10.dp))
+                                                LiquidGlassSurface(
+                                                    glassModifier = Modifier.liquidGlassChrome(CircleShape, LocalLiquidGlass.current, LiquidGlassPreset.PlayerControls),
+                                                    onClick = hapticClick { onPlayerLyricsChange(false) },
+                                                    shape = CircleShape,
+                                                    color = liquidGlassContainerColor(Color.White.copy(alpha = 0.26f)),
+                                                    contentColor = Color.White,
+                                                    modifier = Modifier.size(46.dp),
+                                                ) {
+                                                    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                                                        Icon(Icons.Filled.FormatQuote, "Hide lyrics", modifier = Modifier.size(24.dp))
+                                                    }
+                                                }
                                             } else Row(
                                                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                                                 verticalAlignment = Alignment.CenterVertically,
@@ -2025,6 +2058,7 @@ internal fun FullPlayer(
                                                         )
                                                     }
                                                 }
+                                                com.lastwave.app.ui.connect.BackToPhoneButton()
                                             }
                                         }
                                     }

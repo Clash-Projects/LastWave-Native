@@ -56,6 +56,7 @@ import com.lastwave.app.ui.shell.FloatingNavDefaults
 @Composable
 fun ListeningStatsScreen(
     onBack: () -> Unit,
+    onOpenInsights: () -> Unit = {},
     viewModel: ListeningStatsViewModel = hiltViewModel(),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -133,6 +134,20 @@ fun ListeningStatsScreen(
             ),
             verticalArrangement = Arrangement.spacedBy(24.dp),
         ) {
+            item {
+                Surface(
+                    onClick = onOpenInsights,
+                    shape = androidx.compose.foundation.shape.RoundedCornerShape(24.dp),
+                    color = MaterialTheme.colorScheme.primaryContainer,
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Column(Modifier.padding(horizontal = 20.dp, vertical = 16.dp)) {
+                        Text("Insights", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.onPrimaryContainer)
+                        Text("Genres, time of day, skips and more from your listening", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.8f))
+                    }
+                }
+            }
+
             // ── TIME RANGE CHIPS ──
             item {
                 LazyRow(

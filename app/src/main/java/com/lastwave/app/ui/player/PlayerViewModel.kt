@@ -358,25 +358,31 @@ class PlayerViewModel @Inject constructor(
     private val routeNavigator: com.lastwave.app.ui.navigation.AppRouteNavigator,
     private val localMusicLibrary: com.lastwave.app.data.localmusic.LocalMusicLibrary,
     private val localOfflineRepository: com.lastwave.app.data.localmusic.LocalOfflineRepository,
+    private val connect: com.lastwave.app.data.connect.JellyConnect,
 ) : ViewModel() {
     val navEvents = navigator.events
     val state = player.state
-    val chromeState = player.chromeState
-    val progressState = player.progressState
+    // Jelly Connect: while another device plays, Now Playing and the mini player show its track.
+    private val remote = combine(connect.targetSession, connect.remoteTrack) { t, rt -> if (t != null && rt != null) t to rt else null }
+    val chromeState: StateFlow<PlaybackChromeState> = combine(player.chromeState, remote) { c, r ->
+        if (r == null) c else c.copy(current = r.second, isPlaying = !r.first.paused, isBuffering = false, queueSize = r.first.queueIds.size)
+    }.stateIn(viewModelScope, SharingStarted.Eagerly, player.chromeState.value)
+    val progressState: StateFlow<PlaybackProgressState> = combine(player.progressState, connect.targetSession) { p, t ->
+        if (t == null) p else PlaybackProgressState(t.positionMs, t.durationMs)
+    }.stateIn(viewModelScope, SharingStarted.Eagerly, player.progressState.value)
     /**
      * Sampled copy for the collapsed player's 3 dp bar / ring. Collecting the
      * 60 ms [progressState] from composition scheduled a Compose frame 15x/s
      * even when the sampled value had not changed.
      */
     @OptIn(FlowPreview::class)
-    val miniProgressState: StateFlow<PlaybackProgressState> = player.progressState
+    val miniProgressState: StateFlow<PlaybackProgressState> = progressState
         .sample(250)
         .flowOn(Dispatchers.Default)
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), player.progressState.value)
-    val fullPlayerState = player.state
-        .map { it.withoutProgress() }
-        .distinctUntilChanged()
-        .stateIn(viewModelScope, SharingStarted.Eagerly, player.state.value.withoutProgress())
+    val fullPlayerState = combine(player.state.map { it.withoutProgress() }.distinctUntilChanged(), remote) { s, r ->
+        if (r == null) s else s.copy(current = r.second, isPlaying = !r.first.paused, isBuffering = false, durationMs = r.first.durationMs)
+    }.stateIn(viewModelScope, SharingStarted.Eagerly, player.state.value.withoutProgress())
     val settings: StateFlow<com.lastwave.app.data.local.MiscSettings> = settingsPreferences.settings
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), com.lastwave.app.data.local.MiscSettings())
     val activeDownloads = downloadManager.downloads

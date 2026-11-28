@@ -586,6 +586,11 @@ fun PlayerHost(
                     }
                 }
             }
+            com.lastwave.app.ui.connect.ConnectHost(
+                bottomPadding = if (hasBottomNavigation) (if (material3NavigationEnabled) 84.dp else 80.dp) else 14.dp,
+                modifier = Modifier.align(Alignment.BottomCenter).zIndex(2f),
+                barVisible = false,
+            )
             if (state.current != null && !settings.buttonNowPlayingEnabled && !hideMiniPlayer && showMiniPlayer) {
                 val miniBottomPadding = if (hasBottomNavigation) {
                     if (material3NavigationEnabled) 84.dp else 80.dp

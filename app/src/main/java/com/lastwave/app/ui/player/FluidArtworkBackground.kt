@@ -218,11 +218,14 @@ private suspend fun loadTexture(context: Context, url: String, preBlur: Boolean 
     bitmap
 }
 
-internal fun fluidBlurSigma(width: Float, height: Float, extraBlur: Boolean = false): Float =
-    (minOf(width, height) * (if (extraBlur) 0.50f else BLUR_FRACTION)).coerceIn(
-        if (extraBlur) 280f else BLUR_SIGMA_MIN,
-        if (extraBlur) 720f else BLUR_SIGMA_MAX
+internal fun fluidBlurSigma(width: Float, height: Float, extraBlur: Boolean = false, lyricsBlur: Float = 0.35f): Float {
+    // Lyrics: the "Background blur" slider scales the blur, so low values keep the moving shapes visible.
+    val k = if (extraBlur) 0.25f + 1.5f * lyricsBlur else 1f
+    return (minOf(width, height) * (if (extraBlur) 0.50f else BLUR_FRACTION) * k).coerceIn(
+        if (extraBlur) 70f else BLUR_SIGMA_MIN,
+        if (extraBlur) 900f else BLUR_SIGMA_MAX
     )
+}
 
 @RequiresApi(Build.VERSION_CODES.TIRAMISU)
 private class AgslFluidRenderer {
@@ -416,6 +419,7 @@ fun FluidArtworkBackground(
     }
 
     var seconds by remember { mutableFloatStateOf(0f) }
+    val lyricsBlurLevel by LyricsLook.blur.collectAsStateWithLifecycle()
     var cachedSigma by remember { mutableFloatStateOf(0f) }
     var cachedRenderEffect by remember { mutableStateOf<androidx.compose.ui.graphics.RenderEffect?>(null) }
     val windowActive = rememberPlayerWindowActive()
@@ -459,7 +463,7 @@ fun FluidArtworkBackground(
                                 transformOrigin = androidx.compose.ui.graphics.TransformOrigin(0f, 0f)
                                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
                                     // Sigma from the FULL size, then scaled, so the blur matches the old look.
-                                    val sigma = fluidBlurSigma(w.toFloat(), h.toFloat(), extraBlur) / FLUID_RENDER_SCALE
+                                    val sigma = fluidBlurSigma(w.toFloat(), h.toFloat(), extraBlur, lyricsBlurLevel) / FLUID_RENDER_SCALE
                                     if (sigma != cachedSigma || cachedRenderEffect == null) {
                                         cachedSigma = sigma
                                         cachedRenderEffect = runCatching {

@@ -12,6 +12,7 @@ import androidx.work.WorkerParameters
 import com.lastwave.app.data.jellyfin.JellyfinRepository
 import com.lastwave.app.data.jellyfin.importer.ImportTrack
 import com.lastwave.app.data.jellyfin.jellyfinItemIdOrNull
+import com.lastwave.app.data.jellyfin.removeDuplicates
 import com.lastwave.app.data.likes.likeKey
 import com.lastwave.app.data.playlist.SpotifyPlaylistImporter
 import com.lastwave.app.ui.library.ImportLeftovers
@@ -127,7 +128,9 @@ class PlaylistLinks @Inject constructor(
     }
 
     suspend fun run(l: PlaylistLink): String {
+        runCatching { jelly.removeDuplicates(l.jfId) }
         val entries = jelly.playlistEntries(l.jfId)
+        val existingIds = entries.mapNotNull { it.track.jellyfinItemIdOrNull() }.toHashSet()
         val keyOf = { t: ImportTrack -> likeKey(t.title, t.artist) }
         var jf = entries.associateBy { likeKey(it.track.title, it.track.artist) }.toMutableMap()
         val prevJf = snap(l.id, "jf")
@@ -136,7 +139,9 @@ class PlaylistLinks @Inject constructor(
         val dnTracks = LinkedHashMap<String, ImportTrack>()
         var dnId: String? = null
         if (l.dnDir != "OFF") {
-            val existing = dn.playlists().firstOrNull { it.name.trim().equals(l.jfName.trim(), true) }
+            val all = dn.playlists()
+            val existing = all.firstOrNull { it.sourceRef == "jellyfin:${l.jfId}" }
+                ?: all.firstOrNull { it.name.trim().equals(l.jfName.trim(), true) }
             dnId = existing?.id ?: if (l.dnDir == "TO" || l.dnDir == "BOTH") dn.createPlaylist(l.jfName, "jellyfin:${l.jfId}") else null
             if (existing != null) dn.playlistSongs(existing.id).forEach { (t, a) -> dnTracks.putIfAbsent(likeKey(t, a), ImportTrack(t, a)) }
         }
@@ -166,14 +171,14 @@ class PlaylistLinks @Inject constructor(
         val incoming = LinkedHashMap<String, ImportTrack>()
         if (fromDn) dnTracks.forEach { (k, t) -> incoming[k] = t }
         spTracks.forEach { (k, t) -> incoming.putIfAbsent(k, t) }
-        val toAdd = incoming.filter { (k, _) -> k !in jf && k !in localRemoved }
+        val toAdd = incoming.filter { (k, t) -> k !in jf && k !in localRemoved && ImportLeftovers.manual(context, l.jfId, t) != "" }
         val addIds = mutableListOf<String>()
         val addedKeys = mutableListOf<String>()
         val unmatched = mutableListOf<ImportTrack>()
         toAdd.forEach { (k, t) ->
-            val hit = runCatching { jelly.findSong(t.title, t.artist) }.getOrNull()
-            val id = hit?.jellyfinItemIdOrNull()
-            if (id != null && id !in addIds) { addIds += id; addedKeys += k } else if (id == null) unmatched += t
+            val manualId = ImportLeftovers.manual(context, l.jfId, t)?.takeIf { it.isNotBlank() }
+            val id = manualId ?: runCatching { jelly.findSong(t.title, t.artist) }.getOrNull()?.jellyfinItemIdOrNull()
+            if (id != null && id !in addIds && id !in existingIds) { addIds += id; addedKeys += k } else if (id == null) unmatched += t
         }
         if (addIds.isNotEmpty()) jelly.addToPlaylist(l.jfId, addIds)
         if (unmatched.isNotEmpty()) {
@@ -185,11 +190,12 @@ class PlaylistLinks @Inject constructor(
         // Outgoing to the request server.
         var pushed = 0
         val dnKeys = HashSet(dnTracks.keys)
+        val pushedBefore = snap(l.id, "pushed") ?: emptySet()
         if (dnId != null && (l.dnDir == "TO" || l.dnDir == "BOTH")) {
-            val send = jf.filter { (k, _) -> k !in dnKeys }.map { (k, e) -> k to ImportTrack(e.track.title, e.track.artist, e.track.album) }
+            val send = jf.filter { (k, _) -> k !in dnKeys && k !in pushedBefore }.map { (k, e) -> k to ImportTrack(e.track.title, e.track.artist, e.track.album) }
             if (send.isNotEmpty()) {
                 dn.addPlaylistSongs(dnId, send.map { it.second })
-                dnKeys += send.map { it.first }
+                putSnap(l.id, "pushed", pushedBefore + send.map { it.first })
                 pushed = send.size
             }
         }

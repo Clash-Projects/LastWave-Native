@@ -67,6 +67,7 @@ data class JfItem(
     @SerialName("UserData") val userData: JfUserData? = null,
     @SerialName("MediaSources") val mediaSources: List<JfMediaSource> = emptyList(),
     @SerialName("ProviderIds") val providerIds: Map<String, String> = emptyMap(),
+    @SerialName("Genres") val genres: List<String> = emptyList(),
     /** Only set on playlist entries; needed to remove or move one entry. */
     @SerialName("PlaylistItemId") val playlistItemId: String? = null,
 ) {

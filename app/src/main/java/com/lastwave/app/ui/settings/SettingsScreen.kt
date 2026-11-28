@@ -650,6 +650,7 @@ fun SettingsScreen(
                 when (tab) {
                     null -> {
                         item { JellyfinSettingsSection() }
+                        item { TasteSettingsSection() }
                         item { DroppedNeedleSettingsSection() }
                         item { DataUsageSettingsSection() }
                         item { ListenBrainzSettingsSection() }

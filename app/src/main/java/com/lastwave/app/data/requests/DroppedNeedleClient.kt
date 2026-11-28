@@ -290,17 +290,24 @@ class DroppedNeedleClient @Inject constructor(
         emptyList()
     }
 
-    class DnPlaylist(val id: String, val name: String)
+    class DnPlaylist(val id: String, val name: String, val sourceRef: String? = null)
 
     /** Your own playlists on the request server. */
     suspend fun playlists(): List<DnPlaylist> =
         rows(call("GET", "/api/v3/playlists")).filter { it.optBoolean("is_owner", true) }
-            .map { DnPlaylist(it.optString("id"), it.optString("name")) }.filter { it.id.isNotBlank() }
+            .map { DnPlaylist(it.optString("id"), it.optString("name"), it.optString("source_ref").ifBlank { null }) }.filter { it.id.isNotBlank() }
 
     suspend fun createPlaylist(name: String, sourceRef: String?): String {
         val body = JSONObject().put("name", name)
         if (sourceRef != null) body.put("source_ref", sourceRef)
-        return JSONObject(call("POST", "/api/v3/playlists", body)).optString("id").ifBlank { throw DnException("The server didn't return the new playlist") }
+        val text = try {
+            call("POST", "/api/v3/playlists", body)
+        } catch (e: DnException) {
+            // "Already imported" = the source link is taken. Create it as a plain playlist instead.
+            if (sourceRef == null || !e.message.orEmpty().contains("already", true)) throw e
+            call("POST", "/api/v3/playlists", JSONObject().put("name", name))
+        }
+        return JSONObject(text).optString("id").ifBlank { throw DnException("The server didn't return the new playlist") }
     }
 
     /** The (title, artist) of every song already in a server playlist. */

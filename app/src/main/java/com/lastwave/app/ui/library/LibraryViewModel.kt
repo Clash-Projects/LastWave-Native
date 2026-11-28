@@ -1,5 +1,6 @@
 package com.lastwave.app.ui.library
 
+import com.lastwave.app.data.jellyfin.removeDuplicates
 import com.lastwave.app.data.jellyfin.download.JfCollectionEntity
 import com.lastwave.app.data.jellyfin.download.JellyDownloads
 import com.lastwave.app.data.jellyfin.download.CollectionProgress
@@ -501,6 +502,21 @@ class LibraryViewModel @Inject constructor(
             runCatching { downloads.sync(playlist.id) }
             playlistsPaged.reset()
             _events.tryEmit("Added ${ids.size} to “${playlist.name.orEmpty()}”")
+        }
+    }
+
+    // Scroll positions live here so they survive opening a detail page and coming back.
+    private val gridStates = HashMap<String, androidx.compose.foundation.lazy.grid.LazyGridState>()
+    private val listStates = HashMap<String, androidx.compose.foundation.lazy.LazyListState>()
+    fun gridState(key: String) = gridStates.getOrPut(key) { androidx.compose.foundation.lazy.grid.LazyGridState() }
+    fun listState(key: String) = listStates.getOrPut(key) { androidx.compose.foundation.lazy.LazyListState() }
+
+    fun removeDuplicates() {
+        val id = playlistId() ?: return
+        launchEdit("Couldn't remove duplicates") {
+            val n = repository.removeDuplicates(id)
+            _events.tryEmit(if (n == 0) "No duplicates found" else "Removed $n duplicate${if (n == 1) "" else "s"}")
+            if (n > 0) { runCatching { downloads.sync(id) }; playlistsPaged.reset(); reloadDetail() }
         }
     }
 

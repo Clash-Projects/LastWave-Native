@@ -849,6 +849,7 @@ internal fun LyricsOptionsMenuDialog(
                     }
                 }
 
+                LyricsLookSection()
                 var localScale by remember(lyricsFontScale) { mutableFloatStateOf(lyricsFontScale) }
                 Column {
                     Row(verticalAlignment = Alignment.CenterVertically) {
