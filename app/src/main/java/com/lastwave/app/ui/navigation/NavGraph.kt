@@ -367,9 +367,6 @@ private fun RootNavHost(navController: NavHostController) {
             val restoreError = (webAuthState as? com.lastwave.app.ui.auth.WebAuthState.Error)?.message
             val restoring = webAuthState == com.lastwave.app.ui.auth.WebAuthState.RestoringBackup
             LoginScreen(
-                onLoginWithYouTube = {
-                    navController.navigate(Screen.YouTubeLogin.route)
-                },
                 onContinueAsGuest = {
                     authViewModel.continueAsGuest()
                 },
