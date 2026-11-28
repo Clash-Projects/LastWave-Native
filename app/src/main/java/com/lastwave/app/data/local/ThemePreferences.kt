@@ -17,7 +17,7 @@ enum class AccentMode(val storageValue: String) {
 
     companion object {
         fun fromStorage(value: String?): AccentMode =
-            entries.firstOrNull { it.storageValue == value } ?: MANUAL
+            entries.firstOrNull { it.storageValue == value } ?: DYNAMIC
     }
 }
 
@@ -48,7 +48,7 @@ data class ThemePrefs(
     val uiHaptics: Boolean = true,
     /** Dedicated LastWave Signature Theme inspired by the app logo icon (#C9FB00 & #012226). */
     val lastWaveTheme: Boolean = false,
-    val useLegacyColors: Boolean = false,
+    val useLegacyColors: Boolean = true,
     val appIcon: AppIcon = AppIcon.DEFAULT,
 )
 
@@ -85,7 +85,7 @@ class ThemePreferences @Inject constructor(
                 hideNavTabs = p.readSafely(Keys.HIDE_NAV_TABS) ?: false,
                 uiHaptics = p.readSafely(Keys.UI_HAPTICS) ?: true,
                 lastWaveTheme = p.readSafely(Keys.LASTWAVE_THEME) ?: false,
-                useLegacyColors = p.readSafely(Keys.USE_LEGACY_COLORS) ?: false,
+                useLegacyColors = p.readSafely(Keys.USE_LEGACY_COLORS) ?: true,
                 appIcon = AppIcon.fromId(p.readSafely(Keys.APP_ICON)),
             )
         }
