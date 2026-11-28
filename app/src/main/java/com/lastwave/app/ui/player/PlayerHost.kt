@@ -3,6 +3,7 @@
 package com.lastwave.app.ui.player
 
 import com.lastwave.app.data.local.SeekbarStyle
+import com.lastwave.app.ui.player.automix.rememberAutoMixWaveforms
 import androidx.compose.material.icons.outlined.AddCircleOutline
 import androidx.compose.material.icons.filled.CheckCircle
 import com.lastwave.app.data.playlist.isLikedIn
@@ -30,6 +31,7 @@ import com.lastwave.app.playback.haptics.MusicHapticsIntensity
 import com.lastwave.app.playback.haptics.MusicHapticsMode
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material3.HorizontalDivider
+import androidx.compose.material3.SnackbarHostState
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.animateContentSize
 import androidx.compose.animation.AnimatedVisibility
@@ -53,6 +55,7 @@ import androidx.compose.ui.draw.blur
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.Outline
 import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.layout
 import androidx.compose.foundation.interaction.DragInteraction
 import androidx.compose.foundation.interaction.PressInteraction
 import androidx.compose.foundation.interaction.collectIsDraggedAsState
@@ -194,6 +197,7 @@ import androidx.compose.runtime.withFrameNanos
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.compositionLocalOf
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.BiasAlignment
@@ -230,8 +234,10 @@ import kotlinx.coroutines.withTimeoutOrNull
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.LocalSoftwareKeyboardController
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
@@ -344,8 +350,10 @@ val LocalAddToPlaylist = staticCompositionLocalOf<(PlayableTrack) -> Unit> {
  * screen. The Material 3 bar is about 86dp tall; 88dp clears it without
  * leaving a large empty band at the end of short lists.
  */
-val LocalMiniPlayerScrollClearance = staticCompositionLocalOf { 0.dp }
-val LocalMiniPlayerSnackbarClearance = staticCompositionLocalOf { 0.dp }
+// Dynamic, not static: these follow the route and the player sheet, and a static change
+// recomposed every screen under PlayerHost on each push, pop and player open.
+val LocalMiniPlayerScrollClearance = compositionLocalOf { 0.dp }
+val LocalMiniPlayerSnackbarClearance = compositionLocalOf { 0.dp }
 
 
 val LocalBottomNavSlot = androidx.compose.runtime.staticCompositionLocalOf<androidx.compose.runtime.MutableState<BottomNavigationContent>> {
@@ -371,6 +379,14 @@ fun PlayerHost(
     @Suppress("NAME_SHADOWING")
     val hideMiniPlayer = hideMiniPlayer || webContentScreen
     val state by viewModel.chromeState.collectAsStateWithLifecycle()
+    val autoMixView = state.deckBlendTelemetry.view
+    if (autoMixView != null) {
+        // Prepare cue windows while the mini player is shown, before the popup can be tapped.
+        val autoMixQueue = remember(autoMixView.outgoing, autoMixView.incoming, autoMixView.cueOutMs) {
+            viewModel.player.state.value.queue
+        }
+        rememberAutoMixWaveforms(autoMixView, viewModel.player, autoMixQueue)
+    }
     val playbackState by viewModel.player.stateWithoutProgress.collectAsStateWithLifecycle()
     val activeDownloads by viewModel.activeDownloads.collectAsStateWithLifecycle()
     var expanded by rememberSaveable { mutableStateOf(false) }
@@ -414,6 +430,15 @@ fun PlayerHost(
     var requestQuery by remember { mutableStateOf<String?>(null) }
     val findVm: com.lastwave.app.ui.library.OutsideSourcesViewModel = androidx.hilt.navigation.compose.hiltViewModel(key = "outside-global")
     val dataSaving by com.lastwave.app.data.network.DataMeter.saving.collectAsStateWithLifecycle()
+    val focusManager = LocalFocusManager.current
+    val keyboardController = LocalSoftwareKeyboardController.current
+    val expandPlayer = remember(focusManager, keyboardController) {
+        {
+            focusManager.clearFocus(force = true)
+            keyboardController?.hide()
+            expanded = true
+        }
+    }
     val requestAddToPlaylist = remember<(PlayableTrack) -> Unit>(viewModel) {
         { track: PlayableTrack ->
             if (track.internalTrackId?.startsWith("jf:") == true) {
@@ -432,7 +457,10 @@ fun PlayerHost(
         }
     }
     LaunchedEffect(expanded) {
-        if (!expanded) {
+        if (expanded) {
+            focusManager.clearFocus(force = true)
+            keyboardController?.hide()
+        } else {
             currentTab = FullPlayerTab.NOW_PLAYING
             playerLyrics = false
         }
@@ -467,7 +495,7 @@ fun PlayerHost(
                 } == true
             if (hasTrack && com.lastwave.app.widget.wave.WaveWidgetNavigation.consume(requestId)) {
                 currentTab = FullPlayerTab.NOW_PLAYING
-                expanded = true
+                expandPlayer()
             }
         }
     }
@@ -527,10 +555,28 @@ fun PlayerHost(
     val chromeCollapse = rememberChromeCollapseState(enabled = hasBottomNavigation && settings.collapsingNavBar)
     // While docking, the card slides down over the fading bar, not under it.
     val chromeDocking by remember { derivedStateOf { chromeCollapse.progress() > 0f } }
+    val snackbarHostState = remember { SnackbarHostState() }
     LaunchedEffect(viewModel) {
         viewModel.toastMessage.collect { msg ->
             android.widget.Toast.makeText(context, msg, android.widget.Toast.LENGTH_SHORT).show()
         }
+    }
+    LaunchedEffect(viewModel) {
+        viewModel.snackbarEvent.collect { msg ->
+            snackbarHostState.showSnackbar(
+                message = msg,
+                duration = androidx.compose.material3.SnackbarDuration.Short,
+            )
+        }
+    }
+    val miniBottomPadding = if (hasBottomNavigation) {
+        when {
+            material3NavigationEnabled -> 84.dp
+            !LocalLiquidGlass.current -> 94.dp
+            else -> 80.dp
+        }
+    } else {
+        14.dp
     }
     CompositionLocalProvider(
         LocalMusicPlayer provides viewModel.player,
@@ -549,11 +595,7 @@ fun PlayerHost(
         LocalMiniPlayerScrollClearance provides if (state.current != null && !settings.buttonNowPlayingEnabled && !hideMiniPlayer) 98.dp else 0.dp,
         LocalMiniPlayerSnackbarClearance provides if (miniPlayerVisible) {
             // Keep snackbars clear of the tray: its bottom lift plus its ~80dp card.
-            (if (hasBottomNavigation) {
-                if (material3NavigationEnabled) 84.dp else 80.dp
-            } else {
-                14.dp
-            }) + 80.dp
+            miniBottomPadding + 80.dp
         } else {
             0.dp
         },
@@ -592,15 +634,10 @@ fun PlayerHost(
                 barVisible = false,
             )
             if (state.current != null && !settings.buttonNowPlayingEnabled && !hideMiniPlayer && showMiniPlayer) {
-                val miniBottomPadding = if (hasBottomNavigation) {
-                    if (material3NavigationEnabled) 84.dp else 80.dp
-                } else {
-                    14.dp
-                }
                 MiniPlayer(
                     state = state,
                     progressState = viewModel.miniProgressState,
-                    onExpand = { expanded = true },
+                    onExpand = expandPlayer,
                     onToggle = viewModel.player::togglePlayPause,
                     onPrevious = viewModel.player::previous,
                     onNext = viewModel.player::next,
@@ -641,7 +678,7 @@ fun PlayerHost(
                     track = currentTrack,
                     progressState = viewModel.miniProgressState,
                     isPlaying = state.isPlaying,
-                    onExpand = { expanded = true },
+                    onExpand = expandPlayer,
                     onClose = viewModel.player::stopAndClear,
                 )
             }
@@ -719,10 +756,18 @@ fun PlayerHost(
                 }
             }
 
-            if (hasBottomNavigation && showBottomNav) {
+            if (showBottomNav) {
                 Box(
                     Modifier
                         .fillMaxSize()
+                        // Kept composed off Home and only left unplaced: rebuilding the bar was
+                        // most of the work in the first frame back.
+                        .layout { measurable, constraints ->
+                            val placeable = measurable.measure(constraints)
+                            layout(placeable.width, placeable.height) {
+                                if (hasBottomNavigation) placeable.place(0, 0)
+                            }
+                        }
                         .graphicsLayer {
                             val p = if (state.current == null) 1f else (1f - playerExpansion.value * 1.6f).coerceIn(0f, 1f)
                             val e = if (state.current == null) 0f else playerExpansion.value.coerceIn(0f, 1f)
@@ -761,6 +806,13 @@ fun PlayerHost(
                     },
                 )
             }
+
+            MiniPlayerAwareSnackbarHost(
+                hostState = snackbarHostState,
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .zIndex(100f),
+            )
         }
     }
 }

@@ -70,6 +70,8 @@
 -keep class io.ktor.client.HttpClientJvmKt { *; }
 -keep class io.ktor.client.HttpClientKt { *; }
 -keep class io.ktor.client.engine.cio.** { *; }
+-keep class io.ktor.client.engine.okhttp.** { *; }
+-keep class io.ktor.client.HttpClientConfig { *; }
 
 # Kyant Backdrop (AndroidLiquidGlass): AGSL RuntimeShader strings and
 # RenderEffect bridges are reached via Compose runtime — keep in release builds.
@@ -93,6 +95,10 @@
 -keep class com.lastwave.app.data.podcast.** { *; }
 -keepclassmembers class com.lastwave.app.data.podcast.** { *; }
 
+
+# Keep Media3 FFmpeg extension classes constructed directly or via reflection.
+-keep class androidx.media3.decoder.ffmpeg.FfmpegAudioRenderer { *; }
+-keep class androidx.media3.decoder.ffmpeg.FfmpegLibrary { *; }
 
 # Shrink and optimize, but do not rename classes/members. LastWave is open
 # source, so renaming hides nothing, and the scrambled single-letter names

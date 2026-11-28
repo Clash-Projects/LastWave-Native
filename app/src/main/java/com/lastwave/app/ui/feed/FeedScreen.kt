@@ -369,7 +369,7 @@ fun FeedScreen(
         val topBarHeight = with(androidx.compose.ui.platform.LocalDensity.current) { topBarHeightPx.toDp() }
         val listTopInset = if (useFeedGlass) topBarHeight else 0.dp
         val feedCornerDensity = androidx.compose.ui.platform.LocalDensity.current
-        val feedCornerInsetPx = with(feedCornerDensity) { 16.dp.toPx() }
+        val feedCornerInsetPx = with(feedCornerDensity) { 8.dp.toPx() }
         val feedCornerRadiusPx = with(feedCornerDensity) { 28.dp.toPx() }
         val feedCornerTopPx = with(feedCornerDensity) { listTopInset.toPx() }
         val pullState = androidx.compose.material3.pulltorefresh.rememberPullToRefreshState()
@@ -384,7 +384,7 @@ fun FeedScreen(
                 onRefresh = viewModel::refresh,
                 state = pullState,
                 indicator = {
-                    androidx.compose.material3.pulltorefresh.PullToRefreshDefaults.Indicator(
+                    androidx.compose.material3.pulltorefresh.PullToRefreshDefaults.LoadingIndicator(
                         state = pullState,
                         isRefreshing = state.isRefreshIndicatorVisible,
                         modifier = Modifier
@@ -807,7 +807,7 @@ fun FeedScreen(
                         },
                     contentPadding = PaddingValues(
                         bottom = FloatingNavDefaults.contentBottomPadding(),
-                        top = 16.dp + listTopInset,
+                        top = 8.dp + listTopInset,
                     ),
                     verticalArrangement = Arrangement.Top,
                 ) {
@@ -1258,16 +1258,18 @@ fun FeedScreen(
                                                     .fillMaxWidth()
                                                     .padding(top = 10.dp, bottom = 10.dp),
                                             ) {
-                                                SpotlightHeroCard(
-                                                    spotlight = spotlight,
-                                                    onPlayRadio = {
-                                                        viewModel.playArtistRadio(FeedArtist(ArtistHelper.primaryArtist(spotlight.artistName), spotlight.browseId, spotlight.artworkUrl))
-                                                    },
-                                                    onOpenArtist = {
-                                                        artistAlbumNavigator.openArtist(ArtistHelper.primaryArtist(spotlight.artistName), spotlight.browseId ?: "")
-                                                    },
-                                                    onLongClick = { sectionMenuTarget = "spotlight_hero" to "Artist Spotlight" },
-                                                )
+                                                SpotlightPager(listOf(spotlight) + spotlight.more) { item ->
+                                                    SpotlightHeroCard(
+                                                        spotlight = item,
+                                                        onPlayRadio = {
+                                                            viewModel.playArtistRadio(FeedArtist(ArtistHelper.primaryArtist(item.artistName), item.browseId, item.artworkUrl))
+                                                        },
+                                                        onOpenArtist = {
+                                                            artistAlbumNavigator.openArtist(ArtistHelper.primaryArtist(item.artistName), item.browseId ?: "")
+                                                        },
+                                                        onLongClick = { sectionMenuTarget = "spotlight_hero" to "Artist Spotlight" },
+                                                    )
+                                                }
                                             }
                                         }
                                     }

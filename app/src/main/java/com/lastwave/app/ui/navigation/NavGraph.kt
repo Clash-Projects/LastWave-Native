@@ -12,22 +12,30 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.State
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.key
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.layout.layout
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.saveable.SaveableStateHolder
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.lifecycle.Lifecycle
 import androidx.navigation.NavController
 import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavHostController
+import androidx.navigation.compose.LocalOwnersProvider
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.lastwave.app.data.local.SettingsPreferences
 import com.lastwave.app.data.model.AuthState
 import com.lastwave.app.ui.auth.AuthViewModel
 import com.lastwave.app.ui.auth.LoginScreen
@@ -224,82 +232,43 @@ fun LastWaveNavHost(
         }
     }
 
-    NavHost(
-        navController = navController,
-        startDestination = Screen.Splash.route,
-        enterTransition = { ExpressiveMotion.forwardEnter() },
-        exitTransition = { ExpressiveMotion.forwardExit() },
-        popEnterTransition = { ExpressiveMotion.backEnter() },
-        popExitTransition = { ExpressiveMotion.backExit() },
+    // Home stays composed under pushed screens and only stops drawing while covered:
+    // when NavHost disposed it, every back press rebuilt the Feed in one ~90 ms frame.
+    val visibleEntries = navController.visibleEntries.collectAsState()
+    val shellEntry = remember(currentBackStackEntry) {
+        runCatching { navController.getBackStackEntry(Screen.MainShell.route) }.getOrNull()
+    }
+    val shellStateHolder = rememberSaveableStateHolder()
+    Box(Modifier.fillMaxSize()) {
+        if (shellEntry != null) key(shellEntry.id) {
+            KeptShell(navController, shellEntry, shellStateHolder, visibleEntries)
+        }
+        RootNavHost(navController)
+    }
+}
+
+// Its own restart scope: LastWaveNavHost recomposes on every navigation, and
+// re-running Home from there redrew every visible Feed row on each push and pop.
+@Composable
+private fun KeptShell(
+    navController: NavHostController,
+    entry: NavBackStackEntry,
+    stateHolder: SaveableStateHolder,
+    visibleEntries: State<List<NavBackStackEntry>>,
+) {
+    Box(
+        // Still measured while covered, so coming back only re-places it; the read sits in
+        // placement so a flip never recomposes Home.
+        Modifier.fillMaxSize().layout { measurable, constraints ->
+            val placeable = measurable.measure(constraints)
+            layout(placeable.width, placeable.height) {
+                if (visibleEntries.value.any { it.id == entry.id }) placeable.place(0, 0)
+            }
+        },
     ) {
-
-        // Resolves the persisted session BEFORE showing any interactive UI.
-        // Gate: MainShell when a Jellyfin session exists OR "local files only"
-        // mode was previously selected.
-        // This keeps login persistent without flashing Login on cold start.
-        composable(Screen.Splash.route) {
-            val gateViewModel: LaunchGateViewModel = hiltViewModel()
-            val gateTarget by gateViewModel.gateTarget.collectAsStateWithLifecycle()
-
-            LaunchedEffect(gateTarget) {
-                when (gateTarget) {
-                    LaunchGateViewModel.GateTarget.MainShell -> navController.navigate(Screen.MainShell.route) {
-                        popUpTo(Screen.Splash.route) { inclusive = true }
-                    }
-                    LaunchGateViewModel.GateTarget.Login -> navController.navigate(Screen.Login.route) {
-                        popUpTo(Screen.Splash.route) { inclusive = true }
-                    }
-                    LaunchGateViewModel.GateTarget.Loading -> Unit // keep waiting
-                }
-            }
-
-            LaunchGate()
-        }
-
-        composable(Screen.Login.route) {
-            val authViewModel: AuthViewModel = hiltViewModel()
-            val gateViewModel: LaunchGateViewModel = hiltViewModel()
-            val gateTarget by gateViewModel.gateTarget.collectAsStateWithLifecycle()
-            val webAuthState by authViewModel.webAuthState.collectAsStateWithLifecycle()
-
-            // Onboarding: a Jellyfin session or the local-files-only flag skips
-            // straight to MainShell. Waits while a Last.fm approval or a backup
-            // restore is mid-flight so those can finish first.
-            LaunchedEffect(gateTarget, webAuthState) {
-                val authBusy = webAuthState is com.lastwave.app.ui.auth.WebAuthState.AwaitingApproval ||
-                    webAuthState is com.lastwave.app.ui.auth.WebAuthState.CompletingSignIn ||
-                    webAuthState is com.lastwave.app.ui.auth.WebAuthState.RestoringBackup
-                if (gateTarget == LaunchGateViewModel.GateTarget.MainShell && !authBusy) {
-                    navController.navigate(Screen.MainShell.route) {
-                        popUpTo(Screen.Login.route) { inclusive = true }
-                    }
-                }
-            }
-
-            val restoreError = (webAuthState as? com.lastwave.app.ui.auth.WebAuthState.Error)?.message
-            val restoring = webAuthState == com.lastwave.app.ui.auth.WebAuthState.RestoringBackup
-            LoginScreen(
-                onContinueAsGuest = {
-                    authViewModel.continueAsGuest()
-                },
-                onRestoreBackupAndSignIn = authViewModel::restoreBackupOnly,
-                onDismissError = authViewModel::dismissError,
-                errorMessage = restoreError,
-                isBusy = restoring,
-                onOpenDownloads = {
-                    navController.navigate(Screen.Downloads.route)
-                },
-            )
-        }
-
-        // Post-login container: Material3 bottom nav with Home/Generate/
-        // Playlists as swipeable tabs. Settings, Search, and Discover are
-        // NOT tabs — they're pushed screens reached from Home's top app bar
-        // (profile icon / search icon / discover icon), on this same root
-        // nav controller, so they can pop back cleanly and (on log out /
-        // clear session) return all the way to Login.
-        composable(Screen.MainShell.route) {
+        entry.LocalOwnersProvider(stateHolder) {
             MainShell(
+                isCurrent = { visibleEntries.value.singleOrNull()?.id == entry.id },
                 onOpenSettings = {
                     navController.navigate(Screen.Settings.route) { launchSingleTop = true }
                 },
@@ -344,6 +313,84 @@ fun LastWaveNavHost(
                 },
             )
         }
+    }
+}
+
+@Composable
+private fun RootNavHost(navController: NavHostController) {
+    NavHost(
+        navController = navController,
+        startDestination = Screen.Splash.route,
+        enterTransition = { ExpressiveMotion.forwardEnter() },
+        exitTransition = { ExpressiveMotion.forwardExit() },
+        popEnterTransition = { ExpressiveMotion.backEnter() },
+        popExitTransition = { ExpressiveMotion.backExit() },
+    ) {
+
+        // Wait for stored account and addon settings to avoid flashing Login.
+        composable(Screen.Splash.route) {
+            val gateViewModel: LaunchGateViewModel = hiltViewModel()
+            val gateTarget by gateViewModel.gateTarget.collectAsStateWithLifecycle()
+
+            LaunchedEffect(gateTarget) {
+                when (gateTarget) {
+                    LaunchGateViewModel.GateTarget.MainShell -> navController.navigate(Screen.MainShell.route) {
+                        popUpTo(Screen.Splash.route) { inclusive = true }
+                    }
+                    LaunchGateViewModel.GateTarget.Login -> navController.navigate(Screen.Login.route) {
+                        popUpTo(Screen.Splash.route) { inclusive = true }
+                    }
+                    LaunchGateViewModel.GateTarget.Loading -> Unit // keep waiting
+                }
+            }
+
+            LaunchGate()
+        }
+
+        composable(Screen.Login.route) {
+            val authViewModel: AuthViewModel = hiltViewModel()
+            val gateViewModel: LaunchGateViewModel = hiltViewModel()
+            val gateTarget by gateViewModel.gateTarget.collectAsStateWithLifecycle()
+            val webAuthState by authViewModel.webAuthState.collectAsStateWithLifecycle()
+
+            // YouTube sign-in pops back here before forwarding to MainShell.
+            LaunchedEffect(gateTarget, webAuthState) {
+                if (gateTarget == LaunchGateViewModel.GateTarget.MainShell &&
+                    webAuthState == com.lastwave.app.ui.auth.WebAuthState.Idle
+                ) {
+                    navController.navigate(Screen.MainShell.route) {
+                        popUpTo(Screen.Login.route) { inclusive = true }
+                    }
+                }
+            }
+
+            val restoreError = (webAuthState as? com.lastwave.app.ui.auth.WebAuthState.Error)?.message
+            val restoring = webAuthState == com.lastwave.app.ui.auth.WebAuthState.RestoringBackup
+            LoginScreen(
+                onLoginWithYouTube = {
+                    navController.navigate(Screen.YouTubeLogin.route)
+                },
+                onContinueAsGuest = {
+                    authViewModel.continueAsGuest()
+                },
+                onRestoreBackupAndSignIn = authViewModel::restoreBackupOnly,
+                onDismissError = authViewModel::dismissError,
+                errorMessage = restoreError,
+                isBusy = restoring,
+                onOpenDownloads = {
+                    navController.navigate(Screen.Downloads.route)
+                },
+            )
+        }
+
+        // Post-login container: Material3 bottom nav with Home/Generate/
+        // Playlists as swipeable tabs. Settings, Search, and Discover are
+        // NOT tabs — they're pushed screens reached from Home's top app bar
+        // (profile icon / search icon / discover icon), on this same root
+        // nav controller, so they can pop back cleanly and (on log out /
+        // clear session) return all the way to Login.
+        // Drawn by LastWaveNavHost underneath, so it survives pushes.
+        composable(Screen.MainShell.route) {}
 
         composable(Screen.Create.route) { backStackEntry ->
             PredictiveBackScreen(onBack = { navController.safePopBackStack(backStackEntry) }) {

@@ -103,7 +103,6 @@ import com.lastwave.app.ui.navigation.resolveFeedTapAction
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.zIndex
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
@@ -206,7 +205,7 @@ internal fun ExpressiveGreetingHeader(
     Column(
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = 20.dp, vertical = 6.dp),
+            .padding(horizontal = 20.dp, vertical = 2.dp),
         verticalArrangement = Arrangement.spacedBy(2.dp),
     ) {
         Text(
@@ -236,11 +235,11 @@ internal fun InfiniteRadioLoadingSkeleton() {
     Surface(
         shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
         color = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.5f),
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp).padding(bottom = 3.dp),
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 8.dp).padding(bottom = 3.dp),
     ) {
         val placeholderColor = MaterialTheme.colorScheme.surfaceContainerHighest
         Column(
-            modifier = Modifier.fillMaxWidth().height(208.dp).padding(horizontal = 20.dp, vertical = 18.dp),
+            modifier = Modifier.fillMaxWidth().height(224.dp).padding(horizontal = 20.dp, vertical = 18.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             Box(Modifier.size(96.dp, 24.dp).background(placeholderColor, CircleShape))
@@ -299,7 +298,7 @@ internal fun InfiniteRadioHero(
         tonalElevation = 2.dp,
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 16.dp)
+            .padding(horizontal = 8.dp)
             .padding(bottom = 3.dp),
     ) {
         Box(modifier = Modifier.fillMaxWidth()) {
@@ -308,16 +307,18 @@ internal fun InfiniteRadioHero(
                     model = heroArt,
                     contentDescription = null,
                     contentScale = ContentScale.Crop,
+                    // Paint alpha, not Modifier.alpha: a layer alpha re-rendered the
+                    // full-width card offscreen on every frame Home was drawn.
+                    alpha = 0.32f,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(208.dp)
-                        .alpha(0.32f),
+                        .height(224.dp),
                 )
             }
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(208.dp)
+                    .height(224.dp)
                     .background(
                         Brush.verticalGradient(
                             colors = listOf(
@@ -768,20 +769,20 @@ internal fun QuickPicksRows(
     val sizeClass = rememberWindowSizeClass()
     val haptics = LocalHapticFeedback.current
     val widthFraction = when (sizeClass) {
-        WindowSizeClass.COMPACT -> 0.88f
+        WindowSizeClass.COMPACT -> 0.92f
         WindowSizeClass.MEDIUM -> 0.48f
         WindowSizeClass.EXPANDED -> 0.32f
     }
     val columns = remember(tracks) { tracks.chunked(3) }
     LazyRow(
         contentPadding = PaddingValues(horizontal = 16.dp),
-        horizontalArrangement = Arrangement.spacedBy(14.dp),
-        modifier = Modifier.padding(top = 12.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        modifier = Modifier.padding(top = 8.dp),
     ) {
         itemsIndexed(columns) { columnIndex, column ->
             Column(
                 modifier = Modifier.fillParentMaxWidth(widthFraction),
-                verticalArrangement = Arrangement.spacedBy(10.dp),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {
                 column.forEachIndexed { rowIndex, track ->
                     val overallIndex = columnIndex * 3 + rowIndex
@@ -804,17 +805,17 @@ internal fun QuickPicksRows(
                         Row(
                             modifier = Modifier
                                 .fillMaxWidth()
-                                .padding(horizontal = 12.dp, vertical = 8.dp),
+                                .padding(horizontal = 8.dp, vertical = 4.dp),
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(14.dp),
+                            horizontalArrangement = Arrangement.spacedBy(12.dp),
                         ) {
-                            Box(modifier = Modifier.size(54.dp)) {
+                            Box(modifier = Modifier.size(64.dp)) {
                                 ArtworkImage(
                                     name = track.title,
                                     artist = ArtistHelper.primaryArtist(track.artist),
                                     embeddedUrl = track.artworkUrl,
                                     fallbackIcon = Icons.Filled.MusicNote,
-                                    modifier = Modifier.fillMaxSize().clip(RoundedCornerShape(6.dp)),
+                                    modifier = Modifier.fillMaxSize().clip(RoundedCornerShape(4.dp)),
                                 )
                                 if (isCurrent && isPlaying) {
                                     PlayingWaveBars(
@@ -828,7 +829,7 @@ internal fun QuickPicksRows(
                             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                                 Text(
                                     track.title,
-                                    style = MaterialTheme.typography.bodyLarge.copy(fontSize = 15.5.sp),
+                                    style = MaterialTheme.typography.bodyLarge.copy(fontSize = 16.sp),
                                     fontWeight = FontWeight.SemiBold,
                                     // One line keeps every row the same height; a long
                                     // title wrapping to two made its row taller than the rest.
