@@ -148,6 +148,7 @@ class LyricsRepository @Inject constructor(
     private val spotifyLyricsApi: SpotifyLyricsApi,
     private val settingsPreferences: com.lastwave.app.data.local.SettingsPreferences,
     private val downloadedTrackDao: dagger.Lazy<com.lastwave.app.data.local.db.DownloadedTrackDao>,
+    private val networkMonitor: com.lastwave.app.data.network.NetworkMonitor,
 ) {
     private val cache = ConcurrentHashMap<String, LyricsResult>()
     private val probeCache = ConcurrentHashMap<String, ConcurrentHashMap<com.lastwave.app.data.local.LyricsProvider, LyricsSyncType>>()
@@ -302,6 +303,7 @@ class LyricsRepository @Inject constructor(
                 return@withContext result
             }
         }
+        var localLyrics: LyricsResult.Success? = null
         if (!skipLocal && !localAudioUrl.isNullOrBlank()) {
             val embedded = withContext(Dispatchers.IO) {
                 LocalContainerLyricsReader.extract(appContext, localAudioUrl)
@@ -327,6 +329,10 @@ class LyricsRepository @Inject constructor(
                 if (embeddedResult.isSynced || !wordByWord) {
                     return@withContext embeddedResult
                 }
+                // Plain embedded text is the floor while online looks for timing;
+                // it was dropped before, so offline it never showed.
+                localLyrics = embeddedResult
+                onPartialResult(embeddedResult)
             }
         }
 
@@ -352,7 +358,6 @@ class LyricsRepository @Inject constructor(
             }?.let { return@withContext it }
         }
 
-        var localLyrics: LyricsResult.Success? = null
         if (!skipLocal) {
             run {
                 // 0. LOCAL OFFLINE: Check if this track is downloaded with embedded or saved lyrics.
@@ -417,6 +422,10 @@ class LyricsRepository @Inject constructor(
                 }
             }
         }
+
+        // Offline every provider below only times out, holding the panel on a
+        // spinner. Not cached, so the next play retries online.
+        if (!networkMonitor.isCurrentlyConnected()) return@withContext localLyrics ?: cache[cacheKey] ?: LyricsResult.Empty
 
         // Resolve the recording once so every name-based provider can
         // match the same cut. Bounded: a slow lookup must not hold the
