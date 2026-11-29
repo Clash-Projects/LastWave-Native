@@ -37,22 +37,28 @@ data class AcousticSignature(
 /** Memory LRU over one small JSON file per stream, so a song is decoded once, not every play. */
 class AcousticSignatureStore(private val directory: File) {
     private val memory = LruCache<String, AcousticSignature>(64)
+    /** Keys with no usable file: the AutoMix tick asks up to 6 times a tick, and each miss cost a SHA-1 and a stat(). */
+    private val misses = LruCache<String, Unit>(256)
     private val json = Json { ignoreUnknownKeys = true }
 
     fun get(key: String): AcousticSignature? {
-        synchronized(memory) { memory.get(key) }?.let { return it }
+        synchronized(memory) {
+            memory.get(key)?.let { return it }
+            if (misses.get(key) != null) return null
+        }
         val file = fileFor(key)
-        if (!file.isFile) return null
-        val loaded = runCatching { json.decodeFromString<AcousticSignature>(file.readText()) }
-            .getOrNull()
+        val loaded = file.takeIf { it.isFile }
+            ?.let { runCatching { json.decodeFromString<AcousticSignature>(it.readText()) }.getOrNull() }
             ?.takeIf { it.version == ANALYSIS_VERSION && it.key == key }
-            ?: return null
-        synchronized(memory) { memory.put(key, loaded) }
+        synchronized(memory) { if (loaded != null) memory.put(key, loaded) else misses.put(key, Unit) }
         return loaded
     }
 
     fun put(signature: AcousticSignature) {
-        synchronized(memory) { memory.put(signature.key, signature) }
+        synchronized(memory) {
+            memory.put(signature.key, signature)
+            misses.remove(signature.key)
+        }
         runCatching {
             directory.mkdirs()
             fileFor(signature.key).writeText(json.encodeToString(signature))

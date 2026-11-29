@@ -13,14 +13,13 @@ import com.lastwave.app.playback.PlayableTrack
 import com.lastwave.app.ui.generate.MixLauncher
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
-import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import javax.inject.Inject
 
 enum class FriendProfileTab(val labelRes: Int) {
@@ -61,7 +60,6 @@ class FriendProfileViewModel @Inject constructor(
     private val _uiState = MutableStateFlow(FriendProfileUiState())
     val uiState: StateFlow<FriendProfileUiState> = _uiState.asStateFlow()
 
-    private var pollJob: Job? = null
     private var currentUsername: String = ""
     private var pinnedFriends: Set<String> = emptySet()
 
@@ -92,7 +90,6 @@ class FriendProfileViewModel @Inject constructor(
         }
 
         loadAllData(forceRefresh = false)
-        startPolling()
     }
 
     fun refresh() {
@@ -180,19 +177,18 @@ class FriendProfileViewModel @Inject constructor(
         return nowPlaying to recentTracks
     }
 
-    private fun startPolling() {
-        pollJob?.cancel()
-        pollJob = viewModelScope.launch(Dispatchers.IO) {
-            while (isActive) {
+    /** Call under repeatOnLifecycle(STARTED): a viewModelScope loop kept polling while covered or backgrounded. */
+    suspend fun pollNowPlaying() {
+        withContext(Dispatchers.IO) {
+            while (true) {
                 delay(20_000L)
                 val username = currentUsername
-                if (username.isNotBlank()) {
-                    runCatching {
-                        homeRepository.fetchRecentTracks(limit = 2, username = username, forceRefresh = true)
-                    }.getOrNull()?.onSuccess { page ->
-                        val (np, _) = parseRecent(page.nowPlaying, emptyList(), _uiState.value.topTracksOverall)
-                        _uiState.update { it.copy(nowPlaying = np) }
-                    }
+                if (username.isBlank()) continue
+                runCatching {
+                    homeRepository.fetchRecentTracks(limit = 2, username = username, forceRefresh = true)
+                }.getOrNull()?.onSuccess { page ->
+                    val (np, _) = parseRecent(page.nowPlaying, emptyList(), _uiState.value.topTracksOverall)
+                    _uiState.update { it.copy(nowPlaying = np) }
                 }
             }
         }
@@ -247,10 +243,5 @@ class FriendProfileViewModel @Inject constructor(
 
     fun startMix(trackName: String, artistName: String) {
         mixLauncher.startMix(trackName, artistName)
-    }
-
-    override fun onCleared() {
-        super.onCleared()
-        pollJob?.cancel()
     }
 }

@@ -28,8 +28,8 @@ class LogWriter(
         /** Records per batch — enough to amortise the write without adding latency. */
         private const val BATCH_SIZE = 64
 
-        /** Longest the writer will sit idle before re-checking. */
-        private const val IDLE_POLL_MILLIS = 200L
+        /** How long a burst may collect after the first record, so it lands as one write. */
+        private const val BATCH_WINDOW_MILLIS = 200L
     }
 
     @Volatile
@@ -65,17 +65,19 @@ class LogWriter(
         }
     }
 
+    // Parks while nothing is queued: a 200 ms poll-and-flush woke the CPU five
+    // times a second for the life of the process.
     private fun loop() {
-        while (running) {
-            synchronized(this) {
-                writeAvailable()
-                store.flush()
+        try {
+            while (running) {
+                queue.awaitRecords()
+                Thread.sleep(BATCH_WINDOW_MILLIS)
+                synchronized(this) {
+                    writeAvailable()
+                    store.flush()
+                }
             }
-            try {
-                Thread.sleep(IDLE_POLL_MILLIS)
-            } catch (_: InterruptedException) {
-                return
-            }
+        } catch (_: InterruptedException) {
         }
     }
 

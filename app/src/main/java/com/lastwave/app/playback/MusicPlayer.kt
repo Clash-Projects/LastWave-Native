@@ -267,8 +267,14 @@ class MusicPlayer @Inject constructor(
         PLAYBACK_PREFERENCES_NAME,
         Context.MODE_PRIVATE,
     )
+    /** Own file so the 5 s position save never rewrites the queue JSON with it. */
+    internal val playbackPositionPreferences = appContext.getSharedPreferences(
+        "lastwave_playback_position",
+        Context.MODE_PRIVATE,
+    )
     internal val persistenceJson = Json { ignoreUnknownKeys = true }
     internal var lastPersistedSignature = ""
+    internal var lastPersistedPositionBucket = -1L
     internal var playbackPersistenceJob: Job? = null
     internal var pendingRestoredSession: PersistedPlaybackSession? = null
     @Volatile internal var persistenceGeneration = 0L
@@ -729,7 +735,6 @@ class MusicPlayer @Inject constructor(
      * Written and read on the main thread alongside the state it describes.
      */
     internal var durationOwnerMediaId: String? = null
-    private var isOverlapMixActive = false
 
     private val mediaCache: Cache by lazy {
         val cacheDir = java.io.File(appContext.cacheDir, "media_stream_cache")
@@ -2424,10 +2429,6 @@ class MusicPlayer @Inject constructor(
                         updateSignalPath()
                     }
 
-                    if (isOverlapMixActive) {
-                        return@launch
-                    }
-
                     val previous = _state.value
                     val unchanged = !_state.value.isPlaying &&
                         previous.positionMs == pos &&
@@ -2443,10 +2444,9 @@ class MusicPlayer @Inject constructor(
                                         sleepTimerRemainingMs = sleepRemaining,
                                     )
                                 }
-                                // Session persistence rebuilds a queue slice every call â€”
-                                // throttling it from every tick to 2s removes constant
-                                // main-thread allocation with zero UX difference (the
-                                // signature already buckets positions at 5s).
+                                // Session persistence builds its signature (and the
+                                // shuffle order) every call; 2s is plenty, since the
+                                // saved position is bucketed at 5s anyway.
                                 val now = SystemClock.elapsedRealtime()
                                 if (now - lastTickerPersistMs >= TICKER_PERSIST_INTERVAL_MS) {
                                     lastTickerPersistMs = now
@@ -2470,8 +2470,16 @@ class MusicPlayer @Inject constructor(
                             // lyrics. With no screen visible, a 250ms cadence
                             // keeps notification, widget, scrobble and Jam
                             // positions accurate while waking the CPU ~4x less.
-                            // Transitions keep full precision near the tail.
-                            val nearTransition = transitionActive && dur > 0L && dur - pos < 90_000L
+                            // Transitions keep full precision only around the actual
+                            // hand-off: the old "last 90 s" window ran 60ms ticks with
+                            // the screen off for a third of every song.
+                            val autoMix = autoMixCoordinator.get()
+                            val nearTransition = transitionActive && when {
+                                outgoingPlayer != null -> true
+                                autoMix.isEnabled -> autoMix.needsFineTicks(pos)
+                                else -> dur > 0L && dur - pos <
+                                    (crossfadeDurationMs * player.playbackParameters.speed).toLong() + TRANSITION_TICK_LEAD_MS
+                            }
                             val screenOn = powerManager?.isInteractive == true
                             cadenceMs = when {
                                 !_state.value.isPlaying -> 500L
@@ -2489,7 +2497,20 @@ class MusicPlayer @Inject constructor(
                     android.util.Log.w("MusicPlayer", "Progress ticker recovered", error)
                     cadenceMs = 500L
                 }
-                delay(cadenceMs)
+                // Paused, ended or empty: nothing this loop owns can change until
+                // playback, buffering or a sleep timer starts (refresh() publishes
+                // seeks, duration and track changes itself), so wait for one of
+                // those instead of waking the CPU every 500 ms for as long as a
+                // paused track stays loaded. A missed player event leaves the
+                // state reading "playing", which keeps the watchdogs above ticking.
+                val idle = !isCasting && outgoingPlayer == null &&
+                    _state.value.let { !it.isPlaying && !it.isBuffering && it.sleepTimerRemainingMs == null }
+                if (idle) {
+                    advancePlayhead(playing = false) // freeze the wall clock so resume does not jump by the pause
+                    _state.first { it.isPlaying || it.isBuffering || it.sleepTimerRemainingMs != null }
+                } else {
+                    delay(cadenceMs)
+                }
             }
         }
 
@@ -3636,7 +3657,7 @@ class MusicPlayer @Inject constructor(
      * In exclusive USB bit-perfect mode, follows the DAC stream clock without blocking ExoPlayer.
      */
     private fun advancePlayhead(playing: Boolean): Long {
-        if (isCasting || isOverlapMixActive) {
+        if (isCasting) {
             return _state.value.positionMs
         }
         val now = SystemClock.elapsedRealtime()
@@ -4668,8 +4689,11 @@ class MusicPlayer @Inject constructor(
                 currentCoroutineContext().ensureActive()
                 // Read-ahead beyond the player's own buffer is a byte
                 // prefetch: only on unmetered routes, and paused on a handoff.
+                // Suspend instead of polling: a paused track or a metered route
+                // used to wake this job every 500 ms for as long as it stayed loaded.
                 if (_state.value.isBuffering || !_state.value.isPlaying || !networkMonitor.isUnmetered()) {
-                    delay(CURRENT_TRACK_CACHE_STANDBY_YIELD_MS)
+                    _state.first { it.isPlaying && !it.isBuffering }
+                    networkMonitor.activeRoute.first { it.isUnmetered }
                     continue
                 }
                 // An armed crossfade standby needs the pipe to reach STATE_READY.
@@ -8148,7 +8172,7 @@ class MusicPlayer @Inject constructor(
         // AutoMix only needs the standby inside its blend window, which
         // isStreamSwapLocked already keeps swaps out of. Excluding it here sent
         // every swap with AutoMix on down the in-place path, an audible cut.
-        if (isCasting || outputIsSingleClient() || isOverlapMixActive || !live.isPlaying) {
+        if (isCasting || outputIsSingleClient() || !live.isPlaying) {
             return OverlapSwap.Unavailable
         }
         val liveMediaId = live.currentMediaItem?.mediaId ?: return OverlapSwap.Unavailable
@@ -8969,7 +8993,7 @@ class MusicPlayer @Inject constructor(
         // Screen-off continuity: while the selected track is under explicit
         // lossless-first resolution, ExoPlayer reports not-playing (loader
         // blocked in runBlocking) and refresh() would downgrade the state â€”
-        // releasing the service wake/wifi locks mid-resolve so a locked
+        // releasing the service wake lock mid-resolve so a locked
         // screen stalls until unlock. Preserve the intended playing state.
         val rawPlaying = player.isPlaying
         val isBuffering = player.playWhenReady && (rawBuffering || (selectionIsResolving && previous.isBuffering))
@@ -9095,6 +9119,8 @@ class MusicPlayer @Inject constructor(
         const val VISIBLE_TICKER_CADENCE_MS = 250L
         /** Steady-state progress ticker cadence while no LastWave screen is visible. */
         const val BACKGROUND_TICKER_CADENCE_MS = 1_000L
+        /** Fine ticks start this long before a crossfade window opens. */
+        const val TRANSITION_TICK_LEAD_MS = 3_000L
         /** In-app volume is saved this long after the slider stops moving. */
         const val APP_VOLUME_PERSIST_DEBOUNCE_MS = 400L
         /** Podcast resume-position checkpoint cadence. */

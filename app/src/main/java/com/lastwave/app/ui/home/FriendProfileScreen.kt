@@ -72,7 +72,10 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.repeatOnLifecycle
 import com.lastwave.app.data.repository.HomeArtistItem
 import com.lastwave.app.data.repository.HomeTrack
 import com.lastwave.app.playback.PlayableTrack
@@ -120,6 +123,10 @@ fun FriendProfileScreen(
 
     LaunchedEffect(username) {
         viewModel.loadFriend(username, initialDisplayName, initialAvatarUrl)
+    }
+    val lifecycleOwner = LocalLifecycleOwner.current
+    LaunchedEffect(viewModel) {
+        lifecycleOwner.lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) { viewModel.pollNowPlaying() }
     }
 
     val displayTitle = uiState.displayName.ifBlank { username }

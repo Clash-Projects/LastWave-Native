@@ -1,11 +1,7 @@
 package com.lastwave.app.ui.player
 
 import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.gestures.detectHorizontalDragGestures
@@ -15,11 +11,13 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
@@ -38,6 +36,7 @@ import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.lastwave.app.ui.common.LocalAmbientAnimationsActive
+import kotlinx.coroutines.delay
 import kotlin.math.PI
 import kotlin.math.pow
 import kotlin.math.sin
@@ -122,19 +121,19 @@ fun WaveformSlider(
     // Phase animation for water flow
     val animationsActive = isPlaying && !isDragging &&
         LocalAmbientAnimationsActive.current && rememberPlayerWindowActive()
-    val infiniteTransition = rememberInfiniteTransition(label = "wavePhase")
-    val phase by if (animationsActive) {
-        infiniteTransition.animateFloat(
-            initialValue = 0f,
-            targetValue = 2f * PI.toFloat(),
-            animationSpec = infiniteRepeatable(
-                animation = tween(durationMillis = 3000, easing = LinearEasing),
-                repeatMode = RepeatMode.Restart
-            ),
-            label = "wavePhase"
-        )
-    } else {
-        remember { mutableFloatStateOf(0f) }
+    var phase by remember { mutableFloatStateOf(0f) }
+    LaunchedEffect(animationsActive) {
+        phase = 0f
+        if (!animationsActive) return@LaunchedEffect
+        var startNanos = -1L
+        while (true) {
+            withFrameNanos { now ->
+                if (startNanos < 0L) startNanos = now
+                phase = ((now - startNanos) % WAVE_PERIOD_NANOS) / WAVE_PERIOD_NANOS.toFloat() * 2f * PI.toFloat()
+            }
+            // Same as WavySeekBar: a 3 s wave looks the same at 30 fps; every vsync kept the GPU busy.
+            delay(WAVE_FRAME_MS)
+        }
     }
 
     // Amplitude multiplier: smoothly collapses when paused or scrubbing
@@ -359,3 +358,5 @@ private fun smoothstep(edge0: Float, edge1: Float, x: Float): Float {
     val t = ((x - edge0) / denom).coerceIn(0f, 1f)
     return t * t * (3f - 2f * t)
 }
+
+private const val WAVE_PERIOD_NANOS = 3_000_000_000L

@@ -403,7 +403,7 @@ internal fun MusicPlayer.resolveAndPlayQueueItem(index: Int) {
         resolvingMediaIds[expectedMediaId] = generation
         // Screen-off continuity: do NOT player.pause() here. Pausing drops
         // ExoPlayer's WAKE_MODE_NETWORK wake/wifi lock and lets refresh()
-        // flip state to not-playing, which releases the service WifiLock â€”
+        // flip state to not-playing, which releases the service wake lock â€”
         // then a locked-screen resolve stalls until unlock. The placeholder
         // at [index] has no audible output yet, and when jumping from a
         // different playing index keeping playback running avoids a silent

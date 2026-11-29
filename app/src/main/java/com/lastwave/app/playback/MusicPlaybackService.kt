@@ -7,7 +7,6 @@ import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.content.pm.ServiceInfo
-import android.net.wifi.WifiManager
 import android.os.PowerManager
 import android.graphics.Bitmap
 import android.graphics.Canvas
@@ -217,7 +216,6 @@ class MusicPlaybackService : MediaBrowserServiceCompat() {
     internal var lastWaveObservedAtMs = 0L
     internal var castVolumeProvider: VolumeProviderCompat? = null
     internal var playbackWakeLock: PowerManager.WakeLock? = null
-    internal var playbackWifiLock: WifiManager.WifiLock? = null
     internal var wakeLockReleaseJob: Job? = null
 
     override fun onCreate() {
@@ -227,12 +225,6 @@ class MusicPlaybackService : MediaBrowserServiceCompat() {
         playbackWakeLock = powerManager?.newWakeLock(
             PowerManager.PARTIAL_WAKE_LOCK,
             "LastWave:PlaybackWakeLock",
-        )?.apply { setReferenceCounted(false) }
-
-        val wifiManager = applicationContext.getSystemService(Context.WIFI_SERVICE) as? WifiManager
-        playbackWifiLock = wifiManager?.createWifiLock(
-            WifiManager.WIFI_MODE_FULL_HIGH_PERF,
-            "LastWave:PlaybackWifiLock",
         )?.apply { setReferenceCounted(false) }
 
         createNotificationChannel()
@@ -570,6 +562,10 @@ class MusicPlaybackService : MediaBrowserServiceCompat() {
         }
     }
 
+    // No Wi-Fi lock here: ExoPlayer's WAKE_MODE_NETWORK already holds one while
+    // it plays or buffers, and a second HIGH_PERF lock only kept the radio hot.
+    // The CPU wake lock stays because DirectTrackStream/USB output render on
+    // their own AudioTrack threads outside ExoPlayer's wake mode.
     internal fun updateWakeLocks(state: MusicPlayerState) {
         val shouldHold = state.isPlaying || state.isBuffering
         if (shouldHold) {
@@ -579,17 +575,13 @@ class MusicPlaybackService : MediaBrowserServiceCompat() {
                 if (playbackWakeLock?.isHeld == false) {
                     playbackWakeLock?.acquire()
                 }
-                if (playbackWifiLock?.isHeld == false) {
-                    playbackWifiLock?.acquire()
-                }
             }
         } else {
-            if (wakeLockReleaseJob == null && (playbackWakeLock?.isHeld == true || playbackWifiLock?.isHeld == true)) {
+            if (wakeLockReleaseJob == null && playbackWakeLock?.isHeld == true) {
                 wakeLockReleaseJob = scope.launch {
                     delay(WAKELOCK_RELEASE_GRACE_MS)
                     runCatching {
                         if (playbackWakeLock?.isHeld == true) playbackWakeLock?.release()
-                        if (playbackWifiLock?.isHeld == true) playbackWifiLock?.release()
                     }
                     wakeLockReleaseJob = null
                 }
@@ -721,7 +713,6 @@ class MusicPlaybackService : MediaBrowserServiceCompat() {
         wakeLockReleaseJob?.cancel()
         wakeLockReleaseJob = null
         runCatching { if (playbackWakeLock?.isHeld == true) playbackWakeLock?.release() }
-        runCatching { if (playbackWifiLock?.isHeld == true) playbackWifiLock?.release() }
         // The service is the last thing standing in a playback-only session, so
         // this is the last chance to get buffered log records onto disk.
         com.lastwave.app.diagnostics.AppLog.flush()

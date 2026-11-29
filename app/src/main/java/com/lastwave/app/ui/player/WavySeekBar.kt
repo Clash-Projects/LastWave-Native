@@ -169,7 +169,7 @@ internal fun WavyProgressTrack(
 
 /** 93.6 s: a whole number of 2.4 s, 1.8 s and 1.3 s periods, so wrapping is seamless. */
 private const val WAVE_CLOCK_WRAP_NANOS = 93_600_000_000L
-private const val WAVE_FRAME_MS = 33L
+internal const val WAVE_FRAME_MS = 33L
 
 private fun wavePhase(seconds: Float, periodSeconds: Float): Float {
     val cycles = seconds / periodSeconds

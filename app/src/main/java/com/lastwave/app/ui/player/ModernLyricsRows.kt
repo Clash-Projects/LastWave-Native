@@ -342,6 +342,7 @@ internal fun ModernSyncedLyricsList(
                             activeState = activeState,
                             isOverallRtl = isOverallRtl,
                             currentPositionMs = currentPositionMs,
+                            isPlaying = isPlaying,
                             lyricsStyle = lyricsStyle,
                             themeSpec = themeSpec,
                             onSeek = onSeek,
@@ -355,6 +356,7 @@ internal fun ModernSyncedLyricsList(
                     activeState = activeState,
                     isOverallRtl = isOverallRtl,
                     currentPositionMs = currentPositionMs,
+                    isPlaying = isPlaying,
                     lyricsStyle = lyricsStyle,
                     themeSpec = themeSpec,
                     onSeek = onSeek,
@@ -717,6 +719,7 @@ internal fun LyricInterludeRow(
     activeState: androidx.compose.runtime.State<Int>,
     isOverallRtl: Boolean,
     currentPositionMs: () -> Long,
+    isPlaying: Boolean,
     lyricsStyle: LyricsStyle = LyricsStyle.DEFAULT,
     themeSpec: LyricsThemeSpec = remember(lyricsStyle) { lyricsStyle.toThemeSpec() },
     onSeek: ((Long) -> Unit)? = null,
@@ -730,8 +733,9 @@ internal fun LyricInterludeRow(
             label = "lyricInterludeReveal",
         )
         val frameNanos = remember { mutableLongStateOf(0L) }
-        LaunchedEffect(active) {
-            if (!active) return@LaunchedEffect
+        // Paused, the dots hold still: the breathe loop redrew every vsync.
+        LaunchedEffect(active && isPlaying) {
+            if (!active || !isPlaying) return@LaunchedEffect
             while (true) {
                 withFrameNanos { frameNanos.longValue = it }
             }
@@ -872,13 +876,14 @@ internal fun LyricInterludeRow(
         ) {
             InstrumentalBreakItem(
                 durationMs = (item.endMs - item.startMs).coerceAtLeast(0L),
-                currentPositionMs = currentPositionMs(),
+                currentPositionMs = currentPositionMs,
                 startTimeMs = item.startMs,
                 textColor = noteColor,
                 inactiveAlpha = inactiveAlpha,
                 drawOutline = themeSpec.loaderDrawOutline,
                 useBreathingPulse = themeSpec.loaderUseBreathingPulse,
                 isActive = active,
+                isPlaying = isPlaying,
             )
         }
     }
