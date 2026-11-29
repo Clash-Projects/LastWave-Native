@@ -255,6 +255,6 @@ class NativeProcessingAudioSinkFallbackTest {
         pcmFloat.flip()
 
         assertThat(sink.handleBuffer(pcmFloat, 0L, 1)).isTrue()
-        assertThat(configuredRates).containsExactly(96_000)
+        assertThat(configuredRates).containsExactly(192_000, 96_000).inOrder()
     }
 }

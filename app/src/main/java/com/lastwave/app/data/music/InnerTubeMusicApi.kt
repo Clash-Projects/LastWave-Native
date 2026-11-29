@@ -2459,7 +2459,7 @@ class InnerTubeMusicApi @Inject constructor(
             )
             val videoDetails = root.obj("videoDetails")
             var title = videoDetails?.string("title")
-            var artist = videoDetails?.string("author")
+            var artist = videoDetails?.string("author").orEmpty()
             val durationSec = videoDetails?.string("lengthSeconds")?.toIntOrNull()
             val thumbs = videoDetails?.obj("thumbnail")?.array("thumbnails")
             val artworkUrl = thumbs?.lastOrNull()?.let { (it as? JsonObject)?.string("url") }?.highResolutionArtwork()
