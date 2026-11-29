@@ -368,7 +368,7 @@ enum class SettingsTab(
     ),
     NOW_PLAYING(
         titleRes = R.string.settings_now_playing_title,
-        subtitleRes = R.string.settings_now_playing_sub,
+        subtitleRes = R.string.settings_now_playing_player_sub,
         title = "Now Playing",
         subtitle = "Background, Monet colors, seekbar and canvas",
         icon = Icons.Rounded.PlayCircle,
@@ -1416,7 +1416,7 @@ fun SettingsScreen(
                                 iconContainer = MaterialTheme.colorScheme.primaryContainer,
                                 iconTint = MaterialTheme.colorScheme.onPrimaryContainer,
                                 title = stringResource(R.string.settings_now_playing_title),
-                                subtitle = stringResource(R.string.settings_now_playing_sub),
+                                subtitle = stringResource(R.string.settings_now_playing_player_sub),
                                 onClick = { activeTab = SettingsTab.NOW_PLAYING },
                                 position = position,
                             )
