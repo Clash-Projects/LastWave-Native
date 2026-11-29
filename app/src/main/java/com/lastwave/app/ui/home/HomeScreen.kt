@@ -195,19 +195,16 @@ fun HomeScreen(
     Scaffold(
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
         topBar = {
-            Box(Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
-                ExpressiveHeader(
-                    title = "Statistics",
-                    modifier = Modifier.adaptiveContentWidth(maxWidth = 860.dp),
-                    actions = {
-                        HeaderActionIcon(Icons.Filled.Search, "Search", onOpenSearch)
-                        IconButton(onClick = onOpenSettings) {
-                            val displayAvatar = uiState.stats?.avatarUrl ?: avatarUrl
-                            ProfileAvatar(avatarUrl = displayAvatar, modifier = Modifier.size(38.dp))
-                        }
-                    },
-                )
-            }
+            ExpressiveHeader(
+                title = "Statistics",
+                actions = {
+                    HeaderActionIcon(Icons.Filled.Search, "Search", onOpenSearch)
+                    IconButton(onClick = onOpenSettings) {
+                        val displayAvatar = uiState.stats?.avatarUrl ?: avatarUrl
+                        ProfileAvatar(avatarUrl = displayAvatar, modifier = Modifier.size(38.dp))
+                    }
+                },
+            )
         },
     ) { scaffoldPadding ->
         if (uiState.isLoading) {
