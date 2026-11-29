@@ -38,26 +38,26 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.automirrored.filled.Sort
-import androidx.compose.material.icons.filled.Album
-import androidx.compose.material.icons.filled.Clear
-import androidx.compose.material.icons.filled.CloudOff
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.DeleteSweep
-import androidx.compose.material.icons.filled.Download
-import androidx.compose.material.icons.filled.Folder
-import androidx.compose.material.icons.filled.FolderOpen
-import androidx.compose.material.icons.filled.FormatQuote
-import androidx.compose.material.icons.filled.MoreVert
-import androidx.compose.material.icons.filled.MusicNote
-import androidx.compose.material.icons.filled.Person
-import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material.icons.filled.PlaylistAdd
-import androidx.compose.material.icons.filled.QueueMusic
-import androidx.compose.material.icons.filled.Search
-import androidx.compose.material.icons.filled.Shuffle
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.automirrored.rounded.Sort
+import androidx.compose.material.icons.rounded.Album
+import androidx.compose.material.icons.rounded.Clear
+import androidx.compose.material.icons.rounded.CloudOff
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.Delete
+import androidx.compose.material.icons.rounded.DeleteSweep
+import androidx.compose.material.icons.rounded.Download
+import androidx.compose.material.icons.rounded.Folder
+import androidx.compose.material.icons.rounded.FolderOpen
+import androidx.compose.material.icons.rounded.FormatQuote
+import androidx.compose.material.icons.rounded.MoreVert
+import androidx.compose.material.icons.rounded.MusicNote
+import androidx.compose.material.icons.rounded.Person
+import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material.icons.rounded.PlaylistAdd
+import androidx.compose.material.icons.rounded.QueueMusic
+import androidx.compose.material.icons.rounded.Search
+import androidx.compose.material.icons.rounded.Shuffle
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -203,7 +203,7 @@ internal fun DownloadedSongsList(
                             contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
                             modifier = Modifier.height(32.dp),
                         ) {
-                            Icon(Icons.Filled.Shuffle, contentDescription = stringResource(com.lastwave.app.R.string.dl_shuffle_cd), modifier = Modifier.size(16.dp))
+                            Icon(Icons.Rounded.Shuffle, contentDescription = stringResource(com.lastwave.app.R.string.dl_shuffle_cd), modifier = Modifier.size(16.dp))
                             Spacer(Modifier.width(4.dp))
                             Text(stringResource(com.lastwave.app.R.string.dl_shuffle_cd), style = MaterialTheme.typography.labelMedium)
                         }
@@ -216,7 +216,7 @@ internal fun DownloadedSongsList(
                             contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
                             modifier = Modifier.height(32.dp),
                         ) {
-                            Icon(Icons.Filled.PlayArrow, contentDescription = stringResource(com.lastwave.app.R.string.dl_play_all_cd), modifier = Modifier.size(16.dp))
+                            Icon(Icons.Rounded.PlayArrow, contentDescription = stringResource(com.lastwave.app.R.string.dl_play_all_cd), modifier = Modifier.size(16.dp))
                             Spacer(Modifier.width(4.dp))
                             Text(stringResource(com.lastwave.app.R.string.dl_play_cd), style = MaterialTheme.typography.labelMedium)
                         }
@@ -267,7 +267,7 @@ internal fun DownloadedSongsList(
                         verticalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
                         Icon(
-                            Icons.Filled.Search,
+                            Icons.Rounded.Search,
                             contentDescription = null,
                             tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f),
                             modifier = Modifier.size(36.dp),
@@ -327,7 +327,7 @@ internal fun DownloadedArtistsList(
                         contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
                         modifier = Modifier.height(32.dp),
                     ) {
-                        Icon(Icons.Filled.Shuffle, contentDescription = stringResource(com.lastwave.app.R.string.dl_shuffle_all_cd), modifier = Modifier.size(16.dp))
+                        Icon(Icons.Rounded.Shuffle, contentDescription = stringResource(com.lastwave.app.R.string.dl_shuffle_all_cd), modifier = Modifier.size(16.dp))
                         Spacer(Modifier.width(4.dp))
                         Text(stringResource(com.lastwave.app.R.string.dl_shuffle_all), style = MaterialTheme.typography.labelMedium)
                     }
@@ -356,7 +356,7 @@ internal fun DownloadedArtistsList(
                                 name = artist.name,
                                 artist = artist.name,
                                 embeddedUrl = artist.artworkUrl,
-                                fallbackIcon = Icons.Filled.Person,
+                                fallbackIcon = Icons.Rounded.Person,
                                 modifier = Modifier
                                     .fillMaxSize()
                                     .clip(CircleShape),
@@ -393,7 +393,7 @@ internal fun DownloadedArtistsList(
                         ) {
                             Box(contentAlignment = Alignment.Center) {
                                 Icon(
-                                    Icons.Filled.PlayArrow,
+                                    Icons.Rounded.PlayArrow,
                                     contentDescription = stringResource(com.lastwave.app.R.string.dl_play_artist_cd),
                                     tint = MaterialTheme.colorScheme.onPrimaryContainer,
                                     modifier = Modifier.size(20.dp),
@@ -418,7 +418,7 @@ internal fun DownloadedArtistsList(
                         verticalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
                         Icon(
-                            Icons.Filled.Person,
+                            Icons.Rounded.Person,
                             contentDescription = null,
                             tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f),
                             modifier = Modifier.size(36.dp),
@@ -478,7 +478,7 @@ internal fun DownloadedAlbumsList(
                         contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
                         modifier = Modifier.height(32.dp),
                     ) {
-                        Icon(Icons.Filled.Shuffle, contentDescription = stringResource(com.lastwave.app.R.string.dl_shuffle_all_cd), modifier = Modifier.size(16.dp))
+                        Icon(Icons.Rounded.Shuffle, contentDescription = stringResource(com.lastwave.app.R.string.dl_shuffle_all_cd), modifier = Modifier.size(16.dp))
                         Spacer(Modifier.width(4.dp))
                         Text(stringResource(com.lastwave.app.R.string.dl_shuffle_all), style = MaterialTheme.typography.labelMedium)
                     }
@@ -507,7 +507,7 @@ internal fun DownloadedAlbumsList(
                                 name = album.title,
                                 artist = album.artist,
                                 embeddedUrl = album.artworkUrl,
-                                fallbackIcon = Icons.Filled.Album,
+                                fallbackIcon = Icons.Rounded.Album,
                                 modifier = Modifier
                                     .fillMaxSize()
                                     .clip(RoundedCornerShape(12.dp)),
@@ -545,7 +545,7 @@ internal fun DownloadedAlbumsList(
                         ) {
                             Box(contentAlignment = Alignment.Center) {
                                 Icon(
-                                    Icons.Filled.PlayArrow,
+                                    Icons.Rounded.PlayArrow,
                                     contentDescription = stringResource(com.lastwave.app.R.string.dl_play_album_cd),
                                     tint = MaterialTheme.colorScheme.onPrimaryContainer,
                                     modifier = Modifier.size(20.dp),
@@ -570,7 +570,7 @@ internal fun DownloadedAlbumsList(
                         verticalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
                         Icon(
-                            Icons.Filled.Album,
+                            Icons.Rounded.Album,
                             contentDescription = null,
                             tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f),
                             modifier = Modifier.size(36.dp),
@@ -633,7 +633,7 @@ internal fun ArtistDetailView(
                             name = artistName,
                             artist = artistName,
                             embeddedUrl = latestArtwork,
-                            fallbackIcon = Icons.Filled.Person,
+                            fallbackIcon = Icons.Rounded.Person,
                             modifier = Modifier
                                 .fillMaxSize()
                                 .clip(CircleShape)
@@ -671,7 +671,7 @@ internal fun ArtistDetailView(
                             },
                             shape = CircleShape,
                         ) {
-                            Icon(Icons.Filled.Shuffle, contentDescription = null, modifier = Modifier.size(18.dp))
+                            Icon(Icons.Rounded.Shuffle, contentDescription = null, modifier = Modifier.size(18.dp))
                             Spacer(Modifier.width(6.dp))
                             Text(stringResource(com.lastwave.app.R.string.feed_shuffle))
                         }
@@ -682,7 +682,7 @@ internal fun ArtistDetailView(
                             },
                             shape = CircleShape,
                         ) {
-                            Icon(Icons.Filled.PlayArrow, contentDescription = null, modifier = Modifier.size(18.dp))
+                            Icon(Icons.Rounded.PlayArrow, contentDescription = null, modifier = Modifier.size(18.dp))
                             Spacer(Modifier.width(6.dp))
                             Text(stringResource(com.lastwave.app.R.string.dl_play_all_btn))
                         }
@@ -727,7 +727,7 @@ internal fun ArtistDetailView(
                                         name = album.title,
                                         artist = album.artist,
                                         embeddedUrl = album.artworkUrl,
-                                        fallbackIcon = Icons.Filled.Album,
+                                        fallbackIcon = Icons.Rounded.Album,
                                         modifier = Modifier.fillMaxSize(),
                                     )
                                 }
@@ -838,7 +838,7 @@ internal fun AlbumDetailView(
                             name = albumTitle,
                             artist = artistName,
                             embeddedUrl = latestArtwork,
-                            fallbackIcon = Icons.Filled.Album,
+                            fallbackIcon = Icons.Rounded.Album,
                             modifier = Modifier
                                 .fillMaxSize()
                                 .clip(RoundedCornerShape(18.dp))
@@ -886,7 +886,7 @@ internal fun AlbumDetailView(
                             },
                             shape = CircleShape,
                         ) {
-                            Icon(Icons.Filled.Shuffle, contentDescription = null, modifier = Modifier.size(18.dp))
+                            Icon(Icons.Rounded.Shuffle, contentDescription = null, modifier = Modifier.size(18.dp))
                             Spacer(Modifier.width(6.dp))
                             Text(stringResource(com.lastwave.app.R.string.feed_shuffle))
                         }
@@ -897,7 +897,7 @@ internal fun AlbumDetailView(
                             },
                             shape = CircleShape,
                         ) {
-                            Icon(Icons.Filled.PlayArrow, contentDescription = null, modifier = Modifier.size(18.dp))
+                            Icon(Icons.Rounded.PlayArrow, contentDescription = null, modifier = Modifier.size(18.dp))
                             Spacer(Modifier.width(6.dp))
                             Text(stringResource(com.lastwave.app.R.string.dl_play_album_btn))
                         }

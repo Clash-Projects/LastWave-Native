@@ -36,36 +36,35 @@ import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Album
-import androidx.compose.material.icons.filled.AllInclusive
-import androidx.compose.material.icons.filled.AutoAwesome
-import androidx.compose.material.icons.filled.WbSunny
-import androidx.compose.material.icons.filled.LightMode
-import androidx.compose.material.icons.filled.DarkMode
-import androidx.compose.material.icons.filled.ExpandMore
-import androidx.compose.material.icons.filled.ThumbUp
-import androidx.compose.material.icons.filled.Explore
-import androidx.compose.material.icons.filled.Favorite
-import androidx.compose.material.icons.filled.GraphicEq
-import androidx.compose.material.icons.automirrored.filled.QueueMusic
-import androidx.compose.material.icons.filled.History
-import androidx.compose.material.icons.filled.MusicNote
-import androidx.compose.material.icons.filled.Mic
+import androidx.compose.material.icons.rounded.Album
+import androidx.compose.material.icons.rounded.AllInclusive
+import androidx.compose.material.icons.rounded.AutoAwesome
+import androidx.compose.material.icons.rounded.WbSunny
+import androidx.compose.material.icons.rounded.LightMode
+import androidx.compose.material.icons.rounded.DarkMode
+import androidx.compose.material.icons.rounded.ExpandMore
+import androidx.compose.material.icons.rounded.ThumbUp
+import androidx.compose.material.icons.rounded.Explore
+import androidx.compose.material.icons.rounded.Favorite
+import androidx.compose.material.icons.rounded.GraphicEq
+import androidx.compose.material.icons.automirrored.rounded.QueueMusic
+import androidx.compose.material.icons.rounded.History
+import androidx.compose.material.icons.rounded.MusicNote
+import androidx.compose.material.icons.rounded.Mic
 import com.lastwave.app.data.music.toYouTubeMusicTrack
 import com.lastwave.app.data.generate.youtubeVideoIdOrNull
-import androidx.compose.material.icons.filled.MoreVert
-import androidx.compose.material.icons.filled.NewReleases
-import androidx.compose.material.icons.filled.PushPin
-import androidx.compose.material.icons.outlined.PushPin
-import androidx.compose.material.icons.filled.VisibilityOff
-import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material.icons.filled.Refresh
-import androidx.compose.material.icons.filled.Search
-import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material.icons.filled.Shuffle
-import androidx.compose.material.icons.filled.Public
-import androidx.compose.material.icons.filled.TrendingUp
-import androidx.compose.material.icons.filled.Whatshot
+import androidx.compose.material.icons.rounded.MoreVert
+import androidx.compose.material.icons.rounded.NewReleases
+import androidx.compose.material.icons.rounded.PushPin
+import androidx.compose.material.icons.rounded.VisibilityOff
+import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material.icons.rounded.Refresh
+import androidx.compose.material.icons.rounded.Search
+import androidx.compose.material.icons.rounded.Settings
+import androidx.compose.material.icons.rounded.Shuffle
+import androidx.compose.material.icons.rounded.Public
+import androidx.compose.material.icons.rounded.TrendingUp
+import androidx.compose.material.icons.rounded.Whatshot
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -992,7 +991,7 @@ fun FeedScreen(
                                                             title = track.name,
                                                             subtitle = ArtistHelper.primaryArtist(track.artist),
                                                             artworkUrl = track.artworkUrl,
-                                                            fallbackIcon = Icons.Filled.Explore,
+                                                            fallbackIcon = Icons.Rounded.Explore,
                                                             badgeText = "DISCOVER",
                                                             onClick = {
                                                                 val queue = discoveryTracks.map { it.toPlayableTrack() }
@@ -1043,7 +1042,7 @@ fun FeedScreen(
                                                             title = pq.title,
                                                             subtitle = "${pq.tracks.size} songs",
                                                             artworkUrl = pq.artworkUrl,
-                                                            fallbackIcon = Icons.AutoMirrored.Filled.QueueMusic,
+                                                            fallbackIcon = Icons.AutoMirrored.Rounded.QueueMusic,
                                                             badgeText = "QUEUE",
                                                             onClick = { viewModel.playPreviewQueue(pq) },
                                                             onPlayClick = { viewModel.playPreviewQueue(pq) },
@@ -1117,7 +1116,7 @@ fun FeedScreen(
                                                                 title = track.title,
                                                                 subtitle = ArtistHelper.primaryArtist(track.artist),
                                                                 artworkUrl = track.artworkUrl,
-                                                                fallbackIcon = Icons.Filled.MusicNote,
+                                                                fallbackIcon = Icons.Rounded.MusicNote,
                                                                 onClick = { viewModel.playTrack(track, section.title) },
                                                                 onLongClick = {
                                                                     miniTrayTrack = TrackMiniTrayData(
@@ -1157,7 +1156,7 @@ fun FeedScreen(
                                                             title = track.title,
                                                             subtitle = ArtistHelper.primaryArtist(track.artist),
                                                             artworkUrl = track.artworkUrl,
-                                                            fallbackIcon = Icons.Filled.Whatshot,
+                                                            fallbackIcon = Icons.Rounded.Whatshot,
                                                             badgeText = "NEW",
                                                             onLongClick = {
                                                                 miniTrayTrack = TrackMiniTrayData(
@@ -1318,7 +1317,7 @@ fun FeedScreen(
                                                             title = track.name,
                                                             subtitle = ArtistHelper.primaryArtist(track.artist),
                                                             artworkUrl = track.artworkUrl,
-                                                            fallbackIcon = Icons.Filled.MusicNote,
+                                                            fallbackIcon = Icons.Rounded.MusicNote,
                                                             onClick = { viewModel.playGeneratedQueue(state.feedData.heavyRotation, index, "Heavy Rotation") },
                                                             onLongClick = {
                                                                 miniTrayTrack = TrackMiniTrayData(
@@ -1358,7 +1357,7 @@ fun FeedScreen(
                                                             title = album.title,
                                                             subtitle = ArtistHelper.primaryArtist(album.artist),
                                                             artworkUrl = album.artworkUrl,
-                                                            fallbackIcon = Icons.Filled.Album,
+                                                            fallbackIcon = Icons.Rounded.Album,
                                                             onClick = {
                                                                 artistAlbumNavigator.openAlbum(
                                                                     title = album.title,
@@ -1434,7 +1433,7 @@ fun FeedScreen(
                                                             title = summary.title,
                                                             subtitle = summary.author?.let(ArtistHelper::primaryArtist) ?: "Album",
                                                             artworkUrl = summary.artworkUrl,
-                                                            fallbackIcon = Icons.Filled.NewReleases,
+                                                            fallbackIcon = Icons.Rounded.NewReleases,
                                                             badgeText = "NEW",
                                                             onClick = {
                                                                 artistAlbumNavigator.openAlbum(
@@ -1511,7 +1510,7 @@ fun FeedScreen(
                                                                 title = show.title,
                                                                 infoLine = show.publisher.orEmpty(),
                                                                 artworkUrl = show.artworkUrl,
-                                                                fallbackIcon = Icons.Filled.Mic,
+                                                                fallbackIcon = Icons.Rounded.Mic,
                                                                 onClick = { onOpenPodcastShow(show.showId) },
                                                                 cardWidth = com.lastwave.app.ui.feed.cards.rememberSquareCardWidth(),
                                                             )
@@ -1580,7 +1579,7 @@ fun FeedScreen(
                                         ) {
                                             Box(contentAlignment = Alignment.Center) {
                                                 Icon(
-                                                    Icons.Filled.VisibilityOff,
+                                                    Icons.Rounded.VisibilityOff,
                                                     contentDescription = null,
                                                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                                                     modifier = Modifier.size(32.dp),
@@ -1641,7 +1640,7 @@ fun FeedScreen(
                 containerColor = if (isPodcastsActive) Color.Transparent else Color.Unspecified,
                 backdrop = if (useFeedGlass) feedBackdrop else null,
                 actions = {
-                    HeaderActionIcon(Icons.Filled.Search, "Search", onOpenSearch)
+                    HeaderActionIcon(Icons.Rounded.Search, "Search", onOpenSearch)
                     IconButton(onClick = onOpenSettings) {
                         com.lastwave.app.ui.home.ProfileAvatar(avatarUrl = state.avatarUrl, modifier = Modifier.size(38.dp))
                     }
@@ -1727,7 +1726,7 @@ fun FeedScreen(
                             horizontalArrangement = Arrangement.spacedBy(12.dp),
                         ) {
                             Icon(
-                                if (isPinned) Icons.Outlined.PushPin else Icons.Filled.PushPin,
+                                if (isPinned) Icons.Rounded.PushPin else Icons.Rounded.PushPin,
                                 contentDescription = null,
                                 tint = MaterialTheme.colorScheme.primary,
                             )
@@ -1753,7 +1752,7 @@ fun FeedScreen(
                             horizontalArrangement = Arrangement.spacedBy(12.dp),
                         ) {
                             Icon(
-                                Icons.Filled.VisibilityOff,
+                                Icons.Rounded.VisibilityOff,
                                 contentDescription = null,
                                 tint = MaterialTheme.colorScheme.error,
                             )

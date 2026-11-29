@@ -23,14 +23,14 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.AutoAwesome
-import androidx.compose.material.icons.filled.Bolt
-import androidx.compose.material.icons.filled.CalendarMonth
-import androidx.compose.material.icons.filled.History
-import androidx.compose.material.icons.filled.Refresh
-import androidx.compose.material.icons.filled.Timer
-import androidx.compose.material.icons.filled.TrendingUp
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.rounded.AutoAwesome
+import androidx.compose.material.icons.rounded.Bolt
+import androidx.compose.material.icons.rounded.CalendarMonth
+import androidx.compose.material.icons.rounded.History
+import androidx.compose.material.icons.rounded.Refresh
+import androidx.compose.material.icons.rounded.Timer
+import androidx.compose.material.icons.rounded.TrendingUp
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -77,7 +77,7 @@ fun ListeningStatsScreen(
                 ) {
                     IconButton(onClick = onBack) {
                         Icon(
-                            imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                            imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
                             contentDescription = "Back",
                             tint = MaterialTheme.colorScheme.onSurface,
                         )
@@ -98,7 +98,7 @@ fun ListeningStatsScreen(
                             )
                         } else {
                             Icon(
-                                imageVector = Icons.Filled.Refresh,
+                                imageVector = Icons.Rounded.Refresh,
                                 contentDescription = "Refresh",
                                 tint = MaterialTheme.colorScheme.onSurface,
                             )
@@ -334,7 +334,7 @@ fun ListeningStatsScreen(
                                     contentAlignment = Alignment.Center,
                                 ) {
                                     Icon(
-                                        imageVector = Icons.Filled.TrendingUp,
+                                        imageVector = Icons.Rounded.TrendingUp,
                                         contentDescription = null,
                                         tint = MaterialTheme.colorScheme.onPrimaryContainer,
                                         modifier = Modifier.size(20.dp),
@@ -443,32 +443,32 @@ fun ListeningStatsScreen(
                         HabitItemRow(
                             title = "Total sessions",
                             value = habits.totalSessions.toString(),
-                            icon = Icons.Filled.History,
+                            icon = Icons.Rounded.History,
                         )
                         HabitItemRow(
                             title = "Avg session",
                             value = habits.avgSessionLabel,
-                            icon = Icons.Filled.Timer,
+                            icon = Icons.Rounded.Timer,
                         )
                         HabitItemRow(
                             title = "Longest session",
                             value = habits.longestSessionLabel,
-                            icon = Icons.Filled.Bolt,
+                            icon = Icons.Rounded.Bolt,
                         )
                         HabitItemRow(
                             title = "Sessions/day",
                             value = habits.sessionsPerDay,
-                            icon = Icons.Filled.AutoAwesome,
+                            icon = Icons.Rounded.AutoAwesome,
                         )
                         HabitItemRow(
                             title = "Most active day",
                             value = habits.mostActiveDay,
-                            icon = Icons.Filled.CalendarMonth,
+                            icon = Icons.Rounded.CalendarMonth,
                         )
                         HabitItemRow(
                             title = "Peak timeline slot",
                             value = habits.peakTimelineSlot,
-                            icon = Icons.Filled.TrendingUp,
+                            icon = Icons.Rounded.TrendingUp,
                         )
                     }
                 }

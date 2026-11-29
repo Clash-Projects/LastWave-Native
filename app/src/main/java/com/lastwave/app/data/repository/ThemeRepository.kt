@@ -249,7 +249,7 @@ class ThemeRepository @Inject constructor(
         val isAmoled = prefs.amoled
         val isGlass = prefs.liquidGlass
         val isLastWave = prefs.lastWaveTheme
-        val useLegacy = prefs.useLegacyColors
+        val useLegacy = true
         val nowPlayingActive = misc.dynamicNowPlayingEnabled && nowPlaying != null && !isLastWave
         // Real wallpaper Monet on S+. Built here (not only in LastWaveTheme)
         // so widgets and the media notification use the same colors as the UI.

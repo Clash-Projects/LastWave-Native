@@ -27,8 +27,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.GraphicEq
-import androidx.compose.material.icons.filled.Mic
+import androidx.compose.material.icons.rounded.GraphicEq
+import androidx.compose.material.icons.rounded.Mic
 import androidx.compose.material3.Button
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
@@ -108,7 +108,7 @@ fun MusicRecognitionButton(key: String) {
         if (granted) startCaptureFlow() else permissionLauncher.launch(Manifest.permission.RECORD_AUDIO)
     }
 
-    HeaderActionIcon(Icons.Filled.GraphicEq, stringResource(R.string.recognize_music), begin)
+    HeaderActionIcon(Icons.Rounded.GraphicEq, stringResource(R.string.recognize_music), begin)
 
     if (state != RecognitionState.Idle) {
         RecognitionSheet(
@@ -237,7 +237,7 @@ private fun PulsingMic() {
             Modifier.size(72.dp).background(MaterialTheme.colorScheme.primaryContainer, CircleShape),
             contentAlignment = Alignment.Center,
         ) {
-            Icon(Icons.Filled.Mic, contentDescription = null, tint = MaterialTheme.colorScheme.onPrimaryContainer, modifier = Modifier.size(40.dp))
+            Icon(Icons.Rounded.Mic, contentDescription = null, tint = MaterialTheme.colorScheme.onPrimaryContainer, modifier = Modifier.size(40.dp))
         }
     }
 }

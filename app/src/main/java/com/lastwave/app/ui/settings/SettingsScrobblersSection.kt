@@ -10,8 +10,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Album
-import androidx.compose.material.icons.filled.Logout
+import androidx.compose.material.icons.rounded.Album
+import androidx.compose.material.icons.rounded.Logout
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
@@ -82,7 +82,7 @@ internal fun ScrobblerIntegrationCard(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Icon(
-                    Icons.Filled.Album,
+                    Icons.Rounded.Album,
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.primary,
                     modifier = Modifier.size(24.dp),
@@ -109,7 +109,7 @@ internal fun ScrobblerIntegrationCard(
                 }
                 if (account.connected && !connection.busy) {
                     FilledTonalIconButton(onClick = { showDisconnectConfirm = true }) {
-                        Icon(Icons.Filled.Logout, stringResource(R.string.common_disconnect))
+                        Icon(Icons.Rounded.Logout, stringResource(R.string.common_disconnect))
                     }
                 }
             }

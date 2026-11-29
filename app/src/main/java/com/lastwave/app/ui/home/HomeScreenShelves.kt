@@ -1,7 +1,7 @@
 package com.lastwave.app.ui.home
 
 import androidx.compose.foundation.border
-import androidx.compose.material.icons.filled.Download
+import androidx.compose.material.icons.rounded.Download
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
@@ -36,19 +36,19 @@ import com.lastwave.app.R
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowForward
-import androidx.compose.material.icons.filled.BarChart
-import androidx.compose.material.icons.filled.CalendarMonth
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.DateRange
-import androidx.compose.material.icons.filled.ExpandMore
-import androidx.compose.material.icons.filled.GraphicEq
-import androidx.compose.material.icons.filled.Group
-import androidx.compose.material.icons.filled.Headset
-import androidx.compose.material.icons.filled.MusicNote
-import androidx.compose.material.icons.filled.Schedule
-import androidx.compose.material.icons.filled.Album
-import androidx.compose.material.icons.automirrored.filled.Sort
+import androidx.compose.material.icons.automirrored.rounded.ArrowForward
+import androidx.compose.material.icons.rounded.BarChart
+import androidx.compose.material.icons.rounded.CalendarMonth
+import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.DateRange
+import androidx.compose.material.icons.rounded.ExpandMore
+import androidx.compose.material.icons.rounded.GraphicEq
+import androidx.compose.material.icons.rounded.Group
+import androidx.compose.material.icons.rounded.Headset
+import androidx.compose.material.icons.rounded.MusicNote
+import androidx.compose.material.icons.rounded.Schedule
+import androidx.compose.material.icons.rounded.Album
+import androidx.compose.material.icons.automirrored.rounded.Sort
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -83,13 +83,13 @@ import com.lastwave.app.ui.theme.StatPillShape
 import com.lastwave.app.ui.theme.TrackRowShape
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.material3.Scaffold
-import androidx.compose.material.icons.filled.Explore
-import androidx.compose.material.icons.filled.Search
-import androidx.compose.material.icons.filled.AccountCircle
-import androidx.compose.material.icons.filled.People
-import androidx.compose.material.icons.filled.MoreVert
-import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material.icons.filled.AutoAwesome
+import androidx.compose.material.icons.rounded.Explore
+import androidx.compose.material.icons.rounded.Search
+import androidx.compose.material.icons.rounded.AccountCircle
+import androidx.compose.material.icons.rounded.People
+import androidx.compose.material.icons.rounded.MoreVert
+import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.animation.AnimatedVisibility
@@ -195,7 +195,7 @@ internal fun TrackRow(
                     name = track.name,
                     artist = com.lastwave.app.util.ArtistHelper.primaryArtist(track.artist),
                     embeddedUrl = track.artworkUrl,
-                    fallbackIcon = if (isNowPlaying) Icons.Filled.GraphicEq else Icons.Filled.MusicNote,
+                    fallbackIcon = if (isNowPlaying) Icons.Rounded.GraphicEq else Icons.Rounded.MusicNote,
                     modifier = Modifier.fillMaxSize(),
                 )
                 if (isNowPlaying) {
@@ -326,7 +326,7 @@ internal fun HomeNowPlayingBanner(
                 }
                 IconButton(onClick = onMenuClick, modifier = Modifier.size(28.dp)) {
                     Icon(
-                        Icons.Filled.MoreVert,
+                        Icons.Rounded.MoreVert,
                         contentDescription = stringResource(R.string.home_menu_cd),
                         tint = MaterialTheme.colorScheme.onPrimaryContainer,
                         modifier = Modifier.size(18.dp),
@@ -350,7 +350,7 @@ internal fun HomeNowPlayingBanner(
                         name = track.name,
                         artist = track.artist,
                         embeddedUrl = track.artworkUrl,
-                        fallbackIcon = Icons.Filled.GraphicEq,
+                        fallbackIcon = Icons.Rounded.GraphicEq,
                         modifier = Modifier.fillMaxSize(),
                     )
                 }
@@ -387,7 +387,7 @@ internal fun HomeNowPlayingBanner(
                     shape = BadgePillShape,
                     contentPadding = PaddingValues(horizontal = 12.dp, vertical = 0.dp),
                 ) {
-                    Icon(Icons.Filled.PlayArrow, contentDescription = null, modifier = Modifier.size(16.dp))
+                    Icon(Icons.Rounded.PlayArrow, contentDescription = null, modifier = Modifier.size(16.dp))
                     Spacer(Modifier.width(6.dp))
                     Text(stringResource(R.string.home_play), style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
                 }
@@ -397,7 +397,7 @@ internal fun HomeNowPlayingBanner(
                     shape = BadgePillShape,
                     contentPadding = PaddingValues(horizontal = 12.dp, vertical = 0.dp),
                 ) {
-                    Icon(Icons.Filled.AutoAwesome, contentDescription = null, modifier = Modifier.size(15.dp))
+                    Icon(Icons.Rounded.AutoAwesome, contentDescription = null, modifier = Modifier.size(15.dp))
                     Spacer(Modifier.width(6.dp))
                     Text(stringResource(R.string.home_mix), style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
                 }
@@ -429,7 +429,7 @@ internal fun AlbumRow(
                     name = album.name,
                     artist = album.artist,
                     embeddedUrl = album.artworkUrl,
-                    fallbackIcon = Icons.Filled.Album,
+                    fallbackIcon = Icons.Rounded.Album,
                     modifier = Modifier.fillMaxSize(),
                 )
             }
@@ -481,7 +481,7 @@ internal fun ArtistRow(
                     name = "artist:${artist.name}",
                     artist = artist.name,
                     embeddedUrl = artist.artworkUrl,
-                    fallbackIcon = Icons.Filled.People,
+                    fallbackIcon = Icons.Rounded.People,
                     modifier = Modifier.fillMaxSize(),
                 )
             }

@@ -1,7 +1,7 @@
 package com.lastwave.app.ui.home
 
 import androidx.compose.foundation.border
-import androidx.compose.material.icons.filled.Download
+import androidx.compose.material.icons.rounded.Download
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.foundation.background
@@ -37,20 +37,20 @@ import com.lastwave.app.R
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowForward
-import androidx.compose.material.icons.filled.BarChart
-import androidx.compose.material.icons.filled.CalendarMonth
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.DateRange
-import androidx.compose.material.icons.filled.ExpandMore
-import androidx.compose.material.icons.filled.GraphicEq
-import androidx.compose.material.icons.filled.Group
-import androidx.compose.material.icons.filled.Headset
-import androidx.compose.material.icons.filled.MusicNote
-import androidx.compose.material.icons.filled.Person
-import androidx.compose.material.icons.filled.Schedule
-import androidx.compose.material.icons.filled.Album
-import androidx.compose.material.icons.automirrored.filled.Sort
+import androidx.compose.material.icons.automirrored.rounded.ArrowForward
+import androidx.compose.material.icons.rounded.BarChart
+import androidx.compose.material.icons.rounded.CalendarMonth
+import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.DateRange
+import androidx.compose.material.icons.rounded.ExpandMore
+import androidx.compose.material.icons.rounded.GraphicEq
+import androidx.compose.material.icons.rounded.Group
+import androidx.compose.material.icons.rounded.Headset
+import androidx.compose.material.icons.rounded.MusicNote
+import androidx.compose.material.icons.rounded.Person
+import androidx.compose.material.icons.rounded.Schedule
+import androidx.compose.material.icons.rounded.Album
+import androidx.compose.material.icons.automirrored.rounded.Sort
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -86,13 +86,13 @@ import com.lastwave.app.ui.theme.StatPillShape
 import com.lastwave.app.ui.theme.TrackRowShape
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.material3.Scaffold
-import androidx.compose.material.icons.filled.Explore
-import androidx.compose.material.icons.filled.Search
-import androidx.compose.material.icons.filled.AccountCircle
-import androidx.compose.material.icons.filled.People
-import androidx.compose.material.icons.filled.MoreVert
-import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material.icons.filled.AutoAwesome
+import androidx.compose.material.icons.rounded.Explore
+import androidx.compose.material.icons.rounded.Search
+import androidx.compose.material.icons.rounded.AccountCircle
+import androidx.compose.material.icons.rounded.People
+import androidx.compose.material.icons.rounded.MoreVert
+import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.animation.AnimatedVisibility
@@ -170,7 +170,7 @@ internal fun HeaderRow(
                 if (isViewingFriend) {
                     Spacer(Modifier.width(6.dp))
                     Icon(
-                        Icons.Filled.People,
+                        Icons.Rounded.People,
                         contentDescription = stringResource(R.string.home_switch_profile_cd),
                         modifier = Modifier.size(15.dp),
                         tint = MaterialTheme.colorScheme.onPrimaryContainer,
@@ -202,7 +202,7 @@ internal fun LiveListenTimer(viewModel: HomeViewModel) {
             modifier = Modifier.padding(horizontal = 16.dp, vertical = 6.dp),
         ) {
             Icon(
-                Icons.Filled.Headset,
+                Icons.Rounded.Headset,
                 contentDescription = stringResource(R.string.home_listen_time_cd),
                 modifier = Modifier.size(18.dp),
                 tint = if (isPlaying) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
@@ -264,7 +264,7 @@ fun ProfileAvatar(avatarUrl: String?, modifier: Modifier = Modifier) {
                     error = {
                         Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize()) {
                             Icon(
-                                Icons.Filled.Person,
+                                Icons.Rounded.Person,
                                 contentDescription = null,
                                 tint = MaterialTheme.colorScheme.onPrimaryContainer,
                                 modifier = Modifier.size(20.dp),
@@ -274,7 +274,7 @@ fun ProfileAvatar(avatarUrl: String?, modifier: Modifier = Modifier) {
                     loading = {
                         Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize()) {
                             Icon(
-                                Icons.Filled.Person,
+                                Icons.Rounded.Person,
                                 contentDescription = null,
                                 tint = MaterialTheme.colorScheme.onPrimaryContainer,
                                 modifier = Modifier.size(20.dp),
@@ -285,7 +285,7 @@ fun ProfileAvatar(avatarUrl: String?, modifier: Modifier = Modifier) {
             } else {
                 Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize()) {
                     Icon(
-                        Icons.Filled.Person,
+                        Icons.Rounded.Person,
                         contentDescription = null,
                         tint = MaterialTheme.colorScheme.onPrimaryContainer,
                         modifier = Modifier.size(20.dp),
@@ -365,7 +365,7 @@ internal fun MixHeader(sortMode: HomeSortMode, onSortModeChange: (HomeSortMode) 
                     )
                     Spacer(Modifier.width(4.dp))
                     Icon(
-                        Icons.Filled.ExpandMore,
+                        Icons.Rounded.ExpandMore,
                         contentDescription = null,
                         modifier = Modifier.size(15.dp),
                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -388,27 +388,27 @@ internal fun MixHeader(sortMode: HomeSortMode, onSortModeChange: (HomeSortMode) 
                 shadowElevation = 3.dp,
                 modifier = Modifier.padding(vertical = 4.dp),
             ) {
-                SortOption(Icons.Filled.Schedule, "Recent", sortMode == HomeSortMode.RECENT) {
+                SortOption(Icons.Rounded.Schedule, "Recent", sortMode == HomeSortMode.RECENT) {
                     haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
                     onSortModeChange(HomeSortMode.RECENT); menuOpen = false
                 }
-                SortOption(Icons.Filled.BarChart, "Most Played", sortMode == HomeSortMode.MOST_PLAYED) {
+                SortOption(Icons.Rounded.BarChart, "Most Played", sortMode == HomeSortMode.MOST_PLAYED) {
                     haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
                     onSortModeChange(HomeSortMode.MOST_PLAYED); menuOpen = false
                 }
-                SortOption(Icons.Filled.DateRange, "Last 7 Days", sortMode == HomeSortMode.LAST_7_DAYS) {
+                SortOption(Icons.Rounded.DateRange, "Last 7 Days", sortMode == HomeSortMode.LAST_7_DAYS) {
                     haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
                     onSortModeChange(HomeSortMode.LAST_7_DAYS); menuOpen = false
                 }
-                SortOption(Icons.Filled.CalendarMonth, "Last 30 Days", sortMode == HomeSortMode.LAST_30_DAYS) {
+                SortOption(Icons.Rounded.CalendarMonth, "Last 30 Days", sortMode == HomeSortMode.LAST_30_DAYS) {
                     haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
                     onSortModeChange(HomeSortMode.LAST_30_DAYS); menuOpen = false
                 }
-                SortOption(Icons.Filled.People, "Top Artists", sortMode == HomeSortMode.TOP_ARTISTS) {
+                SortOption(Icons.Rounded.People, "Top Artists", sortMode == HomeSortMode.TOP_ARTISTS) {
                     haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
                     onSortModeChange(HomeSortMode.TOP_ARTISTS); menuOpen = false
                 }
-                SortOption(Icons.Filled.Album, "Top Albums", sortMode == HomeSortMode.TOP_ALBUMS) {
+                SortOption(Icons.Rounded.Album, "Top Albums", sortMode == HomeSortMode.TOP_ALBUMS) {
                     haptics.performHapticFeedback(HapticFeedbackType.SegmentTick)
                     onSortModeChange(HomeSortMode.TOP_ALBUMS); menuOpen = false
                 }
@@ -418,12 +418,12 @@ internal fun MixHeader(sortMode: HomeSortMode, onSortModeChange: (HomeSortMode) 
 }
 
 internal fun iconForSortMode(mode: HomeSortMode): androidx.compose.ui.graphics.vector.ImageVector = when (mode) {
-    HomeSortMode.RECENT -> Icons.Filled.Schedule
-    HomeSortMode.MOST_PLAYED -> Icons.Filled.BarChart
-    HomeSortMode.TOP_ALBUMS -> Icons.Filled.Album
-    HomeSortMode.TOP_ARTISTS -> Icons.Filled.People
-    HomeSortMode.LAST_7_DAYS -> Icons.Filled.DateRange
-    HomeSortMode.LAST_30_DAYS -> Icons.Filled.CalendarMonth
+    HomeSortMode.RECENT -> Icons.Rounded.Schedule
+    HomeSortMode.MOST_PLAYED -> Icons.Rounded.BarChart
+    HomeSortMode.TOP_ALBUMS -> Icons.Rounded.Album
+    HomeSortMode.TOP_ARTISTS -> Icons.Rounded.People
+    HomeSortMode.LAST_7_DAYS -> Icons.Rounded.DateRange
+    HomeSortMode.LAST_30_DAYS -> Icons.Rounded.CalendarMonth
 }
 
 internal fun sortModeLabel(mode: HomeSortMode) = when (mode) {
@@ -459,7 +459,7 @@ internal fun SortOption(
             )
         },
         trailingIcon = {
-            if (active) Icon(Icons.Filled.Check, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+            if (active) Icon(Icons.Rounded.Check, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
         },
         onClick = onClick,
         modifier = if (active) {

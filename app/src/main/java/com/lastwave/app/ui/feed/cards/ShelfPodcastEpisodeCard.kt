@@ -15,8 +15,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Mic
-import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.rounded.Mic
+import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -70,7 +70,7 @@ fun ShelfPodcastEpisodeCard(
                 title = title,
                 subtitle = infoLine,
                 artworkUrl = artworkUrl,
-                fallbackIcon = Icons.Filled.Mic,
+                fallbackIcon = Icons.Rounded.Mic,
                 modifier = Modifier.fillMaxSize(),
                 cornerRadius = CardTokens.coverCornerRadius,
             )
@@ -169,7 +169,7 @@ fun ShelfPodcastEpisodeCard(
                         .padding(start = 4.dp),
                 ) {
                     Icon(
-                        imageVector = Icons.Filled.MoreVert,
+                        imageVector = Icons.Rounded.MoreVert,
                         contentDescription = "More options",
                         tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.8f),
                         modifier = Modifier.size(20.dp),

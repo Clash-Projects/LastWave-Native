@@ -471,6 +471,9 @@ class MusicPlayer @Inject constructor(
     private var sleepTimerStep = 0
     @Volatile
     internal var crossfadeEnabled = false
+    internal var logicalShuffleEnabled = false
+    private var unshuffledQueueOrder: List<String>? = null
+    private var suppressingQueueEvents = false
     /** Settings -> Autoplay similar songs. Off: the queue ends where the user left it. */
     @Volatile internal var autoplaySimilarEnabled = true
     @Volatile
@@ -1017,7 +1020,7 @@ class MusicPlayer @Inject constructor(
 
     internal val listener: Player.Listener = object : Player.Listener {
         override fun onEvents(player: Player, events: Player.Events) {
-            if (player === this@MusicPlayer.player) {
+            if (player === this@MusicPlayer.player && !suppressingQueueEvents) {
                 refresh(player)
             }
         }
@@ -1156,7 +1159,7 @@ class MusicPlayer @Inject constructor(
             musicHapticsController.onIsPlayingChanged(player.isPlaying, volume)
         }
         override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
-            if (isCasting) return
+            if (isCasting || suppressingQueueEvents) return
             val targetPlayer = player
             // In-place quality swap replaces the playing item with the same
             // song at the same position from a better source. It reports as
@@ -1188,13 +1191,13 @@ class MusicPlayer @Inject constructor(
             // paths don't record â€” manual seeks arrive as SEEK, not AUTO.
             if (reason == Player.MEDIA_ITEM_TRANSITION_REASON_AUTO) {
                 recordHistory(_state.value.current?.mediaIdKey())
-                // Repeat-all + shuffle wrapped to the first shuffled song: deal a
-                // new order, or every round replays the same "shuffled" sequence.
-                if (player.shuffleModeEnabled && player.repeatMode == Player.REPEAT_MODE_ALL &&
+                // Repeat-all + shuffle wrapped to the first song: deal a new
+                // queue order, or every round replays the same sequence.
+                if (logicalShuffleEnabled && player.repeatMode == Player.REPEAT_MODE_ALL &&
                     player.mediaItemCount > 2 &&
-                    player.currentMediaItemIndex == player.currentTimeline.getFirstWindowIndex(true)
+                    player.currentMediaItemIndex == 0
                 ) {
-                    reshuffleFrom(player.currentMediaItemIndex)
+                    shuffleUpcomingQueueItems()
                 }
             }
             losslessBypassMediaIds.retainAll(setOf(mediaItem.mediaId))
@@ -2090,22 +2093,8 @@ class MusicPlayer @Inject constructor(
                         restoredIndex,
                         restoredSession.positionMs.coerceAtLeast(0),
                     )
-                    if (restoredSession.shuffleEnabled && restoredSession.queue.size > 1) {
-                        // Resume the same shuffle instead of a fresh one that
-                        // replays songs already heard before the restart.
-                        val saved = restoredSession.shuffleOrder
-                        val order = if (saved.size == restoredSession.queue.size &&
-                            saved.sorted() == restoredSession.queue.indices.toList()
-                        ) {
-                            saved
-                        } else {
-                            listOf(restoredIndex) + restoredSession.queue.indices.filter { it != restoredIndex }.shuffled()
-                        }
-                        runCatching {
-                            restoredPlayer.setShuffleOrder(DefaultShuffleOrder(order.toIntArray(), Random.nextLong()))
-                        }
-                    }
-                    restoredPlayer.shuffleModeEnabled = restoredSession.shuffleEnabled
+                    logicalShuffleEnabled = restoredSession.shuffleEnabled
+                    restoredPlayer.shuffleModeEnabled = false
                     restoredPlayer.repeatMode = restoredSession.repeatMode.takeIf {
                         it in Player.REPEAT_MODE_OFF..Player.REPEAT_MODE_ALL
                     } ?: _state.value.repeatMode
@@ -2120,7 +2109,8 @@ class MusicPlayer @Inject constructor(
                     restoredPlayer.pause()
                 } else {
                     restoredPlayer.repeatMode = _state.value.repeatMode
-                    restoredPlayer.shuffleModeEnabled = _state.value.shuffleEnabled
+                    logicalShuffleEnabled = _state.value.shuffleEnabled
+                    restoredPlayer.shuffleModeEnabled = false
                     if (!bitPerfectEnabled && (userPlaybackSpeed != 1f || userPlaybackPitch != 1f)) {
                         restoredPlayer.playbackParameters = PlaybackParameters(userPlaybackSpeed, userPlaybackPitch)
                     }
@@ -2883,15 +2873,25 @@ class MusicPlayer @Inject constructor(
             trackId = selectedTrack.internalTrackId?.takeIf { it.isNotBlank() } ?: selectedTrack.videoId.orEmpty(),
             youtubeVideoId = selectedTrack.videoId,
         )
+        val isShuffle = startShuffled || logicalShuffleEnabled
+        val (orderedTracks, orderedIndex) = if (isShuffle && tracks.size > 1) {
+            val rest = shuffledUnplayedFirst(tracks.indices.filter { it != selectedIndex }) { tracks[it].mediaIdKey() }
+            (listOf(tracks[selectedIndex]) + rest.map { tracks[it] }) to 0
+        } else {
+            tracks to selectedIndex
+        }
+        val unshuffledKeysSnapshot = if (isShuffle && tracks.size > 1) tracks.map { it.mediaIdKey() } else null
         if (isCasting) {
             onMain {
                 cancelPendingPlaybackResolution()
                 ensureForegroundService()
-                _state.value = _state.value.copy(current = selectedTrack, queue = tracks,
-                    currentIndex = selectedIndex, positionMs = startPositionMs,
+                logicalShuffleEnabled = isShuffle
+                unshuffledQueueOrder = unshuffledKeysSnapshot
+                _state.value = _state.value.copy(current = selectedTrack, queue = orderedTracks,
+                    currentIndex = orderedIndex, positionMs = startPositionMs,
                     durationMs = selectedTrack.durationMs ?: findKnownDuration(selectedTrack) ?: 0L,
                     sourceLabel = sourceLabel, isEndlessQueue = endlessDiscover,
-                    shuffleEnabled = startShuffled, error = null)
+                    shuffleEnabled = isShuffle, error = null)
                 durationOwnerMediaId = selectedTrack.mediaIdKey()
                 castPlayback?.load(_state.value)
             }
@@ -2911,16 +2911,19 @@ class MusicPlayer @Inject constructor(
             losslessBypassMediaIds.clear()
             errorRetryCount = 0
             retryMediaId = null
+            logicalShuffleEnabled = isShuffle
+            unshuffledQueueOrder = unshuffledKeysSnapshot
             if (playerDelegate.isInitialized()) {
                 player.stop()
                 player.clearMediaItems()
+                player.shuffleModeEnabled = false
             }
             resetPlayhead(startPositionMs, selectedTrack.mediaIdKey())
             resetRenderWatchdog()
             _state.update { live -> MusicPlayerState(
                 current = selectedTrack,
-                queue = tracks,
-                currentIndex = selectedIndex,
+                queue = orderedTracks,
+                currentIndex = orderedIndex,
                 sourceLabel = sourceLabel,
                 isEndlessQueue = endlessDiscover || radioQueueActive,
                 isBuffering = true,
@@ -2932,7 +2935,7 @@ class MusicPlayer @Inject constructor(
                 // until ExoPlayer parsed the container (TIME_UNSET -> READY),
                 // while the notification extrapolated via speed and looked fine.
                 durationMs = selectedTrack.durationMs ?: findKnownDuration(selectedTrack) ?: 0L,
-                shuffleEnabled = if (playerDelegate.isInitialized()) player.shuffleModeEnabled else startShuffled,
+                shuffleEnabled = isShuffle,
                 repeatMode = live.repeatMode,
             ).withSubsystemStateFrom(live) }
             durationOwnerMediaId = selectedTrack.mediaIdKey()
@@ -2953,7 +2956,6 @@ class MusicPlayer @Inject constructor(
                 if (generation != playRequestGeneration.get()) return@launch
                 withContext(Dispatchers.Main.immediate) {
                     if (generation != playRequestGeneration.get()) return@withContext
-                    val isShuffle = startShuffled || (playerDelegate.isInitialized() && player.shuffleModeEnabled)
                     resolved?.let {
                         registerPreparedStream(it)
                         stagePendingQuality(selectedTrack.mediaIdKey(), it)
@@ -2971,24 +2973,15 @@ class MusicPlayer @Inject constructor(
                     } else {
                         selectedTrack
                     }
-                    learnQueueVideoId(selectedIndex, selectedTrack, learnedVideoId, resolved?.rematchedFromVideoId)
-                    val mediaItems = tracks.mapIndexed { index, track ->
-                        val itemTrack = if (index == selectedIndex) playbackTrack else track
-                        itemTrack.toMediaItem(if (index == selectedIndex) resolved else null)
+                    learnQueueVideoId(orderedIndex, selectedTrack, learnedVideoId, resolved?.rematchedFromVideoId)
+                    val mediaItems = orderedTracks.mapIndexed { index, track ->
+                        val itemTrack = if (index == orderedIndex) playbackTrack else track
+                        itemTrack.toMediaItem(if (index == orderedIndex) resolved else null)
                     }
                     val targetStartCue = startPositionMs.coerceAtLeast(0L)
                     resetPlayhead(targetStartCue, selectedTrack.mediaIdKey())
-                    player.setMediaItems(mediaItems, selectedIndex, targetStartCue)
-                    if (isShuffle) {
-                        if (mediaItems.size > 1) {
-                            val remaining = mediaItems.indices.filter { it != selectedIndex }.shuffled()
-                            val order = (listOf(selectedIndex) + remaining).toIntArray()
-                            player.setShuffleOrder(DefaultShuffleOrder(order, Random.nextLong()))
-                        }
-                        player.shuffleModeEnabled = true
-                    } else {
-                        player.shuffleModeEnabled = false
-                    }
+                    player.setMediaItems(mediaItems, orderedIndex, targetStartCue)
+                    player.shuffleModeEnabled = false
                     player.repeatMode = _state.value.repeatMode
                     if (!bitPerfectEnabled && (userPlaybackSpeed != 1f || userPlaybackPitch != 1f)) {
                         runCatching { player.playbackParameters = PlaybackParameters(userPlaybackSpeed, userPlaybackPitch) }
@@ -2997,7 +2990,7 @@ class MusicPlayer @Inject constructor(
                     resetRenderWatchdog()
                     player.prepare()
                     if (playWhenReady) player.play() else player.pause()
-                    enrichUpcomingQueue(selectedIndex)
+                    enrichUpcomingQueue(orderedIndex)
                     resolved?.let { stream ->
                         if (!stream.isLossless && stream.audioCodec != "DOLBY ATMOS") {
                             scheduleQualityUpgrade(
@@ -3009,7 +3002,7 @@ class MusicPlayer @Inject constructor(
                         }
                     }
                     scheduleStartupFollowUp {
-                        preloadNextQueueItem(selectedIndex)
+                        preloadNextQueueItem(orderedIndex)
                         scheduleDeferredRecommendations()
                     }
                 }
@@ -3045,29 +3038,19 @@ class MusicPlayer @Inject constructor(
                     if (ytFallback != null && generation == playRequestGeneration.get()) {
                         withContext(Dispatchers.Main.immediate) {
                             if (generation != playRequestGeneration.get()) return@withContext
-                            val isShuffle = startShuffled || (playerDelegate.isInitialized() && player.shuffleModeEnabled)
                             registerPreparedStream(ytFallback)
                             stagePendingQuality(selectedTrack.mediaIdKey(), ytFallback)
                             publishResolvedQuality(ytFallback, expectedMediaId = selectedTrack.mediaIdKey())
                             cacheCurrentTrackStream(ytFallback)
-                            val mediaItems = tracks.mapIndexed { index, track ->
-                                track.toMediaItem(if (index == selectedIndex) ytFallback else null)
+                            val mediaItems = orderedTracks.mapIndexed { index, track ->
+                                track.toMediaItem(if (index == orderedIndex) ytFallback else null)
                             }
-                            player.setMediaItems(mediaItems, selectedIndex, startPositionMs.coerceAtLeast(0L))
-                            if (isShuffle) {
-                                if (mediaItems.size > 1) {
-                                    val remaining = mediaItems.indices.filter { it != selectedIndex }.shuffled()
-                                    val order = (listOf(selectedIndex) + remaining).toIntArray()
-                                    player.setShuffleOrder(DefaultShuffleOrder(order, Random.nextLong()))
-                                }
-                                player.shuffleModeEnabled = true
-                            } else {
-                                player.shuffleModeEnabled = false
-                            }
+                            player.setMediaItems(mediaItems, orderedIndex, startPositionMs.coerceAtLeast(0L))
+                            player.shuffleModeEnabled = false
                             player.repeatMode = _state.value.repeatMode
                             player.prepare()
                             if (playWhenReady) player.play() else player.pause()
-                            enrichUpcomingQueue(selectedIndex)
+                            enrichUpcomingQueue(orderedIndex)
                             if (endlessDiscover) {
                                 appendMissingDiscoverTracks(discoverRepository.getCachedFeed().map(GeneratedTrack::toPlayableTrack))
                             }
@@ -3078,7 +3061,7 @@ class MusicPlayer @Inject constructor(
                                 currentStream = ytFallback,
                             )
                             scheduleDeferredRecommendations()
-                            preloadNextQueueItem(selectedIndex)
+                            preloadNextQueueItem(orderedIndex)
                         }
                         return@launch
                     }
@@ -3994,24 +3977,116 @@ class MusicPlayer @Inject constructor(
     fun toggleShuffle() = setShuffleEnabled(!state.value.shuffleEnabled)
 
     fun setShuffleEnabled(enabled: Boolean) = onMain {
+        if (logicalShuffleEnabled == enabled && _state.value.shuffleEnabled == enabled) return@onMain
+        cancelCrossfade()
+        logicalShuffleEnabled = enabled
         if (isCasting) {
-            _state.update { it.copy(shuffleEnabled = enabled) }
+            val snapshot = _state.value
+            val queue = snapshot.queue
+            if (queue.size > 1) {
+                val curIdx = snapshot.currentIndex.coerceIn(queue.indices)
+                val currentTrack = queue[curIdx]
+                val reordered = if (enabled) {
+                    if (unshuffledQueueOrder == null) unshuffledQueueOrder = queue.map { it.mediaIdKey() }
+                    val rest = shuffledUnplayedFirst(queue.indices.filter { it != curIdx }) { queue[it].mediaIdKey() }
+                    listOf(currentTrack) + rest.map { queue[it] }
+                } else {
+                    val savedOrder = unshuffledQueueOrder
+                    unshuffledQueueOrder = null
+                    if (savedOrder != null) restoreOrder(queue, savedOrder) { it.mediaIdKey() } else queue
+                }
+                val nextCurIdx = reordered.indexOfFirst { it.mediaIdKey() == currentTrack.mediaIdKey() }
+                    .takeIf { it >= 0 } ?: 0
+                _state.update { it.copy(shuffleEnabled = enabled, queue = reordered, currentIndex = nextCurIdx) }
+            } else {
+                if (!enabled) unshuffledQueueOrder = null
+                _state.update { it.copy(shuffleEnabled = enabled) }
+            }
             persistPlaybackSession()
             return@onMain
         }
-        // Converge BOTH flags: refresh() mirrors the engine flag into state
-        // on every player event, so returning early on engine-only equality
-        // leaves a stale state flag behind â€” the toggle then visibly flips
-        // back ("unsuffles itself") on the next event.
-        if (player.shuffleModeEnabled == enabled && _state.value.shuffleEnabled == enabled) return@onMain
-        cancelCrossfade()
-        if (enabled && player.mediaItemCount > 1) {
-            reshuffleFrom(player.currentMediaItemIndex.takeIf { it in 0 until player.mediaItemCount } ?: 0)
+        player.shuffleModeEnabled = false
+        val count = if (playerDelegate.isInitialized()) player.mediaItemCount else 0
+        if (count > 1) {
+            val items = (0 until count).map { player.getMediaItemAt(it) }
+            val currentIdx = player.currentMediaItemIndex.takeIf { it in items.indices } ?: 0
+            val currentItem = items[currentIdx]
+            if (enabled) {
+                if (unshuffledQueueOrder == null) {
+                    unshuffledQueueOrder = items.map { it.mediaId }
+                }
+                val otherIndices = shuffledUnplayedFirst(items.indices.filter { it != currentIdx }) { items[it].mediaId }
+                val reorderedOthers = otherIndices.map { items[it] }
+                suppressingQueueEvents = true
+                try {
+                    if (currentIdx != 0) player.moveMediaItem(currentIdx, 0)
+                    if (player.mediaItemCount > 1) player.removeMediaItems(1, player.mediaItemCount)
+                    if (reorderedOthers.isNotEmpty()) player.addMediaItems(1, reorderedOthers)
+                } finally {
+                    suppressingQueueEvents = false
+                }
+            } else {
+                val savedOrder = unshuffledQueueOrder
+                unshuffledQueueOrder = null
+                if (savedOrder != null) {
+                    val restored = restoreOrder(items, savedOrder) { it.mediaId }
+                    val targetCurrentIdx = restored.indexOfFirst { it === currentItem }.takeIf { it >= 0 }
+                        ?: restored.indexOfFirst { it.mediaId == currentItem.mediaId }.takeIf { it >= 0 }
+                        ?: 0
+                    val before = restored.subList(0, targetCurrentIdx)
+                    val after = if (targetCurrentIdx + 1 < restored.size) restored.subList(targetCurrentIdx + 1, restored.size) else emptyList()
+                    suppressingQueueEvents = true
+                    try {
+                        if (currentIdx + 1 < player.mediaItemCount) player.removeMediaItems(currentIdx + 1, player.mediaItemCount)
+                        if (currentIdx > 0) player.removeMediaItems(0, currentIdx)
+                        if (before.isNotEmpty()) player.addMediaItems(0, before)
+                        if (after.isNotEmpty()) player.addMediaItems(after)
+                    } finally {
+                        suppressingQueueEvents = false
+                    }
+                }
+            }
+            preloadNextQueueItem(player.currentMediaItemIndex)
+            refresh(player)
+        } else {
+            if (!enabled) unshuffledQueueOrder = null
+            _state.update { it.copy(shuffleEnabled = enabled) }
         }
-        player.shuffleModeEnabled = enabled
-        preloadNextQueueItem(player.currentMediaItemIndex)
-        _state.update { it.copy(shuffleEnabled = enabled) }
         persistPlaybackSession()
+    }
+
+    /** Re-deals all items after index 0 on Repeat-All wrap so the next round isn't identical. */
+    private fun shuffleUpcomingQueueItems() {
+        val count = player.mediaItemCount
+        if (count <= 2) return
+        val items = (1 until count).map { player.getMediaItemAt(it) }
+        val reordered = shuffledUnplayedFirst(items.indices.toList()) { items[it].mediaId }.map { items[it] }
+        suppressingQueueEvents = true
+        try {
+            player.removeMediaItems(1, count)
+            player.addMediaItems(1, reordered)
+        } finally {
+            suppressingQueueEvents = false
+        }
+    }
+
+    private fun <T> restoreOrder(
+        currentItems: List<T>,
+        savedKeys: List<String>,
+        keyOf: (T) -> String,
+    ): List<T> {
+        val buckets = LinkedHashMap<String, ArrayDeque<T>>()
+        for (item in currentItems) {
+            buckets.getOrPut(keyOf(item)) { ArrayDeque() }.addLast(item)
+        }
+        val restored = ArrayList<T>(currentItems.size)
+        for (key in savedKeys) {
+            buckets[key]?.removeFirstOrNull()?.let { restored.add(it) }
+        }
+        for (remaining in buckets.values) {
+            while (remaining.isNotEmpty()) restored.add(remaining.removeFirst())
+        }
+        return restored
     }
 
     /** A fresh shuffle order that keeps [current] playing first. */
@@ -4165,6 +4240,8 @@ class MusicPlayer @Inject constructor(
         // Shuffle is engine state that survives stop()/clearMediaItems(): without
         // this reset the next fresh queue silently inherits shuffle while the
         // fresh state says off â€” until the first refresh() flips it back on.
+        logicalShuffleEnabled = false
+        unshuffledQueueOrder = null
         player.shuffleModeEnabled = false
         preparedStreams.clear()
         if (clearSession) {
@@ -9068,7 +9145,7 @@ class MusicPlayer @Inject constructor(
             positionMs = pos,
             bufferedPositionMs = player.bufferedPosition.coerceAtLeast(0),
             durationMs = dur,
-            shuffleEnabled = player.shuffleModeEnabled,
+            shuffleEnabled = logicalShuffleEnabled,
             repeatMode = player.repeatMode,
             speed = (autoMixCoordinator.get().userParametersFor(player) ?: player.playbackParameters).speed,
             pitch = (autoMixCoordinator.get().userParametersFor(player) ?: player.playbackParameters).pitch,

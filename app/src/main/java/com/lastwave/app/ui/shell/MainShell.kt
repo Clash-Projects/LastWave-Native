@@ -48,27 +48,24 @@ import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowForwardIos
-import androidx.compose.material.icons.automirrored.filled.QueueMusic
-import androidx.compose.material.icons.automirrored.filled.Send
-import androidx.compose.material.icons.automirrored.outlined.QueueMusic
-import androidx.compose.material.icons.filled.Add
+import androidx.compose.material.icons.automirrored.rounded.ArrowForwardIos
+import androidx.compose.material.icons.automirrored.rounded.QueueMusic
+import androidx.compose.material.icons.automirrored.rounded.Send
+import androidx.compose.material.icons.rounded.Add
 import com.lastwave.app.R
-import androidx.compose.material.icons.filled.Bedtime
-import androidx.compose.material.icons.outlined.Cast
-import androidx.compose.material.icons.filled.Settings
+import androidx.compose.material.icons.rounded.Bedtime
+import androidx.compose.material.icons.rounded.Cast
+import androidx.compose.material.icons.rounded.Settings
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material.icons.filled.AutoAwesome
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.CloudDownload
-import androidx.compose.material.icons.filled.Group
-import androidx.compose.material.icons.filled.Headphones
-import androidx.compose.material.icons.filled.Home
-import androidx.compose.material.icons.filled.Leaderboard
-import androidx.compose.material.icons.outlined.Home
-import androidx.compose.material.icons.outlined.Leaderboard
+import androidx.compose.material.icons.rounded.AutoAwesome
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.CloudDownload
+import androidx.compose.material.icons.rounded.Group
+import androidx.compose.material.icons.rounded.Headphones
+import androidx.compose.material.icons.rounded.Home
+import androidx.compose.material.icons.rounded.Leaderboard
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -646,7 +643,7 @@ fun MainShell(
                         fontWeight = FontWeight.Bold,
                     )
                     IconButton(onClick = { showAccountMenu = false }) {
-                        Icon(Icons.Filled.Close, contentDescription = "Close")
+                        Icon(Icons.Rounded.Close, contentDescription = "Close")
                     }
                 }
 
@@ -672,7 +669,7 @@ fun MainShell(
                             contentAlignment = Alignment.Center,
                         ) {
                             Icon(
-                                Icons.Filled.Settings,
+                                Icons.Rounded.Settings,
                                 contentDescription = null,
                                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
                                 modifier = Modifier.size(20.dp),
@@ -708,7 +705,7 @@ fun MainShell(
                             contentAlignment = Alignment.Center,
                         ) {
                             Icon(
-                                Icons.Filled.Group,
+                                Icons.Rounded.Group,
                                 contentDescription = null,
                                 tint = MaterialTheme.colorScheme.onPrimaryContainer,
                                 modifier = Modifier.size(20.dp),
@@ -744,7 +741,7 @@ fun MainShell(
                             contentAlignment = Alignment.Center,
                         ) {
                             Icon(
-                                Icons.Filled.Leaderboard,
+                                Icons.Rounded.Leaderboard,
                                 contentDescription = null,
                                 tint = MaterialTheme.colorScheme.onTertiaryContainer,
                                 modifier = Modifier.size(20.dp),
@@ -795,7 +792,7 @@ fun MainShell(
                                 )
                             } else {
                                 Icon(
-                                    Icons.Outlined.Cast,
+                                    Icons.Rounded.Cast,
                                     contentDescription = null,
                                     tint = MaterialTheme.colorScheme.onSecondaryContainer,
                                     modifier = Modifier.size(20.dp),
@@ -832,7 +829,7 @@ fun MainShell(
                             contentAlignment = Alignment.Center,
                         ) {
                             Icon(
-                                Icons.Filled.Bedtime,
+                                Icons.Rounded.Bedtime,
                                 contentDescription = null,
                                 tint = MaterialTheme.colorScheme.onSecondaryContainer,
                                 modifier = Modifier.size(20.dp),
@@ -876,7 +873,7 @@ fun MainShell(
                                 showCustomTimerDialog = true
                             },
                         ) {
-                            Icon(Icons.Filled.Add, contentDescription = "Custom timer")
+                            Icon(Icons.Rounded.Add, contentDescription = "Custom timer")
                         }
                     }
                     Spacer(Modifier.height(16.dp))
@@ -1279,9 +1276,9 @@ private fun FloatingNavItem(
 }
 
 private fun MainTab.icon(selected: Boolean = true): ImageVector = when (this) {
-    MainTab.FEED -> if (selected) Icons.Filled.Home else Icons.Outlined.Home
-    MainTab.STATS -> if (selected) Icons.Filled.Leaderboard else Icons.Outlined.Leaderboard
-    MainTab.PLAYLISTS -> if (selected) Icons.AutoMirrored.Filled.QueueMusic else Icons.AutoMirrored.Outlined.QueueMusic
+    MainTab.FEED -> if (selected) Icons.Rounded.Home else Icons.Rounded.Home
+    MainTab.STATS -> if (selected) Icons.Rounded.Leaderboard else Icons.Rounded.Leaderboard
+    MainTab.PLAYLISTS -> if (selected) Icons.AutoMirrored.Rounded.QueueMusic else Icons.AutoMirrored.Rounded.QueueMusic
 }
 
 @Composable
@@ -1310,7 +1307,7 @@ private fun JoinSupportDialog(
                     ) {
                         Box(contentAlignment = Alignment.Center) {
                             Icon(
-                                imageVector = Icons.Filled.Headphones,
+                                imageVector = Icons.Rounded.Headphones,
                                 contentDescription = null,
                                 tint = MaterialTheme.colorScheme.onPrimaryContainer,
                                 modifier = Modifier.size(18.dp),
@@ -1336,7 +1333,7 @@ private fun JoinSupportDialog(
                     modifier = Modifier.size(28.dp),
                 ) {
                     Icon(
-                        imageVector = Icons.Filled.Close,
+                        imageVector = Icons.Rounded.Close,
                         contentDescription = "Close",
                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.size(18.dp),
@@ -1383,7 +1380,7 @@ private fun JoinSupportDialog(
                         ) {
                             Box(contentAlignment = Alignment.Center) {
                                 Icon(
-                                    imageVector = Icons.AutoMirrored.Filled.Send,
+                                    imageVector = Icons.AutoMirrored.Rounded.Send,
                                     contentDescription = "Material You Channel",
                                     tint = Color(0xFF24A1DE),
                                     modifier = Modifier.size(18.dp),
@@ -1404,7 +1401,7 @@ private fun JoinSupportDialog(
                             )
                         }
                         Icon(
-                            imageVector = Icons.AutoMirrored.Filled.ArrowForwardIos,
+                            imageVector = Icons.AutoMirrored.Rounded.ArrowForwardIos,
                             contentDescription = null,
                             tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
                             modifier = Modifier.size(13.dp),
@@ -1438,7 +1435,7 @@ private fun JoinSupportDialog(
                         ) {
                             Box(contentAlignment = Alignment.Center) {
                                 Icon(
-                                    imageVector = Icons.AutoMirrored.Filled.Send,
+                                    imageVector = Icons.AutoMirrored.Rounded.Send,
                                     contentDescription = "Telegram Support",
                                     tint = Color(0xFF24A1DE),
                                     modifier = Modifier.size(18.dp),
@@ -1459,7 +1456,7 @@ private fun JoinSupportDialog(
                             )
                         }
                         Icon(
-                            imageVector = Icons.AutoMirrored.Filled.ArrowForwardIos,
+                            imageVector = Icons.AutoMirrored.Rounded.ArrowForwardIos,
                             contentDescription = null,
                             tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
                             modifier = Modifier.size(13.dp),
@@ -1493,7 +1490,7 @@ private fun JoinSupportDialog(
                         ) {
                             Box(contentAlignment = Alignment.Center) {
                                 Icon(
-                                    imageVector = Icons.Filled.Group,
+                                    imageVector = Icons.Rounded.Group,
                                     contentDescription = "Discord Support",
                                     tint = Color(0xFF5865F2),
                                     modifier = Modifier.size(18.dp),
@@ -1514,7 +1511,7 @@ private fun JoinSupportDialog(
                             )
                         }
                         Icon(
-                            imageVector = Icons.AutoMirrored.Filled.ArrowForwardIos,
+                            imageVector = Icons.AutoMirrored.Rounded.ArrowForwardIos,
                             contentDescription = null,
                             tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
                             modifier = Modifier.size(13.dp),

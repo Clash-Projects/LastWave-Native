@@ -14,8 +14,8 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Favorite
-import androidx.compose.material.icons.outlined.FavoriteBorder
+import androidx.compose.material.icons.rounded.Favorite
+import androidx.compose.material.icons.rounded.FavoriteBorder
 import androidx.compose.material3.Icon
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -121,7 +121,7 @@ internal fun PlayerLikeButton(
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
             if (fillProgress < 1f) {
                 Icon(
-                    imageVector = Icons.Outlined.FavoriteBorder,
+                    imageVector = Icons.Rounded.FavoriteBorder,
                     contentDescription = null,
                     tint = UnlikedColor,
                     modifier = Modifier
@@ -136,7 +136,7 @@ internal fun PlayerLikeButton(
             }
             if (fillProgress > 0f) {
                 Icon(
-                    imageVector = Icons.Filled.Favorite,
+                    imageVector = Icons.Rounded.Favorite,
                     contentDescription = null,
                     tint = LikedColor,
                     modifier = Modifier

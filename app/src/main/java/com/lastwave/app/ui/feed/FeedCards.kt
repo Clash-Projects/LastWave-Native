@@ -2,7 +2,7 @@ package com.lastwave.app.ui.feed
 
 import androidx.activity.compose.BackHandler
 import com.lastwave.app.playback.toPlayableTrack
-import androidx.compose.material.icons.filled.Download
+import androidx.compose.material.icons.rounded.Download
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
@@ -36,37 +36,36 @@ import androidx.compose.foundation.lazy.grid.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowForwardIos
-import androidx.compose.material.icons.filled.Album
-import androidx.compose.material.icons.filled.AllInclusive
-import androidx.compose.material.icons.filled.AutoAwesome
-import androidx.compose.material.icons.filled.WbSunny
-import androidx.compose.material.icons.filled.LightMode
-import androidx.compose.material.icons.filled.DarkMode
-import androidx.compose.material.icons.filled.ExpandMore
-import androidx.compose.material.icons.filled.ThumbUp
-import androidx.compose.material.icons.filled.Explore
-import androidx.compose.material.icons.filled.Favorite
-import androidx.compose.material.icons.filled.GraphicEq
-import androidx.compose.material.icons.automirrored.filled.QueueMusic
-import androidx.compose.material.icons.filled.History
-import androidx.compose.material.icons.filled.MusicNote
-import androidx.compose.material.icons.filled.Mic
+import androidx.compose.material.icons.automirrored.rounded.ArrowForwardIos
+import androidx.compose.material.icons.rounded.Album
+import androidx.compose.material.icons.rounded.AllInclusive
+import androidx.compose.material.icons.rounded.AutoAwesome
+import androidx.compose.material.icons.rounded.WbSunny
+import androidx.compose.material.icons.rounded.LightMode
+import androidx.compose.material.icons.rounded.DarkMode
+import androidx.compose.material.icons.rounded.ExpandMore
+import androidx.compose.material.icons.rounded.ThumbUp
+import androidx.compose.material.icons.rounded.Explore
+import androidx.compose.material.icons.rounded.Favorite
+import androidx.compose.material.icons.rounded.GraphicEq
+import androidx.compose.material.icons.automirrored.rounded.QueueMusic
+import androidx.compose.material.icons.rounded.History
+import androidx.compose.material.icons.rounded.MusicNote
+import androidx.compose.material.icons.rounded.Mic
 import com.lastwave.app.data.music.toYouTubeMusicTrack
-import androidx.compose.material.icons.filled.MoreVert
-import androidx.compose.material.icons.filled.NewReleases
-import androidx.compose.material.icons.filled.PushPin
-import androidx.compose.material.icons.outlined.PushPin
-import androidx.compose.material.icons.filled.VisibilityOff
-import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material.icons.filled.PlayCircle
-import androidx.compose.material.icons.filled.Refresh
-import androidx.compose.material.icons.filled.Search
-import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material.icons.filled.Shuffle
-import androidx.compose.material.icons.filled.Public
-import androidx.compose.material.icons.filled.TrendingUp
-import androidx.compose.material.icons.filled.Whatshot
+import androidx.compose.material.icons.rounded.MoreVert
+import androidx.compose.material.icons.rounded.NewReleases
+import androidx.compose.material.icons.rounded.PushPin
+import androidx.compose.material.icons.rounded.VisibilityOff
+import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material.icons.rounded.PlayCircle
+import androidx.compose.material.icons.rounded.Refresh
+import androidx.compose.material.icons.rounded.Search
+import androidx.compose.material.icons.rounded.Settings
+import androidx.compose.material.icons.rounded.Shuffle
+import androidx.compose.material.icons.rounded.Public
+import androidx.compose.material.icons.rounded.TrendingUp
+import androidx.compose.material.icons.rounded.Whatshot
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -196,7 +195,7 @@ internal fun SquareItemCard(
                 title = track.title,
                 infoLine = ArtistHelper.primaryArtist(track.artist),
                 artworkUrl = track.artworkUrl,
-                fallbackIcon = Icons.Filled.MusicNote,
+                fallbackIcon = Icons.Rounded.MusicNote,
                 onClick = { onPlayTrack(track, shelfTitle) },
                 onLongClick = { onTrackLongClick(trackTray(track, shelfTitle, onPlayTrack)) },
                 onPlayClick = { onPlayTrack(track, shelfTitle) },
@@ -209,7 +208,7 @@ internal fun SquareItemCard(
                 title = p.title,
                 infoLine = playlistInfoLine(p),
                 artworkUrl = p.artworkUrl,
-                fallbackIcon = Icons.AutoMirrored.Filled.QueueMusic,
+                fallbackIcon = Icons.AutoMirrored.Rounded.QueueMusic,
                 onClick = { openPlaylistOrAlbum(p, onOpenFeedPlaylist, onOpenAlbum) },
                 cardWidth = com.lastwave.app.ui.feed.cards.rememberSquareCardWidth(),
             )
@@ -220,7 +219,7 @@ internal fun SquareItemCard(
                 title = show.title,
                 infoLine = show.author.orEmpty(),
                 artworkUrl = show.artworkUrl,
-                fallbackIcon = Icons.Filled.Mic,
+                fallbackIcon = Icons.Rounded.Mic,
                 onClick = { onOpenPodcastShow(show.browseId) },
                 cardWidth = com.lastwave.app.ui.feed.cards.rememberSquareCardWidth(),
             )
@@ -231,7 +230,7 @@ internal fun SquareItemCard(
                 title = ep.title,
                 infoLine = listOfNotNull(ep.subtitle, ep.showName).joinToString(" \u2022 "),
                 artworkUrl = ep.artworkUrl,
-                fallbackIcon = Icons.Filled.Mic,
+                fallbackIcon = Icons.Rounded.Mic,
                 onClick = { onPlayTrack(ep.toYouTubeMusicTrack(), shelfTitle) },
                 cardWidth = com.lastwave.app.ui.feed.cards.rememberSquareCardWidth(),
             )
@@ -268,7 +267,7 @@ internal fun WideItemCard(
                 title = p.title,
                 infoLine = playlistInfoLine(p),
                 artworkUrl = p.artworkUrl,
-                fallbackIcon = Icons.AutoMirrored.Filled.QueueMusic,
+                fallbackIcon = Icons.AutoMirrored.Rounded.QueueMusic,
                 onClick = { openPlaylistOrAlbum(p, onOpenFeedPlaylist, onOpenAlbum) },
                 cardWidth = com.lastwave.app.ui.feed.cards.rememberWideCardWidth(),
             )
@@ -326,7 +325,7 @@ internal fun FeaturedItemCard(
                 artist = playlistInfoLine(p),
                 artworkUrl = p.artworkUrl,
                 caption = shelfItem.caption,
-                fallbackIcon = Icons.AutoMirrored.Filled.QueueMusic,
+                fallbackIcon = Icons.AutoMirrored.Rounded.QueueMusic,
                 onClick = { openPlaylistOrAlbum(p, onOpenFeedPlaylist, onOpenAlbum) },
                 cardWidth = com.lastwave.app.ui.feed.cards.rememberFeaturedCardWidth(),
             )
@@ -482,7 +481,7 @@ internal fun FeedPlaylistCard(
         title = title,
         subtitle = subtitle,
         artworkUrl = artworkUrl,
-        fallbackIcon = Icons.Filled.Album,
+        fallbackIcon = Icons.Rounded.Album,
         onClick = onClick,
         onPlayClick = onPlayClick,
         cardWidth = rememberSquareCardWidth(),
@@ -532,7 +531,7 @@ internal fun RecentTrackCard(
                     name = track.name,
                     artist = primaryArtistName,
                     embeddedUrl = track.artworkUrl,
-                    fallbackIcon = Icons.Filled.MusicNote,
+                    fallbackIcon = Icons.Rounded.MusicNote,
                     modifier = Modifier.fillMaxSize(),
                 )
                 if (ago != null) {
@@ -614,7 +613,7 @@ internal fun ChartTrackCard(
                         name = track.title,
                         artist = ArtistHelper.primaryArtist(track.artist),
                         embeddedUrl = track.artworkUrl,
-                        fallbackIcon = Icons.Filled.TrendingUp,
+                        fallbackIcon = Icons.Rounded.TrendingUp,
                         modifier = Modifier.fillMaxSize(),
                     )
                     Box(
@@ -627,7 +626,7 @@ internal fun ChartTrackCard(
                         contentAlignment = Alignment.Center,
                     ) {
                         Icon(
-                            Icons.Filled.PlayArrow,
+                            Icons.Rounded.PlayArrow,
                             contentDescription = null,
                             tint = Color.White,
                             modifier = Modifier.size(14.dp),

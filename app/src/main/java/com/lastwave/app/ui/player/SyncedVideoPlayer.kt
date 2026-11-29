@@ -6,8 +6,8 @@ import android.os.SystemClock
 import androidx.compose.animation.scaleIn
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.material.icons.filled.FastForward
-import androidx.compose.material.icons.filled.FastRewind
+import androidx.compose.material.icons.rounded.FastForward
+import androidx.compose.material.icons.rounded.FastRewind
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.unit.sp
@@ -16,9 +16,9 @@ import kotlinx.coroutines.Job
 import android.content.ContextWrapper
 import android.util.Log
 import android.view.SurfaceView
-import androidx.compose.material.icons.filled.MusicNote
-import androidx.compose.material.icons.filled.SmartDisplay
-import androidx.compose.material.icons.filled.ExpandMore
+import androidx.compose.material.icons.rounded.MusicNote
+import androidx.compose.material.icons.rounded.SmartDisplay
+import androidx.compose.material.icons.rounded.ExpandMore
 import androidx.compose.runtime.mutableDoubleStateOf
 import android.view.ViewGroup
 import android.widget.FrameLayout
@@ -54,17 +54,16 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Forward10
-import androidx.compose.material.icons.filled.Fullscreen
-import androidx.compose.material.icons.filled.FullscreenExit
-import androidx.compose.material.icons.filled.HighQuality
-import androidx.compose.material.icons.filled.Search
-import androidx.compose.material.icons.filled.Pause
-import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material.icons.filled.Replay10
-import androidx.compose.material.icons.filled.SmartDisplay
+import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.Forward10
+import androidx.compose.material.icons.rounded.Fullscreen
+import androidx.compose.material.icons.rounded.FullscreenExit
+import androidx.compose.material.icons.rounded.HighQuality
+import androidx.compose.material.icons.rounded.Search
+import androidx.compose.material.icons.rounded.Pause
+import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material.icons.rounded.Replay10
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.FilledTonalButton
@@ -261,7 +260,7 @@ fun SongVideoPillSwitcher(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Icon(
-                        Icons.Filled.MusicNote,
+                        Icons.Rounded.MusicNote,
                         contentDescription = null,
                         tint = if (!isVideoActive) Color.White else Color.White.copy(alpha = 0.65f),
                         modifier = Modifier.size(14.dp),
@@ -291,7 +290,7 @@ fun SongVideoPillSwitcher(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Icon(
-                        Icons.Filled.SmartDisplay,
+                        Icons.Rounded.SmartDisplay,
                         contentDescription = null,
                         tint = if (isVideoActive) Color.White else Color.White.copy(alpha = 0.65f),
                         modifier = Modifier.size(14.dp),
@@ -613,7 +612,7 @@ fun SyncedCoverVideoPlayer(
                 contentAlignment = Alignment.Center,
             ) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Icon(Icons.Filled.FastRewind, null, tint = Color.White, modifier = Modifier.size(26.dp))
+                    Icon(Icons.Rounded.FastRewind, null, tint = Color.White, modifier = Modifier.size(26.dp))
                     Spacer(Modifier.height(4.dp))
                     Text("-10s", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold, color = Color.White)
                 }
@@ -637,7 +636,7 @@ fun SyncedCoverVideoPlayer(
                 contentAlignment = Alignment.Center,
             ) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Icon(Icons.Filled.FastForward, null, tint = Color.White, modifier = Modifier.size(26.dp))
+                    Icon(Icons.Rounded.FastForward, null, tint = Color.White, modifier = Modifier.size(26.dp))
                     Spacer(Modifier.height(4.dp))
                     Text("+10s", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold, color = Color.White)
                 }
@@ -705,7 +704,7 @@ fun SyncedCoverVideoPlayer(
                         verticalAlignment = Alignment.CenterVertically,
                         modifier = Modifier.padding(horizontal = 9.dp),
                     ) {
-                        Icon(Icons.Filled.Search, contentDescription = null, tint = Color.White, modifier = Modifier.size(15.dp))
+                        Icon(Icons.Rounded.Search, contentDescription = null, tint = Color.White, modifier = Modifier.size(15.dp))
                         Spacer(Modifier.width(5.dp))
                         Text("Choose video", color = Color.White, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold)
                     }
@@ -726,7 +725,7 @@ fun SyncedCoverVideoPlayer(
                             modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
                         ) {
                             Icon(
-                                Icons.Filled.HighQuality,
+                                Icons.Rounded.HighQuality,
                                 contentDescription = stringResource(R.string.video_quality),
                                 tint = MaterialTheme.colorScheme.primary,
                                 modifier = Modifier.size(15.dp),
@@ -754,7 +753,7 @@ fun SyncedCoverVideoPlayer(
                     ) {
                         Box(contentAlignment = Alignment.Center) {
                             Icon(
-                                Icons.Filled.Fullscreen,
+                                Icons.Rounded.Fullscreen,
                                 contentDescription = stringResource(R.string.video_enter_fullscreen),
                                 tint = Color.White,
                                 modifier = Modifier.size(17.dp),
@@ -774,7 +773,7 @@ fun SyncedCoverVideoPlayer(
                 ) {
                     Box(contentAlignment = Alignment.Center) {
                         Icon(
-                            Icons.Filled.Close,
+                            Icons.Rounded.Close,
                             contentDescription = "Close video, show album art",
                             tint = Color.White,
                             modifier = Modifier.size(18.dp),
@@ -797,7 +796,7 @@ fun SyncedCoverVideoPlayer(
             ) {
                 Box(contentAlignment = Alignment.Center) {
                     Icon(
-                        Icons.Filled.PlayArrow,
+                        Icons.Rounded.PlayArrow,
                         contentDescription = "Play music",
                         tint = Color.White,
                         modifier = Modifier.size(30.dp),
@@ -822,7 +821,7 @@ fun SyncedCoverVideoPlayer(
 /**
  * True Edge-to-Edge Fullscreen Landscape Video Player with YouTube-style controls.
  * - Fits the screen completely in sensor landscape.
- * - Top bar features a prominent Minimize button (`Icons.Filled.ExpandMore`) to smoothly
+ * - Top bar features a prominent Minimize button (`Icons.Rounded.ExpandMore`) to smoothly
  *   minimize back to the Now Playing screen.
  * - YouTube-style transport: -10s, Master Play/Pause, +10s, interactive scrubbing timeline,
  *   resolution selector, and double-tap seeking.
@@ -1116,7 +1115,7 @@ fun FullscreenLandscapeVideoStage(
                 contentAlignment = Alignment.Center,
             ) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Icon(Icons.Filled.FastRewind, null, tint = Color.White, modifier = Modifier.size(32.dp))
+                    Icon(Icons.Rounded.FastRewind, null, tint = Color.White, modifier = Modifier.size(32.dp))
                     Spacer(Modifier.height(6.dp))
                     Text("-10s", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = Color.White)
                 }
@@ -1140,7 +1139,7 @@ fun FullscreenLandscapeVideoStage(
                 contentAlignment = Alignment.Center,
             ) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Icon(Icons.Filled.FastForward, null, tint = Color.White, modifier = Modifier.size(32.dp))
+                    Icon(Icons.Rounded.FastForward, null, tint = Color.White, modifier = Modifier.size(32.dp))
                     Spacer(Modifier.height(6.dp))
                     Text("+10s", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold, color = Color.White)
                 }
@@ -1175,7 +1174,7 @@ fun FullscreenLandscapeVideoStage(
                 ) {
                     Box(contentAlignment = Alignment.Center) {
                         Icon(
-                            imageVector = Icons.Filled.ExpandMore,
+                            imageVector = Icons.Rounded.ExpandMore,
                             contentDescription = "Minimize to Now Playing",
                             tint = Color.White,
                             modifier = Modifier.size(26.dp),
@@ -1244,7 +1243,7 @@ fun FullscreenLandscapeVideoStage(
                     modifier = Modifier.size(36.dp),
                 ) {
                     Box(contentAlignment = Alignment.Center) {
-                        Icon(Icons.Filled.Search, contentDescription = "Choose a different video", tint = Color.White, modifier = Modifier.size(18.dp))
+                        Icon(Icons.Rounded.Search, contentDescription = "Choose a different video", tint = Color.White, modifier = Modifier.size(18.dp))
                     }
                 }
 
@@ -1263,7 +1262,7 @@ fun FullscreenLandscapeVideoStage(
                             modifier = Modifier.padding(horizontal = 9.dp, vertical = 5.dp),
                         ) {
                             Icon(
-                                Icons.Filled.HighQuality,
+                                Icons.Rounded.HighQuality,
                                 contentDescription = stringResource(R.string.video_quality),
                                 tint = MaterialTheme.colorScheme.primary,
                                 modifier = Modifier.size(16.dp),
@@ -1290,7 +1289,7 @@ fun FullscreenLandscapeVideoStage(
                 ) {
                     Box(contentAlignment = Alignment.Center) {
                         Icon(
-                            Icons.Filled.Close,
+                            Icons.Rounded.Close,
                             contentDescription = "Close video",
                             tint = Color.White,
                             modifier = Modifier.size(20.dp),
@@ -1325,7 +1324,7 @@ fun FullscreenLandscapeVideoStage(
                 ) {
                     Box(contentAlignment = Alignment.Center) {
                         Icon(
-                            Icons.Filled.Replay10,
+                            Icons.Rounded.Replay10,
                             contentDescription = "-10s",
                             tint = Color.White,
                             modifier = Modifier.size(30.dp),
@@ -1343,7 +1342,7 @@ fun FullscreenLandscapeVideoStage(
                 ) {
                     Box(contentAlignment = Alignment.Center) {
                         Icon(
-                            imageVector = if (playerState.isPlaying) Icons.Filled.Pause else Icons.Filled.PlayArrow,
+                            imageVector = if (playerState.isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
                             contentDescription = if (playerState.isPlaying) "Pause" else "Play",
                             tint = MaterialTheme.colorScheme.onPrimary,
                             modifier = Modifier.size(38.dp),
@@ -1365,7 +1364,7 @@ fun FullscreenLandscapeVideoStage(
                 ) {
                     Box(contentAlignment = Alignment.Center) {
                         Icon(
-                            Icons.Filled.Forward10,
+                            Icons.Rounded.Forward10,
                             contentDescription = "+10s",
                             tint = Color.White,
                             modifier = Modifier.size(30.dp),
@@ -1446,7 +1445,7 @@ fun FullscreenLandscapeVideoStage(
                     ) {
                         Box(contentAlignment = Alignment.Center) {
                             Icon(
-                                Icons.Filled.FullscreenExit,
+                                Icons.Rounded.FullscreenExit,
                                 contentDescription = "Exit Fullscreen",
                                 tint = Color.White,
                                 modifier = Modifier.size(20.dp),

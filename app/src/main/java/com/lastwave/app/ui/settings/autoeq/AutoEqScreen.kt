@@ -29,19 +29,19 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.ContentPaste
-import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.ExpandLess
-import androidx.compose.material.icons.filled.ExpandMore
-import androidx.compose.material.icons.filled.FileDownload
-import androidx.compose.material.icons.filled.FolderOpen
-import androidx.compose.material.icons.filled.GraphicEq
-import androidx.compose.material.icons.filled.Headphones
-import androidx.compose.material.icons.filled.Refresh
-import androidx.compose.material.icons.filled.Search
-import androidx.compose.material.icons.filled.Share
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.ContentPaste
+import androidx.compose.material.icons.rounded.Delete
+import androidx.compose.material.icons.rounded.ExpandLess
+import androidx.compose.material.icons.rounded.ExpandMore
+import androidx.compose.material.icons.rounded.FileDownload
+import androidx.compose.material.icons.rounded.FolderOpen
+import androidx.compose.material.icons.rounded.GraphicEq
+import androidx.compose.material.icons.rounded.Headphones
+import androidx.compose.material.icons.rounded.Refresh
+import androidx.compose.material.icons.rounded.Search
+import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Button
@@ -176,7 +176,7 @@ fun AutoEqScreen(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 IconButton(onClick = onBack) {
-                    Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.common_close))
+                    Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = stringResource(R.string.common_close))
                 }
                 Text(
                     stringResource(R.string.autoeq_title),
@@ -215,7 +215,7 @@ fun AutoEqScreen(
                                 horizontalArrangement = Arrangement.Center,
                             ) {
                                 Icon(
-                                    Icons.Filled.Headphones,
+                                    Icons.Rounded.Headphones,
                                     contentDescription = null,
                                     tint = MaterialTheme.colorScheme.onPrimaryContainer,
                                     modifier = Modifier.size(16.dp),
@@ -243,7 +243,7 @@ fun AutoEqScreen(
                                 horizontalArrangement = Arrangement.Center,
                             ) {
                                 Icon(
-                                    Icons.Filled.GraphicEq,
+                                    Icons.Rounded.GraphicEq,
                                     contentDescription = null,
                                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                                     modifier = Modifier.size(16.dp),
@@ -294,7 +294,7 @@ fun AutoEqScreen(
                         modifier = Modifier.size(36.dp),
                     ) {
                         Icon(
-                            Icons.Filled.FileDownload,
+                            Icons.Rounded.FileDownload,
                             contentDescription = stringResource(R.string.autoeq_import),
                             modifier = Modifier.size(20.dp),
                         )
@@ -315,7 +315,7 @@ fun AutoEqScreen(
                         modifier = Modifier.size(36.dp),
                     ) {
                         Icon(
-                            Icons.Filled.Share,
+                            Icons.Rounded.Share,
                             contentDescription = stringResource(R.string.autoeq_export),
                             modifier = Modifier.size(20.dp),
                         )
@@ -349,7 +349,7 @@ fun AutoEqScreen(
         if (state.settings.filters.isNotEmpty() && state.settings.filters.size < PeqSettings.MAX_FILTERS) {
             item {
                 OutlinedButton(onClick = { viewModel.addFilter() }, modifier = Modifier.padding(horizontal = 16.dp)) {
-                    Icon(Icons.Filled.Add, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Icon(Icons.Rounded.Add, contentDescription = null, modifier = Modifier.size(18.dp))
                     Spacer(Modifier.width(6.dp))
                     Text(stringResource(R.string.autoeq_add_filter))
                 }
@@ -371,7 +371,7 @@ fun AutoEqScreen(
                 val current = device
                 if (current != null) {
                     FilledTonalButton(onClick = { viewModel.saveForCurrentDevice() }, enabled = state.settings.filters.isNotEmpty()) {
-                        Icon(Icons.Filled.Headphones, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Icon(Icons.Rounded.Headphones, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(Modifier.width(6.dp))
                         Text(stringResource(R.string.autoeq_devices_save, current.label), maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
@@ -387,7 +387,7 @@ fun AutoEqScreen(
                             )
                         }
                         IconButton(onClick = { viewModel.forgetDevice(key) }) {
-                            Icon(Icons.Filled.Delete, contentDescription = stringResource(R.string.autoeq_devices_forget))
+                            Icon(Icons.Rounded.Delete, contentDescription = stringResource(R.string.autoeq_devices_forget))
                         }
                     }
                 }
@@ -438,7 +438,7 @@ private fun SectionCard(content: @Composable () -> Unit) {
 private fun ProfileCard(state: AutoEqState, busy: Boolean, onSearch: () -> Unit, viewModel: AutoEqViewModel) {
     SectionCard {
         Row(verticalAlignment = Alignment.CenterVertically) {
-            Icon(Icons.Filled.Headphones, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+            Icon(Icons.Rounded.Headphones, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
             Spacer(Modifier.width(10.dp))
             Column(Modifier.weight(1f)) {
                 Text(
@@ -465,19 +465,19 @@ private fun ProfileCard(state: AutoEqState, busy: Boolean, onSearch: () -> Unit,
         Spacer(Modifier.height(10.dp))
         FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
             Button(onClick = onSearch) {
-                Icon(Icons.Filled.Search, contentDescription = null, modifier = Modifier.size(18.dp))
+                Icon(Icons.Rounded.Search, contentDescription = null, modifier = Modifier.size(18.dp))
                 Spacer(Modifier.width(6.dp))
                 Text(stringResource(R.string.autoeq_choose))
             }
             if (state.isCustom && state.base != null) {
                 OutlinedButton(onClick = { viewModel.resetToProfile() }) {
-                    Icon(Icons.Filled.Refresh, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Icon(Icons.Rounded.Refresh, contentDescription = null, modifier = Modifier.size(18.dp))
                     Spacer(Modifier.width(6.dp))
                     Text(stringResource(R.string.autoeq_reset))
                 }
             }
             OutlinedButton(onClick = { viewModel.clearProfile() }, enabled = !busy) {
-                Icon(Icons.Filled.Refresh, contentDescription = null, modifier = Modifier.size(18.dp))
+                Icon(Icons.Rounded.Refresh, contentDescription = null, modifier = Modifier.size(18.dp))
                 Spacer(Modifier.width(6.dp))
                 Text(stringResource(R.string.autoeq_reset_default))
             }
@@ -504,7 +504,7 @@ private fun TargetCard(state: AutoEqState, viewModel: AutoEqViewModel) {
         Box {
             OutlinedButton(onClick = { menuOpen = true }, modifier = Modifier.fillMaxWidth()) {
                 Text(currentName, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Icon(Icons.Filled.ExpandMore, contentDescription = null)
+                Icon(Icons.Rounded.ExpandMore, contentDescription = null)
             }
             DropdownMenu(expanded = menuOpen, onDismissRequest = { menuOpen = false }) {
                 DropdownMenuItem(
@@ -615,7 +615,7 @@ private fun FilterRow(
                 )
                 Switch(checked = filter.enabled, onCheckedChange = { onChange(filter.copy(enabled = it)) })
                 Icon(
-                    if (expanded) Icons.Filled.ExpandLess else Icons.Filled.ExpandMore,
+                    if (expanded) Icons.Rounded.ExpandLess else Icons.Rounded.ExpandMore,
                     contentDescription = null,
                     modifier = Modifier.padding(start = 4.dp),
                 )
@@ -767,7 +767,7 @@ private fun FilterRow(
                     onCommit = { onChange(filter.copy(q = PeqMath.roundTo(it, 0.01))) },
                 )
                 TextButton(onClick = onDelete) {
-                    Icon(Icons.Filled.Delete, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Icon(Icons.Rounded.Delete, contentDescription = null, modifier = Modifier.size(18.dp))
                     Spacer(Modifier.width(6.dp))
                     Text(stringResource(R.string.autoeq_remove_filter))
                 }
@@ -939,7 +939,7 @@ private fun SearchSheet(viewModel: AutoEqViewModel, onDismiss: () -> Unit) {
             OutlinedTextField(
                 value = query,
                 onValueChange = viewModel::setQuery,
-                leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null) },
+                leadingIcon = { Icon(Icons.Rounded.Search, contentDescription = null) },
                 placeholder = { Text(stringResource(R.string.autoeq_search_hint)) },
                 singleLine = true,
                 modifier = Modifier.fillMaxWidth(),
@@ -1028,7 +1028,7 @@ private fun ImportPeqDialog(
                         },
                         modifier = Modifier.weight(1f),
                     ) {
-                        Icon(Icons.Filled.ContentPaste, contentDescription = null, modifier = Modifier.size(16.dp))
+                        Icon(Icons.Rounded.ContentPaste, contentDescription = null, modifier = Modifier.size(16.dp))
                         Spacer(Modifier.width(4.dp))
                         Text(stringResource(R.string.autoeq_import_clipboard), maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
@@ -1036,7 +1036,7 @@ private fun ImportPeqDialog(
                         onClick = { filePickerLauncher.launch("*/*") },
                         modifier = Modifier.weight(1f),
                     ) {
-                        Icon(Icons.Filled.FolderOpen, contentDescription = null, modifier = Modifier.size(16.dp))
+                        Icon(Icons.Rounded.FolderOpen, contentDescription = null, modifier = Modifier.size(16.dp))
                         Spacer(Modifier.width(4.dp))
                         Text(stringResource(R.string.autoeq_import_file), maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }

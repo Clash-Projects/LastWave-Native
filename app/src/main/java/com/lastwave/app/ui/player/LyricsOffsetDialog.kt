@@ -9,7 +9,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.RestartAlt
+import androidx.compose.material.icons.rounded.RestartAlt
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
@@ -136,7 +136,7 @@ fun LyricsOffsetDialog(
                         contentPadding = PaddingValues(horizontal = 2.dp, vertical = 8.dp),
                     ) {
                         Icon(
-                            imageVector = Icons.Filled.RestartAlt,
+                            imageVector = Icons.Rounded.RestartAlt,
                             contentDescription = "Reset",
                             modifier = Modifier.size(15.dp),
                         )

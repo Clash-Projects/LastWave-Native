@@ -262,13 +262,7 @@ internal fun MusicPlayer.nextQueueIndex(state: MusicPlayerState, wrap: Boolean =
         val queue = state.queue
         if (queue.isEmpty()) return C.INDEX_UNSET
         val start = (state.currentIndex + 1).coerceAtLeast(0)
-        val ordered = if (state.shuffleEnabled) {
-            val played = if (wrap) emptySet() else synchronized(playHistory) { playHistory.toHashSet() }
-            shuffledUnplayedFirst(queue.indices.toList()) { queue[it].mediaIdKey() }
-                .filter { queue[it].mediaIdKey() !in played }
-        } else {
-            (start until queue.size) + if (wrap) (0 until start) else emptyList()
-        }
+        val ordered = (start until queue.size) + if (wrap) (0 until start) else emptyList()
         return ordered.firstOrNull { it != state.currentIndex && queue[it].mediaIdKey() !in unavailableMediaIds }
             ?: C.INDEX_UNSET
     }

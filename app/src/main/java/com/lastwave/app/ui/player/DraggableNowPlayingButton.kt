@@ -24,7 +24,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.MusicNote
+import androidx.compose.material.icons.rounded.MusicNote
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -233,7 +233,7 @@ fun DraggableNowPlayingButton(
                                 name = track.title,
                                 artist = track.artist,
                                 embeddedUrl = track.artworkUrl,
-                                fallbackIcon = Icons.Filled.MusicNote,
+                                fallbackIcon = Icons.Rounded.MusicNote,
                                 modifier = Modifier.fillMaxSize(),
                             )
                         }

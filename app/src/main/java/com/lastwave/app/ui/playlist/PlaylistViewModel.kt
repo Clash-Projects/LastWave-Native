@@ -150,6 +150,17 @@ class PlaylistViewModel @Inject constructor(
     init {
         load()
         viewModelScope.launch {
+            settingsPreferences.settings
+                .map { raw -> PlaylistSortMode.entries.firstOrNull { it.name == raw.playlistSortMode } ?: PlaylistSortMode.DATE_DESC }
+                .distinctUntilChanged()
+                .collect { savedMode ->
+                    _uiState.update { current ->
+                        if (current.sortMode == savedMode) current
+                        else current.copy(sortMode = savedMode, playlists = sortPlaylists(current.playlists, savedMode))
+                    }
+                }
+        }
+        viewModelScope.launch {
             combine(
                 settingsPreferences.settings.map { it.spotifyPlaylistsSyncEnabled },
                 spotifyPreferences.isConnected,
@@ -379,25 +390,37 @@ class PlaylistViewModel @Inject constructor(
             val sorted = sortPlaylists(s.playlists, mode)
             s.copy(sortMode = mode, playlists = sorted)
         }
+        viewModelScope.launch {
+            runCatching { settingsPreferences.setPlaylistSortMode(mode.name) }
+        }
     }
 
-    private fun sortPlaylists(playlists: List<SavedPlaylist>, mode: PlaylistSortMode): List<SavedPlaylist> =
-        playlists.sortedWith(
-            when (mode) {
-                PlaylistSortMode.DATE_DESC -> compareByDescending<SavedPlaylist> { it.mode == LIKED_SONGS_MODE && it.isPinned }
-                    .thenByDescending { it.isPinned }
-                    .thenByDescending { it.createdAtMillis }
-                PlaylistSortMode.DATE_ASC -> compareByDescending<SavedPlaylist> { it.mode == LIKED_SONGS_MODE && it.isPinned }
-                    .thenByDescending { it.isPinned }
-                    .thenBy { it.createdAtMillis }
-                PlaylistSortMode.NAME -> compareByDescending<SavedPlaylist> { it.mode == LIKED_SONGS_MODE && it.isPinned }
-                    .thenByDescending { it.isPinned }
-                    .thenBy { it.title.lowercase() }
-                PlaylistSortMode.TRACK_COUNT -> compareByDescending<SavedPlaylist> { it.mode == LIKED_SONGS_MODE && it.isPinned }
-                    .thenByDescending { it.isPinned }
-                    .thenByDescending { it.remoteTrackCount ?: it.tracks.size }
-            },
-        )
+    private fun sortPlaylists(playlists: List<SavedPlaylist>, mode: PlaylistSortMode): List<SavedPlaylist> {
+        val collator = java.text.Collator.getInstance().apply { strength = java.text.Collator.PRIMARY }
+        val byName = Comparator<SavedPlaylist> { a, b ->
+            val ta = a.title.trim()
+            val tb = b.title.trim()
+            val c = collator.compare(ta, tb)
+            if (c != 0) c else ta.compareTo(tb, ignoreCase = true).let { if (it != 0) it else ta.compareTo(tb) }
+        }
+        val pinOrder = compareByDescending<SavedPlaylist> { it.mode == LIKED_SONGS_MODE && it.isPinned }
+            .thenByDescending { it.isPinned }
+        val comparator = when (mode) {
+            PlaylistSortMode.DATE_DESC -> pinOrder
+                .thenByDescending { it.createdAtMillis }
+                .thenComparing(byName)
+            PlaylistSortMode.DATE_ASC -> pinOrder
+                // Remote YT-only playlists lack a creation timestamp (0L); keep them after dated local ones.
+                .thenBy { it.createdAtMillis <= 0L }
+                .thenBy { it.createdAtMillis }
+                .thenComparing(byName)
+            PlaylistSortMode.NAME -> pinOrder.thenComparing(byName)
+            PlaylistSortMode.TRACK_COUNT -> pinOrder
+                .thenByDescending { it.remoteTrackCount ?: it.tracks.size }
+                .thenComparing(byName)
+        }
+        return playlists.sortedWith(comparator)
+    }
 
     private fun mergeAndDeduplicatePlaylists(
         local: List<SavedPlaylist>,

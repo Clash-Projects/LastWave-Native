@@ -42,34 +42,34 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowForwardIos
-import androidx.compose.material.icons.automirrored.filled.QueueMusic
-import androidx.compose.material.icons.automirrored.filled.Sort
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.AutoAwesome
-import androidx.compose.material.icons.filled.Clear
-import androidx.compose.material.icons.filled.CloudSync
+import androidx.compose.material.icons.automirrored.rounded.ArrowForwardIos
+import androidx.compose.material.icons.automirrored.rounded.QueueMusic
+import androidx.compose.material.icons.automirrored.rounded.Sort
+import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.AutoAwesome
+import androidx.compose.material.icons.rounded.Clear
+import androidx.compose.material.icons.rounded.CloudSync
 import androidx.compose.foundation.clickable
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.FolderOpen
-import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.FolderOpen
+import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.OutlinedTextFieldDefaults
-import androidx.compose.material.icons.filled.BookmarkAdd
-import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.Download
-import androidx.compose.material.icons.filled.Edit
-import androidx.compose.material.icons.filled.Favorite
-import androidx.compose.material.icons.filled.Share
-import androidx.compose.material.icons.filled.ExpandLess
-import androidx.compose.material.icons.filled.ExpandMore
-import androidx.compose.material.icons.filled.MusicNote
-import androidx.compose.material.icons.filled.MoreVert
-import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material.icons.filled.PhotoLibrary
-import androidx.compose.material.icons.filled.PushPin
-import androidx.compose.material.icons.filled.Refresh
-import androidx.compose.material.icons.filled.Shuffle
+import androidx.compose.material.icons.rounded.BookmarkAdd
+import androidx.compose.material.icons.rounded.Delete
+import androidx.compose.material.icons.rounded.Download
+import androidx.compose.material.icons.rounded.Edit
+import androidx.compose.material.icons.rounded.Favorite
+import androidx.compose.material.icons.rounded.Share
+import androidx.compose.material.icons.rounded.ExpandLess
+import androidx.compose.material.icons.rounded.ExpandMore
+import androidx.compose.material.icons.rounded.MusicNote
+import androidx.compose.material.icons.rounded.MoreVert
+import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material.icons.rounded.PhotoLibrary
+import androidx.compose.material.icons.rounded.PushPin
+import androidx.compose.material.icons.rounded.Refresh
+import androidx.compose.material.icons.rounded.Shuffle
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -255,7 +255,7 @@ internal fun PlaylistCard(
                     if (playlist.isPinned) {
                         Spacer(Modifier.width(6.dp))
                         Icon(
-                            Icons.Filled.PushPin,
+                            Icons.Rounded.PushPin,
                             contentDescription = stringResource(R.string.pl_pinned_cd),
                             tint = MaterialTheme.colorScheme.primary,
                             modifier = Modifier.size(16.dp),
@@ -293,7 +293,7 @@ internal fun PlaylistCard(
                 ) {
                     Box(contentAlignment = Alignment.Center) {
                         Icon(
-                            Icons.Filled.PlayArrow,
+                            Icons.Rounded.PlayArrow,
                             contentDescription = stringResource(R.string.pl_play_cd),
                             modifier = Modifier.size(20.dp),
                         )
@@ -306,7 +306,7 @@ internal fun PlaylistCard(
             Box {
                 IconButton(onClick = { menuExpanded = true }, modifier = Modifier.size(36.dp)) {
                     Icon(
-                        Icons.Filled.MoreVert,
+                        Icons.Rounded.MoreVert,
                         contentDescription = stringResource(R.string.pl_options_cd),
                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.size(18.dp),
@@ -322,39 +322,39 @@ internal fun PlaylistCard(
                 ) {
                     DropdownMenuItem(
                         text = { Text(if (playlist.isPinned) stringResource(R.string.pl_unpin) else stringResource(R.string.pl_pin)) },
-                        leadingIcon = { Icon(Icons.Filled.PushPin, contentDescription = null) },
+                        leadingIcon = { Icon(Icons.Rounded.PushPin, contentDescription = null) },
                         onClick = { onTogglePin(); menuExpanded = false },
                     )
                     val isLocalSongs = playlist.mode == com.lastwave.app.data.playlist.LOCAL_SONGS_MODE
                     if (!isLocalSongs) DropdownMenuItem(
                         text = { Text(stringResource(R.string.pl_download_all)) },
-                        leadingIcon = { Icon(Icons.Filled.Download, contentDescription = null) },
+                        leadingIcon = { Icon(Icons.Rounded.Download, contentDescription = null) },
                         onClick = { onDownload(); menuExpanded = false },
                     )
                     if (playlist.isYouTubeOnly) {
                         DropdownMenuItem(
                             text = { Text(stringResource(R.string.pl_make_local)) },
-                            leadingIcon = { Icon(Icons.Filled.BookmarkAdd, contentDescription = null) },
+                            leadingIcon = { Icon(Icons.Rounded.BookmarkAdd, contentDescription = null) },
                             onClick = { onMakeLocal(); menuExpanded = false },
                         )
                     } else {
                         if (playlist.mode != LIKED_SONGS_MODE && !isLocalSongs) {
                             DropdownMenuItem(
                                 text = { Text(if (isRegenerating) stringResource(R.string.pl_regenerating) else stringResource(R.string.pl_regenerate)) },
-                                leadingIcon = { Icon(Icons.Filled.Refresh, contentDescription = null) },
+                                leadingIcon = { Icon(Icons.Rounded.Refresh, contentDescription = null) },
                                 enabled = !isRegenerating,
                                 onClick = { onRegenerate(); menuExpanded = false },
                             )
                         }
                         DropdownMenuItem(
                             text = { Text(stringResource(R.string.pl_change_cover)) },
-                            leadingIcon = { Icon(Icons.Filled.PhotoLibrary, contentDescription = null) },
+                            leadingIcon = { Icon(Icons.Rounded.PhotoLibrary, contentDescription = null) },
                             onClick = { onEditCover(); menuExpanded = false },
                         )
                         if (playlist.mode != LIKED_SONGS_MODE) {
                             DropdownMenuItem(
                                 text = { Text(stringResource(R.string.common_rename)) },
-                                leadingIcon = { Icon(Icons.Filled.Edit, contentDescription = null) },
+                                leadingIcon = { Icon(Icons.Rounded.Edit, contentDescription = null) },
                                 onClick = { onRename(); menuExpanded = false },
                             )
                         }
@@ -362,13 +362,13 @@ internal fun PlaylistCard(
                     if (!playlist.isYouTubeOnly) {
                         DropdownMenuItem(
                             text = { Text(stringResource(R.string.common_export)) },
-                            leadingIcon = { Icon(Icons.Filled.Share, contentDescription = null) },
+                            leadingIcon = { Icon(Icons.Rounded.Share, contentDescription = null) },
                             onClick = { onExport(); menuExpanded = false },
                         )
                     }
                     if (!isLocalSongs) DropdownMenuItem(
                         text = { Text(stringResource(R.string.common_delete), color = MaterialTheme.colorScheme.error) },
-                        leadingIcon = { Icon(Icons.Filled.Delete, contentDescription = null, tint = MaterialTheme.colorScheme.error) },
+                        leadingIcon = { Icon(Icons.Rounded.Delete, contentDescription = null, tint = MaterialTheme.colorScheme.error) },
                         onClick = { onDelete(); menuExpanded = false },
                     )
                 }
@@ -472,7 +472,7 @@ internal fun DownloadsHeroCard(
     LibraryHeroCard(
         title = "Downloads",
         subtitle = if (downloadedCount > 0) stringResource(R.string.pd_track_count, downloadedCount) else "0 tracks",
-        icon = Icons.Filled.Download,
+        icon = Icons.Rounded.Download,
         shape = shape,
         onClick = onClick,
         modifier = modifier,
@@ -497,7 +497,7 @@ internal fun LocalSongsHeroCard(
         } else {
             stringResource(R.string.local_choose_folder)
         },
-        icon = Icons.Filled.FolderOpen,
+        icon = Icons.Rounded.FolderOpen,
         shape = shape,
         onClick = onClick,
         modifier = modifier,
@@ -574,7 +574,7 @@ internal fun SpotifyPlaylistCard(
                         contentAlignment = Alignment.Center,
                     ) {
                         Icon(
-                            imageVector = Icons.Filled.Favorite,
+                            imageVector = Icons.Rounded.Favorite,
                             contentDescription = null,
                             modifier = Modifier.size(26.dp),
                             tint = androidx.compose.ui.graphics.Color.White,
@@ -595,7 +595,7 @@ internal fun SpotifyPlaylistCard(
                         contentAlignment = Alignment.Center,
                     ) {
                         Icon(
-                            imageVector = Icons.AutoMirrored.Filled.QueueMusic,
+                            imageVector = Icons.AutoMirrored.Rounded.QueueMusic,
                             contentDescription = null,
                             modifier = Modifier.size(26.dp),
                             tint = MaterialTheme.colorScheme.onSurfaceVariant,

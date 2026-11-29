@@ -24,7 +24,7 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.filled.Share
+import androidx.compose.material.icons.rounded.Share
 import com.lastwave.app.ui.player.lyricsshare.ShareLyricsDialog
 import com.lastwave.app.ui.player.lyricsshare.TrackInfo
 import com.lastwave.app.ui.player.lyricsshare.buildLyricsSnapshot
@@ -59,23 +59,23 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowForwardIos
-import androidx.compose.material.icons.filled.Fullscreen
-import androidx.compose.material.icons.filled.FullscreenExit
-import androidx.compose.material.icons.filled.Language
-import androidx.compose.material.icons.filled.Lyrics
-import androidx.compose.material.icons.filled.MoreVert
-import androidx.compose.material.icons.filled.Palette
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.MusicNote
-import androidx.compose.material.icons.filled.MusicOff
-import androidx.compose.material.icons.filled.Refresh
-import androidx.compose.material.icons.filled.SkipNext
-import androidx.compose.material.icons.filled.SkipPrevious
-import androidx.compose.material.icons.filled.SyncDisabled
-import androidx.compose.material.icons.filled.Timer
-import androidx.compose.material.icons.filled.Translate
+import androidx.compose.material.icons.automirrored.rounded.ArrowForwardIos
+import androidx.compose.material.icons.rounded.Fullscreen
+import androidx.compose.material.icons.rounded.FullscreenExit
+import androidx.compose.material.icons.rounded.Language
+import androidx.compose.material.icons.rounded.Lyrics
+import androidx.compose.material.icons.rounded.MoreVert
+import androidx.compose.material.icons.rounded.Palette
+import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.MusicNote
+import androidx.compose.material.icons.rounded.MusicOff
+import androidx.compose.material.icons.rounded.Refresh
+import androidx.compose.material.icons.rounded.SkipNext
+import androidx.compose.material.icons.rounded.SkipPrevious
+import androidx.compose.material.icons.rounded.SyncDisabled
+import androidx.compose.material.icons.rounded.Timer
+import androidx.compose.material.icons.rounded.Translate
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LocalTextStyle
@@ -521,7 +521,7 @@ internal fun ModernLyricsControls(
                         ),
                 ) {
                     Icon(
-                        if (isFullscreen) Icons.Filled.FullscreenExit else Icons.Filled.Fullscreen,
+                        if (isFullscreen) Icons.Rounded.FullscreenExit else Icons.Rounded.Fullscreen,
                         contentDescription = if (isFullscreen) "Exit fullscreen lyrics" else "Fullscreen lyrics",
                         modifier = Modifier.size(24.dp),
                         tint = Color.White.copy(alpha = 0.90f),
@@ -556,7 +556,7 @@ internal fun ModernLyricsControls(
                     ),
             ) {
                 Icon(
-                    Icons.Filled.MoreVert,
+                    Icons.Rounded.MoreVert,
                     contentDescription = "Lyrics options",
                     modifier = Modifier.size(24.dp),
                     tint = Color.White.copy(alpha = 0.90f),
@@ -689,7 +689,7 @@ internal fun ModernLyricsControls(
                         .background(liquidGlassContainerColor(Color.White.copy(alpha = 0.14f))),
                 ) {
                     Icon(
-                        Icons.Filled.SkipPrevious,
+                        Icons.Rounded.SkipPrevious,
                         "Previous",
                         Modifier.size(24.dp),
                         tint = Color.White.copy(alpha = 0.94f),
@@ -728,7 +728,7 @@ internal fun ModernLyricsControls(
                         .background(liquidGlassContainerColor(Color.White.copy(alpha = 0.14f))),
                 ) {
                     Icon(
-                        Icons.Filled.SkipNext,
+                        Icons.Rounded.SkipNext,
                         "Next",
                         Modifier.size(24.dp),
                         tint = Color.White.copy(alpha = 0.94f),
@@ -801,7 +801,7 @@ internal fun LyricsOptionsMenuDialog(
                     ) {
                         Box(contentAlignment = Alignment.Center) {
                             Icon(
-                                imageVector = Icons.Filled.Lyrics,
+                                imageVector = Icons.Rounded.Lyrics,
                                 contentDescription = null,
                                 tint = MaterialTheme.colorScheme.onPrimaryContainer,
                                 modifier = Modifier.size(18.dp),
@@ -822,7 +822,7 @@ internal fun LyricsOptionsMenuDialog(
                         modifier = Modifier.size(36.dp),
                     ) {
                         Icon(
-                            Icons.Filled.Close,
+                            Icons.Rounded.Close,
                             contentDescription = "Close",
                             tint = MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.size(20.dp),
@@ -832,8 +832,8 @@ internal fun LyricsOptionsMenuDialog(
 
                 // Provider and Share sit side by side as one connected pair.
                 val actions = listOfNotNull(
-                    onOpenLyricsSource?.let { Triple(Icons.Filled.Lyrics, "Provider", it) },
-                    if (canShareLyrics) Triple(Icons.Filled.Share, "Share lyrics", onShareLyrics) else null,
+                    onOpenLyricsSource?.let { Triple(Icons.Rounded.Lyrics, "Provider", it) },
+                    if (canShareLyrics) Triple(Icons.Rounded.Share, "Share lyrics", onShareLyrics) else null,
                 )
                 if (actions.isNotEmpty()) {
                     Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -924,7 +924,7 @@ internal fun LyricsOptionsMenuDialog(
                                     modifier = Modifier.weight(1f),
                                 ) {
                                     if (selected) {
-                                        Icon(Icons.Filled.Check, contentDescription = null, modifier = Modifier.size(18.dp))
+                                        Icon(Icons.Rounded.Check, contentDescription = null, modifier = Modifier.size(18.dp))
                                         Spacer(Modifier.width(8.dp))
                                     }
                                     Text(label, style = MaterialTheme.typography.titleSmall)
@@ -937,7 +937,7 @@ internal fun LyricsOptionsMenuDialog(
                 var showStyleDialog by rememberSaveable { mutableStateOf(false) }
 
                 LyricsOptionsRow(
-                    Icons.Filled.Palette,
+                    Icons.Rounded.Palette,
                     "Lyrics style",
                     onClick = { showStyleDialog = true },
                 ) {
@@ -948,7 +948,7 @@ internal fun LyricsOptionsMenuDialog(
                     )
                     Spacer(Modifier.width(8.dp))
                     Icon(
-                        Icons.AutoMirrored.Filled.ArrowForwardIos,
+                        Icons.AutoMirrored.Rounded.ArrowForwardIos,
                         contentDescription = null,
                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.size(14.dp),
@@ -967,13 +967,13 @@ internal fun LyricsOptionsMenuDialog(
                 }
 
                 if (translationAvailable) {
-                    LyricsOptionsRow(Icons.Filled.Translate, "Translate lyrics", onToggleTranslation) {
+                    LyricsOptionsRow(Icons.Rounded.Translate, "Translate lyrics", onToggleTranslation) {
                         androidx.compose.material3.Switch(
                             checked = displayMode == LyricsDisplayMode.Translated,
                             onCheckedChange = { onToggleTranslation() },
                         )
                     }
-                    LyricsOptionsRow(Icons.Filled.Language, "Romanize lyrics", onToggleRomanization) {
+                    LyricsOptionsRow(Icons.Rounded.Language, "Romanize lyrics", onToggleRomanization) {
                         androidx.compose.material3.Switch(
                             checked = displayMode == LyricsDisplayMode.Romanized,
                             onCheckedChange = { onToggleRomanization() },
@@ -983,7 +983,7 @@ internal fun LyricsOptionsMenuDialog(
 
                 if (onOpenLyricsOffset != null) {
                     LyricsOptionsRow(
-                        Icons.Filled.Timer,
+                        Icons.Rounded.Timer,
                         "Sync offset",
                         onClick = {
                             onDismiss()
@@ -997,7 +997,7 @@ internal fun LyricsOptionsMenuDialog(
                         )
                         Spacer(Modifier.width(8.dp))
                         Icon(
-                            Icons.AutoMirrored.Filled.ArrowForwardIos,
+                            Icons.AutoMirrored.Rounded.ArrowForwardIos,
                             contentDescription = null,
                             tint = MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.size(14.dp),

@@ -2,9 +2,12 @@
 
 package com.lastwave.app.ui.player
 
+import com.lastwave.app.data.local.NowPlayingBackgroundStyle
+import com.lastwave.app.data.local.NowPlayingMonetMode
 import com.lastwave.app.data.local.SeekbarStyle
-import androidx.compose.material.icons.outlined.AddCircleOutline
-import androidx.compose.material.icons.filled.CheckCircle
+import com.lastwave.app.ui.theme.Md3SchemeBuilder
+import androidx.compose.material.icons.rounded.AddCircleOutline
+import androidx.compose.material.icons.rounded.CheckCircle
 import com.lastwave.app.data.playlist.isLikedIn
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.border
@@ -28,7 +31,7 @@ import com.lastwave.app.playback.haptics.MusicHapticsConfig
 import com.lastwave.app.playback.haptics.MusicHapticsEngineMode
 import com.lastwave.app.playback.haptics.MusicHapticsIntensity
 import com.lastwave.app.playback.haptics.MusicHapticsMode
-import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.animateContentSize
@@ -130,48 +133,45 @@ import coil.compose.AsyncImage
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ArrowBack
-import androidx.compose.material.icons.filled.AllInclusive
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Remove
-import androidx.compose.material.icons.filled.ClearAll
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.DeleteOutline
-import androidx.compose.material.icons.filled.DragHandle
-import androidx.compose.material.icons.filled.ErrorOutline
-import androidx.compose.material.icons.filled.ExpandMore
-import androidx.compose.material.icons.filled.FastForward
-import androidx.compose.material.icons.filled.FastRewind
-import androidx.compose.material.icons.filled.FormatQuote
-import androidx.compose.material.icons.filled.Favorite
-import androidx.compose.material.icons.filled.GraphicEq
-import androidx.compose.material.icons.filled.Headphones
-import androidx.compose.material.icons.filled.MoreVert
-import androidx.compose.material.icons.filled.Lock
-import androidx.compose.material.icons.filled.LockOpen
-import androidx.compose.material.icons.filled.MusicNote
-import androidx.compose.material.icons.filled.Pause
-import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material.icons.filled.PlaylistAdd
-import androidx.compose.material.icons.filled.QueueMusic
-import androidx.compose.material.icons.filled.Repeat
-import androidx.compose.material.icons.filled.RepeatOne
-import androidx.compose.material.icons.filled.Shuffle
-import androidx.compose.material.icons.filled.SkipNext
-import androidx.compose.material.icons.filled.SkipPrevious
-import androidx.compose.material.icons.filled.Timer
-import androidx.compose.material.icons.filled.Visibility
-import androidx.compose.material.icons.filled.Lock
-import androidx.compose.material.icons.filled.LockOpen
-import androidx.compose.material.icons.filled.RestartAlt
-import androidx.compose.material.icons.filled.VolumeMute
-import androidx.compose.material.icons.filled.VolumeUp
-import androidx.compose.material.icons.filled.SmartDisplay
-import androidx.compose.material.icons.outlined.SmartDisplay
-import androidx.compose.material.icons.filled.AutoAwesome
-import androidx.compose.material.icons.filled.Tune
-import androidx.compose.material.icons.automirrored.filled.ArrowForwardIos
-import androidx.compose.material.icons.outlined.FavoriteBorder
+import androidx.compose.material.icons.rounded.ArrowBack
+import androidx.compose.material.icons.rounded.AllInclusive
+import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.Remove
+import androidx.compose.material.icons.rounded.ClearAll
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.DeleteOutline
+import androidx.compose.material.icons.rounded.DragHandle
+import androidx.compose.material.icons.rounded.ErrorOutline
+import androidx.compose.material.icons.rounded.ExpandMore
+import androidx.compose.material.icons.rounded.FastForward
+import androidx.compose.material.icons.rounded.FastRewind
+import androidx.compose.material.icons.rounded.FormatQuote
+import androidx.compose.material.icons.rounded.Favorite
+import androidx.compose.material.icons.rounded.GraphicEq
+import androidx.compose.material.icons.rounded.Headphones
+import androidx.compose.material.icons.rounded.MoreVert
+import androidx.compose.material.icons.rounded.Lock
+import androidx.compose.material.icons.rounded.LockOpen
+import androidx.compose.material.icons.rounded.MusicNote
+import androidx.compose.material.icons.rounded.Pause
+import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material.icons.rounded.PlaylistAdd
+import androidx.compose.material.icons.rounded.QueueMusic
+import androidx.compose.material.icons.rounded.Repeat
+import androidx.compose.material.icons.rounded.RepeatOne
+import androidx.compose.material.icons.rounded.Shuffle
+import androidx.compose.material.icons.rounded.SkipNext
+import androidx.compose.material.icons.rounded.SkipPrevious
+import androidx.compose.material.icons.rounded.Timer
+import androidx.compose.material.icons.rounded.Visibility
+import androidx.compose.material.icons.rounded.RestartAlt
+import androidx.compose.material.icons.rounded.VolumeMute
+import androidx.compose.material.icons.rounded.VolumeUp
+import androidx.compose.material.icons.rounded.SmartDisplay
+import androidx.compose.material.icons.rounded.AutoAwesome
+import androidx.compose.material.icons.rounded.Tune
+import androidx.compose.material.icons.automirrored.rounded.ArrowForwardIos
+import androidx.compose.material.icons.rounded.FavoriteBorder
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -179,6 +179,7 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
@@ -196,6 +197,7 @@ import androidx.compose.material3.SuggestionChipDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.dynamicDarkColorScheme
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
@@ -227,6 +229,7 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.asComposeRenderEffect
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.toArgb
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
@@ -304,7 +307,6 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.combine
-import androidx.compose.material.icons.filled.Timer
 import com.lastwave.app.ui.common.ExpressiveInlineLoadingIndicator
 import com.lastwave.app.ui.common.ExpressiveMotion
 import com.lastwave.app.ui.common.PlaylistCover
@@ -356,6 +358,9 @@ internal fun FullPlayer(
     onSetLyricsStyle: ((LyricsStyle) -> Unit)? = null,
     seekbarStyle: SeekbarStyle = SeekbarStyle.DEFAULT,
     wavySeekbarEnabled: Boolean = (seekbarStyle == SeekbarStyle.WAVY),
+    nowPlayingBackgroundStyle: NowPlayingBackgroundStyle = NowPlayingBackgroundStyle.FLUID,
+    nowPlayingMonetMode: NowPlayingMonetMode = NowPlayingMonetMode.ARTWORK,
+    nowPlayingMonetColorHex: String = "#7C4DFF",
     rotatingBackgroundEnabled: Boolean = true,
     lyricsRotatingBackgroundEnabled: Boolean = false,
     fluidBeatSyncEnabled: Boolean = false,
@@ -373,7 +378,6 @@ internal fun FullPlayer(
     canvasEnabled: Boolean = true,
     canvasFullBleedEnabled: Boolean = true,
     canvasGradientBlurEnabled: Boolean = false,
-    musicVideoEnabled: Boolean = true,
     showAutoEqInVolumePanel: Boolean = true,
     currentTab: FullPlayerTab,
     onTabChange: (FullPlayerTab) -> Unit,
@@ -421,12 +425,10 @@ internal fun FullPlayer(
         durationMs = track.durationMs,
         state = syncedVideoState,
     )
-    val onToggleSyncedVideo: (() -> Unit)? = if (canWatchVideo || showSyncedVideo) {
-        { syncedVideoVm.setVideoActive(!showSyncedVideo) }
-    } else null
-    val isVideoActive = showSyncedVideo && musicVideoEnabled
-    LaunchedEffect(track.videoId, track.title, track.durationMs, musicVideoEnabled) {
-        if (!musicVideoEnabled || track.artworkUrl?.startsWith("file://") == true) return@LaunchedEffect
+    val onToggleSyncedVideo: () -> Unit = { syncedVideoVm.setVideoActive(!showSyncedVideo) }
+    val isVideoActive = showSyncedVideo
+    LaunchedEffect(track.videoId, track.title, track.durationMs) {
+        if (track.artworkUrl?.startsWith("file://") == true) return@LaunchedEffect
         // Waits out rapid skips, so only a song the user stays on spends the lookup.
         delay(VIDEO_PRELOAD_DELAY_MS)
         syncedVideoVm.preloadVideo(track.title, track.artist, track.videoId, track.durationMs)
@@ -728,7 +730,11 @@ internal fun FullPlayer(
             var heroTopPx by remember { mutableFloatStateOf(0f) }
 
             val isLyricsTab = currentTab == FullPlayerTab.LYRICS
-            val showLyricsFluid = lyricsRotatingBackgroundEnabled && rotatingBackgroundEnabled
+            val isMonetBg = nowPlayingBackgroundStyle == NowPlayingBackgroundStyle.MONET_DYNAMIC
+            val isSolidBg = nowPlayingBackgroundStyle == NowPlayingBackgroundStyle.SOLID
+            val isStaticBlurBg = nowPlayingBackgroundStyle == NowPlayingBackgroundStyle.STATIC_BLUR
+            val showLyricsFluid = !isMonetBg && !isSolidBg && !isStaticBlurBg &&
+                lyricsRotatingBackgroundEnabled && rotatingBackgroundEnabled
             // Drives the Now Playing <-> Lyrics backdrop hand-over: the fluid
             // layer fades out while the full-bleed cover backdrop fades in when
             // lyrics rotating background is disabled. When enabled, the fluid
@@ -738,147 +744,210 @@ internal fun FullPlayer(
                 animationSpec = tween(350),
                 label = "lyricsVeil",
             )
-            // Kept out of the glass capture: every motion step re-blurred each glass
-            // control (~2x frame cost). The fluid is already blurred, so it shows through.
-            FluidArtworkBackground(
-                track = track,
-                // The queue list covers it: motion there redrew a static list at ~13 fps.
-                isPlaying = state.isPlaying && currentTab != FullPlayerTab.QUEUE,
-                modifier = Modifier
-                    .fillMaxSize()
-                    .graphicsLayer { alpha = (1f - lyricsVeil).coerceIn(0f, 1f) },
-                extraBlur = isLyricsTab,
-                rotatingBackgroundEnabled = if (isLyricsTab) showLyricsFluid else rotatingBackgroundEnabled,
-                lyricsRotatingBackgroundEnabled = lyricsRotatingBackgroundEnabled,
-                fluidBeatSyncEnabled = fluidBeatSyncEnabled,
-                fallback = {
-                    val staticBlurTransform = remember(currentTab) {
-                        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) {
-                            listOf(
-                                BlurTransformation(
-                                    radius = if (currentTab == FullPlayerTab.LYRICS) 25 else 18,
-                                    maxDimension = 100,
+            if (!isMonetBg && !isSolidBg) {
+                // Kept out of the glass capture: every motion step re-blurred each glass
+                // control (~2x frame cost). The fluid is already blurred, so it shows through.
+                FluidArtworkBackground(
+                    track = track,
+                    // The queue list covers it: motion there redrew a static list at ~13 fps.
+                    isPlaying = state.isPlaying && currentTab != FullPlayerTab.QUEUE,
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .graphicsLayer { alpha = (1f - lyricsVeil).coerceIn(0f, 1f) },
+                    extraBlur = isLyricsTab,
+                    rotatingBackgroundEnabled = if (isStaticBlurBg) false else if (isLyricsTab) showLyricsFluid else rotatingBackgroundEnabled,
+                    lyricsRotatingBackgroundEnabled = if (isStaticBlurBg) false else lyricsRotatingBackgroundEnabled,
+                    fluidBeatSyncEnabled = if (isStaticBlurBg) false else fluidBeatSyncEnabled,
+                    fallback = {
+                        val staticBlurTransform = remember(currentTab) {
+                            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) {
+                                listOf(
+                                    BlurTransformation(
+                                        radius = if (currentTab == FullPlayerTab.LYRICS) 25 else 18,
+                                        maxDimension = 100,
+                                    )
                                 )
+                            } else {
+                                emptyList()
+                            }
+                        }
+                        PlayerArtwork(
+                            track = track,
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .graphicsLayer {
+                                    scaleX = 1.35f
+                                    scaleY = 1.35f
+                                    alpha = 0.9f
+                                }
+                                .then(
+                                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                                        if (currentTab == FullPlayerTab.LYRICS) {
+                                            Modifier.blur(36.dp)
+                                        } else {
+                                            Modifier.blur(20.dp)
+                                        }
+                                    } else {
+                                        Modifier
+                                    }
+                                ),
+                            corner = 0.dp,
+                            decodeSizePx = 200,
+                            transformations = staticBlurTransform,
+                        )
+                        Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = if (isLyricsTab) 0.40f else 0.52f)))
+                        Box(
+                            Modifier
+                                .fillMaxSize()
+                                .background(
+                                    Brush.radialGradient(
+                                        0f to ambientColor.copy(alpha = 0.58f),
+                                        0.45f to ambientColor.copy(alpha = 0.22f),
+                                        1f to Color.Transparent,
+                                        center = androidx.compose.ui.geometry.Offset(bgWidth * 0.25f, bgHeight * 0.20f),
+                                        radius = bgMaxDimension * 0.85f,
+                                    )
+                                )
+                        )
+                        Box(
+                            Modifier
+                                .fillMaxSize()
+                                .background(
+                                    Brush.radialGradient(
+                                        0f to ambientCompanion.copy(alpha = 0.52f),
+                                        0.50f to ambientCompanion.copy(alpha = 0.20f),
+                                        1f to Color.Transparent,
+                                        center = androidx.compose.ui.geometry.Offset(bgWidth * 0.88f, bgHeight * 0.65f),
+                                        radius = bgMaxDimension * 0.78f,
+                                    )
+                                )
+                        )
+                        Box(
+                            Modifier
+                                .fillMaxSize()
+                                .background(
+                                    Brush.radialGradient(
+                                        0f to ambientDeep.copy(alpha = 0.42f),
+                                        0.55f to ambientDeep.copy(alpha = 0.14f),
+                                        1f to Color.Transparent,
+                                        center = androidx.compose.ui.geometry.Offset(bgWidth * 0.15f, bgHeight * 0.82f),
+                                        radius = bgMaxDimension * 0.70f,
+                                    )
+                                )
+                        )
+                    }
+                )
+            }
+            Box(Modifier.matchParentSize().liquidGlassSource(if (fullGlass) playerBackdrop else null)) {
+                if (isMonetBg) {
+                    val artworkSeedHex = remember(ambientColor) {
+                        String.format("#%06X", 0xFFFFFF and ambientColor.toArgb())
+                    }
+                    val monetScheme = remember(nowPlayingMonetMode, nowPlayingMonetColorHex, artworkSeedHex, context) {
+                        when (nowPlayingMonetMode) {
+                            NowPlayingMonetMode.ARTWORK -> Md3SchemeBuilder.buildDarkScheme(
+                                hex = artworkSeedHex,
+                                amoled = false,
+                                useLegacyColors = true,
                             )
-                        } else {
-                            emptyList()
+                            NowPlayingMonetMode.WALLPAPER -> {
+                                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                                    dynamicDarkColorScheme(context)
+                                } else {
+                                    Md3SchemeBuilder.buildDarkScheme(
+                                        hex = artworkSeedHex,
+                                        amoled = false,
+                                        useLegacyColors = true,
+                                    )
+                                }
+                            }
+                            NowPlayingMonetMode.CUSTOM -> Md3SchemeBuilder.buildDarkScheme(
+                                hex = nowPlayingMonetColorHex,
+                                amoled = false,
+                                useLegacyColors = true,
+                            )
                         }
                     }
-                    PlayerArtwork(
-                        track = track,
-                        modifier = Modifier
-                            .fillMaxSize()
-                            .graphicsLayer {
-                                scaleX = 1.35f
-                                scaleY = 1.35f
-                                alpha = 0.9f
-                            }
-                            .then(
-                                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                                    if (currentTab == FullPlayerTab.LYRICS) {
-                                        Modifier.blur(36.dp)
-                                    } else {
-                                        Modifier.blur(20.dp)
-                                    }
-                                } else {
-                                    Modifier
-                                }
-                            ),
-                        corner = 0.dp,
-                        decodeSizePx = 200,
-                        transformations = staticBlurTransform,
-                    )
-                    Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = if (isLyricsTab) 0.40f else 0.52f)))
+                    Box(Modifier.fillMaxSize().background(monetScheme.surfaceContainerLowest))
                     Box(
                         Modifier
                             .fillMaxSize()
                             .background(
                                 Brush.radialGradient(
-                                    0f to ambientColor.copy(alpha = 0.58f),
-                                    0.45f to ambientColor.copy(alpha = 0.22f),
+                                    0f to monetScheme.primaryContainer.copy(alpha = 0.72f),
+                                    0.55f to monetScheme.primary.copy(alpha = 0.24f),
                                     1f to Color.Transparent,
-                                    center = androidx.compose.ui.geometry.Offset(bgWidth * 0.25f, bgHeight * 0.20f),
+                                    center = Offset(bgWidth * 0.20f, bgHeight * 0.18f),
+                                    radius = bgMaxDimension * 0.90f,
+                                )
+                            )
+                    )
+                    Box(
+                        Modifier
+                            .fillMaxSize()
+                            .background(
+                                Brush.radialGradient(
+                                    0f to monetScheme.secondaryContainer.copy(alpha = 0.62f),
+                                    0.55f to monetScheme.tertiaryContainer.copy(alpha = 0.22f),
+                                    1f to Color.Transparent,
+                                    center = Offset(bgWidth * 0.85f, bgHeight * 0.68f),
                                     radius = bgMaxDimension * 0.85f,
                                 )
                             )
                     )
-                    Box(
-                        Modifier
-                            .fillMaxSize()
-                            .background(
-                                Brush.radialGradient(
-                                    0f to ambientCompanion.copy(alpha = 0.52f),
-                                    0.50f to ambientCompanion.copy(alpha = 0.20f),
-                                    1f to Color.Transparent,
-                                    center = androidx.compose.ui.geometry.Offset(bgWidth * 0.88f, bgHeight * 0.65f),
-                                    radius = bgMaxDimension * 0.78f,
+                    Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = if (isLyricsTab) 0.24f else 0.14f)))
+                } else if (isSolidBg) {
+                    Box(Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surfaceContainerLowest))
+                } else {
+                    // Dynamic ambient lyrics gradient overlay: subtly shifts line-by-line strictly
+                    // using the album cover art palette, preserving zero text visibility issues.
+                    if (showLyricsFluid) {
+                        LyricsDynamicAmbientBackdrop(
+                            isLyricsTab = isLyricsTab,
+                            lyricsState = lyricsState,
+                            progressState = progressState,
+                            lyricsOffsetMs = lyricsOffsetMs,
+                            ambientColor = ambientColor,
+                            ambientCompanion = ambientCompanion,
+                            ambientDeep = ambientDeep,
+                            bgWidth = bgWidth,
+                            bgHeight = bgHeight,
+                            bgMaxDimension = bgMaxDimension,
+                        )
+                    }
+                    // Beat sync skips both, as Lyra does: its shader already dims the flow.
+                    if (!fluidBeatSyncEnabled) {
+                        // Contrast scrim gradient (ensures text & controls are clear while preserving vibrant colors).
+                        Box(
+                            Modifier
+                                .fillMaxSize()
+                                .background(
+                                    Brush.verticalGradient(
+                                        0.00f to Color.Black.copy(alpha = 0.35f),
+                                        0.28f to Color.Black.copy(alpha = 0.15f),
+                                        0.65f to Color.Black.copy(alpha = 0.40f),
+                                        1.00f to Color.Black.copy(alpha = 0.72f),
+                                    )
                                 )
-                            )
-                    )
-                    Box(
-                        Modifier
-                            .fillMaxSize()
-                            .background(
-                                Brush.radialGradient(
-                                    0f to ambientDeep.copy(alpha = 0.42f),
-                                    0.55f to ambientDeep.copy(alpha = 0.14f),
-                                    1f to Color.Transparent,
-                                    center = androidx.compose.ui.geometry.Offset(bgWidth * 0.15f, bgHeight * 0.82f),
-                                    radius = bgMaxDimension * 0.70f,
-                                )
-                            )
-                    )
-                }
-            )
-            Box(Modifier.matchParentSize().liquidGlassSource(if (fullGlass) playerBackdrop else null)) {
-                // Dynamic ambient lyrics gradient overlay: subtly shifts line-by-line strictly
-                // using the album cover art palette, preserving zero text visibility issues.
-                if (showLyricsFluid) {
-                    LyricsDynamicAmbientBackdrop(
-                        isLyricsTab = isLyricsTab,
-                        lyricsState = lyricsState,
-                        progressState = progressState,
-                        lyricsOffsetMs = lyricsOffsetMs,
-                        ambientColor = ambientColor,
-                        ambientCompanion = ambientCompanion,
-                        ambientDeep = ambientDeep,
-                        bgWidth = bgWidth,
-                        bgHeight = bgHeight,
-                        bgMaxDimension = bgMaxDimension,
-                    )
-                }
-                // Beat sync skips both, as Lyra does: its shader already dims the flow.
-                if (!fluidBeatSyncEnabled) {
-                    // Contrast scrim gradient (ensures text & controls are clear while preserving vibrant colors).
-                    Box(
-                        Modifier
-                            .fillMaxSize()
-                            .background(
-                                Brush.verticalGradient(
-                                    0.00f to Color.Black.copy(alpha = 0.35f),
-                                    0.28f to Color.Black.copy(alpha = 0.15f),
-                                    0.65f to Color.Black.copy(alpha = 0.40f),
-                                    1.00f to Color.Black.copy(alpha = 0.72f),
-                                )
-                            )
-                    )
-                    // Subtle edge vignette
-                    Box(
-                        Modifier
-                            .fillMaxSize()
-                            .background(
-                                Brush.radialGradient(
-                                    0f to Color.Transparent,
-                                    0.65f to Color.Transparent,
-                                    1f to Color.Black.copy(alpha = 0.30f),
-                                    center = androidx.compose.ui.geometry.Offset(
-                                        bgWidth * 0.50f,
-                                        bgHeight * 0.40f,
+                        )
+                        // Subtle edge vignette
+                        Box(
+                            Modifier
+                                .fillMaxSize()
+                                .background(
+                                    Brush.radialGradient(
+                                        0f to Color.Transparent,
+                                        0.65f to Color.Transparent,
+                                        1f to Color.Black.copy(alpha = 0.30f),
+                                        center = androidx.compose.ui.geometry.Offset(
+                                            bgWidth * 0.50f,
+                                            bgHeight * 0.40f,
+                                        ),
+                                        radius = bgMaxDimension * 0.80f,
                                     ),
-                                    radius = bgMaxDimension * 0.80f,
                                 ),
-                            ),
-                    )
+                        )
+                    }
                 }
                 if (showFullBleed) {
                     // Player Lyrics over full-screen art: a light blur, only where the
@@ -1149,7 +1218,7 @@ internal fun FullPlayer(
                                     .size(44.dp),
                             ) {
                                 Icon(
-                                    if (currentTab != FullPlayerTab.NOW_PLAYING) Icons.Filled.ArrowBack else Icons.Filled.ExpandMore,
+                                    if (currentTab != FullPlayerTab.NOW_PLAYING) Icons.Rounded.ArrowBack else Icons.Rounded.ExpandMore,
                                     if (currentTab != FullPlayerTab.NOW_PLAYING) "Back to player" else "Minimize player",
                                     modifier = Modifier.size(26.dp),
                                 )
@@ -1218,7 +1287,7 @@ internal fun FullPlayer(
                                         modifier = Modifier.size(44.dp),
                                     ) {
                                         Icon(
-                                            Icons.Filled.Timer,
+                                            Icons.Rounded.Timer,
                                             contentDescription = stringResource(com.lastwave.app.R.string.player_lyrics_offset_cd),
                                             modifier = Modifier.size(22.dp),
                                         )
@@ -1242,7 +1311,7 @@ internal fun FullPlayer(
                                         modifier = Modifier.size(44.dp),
                                     ) {
                                         Icon(
-                                            imageVector = if (isQueueLockedState) Icons.Filled.Lock else Icons.Filled.LockOpen,
+                                            imageVector = if (isQueueLockedState) Icons.Rounded.Lock else Icons.Rounded.LockOpen,
                                             contentDescription = if (isQueueLockedState) "Unlock queue" else "Lock queue",
                                             modifier = Modifier.size(22.dp),
                                         )
@@ -1261,7 +1330,7 @@ internal fun FullPlayer(
                                     modifier = Modifier.size(44.dp),
                                 ) {
                                     Icon(
-                                        Icons.Filled.MoreVert,
+                                        Icons.Rounded.MoreVert,
                                         "Song options",
                                         modifier = Modifier.size(22.dp),
                                     )
@@ -1447,11 +1516,9 @@ internal fun FullPlayer(
                                     onOpenSignalPath = openBadge,
                                     autoMixUi = autoMixUi,
                                     onOpenAudioControls = { showAudioControls = true },
-                                    musicVideoEnabled = musicVideoEnabled,
                                     isVideoActive = isVideoActive,
                                     onCloseVideo = { syncedVideoVm.setVideoActive(false) },
                                     onEnterFullscreen = { isVideoFullscreen = true },
-                                    onToggleVideo = onToggleSyncedVideo,
                                     resolvedArtworkUrl = resolvedAmbientUrl,
                                 )
                             } else {
@@ -1773,7 +1840,7 @@ internal fun FullPlayer(
                                                     ) {
                                                         Box(contentAlignment = Alignment.Center) {
                                                             Icon(
-                                                                Icons.Filled.FastRewind,
+                                                                Icons.Rounded.FastRewind,
                                                                 contentDescription = stringResource(com.lastwave.app.R.string.player_seek_back_cd),
                                                                 tint = Color.White,
                                                                 modifier = Modifier.size(28.dp),
@@ -1818,7 +1885,7 @@ internal fun FullPlayer(
                                                     ) {
                                                         Box(contentAlignment = Alignment.Center) {
                                                             Icon(
-                                                                Icons.Filled.FastForward,
+                                                                Icons.Rounded.FastForward,
                                                                 contentDescription = stringResource(com.lastwave.app.R.string.player_seek_fwd_cd),
                                                                 tint = Color.White,
                                                                 modifier = Modifier.size(28.dp),
@@ -1968,7 +2035,7 @@ internal fun FullPlayer(
                                                 ) {
                                                     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                                                         Icon(
-                                                            Icons.Filled.FormatQuote,
+                                                            Icons.Rounded.FormatQuote,
                                                             contentDescription = stringResource(com.lastwave.app.R.string.player_show_lyrics_cd),
                                                             modifier = Modifier.size(24.dp),
                                                         )
@@ -2010,9 +2077,6 @@ internal fun FullPlayer(
                                         player = player,
                                         isTranslucent = LocalLiquidGlass.current || showFullBleed,
                                         onOpenAudioControls = { showAudioControls = true },
-                                        isVideoActive = isVideoActive,
-                                        musicVideoEnabled = musicVideoEnabled,
-                                        onToggleVideo = onToggleSyncedVideo,
                                         modifier = Modifier.padding(top = 4.dp),
                                     )
                                 }
@@ -2034,7 +2098,7 @@ internal fun FullPlayer(
                             Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
-                            Icon(Icons.Filled.ErrorOutline, null, modifier = Modifier.size(21.dp))
+                            Icon(Icons.Rounded.ErrorOutline, null, modifier = Modifier.size(21.dp))
                             Column(Modifier.weight(1f).padding(horizontal = 10.dp)) {
                                 Text(
                                     message,
@@ -2053,7 +2117,7 @@ internal fun FullPlayer(
                                 onClick = hapticClick(action = player::clearError),
                                 modifier = Modifier.size(28.dp),
                             ) {
-                                Icon(Icons.Filled.Close, "Dismiss error", modifier = Modifier.size(18.dp))
+                                Icon(Icons.Rounded.Close, "Dismiss error", modifier = Modifier.size(18.dp))
                             }
                         }
                     }
@@ -2073,6 +2137,7 @@ internal fun FullPlayer(
             onDismiss = { showTrackMenu = false },
             onPlayInLastWave = { player.play(track, sourceLabel = state.sourceLabel) },
             canWatchVideo = canWatchVideo,
+            isVideoActive = isVideoActive,
             onWatchVideo = onToggleSyncedVideo,
         )
     }

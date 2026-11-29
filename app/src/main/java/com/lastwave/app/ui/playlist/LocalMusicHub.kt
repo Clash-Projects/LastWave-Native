@@ -49,37 +49,37 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.automirrored.filled.ArrowForwardIos
-import androidx.compose.material.icons.automirrored.filled.QueueMusic
-import androidx.compose.material.icons.automirrored.filled.Sort
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Album
-import androidx.compose.material.icons.filled.Apps
-import androidx.compose.material.icons.filled.ArrowDownward
-import androidx.compose.material.icons.filled.ArrowUpward
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.CheckCircle
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.CreateNewFolder
-import androidx.compose.material.icons.filled.DeleteOutline
-import androidx.compose.material.icons.filled.Edit
-import androidx.compose.material.icons.filled.Favorite
-import androidx.compose.material.icons.filled.Folder
-import androidx.compose.material.icons.filled.FolderOpen
-import androidx.compose.material.icons.filled.FormatListBulleted
-import androidx.compose.material.icons.filled.GraphicEq
-import androidx.compose.material.icons.filled.MoreVert
-import androidx.compose.material.icons.filled.MusicNote
-import androidx.compose.material.icons.filled.Pause
-import androidx.compose.material.icons.filled.Person
-import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material.icons.filled.PlaylistAdd
-import androidx.compose.material.icons.filled.Refresh
-import androidx.compose.material.icons.filled.Search
-import androidx.compose.material.icons.filled.Shuffle
-import androidx.compose.material.icons.filled.Tune
-import androidx.compose.material.icons.outlined.FavoriteBorder
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.automirrored.rounded.ArrowForwardIos
+import androidx.compose.material.icons.automirrored.rounded.QueueMusic
+import androidx.compose.material.icons.automirrored.rounded.Sort
+import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.Album
+import androidx.compose.material.icons.rounded.Apps
+import androidx.compose.material.icons.rounded.ArrowDownward
+import androidx.compose.material.icons.rounded.ArrowUpward
+import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.CheckCircle
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.CreateNewFolder
+import androidx.compose.material.icons.rounded.DeleteOutline
+import androidx.compose.material.icons.rounded.Edit
+import androidx.compose.material.icons.rounded.Favorite
+import androidx.compose.material.icons.rounded.Folder
+import androidx.compose.material.icons.rounded.FolderOpen
+import androidx.compose.material.icons.rounded.FormatListBulleted
+import androidx.compose.material.icons.rounded.GraphicEq
+import androidx.compose.material.icons.rounded.MoreVert
+import androidx.compose.material.icons.rounded.MusicNote
+import androidx.compose.material.icons.rounded.Pause
+import androidx.compose.material.icons.rounded.Person
+import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material.icons.rounded.PlaylistAdd
+import androidx.compose.material.icons.rounded.Refresh
+import androidx.compose.material.icons.rounded.Search
+import androidx.compose.material.icons.rounded.Shuffle
+import androidx.compose.material.icons.rounded.Tune
+import androidx.compose.material.icons.rounded.FavoriteBorder
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.DropdownMenu
@@ -715,11 +715,11 @@ fun LocalMusicHub(
                                 overflow = TextOverflow.Ellipsis,
                             )
                         },
-                        leadingIcon = { Icon(Icons.Filled.Search, contentDescription = null) },
+                        leadingIcon = { Icon(Icons.Rounded.Search, contentDescription = null) },
                         trailingIcon = {
                             if (searchQuery.isNotEmpty()) {
                                 IconButton(onClick = { searchQuery = "" }) {
-                                    Icon(Icons.Filled.Close, contentDescription = null)
+                                    Icon(Icons.Rounded.Close, contentDescription = null)
                                 }
                             }
                         },
@@ -766,7 +766,7 @@ fun LocalMusicHub(
                                         trackArtist = album.artist,
                                         artworkUrl = album.artworkUrl,
                                         badge = null,
-                                        fallbackIcon = Icons.Filled.Album,
+                                        fallbackIcon = Icons.Rounded.Album,
                                         modifier = Modifier.width(136.dp),
                                         onClick = {
                                             detailRoute = LocalDetailRoute.Album(album.key, album.title, album.artist)
@@ -825,14 +825,14 @@ fun LocalMusicHub(
                                     verticalAlignment = Alignment.CenterVertically,
                                     horizontalArrangement = Arrangement.spacedBy(6.dp),
                                 ) {
-                                    Icon(Icons.AutoMirrored.Filled.Sort, contentDescription = null, modifier = Modifier.size(16.dp))
+                                    Icon(Icons.AutoMirrored.Rounded.Sort, contentDescription = null, modifier = Modifier.size(16.dp))
                                     Text(
                                         text = stringResource(sortMode.labelRes),
                                         style = MaterialTheme.typography.labelLarge,
                                         fontWeight = FontWeight.SemiBold,
                                     )
                                     Icon(
-                                        imageVector = if (sortAscending) Icons.Filled.ArrowUpward else Icons.Filled.ArrowDownward,
+                                        imageVector = if (sortAscending) Icons.Rounded.ArrowUpward else Icons.Rounded.ArrowDownward,
                                         contentDescription = null,
                                         modifier = Modifier.size(15.dp),
                                     )
@@ -856,7 +856,7 @@ fun LocalMusicHub(
                                         leadingIcon = {
                                             if (sortMode == mode) {
                                                 Icon(
-                                                    imageVector = if (sortAscending) Icons.Filled.ArrowUpward else Icons.Filled.ArrowDownward,
+                                                    imageVector = if (sortAscending) Icons.Rounded.ArrowUpward else Icons.Rounded.ArrowDownward,
                                                     contentDescription = null,
                                                     tint = MaterialTheme.colorScheme.primary,
                                                 )
@@ -884,7 +884,7 @@ fun LocalMusicHub(
                                     modifier = Modifier.size(38.dp),
                                 ) {
                                     Icon(
-                                        Icons.Filled.Tune,
+                                        Icons.Rounded.Tune,
                                         contentDescription = stringResource(R.string.local_manage_sources_cd),
                                         modifier = Modifier.size(18.dp),
                                     )
@@ -898,7 +898,7 @@ fun LocalMusicHub(
                                 modifier = Modifier.size(38.dp),
                             ) {
                                 Icon(
-                                    imageVector = if (isGridView) Icons.Filled.FormatListBulleted else Icons.Filled.Apps,
+                                    imageVector = if (isGridView) Icons.Rounded.FormatListBulleted else Icons.Rounded.Apps,
                                     contentDescription = stringResource(
                                         if (isGridView) R.string.local_view_list_cd else R.string.local_view_grid_cd,
                                     ),
@@ -1060,7 +1060,7 @@ fun LocalMusicHub(
                                         trackArtist = album.artist,
                                         artworkUrl = album.artworkUrl,
                                         badge = null,
-                                        fallbackIcon = Icons.Filled.Album,
+                                        fallbackIcon = Icons.Rounded.Album,
                                         modifier = Modifier.weight(1f),
                                         onClick = {
                                             detailRoute = LocalDetailRoute.Album(album.key, album.title, album.artist)
@@ -1089,13 +1089,13 @@ fun LocalMusicHub(
                                         name = firstTrack?.name ?: album.title,
                                         artist = album.artist,
                                         embeddedUrl = album.artworkUrl,
-                                        fallbackIcon = Icons.Filled.Album,
+                                        fallbackIcon = Icons.Rounded.Album,
                                         modifier = Modifier.size(52.dp).clip(RoundedCornerShape(12.dp)),
                                     )
                                 },
                                 trailing = {
                                     Icon(
-                                        Icons.AutoMirrored.Filled.ArrowForwardIos,
+                                        Icons.AutoMirrored.Rounded.ArrowForwardIos,
                                         contentDescription = null,
                                         tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
                                         modifier = Modifier.size(15.dp),
@@ -1129,7 +1129,7 @@ fun LocalMusicHub(
                                         trackArtist = artist.name,
                                         artworkUrl = artist.artworkUrl,
                                         badge = null,
-                                        fallbackIcon = Icons.Filled.Person,
+                                        fallbackIcon = Icons.Rounded.Person,
                                         circularArtwork = true,
                                         modifier = Modifier.weight(1f),
                                         onClick = {
@@ -1159,13 +1159,13 @@ fun LocalMusicHub(
                                         name = firstTrack?.name ?: artist.name,
                                         artist = artist.name,
                                         embeddedUrl = artist.artworkUrl,
-                                        fallbackIcon = Icons.Filled.Person,
+                                        fallbackIcon = Icons.Rounded.Person,
                                         modifier = Modifier.size(52.dp).clip(CircleShape),
                                     )
                                 },
                                 trailing = {
                                     Icon(
-                                        Icons.AutoMirrored.Filled.ArrowForwardIos,
+                                        Icons.AutoMirrored.Rounded.ArrowForwardIos,
                                         contentDescription = null,
                                         tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
                                         modifier = Modifier.size(15.dp),
@@ -1188,7 +1188,7 @@ fun LocalMusicHub(
                                 shape = ExpressivePillShape,
                                 modifier = Modifier.weight(1f),
                             ) {
-                                Icon(Icons.Filled.CreateNewFolder, contentDescription = null, modifier = Modifier.size(18.dp))
+                                Icon(Icons.Rounded.CreateNewFolder, contentDescription = null, modifier = Modifier.size(18.dp))
                                 Spacer(Modifier.width(6.dp))
                                 Text(stringResource(R.string.local_choose_folder), maxLines = 1, overflow = TextOverflow.Ellipsis)
                             }
@@ -1198,7 +1198,7 @@ fun LocalMusicHub(
                                 shape = ExpressivePillShape,
                                 modifier = Modifier.weight(1f),
                             ) {
-                                Icon(Icons.Filled.Refresh, contentDescription = null, modifier = Modifier.size(18.dp))
+                                Icon(Icons.Rounded.Refresh, contentDescription = null, modifier = Modifier.size(18.dp))
                                 Spacer(Modifier.width(6.dp))
                                 Text(stringResource(R.string.local_rescan), maxLines = 1, overflow = TextOverflow.Ellipsis)
                             }
@@ -1206,7 +1206,7 @@ fun LocalMusicHub(
                                 onClick = { showSourcesSheet = true },
                                 modifier = Modifier.size(40.dp),
                             ) {
-                                Icon(Icons.Filled.Tune, contentDescription = stringResource(R.string.local_manage_sources_cd), modifier = Modifier.size(18.dp))
+                                Icon(Icons.Rounded.Tune, contentDescription = stringResource(R.string.local_manage_sources_cd), modifier = Modifier.size(18.dp))
                             }
                         }
                     }
@@ -1236,7 +1236,7 @@ fun LocalMusicHub(
                                         name = folder.title,
                                         artist = folder.subtitle,
                                         embeddedUrl = folder.artworkUrl,
-                                        fallbackIcon = Icons.Filled.FolderOpen,
+                                        fallbackIcon = Icons.Rounded.FolderOpen,
                                         modifier = Modifier.size(48.dp).clip(RoundedCornerShape(12.dp)),
                                     )
                                 },
@@ -1248,14 +1248,14 @@ fun LocalMusicHub(
                                                 enabled = !runningImport,
                                             ) {
                                                 Icon(
-                                                    Icons.Filled.Close,
+                                                    Icons.Rounded.Close,
                                                     contentDescription = stringResource(R.string.local_forget_folder),
                                                     modifier = Modifier.size(18.dp),
                                                 )
                                             }
                                         }
                                         Icon(
-                                            Icons.AutoMirrored.Filled.ArrowForwardIos,
+                                            Icons.AutoMirrored.Rounded.ArrowForwardIos,
                                             contentDescription = null,
                                             tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
                                             modifier = Modifier.size(15.dp),
@@ -1286,7 +1286,7 @@ fun LocalMusicHub(
                                     modifier = Modifier.size(52.dp),
                                 ) {
                                     Box(contentAlignment = Alignment.Center) {
-                                        Icon(Icons.Filled.Favorite, contentDescription = null, modifier = Modifier.size(26.dp))
+                                        Icon(Icons.Rounded.Favorite, contentDescription = null, modifier = Modifier.size(26.dp))
                                     }
                                 }
                                 Column(Modifier.weight(1f).padding(horizontal = 14.dp)) {
@@ -1305,7 +1305,7 @@ fun LocalMusicHub(
                                     )
                                 }
                                 Icon(
-                                    Icons.AutoMirrored.Filled.ArrowForwardIos,
+                                    Icons.AutoMirrored.Rounded.ArrowForwardIos,
                                     contentDescription = null,
                                     tint = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.7f),
                                     modifier = Modifier.size(16.dp),
@@ -1333,7 +1333,7 @@ fun LocalMusicHub(
                                 shape = ExpressivePillShape,
                                 contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp),
                             ) {
-                                Icon(Icons.Filled.Add, contentDescription = null, modifier = Modifier.size(18.dp))
+                                Icon(Icons.Rounded.Add, contentDescription = null, modifier = Modifier.size(18.dp))
                                 Spacer(Modifier.width(4.dp))
                                 Text(stringResource(R.string.local_new_playlist))
                             }
@@ -1374,7 +1374,7 @@ fun LocalMusicHub(
                                         name = firstTrack?.name ?: offlinePl.name,
                                         artist = firstTrack?.artist ?: "",
                                         embeddedUrl = firstTrack?.artworkUrl,
-                                        fallbackIcon = Icons.AutoMirrored.Filled.QueueMusic,
+                                        fallbackIcon = Icons.AutoMirrored.Rounded.QueueMusic,
                                         modifier = Modifier.size(52.dp).clip(RoundedCornerShape(12.dp)),
                                     )
                                 },
@@ -1382,14 +1382,14 @@ fun LocalMusicHub(
                                     Row(verticalAlignment = Alignment.CenterVertically) {
                                         IconButton(onClick = { renamingPlaylist = offlinePl }) {
                                             Icon(
-                                                Icons.Filled.Edit,
+                                                Icons.Rounded.Edit,
                                                 contentDescription = stringResource(R.string.local_rename_playlist),
                                                 modifier = Modifier.size(18.dp),
                                             )
                                         }
                                         IconButton(onClick = { deletingPlaylist = offlinePl }) {
                                             Icon(
-                                                Icons.Filled.DeleteOutline,
+                                                Icons.Rounded.DeleteOutline,
                                                 contentDescription = stringResource(R.string.local_delete_playlist),
                                                 modifier = Modifier.size(18.dp),
                                             )
@@ -1444,7 +1444,7 @@ fun LocalMusicHub(
                     },
                 ) {
                     Icon(
-                        imageVector = if (selectionActive) Icons.Filled.Close else Icons.AutoMirrored.Filled.ArrowBack,
+                        imageVector = if (selectionActive) Icons.Rounded.Close else Icons.AutoMirrored.Rounded.ArrowBack,
                         contentDescription = stringResource(R.string.pd_back_cd),
                     )
                 }
@@ -1494,14 +1494,14 @@ fun LocalMusicHub(
                             },
                         ) {
                             Icon(
-                                Icons.Filled.Search,
+                                Icons.Rounded.Search,
                                 contentDescription = stringResource(R.string.pd_search_cd),
                                 tint = if (isSearchActive) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
                             )
                         }
                         if (detailRoute == null) {
                             IconButton(onClick = { showSourcesSheet = true }) {
-                                Icon(Icons.Filled.Tune, contentDescription = stringResource(R.string.local_manage_sources_cd))
+                                Icon(Icons.Rounded.Tune, contentDescription = stringResource(R.string.local_manage_sources_cd))
                             }
                         }
                     }
@@ -1532,7 +1532,7 @@ fun LocalMusicHub(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     LocalSelectionActionChip(
-                        icon = Icons.Filled.PlayArrow,
+                        icon = Icons.Rounded.PlayArrow,
                         label = stringResource(R.string.local_play_next),
                         onClick = {
                             viewModel.playNext(selectedTracks)
@@ -1541,7 +1541,7 @@ fun LocalMusicHub(
                         },
                     )
                     LocalSelectionActionChip(
-                        icon = Icons.Filled.Favorite,
+                        icon = Icons.Rounded.Favorite,
                         label = stringResource(R.string.local_like_offline),
                         onClick = {
                             viewModel.setAllOfflineLiked(selectedTracks, true)
@@ -1549,12 +1549,12 @@ fun LocalMusicHub(
                         },
                     )
                     LocalSelectionActionChip(
-                        icon = Icons.Filled.PlaylistAdd,
+                        icon = Icons.Rounded.PlaylistAdd,
                         label = stringResource(R.string.local_tab_playlists),
                         onClick = { batchOfflinePlaylistTargetTracks = selectedTracks },
                     )
                     LocalSelectionActionChip(
-                        icon = Icons.Filled.DeleteOutline,
+                        icon = Icons.Rounded.DeleteOutline,
                         label = stringResource(R.string.local_remove_from_library),
                         danger = true,
                         onClick = {
@@ -1786,14 +1786,14 @@ private fun LocalHeroHeader(
                         modifier = Modifier.size(92.dp),
                     ) {
                         Box(contentAlignment = Alignment.Center) {
-                            Icon(Icons.Filled.Favorite, contentDescription = null, modifier = Modifier.size(40.dp))
+                            Icon(Icons.Rounded.Favorite, contentDescription = null, modifier = Modifier.size(40.dp))
                         }
                     }
                     is LocalDetailRoute.Folder -> ArtworkImage(
                         name = representativeTrack?.name ?: title,
                         artist = representativeTrack?.artist ?: "",
                         embeddedUrl = representativeTrack?.artworkUrl,
-                        fallbackIcon = Icons.Filled.FolderOpen,
+                        fallbackIcon = Icons.Rounded.FolderOpen,
                         modifier = artModifier,
                     )
                     else -> ArtworkImage(
@@ -1801,9 +1801,9 @@ private fun LocalHeroHeader(
                         artist = representativeTrack?.artist ?: "",
                         embeddedUrl = representativeTrack?.artworkUrl,
                         fallbackIcon = when (detailRoute) {
-                            is LocalDetailRoute.Album -> Icons.Filled.Album
-                            is LocalDetailRoute.Artist -> Icons.Filled.Person
-                            else -> Icons.AutoMirrored.Filled.QueueMusic
+                            is LocalDetailRoute.Album -> Icons.Rounded.Album
+                            is LocalDetailRoute.Artist -> Icons.Rounded.Person
+                            else -> Icons.AutoMirrored.Rounded.QueueMusic
                         },
                         modifier = artModifier,
                     )
@@ -1837,10 +1837,10 @@ private fun LocalHeroHeader(
             if (onRenameOfflinePlaylist != null && onDeleteOfflinePlaylist != null) {
                 Row {
                     IconButton(onClick = onRenameOfflinePlaylist) {
-                        Icon(Icons.Filled.Edit, contentDescription = stringResource(R.string.local_rename_playlist))
+                        Icon(Icons.Rounded.Edit, contentDescription = stringResource(R.string.local_rename_playlist))
                     }
                     IconButton(onClick = onDeleteOfflinePlaylist) {
-                        Icon(Icons.Filled.DeleteOutline, contentDescription = stringResource(R.string.local_delete_playlist))
+                        Icon(Icons.Rounded.DeleteOutline, contentDescription = stringResource(R.string.local_delete_playlist))
                     }
                 }
             }
@@ -1860,7 +1860,7 @@ private fun LocalHeroHeader(
                 modifier = Modifier.weight(1f).height(48.dp),
             ) {
                 Icon(
-                    imageVector = if (playbackIsActiveFromSource) Icons.Filled.Pause else Icons.Filled.PlayArrow,
+                    imageVector = if (playbackIsActiveFromSource) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
                     contentDescription = null,
                     modifier = Modifier.size(20.dp),
                 )
@@ -1877,7 +1877,7 @@ private fun LocalHeroHeader(
                 shape = ExpressivePillShape,
                 modifier = Modifier.weight(1f).height(48.dp),
             ) {
-                Icon(Icons.Filled.Shuffle, contentDescription = null, modifier = Modifier.size(20.dp))
+                Icon(Icons.Rounded.Shuffle, contentDescription = null, modifier = Modifier.size(20.dp))
                 Spacer(Modifier.width(8.dp))
                 Text(
                     "Shuffle",
@@ -1974,7 +1974,7 @@ private fun LocalTrackListRow(
                     name = track.name,
                     artist = track.artist,
                     embeddedUrl = track.artworkUrl,
-                    fallbackIcon = if (isPlaying) Icons.Filled.GraphicEq else Icons.Filled.MusicNote,
+                    fallbackIcon = if (isPlaying) Icons.Rounded.GraphicEq else Icons.Rounded.MusicNote,
                     modifier = Modifier.fillMaxSize().clip(RoundedCornerShape(12.dp)),
                 )
                 if (isSelected) {
@@ -1986,7 +1986,7 @@ private fun LocalTrackListRow(
                         contentAlignment = Alignment.Center,
                     ) {
                         Icon(
-                            Icons.Filled.Check,
+                            Icons.Rounded.Check,
                             contentDescription = null,
                             tint = MaterialTheme.colorScheme.onPrimary,
                             modifier = Modifier.size(24.dp),
@@ -2010,7 +2010,7 @@ private fun LocalTrackListRow(
                 if (!selectionActive) {
                     IconButton(onClick = onToggleLike, modifier = Modifier.size(40.dp)) {
                         Icon(
-                            imageVector = if (isLiked) Icons.Filled.Favorite else Icons.Outlined.FavoriteBorder,
+                            imageVector = if (isLiked) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder,
                             contentDescription = stringResource(R.string.local_like_offline),
                             tint = if (isLiked) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.size(20.dp),
@@ -2056,7 +2056,7 @@ private fun LocalSongGridRow(
                 trackArtist = track.artist,
                 artworkUrl = track.artworkUrl,
                 badge = formatBadgeForTrack(track),
-                fallbackIcon = if (playingThis) Icons.Filled.GraphicEq else Icons.Filled.MusicNote,
+                fallbackIcon = if (playingThis) Icons.Rounded.GraphicEq else Icons.Rounded.MusicNote,
                 selected = selected,
                 liked = liked,
                 onClick = { onTrackClick(index, track) },
@@ -2136,7 +2136,7 @@ private fun LocalSquareGridCard(
                         contentAlignment = Alignment.Center,
                     ) {
                         Icon(
-                            Icons.Filled.CheckCircle,
+                            Icons.Rounded.CheckCircle,
                             contentDescription = null,
                             tint = MaterialTheme.colorScheme.onPrimary,
                             modifier = Modifier.size(34.dp),
@@ -2152,7 +2152,7 @@ private fun LocalSquareGridCard(
                             .background(Color.Black.copy(alpha = 0.45f), CircleShape),
                     ) {
                         Icon(
-                            imageVector = if (liked) Icons.Filled.Favorite else Icons.Outlined.FavoriteBorder,
+                            imageVector = if (liked) Icons.Rounded.Favorite else Icons.Rounded.FavoriteBorder,
                             contentDescription = null,
                             tint = if (liked) MaterialTheme.colorScheme.primary else Color.White,
                             modifier = Modifier.size(16.dp),
@@ -2181,7 +2181,7 @@ private fun LocalSquareGridCard(
                 if (onMenu != null) {
                     IconButton(onClick = onMenu, modifier = Modifier.size(28.dp)) {
                         Icon(
-                            Icons.Filled.MoreVert,
+                            Icons.Rounded.MoreVert,
                             contentDescription = null,
                             modifier = Modifier.size(16.dp),
                         )
@@ -2351,7 +2351,7 @@ private fun LocalImportStatusCard(
                             }
                         }
                         IconButton(onClick = onAcknowledge, modifier = Modifier.size(32.dp)) {
-                            Icon(Icons.Filled.Close, contentDescription = null, modifier = Modifier.size(16.dp))
+                            Icon(Icons.Rounded.Close, contentDescription = null, modifier = Modifier.size(16.dp))
                         }
                     }
                 }
@@ -2373,7 +2373,7 @@ private fun LocalEmptyState(
         verticalArrangement = Arrangement.spacedBy(12.dp),
     ) {
         Icon(
-            Icons.Filled.MusicNote,
+            Icons.Rounded.MusicNote,
             contentDescription = null,
             tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.55f),
             modifier = Modifier.size(44.dp),
@@ -2477,7 +2477,7 @@ private fun LocalSourcesBottomSheet(
                     shape = ExpressivePillShape,
                     modifier = Modifier.weight(1f),
                 ) {
-                    Icon(Icons.Filled.CreateNewFolder, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Icon(Icons.Rounded.CreateNewFolder, contentDescription = null, modifier = Modifier.size(18.dp))
                     Spacer(Modifier.width(6.dp))
                     Text(stringResource(R.string.local_choose_folder), maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
@@ -2487,7 +2487,7 @@ private fun LocalSourcesBottomSheet(
                     shape = ExpressivePillShape,
                     modifier = Modifier.weight(1f),
                 ) {
-                    Icon(Icons.Filled.Refresh, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Icon(Icons.Rounded.Refresh, contentDescription = null, modifier = Modifier.size(18.dp))
                     Spacer(Modifier.width(6.dp))
                     Text(stringResource(R.string.local_rescan), maxLines = 1, overflow = TextOverflow.Ellipsis)
                 }
@@ -2508,7 +2508,7 @@ private fun LocalSourcesBottomSheet(
                                 modifier = Modifier.fillMaxWidth().padding(horizontal = 12.dp, vertical = 8.dp),
                                 verticalAlignment = Alignment.CenterVertically,
                             ) {
-                                Icon(Icons.Filled.Folder, contentDescription = null, modifier = Modifier.size(20.dp))
+                                Icon(Icons.Rounded.Folder, contentDescription = null, modifier = Modifier.size(20.dp))
                                 Spacer(Modifier.width(10.dp))
                                 Text(
                                     folderLabel(folder),
@@ -2522,7 +2522,7 @@ private fun LocalSourcesBottomSheet(
                                     enabled = !runningImport,
                                 ) {
                                     Icon(
-                                        Icons.Filled.Close,
+                                        Icons.Rounded.Close,
                                         contentDescription = stringResource(R.string.local_forget_folder),
                                         modifier = Modifier.size(18.dp),
                                     )
@@ -2584,7 +2584,7 @@ private fun BatchOfflinePlaylistSheet(
                     )
                 }
                 FilledTonalButton(onClick = onRequestCreateNew, shape = ExpressivePillShape) {
-                    Icon(Icons.Filled.Add, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Icon(Icons.Rounded.Add, contentDescription = null, modifier = Modifier.size(18.dp))
                     Spacer(Modifier.width(4.dp))
                     Text(stringResource(R.string.local_new_playlist))
                 }
@@ -2612,7 +2612,7 @@ private fun BatchOfflinePlaylistSheet(
                                 modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
                                 verticalAlignment = Alignment.CenterVertically,
                             ) {
-                                Icon(Icons.AutoMirrored.Filled.QueueMusic, contentDescription = null)
+                                Icon(Icons.AutoMirrored.Rounded.QueueMusic, contentDescription = null)
                                 Spacer(Modifier.width(12.dp))
                                 Column(Modifier.weight(1f)) {
                                     Text(pl.name, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
