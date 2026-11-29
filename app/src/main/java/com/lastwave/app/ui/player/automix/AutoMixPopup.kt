@@ -79,7 +79,6 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.isActive
 
 private const val POST_ROLL_MS = 3_000L
 
@@ -337,7 +336,8 @@ private fun AutoMixPopupContent(
     var nowMs by remember { mutableLongStateOf(SystemClock.uptimeMillis()) }
     LaunchedEffect(completedAtMs) {
         if (telemetry.phase == BlendPhase.MIX_COMPLETED && completedAtMs > 0L) {
-            while (isActive) {
+            // The head is clamped at POST_ROLL_MS: ticking past it redrew every vsync for nothing.
+            while (nowMs - completedAtMs < POST_ROLL_MS) {
                 withFrameNanos { nowMs = SystemClock.uptimeMillis() }
             }
         }

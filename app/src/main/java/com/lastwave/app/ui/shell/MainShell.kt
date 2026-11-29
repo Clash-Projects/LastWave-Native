@@ -449,7 +449,7 @@ fun MainShell(
             val pageShown by remember(page) {
                 derivedStateOf { page == pagerState.currentPage || pagerState.isScrollInProgress }
             }
-            AmbientAnimationsGate(visible = { pageShown }) {
+            AmbientAnimationsGate(visible = { pageShown && isCurrent() }) {
                 PredictiveBackScreen(
                     enabled = isCurrent && tabs[page] != MainTab.FEED,
                     onBack = { scope.launch { pagerState.animateScrollToPage(feedIndex) } },

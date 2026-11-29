@@ -302,6 +302,7 @@ internal const val POSITION_PERSIST_INTERVAL_MS = 5_000L
 internal const val MAX_PERSISTED_QUEUE_SIZE = 200
 internal const val RESTORED_PREVIOUS_TRACKS = 50
 internal const val PLAYBACK_SESSION_KEY = "active_session"
+internal const val PLAYBACK_POSITION_KEY = "position_ms"
 /** Persisted Bit-Perfect volume session (survives process restarts). */
 internal const val KEY_VOLUME_MANAGED = "bitperfect_volume_managed"
 internal const val KEY_VOLUME_SAVED = "bitperfect_volume_saved"

@@ -154,15 +154,13 @@ internal fun MusicPlayer.restorePlaybackSession(): Boolean {
         }.getOrElse {
             clearPersistedPlaybackSession()
             return false
+        }.let { saved ->
+            // Sessions saved before the position moved to its own file only carry it inline.
+            saved.copy(positionMs = playbackPositionPreferences.getLong(PLAYBACK_POSITION_KEY, saved.positionMs))
         }
         val restoredQueue = session.queue
             .filter { it.title.isNotBlank() && it.artist.isNotBlank() }
-            .map {
-                val isLocal = it.playbackUrl?.let { url ->
-                    url.startsWith("/") || url.startsWith("content://") || url.startsWith("file://")
-                } == true
-                if (isLocal) it else it.copy(playbackUrl = null, playbackMimeType = null)
-            }
+            .map { it.persistable() }
         if (restoredQueue.isEmpty()) {
             clearPersistedPlaybackSession()
             return false
@@ -234,6 +232,14 @@ internal fun MusicPlayer.isUnsupportedMediaFailure(error: Throwable): Boolean =
 internal fun Throwable.causeChain(): Sequence<Throwable> =
         generateSequence(this) { it.cause }.take(12)
 
+/** Remote stream URLs expire, so only local file/content URLs survive a restart. */
+private fun PlayableTrack.persistable(): PlayableTrack {
+    val isLocal = playbackUrl?.let { url ->
+        url.startsWith("/") || url.startsWith("content://") || url.startsWith("file://")
+    } == true
+    return if (isLocal) this else copy(playbackUrl = null, playbackMimeType = null)
+}
+
 internal fun MusicPlayer.persistPlaybackSession() {
         val snapshot = _state.value
         val sourceQueue = snapshot.queue.ifEmpty {
@@ -247,60 +253,64 @@ internal fun MusicPlayer.persistPlaybackSession() {
         val startIndex = if (sourceQueue.size <= MAX_PERSISTED_QUEUE_SIZE) 0
         else (sourceIndex - RESTORED_PREVIOUS_TRACKS).coerceAtLeast(0)
         val endIndex = minOf(sourceQueue.size, startIndex + MAX_PERSISTED_QUEUE_SIZE)
-        val persistedQueue = sourceQueue.subList(startIndex, endIndex).map {
-            val isLocal = it.playbackUrl?.let { url ->
-                url.startsWith("/") || url.startsWith("content://") || url.startsWith("file://")
-            } == true
-            if (isLocal) it else it.copy(playbackUrl = null, playbackMimeType = null)
-        }
         val persistedIndex = sourceIndex - startIndex
         val persistedShuffleOrder = if (
             snapshot.shuffleEnabled && startIndex == 0 && endIndex == sourceQueue.size &&
             Looper.myLooper() == Looper.getMainLooper() && playerDelegate.isInitialized() &&
             player.shuffleModeEnabled && player.mediaItemCount == sourceQueue.size
         ) currentPlayOrder() else emptyList()
+        val currentDuration = snapshot.durationMs.takeIf { it > 0L }
+            ?: snapshot.current?.durationMs
+            ?: 0L
+        val positionMs = snapshot.positionMs.coerceAtLeast(0)
+        // Position is kept out of the signature and saved to its own tiny file:
+        // bucketing it in here re-encoded the whole queue and rewrote the session
+        // file every 5 s of playback.
         val signature = buildString {
-            append(persistedQueue.size).append('|')
+            append(endIndex - startIndex).append('|')
             append(persistedIndex).append('|')
-            append(persistedQueue[persistedIndex].queueKey()).append('|')
-            append(snapshot.positionMs / POSITION_PERSIST_INTERVAL_MS).append('|')
+            append(sourceQueue[sourceIndex].persistable().queueKey()).append('|')
             append(snapshot.sourceLabel).append('|')
             append(snapshot.isEndlessQueue).append('|')
             append(snapshot.shuffleEnabled).append('|')
             append(snapshot.repeatMode).append('|')
             append(snapshot.speed).append('|')
             append(snapshot.pitch).append('|')
+            append(currentDuration).append('|')
             append(persistedShuffleOrder.hashCode())
         }
-        if (signature == lastPersistedSignature) return
-        val currentDuration = snapshot.durationMs.takeIf { it > 0L }
-            ?: snapshot.current?.durationMs
-            ?: 0L
-        val session = PersistedPlaybackSession(
-            queue = persistedQueue,
-            currentIndex = persistedIndex,
-            positionMs = snapshot.positionMs.coerceAtLeast(0),
-            sourceLabel = snapshot.sourceLabel,
-            isEndlessQueue = snapshot.isEndlessQueue,
-            shuffleEnabled = snapshot.shuffleEnabled,
-            repeatMode = snapshot.repeatMode,
-            speed = snapshot.speed,
-            pitch = snapshot.pitch,
-            durationMs = currentDuration,
-            shuffleOrder = persistedShuffleOrder,
-        )
-        lastPersistedSignature = signature
-        val generation = ++persistenceGeneration
-        playbackPersistenceJob?.cancel()
-        playbackPersistenceJob = applicationScope.launch(Dispatchers.IO) {
-            val encoded = runCatching { persistenceJson.encodeToString(session) }.getOrNull()
-                ?: return@launch
-            synchronized(playbackPersistenceLock) {
-                if (generation == persistenceGeneration) {
-                    playbackPreferences.edit().putString(PLAYBACK_SESSION_KEY, encoded).apply()
+        val positionBucket = positionMs / POSITION_PERSIST_INTERVAL_MS
+        if (signature != lastPersistedSignature) {
+            val session = PersistedPlaybackSession(
+                queue = sourceQueue.subList(startIndex, endIndex).map { it.persistable() },
+                currentIndex = persistedIndex,
+                positionMs = positionMs,
+                sourceLabel = snapshot.sourceLabel,
+                isEndlessQueue = snapshot.isEndlessQueue,
+                shuffleEnabled = snapshot.shuffleEnabled,
+                repeatMode = snapshot.repeatMode,
+                speed = snapshot.speed,
+                pitch = snapshot.pitch,
+                durationMs = currentDuration,
+                shuffleOrder = persistedShuffleOrder,
+            )
+            lastPersistedSignature = signature
+            val generation = ++persistenceGeneration
+            playbackPersistenceJob?.cancel()
+            playbackPersistenceJob = applicationScope.launch(Dispatchers.IO) {
+                val encoded = runCatching { persistenceJson.encodeToString(session) }.getOrNull()
+                    ?: return@launch
+                synchronized(playbackPersistenceLock) {
+                    if (generation == persistenceGeneration) {
+                        playbackPreferences.edit().putString(PLAYBACK_SESSION_KEY, encoded).apply()
+                    }
                 }
             }
+        } else if (positionBucket == lastPersistedPositionBucket) {
+            return
         }
+        lastPersistedPositionBucket = positionBucket
+        playbackPositionPreferences.edit().putLong(PLAYBACK_POSITION_KEY, positionMs).apply()
     }
 
 internal fun MusicPlayer.clearPersistedPlaybackSession() {
@@ -309,8 +319,10 @@ internal fun MusicPlayer.clearPersistedPlaybackSession() {
         playbackPersistenceJob?.cancel()
         playbackPersistenceJob = null
         lastPersistedSignature = ""
+        lastPersistedPositionBucket = -1L
         synchronized(playbackPersistenceLock) {
             playbackPreferences.edit().remove(PLAYBACK_SESSION_KEY).apply()
+            playbackPositionPreferences.edit().remove(PLAYBACK_POSITION_KEY).apply()
         }
     }
 

@@ -7,7 +7,6 @@ import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.content.pm.ServiceInfo
-import android.net.wifi.WifiManager
 import android.os.PowerManager
 import android.graphics.Bitmap
 import android.graphics.Canvas
@@ -215,8 +214,11 @@ internal fun MusicPlaybackService.startDetector() {
                 val state = musicPlayer.state.value
                 val track = state.current
 
-                if (track == null) {
+                // Nothing to count while paused or idle: wait for playback
+                // instead of waking (and running the metadata regexes) every second.
+                if (track == null || !state.isPlaying) {
                     wasPlaying = false
+                    musicPlayer.state.first { it.isPlaying && it.current != null }
                     continue
                 }
 
@@ -229,7 +231,7 @@ internal fun MusicPlaybackService.startDetector() {
                     // timer below does not count stale seconds. The scrobble
                     // latch stays untouched: the next song must be able to
                     // scrobble normally.
-                    wasPlaying = state.isPlaying
+                    wasPlaying = true
                     lastPositionMs = state.positionMs
                     accumulatedMs = 0L
                     continue
@@ -239,12 +241,10 @@ internal fun MusicPlaybackService.startDetector() {
                 val key = "${cleanArtist.lowercase()}|${cleanTitle.lowercase()}"
 
                 // Announce Now Playing when transitioning to playing or if not yet announced
-                if (state.isPlaying && (!wasPlaying || key != nowPlayingAnnouncedKey)) {
+                if (!wasPlaying || key != nowPlayingAnnouncedKey) {
                     announceNowPlaying(state)
                 }
-                wasPlaying = state.isPlaying
-
-                if (!state.isPlaying) continue
+                wasPlaying = true
 
                 // Check for track replay / restart
                 if (state.positionMs in 1..4_000 && lastPositionMs > 20_000L && accumulatedMs > 15_000L) {

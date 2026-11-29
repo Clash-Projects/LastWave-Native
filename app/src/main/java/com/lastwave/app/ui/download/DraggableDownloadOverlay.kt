@@ -1,11 +1,6 @@
 package com.lastwave.app.ui.download
 
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -96,26 +91,6 @@ fun DraggableDownloadOverlay(
             }
             var dragDistance by remember { mutableFloatStateOf(0f) }
 
-            val infiniteTransition = rememberInfiniteTransition(label = "download_pulse")
-            val pulseScale by infiniteTransition.animateFloat(
-                initialValue = 1.0f,
-                targetValue = 1.08f,
-                animationSpec = infiniteRepeatable(
-                    animation = tween(900, easing = FastOutSlowInEasing),
-                    repeatMode = RepeatMode.Reverse,
-                ),
-                label = "scale_pulse",
-            )
-            val arrowTranslation by infiniteTransition.animateFloat(
-                initialValue = -2f,
-                targetValue = 3f,
-                animationSpec = infiniteRepeatable(
-                    animation = tween(700, easing = FastOutSlowInEasing),
-                    repeatMode = RepeatMode.Reverse,
-                ),
-                label = "arrow_bounce",
-            )
-
             Box(
                 modifier = Modifier
                     .offset { IntOffset(offsetX.roundToInt(), offsetY.roundToInt()) }
@@ -196,7 +171,6 @@ fun DraggableDownloadOverlay(
                             )
                         }
 
-                        // Animated Download Icon
                         Icon(
                             imageVector = Icons.Filled.Download,
                             contentDescription = "Downloads in progress",
@@ -204,9 +178,9 @@ fun DraggableDownloadOverlay(
                             modifier = Modifier
                                 .size(24.dp)
                                 .graphicsLayer {
-                                    translationY = arrowTranslation
-                                    scaleX = if (isDragging) 1.15f else pulseScale
-                                    scaleY = if (isDragging) 1.15f else pulseScale
+                                    val scale = if (isDragging) 1.15f else 1f
+                                    scaleX = scale
+                                    scaleY = scale
                                 },
                         )
                     }

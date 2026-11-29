@@ -79,6 +79,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -421,6 +422,8 @@ fun SyncedCoverVideoPlayer(
     // Exact millisecond synchronization loop (PLL) with frame-accurate intro skit offset
     val introOffsetMs = (uiState as? SyncedVideoUiState.Ready)?.bundle?.introOffsetMs ?: 0L
 
+    val syncActive = playerState.isPlaying && rememberIsForeground()
+
     // Load stream into video player when ready or when switching quality
     LaunchedEffect(uiState, introOffsetMs) {
         val state = uiState
@@ -446,12 +449,17 @@ fun SyncedCoverVideoPlayer(
                 .build()
             videoPlayer.setMediaItem(mediaItem, targetPos)
             videoPlayer.prepare()
-            videoPlayer.playWhenReady = playerState.isPlaying
+            videoPlayer.playWhenReady = syncActive
         }
     }
 
-    LaunchedEffect(videoPlayer, playerState.isPlaying, uiState, introOffsetMs) {
+    LaunchedEffect(videoPlayer, syncActive, uiState, introOffsetMs) {
         if (uiState !is SyncedVideoUiState.Ready) return@LaunchedEffect
+        // Paused or in the background: hold the frame instead of polling every 50 ms.
+        if (!syncActive) {
+            videoPlayer.playWhenReady = false
+            return@LaunchedEffect
+        }
         while (isActive) {
             if (videoPlayer.playbackState == Player.STATE_READY) {
                 val audioPos = musicPlayer.currentPositionMs()
@@ -460,10 +468,7 @@ fun SyncedCoverVideoPlayer(
                 val driftMs = videoPos - targetVideoPos
                 val now = SystemClock.elapsedRealtime()
 
-                // Play / Pause lock
-                if (videoPlayer.playWhenReady != playerState.isPlaying) {
-                    videoPlayer.playWhenReady = playerState.isPlaying
-                }
+                if (!videoPlayer.playWhenReady) videoPlayer.playWhenReady = true
 
                 // Phase-Locked Loop (PLL) sync
                 if (abs(driftMs) > 600L) {
@@ -472,13 +477,13 @@ fun SyncedCoverVideoPlayer(
                         videoPlayer.seekTo(targetVideoPos)
                         lastHardSeekTime = now
                     }
-                } else if (abs(driftMs) > 200L && playerState.isPlaying) {
+                } else if (abs(driftMs) > 200L) {
                     // Medium drift (200ms - 600ms): rapid catchup speed (video is muted)
                     val targetSpeed = if (driftMs < 0) 1.15f else 0.85f
                     if (videoPlayer.playbackParameters.speed != targetSpeed) {
                         videoPlayer.playbackParameters = PlaybackParameters(targetSpeed)
                     }
-                } else if (abs(driftMs) > 60L && playerState.isPlaying) {
+                } else if (abs(driftMs) > 60L) {
                     // Micro-drift (60ms - 200ms): gentle glide
                     val targetSpeed = if (driftMs < 0) 1.05f else 0.95f
                     if (videoPlayer.playbackParameters.speed != targetSpeed) {
@@ -928,6 +933,8 @@ fun FullscreenLandscapeVideoStage(
     // PLL sync loop with frame-accurate intro skit offset
     val introOffsetMs = (uiState as? SyncedVideoUiState.Ready)?.bundle?.introOffsetMs ?: 0L
 
+    val syncActive = playerState.isPlaying && rememberIsForeground()
+
     // Load stream into video player
     LaunchedEffect(uiState, introOffsetMs) {
         val state = uiState
@@ -953,12 +960,17 @@ fun FullscreenLandscapeVideoStage(
                 .build()
             videoPlayer.setMediaItem(mediaItem, targetPos)
             videoPlayer.prepare()
-            videoPlayer.playWhenReady = playerState.isPlaying
+            videoPlayer.playWhenReady = syncActive
         }
     }
 
-    LaunchedEffect(videoPlayer, playerState.isPlaying, uiState, introOffsetMs) {
+    LaunchedEffect(videoPlayer, syncActive, uiState, introOffsetMs) {
         if (uiState !is SyncedVideoUiState.Ready) return@LaunchedEffect
+        // Paused or in the background: hold the frame instead of polling every 50 ms.
+        if (!syncActive) {
+            videoPlayer.playWhenReady = false
+            return@LaunchedEffect
+        }
         while (isActive) {
             if (videoPlayer.playbackState == Player.STATE_READY) {
                 val audioPos = musicPlayer.currentPositionMs()
@@ -967,10 +979,7 @@ fun FullscreenLandscapeVideoStage(
                 val driftMs = videoPos - targetVideoPos
                 val now = SystemClock.elapsedRealtime()
 
-                // Play / Pause sync
-                if (videoPlayer.playWhenReady != playerState.isPlaying) {
-                    videoPlayer.playWhenReady = playerState.isPlaying
-                }
+                if (!videoPlayer.playWhenReady) videoPlayer.playWhenReady = true
 
                 // Phase-Locked Loop (PLL)
                 if (abs(driftMs) > 600L) {
@@ -978,12 +987,12 @@ fun FullscreenLandscapeVideoStage(
                         videoPlayer.seekTo(targetVideoPos)
                         lastHardSeekTime = now
                     }
-                } else if (abs(driftMs) > 200L && playerState.isPlaying) {
+                } else if (abs(driftMs) > 200L) {
                     val targetSpeed = if (driftMs < 0) 1.15f else 0.85f
                     if (videoPlayer.playbackParameters.speed != targetSpeed) {
                         videoPlayer.playbackParameters = PlaybackParameters(targetSpeed)
                     }
-                } else if (abs(driftMs) > 60L && playerState.isPlaying) {
+                } else if (abs(driftMs) > 60L) {
                     val targetSpeed = if (driftMs < 0) 1.05f else 0.95f
                     if (videoPlayer.playbackParameters.speed != targetSpeed) {
                         videoPlayer.playbackParameters = PlaybackParameters(targetSpeed)
@@ -1009,13 +1018,8 @@ fun FullscreenLandscapeVideoStage(
         label = "pulseAlpha",
     )
 
-    val durationSafe = progressState.durationMs.coerceAtLeast(1L)
-    val currentPosition = if (isUserScrubbing) {
-        (scrubProgress * durationSafe).toLong()
-    } else {
-        progressState.positionMs
-    }
-    val sliderValue = if (isUserScrubbing) scrubProgress else (currentPosition.toFloat() / durationSafe).coerceIn(0f, 1f)
+    // Position is read only inside the timeline bar: read here, it recomposed the whole stage every tick.
+    val durationSafe by remember { derivedStateOf { progressState.durationMs.coerceAtLeast(1L) } }
 
     Box(
         modifier = modifier
@@ -1378,6 +1382,8 @@ fun FullscreenLandscapeVideoStage(
             exit = fadeOut(),
             modifier = Modifier.align(Alignment.BottomCenter).fillMaxWidth(),
         ) {
+            val currentPosition = if (isUserScrubbing) (scrubProgress * durationSafe).toLong() else progressState.positionMs
+            val sliderValue = if (isUserScrubbing) scrubProgress else (currentPosition.toFloat() / durationSafe).coerceIn(0f, 1f)
             Column(
                 modifier = Modifier
                     .fillMaxWidth()

@@ -204,8 +204,10 @@ internal fun SyncedLyricsProgressHost(
     val lineSyncedOnly = remember(stage) {
         stage.items.none { it is LyricLineGroup && it.isWordSynced }
     }
-    LaunchedEffect(state.isPlaying, lineSyncedOnly, if (lineSyncedOnly) stage else null) {
-        if (!state.isPlaying) {
+    // Under the shade or in the background nothing is seen: just follow the samples.
+    val clockActive = state.isPlaying && rememberPlayerWindowActive()
+    LaunchedEffect(clockActive, lineSyncedOnly, if (lineSyncedOnly) stage else null) {
+        if (!clockActive) {
             snapshotFlow { latestSample.longValue }.collect { framePositionMs.longValue = it }
             return@LaunchedEffect
         }
@@ -249,6 +251,8 @@ internal fun SyncedLyricsProgressHost(
                 }
                 framePositionMs.longValue = display.toLong()
             }
+            // Caps the wipe at ~60 Hz: on 90/120 Hz panels every vsync redrew the lyrics.
+            delay(12L)
         }
     }
     val currentPosition: () -> Long = remember {

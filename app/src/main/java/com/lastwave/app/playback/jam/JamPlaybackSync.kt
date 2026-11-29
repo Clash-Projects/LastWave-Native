@@ -105,13 +105,19 @@ class JamPlaybackSync @Inject constructor(
                 }
         }
 
-        // 1c. Live stations: keep listeners on the live position every 2 s.
+        // 1c. Live stations: keep listeners on the live position every 2 s,
+        // only while in a session (the loop used to wake forever without one).
         scope.launch {
-            while (true) {
-                delay(2000L)
-                val session = jamRepository.sessionState.value as? JamSessionState.Active ?: continue
-                runCatching { enforceLive(session) }
-            }
+            jamRepository.sessionState
+                .map { it is JamSessionState.Active }
+                .distinctUntilChanged()
+                .collectLatest { active ->
+                    while (active) {
+                        delay(2000L)
+                        val session = jamRepository.sessionState.value as? JamSessionState.Active ?: continue
+                        runCatching { enforceLive(session) }
+                    }
+                }
         }
 
         // 2. Inbound: Listen for remote playback events and apply to MusicPlayer

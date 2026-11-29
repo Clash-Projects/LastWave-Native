@@ -381,12 +381,6 @@ fun SyncedVideoPlayerDialog(
         label = "videoFade",
     )
 
-    val currentPosition = if (isUserScrubbing) {
-        (scrubProgress * progressState.durationMs).toLong()
-    } else {
-        progressState.positionMs
-    }
-
     Dialog(
         onDismissRequest = {
             if (isFullscreen) isFullscreen = false else onDismiss()
@@ -861,8 +855,7 @@ fun SyncedVideoPlayerDialog(
                                         .padding(horizontal = 20.dp, vertical = 18.dp),
                                 ) {
                                     VideoTimelineRow(
-                                        currentPosition = currentPosition,
-                                        durationMs = progressState.durationMs,
+                                        progress = { progressState },
                                         isUserScrubbing = isUserScrubbing,
                                         scrubProgress = scrubProgress,
                                         onScrubChange = {
@@ -887,8 +880,7 @@ fun SyncedVideoPlayerDialog(
                     if (!isFullscreen) {
                         Spacer(Modifier.height(10.dp))
                         VideoTimelineRow(
-                            currentPosition = currentPosition,
-                            durationMs = progressState.durationMs,
+                            progress = { progressState },
                             isUserScrubbing = isUserScrubbing,
                             scrubProgress = scrubProgress,
                             onScrubChange = {

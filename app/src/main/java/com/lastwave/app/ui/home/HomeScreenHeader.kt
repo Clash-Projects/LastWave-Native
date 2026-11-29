@@ -67,6 +67,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import com.lastwave.app.ui.common.ArtworkImage
 import com.lastwave.app.ui.common.ExpressiveHeader
 import com.lastwave.app.ui.common.HeaderActionIcon
+import com.lastwave.app.ui.common.LocalAmbientAnimationsActive
 import com.lastwave.app.ui.common.safeHorizontalContentPadding
 import com.lastwave.app.ui.common.adaptiveContentWidth
 import com.lastwave.app.ui.common.TrackContextMenuSheet
@@ -185,7 +186,10 @@ internal fun HeaderRow(
 @Composable
 internal fun LiveListenTimer(viewModel: HomeViewModel) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
-    val listenElapsedSeconds by viewModel.listenElapsedSeconds.collectAsStateWithLifecycle()
+    // Hidden (other tab, under the player) it would still recompose every second.
+    val listenElapsedSeconds = if (LocalAmbientAnimationsActive.current) {
+        viewModel.listenElapsedSeconds.collectAsStateWithLifecycle().value
+    } else 0
     val totalSeconds = (uiState.stats?.timerBaseSeconds ?: 0) + listenElapsedSeconds.toLong()
     val isPlaying = uiState.nowPlaying != null
 
