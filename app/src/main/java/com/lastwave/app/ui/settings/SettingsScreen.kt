@@ -418,7 +418,7 @@ fun SettingsScreen(
         android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.Q
     val usbBufferDurationMs by viewModel.usbBufferDurationMs.collectAsStateWithLifecycle()
     val internalDirectEnabled by viewModel.internalDirectEnabled.collectAsStateWithLifecycle()
-    val forceSoftwareVolume by viewModel.forceSoftwareVolume.collectAsStateWithLifecycle()
+    val usbVolumeMode by viewModel.usbVolumeMode.collectAsStateWithLifecycle()
     val internalDirectAvailability by viewModel.internalDirectAvailability.collectAsStateWithLifecycle()
     val loudness by viewModel.loudness.collectAsStateWithLifecycle()
     val updateInfo by viewModel.updateInfo.collectAsStateWithLifecycle()
@@ -461,6 +461,7 @@ fun SettingsScreen(
     var showLoudnessDialog by remember { mutableStateOf(false) }
     var showUsbBufferDialog by rememberSaveable(showUsbBuffer) { mutableStateOf(false) }
     var showDsdOutputModeDialog by remember { mutableStateOf(false) }
+    var showUsbVolumeModeDialog by remember { mutableStateOf(false) }
     var showSyncPlaylistsSheet by remember { mutableStateOf(false) }
     var showYtLibraryVisibilitySheet by remember { mutableStateOf(false) }
     var showYtChannelSheet by remember { mutableStateOf(false) }
@@ -1134,18 +1135,13 @@ fun SettingsScreen(
                                 isHighlighted = (highlightedSettingId == "audio.internal_direct"),
                             )
                             }
-                            3 -> SettingsToggleCard(
+                            3 -> SettingsActionCard(
                                 icon = Icons.Filled.VolumeDown,
                                 iconContainer = MaterialTheme.colorScheme.secondaryContainer,
                                 iconTint = MaterialTheme.colorScheme.onSecondaryContainer,
-                                title = stringResource(R.string.settings_force_sw_volume),
-                                subtitle = if (forceSoftwareVolume) {
-                                    stringResource(R.string.settings_force_sw_volume_on)
-                                } else {
-                                    stringResource(R.string.settings_force_sw_volume_off)
-                                },
-                                checked = forceSoftwareVolume,
-                                onCheckedChange = viewModel::setForceSoftwareVolume,
+                                title = "USB DAC Volume Mode",
+                                subtitle = "${usbVolumeMode.title} \u2022 ${usbVolumeMode.subtitle}",
+                                onClick = { showUsbVolumeModeDialog = true },
                                 position = position,
                                 isHighlighted = (highlightedSettingId == "audio.force_software_volume"),
                             )
@@ -2935,6 +2931,17 @@ fun SettingsScreen(
                 showDsdOutputModeDialog = false
             },
             onDismiss = { showDsdOutputModeDialog = false },
+        )
+    }
+
+    if (showUsbVolumeModeDialog) {
+        UsbVolumeModeDialog(
+            current = usbVolumeMode,
+            onSelect = {
+                viewModel.setUsbVolumeMode(it)
+                showUsbVolumeModeDialog = false
+            },
+            onDismiss = { showUsbVolumeModeDialog = false },
         )
     }
 
