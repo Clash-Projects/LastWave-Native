@@ -1,5 +1,6 @@
 package com.lastwave.app.data.local
 
+import android.app.ActivityManager
 import android.content.Context
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
@@ -464,6 +465,14 @@ class SettingsPreferences @Inject constructor(
     private val dataStore: DataStore<Preferences>,
     @ApplicationContext private val appContext: Context,
 ) {
+    // Only Android Go sets isLowRamDevice; 4 GB phones spent ~12 ms of GPU per step of the
+    // rotating player background (15 steps/s), so it starts off there.
+    private val lowEndDevice: Boolean by lazy {
+        val am = appContext.getSystemService(Context.ACTIVITY_SERVICE) as? ActivityManager
+        am != null && (am.isLowRamDevice ||
+            ActivityManager.MemoryInfo().also(am::getMemoryInfo).totalMem < 5_000_000_000L)
+    }
+
     private object Keys {
         val DYNAMIC_NOW_PLAYING = booleanPreferencesKey("lw_dynamic_now_playing")
         val USE_CUSTOM_FONT = booleanPreferencesKey("lw_use_custom_font")
@@ -622,7 +631,7 @@ class SettingsPreferences @Inject constructor(
                 lyricsStyle = LyricsStyle.fromId(p.readSafely(Keys.LYRICS_STYLE)),
                 seekbarStyle = SeekbarStyle.fromId(p.readSafely(Keys.SEEKBAR_STYLE), p.readSafely(Keys.WAVY_SEEKBAR_ENABLED)),
                 wavySeekbarEnabled = SeekbarStyle.fromId(p.readSafely(Keys.SEEKBAR_STYLE), p.readSafely(Keys.WAVY_SEEKBAR_ENABLED)) == SeekbarStyle.WAVY,
-                rotatingBackgroundEnabled = p.readSafely(Keys.ROTATING_BACKGROUND_ENABLED) ?: true,
+                rotatingBackgroundEnabled = p.readSafely(Keys.ROTATING_BACKGROUND_ENABLED) ?: !lowEndDevice,
                 lyricsRotatingBackgroundEnabled = p.readSafely(Keys.LYRICS_ROTATING_BACKGROUND_ENABLED) ?: false,
                 fluidBeatSyncEnabled = p.readSafely(Keys.FLUID_BEAT_SYNC_ENABLED) ?: false,
                 keepLyricsScreenAwake = p.readSafely(Keys.KEEP_LYRICS_SCREEN_AWAKE) ?: false,

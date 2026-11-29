@@ -64,7 +64,6 @@ import androidx.compose.ui.graphics.lerp
 import kotlin.math.cos
 import kotlin.math.sin
 import androidx.compose.foundation.layout.defaultMinSize
-import androidx.compose.ui.draw.blur
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.Outline
 import androidx.compose.ui.layout.boundsInRoot
@@ -752,17 +751,17 @@ internal fun FullPlayer(
                 lyricsRotatingBackgroundEnabled = lyricsRotatingBackgroundEnabled,
                 fluidBeatSyncEnabled = fluidBeatSyncEnabled,
                 fallback = {
+                    // Blurred once at decode: Modifier.blur re-blurred the whole screen on every
+                    // seek-bar tick (23 ms of GPU per frame on a 4 GB phone).
                     val staticBlurTransform = remember(currentTab) {
-                        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) {
-                            listOf(
-                                BlurTransformation(
-                                    radius = if (currentTab == FullPlayerTab.LYRICS) 25 else 18,
-                                    maxDimension = 100,
-                                )
-                            )
-                        } else {
-                            emptyList()
-                        }
+                        val lyrics = currentTab == FullPlayerTab.LYRICS
+                        listOf(
+                            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) {
+                                BlurTransformation(radius = if (lyrics) 25 else 18, maxDimension = 100)
+                            } else {
+                                BlurTransformation(radius = if (lyrics) 7 else 4, maxDimension = 200)
+                            }
+                        )
                     }
                     PlayerArtwork(
                         track = track,
@@ -772,18 +771,7 @@ internal fun FullPlayer(
                                 scaleX = 1.35f
                                 scaleY = 1.35f
                                 alpha = 0.9f
-                            }
-                            .then(
-                                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                                    if (currentTab == FullPlayerTab.LYRICS) {
-                                        Modifier.blur(36.dp)
-                                    } else {
-                                        Modifier.blur(20.dp)
-                                    }
-                                } else {
-                                    Modifier
-                                }
-                            ),
+                            },
                         corner = 0.dp,
                         decodeSizePx = 200,
                         transformations = staticBlurTransform,
@@ -1055,20 +1043,14 @@ internal fun FullPlayer(
                                     scaleX = 1.35f
                                     scaleY = 1.35f
                                     alpha = 0.62f
-                                }
-                                .then(
-                                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                                        Modifier.blur(46.dp)
-                                    } else {
-                                        Modifier
-                                    }
-                                ),
+                                },
                             corner = 0.dp,
                             decodeSizePx = 200,
+                            // Blurred once at decode, not by a full-screen blur on every frame.
                             transformations = if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) {
                                 listOf(BlurTransformation(radius = 25, maxDimension = 100))
                             } else {
-                                emptyList()
+                                listOf(BlurTransformation(radius = 9, maxDimension = 200))
                             },
                         )
                         Box(
