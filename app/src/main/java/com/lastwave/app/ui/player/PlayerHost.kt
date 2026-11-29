@@ -482,7 +482,8 @@ fun PlayerHost(
             }
         }
     }
-    val miniPlayerVisible = state.current != null && !expanded && !settings.buttonNowPlayingEnabled && !hideMiniPlayer
+    val miniPlayerInUse = state.current != null && !settings.buttonNowPlayingEnabled && !hideMiniPlayer
+    val miniPlayerVisible = miniPlayerInUse && !expanded
 
     // Sibling pattern: ONE backdrop capturing feed content,
     // consumed by the sibling MiniPlayer. Unconditional remember keeps composition stable.
@@ -564,7 +565,7 @@ fun PlayerHost(
     CompositionLocalProvider(
         LocalMusicPlayer provides viewModel.player,
         LocalAddToPlaylist provides requestAddToPlaylist,
-        LocalMiniPlayerScrollClearance provides if (state.current != null && !settings.buttonNowPlayingEnabled && !hideMiniPlayer) 98.dp else 0.dp,
+        LocalMiniPlayerScrollClearance provides if (miniPlayerInUse) 98.dp else 0.dp,
         LocalMiniPlayerSnackbarClearance provides if (miniPlayerVisible) {
             // Keep snackbars clear of the tray: its bottom lift plus its ~80dp card.
             miniBottomPadding + 80.dp
@@ -600,7 +601,7 @@ fun PlayerHost(
                     }
                 }
             }
-            if (state.current != null && !settings.buttonNowPlayingEnabled && !hideMiniPlayer && showMiniPlayer) {
+            if (miniPlayerInUse && showMiniPlayer) {
                 MiniPlayer(
                     state = state,
                     progressState = viewModel.miniProgressState,
@@ -666,7 +667,9 @@ fun PlayerHost(
                             val p = playerExpansion.value.coerceIn(0f, 1f)
                             // Start rect = mini player card; fallback (button mode / no mini)
                             // = zero-height strip at the bottom, i.e. a reveal from below.
-                            val start = miniCardBounds
+                            // The last card rect outlives the mini player, so without the gate the
+                            // player shrank into a dark card where the old mini player used to sit.
+                            val start = miniCardBounds.takeIf { miniPlayerInUse }
                                 ?: androidx.compose.ui.geometry.Rect(0f, size.height, size.width, size.height)
                             val left = androidx.compose.ui.util.lerp(start.left, 0f, p)
                             val right = androidx.compose.ui.util.lerp(start.right, size.width, p)
