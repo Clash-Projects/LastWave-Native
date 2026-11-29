@@ -2418,6 +2418,28 @@ class InnerTubeMusicApi @Inject constructor(
         parsePlaylistRenderers(fallbackRoot).take(limit)
     }
 
+    /** Full "A, B & C" artist credit for [videoId] from the YouTube Music /next queue entry. */
+    private suspend fun fullArtistCreditFromNext(videoId: String, config: WebConfig): String? = try {
+        val root = post(
+            url = "$MUSIC_API/next?key=${config.apiKey}&prettyPrint=false",
+            body = buildJsonObject {
+                put("context", context("WEB_REMIX", config.clientVersion, config.visitorData))
+                put("videoId", videoId)
+                put("isAudioOnly", true)
+            },
+            clientName = "WEB_REMIX",
+            clientVersion = config.clientVersion,
+            userAgent = WEB_USER_AGENT,
+            callTimeoutMs = RELATED_REQUEST_TIMEOUT_MS,
+        )
+        parseRadioResponse(root).tracks.firstOrNull { it.videoId == videoId }
+            ?.artist?.takeIf { it.isNotBlank() && it != "Unknown artist" }
+    } catch (e: kotlinx.coroutines.CancellationException) {
+        throw e
+    } catch (_: Exception) {
+        null
+    }
+
     /** Fetches rich metadata (title, artist, album, artwork) for a single YouTube video ID */
     suspend fun fetchSongDetails(videoId: String): YouTubeMusicTrack? = withContext(Dispatchers.IO) {
         if (videoId.isBlank()) return@withContext null
@@ -2452,6 +2474,15 @@ class InnerTubeMusicApi @Inject constructor(
                         artist = parts[0].trim()
                         title = parts[1].trim()
                     }
+                }
+                // videoDetails.author is only the uploading channel (the primary
+                // artist). The /next byline carries the full credit, so prefer it
+                // when it names more artists (issue #788).
+                fullArtistCreditFromNext(videoId, config)?.let { full ->
+                    if (full.length > artist.length &&
+                        com.lastwave.app.util.ArtistHelper.splitArtists(full).size >
+                        com.lastwave.app.util.ArtistHelper.splitArtists(artist).size
+                    ) artist = full
                 }
                 return@withContext YouTubeMusicTrack(
                     videoId = videoId,
