@@ -100,6 +100,9 @@ internal const val ACTION_SHUFFLE = "com.lastwave.app.playback.SHUFFLE"
 internal const val ACTION_REPEAT = "com.lastwave.app.playback.REPEAT"
 internal const val ACTION_TOGGLE_REPEAT = "com.lastwave.app.playback.TOGGLE_REPEAT"
 internal const val ACTION_STOP = "com.lastwave.app.playback.STOP"
+internal const val ACTION_LYRICS = "com.lastwave.app.playback.LYRICS"
+internal const val KEY_CAR_LYRICS = "car_lyrics"
+internal const val CAR_TICK_MS = 500L
 
 internal val TOPIC_SUFFIX_REGEX = Regex("""(?i)\s*-\s*topic$""")
 internal val VEVO_SUFFIX_REGEX = Regex("""(?i)\s*vevo$""")
@@ -189,6 +192,8 @@ class MusicPlaybackService : MediaBrowserServiceCompat() {
     internal var originLyricsMediaId: String? = null
     internal var artworkUrl: String? = null
     internal var artworkBitmap: Bitmap? = null
+    internal var sessionArtSource: Bitmap? = null
+    internal var sessionArtScaled: Bitmap? = null
     /**
      * The platform's `config_mediaMetadataBitmapMaxSize` (320dp in AOSP),
      * resolved against this app's resources exactly as MediaSession does, so
@@ -204,6 +209,18 @@ class MusicPlaybackService : MediaBrowserServiceCompat() {
     internal var notificationSignature = ""
     internal var widgetSignature = ""
     internal var waveWidgetSignature = ""
+    internal val carPrefs by lazy { getSharedPreferences("android_auto", MODE_PRIVATE) }
+    internal var carLyricsOn = false
+    // Android Auto no longer switches the phone to car mode, so ask it directly.
+    @Volatile internal var carConnected = false
+    private val carConnection by lazy { androidx.car.app.connection.CarConnection(this) }
+    private val carConnectionObserver = androidx.lifecycle.Observer<Int> { type ->
+        carConnected = type != androidx.car.app.connection.CarConnection.CONNECTION_TYPE_NOT_CONNECTED
+        publishSystemState(musicPlayer.state.value)
+    }
+    internal var carLyricsKey: String? = null
+    internal var carLyricsLines: List<com.lastwave.app.data.lyrics.LyricLine> = emptyList()
+    internal var carLyricsJob: Job? = null
     internal var systemStateSignature = ""
     internal var legacyBroadcastSignature = ""
     internal var sessionQueueSignature = ""
@@ -277,6 +294,11 @@ class MusicPlaybackService : MediaBrowserServiceCompat() {
                             ACTION_LIKE -> toggleNotificationLike()
                             ACTION_REPEAT, ACTION_TOGGLE_REPEAT -> musicPlayer.cycleRepeatMode()
                             ACTION_SHUFFLE -> musicPlayer.toggleShuffle()
+                            ACTION_LYRICS -> {
+                                carLyricsOn = !carLyricsOn
+                                carPrefs.edit().putBoolean(KEY_CAR_LYRICS, carLyricsOn).apply()
+                                publishSystemState(musicPlayer.state.value)
+                            }
                             OriginOsMusicCard.ACTION_PLAY_MODE ->
                                 setOriginOsLoopMode(extras?.getInt(OriginOsMusicCard.KEY_LOOP_MODE) ?: 0)
                         }
@@ -398,6 +420,16 @@ class MusicPlaybackService : MediaBrowserServiceCompat() {
                 publishWaveWidget(musicPlayer.state.value, force = true)
             }
         }
+        carLyricsOn = carPrefs.getBoolean(KEY_CAR_LYRICS, false)
+        scope.launch {
+            // The state filter above drops position and quality ticks; the car's lyric line and badge need them.
+            while (true) {
+                delay(CAR_TICK_MS)
+                val state = musicPlayer.state.value
+                if (state.isPlaying && isCarMode()) publishSystemState(state)
+            }
+        }
+        carConnection.type.observeForever(carConnectionObserver)
         startDetector()
     }
 
@@ -700,6 +732,7 @@ class MusicPlaybackService : MediaBrowserServiceCompat() {
     }
 
     override fun onDestroy() {
+        carConnection.type.removeObserver(carConnectionObserver)
         // Safety net: if the service is torn down while the singleton player is
         // still producing audio (an OEM stop, a system-initiated service stop
         // or a missed task-removal path), never leave orphaned playback behind.

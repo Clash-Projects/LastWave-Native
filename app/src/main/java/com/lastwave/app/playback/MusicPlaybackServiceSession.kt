@@ -335,6 +335,16 @@ internal fun MusicPlaybackService.publishSystemState(state: MusicPlayerState) {
         updateMediaSessionVolumeRouting(state.isCasting, state.appVolume)
         publishSessionQueue(session, state)
         val isLiked = track != null && trackLikeController.isLiked(track)
+        val inCar = isCarMode()
+        if (inCar && carLyricsOn && track != null) loadCarLyrics(track, state.durationMs)
+        // Car only, so phone media controls and Bluetooth keep the plain artist.
+        val carSubtitle = if (inCar && track != null) {
+            carSubtitle(
+                artist = track.artist,
+                badge = qualityBadgeLabel(state),
+                lyric = if (carLyricsOn) lyricLineAt(carLyricsLines, state.positionMs) else null,
+            )
+        } else null
         val signature = buildString {
             append(track?.title).append('|')
             append(track?.artist).append('|')
@@ -347,7 +357,10 @@ internal fun MusicPlaybackService.publishSystemState(state: MusicPlayerState) {
             append(state.appVolume).append('|')
             append(artworkUrl).append('|')
             append(artworkBitmap != null).append('|')
-            append(isLiked)
+            append(isLiked).append('|')
+            append(inCar).append('|')
+            append(carLyricsOn).append('|')
+            append(carSubtitle)
             if (!state.isPlaying) append("|pos=").append(state.positionMs)
         }
         if (signature == systemStateSignature) return
@@ -383,19 +396,31 @@ internal fun MusicPlaybackService.publishSystemState(state: MusicPlayerState) {
                         OriginOsMusicCard.loopModeOf(state.shuffleEnabled, state.repeatMode).toLong(),
                     )
                     .apply {
+                        if (carSubtitle != null) {
+                            putString(MediaMetadataCompat.METADATA_KEY_DISPLAY_TITLE, track?.title.orEmpty())
+                            putString(MediaMetadataCompat.METADATA_KEY_DISPLAY_SUBTITLE, carSubtitle)
+                        }
+                    }
+                    .apply {
                         // Media3 / SimpMusic style: one bitmap in DISPLAY_ICON and
                         // ALBUM_ART, capped at the platform's own metadata artwork
                         // limit so MediaSession never rescales (or recycles) it.
                         val rawArt = artworkBitmap?.takeIf { !it.isRecycled }
                         val limit = sessionArtworkLimitPx
                         val art = if (rawArt != null && (rawArt.width > limit || rawArt.height > limit)) {
-                            val scale = limit.toFloat() / maxOf(rawArt.width, rawArt.height)
-                            Bitmap.createScaledBitmap(
-                                rawArt,
-                                (rawArt.width * scale).toInt().coerceAtLeast(1),
-                                (rawArt.height * scale).toInt().coerceAtLeast(1),
-                                true,
-                            )
+                            // Car lyrics republish this every line: scale each cover once.
+                            sessionArtScaled?.takeIf { sessionArtSource === rawArt && !it.isRecycled } ?: run {
+                                val scale = limit.toFloat() / maxOf(rawArt.width, rawArt.height)
+                                Bitmap.createScaledBitmap(
+                                    rawArt,
+                                    (rawArt.width * scale).toInt().coerceAtLeast(1),
+                                    (rawArt.height * scale).toInt().coerceAtLeast(1),
+                                    true,
+                                ).also {
+                                    sessionArtSource = rawArt
+                                    sessionArtScaled = it
+                                }
+                            }
                         } else rawArt
                         if (art != null) {
                             putBitmap(MediaMetadataCompat.METADATA_KEY_DISPLAY_ICON, art)
@@ -424,6 +449,13 @@ internal fun MusicPlaybackService.publishSystemState(state: MusicPlayerState) {
                                 addCustomAction(ca.action, ca.name, ca.iconRes)
                             }
                         }
+                        if (inCar) addCustomAction(
+                            PlaybackStateCompat.CustomAction.Builder(
+                                ACTION_LYRICS,
+                                if (carLyricsOn) "Lyrics on" else "Lyrics off",
+                                if (carLyricsOn) R.drawable.ic_auto_lyrics else R.drawable.ic_auto_lyrics_off,
+                            ).build(),
+                        )
                     }
                     .setActiveQueueItemId(state.currentIndex.toLong())
                     .setBufferedPosition(state.bufferedPositionMs)
