@@ -1370,7 +1370,7 @@ fun SettingsScreen(
                                 iconTint = MaterialTheme.colorScheme.onPrimaryContainer,
                                 title = stringResource(R.string.settings_ui_haptics),
                                 subtitle = stringResource(R.string.settings_ui_haptics_sub),
-                                checked = theme?.uiHaptics ?: true,
+                                checked = theme?.uiHaptics ?: false,
                                 onCheckedChange = viewModel::setUiHaptics,
                                 position = position,
                                 isHighlighted = (highlightedSettingId == "appearance.ui_haptics"),

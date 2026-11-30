@@ -17,7 +17,7 @@ enum class AccentMode(val storageValue: String) {
 
     companion object {
         fun fromStorage(value: String?): AccentMode =
-            entries.firstOrNull { it.storageValue == value } ?: DYNAMIC
+            entries.firstOrNull { it.storageValue == value } ?: MANUAL
     }
 }
 
@@ -34,19 +34,19 @@ enum class ThemeMode(val storageValue: String) {
 
 data class ThemePrefs(
     val themeMode: ThemeMode = ThemeMode.SYSTEM,
-    val accentColor: String = "#006B58",
-    val accentLight: String = "#5ADBBC",
-    val accentMode: AccentMode = AccentMode.DYNAMIC,
-    val amoled: Boolean = false,
+    val accentColor: String = "#8C21FF",
+    val accentLight: String = "#9581F6",
+    val accentMode: AccentMode = AccentMode.MANUAL,
+    val amoled: Boolean = true,
     /** Optional translucent glass chrome. Off by default for clean Material You Expressive surfaces. */
-    val liquidGlass: Boolean = false,
+    val liquidGlass: Boolean = true,
     /** Optional compact Material 3 floating dock instead of the standard bottom tabs. */
     val md3NavBar: Boolean = false,
     /** Whether bottom navigation tabs are completely hidden. */
     val hideNavTabs: Boolean = false,
     /** Haptic feedback on taps, buttons, toggles and gestures across the app. */
-    val uiHaptics: Boolean = true,
-    /** Dedicated LastWave Signature Theme inspired by the app logo icon (#C9FB00 & #012226). */
+    val uiHaptics: Boolean = false,
+    /** Dedicated SoundDrop Signature Theme inspired by the app logo icon (#C9FB00 & #012226). */
     val lastWaveTheme: Boolean = false,
     val useLegacyColors: Boolean = true,
     val appIcon: AppIcon = AppIcon.DEFAULT,
@@ -76,14 +76,14 @@ class ThemePreferences @Inject constructor(
         .map { p ->
             ThemePrefs(
                 themeMode = ThemeMode.fromStorage(p.readSafely(Keys.THEME_MODE)),
-                accentColor = p.readSafely(Keys.ACCENT_COLOR) ?: "#006B58",
-                accentLight = p.readSafely(Keys.ACCENT_LIGHT) ?: "#5ADBBC",
+                accentColor = p.readSafely(Keys.ACCENT_COLOR) ?: "#8C21FF",
+                accentLight = p.readSafely(Keys.ACCENT_LIGHT) ?: "#9581F6",
                 accentMode = AccentMode.fromStorage(p.readSafely(Keys.ACCENT_MODE)),
-                amoled = p.readSafely(Keys.AMOLED) ?: false,
-                liquidGlass = p.readSafely(Keys.LIQUID_GLASS) ?: false,
-                md3NavBar = p.readSafely(Keys.MD3_NAV_BAR) ?: false,
+                amoled = p.readSafely(Keys.AMOLED) ?: true,
+                liquidGlass = p.readSafely(Keys.LIQUID_GLASS) ?: true,
+                md3NavBar = p.readSafely(Keys.MD3_NAV_BAR) ?: true,
                 hideNavTabs = p.readSafely(Keys.HIDE_NAV_TABS) ?: false,
-                uiHaptics = p.readSafely(Keys.UI_HAPTICS) ?: true,
+                uiHaptics = p.readSafely(Keys.UI_HAPTICS) ?: false,
                 lastWaveTheme = p.readSafely(Keys.LASTWAVE_THEME) ?: false,
                 useLegacyColors = p.readSafely(Keys.USE_LEGACY_COLORS) ?: true,
                 appIcon = AppIcon.fromId(p.readSafely(Keys.APP_ICON)),
