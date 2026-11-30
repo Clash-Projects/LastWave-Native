@@ -11,7 +11,6 @@ package com.lastwave.app.ui.player
 import android.graphics.Bitmap
 import android.graphics.BitmapShader
 import android.graphics.Paint
-import android.graphics.RenderEffect
 import android.graphics.RuntimeShader
 import android.graphics.Shader
 import android.os.Build
@@ -31,21 +30,17 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.graphics.TransformOrigin
-import androidx.compose.ui.graphics.asComposeRenderEffect
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.nativeCanvas
-import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.unit.Constraints
-import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.lastwave.app.data.artwork.ArtworkNormalizer
 import com.lastwave.app.playback.PlayableTrack
 import com.lastwave.app.playback.rhythm.FluidRhythmEngine
 import com.lastwave.app.ui.common.ArtworkViewModel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlin.math.PI
@@ -56,7 +51,6 @@ import kotlin.math.sin
 private const val FLOW_SATURATION = 2.0f
 private const val FLOW_DIM = 0.70f
 private const val FLOW_SIGMA_PX = 39.7f // flow.sigma 31.77 px on the flow.canvas_dp 100 canvas, x1.25
-private const val CANVAS_DP = 100
 private const val ROTATION_DEN = 0.034 // flow.*_den: *_num / den degrees per second
 private const val TOP_ROTATION = 1.2
 private const val BOTTOM_ROTATION = 0.67
@@ -73,6 +67,7 @@ private const val RHYTHM_HIGHLIGHTS = 0.12f
 private const val COVER_MORPH_MS = 1400
 private const val APPEAR_MS = 800
 private const val LYRICS_DIM = 0.85f
+private const val FRAME_INTERVAL_MS = 33L
 // Set by comparing screen captures with Lyra on the same song: its colours sit
 // calmer than its config reads here, and its shapes move further on a hit.
 private const val SHAPE_GAIN = 1.5f
@@ -234,14 +229,16 @@ internal fun BeatSyncFluidArtworkBackground(
     // Frame clock: Lyra's speed boost runs the rotation faster while the bass hits.
     var clockNanos by remember { mutableLongStateOf(0L) }
     var clock by remember { mutableDoubleStateOf(0.0) }
-    val motionActive = isPlaying && rememberIsForeground()
+    val motionActive = isPlaying && rememberPlayerWindowActive()
     LaunchedEffect(motionActive) {
         if (!motionActive) {
             FluidRhythmEngine.tick(0.016f, false)
             return@LaunchedEffect
         }
         var last = withFrameNanos { it }
+        // 30 Hz: every vsync redrew the blurred screen at 90-120 Hz for no visible gain.
         while (true) {
+            delay(FRAME_INTERVAL_MS)
             val now = withFrameNanos { it }
             val dt = ((now - last) / 1e9f).coerceIn(0.001f, 0.1f)
             last = now
@@ -259,24 +256,7 @@ internal fun BeatSyncFluidArtworkBackground(
             Modifier
                 .fillMaxSize()
                 .graphicsLayer { alpha = appear.value }
-                .layout { measurable, constraints ->
-                    val w = constraints.maxWidth
-                    val h = constraints.maxHeight
-                    // Lyra draws the flow on a ~100 dp canvas; the blur hides the low resolution.
-                    val scale = (maxOf(w, h) / CANVAS_DP.dp.toPx()).coerceAtLeast(1f)
-                    val sw = (w / scale).toInt().coerceAtLeast(1)
-                    val sh = (h / scale).toInt().coerceAtLeast(1)
-                    val placeable = measurable.measure(Constraints.fixed(sw, sh))
-                    layout(w, h) {
-                        placeable.placeWithLayer(0, 0) {
-                            scaleX = w.toFloat() / sw
-                            scaleY = h.toFloat() / sh
-                            transformOrigin = TransformOrigin(0f, 0f)
-                            renderEffect = RenderEffect.createBlurEffect(FLOW_SIGMA_PX, FLOW_SIGMA_PX, Shader.TileMode.CLAMP)
-                                .asComposeRenderEffect()
-                        }
-                    }
-                }
+                .lowResBlurLayer { _, _, _ -> FLOW_SIGMA_PX }
                 .drawBehind {
                     @Suppress("UNUSED_VARIABLE") val frame = clockNanos
                     val cur = current?.takeIf { !it.isRecycled } ?: return@drawBehind

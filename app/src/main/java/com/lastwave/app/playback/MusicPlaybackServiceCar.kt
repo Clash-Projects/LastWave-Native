@@ -7,7 +7,6 @@ import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.content.pm.ServiceInfo
-import android.net.wifi.WifiManager
 import android.os.PowerManager
 import android.graphics.Bitmap
 import android.graphics.Canvas
@@ -153,9 +152,13 @@ internal fun MusicPlaybackService.publishOriginOsLyrics(state: MusicPlayerState)
                 // Never setExtras with an empty bundle: that wipes what the card has.
                 if (value == null) return@collectLatest
                 val extras = OriginOsMusicCard.lyricsExtras(mediaId, value)
+                runCatching { mediaSession?.setExtras(extras) }
                 while (isActive) {
-                    runCatching { mediaSession?.setExtras(extras) }
                     delay(OriginOsMusicCard.LYRICS_RESEND_INTERVAL_MS)
+                    // Paused, nothing on the island moves: resend on resume
+                    // instead of pushing the whole LRC over binder every 4 s.
+                    musicPlayer.state.first { it.isPlaying }
+                    runCatching { mediaSession?.setExtras(extras) }
                 }
             }
         }

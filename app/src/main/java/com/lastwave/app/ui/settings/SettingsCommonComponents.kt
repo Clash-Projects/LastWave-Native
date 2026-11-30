@@ -20,19 +20,19 @@ import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Vibration
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.Vibration
 import com.lastwave.app.data.local.musicHapticsConfig
 import com.lastwave.app.playback.haptics.MusicHapticsConfig
 import com.lastwave.app.playback.haptics.MusicHapticsEngineMode
 import com.lastwave.app.playback.haptics.MusicHapticsIntensity
 import com.lastwave.app.playback.haptics.MusicHapticsMode
 import com.lastwave.app.ui.player.QualityGlyphs
-import androidx.compose.material.icons.filled.Android
-import androidx.compose.material.icons.filled.Group
-import androidx.compose.material.icons.filled.Search
-import androidx.compose.material.icons.filled.SearchOff
-import androidx.compose.material.icons.filled.FolderOpen
+import androidx.compose.material.icons.rounded.Android
+import androidx.compose.material.icons.rounded.Group
+import androidx.compose.material.icons.rounded.Search
+import androidx.compose.material.icons.rounded.SearchOff
+import androidx.compose.material.icons.rounded.FolderOpen
 import com.lastwave.app.ui.jam.LastWaveJamSheet
 import com.lastwave.app.ui.jam.LastWaveJamViewModel
 import androidx.compose.material3.IconButton
@@ -93,67 +93,66 @@ import kotlinx.coroutines.delay
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowForwardIos
-import androidx.compose.material.icons.automirrored.filled.Send
-import androidx.compose.material.icons.filled.Album
-import androidx.compose.material.icons.filled.ArrowBack
-import androidx.compose.material.icons.filled.Backup
-import androidx.compose.material.icons.filled.Bolt
-import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.automirrored.rounded.ArrowForwardIos
+import androidx.compose.material.icons.automirrored.rounded.Send
+import androidx.compose.material.icons.rounded.Album
+import androidx.compose.material.icons.rounded.ArrowBack
+import androidx.compose.material.icons.rounded.Backup
+import androidx.compose.material.icons.rounded.Bolt
+import androidx.compose.material.icons.rounded.Check
 import com.lastwave.app.util.BatteryOptimizationHelper
-import androidx.compose.material.icons.filled.Code
-import androidx.compose.material.icons.filled.ChevronRight
-import androidx.compose.material.icons.filled.CloudDownload
-import androidx.compose.material.icons.filled.CloudSync
-import androidx.compose.material.icons.filled.Colorize
-import androidx.compose.material.icons.filled.Contrast
-import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.Download
-import androidx.compose.material.icons.filled.Favorite
-import androidx.compose.material.icons.filled.FilterTiltShift
-import androidx.compose.material.icons.filled.KeyboardArrowDown
-import androidx.compose.material.icons.filled.Key
-import androidx.compose.material.icons.filled.Public
-import androidx.compose.material.icons.filled.Apps
-import androidx.compose.material.icons.filled.AutoAwesome
-import androidx.compose.material.icons.filled.BubbleChart
-import androidx.compose.material.icons.filled.GraphicEq
-import androidx.compose.material.icons.filled.Headphones
-import androidx.compose.material.icons.filled.Group
-import androidx.compose.material.icons.filled.Dashboard
-import androidx.compose.material.icons.filled.Lyrics
-import androidx.compose.material.icons.filled.Mic
-import androidx.compose.material.icons.filled.NotificationsActive
-import androidx.compose.material.icons.filled.Waves
+import androidx.compose.material.icons.rounded.Code
+import androidx.compose.material.icons.rounded.ChevronRight
+import androidx.compose.material.icons.rounded.CloudDownload
+import androidx.compose.material.icons.rounded.CloudSync
+import androidx.compose.material.icons.rounded.Colorize
+import androidx.compose.material.icons.rounded.Contrast
+import androidx.compose.material.icons.rounded.Delete
+import androidx.compose.material.icons.rounded.Download
+import androidx.compose.material.icons.rounded.Favorite
+import androidx.compose.material.icons.rounded.FilterTiltShift
+import androidx.compose.material.icons.rounded.KeyboardArrowDown
+import androidx.compose.material.icons.rounded.Key
+import androidx.compose.material.icons.rounded.Public
+import androidx.compose.material.icons.rounded.Apps
+import androidx.compose.material.icons.rounded.AutoAwesome
+import androidx.compose.material.icons.rounded.BubbleChart
+import androidx.compose.material.icons.rounded.GraphicEq
+import androidx.compose.material.icons.rounded.Headphones
+import androidx.compose.material.icons.rounded.Dashboard
+import androidx.compose.material.icons.rounded.Lyrics
+import androidx.compose.material.icons.rounded.Mic
+import androidx.compose.material.icons.rounded.NotificationsActive
+import androidx.compose.material.icons.rounded.Waves
 import com.lastwave.app.data.local.LyricsProvider
 import com.lastwave.app.data.local.RecommendationSource
 import com.lastwave.app.ui.player.LyricsOffsetDialog
 import com.lastwave.app.ui.player.LyricsSizeDialog
-import androidx.compose.material.icons.filled.FormatSize
+import androidx.compose.material.icons.rounded.FormatSize
 import kotlin.math.roundToInt
-import androidx.compose.material.icons.filled.Timer
-import androidx.compose.material.icons.filled.Translate
-import androidx.compose.material.icons.filled.Logout
-import androidx.compose.material.icons.filled.Palette
-import androidx.compose.material.icons.filled.RestartAlt
-import androidx.compose.material.icons.filled.HighQuality
-import androidx.compose.material.icons.filled.Tune
-import androidx.compose.material.icons.filled.Usb
-import androidx.compose.material.icons.filled.SpeakerPhone
-import androidx.compose.material.icons.filled.TextFields
-import androidx.compose.material.icons.filled.VolumeUp
-import androidx.compose.material.icons.filled.Language
-import androidx.compose.material.icons.filled.Visibility
-import androidx.compose.material.icons.filled.VisibilityOff
-import androidx.compose.material.icons.filled.PlayCircle
-import androidx.compose.material.icons.filled.SmartDisplay
-import androidx.compose.material.icons.filled.StopCircle
-import androidx.compose.material.icons.filled.SwitchAccount
-import androidx.compose.material.icons.filled.History
-import androidx.compose.material.icons.filled.QueueMusic
-import androidx.compose.material.icons.filled.FileDownload
-import androidx.compose.material.icons.filled.FormatListBulleted
-import androidx.compose.material.icons.filled.Extension
+import androidx.compose.material.icons.rounded.Timer
+import androidx.compose.material.icons.rounded.Translate
+import androidx.compose.material.icons.rounded.Logout
+import androidx.compose.material.icons.rounded.Palette
+import androidx.compose.material.icons.rounded.RestartAlt
+import androidx.compose.material.icons.rounded.HighQuality
+import androidx.compose.material.icons.rounded.Tune
+import androidx.compose.material.icons.rounded.Usb
+import androidx.compose.material.icons.rounded.SpeakerPhone
+import androidx.compose.material.icons.rounded.TextFields
+import androidx.compose.material.icons.rounded.VolumeUp
+import androidx.compose.material.icons.rounded.Language
+import androidx.compose.material.icons.rounded.Visibility
+import androidx.compose.material.icons.rounded.VisibilityOff
+import androidx.compose.material.icons.rounded.PlayCircle
+import androidx.compose.material.icons.rounded.SmartDisplay
+import androidx.compose.material.icons.rounded.StopCircle
+import androidx.compose.material.icons.rounded.SwitchAccount
+import androidx.compose.material.icons.rounded.History
+import androidx.compose.material.icons.rounded.QueueMusic
+import androidx.compose.material.icons.rounded.FileDownload
+import androidx.compose.material.icons.rounded.FormatListBulleted
+import androidx.compose.material.icons.rounded.Extension
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -165,7 +164,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.rounded.Info
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
@@ -210,6 +209,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.Role
 import com.lastwave.app.data.local.AppLanguage
 import com.lastwave.app.data.local.nativeDisplayName
 import com.lastwave.app.data.lyrics.TRANSLATION_LANGUAGES
@@ -258,23 +258,24 @@ import com.lastwave.app.ui.common.safeDrawingBottomPadding
 import com.lastwave.app.ui.common.safeHorizontalContentPadding
 import com.lastwave.app.ui.common.adaptiveContentWidth
 import com.lastwave.app.ui.theme.ExpressivePillShape
-import androidx.compose.material.icons.filled.BrightnessAuto
-import androidx.compose.material.icons.filled.LightMode
-import androidx.compose.material.icons.filled.DarkMode
+import androidx.compose.material.icons.rounded.BrightnessAuto
+import androidx.compose.material.icons.rounded.LightMode
+import androidx.compose.material.icons.rounded.DarkMode
 import kotlin.math.roundToInt
 import kotlin.math.roundToLong
 
 
-data class ToggleDetailInfo(
+data class SettingDetailInfo(
     val title: String,
     val subtitle: String,
-    val checked: Boolean,
+    val checked: Boolean? = null,
+    val value: String? = null,
 )
 
-val LocalToggleDetailViewer = staticCompositionLocalOf<((ToggleDetailInfo) -> Unit)?> { null }
+val LocalSettingDetailViewer = staticCompositionLocalOf<((SettingDetailInfo) -> Unit)?> { null }
 
 // -- Expressive shape scale used only within this screen --
-internal val CardOuterShape = RoundedCornerShape(28.dp)
+internal val CardOuterShape = RoundedCornerShape(22.dp)
 internal val IconBadgeShape = RoundedCornerShape(14.dp)
 
 /** Where a row sits within a visually-connected group of settings rows —
@@ -283,7 +284,7 @@ internal val IconBadgeShape = RoundedCornerShape(14.dp)
  *  below and the GROUP_GAP spacing used between rows in a group's Column). */
 internal enum class GroupPosition { SINGLE, TOP, MIDDLE, BOTTOM }
 
-internal val GROUP_OUTER_RADIUS = 28.dp
+internal val GROUP_OUTER_RADIUS = 22.dp
 internal val GROUP_INNER_RADIUS = 6.dp
 internal val GROUP_GAP = 3.dp
 
@@ -391,7 +392,7 @@ internal fun SettingsToggleCard(
     val scale = rememberPressScale(interactionSource)
     val shape = groupShape(position)
     val haptic = LocalHapticFeedback.current
-    val detailViewer = LocalToggleDetailViewer.current
+    val detailViewer = LocalSettingDetailViewer.current
     @Suppress("NAME_SHADOWING")
     val onCheckedChange: (Boolean) -> Unit = { value ->
         haptic.performHapticFeedback(if (value) HapticFeedbackType.ToggleOn else HapticFeedbackType.ToggleOff)
@@ -401,8 +402,8 @@ internal fun SettingsToggleCard(
     Card(
         shape = shape,
         colors = CardDefaults.cardColors(
-            containerColor = if (isHighlighted) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.25f) else MaterialTheme.colorScheme.surfaceContainerHigh,
-            disabledContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.5f),
+            containerColor = if (isHighlighted) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.25f) else MaterialTheme.colorScheme.surfaceContainer,
+            disabledContainerColor = MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 0.5f),
         ),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
         modifier = Modifier
@@ -421,7 +422,7 @@ internal fun SettingsToggleCard(
                 onClick = { onCheckedChange(!checked) },
                 onLongClick = {
                     haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                    detailViewer?.invoke(ToggleDetailInfo(title, subtitle, checked))
+                    detailViewer?.invoke(SettingDetailInfo(title, subtitle, checked))
                 },
             ),
     ) {
@@ -429,12 +430,13 @@ internal fun SettingsToggleCard(
             Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            IconBadge(
-                painter,
-                if (enabled) iconContainer else iconContainer.copy(alpha = 0.5f),
-                if (enabled) iconTint else iconTint.copy(alpha = 0.5f),
+            Icon(
+                painter = painter,
+                contentDescription = null,
+                tint = if (enabled) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.primary.copy(alpha = 0.45f),
+                modifier = Modifier.size(24.dp),
             )
-            Spacer(Modifier.width(14.dp))
+            Spacer(Modifier.width(16.dp))
             Column(Modifier.weight(1f)) {
                 Text(
                     title,
@@ -457,15 +459,13 @@ internal fun SettingsToggleCard(
                 checked = checked,
                 enabled = enabled,
                 onCheckedChange = if (enabled) onCheckedChange else null,
-                thumbContent = if (checked) {
-                    {
-                        Icon(
-                            Icons.Filled.Check,
-                            contentDescription = null,
-                            modifier = Modifier.size(SwitchDefaults.IconSize),
-                        )
-                    }
-                } else null,
+                thumbContent = {
+                    Icon(
+                        imageVector = if (checked) Icons.Rounded.Check else Icons.Rounded.Close,
+                        contentDescription = null,
+                        modifier = Modifier.size(SwitchDefaults.IconSize),
+                    )
+                },
             )
         }
     }
@@ -488,7 +488,7 @@ internal fun SettingsToggleCard(
     val scale = rememberPressScale(interactionSource)
     val shape = groupShape(position)
     val haptic = LocalHapticFeedback.current
-    val detailViewer = LocalToggleDetailViewer.current
+    val detailViewer = LocalSettingDetailViewer.current
     @Suppress("NAME_SHADOWING")
     val onCheckedChange: (Boolean) -> Unit = { value ->
         haptic.performHapticFeedback(if (value) HapticFeedbackType.ToggleOn else HapticFeedbackType.ToggleOff)
@@ -498,8 +498,8 @@ internal fun SettingsToggleCard(
     Card(
         shape = shape,
         colors = CardDefaults.cardColors(
-            containerColor = if (isHighlighted) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.25f) else MaterialTheme.colorScheme.surfaceContainerHigh,
-            disabledContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.5f),
+            containerColor = if (isHighlighted) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.25f) else MaterialTheme.colorScheme.surfaceContainer,
+            disabledContainerColor = MaterialTheme.colorScheme.surfaceContainer.copy(alpha = 0.5f),
         ),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
         modifier = Modifier
@@ -518,7 +518,7 @@ internal fun SettingsToggleCard(
                 onClick = { onCheckedChange(!checked) },
                 onLongClick = {
                     haptic.performHapticFeedback(HapticFeedbackType.LongPress)
-                    detailViewer?.invoke(ToggleDetailInfo(title, subtitle, checked))
+                    detailViewer?.invoke(SettingDetailInfo(title, subtitle, checked))
                 },
             ),
     ) {
@@ -526,12 +526,13 @@ internal fun SettingsToggleCard(
             Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            IconBadge(
-                icon,
-                if (enabled) iconContainer else iconContainer.copy(alpha = 0.5f),
-                if (enabled) iconTint else iconTint.copy(alpha = 0.5f),
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                tint = if (enabled) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.primary.copy(alpha = 0.45f),
+                modifier = Modifier.size(24.dp),
             )
-            Spacer(Modifier.width(14.dp))
+            Spacer(Modifier.width(16.dp))
             Column(Modifier.weight(1f)) {
                 Text(
                     title,
@@ -554,15 +555,13 @@ internal fun SettingsToggleCard(
                 checked = checked,
                 enabled = enabled,
                 onCheckedChange = if (enabled) onCheckedChange else null,
-                thumbContent = if (checked) {
-                    {
-                        Icon(
-                            Icons.Filled.Check,
-                            contentDescription = null,
-                            modifier = Modifier.size(SwitchDefaults.IconSize),
-                        )
-                    }
-                } else null,
+                thumbContent = {
+                    Icon(
+                        imageVector = if (checked) Icons.Rounded.Check else Icons.Rounded.Close,
+                        contentDescription = null,
+                        modifier = Modifier.size(SwitchDefaults.IconSize),
+                    )
+                },
             )
         }
     }
@@ -579,40 +578,61 @@ internal fun SettingsActionCard(
     onClick: () -> Unit,
     position: GroupPosition = GroupPosition.SINGLE,
     isHighlighted: Boolean = false,
+    detailDescription: String? = null,
 ) {
     val interactionSource = remember { MutableInteractionSource() }
     val scale = rememberPressScale(interactionSource)
     val titleColor = if (danger) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface
     val shape = groupShape(position)
 
+    val haptic = LocalHapticFeedback.current
+    val detailViewer = LocalSettingDetailViewer.current
+    val showDetails: (() -> Unit)? = if (detailDescription != null && detailViewer != null) {
+        {
+            haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+            detailViewer(SettingDetailInfo(title, detailDescription, value = subtitle))
+        }
+    } else null
+
     Card(
-        onClick = onClick,
         shape = shape,
         colors = CardDefaults.cardColors(
-            containerColor = if (isHighlighted) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.25f) else MaterialTheme.colorScheme.surfaceContainerHigh
+            containerColor = if (isHighlighted) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.25f) else MaterialTheme.colorScheme.surfaceContainer
         ),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
-        interactionSource = interactionSource,
         modifier = Modifier
             .fillMaxWidth()
             .graphicsLayer {
                 scaleX = scale
                 scaleY = scale
             }
-            .settingHighlightGlow(isHighlighted = isHighlighted, shape = shape),
+            .settingHighlightGlow(isHighlighted = isHighlighted, shape = shape)
+            .clip(shape)
+            .combinedClickable(
+                interactionSource = interactionSource,
+                indication = androidx.compose.material3.ripple(),
+                role = Role.Button,
+                onClick = onClick,
+                onLongClick = showDetails,
+            ),
     ) {
         Row(
             Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            IconBadge(icon, iconContainer, iconTint)
-            Spacer(Modifier.width(14.dp))
+            Icon(
+                imageVector = icon,
+                contentDescription = null,
+                tint = if (danger) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.primary,
+                modifier = Modifier.size(24.dp),
+            )
+            Spacer(Modifier.width(16.dp))
             Column(Modifier.weight(1f)) {
                 Text(title, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium, color = titleColor, maxLines = 1, softWrap = false, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
                 Text(subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
             }
             Icon(
-                Icons.Filled.ChevronRight,
+                Icons.Rounded.ChevronRight,
                 contentDescription = null,
                 tint = if (danger) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurfaceVariant,
             )

@@ -16,13 +16,13 @@ import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Mic
-import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.rounded.Mic
+import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.LinearWavyProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -62,7 +62,7 @@ fun PodcastShowArtwork(
             )
         } else {
             Icon(
-                Icons.Filled.Mic,
+                Icons.Rounded.Mic,
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.size(28.dp),
@@ -160,9 +160,9 @@ fun PodcastEpisodeRow(
             val fraction = progress?.fraction ?: 0f
             if (fraction > 0f) {
                 Column(horizontalAlignment = Alignment.End) {
-                    LinearProgressIndicator(
+                    LinearWavyProgressIndicator(
                         progress = { fraction },
-                        modifier = Modifier.width(56.dp).height(4.dp),
+                        modifier = Modifier.width(56.dp),
                     )
                     Spacer(Modifier.height(2.dp))
                     Text(
@@ -173,7 +173,7 @@ fun PodcastEpisodeRow(
                 }
             } else {
                 IconButton(onClick = onClick) {
-                    Icon(Icons.Filled.PlayArrow, contentDescription = null)
+                    Icon(Icons.Rounded.PlayArrow, contentDescription = null)
                 }
             }
         },

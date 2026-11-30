@@ -40,27 +40,30 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.automirrored.filled.ArrowForward
-import androidx.compose.material.icons.automirrored.filled.QueueMusic
-import androidx.compose.material.icons.filled.Album
-import androidx.compose.material.icons.filled.Clear
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Explore
-import androidx.compose.material.icons.filled.GraphicEq
-import androidx.compose.material.icons.filled.History
-import androidx.compose.material.icons.filled.Mic
-import androidx.compose.material.icons.filled.MusicNote
-import androidx.compose.material.icons.filled.Person
-import androidx.compose.material.icons.filled.PersonAdd
-import androidx.compose.material.icons.filled.PersonRemove
-import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.automirrored.rounded.ArrowForward
+import androidx.compose.material.icons.automirrored.rounded.QueueMusic
+import androidx.compose.material.icons.rounded.Album
+import androidx.compose.material.icons.rounded.Clear
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.Explore
+import androidx.compose.material.icons.rounded.GraphicEq
+import androidx.compose.material.icons.rounded.History
+import androidx.compose.material.icons.rounded.Mic
+import androidx.compose.material.icons.rounded.MusicNote
+import androidx.compose.material.icons.rounded.Person
+import androidx.compose.material.icons.rounded.PersonAdd
+import androidx.compose.material.icons.rounded.PersonRemove
+import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.AssistChipDefaults
+import androidx.compose.material3.ButtonGroupDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.FilledIconButton
+import androidx.compose.material3.FilledTonalToggleButton
+import androidx.compose.material3.FilledTonalToggleButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.IconButtonDefaults
@@ -207,7 +210,7 @@ fun SearchScreen(
                     modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    HeaderActionIcon(Icons.AutoMirrored.Filled.ArrowBack, "Back", onBack)
+                    HeaderActionIcon(Icons.AutoMirrored.Rounded.ArrowBack, "Back", onBack)
                     Spacer(Modifier.width(10.dp))
 
                     val pillBg = MaterialTheme.colorScheme.surfaceContainerHighest
@@ -250,7 +253,7 @@ fun SearchScreen(
                                 verticalAlignment = Alignment.CenterVertically,
                             ) {
                                 Icon(
-                                    imageVector = Icons.Filled.Search,
+                                    imageVector = Icons.Rounded.Search,
                                     contentDescription = stringResource(R.string.search_cd),
                                     tint = if (state.query.isNotEmpty()) {
                                         MaterialTheme.colorScheme.primary
@@ -290,7 +293,7 @@ fun SearchScreen(
                                         modifier = Modifier.size(28.dp),
                                     ) {
                                         Icon(
-                                            Icons.Filled.Clear,
+                                            Icons.Rounded.Clear,
                                             contentDescription = stringResource(R.string.search_clear_cd),
                                             tint = MaterialTheme.colorScheme.onSurfaceVariant,
                                             modifier = Modifier.size(18.dp),
@@ -333,7 +336,7 @@ fun SearchScreen(
                         modifier = Modifier.size(48.dp),
                     ) {
                         Icon(
-                            imageVector = Icons.Filled.Mic,
+                            imageVector = Icons.Rounded.Mic,
                             contentDescription = stringResource(R.string.search_voice_cd),
                             tint = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
@@ -396,7 +399,7 @@ fun SearchScreen(
                                 verticalAlignment = Alignment.CenterVertically,
                             ) {
                                 Icon(
-                                    imageVector = Icons.Filled.Search,
+                                    imageVector = Icons.Rounded.Search,
                                     contentDescription = null,
                                     tint = MaterialTheme.colorScheme.primary,
                                     modifier = Modifier.size(20.dp),
@@ -498,7 +501,7 @@ fun SearchScreen(
                                     modifier = Modifier.padding(bottom = 12.dp),
                                 ) {
                                     Icon(
-                                        Icons.Filled.Explore,
+                                        Icons.Rounded.Explore,
                                         contentDescription = null,
                                         tint = MaterialTheme.colorScheme.primary,
                                         modifier = Modifier.size(18.dp),
@@ -551,7 +554,7 @@ fun SearchScreen(
                             SearchStatus.EMPTY -> Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                                     Icon(
-                                        Icons.Filled.Search,
+                                        Icons.Rounded.Search,
                                         contentDescription = null,
                                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
                                         modifier = Modifier.size(44.dp),
@@ -728,17 +731,17 @@ private fun TopResultCard(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             val fallback = when (tab) {
-                SearchTab.TRACKS -> if (isPlaying) Icons.Filled.GraphicEq else Icons.Filled.MusicNote
+                SearchTab.TRACKS -> if (isPlaying) Icons.Rounded.GraphicEq else Icons.Rounded.MusicNote
                 SearchTab.LOCAL -> when {
-                    isPlaying -> Icons.Filled.GraphicEq
-                    item.entityId?.startsWith("offline_playlist:") == true -> Icons.AutoMirrored.Filled.QueueMusic
-                    else -> Icons.Filled.MusicNote
+                    isPlaying -> Icons.Rounded.GraphicEq
+                    item.entityId?.startsWith("offline_playlist:") == true -> Icons.AutoMirrored.Rounded.QueueMusic
+                    else -> Icons.Rounded.MusicNote
                 }
-                SearchTab.PODCASTS -> if (isPlaying) Icons.Filled.GraphicEq else Icons.Filled.Mic
-                SearchTab.ARTISTS -> Icons.Filled.Person
-                SearchTab.ALBUMS -> Icons.Filled.Album
-                SearchTab.PLAYLISTS -> Icons.AutoMirrored.Filled.QueueMusic
-                SearchTab.USERS -> Icons.Filled.Person
+                SearchTab.PODCASTS -> if (isPlaying) Icons.Rounded.GraphicEq else Icons.Rounded.Mic
+                SearchTab.ARTISTS -> Icons.Rounded.Person
+                SearchTab.ALBUMS -> Icons.Rounded.Album
+                SearchTab.PLAYLISTS -> Icons.AutoMirrored.Rounded.QueueMusic
+                SearchTab.USERS -> Icons.Rounded.Person
             }
             Box(
                 modifier = Modifier
@@ -818,7 +821,7 @@ private fun TopResultCard(
                 modifier = Modifier.size(46.dp),
             ) {
                 Icon(
-                    if (tab == SearchTab.PLAYLISTS) Icons.AutoMirrored.Filled.ArrowForward else Icons.Filled.PlayArrow,
+                    if (tab == SearchTab.PLAYLISTS) Icons.AutoMirrored.Rounded.ArrowForward else Icons.Rounded.PlayArrow,
                     contentDescription = if (tab == SearchTab.PLAYLISTS) "Open playlist" else "Play top result",
                     tint = MaterialTheme.colorScheme.onPrimary,
                     modifier = Modifier.size(26.dp),
@@ -860,7 +863,7 @@ private fun SuggestionRow(
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(
-                    Icons.Filled.MusicNote,
+                    Icons.Rounded.MusicNote,
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.size(18.dp),
@@ -874,7 +877,7 @@ private fun SuggestionRow(
             }
         } else {
             Icon(
-                if (isHistory) Icons.Filled.History else Icons.Filled.Search,
+                if (isHistory) Icons.Rounded.History else Icons.Rounded.Search,
                 contentDescription = null,
                 tint = if (isHistory) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.size(22.dp),
@@ -894,7 +897,7 @@ private fun SuggestionRow(
             modifier = Modifier.size(32.dp),
         ) {
             Icon(
-                Icons.AutoMirrored.Filled.ArrowBack,
+                Icons.AutoMirrored.Rounded.ArrowBack,
                 contentDescription = stringResource(R.string.search_insert_cd),
                 tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
                 modifier = Modifier
@@ -960,7 +963,7 @@ private fun RecentSearchRow(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         Icon(
-            Icons.Filled.History,
+            Icons.Rounded.History,
             contentDescription = null,
             tint = MaterialTheme.colorScheme.onSurfaceVariant,
             modifier = Modifier.size(22.dp),
@@ -980,7 +983,7 @@ private fun RecentSearchRow(
             modifier = Modifier.size(32.dp),
         ) {
             Icon(
-                Icons.Filled.Close,
+                Icons.Rounded.Close,
                 contentDescription = stringResource(R.string.search_remove_cd),
                 tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
                 modifier = Modifier.size(18.dp),
@@ -1023,17 +1026,17 @@ private fun SearchResultRow(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         val fallback = when (tab) {
-            SearchTab.TRACKS -> if (isPlaying) Icons.Filled.GraphicEq else Icons.Filled.MusicNote
+            SearchTab.TRACKS -> if (isPlaying) Icons.Rounded.GraphicEq else Icons.Rounded.MusicNote
             SearchTab.LOCAL -> when {
-                isPlaying -> Icons.Filled.GraphicEq
-                item.entityId?.startsWith("offline_playlist:") == true -> Icons.AutoMirrored.Filled.QueueMusic
-                else -> Icons.Filled.MusicNote
+                isPlaying -> Icons.Rounded.GraphicEq
+                item.entityId?.startsWith("offline_playlist:") == true -> Icons.AutoMirrored.Rounded.QueueMusic
+                else -> Icons.Rounded.MusicNote
             }
-            SearchTab.PODCASTS -> if (isPlaying) Icons.Filled.GraphicEq else Icons.Filled.Mic
-            SearchTab.ARTISTS -> Icons.Filled.Person
-            SearchTab.ALBUMS -> Icons.Filled.Album
-            SearchTab.PLAYLISTS -> Icons.AutoMirrored.Filled.QueueMusic
-            SearchTab.USERS -> Icons.Filled.Person
+            SearchTab.PODCASTS -> if (isPlaying) Icons.Rounded.GraphicEq else Icons.Rounded.Mic
+            SearchTab.ARTISTS -> Icons.Rounded.Person
+            SearchTab.ALBUMS -> Icons.Rounded.Album
+            SearchTab.PLAYLISTS -> Icons.AutoMirrored.Rounded.QueueMusic
+            SearchTab.USERS -> Icons.Rounded.Person
         }
         Box(modifier = Modifier.size(48.dp)) {
             ArtworkImage(
@@ -1073,10 +1076,10 @@ private fun SearchResultRow(
         }
         if (tab == SearchTab.USERS) {
             IconButton(onClick = { openLastFm("/+addfriend") }) {
-                Icon(Icons.Filled.PersonAdd, contentDescription = stringResource(R.string.search_follow_cd, item.name))
+                Icon(Icons.Rounded.PersonAdd, contentDescription = stringResource(R.string.search_follow_cd, item.name))
             }
             IconButton(onClick = { openLastFm("/+removefriend") }) {
-                Icon(Icons.Filled.PersonRemove, contentDescription = stringResource(R.string.search_unfollow_cd, item.name))
+                Icon(Icons.Rounded.PersonRemove, contentDescription = stringResource(R.string.search_unfollow_cd, item.name))
             }
         } else if (tab != SearchTab.PLAYLISTS && item.entityId?.startsWith("offline_playlist:") != true) {
             com.lastwave.app.ui.common.OverflowMenuButton(onClick = onMenu)
@@ -1099,45 +1102,40 @@ private fun SearchFilterPills(
         SearchTab.PLAYLISTS to R.string.search_tab_playlists,
         SearchTab.USERS to R.string.search_tab_users,
     )
+    val colors = FilledTonalToggleButtonDefaults.filledTonalToggleButtonColors(
+        containerColor = MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.72f),
+        contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+        checkedContainerColor = MaterialTheme.colorScheme.primaryContainer,
+        checkedContentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+    )
     Row(
         modifier = modifier
             .fillMaxWidth()
             .horizontalScroll(rememberScrollState()),
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        tabs.forEach { (tab, labelRes) ->
+        tabs.forEachIndexed { index, (tab, labelRes) ->
             val selected = selectedTab == tab
-            val interactionSource = remember { MutableInteractionSource() }
-
-            val pillBg = when {
-                selected -> MaterialTheme.colorScheme.primary
-                else -> MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.60f)
+            val shapes = when (index) {
+                0 -> ButtonGroupDefaults.connectedLeadingButtonShapes()
+                tabs.lastIndex -> ButtonGroupDefaults.connectedTrailingButtonShapes()
+                else -> ButtonGroupDefaults.connectedMiddleButtonShapes()
             }
-
-            val contentColor = when {
-                selected -> MaterialTheme.colorScheme.onPrimary
-                else -> MaterialTheme.colorScheme.onSurfaceVariant
-            }
-
-            Surface(
-                shape = CircleShape,
-                color = pillBg,
-                modifier = Modifier
-                    .clip(CircleShape)
-                    .clickable(
-                        interactionSource = interactionSource,
-                        indication = null,
-                        onClick = { onTabSelected(tab) },
-                    ),
+            FilledTonalToggleButton(
+                checked = selected,
+                onCheckedChange = { onTabSelected(tab) },
+                shapes = shapes,
+                colors = colors,
+                contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp),
+                modifier = Modifier.height(36.dp),
             ) {
                 Text(
                     text = stringResource(labelRes),
                     style = MaterialTheme.typography.labelLarge.copy(
-                        fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
+                        fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
                     ),
-                    color = contentColor,
-                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 7.dp),
+                    maxLines = 1,
                 )
             }
         }

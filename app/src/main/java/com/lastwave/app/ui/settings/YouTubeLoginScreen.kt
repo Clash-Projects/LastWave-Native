@@ -22,9 +22,9 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.CheckCircle
-import androidx.compose.material.icons.filled.CloudSync
-import androidx.compose.material.icons.filled.Key
+import androidx.compose.material.icons.rounded.CheckCircle
+import androidx.compose.material.icons.rounded.CloudSync
+import androidx.compose.material.icons.rounded.Key
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -32,7 +32,7 @@ import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButtonDefaults
-import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.LinearWavyProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
@@ -122,7 +122,7 @@ fun YouTubeLoginScreen(
                     ),
                 ) {
                     Icon(
-                        Icons.Filled.Key,
+                        Icons.Rounded.Key,
                         contentDescription = stringResource(R.string.settings_cookie_login),
                     )
                 }
@@ -268,7 +268,7 @@ fun YouTubeLoginScreen(
                         ) {
                             Box(contentAlignment = Alignment.Center) {
                                 Icon(
-                                    Icons.Filled.CheckCircle,
+                                    Icons.Rounded.CheckCircle,
                                     contentDescription = null,
                                     tint = MaterialTheme.colorScheme.onPrimary,
                                     modifier = Modifier.size(32.dp),
@@ -294,7 +294,7 @@ fun YouTubeLoginScreen(
             }
 
             if (loadProgressVisible && state.connectedName == null) {
-                LinearProgressIndicator(
+                LinearWavyProgressIndicator(
                     modifier = Modifier.fillMaxWidth().align(Alignment.TopCenter),
                 )
             }
@@ -305,7 +305,7 @@ fun YouTubeLoginScreen(
             Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 14.dp)) {
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Icon(
-                        Icons.Filled.CloudSync,
+                        Icons.Rounded.CloudSync,
                         contentDescription = null,
                         tint = MaterialTheme.colorScheme.primary,
                         modifier = Modifier.size(20.dp),
@@ -340,7 +340,7 @@ fun YouTubeLoginScreen(
                         modifier = Modifier.weight(1f).height(46.dp),
                     ) {
                         Icon(
-                            Icons.Filled.Key,
+                            Icons.Rounded.Key,
                             contentDescription = null,
                             modifier = Modifier.size(16.dp),
                         )

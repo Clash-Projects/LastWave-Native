@@ -579,6 +579,7 @@ private fun finishReport(
 
     val engine = when {
         i.usbExclusiveActive -> "USB Exclusive Output"
+        internal?.backend == InternalBackend.DIRECT_TRACK -> "Direct PCM (AudioTrack)"
         internal != null -> "Direct HAL (AAudio MMAP)"
         i.platformBitPerfectConfigured -> "Android Bit-Perfect Output"
         else -> "Android AudioTrack"
@@ -631,8 +632,9 @@ private fun finishReport(
 
     val fidelity = when {
         isBp -> 100
-        i.usbExclusiveActive -> 85
-        internal != null -> 80
+        // Unchanged into the phone's HAL; short of 100 only because a vendor DSP after it is unverifiable.
+        internal != null && checks.all { it.passed } -> 95
+        i.usbExclusiveActive || internal != null -> 85
         else -> 65
     }
 

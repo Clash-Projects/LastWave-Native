@@ -10,7 +10,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.MusicNote
+import androidx.compose.material.icons.rounded.MusicNote
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.vector.ImageVector
@@ -29,7 +29,7 @@ fun ShelfSquareCard(
     modifier: Modifier = Modifier,
     onLongClick: (() -> Unit)? = null,
     onPlayClick: (() -> Unit)? = null,
-    fallbackIcon: ImageVector = Icons.Filled.MusicNote,
+    fallbackIcon: ImageVector = Icons.Rounded.MusicNote,
     cardWidth: Dp = rememberSquareCardWidth(),
 ) {
     val coverHeight = cardWidth

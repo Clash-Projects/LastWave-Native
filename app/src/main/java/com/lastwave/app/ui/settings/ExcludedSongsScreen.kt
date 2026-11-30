@@ -20,8 +20,8 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Block
-import androidx.compose.material.icons.filled.RestartAlt
+import androidx.compose.material.icons.rounded.Block
+import androidx.compose.material.icons.rounded.RestartAlt
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -116,7 +116,7 @@ fun ExcludedSongsScreen(
                     ) {
                         Box(contentAlignment = Alignment.Center) {
                             Icon(
-                                Icons.Filled.Block,
+                                Icons.Rounded.Block,
                                 contentDescription = null,
                                 tint = MaterialTheme.colorScheme.primary,
                                 modifier = Modifier.size(40.dp),
@@ -189,7 +189,7 @@ private fun ExcludedSongRow(
             ) {
                 Box(contentAlignment = Alignment.Center) {
                     Icon(
-                        Icons.Filled.Block,
+                        Icons.Rounded.Block,
                         contentDescription = null,
                         tint = MaterialTheme.colorScheme.onErrorContainer,
                         modifier = Modifier.size(22.dp),
@@ -219,7 +219,7 @@ private fun ExcludedSongRow(
                 contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
             ) {
                 Icon(
-                    Icons.Filled.RestartAlt,
+                    Icons.Rounded.RestartAlt,
                     contentDescription = null,
                     modifier = Modifier.size(18.dp),
                 )

@@ -2,10 +2,10 @@ package com.lastwave.app.ui.common
 
 import android.widget.Toast
 import androidx.compose.foundation.border
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material.icons.outlined.Cast
-import androidx.compose.material.icons.outlined.ContentCopy
+import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material.icons.rounded.Cast
+import androidx.compose.material.icons.rounded.ContentCopy
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.mediarouter.app.MediaRouteButton
@@ -18,7 +18,7 @@ import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
-import androidx.compose.material.icons.filled.MusicNote
+import androidx.compose.material.icons.rounded.MusicNote
 import androidx.compose.material3.IconButton
 import androidx.compose.ui.text.style.TextAlign
 
@@ -49,30 +49,32 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.outlined.ArrowForward
-import androidx.compose.material.icons.outlined.Album
-import androidx.compose.material.icons.filled.CheckCircle
-import androidx.compose.material.icons.outlined.Delete
-import androidx.compose.material.icons.outlined.Download
-import androidx.compose.material.icons.outlined.Group
-import androidx.compose.material.icons.outlined.Info
-import androidx.compose.material.icons.outlined.Language
-import androidx.compose.material.icons.outlined.Link
-import androidx.compose.material.icons.outlined.Person
-import androidx.compose.material.icons.outlined.PlayCircle
-import androidx.compose.material.icons.outlined.PlaylistAdd
-import androidx.compose.material.icons.automirrored.outlined.QueueMusic
-import androidx.compose.material.icons.outlined.QueuePlayNext
-import androidx.compose.material.icons.outlined.Refresh
-import androidx.compose.material.icons.outlined.Sell
-import androidx.compose.material.icons.outlined.Shuffle
-import androidx.compose.material.icons.outlined.SmartDisplay
-import androidx.compose.material.icons.outlined.ThumbDown
-import androidx.compose.material.icons.outlined.Timer
+import androidx.compose.material.icons.automirrored.rounded.ArrowForward
+import androidx.compose.material.icons.rounded.Album
+import androidx.compose.material.icons.rounded.CheckCircle
+import androidx.compose.material.icons.rounded.Delete
+import androidx.compose.material.icons.rounded.Download
+import androidx.compose.material.icons.rounded.Group
+import androidx.compose.material.icons.rounded.Info
+import androidx.compose.material.icons.rounded.Language
+import androidx.compose.material.icons.rounded.Link
+import androidx.compose.material.icons.rounded.Person
+import androidx.compose.material.icons.rounded.PlayCircle
+import androidx.compose.material.icons.rounded.PlaylistAdd
+import androidx.compose.material.icons.automirrored.rounded.QueueMusic
+import androidx.compose.material.icons.rounded.QueuePlayNext
+import androidx.compose.material.icons.rounded.Refresh
+import androidx.compose.material.icons.rounded.Sell
+import androidx.compose.material.icons.rounded.Shuffle
+import androidx.compose.material.icons.rounded.SmartDisplay
+import androidx.compose.material.icons.rounded.ThumbDown
+import androidx.compose.material.icons.rounded.Timer
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -100,6 +102,7 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.AnnotatedString
 import com.lastwave.app.R
+import com.lastwave.app.data.local.DOWNLOAD_QUALITY_SELECT_AT_DOWNLOAD_TIME
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -202,10 +205,6 @@ class DownloadMenuViewModel @Inject constructor(
         .map { it.downloadQuality }
         .stateIn(viewModelScope, kotlinx.coroutines.flow.SharingStarted.WhileSubscribed(5_000), 27)
 
-    val musicVideoEnabled = settingsPreferences.settings
-        .map { it.musicVideoEnabled }
-        .stateIn(viewModelScope, kotlinx.coroutines.flow.SharingStarted.WhileSubscribed(5_000), false)
-
     val useLegacyTrackMenu = settingsPreferences.settings
         .map { it.useLegacyTrackMenu }
         .stateIn(viewModelScope, kotlinx.coroutines.flow.SharingStarted.WhileSubscribed(5_000), false)
@@ -227,6 +226,7 @@ class DownloadMenuViewModel @Inject constructor(
         artworkUrl: String? = null,
         videoId: String? = null,
         durationMs: Long? = null,
+        qualityOverride: Int? = null,
     ) {
         downloadManager.downloadTrack(
             title = title,
@@ -235,6 +235,7 @@ class DownloadMenuViewModel @Inject constructor(
             artworkUrl = artworkUrl,
             videoId = videoId,
             durationMs = durationMs,
+            qualityOverride = qualityOverride,
         )
         routeNavigator.navigateTo(com.lastwave.app.ui.navigation.Screen.Downloads.route)
     }
@@ -247,6 +248,7 @@ fun downloadLabelForQuality(context: android.content.Context, quality: Int): Str
 
 private fun downloadTierForQuality(context: android.content.Context, quality: Int): String {
     val tier = when (quality) {
+        DOWNLOAD_QUALITY_SELECT_AT_DOWNLOAD_TIME -> context.getString(R.string.settings_download_quality_select)
         28 -> context.getString(R.string.menu_quality_atmos)
         27, 7 -> context.getString(R.string.menu_quality_hires)
         6 -> context.getString(R.string.menu_quality_cd)
@@ -256,6 +258,67 @@ private fun downloadTierForQuality(context: android.content.Context, quality: In
         else -> context.getString(R.string.menu_quality_hires)
     }
     return tier
+}
+
+@Composable
+private fun DownloadMenuAction(
+    position: GroupPosition? = null,
+    label: String? = null,
+    downloadQuality: Int,
+    downloadTier: String,
+    enabled: Boolean,
+    onDownload: (Int?) -> Unit,
+) {
+    var qualityMenuExpanded by remember { mutableStateOf(false) }
+    val qualityOptions = listOf(
+        28 to stringResource(R.string.menu_quality_atmos),
+        27 to "${stringResource(R.string.menu_quality_hires)} (24/192)",
+        7 to "${stringResource(R.string.menu_quality_hires)} (24/96)",
+        6 to stringResource(R.string.menu_quality_cd),
+        5 to stringResource(R.string.menu_quality_standard),
+        4 to stringResource(R.string.menu_quality_saver),
+        -1 to "${stringResource(R.string.menu_quality_youtube)} Music",
+    )
+    Box {
+        val onClick = {
+            if (downloadQuality == DOWNLOAD_QUALITY_SELECT_AT_DOWNLOAD_TIME) {
+                qualityMenuExpanded = true
+            } else {
+                onDownload(null)
+            }
+        }
+        if (position != null) {
+            ClassicMenuActionRow(
+                Icons.Rounded.Download,
+                label ?: stringResource(R.string.details_download),
+                position = position,
+                enabled = enabled,
+                onClick = onClick,
+            )
+        } else {
+            MenuActionRow(
+                Icons.Rounded.Download,
+                stringResource(R.string.details_download),
+                supportingText = downloadTier,
+                enabled = enabled,
+                onClick = onClick,
+            )
+        }
+        DropdownMenu(
+            expanded = qualityMenuExpanded,
+            onDismissRequest = { qualityMenuExpanded = false },
+        ) {
+            qualityOptions.forEach { (quality, label) ->
+                DropdownMenuItem(
+                    text = { Text(label) },
+                    onClick = {
+                        qualityMenuExpanded = false
+                        onDownload(quality)
+                    },
+                )
+            }
+        }
+    }
 }
 
 /** Same idea, for the Genre row — every caller (Home, Discover, Playlist,
@@ -387,6 +450,7 @@ fun TrackContextMenuSheet(
     onRemoveFromPlaylist: (() -> Unit)? = null,
     onRemoveFromQueue: (() -> Unit)? = null,
     onWatchVideo: (() -> Unit)? = null,
+    isVideoActive: Boolean = false,
     canWatchVideo: Boolean = true,
     genreResolverViewModel: GenreRowViewModel = hiltViewModel(),
     startMixViewModel: StartMixMenuViewModel = hiltViewModel(),
@@ -419,13 +483,16 @@ fun TrackContextMenuSheet(
     var showDetailsSheet by remember { mutableStateOf(false) }
     var showJamSheet by remember { mutableStateOf(false) }
     var showSyncedVideoDialog by remember { mutableStateOf(false) }
-    val musicVideoEnabled by downloadViewModel.musicVideoEnabled.collectAsStateWithLifecycle()
     var showTimerDialog by remember { mutableStateOf(false) }
     var resolvedGenre by remember(target) { mutableStateOf<String?>(null) }
     var resolvingGenre by remember(target) { mutableStateOf(false) }
     val activeDownloads by downloadViewModel.activeDownloads.collectAsStateWithLifecycle()
     val downloadQuality by downloadViewModel.downloadQuality.collectAsStateWithLifecycle()
-    val downloadTier = downloadTierForQuality(context, downloadQuality)
+    val downloadTier = if (downloadQuality == DOWNLOAD_QUALITY_SELECT_AT_DOWNLOAD_TIME) {
+        stringResource(R.string.settings_download_quality_select)
+    } else {
+        downloadTierForQuality(context, downloadQuality)
+    }
     val downloadLabel = remember(downloadQuality) { downloadLabelForQuality(context, downloadQuality) }
     var isDownloaded by remember(target) { mutableStateOf(false) }
 
@@ -547,7 +614,7 @@ fun TrackContextMenuSheet(
                             onClick = { showCustomDialog = true },
                             modifier = Modifier.border(1.dp, MaterialTheme.colorScheme.outlineVariant, CircleShape)
                         ) {
-                            Icon(Icons.Filled.Add, stringResource(R.string.menu_custom_timer))
+                            Icon(Icons.Rounded.Add, stringResource(R.string.menu_custom_timer))
                         }
                     }
                     Spacer(Modifier.height(16.dp))
@@ -605,14 +672,15 @@ fun TrackContextMenuSheet(
                 onRemoveFromPlaylist = onRemoveFromPlaylist,
                 onRemoveFromQueue = onRemoveFromQueue,
                 onWatchVideo = onWatchVideo,
+                isVideoActive = isVideoActive,
                 canWatchVideo = canWatchVideo,
-                musicVideoEnabled = musicVideoEnabled,
                 resolvedGenre = resolvedGenre,
                 resolvingGenre = resolvingGenre,
                 exploreGenre = { exploreGenre(it) },
                 isDownloaded = isDownloaded,
                 activeDownloads = activeDownloads,
                 downloadLabel = downloadLabel,
+                downloadQuality = downloadQuality,
                 downloadViewModel = downloadViewModel,
                 startMixViewModel = startMixViewModel,
                 artistAlbumViewModel = artistAlbumViewModel,
@@ -639,14 +707,15 @@ fun TrackContextMenuSheet(
                 onRemoveFromPlaylist = onRemoveFromPlaylist,
                 onRemoveFromQueue = onRemoveFromQueue,
                 onWatchVideo = onWatchVideo,
+                isVideoActive = isVideoActive,
                 canWatchVideo = canWatchVideo,
-                musicVideoEnabled = musicVideoEnabled,
                 resolvedGenre = resolvedGenre,
                 resolvingGenre = resolvingGenre,
                 exploreGenre = { exploreGenre(it) },
                 isDownloaded = isDownloaded,
                 activeDownloads = activeDownloads,
                 downloadTier = downloadTier,
+                downloadQuality = downloadQuality,
                 downloadViewModel = downloadViewModel,
                 startMixViewModel = startMixViewModel,
                 artistAlbumViewModel = artistAlbumViewModel,
@@ -678,14 +747,15 @@ private fun ColumnScope.RedesignedTrackMenuContent(
     onRemoveFromPlaylist: (() -> Unit)?,
     onRemoveFromQueue: (() -> Unit)?,
     onWatchVideo: (() -> Unit)?,
+    isVideoActive: Boolean,
     canWatchVideo: Boolean,
-    musicVideoEnabled: Boolean,
     resolvedGenre: String?,
     resolvingGenre: Boolean,
     exploreGenre: (String) -> Unit,
     isDownloaded: Boolean,
     activeDownloads: Map<String, com.lastwave.app.data.download.DownloadProgress>,
     downloadTier: String,
+    downloadQuality: Int,
     downloadViewModel: DownloadMenuViewModel,
     startMixViewModel: StartMixMenuViewModel,
     artistAlbumViewModel: ArtistAlbumMenuViewModel,
@@ -720,7 +790,7 @@ private fun ColumnScope.RedesignedTrackMenuContent(
                             name = t.name,
                             artist = t.artist,
                             embeddedUrl = playable.artworkUrl,
-                            fallbackIcon = Icons.Filled.MusicNote,
+                            fallbackIcon = Icons.Rounded.MusicNote,
                             modifier = Modifier.size(56.dp).clip(MaterialTheme.shapes.medium),
                         )
                         Spacer(Modifier.width(16.dp))
@@ -745,14 +815,14 @@ private fun ColumnScope.RedesignedTrackMenuContent(
                             modifier = Modifier.fillMaxWidth(),
                         ) {
                             if (isSong && albumText != null) {
-                                MenuMetadataAction(Icons.Outlined.Album, albumText, menuEnabled = !dismissing) {
+                                MenuMetadataAction(Icons.Rounded.Album, albumText, menuEnabled = !dismissing) {
                                     artistAlbumViewModel.openAlbum(albumText, playable.artist.ifBlank { t.artist })
                                     dismissMenu()
                                 }
                             }
                             if (resolvingGenre || hasGenre) {
                                 MenuMetadataAction(
-                                    icon = Icons.Outlined.Sell,
+                                    icon = Icons.Rounded.Sell,
                                     label = if (resolvingGenre) stringResource(R.string.menu_resolving_genre) else genre!!,
                                     loading = resolvingGenre,
                                     enabled = !resolvingGenre && hasGenre,
@@ -782,12 +852,12 @@ private fun ColumnScope.RedesignedTrackMenuContent(
                 val actions = buildList<@Composable () -> Unit> {
                     // Row 1: Jam | Add to queue
                     add {
-                        MenuActionRow(Icons.Outlined.Group, stringResource(R.string.menu_quick_jam), enabled = !dismissing) {
+                        MenuActionRow(Icons.Rounded.Group, stringResource(R.string.menu_quick_jam), enabled = !dismissing) {
                             openJam()
                         }
                     }
                     add {
-                        MenuActionRow(Icons.AutoMirrored.Outlined.QueueMusic, stringResource(R.string.menu_add_queue), enabled = !dismissing) {
+                        MenuActionRow(Icons.AutoMirrored.Rounded.QueueMusic, stringResource(R.string.menu_add_queue), enabled = !dismissing) {
                             musicPlayer.addToQueue(playable)
                             dismissMenu()
                         }
@@ -800,7 +870,7 @@ private fun ColumnScope.RedesignedTrackMenuContent(
                         add {
                             when {
                                 isDownloaded -> MenuActionRow(
-                                    Icons.Filled.CheckCircle, stringResource(R.string.menu_downloaded),
+                                    Icons.Rounded.CheckCircle, stringResource(R.string.menu_downloaded),
                                     enabled = !dismissing,
                                 ) {
                                     android.widget.Toast.makeText(context, context.getString(R.string.menu_already_downloaded),
@@ -808,22 +878,23 @@ private fun ColumnScope.RedesignedTrackMenuContent(
                                     dismissMenu()
                                 }
                                 isDownloading -> MenuActionRow(
-                                    Icons.Outlined.Download, stringResource(R.string.menu_downloading),
+                                    Icons.Rounded.Download, stringResource(R.string.menu_downloading),
                                     enabled = !dismissing,
                                 ) {
                                     android.widget.Toast.makeText(context, context.getString(R.string.menu_download_progress),
                                         android.widget.Toast.LENGTH_SHORT).show()
                                     dismissMenu()
                                 }
-                                else -> MenuActionRow(
-                                    Icons.Outlined.Download, stringResource(R.string.details_download),
-                                    supportingText = downloadTier,
+                                else -> DownloadMenuAction(
+                                    downloadQuality = downloadQuality,
+                                    downloadTier = downloadTier,
                                     enabled = !dismissing,
-                                ) {
+                                ) { qualityOverride ->
                                     downloadViewModel.download(
                                         title = t.name, artist = t.artist, album = playable.album,
                                         artworkUrl = playable.artworkUrl, videoId = playable.videoId,
                                         durationMs = playable.durationMs,
+                                        qualityOverride = qualityOverride,
                                     )
                                     dismissMenu()
                                 }
@@ -831,14 +902,14 @@ private fun ColumnScope.RedesignedTrackMenuContent(
                         }
                     } else {
                         add {
-                            MenuActionRow(Icons.Outlined.PlaylistAdd, stringResource(R.string.local_add_to_playlist), enabled = !dismissing) {
+                            MenuActionRow(Icons.Rounded.PlaylistAdd, stringResource(R.string.local_add_to_playlist), enabled = !dismissing) {
                                 addToPlaylist(playable)
                                 dismissMenu()
                             }
                         }
                     }
                     add {
-                        MenuActionRow(Icons.Outlined.ContentCopy, stringResource(R.string.menu_copy_song), enabled = !dismissing) {
+                        MenuActionRow(Icons.Rounded.ContentCopy, stringResource(R.string.menu_copy_song), enabled = !dismissing) {
                             clipboard.setText(AnnotatedString(t.name + " \u2014 " + t.artist))
                             android.widget.Toast.makeText(context, context.getString(R.string.song_copied), android.widget.Toast.LENGTH_SHORT).show()
                             dismissMenu()
@@ -847,14 +918,14 @@ private fun ColumnScope.RedesignedTrackMenuContent(
 
                     // Row 3: Go to Artist | Go to Album
                     add {
-                        MenuActionRow(Icons.Outlined.Person, stringResource(R.string.menu_go_to_artist), enabled = !dismissing) {
+                        MenuActionRow(Icons.Rounded.Person, stringResource(R.string.menu_go_to_artist), enabled = !dismissing) {
                             val artist = t.artist.ifBlank { playable.artist }
                             if (artist.isNotBlank()) artistAlbumViewModel.openArtist(artist)
                             dismissMenu()
                         }
                     }
                     add {
-                        MenuActionRow(Icons.Outlined.Album, stringResource(R.string.menu_go_to_album), enabled = !dismissing) {
+                        MenuActionRow(Icons.Rounded.Album, stringResource(R.string.menu_go_to_album), enabled = !dismissing) {
                             val album = playable.album?.takeIf { it.isNotBlank() } ?: t.name
                             val artist = t.artist.ifBlank { playable.artist }
                             artistAlbumViewModel.openAlbum(album, artist)
@@ -862,9 +933,13 @@ private fun ColumnScope.RedesignedTrackMenuContent(
                         }
                     }
 
-                    if (isSong && musicVideoEnabled) {
+                    if (isSong) {
                         add {
-                            MenuActionRow(Icons.Outlined.SmartDisplay, stringResource(R.string.menu_watch_video), enabled = !dismissing) {
+                            MenuActionRow(
+                                icon = if (isVideoActive) Icons.Rounded.SmartDisplay else Icons.Rounded.SmartDisplay,
+                                label = if (isVideoActive) stringResource(R.string.menu_stop_video) else stringResource(R.string.menu_watch_video),
+                                enabled = !dismissing,
+                            ) {
                                 if (onWatchVideo != null) onWatchVideo() else openSyncedVideo()
                                 dismissMenu()
                             }
@@ -874,30 +949,30 @@ private fun ColumnScope.RedesignedTrackMenuContent(
                 MenuActionGrid(actions)
                 MenuActionGrid(maxColumns = 1, actions = buildList<@Composable () -> Unit> {
                     if (onRefreshArtwork != null) add {
-                        MenuActionRow(Icons.Outlined.Refresh, stringResource(R.string.menu_refresh_artwork), quiet = true, enabled = !dismissing) {
+                        MenuActionRow(Icons.Rounded.Refresh, stringResource(R.string.menu_refresh_artwork), quiet = true, enabled = !dismissing) {
                             onRefreshArtwork()
                             dismissMenu()
                         }
                     }
                     add {
-                        MenuActionRow(Icons.Outlined.Info, stringResource(R.string.menu_audio_details), quiet = true, enabled = !dismissing) {
+                        MenuActionRow(Icons.Rounded.Info, stringResource(R.string.menu_audio_details), quiet = true, enabled = !dismissing) {
                             openDetails()
                         }
                     }
                     if (capabilities.showRecommendationExclusion && !isLocalFile && isSong) add {
-                        MenuActionRow(Icons.Outlined.ThumbDown, stringResource(R.string.menu_dont_recommend), quiet = true, enabled = !dismissing) {
+                        MenuActionRow(Icons.Rounded.ThumbDown, stringResource(R.string.menu_dont_recommend), quiet = true, enabled = !dismissing) {
                             exclusionViewModel.exclude(playable)
                             dismissMenu()
                         }
                     }
                     if (onRemoveFromPlaylist != null) add {
-                        MenuActionRow(Icons.Outlined.Delete, stringResource(R.string.menu_remove_from_playlist), danger = true, enabled = !dismissing) {
+                        MenuActionRow(Icons.Rounded.Delete, stringResource(R.string.menu_remove_from_playlist), danger = true, enabled = !dismissing) {
                             onRemoveFromPlaylist()
                             dismissMenu()
                         }
                     }
                     if (onRemoveFromQueue != null) add {
-                        MenuActionRow(Icons.Outlined.Delete, stringResource(R.string.menu_remove_from_queue), danger = true, enabled = !dismissing) {
+                        MenuActionRow(Icons.Rounded.Delete, stringResource(R.string.menu_remove_from_queue), danger = true, enabled = !dismissing) {
                             onRemoveFromQueue()
                             dismissMenu()
                         }
@@ -906,13 +981,13 @@ private fun ColumnScope.RedesignedTrackMenuContent(
             } else if (target is TrackMenuTarget.Artist) {
                 MenuActionGrid(maxColumns = 1, actions = listOf<@Composable () -> Unit>(
                     {
-                        MenuActionRow(Icons.Outlined.Person, stringResource(R.string.menu_view_artist), enabled = !dismissing) {
+                        MenuActionRow(Icons.Rounded.Person, stringResource(R.string.menu_view_artist), enabled = !dismissing) {
                             artistAlbumViewModel.openArtist(target.name)
                             dismissMenu()
                         }
                     },
                     {
-                        MenuActionRow(Icons.Outlined.Language, stringResource(R.string.menu_open_lastfm), enabled = !dismissing) {
+                        MenuActionRow(Icons.Rounded.Language, stringResource(R.string.menu_open_lastfm), enabled = !dismissing) {
                             openUrl(context, buildLastFmUrl(target))
                             dismissMenu()
                         }
@@ -921,19 +996,19 @@ private fun ColumnScope.RedesignedTrackMenuContent(
             } else if (target is TrackMenuTarget.Album) {
                 MenuActionGrid(maxColumns = 1, actions = buildList<@Composable () -> Unit> {
                     add {
-                        MenuActionRow(Icons.Outlined.Album, stringResource(R.string.menu_view_album), enabled = !dismissing) {
+                        MenuActionRow(Icons.Rounded.Album, stringResource(R.string.menu_view_album), enabled = !dismissing) {
                             artistAlbumViewModel.openAlbum(target.name, target.artist)
                             dismissMenu()
                         }
                     }
                     if (target.artist.isNotBlank()) add {
-                        MenuActionRow(Icons.Outlined.Person, stringResource(R.string.menu_view_artist_name, target.artist), enabled = !dismissing) {
+                        MenuActionRow(Icons.Rounded.Person, stringResource(R.string.menu_view_artist_name, target.artist), enabled = !dismissing) {
                             artistAlbumViewModel.openArtist(target.artist)
                             dismissMenu()
                         }
                     }
                     add {
-                        MenuActionRow(Icons.Outlined.Language, stringResource(R.string.menu_open_lastfm), enabled = !dismissing) {
+                        MenuActionRow(Icons.Rounded.Language, stringResource(R.string.menu_open_lastfm), enabled = !dismissing) {
                             openUrl(context, buildLastFmUrl(target))
                             dismissMenu()
                         }
@@ -960,14 +1035,15 @@ private fun ColumnScope.ClassicTrackMenuContent(
     onRemoveFromPlaylist: (() -> Unit)?,
     onRemoveFromQueue: (() -> Unit)?,
     onWatchVideo: (() -> Unit)?,
+    isVideoActive: Boolean,
     canWatchVideo: Boolean,
-    musicVideoEnabled: Boolean,
     resolvedGenre: String?,
     resolvingGenre: Boolean,
     exploreGenre: (String) -> Unit,
     isDownloaded: Boolean,
     activeDownloads: Map<String, com.lastwave.app.data.download.DownloadProgress>,
     downloadLabel: String,
+    downloadQuality: Int,
     downloadViewModel: DownloadMenuViewModel,
     startMixViewModel: StartMixMenuViewModel,
     artistAlbumViewModel: ArtistAlbumMenuViewModel,
@@ -1012,7 +1088,7 @@ private fun ColumnScope.ClassicTrackMenuContent(
                 if (resolvingGenre || hasGenre) {
                     add { pos ->
                         ClassicMenuInfoRow(
-                            icon = Icons.Outlined.Sell,
+                            icon = Icons.Rounded.Sell,
                             text = if (resolvingGenre) stringResource(R.string.menu_resolving_genre) else stringResource(
                                 R.string.menu_genre_value,
                                 genre ?: "",
@@ -1026,11 +1102,11 @@ private fun ColumnScope.ClassicTrackMenuContent(
                         )
                     }
                 }
-                if (isSong && musicVideoEnabled && canWatchVideo) {
+                if (isSong) {
                     add { pos ->
                         ClassicMenuActionRow(
-                            icon = Icons.Outlined.SmartDisplay,
-                            label = stringResource(R.string.menu_watch_video),
+                            icon = if (isVideoActive) Icons.Rounded.SmartDisplay else Icons.Rounded.SmartDisplay,
+                            label = if (isVideoActive) stringResource(R.string.menu_stop_video) else stringResource(R.string.menu_watch_video),
                             position = pos,
                             enabled = !dismissing,
                         ) {
@@ -1046,7 +1122,7 @@ private fun ColumnScope.ClassicTrackMenuContent(
                 if (isLocalFile) {
                     add { pos ->
                         ClassicMenuActionRow(
-                            Icons.Outlined.PlaylistAdd,
+                            Icons.Rounded.PlaylistAdd,
                             stringResource(R.string.local_add_to_playlist),
                             position = pos,
                             enabled = !dismissing,
@@ -1061,7 +1137,7 @@ private fun ColumnScope.ClassicTrackMenuContent(
                 if (!isLocalFile) add { pos ->
                     when {
                         isDownloaded -> {
-                            ClassicMenuActionRow(Icons.Filled.CheckCircle, stringResource(R.string.menu_downloaded), position = pos, enabled = !dismissing) {
+                            ClassicMenuActionRow(Icons.Rounded.CheckCircle, stringResource(R.string.menu_downloaded), position = pos, enabled = !dismissing) {
                                 android.widget.Toast.makeText(
                                     context,
                                     context.getString(R.string.menu_already_downloaded),
@@ -1071,7 +1147,7 @@ private fun ColumnScope.ClassicTrackMenuContent(
                             }
                         }
                         isDownloading -> {
-                            ClassicMenuActionRow(Icons.Outlined.Download, stringResource(R.string.menu_downloading), position = pos, enabled = !dismissing) {
+                            ClassicMenuActionRow(Icons.Rounded.Download, stringResource(R.string.menu_downloading), position = pos, enabled = !dismissing) {
                                 android.widget.Toast.makeText(
                                     context,
                                     context.getString(R.string.menu_download_progress),
@@ -1081,7 +1157,13 @@ private fun ColumnScope.ClassicTrackMenuContent(
                             }
                         }
                         else -> {
-                            ClassicMenuActionRow(Icons.Outlined.Download, downloadLabel, position = pos, enabled = !dismissing) {
+                            DownloadMenuAction(
+                                position = pos,
+                                label = downloadLabel,
+                                downloadQuality = downloadQuality,
+                                downloadTier = downloadTierForQuality(context, downloadQuality),
+                                enabled = !dismissing,
+                            ) { qualityOverride ->
                                 downloadViewModel.download(
                                     title = t.name,
                                     artist = t.artist,
@@ -1089,6 +1171,7 @@ private fun ColumnScope.ClassicTrackMenuContent(
                                     artworkUrl = playable.artworkUrl,
                                     videoId = playable.videoId,
                                     durationMs = playable.durationMs,
+                                    qualityOverride = qualityOverride,
                                 )
                                 dismissMenu()
                             }
@@ -1098,7 +1181,7 @@ private fun ColumnScope.ClassicTrackMenuContent(
                 if (capabilities.showPlayAction) {
                     add { pos ->
                         ClassicMenuActionRow(
-                            icon = Icons.Outlined.PlayCircle,
+                            icon = Icons.Rounded.PlayCircle,
                             label = stringResource(R.string.menu_quick_play),
                             position = pos,
                             enabled = !dismissing,
@@ -1109,20 +1192,20 @@ private fun ColumnScope.ClassicTrackMenuContent(
                     }
                 }
                 add { pos ->
-                    ClassicMenuActionRow(Icons.AutoMirrored.Outlined.QueueMusic, stringResource(R.string.menu_add_queue), position = pos, enabled = !dismissing) {
+                    ClassicMenuActionRow(Icons.AutoMirrored.Rounded.QueueMusic, stringResource(R.string.menu_add_queue), position = pos, enabled = !dismissing) {
                         musicPlayer.addToQueue(playable)
                         dismissMenu()
                     }
                 }
                 add { pos ->
-                    ClassicMenuActionRow(Icons.Outlined.Person, stringResource(R.string.menu_go_to_artist), position = pos, enabled = !dismissing) {
+                    ClassicMenuActionRow(Icons.Rounded.Person, stringResource(R.string.menu_go_to_artist), position = pos, enabled = !dismissing) {
                         val artist = t.artist.ifBlank { playable.artist }
                         if (artist.isNotBlank()) artistAlbumViewModel.openArtist(artist)
                         dismissMenu()
                     }
                 }
                 add { pos ->
-                    ClassicMenuActionRow(Icons.Outlined.Album, stringResource(R.string.menu_go_to_album), position = pos, enabled = !dismissing) {
+                    ClassicMenuActionRow(Icons.Rounded.Album, stringResource(R.string.menu_go_to_album), position = pos, enabled = !dismissing) {
                         val album = playable.album?.takeIf { it.isNotBlank() } ?: t.name
                         val artist = t.artist.ifBlank { playable.artist }
                         artistAlbumViewModel.openAlbum(album, artist)
@@ -1130,11 +1213,11 @@ private fun ColumnScope.ClassicTrackMenuContent(
                     }
                 }
                 if (onRefreshArtwork != null) {
-                    add { pos -> ClassicMenuActionRow(Icons.Outlined.Refresh, stringResource(R.string.menu_refresh_artwork), position = pos, enabled = !dismissing) { onRefreshArtwork(); dismissMenu() } }
+                    add { pos -> ClassicMenuActionRow(Icons.Rounded.Refresh, stringResource(R.string.menu_refresh_artwork), position = pos, enabled = !dismissing) { onRefreshArtwork(); dismissMenu() } }
                 }
                 add { pos ->
                     ClassicMenuActionRow(
-                        icon = Icons.Outlined.ContentCopy,
+                        icon = Icons.Rounded.ContentCopy,
                         label = stringResource(R.string.menu_copy_song),
                         position = pos,
                         enabled = !dismissing,
@@ -1145,13 +1228,13 @@ private fun ColumnScope.ClassicTrackMenuContent(
                     }
                 }
                 add { pos ->
-                    ClassicMenuActionRow(Icons.Outlined.Info, stringResource(R.string.menu_details_specs), position = pos, enabled = !dismissing) {
+                    ClassicMenuActionRow(Icons.Rounded.Info, stringResource(R.string.menu_details_specs), position = pos, enabled = !dismissing) {
                         openDetails()
                     }
                 }
                 if (capabilities.showRecommendationExclusion && !isLocalFile && isSong) {
                     add { pos ->
-                        ClassicMenuActionRow(Icons.Outlined.ThumbDown, stringResource(R.string.menu_dont_recommend), position = pos, enabled = !dismissing) {
+                        ClassicMenuActionRow(Icons.Rounded.ThumbDown, stringResource(R.string.menu_dont_recommend), position = pos, enabled = !dismissing) {
                             exclusionViewModel.exclude(playable)
                             dismissMenu()
                         }
@@ -1159,7 +1242,7 @@ private fun ColumnScope.ClassicTrackMenuContent(
                 }
                 if (onRemoveFromPlaylist != null) {
                     add { pos ->
-                        ClassicMenuActionRow(Icons.Outlined.Delete, stringResource(R.string.menu_remove_from_playlist), danger = true, position = pos, enabled = !dismissing) {
+                        ClassicMenuActionRow(Icons.Rounded.Delete, stringResource(R.string.menu_remove_from_playlist), danger = true, position = pos, enabled = !dismissing) {
                             onRemoveFromPlaylist()
                             dismissMenu()
                         }
@@ -1167,7 +1250,7 @@ private fun ColumnScope.ClassicTrackMenuContent(
                 }
                 if (onRemoveFromQueue != null) {
                     add { pos ->
-                        ClassicMenuActionRow(Icons.Outlined.Delete, stringResource(R.string.menu_remove_from_queue), danger = true, position = pos, enabled = !dismissing) {
+                        ClassicMenuActionRow(Icons.Rounded.Delete, stringResource(R.string.menu_remove_from_queue), danger = true, position = pos, enabled = !dismissing) {
                             onRemoveFromQueue()
                             dismissMenu()
                         }
@@ -1178,13 +1261,13 @@ private fun ColumnScope.ClassicTrackMenuContent(
         } else if (target is TrackMenuTarget.Artist) {
             val rows = buildList<@Composable (GroupPosition) -> Unit> {
                 add { pos ->
-                    ClassicMenuActionRow(Icons.Outlined.Person, stringResource(R.string.menu_view_artist), position = pos, enabled = !dismissing) {
+                    ClassicMenuActionRow(Icons.Rounded.Person, stringResource(R.string.menu_view_artist), position = pos, enabled = !dismissing) {
                         artistAlbumViewModel.openArtist(target.name)
                         dismissMenu()
                     }
                 }
                 add { pos ->
-                    ClassicMenuActionRow(Icons.Outlined.Language, stringResource(R.string.menu_open_lastfm), position = pos, enabled = !dismissing) {
+                    ClassicMenuActionRow(Icons.Rounded.Language, stringResource(R.string.menu_open_lastfm), position = pos, enabled = !dismissing) {
                         openUrl(context, buildLastFmUrl(target))
                         dismissMenu()
                     }
@@ -1194,21 +1277,21 @@ private fun ColumnScope.ClassicTrackMenuContent(
         } else if (target is TrackMenuTarget.Album) {
             val rows = buildList<@Composable (GroupPosition) -> Unit> {
                 add { pos ->
-                    ClassicMenuActionRow(Icons.Outlined.Album, stringResource(R.string.menu_view_album), position = pos, enabled = !dismissing) {
+                    ClassicMenuActionRow(Icons.Rounded.Album, stringResource(R.string.menu_view_album), position = pos, enabled = !dismissing) {
                         artistAlbumViewModel.openAlbum(target.name, target.artist)
                         dismissMenu()
                     }
                 }
                 if (target.artist.isNotBlank()) {
                     add { pos ->
-                        ClassicMenuActionRow(Icons.Outlined.Person, stringResource(R.string.menu_view_artist_name, target.artist), position = pos, enabled = !dismissing) {
+                        ClassicMenuActionRow(Icons.Rounded.Person, stringResource(R.string.menu_view_artist_name, target.artist), position = pos, enabled = !dismissing) {
                             artistAlbumViewModel.openArtist(target.artist)
                             dismissMenu()
                         }
                     }
                 }
                 add { pos ->
-                    ClassicMenuActionRow(Icons.Outlined.Language, stringResource(R.string.menu_open_lastfm), position = pos, enabled = !dismissing) {
+                    ClassicMenuActionRow(Icons.Rounded.Language, stringResource(R.string.menu_open_lastfm), position = pos, enabled = !dismissing) {
                         openUrl(context, buildLastFmUrl(target))
                         dismissMenu()
                     }
@@ -1245,7 +1328,7 @@ private fun ClassicStartMixCard(enabled: Boolean = true, onClick: () -> Unit) {
                     .background(MaterialTheme.colorScheme.onPrimary),
                 contentAlignment = Alignment.Center,
             ) {
-                Icon(Icons.Outlined.Shuffle, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(22.dp))
+                Icon(Icons.Rounded.Shuffle, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(22.dp))
             }
             Spacer(Modifier.width(16.dp))
             Text(
@@ -1271,9 +1354,9 @@ private fun ClassicQuickActionsRow(
         modifier = Modifier.fillMaxWidth(),
         horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        ClassicQuickActionCard(Icons.Outlined.Group, stringResource(R.string.menu_quick_jam), Modifier.weight(1f), enabled, onJam)
-        ClassicQuickActionCard(Icons.Outlined.QueuePlayNext, stringResource(R.string.menu_quick_play_next), Modifier.weight(1f), enabled, onPlayNext)
-        ClassicQuickActionCard(Icons.Outlined.PlaylistAdd, stringResource(R.string.menu_quick_add_playlist), Modifier.weight(1f), enabled, onAddToPlaylist)
+        ClassicQuickActionCard(Icons.Rounded.Group, stringResource(R.string.menu_quick_jam), Modifier.weight(1f), enabled, onJam)
+        ClassicQuickActionCard(Icons.Rounded.QueuePlayNext, stringResource(R.string.menu_quick_play_next), Modifier.weight(1f), enabled, onPlayNext)
+        ClassicQuickActionCard(Icons.Rounded.PlaylistAdd, stringResource(R.string.menu_quick_add_playlist), Modifier.weight(1f), enabled, onAddToPlaylist)
     }
 }
 
@@ -1385,7 +1468,7 @@ private fun ClassicMenuInfoRow(
                     strokeWidth = 2.dp,
                 )
             } else if (onClick != null) {
-                Icon(Icons.AutoMirrored.Outlined.ArrowForward, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(14.dp))
+                Icon(Icons.AutoMirrored.Rounded.ArrowForward, contentDescription = null, tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(14.dp))
             }
         }
     }
@@ -1411,10 +1494,10 @@ private fun StartMixCard(enabled: Boolean, onClick: () -> Unit) {
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Icon(Icons.Outlined.Shuffle, null, Modifier.size(24.dp))
+            Icon(Icons.Rounded.Shuffle, null, Modifier.size(24.dp))
             Text(stringResource(R.string.menu_start_mix_short), style = MaterialTheme.typography.titleSmall,
                 modifier = Modifier.weight(1f), maxLines = 2, overflow = TextOverflow.Ellipsis)
-            Icon(Icons.AutoMirrored.Outlined.ArrowForward, null, Modifier.size(16.dp))
+            Icon(Icons.AutoMirrored.Rounded.ArrowForward, null, Modifier.size(16.dp))
         }
     }
 }
@@ -1427,9 +1510,9 @@ private fun QuickActionsRow(
     onAddToPlaylist: () -> Unit,
 ) {
     Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        QuickActionCard(Icons.Filled.PlayArrow, stringResource(R.string.menu_quick_play), Modifier.weight(1f), enabled, onPlay)
-        QuickActionCard(Icons.Outlined.QueuePlayNext, stringResource(R.string.menu_quick_play_next), Modifier.weight(1f), enabled, onPlayNext)
-        QuickActionCard(Icons.Outlined.PlaylistAdd, stringResource(R.string.menu_quick_add_playlist), Modifier.weight(1f), enabled, onAddToPlaylist)
+        QuickActionCard(Icons.Rounded.PlayArrow, stringResource(R.string.menu_quick_play), Modifier.weight(1f), enabled, onPlay)
+        QuickActionCard(Icons.Rounded.QueuePlayNext, stringResource(R.string.menu_quick_play_next), Modifier.weight(1f), enabled, onPlayNext)
+        QuickActionCard(Icons.Rounded.PlaylistAdd, stringResource(R.string.menu_quick_add_playlist), Modifier.weight(1f), enabled, onAddToPlaylist)
     }
 }
 

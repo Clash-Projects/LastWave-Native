@@ -38,28 +38,28 @@ import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.AccountCircle
-import androidx.compose.material.icons.automirrored.filled.Reply
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.ContentCopy
-import androidx.compose.material.icons.filled.Dns
-import androidx.compose.material.icons.filled.ExpandLess
-import androidx.compose.material.icons.filled.ExpandMore
-import androidx.compose.material.icons.filled.Group
-import androidx.compose.material.icons.filled.MusicNote
-import androidx.compose.material.icons.filled.Pause
-import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material.icons.filled.Send
-import androidx.compose.material.icons.filled.Share
-import androidx.compose.material.icons.filled.SkipNext
-import androidx.compose.material.icons.filled.SkipPrevious
-import androidx.compose.material.icons.filled.Sync
+import androidx.compose.material.icons.rounded.AccountCircle
+import androidx.compose.material.icons.automirrored.rounded.Reply
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.ContentCopy
+import androidx.compose.material.icons.rounded.Dns
+import androidx.compose.material.icons.rounded.ExpandLess
+import androidx.compose.material.icons.rounded.ExpandMore
+import androidx.compose.material.icons.rounded.Group
+import androidx.compose.material.icons.rounded.MusicNote
+import androidx.compose.material.icons.rounded.Pause
+import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material.icons.rounded.Send
+import androidx.compose.material.icons.rounded.Share
+import androidx.compose.material.icons.rounded.SkipNext
+import androidx.compose.material.icons.rounded.SkipPrevious
+import androidx.compose.material.icons.rounded.Sync
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
+import com.lastwave.app.ui.common.ExpressiveInlineLoadingIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -219,7 +219,7 @@ fun JamScreen(
                             }
                         } else {
                             HeaderActionIcon(
-                                icon = Icons.Filled.Dns,
+                                icon = Icons.Rounded.Dns,
                                 contentDescription = "Server settings",
                                 onClick = { showAdvancedServer = !showAdvancedServer },
                             )
@@ -294,7 +294,7 @@ fun JamScreen(
                             onValueChange = viewModel::setPendingDisplayName,
                             label = { Text("Your Display Name") },
                             leadingIcon = {
-                                Icon(Icons.Filled.AccountCircle, contentDescription = null, tint = jamAccent)
+                                Icon(Icons.Rounded.AccountCircle, contentDescription = null, tint = jamAccent)
                             },
                             singleLine = true,
                             shape = RoundedCornerShape(16.dp),
@@ -362,7 +362,7 @@ fun JamScreen(
                             Button(
                                 onClick = { viewModel.joinJamSession() },
                                 enabled = !uiState.isConnecting && uiState.pendingInputCode.isNotBlank(),
-                                shape = RoundedCornerShape(14.dp),
+                                shapes = ButtonDefaults.shapes(shape = RoundedCornerShape(14.dp)),
                                 colors = ButtonDefaults.buttonColors(
                                     containerColor = jamAccent,
                                     contentColor = onJamAccent,
@@ -372,7 +372,7 @@ fun JamScreen(
                                     .height(50.dp),
                             ) {
                                 if (uiState.isConnecting) {
-                                    CircularProgressIndicator(modifier = Modifier.size(20.dp), color = onJamAccent, strokeWidth = 2.5.dp)
+                                    ExpressiveInlineLoadingIndicator(size = 20.dp, color = onJamAccent)
                                     Spacer(modifier = Modifier.width(10.dp))
                                     Text("Connecting...", fontWeight = FontWeight.Bold)
                                 } else {
@@ -426,7 +426,7 @@ fun JamScreen(
                             Button(
                                 onClick = { viewModel.startJamSession() },
                                 enabled = !uiState.isConnecting,
-                                shape = RoundedCornerShape(14.dp),
+                                shapes = ButtonDefaults.shapes(shape = RoundedCornerShape(14.dp)),
                                 colors = ButtonDefaults.buttonColors(
                                     containerColor = jamAccent,
                                     contentColor = onJamAccent,
@@ -436,11 +436,11 @@ fun JamScreen(
                                     .height(50.dp),
                             ) {
                                 if (uiState.isConnecting) {
-                                    CircularProgressIndicator(modifier = Modifier.size(20.dp), color = onJamAccent, strokeWidth = 2.5.dp)
+                                    ExpressiveInlineLoadingIndicator(size = 20.dp, color = onJamAccent)
                                     Spacer(modifier = Modifier.width(10.dp))
                                     Text("Creating...", fontWeight = FontWeight.Bold)
                                 } else {
-                                    Icon(Icons.Filled.Group, contentDescription = null, modifier = Modifier.size(18.dp))
+                                    Icon(Icons.Rounded.Group, contentDescription = null, modifier = Modifier.size(18.dp))
                                     Spacer(modifier = Modifier.width(8.dp))
                                     Text("Create Jam Room", fontWeight = FontWeight.Bold, fontSize = 15.sp)
                                 }
@@ -590,7 +590,7 @@ fun JamScreen(
                                         name = uiState.currentTrackTitle,
                                         artist = uiState.currentTrackArtist,
                                         embeddedUrl = uiState.currentArtworkUrl,
-                                        fallbackIcon = Icons.Filled.MusicNote,
+                                        fallbackIcon = Icons.Rounded.MusicNote,
                                         modifier = Modifier.size(190.dp),
                                     )
                                 }
@@ -688,7 +688,7 @@ fun JamScreen(
                                         modifier = Modifier.size(50.dp),
                                     ) {
                                         Icon(
-                                            imageVector = Icons.Filled.SkipPrevious,
+                                            imageVector = Icons.Rounded.SkipPrevious,
                                             contentDescription = "Previous",
                                             tint = if (canControl) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.3f),
                                             modifier = Modifier.size(32.dp),
@@ -708,7 +708,7 @@ fun JamScreen(
                                     ) {
                                         Box(contentAlignment = Alignment.Center) {
                                             Icon(
-                                                imageVector = if (uiState.isPlaying) Icons.Filled.Pause else Icons.Filled.PlayArrow,
+                                                imageVector = if (uiState.isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
                                                 contentDescription = if (uiState.isPlaying) "Pause" else "Play",
                                                 tint = onJamAccent,
                                                 modifier = Modifier.size(34.dp),
@@ -724,7 +724,7 @@ fun JamScreen(
                                         modifier = Modifier.size(50.dp),
                                     ) {
                                         Icon(
-                                            imageVector = Icons.Filled.SkipNext,
+                                            imageVector = Icons.Rounded.SkipNext,
                                             contentDescription = "Next",
                                             tint = if (canControl) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.3f),
                                             modifier = Modifier.size(32.dp),
@@ -846,7 +846,7 @@ fun JamScreen(
                                                 Row(verticalAlignment = Alignment.CenterVertically) {
                                                     if (isMe) {
                                                         IconButton(onClick = { replyTo = msg }, modifier = Modifier.size(32.dp)) {
-                                                            Icon(Icons.AutoMirrored.Filled.Reply, contentDescription = "Reply", modifier = Modifier.size(16.dp))
+                                                            Icon(Icons.AutoMirrored.Rounded.Reply, contentDescription = "Reply", modifier = Modifier.size(16.dp))
                                                         }
                                                     }
                                                     Surface(
@@ -870,7 +870,7 @@ fun JamScreen(
                                                     }
                                                     if (!isMe) {
                                                         IconButton(onClick = { replyTo = msg }, modifier = Modifier.size(32.dp)) {
-                                                            Icon(Icons.AutoMirrored.Filled.Reply, contentDescription = "Reply", modifier = Modifier.size(16.dp))
+                                                            Icon(Icons.AutoMirrored.Rounded.Reply, contentDescription = "Reply", modifier = Modifier.size(16.dp))
                                                         }
                                                     }
                                                 }
@@ -939,7 +939,7 @@ fun JamScreen(
                                         ) {
                                             Box(contentAlignment = Alignment.Center) {
                                                 Icon(
-                                                    imageVector = Icons.Filled.Send,
+                                                    imageVector = Icons.Rounded.Send,
                                                     contentDescription = "Send",
                                                     tint = onJamAccent,
                                                     modifier = Modifier.size(18.dp),
@@ -1007,7 +1007,7 @@ fun JamScreen(
                                         },
                                         shape = RoundedCornerShape(12.dp),
                                     ) {
-                                        Icon(Icons.Filled.ContentCopy, contentDescription = null, modifier = Modifier.size(16.dp))
+                                        Icon(Icons.Rounded.ContentCopy, contentDescription = null, modifier = Modifier.size(16.dp))
                                         Spacer(modifier = Modifier.width(6.dp))
                                         Text("Copy Code")
                                     }
@@ -1020,7 +1020,7 @@ fun JamScreen(
                                             contentColor = onJamAccent,
                                         ),
                                     ) {
-                                        Icon(Icons.Filled.Share, contentDescription = null, modifier = Modifier.size(16.dp))
+                                        Icon(Icons.Rounded.Share, contentDescription = null, modifier = Modifier.size(16.dp))
                                         Spacer(modifier = Modifier.width(6.dp))
                                         Text("Share Invite")
                                     }
@@ -1145,7 +1145,7 @@ fun JamScreen(
                                         contentColor = MaterialTheme.colorScheme.error,
                                     ),
                                 ) {
-                                    Icon(Icons.Filled.Close, contentDescription = null, modifier = Modifier.size(16.dp))
+                                    Icon(Icons.Rounded.Close, contentDescription = null, modifier = Modifier.size(16.dp))
                                     Spacer(modifier = Modifier.width(6.dp))
                                     Text(if (uiState.isHost) "End Jam Session" else "Leave Jam Session", fontWeight = FontWeight.Bold)
                                 }

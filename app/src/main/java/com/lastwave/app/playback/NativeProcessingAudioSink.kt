@@ -25,6 +25,7 @@ package com.lastwave.app.playback
 import android.media.AudioDeviceInfo
 import android.media.AudioFormat
 import android.os.Build
+import android.os.Looper
 import android.util.Log
 import androidx.media3.common.AudioAttributes
 import androidx.media3.common.AuxEffectInfo
@@ -107,6 +108,8 @@ class NativeProcessingAudioSink(
     @Volatile private var usbExclusive = false
     @Volatile private var exclusiveStartFailed = false
     @Volatile private var exclusiveEnded = false
+    @Volatile private var playbackLooper: Looper? = null
+    @Volatile private var pendingAndroidReconfigure = false
     /**
      * Same-family fallback target for exclusive USB (e.g. 44.1 kHz for an
      * 88.2 kHz source whose rate the DAC descriptor lacks), pushed per
@@ -179,7 +182,8 @@ class NativeProcessingAudioSink(
     @Volatile private var downmixToStereo = false
     private var downmixCopySource: ByteBuffer? = null
     private var downmixCopy: ByteBuffer? = null
-    @Volatile private var rateFallback48kActive = false
+    @Volatile private var rateFallbackTargetHz = 0
+    @Volatile private var preferredDeviceSupportedRates: List<Int> = emptyList()
 
     /**
      * Music-haptics analyser. Fed here, before any routing, because this is the
@@ -265,6 +269,8 @@ class NativeProcessingAudioSink(
     }
 
     override fun configure(format: Format, specifiedBufferSize: Int, outputChannels: IntArray?) {
+        playbackLooper = Looper.myLooper()
+        pendingAndroidReconfigure = false
         loudness?.beginTrack(format)
         if (canReuseNativeProcessing(format, outputChannels)) {
             configuredFormat = format
@@ -307,8 +313,8 @@ class NativeProcessingAudioSink(
         clearEndOfStream()
         downmixToStereo = false
         downmixCopySource = null
-        if (rateFallback48kActive) {
-            rateFallback48kActive = false
+        if (rateFallbackTargetHz != 0) {
+            rateFallbackTargetHz = 0
             runCatching { processor.setOutputSampleRateOverride(requestedOutputOverrideHz) }
         }
         processingActive = false
@@ -399,6 +405,10 @@ class NativeProcessingAudioSink(
             format.channelCount !in 1..2 ||
             format.pcmEncoding !in SUPPORTED_ENCODINGS
         ) {
+            return false
+        }
+        val routedRates = preferredDeviceSupportedRates
+        if (!usbExclusive && routedRates.isNotEmpty() && format.sampleRate !in routedRates) {
             return false
         }
         return try {
@@ -548,8 +558,8 @@ class NativeProcessingAudioSink(
         downmixToStereo = false
         downmixCopySource = null
         downmixCopy = null
-        if (rateFallback48kActive) {
-            rateFallback48kActive = false
+        if (rateFallbackTargetHz != 0) {
+            rateFallbackTargetHz = 0
             runCatching { processor.setOutputSampleRateOverride(requestedOutputOverrideHz) }
         }
         processedFormat = null
@@ -565,7 +575,7 @@ class NativeProcessingAudioSink(
             fallbackDelegate.configure(format, specifiedBufferSize, outputChannels)
         } catch (error: Exception) {
             if (canFoldMultichannel && activateStereoDownmix(format)) return
-            if (recoverSampleRateTo48k(error)) return
+            if (recoverUnsupportedSampleRate(error)) return
             throw error
         }
         if (activeDelegate !== fallbackDelegate) safeFlush(enhancedDelegate)
@@ -698,8 +708,10 @@ class NativeProcessingAudioSink(
         bufferPresentationTimeUs: Long,
         encodedAccessUnitCount: Int,
     ): Boolean {
+        playbackLooper = Looper.myLooper()
         maybeAdoptExclusiveUsb()
         maybeAdoptInternalDirect()
+        maybeReconfigureAndroidOutput()
         var presentationTimeUs = bufferPresentationTimeUs
         if (skipCheckedBuffer !== buffer) {
             skipCheckedBuffer = buffer
@@ -731,18 +743,21 @@ class NativeProcessingAudioSink(
         // route or the EQ changes meanwhile: the delegate requires the same
         // object on every retry.
         var activeRouted = prepareRoutedBuffer(buffer)
-        val consumed = try {
-            handleRoutedBuffer(activeRouted, presentationTimeUs, encodedAccessUnitCount)
-        } catch (error: Exception) {
-            val fmt = configuredFormat
-            if (fmt != null && !downmixToStereo && activateStereoDownmix(fmt)) {
-                activeRouted = prepareRoutedBuffer(buffer)
-                handleRoutedBuffer(activeRouted, presentationTimeUs, encodedAccessUnitCount)
-            } else if (fmt != null && recoverSampleRateTo48k(error)) {
-                activeRouted = prepareRoutedBuffer(buffer)
-                handleRoutedBuffer(activeRouted, presentationTimeUs, encodedAccessUnitCount)
-            } else {
-                throw error
+        var consumed = false
+        var rateRetries = 0
+        while (true) {
+            try {
+                consumed = handleRoutedBuffer(activeRouted, presentationTimeUs, encodedAccessUnitCount)
+                break
+            } catch (error: Exception) {
+                val fmt = configuredFormat
+                if (fmt != null && !downmixToStereo && activateStereoDownmix(fmt)) {
+                    activeRouted = prepareRoutedBuffer(buffer)
+                } else if (fmt != null && rateRetries++ < 2 && recoverUnsupportedSampleRate(error)) {
+                    activeRouted = prepareRoutedBuffer(buffer)
+                } else {
+                    throw error
+                }
             }
         }
         mirrorConsumedPosition(buffer, activeRouted)
@@ -897,14 +912,14 @@ class NativeProcessingAudioSink(
         }
         return try {
             handleProcessedBuffer(buffer, presentationTimeUs, encodedAccessUnitCount)
-        } catch (retryError: Exception) {
-            if (recoverSampleRateTo48k(retryError)) {
+        } catch (error: Exception) {
+            if (recoverUnsupportedSampleRate(error)) {
                 return handleProcessedBuffer(buffer, presentationTimeUs, encodedAccessUnitCount)
             }
-            if (!switchToPlatformFallback("Processed PCM16 retry failed", retryError)) throw retryError
+            if (!switchToPlatformFallback("Processed PCM16 retry failed", error)) throw error
             fallbackDelegate.handleBuffer(buffer, presentationTimeUs, encodedAccessUnitCount)
-        } catch (retryError: LinkageError) {
-            if (!switchToPlatformFallback("Processed PCM16 retry linkage failed", retryError)) throw retryError
+        } catch (error: LinkageError) {
+            if (!switchToPlatformFallback("Processed PCM16 retry linkage failed", error)) throw error
             fallbackDelegate.handleBuffer(buffer, presentationTimeUs, encodedAccessUnitCount)
         }
     }
@@ -1189,6 +1204,11 @@ class NativeProcessingAudioSink(
         fallbackDelegate.setPreferredDevice(audioDeviceInfo)
     }
 
+    /** Supported rates advertised by the routed USB DAC (`AudioDeviceInfo.sampleRates`). */
+    fun setPreferredDeviceSupportedRates(rates: List<Int>) {
+        preferredDeviceSupportedRates = rates.filter { it > 0 }.distinct()
+    }
+
     /**
      * USB-DAC mode: request the track's native rate so the sink opens its
      * AudioTrack without app-side resampling. Null restores default
@@ -1299,6 +1319,10 @@ class NativeProcessingAudioSink(
         ) {
             return false
         }
+        val routedRates = preferredDeviceSupportedRates
+        if (!usbExclusive && routedRates.isNotEmpty() && format.sampleRate !in routedRates) {
+            return false
+        }
         // Tempo/pitch lives in Media3's Sonic stage inside DefaultAudioSink,
         // which this path skips: never engage unless playback is at 1x.
         if (runCatching { activeDelegate.getPlaybackParameters() }.getOrNull()
@@ -1371,6 +1395,21 @@ class NativeProcessingAudioSink(
         clearExclusiveConverter()
         runCatching { internalDirect?.reset() }
         if (!configureAndroid) return
+        val expectedLooper = playbackLooper
+        if (expectedLooper != null && Looper.myLooper() != expectedLooper) {
+            pendingAndroidReconfigure = true
+            return
+        }
+        reconfigureAndroidOutput()
+    }
+
+    private fun maybeReconfigureAndroidOutput() {
+        if (!pendingAndroidReconfigure || usbExclusive || internalActive) return
+        pendingAndroidReconfigure = false
+        reconfigureAndroidOutput()
+    }
+
+    private fun reconfigureAndroidOutput() {
         val format = configuredFormat ?: return
         if (bitPerfectRequested &&
             tryConfigureBitPerfectDirect(format, configuredBufferSize, configuredOutputChannels)
@@ -1504,10 +1543,16 @@ class NativeProcessingAudioSink(
         // Fallback target: when the DAC descriptor lacks the source rate,
         // open the stream at the supported rate (e.g. 88.2 -> 44.1, 44.1 -> 48 kHz)
         // and convert through native soxr so the DAC receives a supported clock rate.
-        val fallbackTarget = exclusiveFallbackRateHz
-            ?.takeIf { it > 0 && it != format.sampleRate && (exclusiveFallbackSourceRateHz == null || exclusiveFallbackSourceRateHz == format.sampleRate) }
+        val isDsd = format.codecs == "dsd" || format.label == "dsd"
+        // DoP streams must lock to the exact DoP sample rate without fallback resampling.
+        val fallbackTarget = if (isDsd) {
+            null
+        } else {
+            exclusiveFallbackRateHz
+                ?.takeIf { it > 0 && it != format.sampleRate && (exclusiveFallbackSourceRateHz == null || exclusiveFallbackSourceRateHz == format.sampleRate) }
+        }
         val started = runCatching {
-            session.configure(format, fallbackTarget, bitDepthHintProvider?.invoke())
+            session.configure(format, fallbackTarget, bitDepthHintProvider?.invoke(), isDsd = isDsd)
         }.getOrDefault(false)
         if (!started) {
             exclusiveStartFailed = true
@@ -1587,15 +1632,13 @@ class NativeProcessingAudioSink(
         clearExclusiveConverter()
         runCatching { exclusiveUsb?.reset() }
         if (!configureAndroid) return
-        val format = configuredFormat ?: return
-        if (bitPerfectRequested &&
-            tryConfigureBitPerfectDirect(format, configuredBufferSize, configuredOutputChannels)
-        ) {
-            bitPerfectAtConfigure = true
+        // DefaultAudioSink.configure() throws if called off ExoPlayer's playback looper.
+        val expectedLooper = playbackLooper
+        if (expectedLooper != null && Looper.myLooper() != expectedLooper) {
+            pendingAndroidReconfigure = true
             return
         }
-        configureFallback(format, configuredBufferSize, configuredOutputChannels)
-        bitPerfectAtConfigure = false
+        reconfigureAndroidOutput()
     }
 
     /**
@@ -1910,8 +1953,8 @@ class NativeProcessingAudioSink(
         downmixToStereo = false
         downmixCopySource = null
         downmixCopy = null
-        if (rateFallback48kActive) {
-            rateFallback48kActive = false
+        if (rateFallbackTargetHz != 0) {
+            rateFallbackTargetHz = 0
             runCatching { processor.setOutputSampleRateOverride(requestedOutputOverrideHz) }
         }
         hapticsBuffer = null
@@ -1968,8 +2011,8 @@ class NativeProcessingAudioSink(
         downmixToStereo = false
         downmixCopySource = null
         downmixCopy = null
-        if (rateFallback48kActive) {
-            rateFallback48kActive = false
+        if (rateFallbackTargetHz != 0) {
+            rateFallbackTargetHz = 0
             runCatching { processor.setOutputSampleRateOverride(requestedOutputOverrideHz) }
         }
         processedFormat = null
@@ -2065,37 +2108,53 @@ class NativeProcessingAudioSink(
 
     /**
      * Last-resort recovery when the active AudioTrack rejects the stream's
-     * sample rate (e.g. 96/192/384 kHz Hi-Res FLAC over Bluetooth or speaker HAL):
-     * resamples to 48 kHz PCM16 through the native resampler for this item.
+     * sample rate (e.g. 176.4/192/384 kHz on a 96 kHz-max DAC, or 96 kHz over
+     * Bluetooth/speaker HAL): steps down to 96 kHz first (if above 96 kHz),
+     * then 48 kHz through the native resampler for this item.
      */
-    private fun recoverSampleRateTo48k(error: Throwable): Boolean {
+    private fun recoverUnsupportedSampleRate(error: Throwable): Boolean {
         val isSinkReject = error is AudioSink.InitializationException ||
             error is AudioSink.ConfigurationException ||
             error is AudioSink.WriteException ||
             error is IllegalStateException ||
             error is IllegalArgumentException
-        if (!isSinkReject || rateFallback48kActive || nativePathDisabled || !processor.isAvailable) {
+        if (!isSinkReject || nativePathDisabled || !processor.isAvailable) {
             return false
         }
         val effective = effectiveFallbackFormat() ?: return false
         if (effective.sampleRate == SAFE_FALLBACK_SAMPLE_RATE_HZ || !canProcess(effective)) {
             return false
         }
-        rateFallback48kActive = true
+        val nextRate = when {
+            rateFallbackTargetHz == 0 && effective.sampleRate > HI_RES_96K_SAMPLE_RATE_HZ ->
+                HI_RES_96K_SAMPLE_RATE_HZ
+            rateFallbackTargetHz != SAFE_FALLBACK_SAMPLE_RATE_HZ ->
+                SAFE_FALLBACK_SAMPLE_RATE_HZ
+            else -> return false
+        }
+        rateFallbackTargetHz = nextRate
         floatOutputDisabled = true
         bitPerfectAtConfigure = false
         clearPending()
         clearEndOfStream()
         safeFlush(enhancedDelegate)
         safeFlush(fallbackDelegate)
-        processor.setOutputSampleRateOverride(SAFE_FALLBACK_SAMPLE_RATE_HZ)
+        processor.setOutputSampleRateOverride(nextRate)
         val outChannels = if (downmixToStereo) null else configuredOutputChannels
         if (!tryConfigureNativePath(effective, outChannels)) {
-            rateFallback48kActive = false
+            if (nextRate == HI_RES_96K_SAMPLE_RATE_HZ) {
+                rateFallbackTargetHz = SAFE_FALLBACK_SAMPLE_RATE_HZ
+                processor.setOutputSampleRateOverride(SAFE_FALLBACK_SAMPLE_RATE_HZ)
+                if (tryConfigureNativePath(effective, outChannels)) {
+                    Log.w(TAG, "AudioTrack rejected ${effective.sampleRate} Hz; resampled to $SAFE_FALLBACK_SAMPLE_RATE_HZ Hz PCM16", error)
+                    return true
+                }
+            }
+            rateFallbackTargetHz = 0
             runCatching { processor.setOutputSampleRateOverride(requestedOutputOverrideHz) }
             return false
         }
-        Log.w(TAG, "AudioTrack rejected ${effective.sampleRate} Hz; resampled to $SAFE_FALLBACK_SAMPLE_RATE_HZ Hz PCM16", error)
+        Log.w(TAG, "AudioTrack rejected ${effective.sampleRate} Hz; resampled to $nextRate Hz PCM16", error)
         return true
     }
 
@@ -2201,6 +2260,7 @@ class NativeProcessingAudioSink(
     private companion object {
         const val TAG = "NativeAudioSink"
         const val MICROS_PER_SECOND = 1_000_000L
+        const val HI_RES_96K_SAMPLE_RATE_HZ = 96_000
         const val SAFE_FALLBACK_SAMPLE_RATE_HZ = 48_000
         val SUPPORTED_ENCODINGS = setOf(
             C.ENCODING_PCM_16BIT,

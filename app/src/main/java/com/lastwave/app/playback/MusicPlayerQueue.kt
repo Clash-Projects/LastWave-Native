@@ -262,13 +262,7 @@ internal fun MusicPlayer.nextQueueIndex(state: MusicPlayerState, wrap: Boolean =
         val queue = state.queue
         if (queue.isEmpty()) return C.INDEX_UNSET
         val start = (state.currentIndex + 1).coerceAtLeast(0)
-        val ordered = if (state.shuffleEnabled) {
-            val played = if (wrap) emptySet() else synchronized(playHistory) { playHistory.toHashSet() }
-            shuffledUnplayedFirst(queue.indices.toList()) { queue[it].mediaIdKey() }
-                .filter { queue[it].mediaIdKey() !in played }
-        } else {
-            (start until queue.size) + if (wrap) (0 until start) else emptyList()
-        }
+        val ordered = (start until queue.size) + if (wrap) (0 until start) else emptyList()
         return ordered.firstOrNull { it != state.currentIndex && queue[it].mediaIdKey() !in unavailableMediaIds }
             ?: C.INDEX_UNSET
     }
@@ -403,7 +397,7 @@ internal fun MusicPlayer.resolveAndPlayQueueItem(index: Int) {
         resolvingMediaIds[expectedMediaId] = generation
         // Screen-off continuity: do NOT player.pause() here. Pausing drops
         // ExoPlayer's WAKE_MODE_NETWORK wake/wifi lock and lets refresh()
-        // flip state to not-playing, which releases the service WifiLock â€”
+        // flip state to not-playing, which releases the service wake lock â€”
         // then a locked-screen resolve stalls until unlock. The placeholder
         // at [index] has no audible output yet, and when jumping from a
         // different playing index keeping playback running avoids a silent

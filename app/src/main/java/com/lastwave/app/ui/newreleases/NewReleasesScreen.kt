@@ -4,9 +4,7 @@ import androidx.compose.animation.Crossfade
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -27,11 +25,11 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.MoreVert
-import androidx.compose.material.icons.filled.NewReleases
-import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material.icons.filled.Refresh
-import androidx.compose.material.icons.filled.Shuffle
+import androidx.compose.material.icons.rounded.MoreVert
+import androidx.compose.material.icons.rounded.NewReleases
+import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material.icons.rounded.Refresh
+import androidx.compose.material.icons.rounded.Shuffle
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -78,6 +76,7 @@ import com.lastwave.app.ui.common.TrackMenuTarget
 import com.lastwave.app.ui.common.adaptiveContentWidth
 import com.lastwave.app.ui.common.groupPositionFor
 import com.lastwave.app.ui.common.groupShape
+import com.lastwave.app.ui.common.rememberAmbientFloat
 import com.lastwave.app.ui.common.safeDrawingBottomPadding
 import com.lastwave.app.ui.common.safeHorizontalContentPadding
 import com.lastwave.app.ui.player.LocalMiniPlayerScrollClearance
@@ -129,8 +128,8 @@ fun NewReleasesScreen(
                 subtitle = stringResource(R.string.nr_sub),
                 onBack = onBack,
                 actions = {
-                    HeaderActionIcon(Icons.Filled.Refresh, "Refresh", viewModel::refresh)
-                    HeaderActionIcon(Icons.Filled.Shuffle, "Shuffle all", viewModel::shuffle)
+                    HeaderActionIcon(Icons.Rounded.Refresh, "Refresh", viewModel::refresh)
+                    HeaderActionIcon(Icons.Rounded.Shuffle, "Shuffle all", viewModel::shuffle)
                 },
             )
             },
@@ -170,7 +169,7 @@ fun NewReleasesScreen(
                             Box(Modifier.fillMaxSize().padding(32.dp), contentAlignment = Alignment.Center) {
                                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                                     Icon(
-                                        Icons.Filled.NewReleases,
+                                        Icons.Rounded.NewReleases,
                                         contentDescription = null,
                                         tint = MaterialTheme.colorScheme.primary,
                                         modifier = Modifier.size(48.dp),
@@ -196,7 +195,7 @@ fun NewReleasesScreen(
                             Box(Modifier.fillMaxSize().padding(32.dp), contentAlignment = Alignment.Center) {
                                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                                     Icon(
-                                        Icons.Filled.NewReleases,
+                                        Icons.Rounded.NewReleases,
                                         contentDescription = null,
                                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
                                         modifier = Modifier.size(44.dp),
@@ -236,7 +235,7 @@ fun NewReleasesScreen(
                                             modifier = Modifier.weight(1f),
                                             shape = CircleShape,
                                         ) {
-                                            Icon(Icons.Filled.PlayArrow, contentDescription = null, modifier = Modifier.size(20.dp))
+                                            Icon(Icons.Rounded.PlayArrow, contentDescription = null, modifier = Modifier.size(20.dp))
                                             Spacer(Modifier.width(6.dp))
                                             Text(stringResource(R.string.feed_play_all), fontWeight = FontWeight.Bold)
                                         }
@@ -245,7 +244,7 @@ fun NewReleasesScreen(
                                             modifier = Modifier.weight(1f),
                                             shape = CircleShape,
                                         ) {
-                                            Icon(Icons.Filled.Shuffle, contentDescription = null, modifier = Modifier.size(18.dp))
+                                            Icon(Icons.Rounded.Shuffle, contentDescription = null, modifier = Modifier.size(18.dp))
                                             Spacer(Modifier.width(6.dp))
                                             Text(stringResource(R.string.feed_shuffle), fontWeight = FontWeight.SemiBold)
                                         }
@@ -285,7 +284,7 @@ fun NewReleasesScreen(
                                                     name = track.title,
                                                     artist = track.artist,
                                                     embeddedUrl = track.artworkUrl,
-                                                    fallbackIcon = Icons.Filled.NewReleases,
+                                                    fallbackIcon = Icons.Rounded.NewReleases,
                                                     modifier = Modifier.fillMaxSize(),
                                                 )
                                                 if (isPlayingThis) {
@@ -315,7 +314,7 @@ fun NewReleasesScreen(
                                                     modifier = Modifier.size(36.dp),
                                                 ) {
                                                     Icon(
-                                                        Icons.Filled.MoreVert,
+                                                        Icons.Rounded.MoreVert,
                                                         contentDescription = stringResource(R.string.fpd_track_options_cd),
                                                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
                                                         modifier = Modifier.size(18.dp),
@@ -446,8 +445,7 @@ private fun shimmerBrush(): () -> Brush {
         MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.9f),
         MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.5f),
     )
-    val transition = rememberInfiniteTransition(label = "shimmerTransition")
-    val translateAnim = transition.animateFloat(
+    val translateAnim = rememberAmbientFloat(
         initialValue = 0f,
         targetValue = 1200f,
         animationSpec = infiniteRepeatable(

@@ -15,9 +15,9 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.VolumeDown
-import androidx.compose.material.icons.filled.VolumeMute
-import androidx.compose.material.icons.filled.VolumeUp
+import androidx.compose.material.icons.rounded.VolumeDown
+import androidx.compose.material.icons.rounded.VolumeMute
+import androidx.compose.material.icons.rounded.VolumeUp
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Slider
@@ -151,7 +151,7 @@ fun VolumeSlider(
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(
-                    imageVector = if (displayFraction <= 0.001f) Icons.Filled.VolumeMute else Icons.Filled.VolumeDown,
+                    imageVector = if (displayFraction <= 0.001f) Icons.Rounded.VolumeMute else Icons.Rounded.VolumeDown,
                     contentDescription = if (displayFraction <= 0.001f) "Unmute" else "Mute",
                     tint = iconColor,
                     modifier = Modifier.size(20.dp),
@@ -261,7 +261,7 @@ fun VolumeSlider(
                 contentAlignment = Alignment.Center,
             ) {
                 Icon(
-                    imageVector = Icons.Filled.VolumeUp,
+                    imageVector = Icons.Rounded.VolumeUp,
                     contentDescription = "Max volume",
                     tint = iconColor,
                     modifier = Modifier.size(20.dp),

@@ -13,6 +13,7 @@ import com.lastwave.app.data.local.AppLanguage
 import com.lastwave.app.data.local.EqualizerSettings
 import com.lastwave.app.data.local.MiscSettings
 import com.lastwave.app.data.local.SeekbarStyle
+import com.lastwave.app.playback.usb.UsbExclusivePrefs
 import com.lastwave.app.playback.haptics.MusicHapticsConfig
 import com.lastwave.app.playback.haptics.MusicHapticsEngineMode
 import com.lastwave.app.playback.haptics.MusicHapticsIntensity
@@ -611,7 +612,7 @@ class SettingsViewModel @Inject constructor(
                 // Enabling DSP clarity disables Bit-Perfect mode
                 settingsPreferences.setBitPerfectEnabled(false)
                 applyNativeAudio { it.setBitPerfect(false) }
-                com.lastwave.app.playback.usb.UsbExclusivePrefs.setEnabled(context, false)
+                UsbExclusivePrefs.setEnabled(context, false)
             }
         }
     }
@@ -619,13 +620,17 @@ class SettingsViewModel @Inject constructor(
         launchSettingsAction("update Bit-Perfect mode") {
             applyNativeAudio { it.setBitPerfect(enabled) }
             settingsPreferences.setBitPerfectEnabled(enabled)
-            com.lastwave.app.playback.usb.UsbExclusivePrefs.setEnabled(context, enabled)
+            UsbExclusivePrefs.setEnabled(context, enabled)
             if (enabled) {
                 // When Bit-Perfect is turned on, automatically turn off Studio Master Clarity
                 settingsPreferences.setStudioMasterClarity(false)
                 applyNativeAudio { it.setStudioMasterClarity(false) }
             }
         }
+    }
+
+    fun setDsdOutputMode(mode: com.lastwave.app.data.local.DsdOutputMode) = launchSettingsAction("update DSD output mode") {
+        settingsPreferences.setDsdOutputMode(mode)
     }
 
     /** System audio-effects mode (Settings -> Experimental, default OFF):
@@ -691,16 +696,23 @@ class SettingsViewModel @Inject constructor(
     // ── USB exclusive output (direct DAC, default OFF) ──
 
     val usbExclusiveEnabled: StateFlow<Boolean> =
-        com.lastwave.app.playback.usb.UsbExclusivePrefs.enabledFlow(context)
+        UsbExclusivePrefs.enabledFlow(context)
             .withSettingsFallback("USB exclusive output", false)
             .stateIn(viewModelScope, SettingsSharing, false)
+
+    val usbBufferDurationMs = UsbExclusivePrefs.bufferDurationFlow(context)
+        .stateIn(viewModelScope, SettingsSharing, UsbExclusivePrefs.DEFAULT_BUFFER_MS)
+
+    fun setUsbBufferDuration(durationMs: Int) = launchSettingsAction("update USB buffer duration") {
+        UsbExclusivePrefs.setBufferDuration(context, durationMs)
+    }
 
     fun setUsbExclusiveEnabled(enabled: Boolean) = launchSettingsAction("update USB exclusive output") {
         if (enabled && android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.Q) {
             _uiState.update { it.copy(toastMessage = appContext.getString(com.lastwave.app.R.string.toast_usb_old)) }
             return@launchSettingsAction
         }
-        com.lastwave.app.playback.usb.UsbExclusivePrefs.setEnabled(context, enabled)
+        UsbExclusivePrefs.setEnabled(context, enabled)
         if (enabled) {
             applyNativeAudio { it.setBitPerfect(true) }
             settingsPreferences.setBitPerfectEnabled(true)
@@ -721,6 +733,11 @@ class SettingsViewModel @Inject constructor(
         com.lastwave.app.playback.usb.InternalDirectPrefs.forceSoftwareVolumeFlow(context)
             .withSettingsFallback("software volume", false)
             .stateIn(viewModelScope, SettingsSharing, false)
+
+    val usbVolumeMode: StateFlow<com.lastwave.app.playback.usb.UsbVolumeMode> =
+        com.lastwave.app.playback.usb.InternalDirectPrefs.usbVolumeModeFlow(context)
+            .withSettingsFallback("usb volume mode", com.lastwave.app.playback.usb.UsbVolumeMode.AUTO)
+            .stateIn(viewModelScope, SettingsSharing, com.lastwave.app.playback.usb.UsbVolumeMode.AUTO)
 
     /** Collecting this (settings screen visible) lets route changes re-probe the output. */
     val internalDirectAvailability = musicPlayer.internalDirectAvailability
@@ -747,6 +764,10 @@ class SettingsViewModel @Inject constructor(
 
     fun setForceSoftwareVolume(enabled: Boolean) = launchSettingsAction("update software volume") {
         com.lastwave.app.playback.usb.InternalDirectPrefs.setForceSoftwareVolume(context, enabled)
+    }
+
+    fun setUsbVolumeMode(mode: com.lastwave.app.playback.usb.UsbVolumeMode) = launchSettingsAction("update usb volume mode") {
+        com.lastwave.app.playback.usb.InternalDirectPrefs.setUsbVolumeMode(context, mode)
     }
 
     // ── Clarity output preset + spatial bypass ──
@@ -843,6 +864,26 @@ class SettingsViewModel @Inject constructor(
     fun setRotatingBackgroundEnabled(enabled: Boolean) = launchSettingsAction("update rotating background") {
         settingsPreferences.setRotatingBackgroundEnabled(enabled)
     }
+    fun setNowPlayingBackgroundStyle(style: com.lastwave.app.data.local.NowPlayingBackgroundStyle) =
+        launchSettingsAction("update now playing background") {
+            settingsPreferences.setNowPlayingBackgroundStyle(style)
+        }
+    fun setNowPlayingMonetMode(mode: com.lastwave.app.data.local.NowPlayingMonetMode) =
+        launchSettingsAction("update now playing monet color") {
+            settingsPreferences.setNowPlayingMonetMode(mode)
+        }
+    fun setNowPlayingMonetColorHex(hex: String) =
+        launchSettingsAction("update now playing custom monet color") {
+            settingsPreferences.setNowPlayingMonetColorHex(hex)
+        }
+    fun setLyricsStyle(style: com.lastwave.app.ui.player.LyricsStyle) =
+        launchSettingsAction("update lyrics style") {
+            settingsPreferences.setLyricsStyle(style)
+        }
+    fun setLyricsCentered(centered: Boolean) =
+        launchSettingsAction("update lyrics alignment") {
+            settingsPreferences.setLyricsCentered(centered)
+        }
     fun setLyricsRotatingBackgroundEnabled(enabled: Boolean) = launchSettingsAction("update lyrics rotating background") {
         settingsPreferences.setLyricsRotatingBackgroundEnabled(enabled)
     }

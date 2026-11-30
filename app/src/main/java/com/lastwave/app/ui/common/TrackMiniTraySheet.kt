@@ -14,16 +14,16 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Album
-import androidx.compose.material.icons.filled.Block
-import androidx.compose.material.icons.filled.CheckCircle
-import androidx.compose.material.icons.filled.Download
-import androidx.compose.material.icons.filled.MusicNote
-import androidx.compose.material.icons.filled.Person
-import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material.icons.filled.PlaylistAdd
-import androidx.compose.material.icons.filled.QueueMusic
-import androidx.compose.material.icons.filled.QueuePlayNext
+import androidx.compose.material.icons.rounded.Album
+import androidx.compose.material.icons.rounded.Block
+import androidx.compose.material.icons.rounded.CheckCircle
+import androidx.compose.material.icons.rounded.Download
+import androidx.compose.material.icons.rounded.MusicNote
+import androidx.compose.material.icons.rounded.Person
+import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material.icons.rounded.PlaylistAdd
+import androidx.compose.material.icons.rounded.QueueMusic
+import androidx.compose.material.icons.rounded.QueuePlayNext
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -158,7 +158,7 @@ fun TrackMiniTraySheet(
                     name = data.title,
                     artist = data.artist,
                     embeddedUrl = data.artworkUrl,
-                    fallbackIcon = Icons.Filled.MusicNote,
+                    fallbackIcon = Icons.Rounded.MusicNote,
                     modifier = Modifier
                         .size(48.dp)
                         .clip(RoundedCornerShape(12.dp)),
@@ -196,17 +196,17 @@ fun TrackMiniTraySheet(
 
             val rows = buildList<@Composable (GroupPosition) -> Unit> {
                 // 1. Play
-                add { pos -> MiniTrayRow(Icons.Filled.PlayArrow, "Play", position = pos, onClick = ::play) }
+                add { pos -> MiniTrayRow(Icons.Rounded.PlayArrow, "Play", position = pos, onClick = ::play) }
                 // 2. Play next — inserts right after current, current song keeps playing
                 add { pos ->
-                    MiniTrayRow(Icons.Filled.QueuePlayNext, "Play next", position = pos) {
+                    MiniTrayRow(Icons.Rounded.QueuePlayNext, "Play next", position = pos) {
                         musicPlayer.playNext(playable)
                         onDismiss()
                     }
                 }
                 // 3. Add to queue
                 add { pos ->
-                    MiniTrayRow(Icons.Filled.QueueMusic, "Add to queue", position = pos) {
+                    MiniTrayRow(Icons.Rounded.QueueMusic, "Add to queue", position = pos) {
                         musicPlayer.addToQueue(playable)
                         onDismiss()
                     }
@@ -215,7 +215,7 @@ fun TrackMiniTraySheet(
                 add { pos ->
                     when {
                         isDownloaded -> {
-                            MiniTrayRow(Icons.Filled.CheckCircle, "Downloaded", position = pos) {
+                            MiniTrayRow(Icons.Rounded.CheckCircle, "Downloaded", position = pos) {
                                 android.widget.Toast.makeText(
                                     context,
                                     "Track is already downloaded",
@@ -225,7 +225,7 @@ fun TrackMiniTraySheet(
                             }
                         }
                         isDownloading -> {
-                            MiniTrayRow(Icons.Filled.Download, "Downloading…", position = pos) {
+                            MiniTrayRow(Icons.Rounded.Download, "Downloading…", position = pos) {
                                 android.widget.Toast.makeText(
                                     context,
                                     "Download is in progress",
@@ -235,7 +235,7 @@ fun TrackMiniTraySheet(
                             }
                         }
                         else -> {
-                            MiniTrayRow(Icons.Filled.Download, downloadLabel, position = pos) {
+                            MiniTrayRow(Icons.Rounded.Download, downloadLabel, position = pos) {
                                 downloadViewModel.download(
                                     playable.title, playable.artist, playable.album, playable.artworkUrl,
                                     videoId = playable.videoId, durationMs = playable.durationMs,
@@ -247,7 +247,7 @@ fun TrackMiniTraySheet(
                 }
                 // 5. Add to playlist
                 add { pos ->
-                    MiniTrayRow(Icons.Filled.PlaylistAdd, "Add to playlist", position = pos) {
+                    MiniTrayRow(Icons.Rounded.PlaylistAdd, "Add to playlist", position = pos) {
                         addToPlaylist(playable)
                         onDismiss()
                     }
@@ -256,7 +256,7 @@ fun TrackMiniTraySheet(
                 if (!data.album.isNullOrBlank()) {
                     add { pos ->
                         val album = data.album
-                        MiniTrayRow(Icons.Filled.Album, "Go to album", position = pos) {
+                        MiniTrayRow(Icons.Rounded.Album, "Go to album", position = pos) {
                             artistAlbumViewModel.openAlbum(album, data.artist)
                             onDismiss()
                         }
@@ -265,7 +265,7 @@ fun TrackMiniTraySheet(
                 // 7. Go to artist (one row per artist, like the full sheet)
                 for (art in splitArtists) {
                     add { pos ->
-                        MiniTrayRow(Icons.Filled.Person, "Go to artist ($art)", position = pos) {
+                        MiniTrayRow(Icons.Rounded.Person, "Go to artist ($art)", position = pos) {
                             artistAlbumViewModel.openArtist(art)
                             onDismiss()
                         }
@@ -273,7 +273,7 @@ fun TrackMiniTraySheet(
                 }
                 // 8. Don't recommend again
                 add { pos ->
-                    MiniTrayRow(Icons.Filled.Block, "Don't recommend again", position = pos) {
+                    MiniTrayRow(Icons.Rounded.Block, "Don't recommend again", position = pos) {
                         exclusionViewModel.exclude(playable)
                         onDismiss()
                     }

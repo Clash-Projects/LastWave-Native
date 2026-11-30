@@ -30,19 +30,20 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.AutoAwesome
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.ErrorOutline
-import androidx.compose.material.icons.filled.Explore
-import androidx.compose.material.icons.filled.History
-import androidx.compose.material.icons.filled.LibraryMusic
-import androidx.compose.material.icons.filled.MusicNote
-import androidx.compose.material.icons.filled.People
-import androidx.compose.material.icons.filled.Sell
-import androidx.compose.material.icons.filled.Shuffle
-import androidx.compose.material.icons.filled.ThumbUp
-import androidx.compose.material.icons.filled.Tune
+import androidx.compose.material.icons.rounded.AutoAwesome
+import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.ErrorOutline
+import androidx.compose.material.icons.rounded.Explore
+import androidx.compose.material.icons.rounded.History
+import androidx.compose.material.icons.rounded.LibraryMusic
+import androidx.compose.material.icons.rounded.MusicNote
+import androidx.compose.material.icons.rounded.People
+import androidx.compose.material.icons.rounded.Sell
+import androidx.compose.material.icons.rounded.Shuffle
+import androidx.compose.material.icons.rounded.ThumbUp
+import androidx.compose.material.icons.rounded.Tune
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.FilterChip
@@ -180,7 +181,7 @@ fun GenerateScreen(
                                         contentAlignment = Alignment.Center,
                                     ) {
                                         Icon(
-                                            Icons.Filled.Tune,
+                                            Icons.Rounded.Tune,
                                             contentDescription = null,
                                             tint = MaterialTheme.colorScheme.onPrimaryContainer,
                                             modifier = Modifier.size(18.dp),
@@ -227,10 +228,10 @@ fun GenerateScreen(
                                 Button(
                                     onClick = viewModel::generate,
                                     enabled = !state.isGenerating,
-                                    shape = ExpressivePillShape,
+                                    shapes = ButtonDefaults.shapes(),
                                     modifier = Modifier.fillMaxWidth().height(52.dp),
                                 ) {
-                                    Icon(Icons.Filled.AutoAwesome, contentDescription = null, modifier = Modifier.size(18.dp))
+                                    Icon(Icons.Rounded.AutoAwesome, contentDescription = null, modifier = Modifier.size(18.dp))
                                     Spacer(Modifier.width(8.dp))
                                     Text(
                                         if (mode == GenerateMode.SIMILAR_TRACKS) stringResource(R.string.gen_build_radio) else stringResource(R.string.gen_generate),
@@ -256,7 +257,7 @@ fun GenerateScreen(
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
                             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.weight(1f)) {
-                                Icon(Icons.Filled.ErrorOutline, contentDescription = null, tint = MaterialTheme.colorScheme.onErrorContainer)
+                                Icon(Icons.Rounded.ErrorOutline, contentDescription = null, tint = MaterialTheme.colorScheme.onErrorContainer)
                                 Spacer(Modifier.width(10.dp))
                                 Text(error, color = MaterialTheme.colorScheme.onErrorContainer, style = MaterialTheme.typography.bodyMedium)
                             }
@@ -274,15 +275,15 @@ fun GenerateScreen(
 
 
 private fun iconFor(mode: GenerateMode): ImageVector = when (mode) {
-    GenerateMode.TOP -> Icons.Filled.ThumbUp
-    GenerateMode.RECENT -> Icons.Filled.History
-    GenerateMode.SIMILAR_TRACKS -> Icons.Filled.MusicNote
-    GenerateMode.SIMILAR_ARTISTS -> Icons.Filled.People
-    GenerateMode.TAG -> Icons.Filled.Sell
-    GenerateMode.MIX -> Icons.Filled.Shuffle
-    GenerateMode.RECOMMENDATIONS -> Icons.Filled.AutoAwesome
-    GenerateMode.NEVER_HEARD -> Icons.Filled.Explore
-    GenerateMode.LIBRARY -> Icons.Filled.LibraryMusic
+    GenerateMode.TOP -> Icons.Rounded.ThumbUp
+    GenerateMode.RECENT -> Icons.Rounded.History
+    GenerateMode.SIMILAR_TRACKS -> Icons.Rounded.MusicNote
+    GenerateMode.SIMILAR_ARTISTS -> Icons.Rounded.People
+    GenerateMode.TAG -> Icons.Rounded.Sell
+    GenerateMode.MIX -> Icons.Rounded.Shuffle
+    GenerateMode.RECOMMENDATIONS -> Icons.Rounded.AutoAwesome
+    GenerateMode.NEVER_HEARD -> Icons.Rounded.Explore
+    GenerateMode.LIBRARY -> Icons.Rounded.LibraryMusic
 }
 
 /** Rotates through a few tonal container/content pairs so the mode list

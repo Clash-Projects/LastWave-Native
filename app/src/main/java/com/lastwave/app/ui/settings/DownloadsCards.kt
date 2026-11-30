@@ -38,26 +38,26 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.automirrored.filled.Sort
-import androidx.compose.material.icons.filled.Album
-import androidx.compose.material.icons.filled.Clear
-import androidx.compose.material.icons.filled.CloudOff
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.DeleteSweep
-import androidx.compose.material.icons.filled.Download
-import androidx.compose.material.icons.filled.Folder
-import androidx.compose.material.icons.filled.FolderOpen
-import androidx.compose.material.icons.filled.FormatQuote
-import androidx.compose.material.icons.filled.MoreVert
-import androidx.compose.material.icons.filled.MusicNote
-import androidx.compose.material.icons.filled.Person
-import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material.icons.filled.PlaylistAdd
-import androidx.compose.material.icons.filled.QueueMusic
-import androidx.compose.material.icons.filled.Search
-import androidx.compose.material.icons.filled.Shuffle
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.automirrored.rounded.Sort
+import androidx.compose.material.icons.rounded.Album
+import androidx.compose.material.icons.rounded.Clear
+import androidx.compose.material.icons.rounded.CloudOff
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.Delete
+import androidx.compose.material.icons.rounded.DeleteSweep
+import androidx.compose.material.icons.rounded.Download
+import androidx.compose.material.icons.rounded.Folder
+import androidx.compose.material.icons.rounded.FolderOpen
+import androidx.compose.material.icons.rounded.FormatQuote
+import androidx.compose.material.icons.rounded.MoreVert
+import androidx.compose.material.icons.rounded.MusicNote
+import androidx.compose.material.icons.rounded.Person
+import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material.icons.rounded.PlaylistAdd
+import androidx.compose.material.icons.rounded.QueueMusic
+import androidx.compose.material.icons.rounded.Search
+import androidx.compose.material.icons.rounded.Shuffle
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -69,7 +69,7 @@ import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.LinearWavyProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
@@ -166,7 +166,7 @@ internal fun ActiveDownloadCard(
                     contentAlignment = Alignment.Center,
                 ) {
                     Icon(
-                        Icons.Filled.Download,
+                        Icons.Rounded.Download,
                         contentDescription = null,
                         tint = MaterialTheme.colorScheme.onPrimary,
                         modifier = Modifier.size(22.dp),
@@ -192,16 +192,13 @@ internal fun ActiveDownloadCard(
                     )
                 }
                 IconButton(onClick = onCancel, modifier = Modifier.size(32.dp)) {
-                    Icon(Icons.Filled.Close, contentDescription = stringResource(com.lastwave.app.R.string.dl_cancel_dl_cd), tint = MaterialTheme.colorScheme.error)
+                    Icon(Icons.Rounded.Close, contentDescription = stringResource(com.lastwave.app.R.string.dl_cancel_dl_cd), tint = MaterialTheme.colorScheme.error)
                 }
             }
 
-            LinearProgressIndicator(
+            LinearWavyProgressIndicator(
                 progress = { progressFloat },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(6.dp)
-                    .clip(RoundedCornerShape(3.dp)),
+                modifier = Modifier.fillMaxWidth(),
             )
         }
     }
@@ -253,7 +250,7 @@ internal fun DownloadedTrackCard(
                     name = track.title,
                     artist = track.artist,
                     embeddedUrl = track.artworkUrl,
-                    fallbackIcon = Icons.Filled.MusicNote,
+                    fallbackIcon = Icons.Rounded.MusicNote,
                     modifier = Modifier.fillMaxSize().clip(ArtworkShape),
                 )
                 if (isPlaying) {
@@ -361,7 +358,7 @@ internal fun DownloadedTrackCard(
             ) {
                 Box(contentAlignment = Alignment.Center) {
                     Icon(
-                        Icons.Filled.PlayArrow,
+                        Icons.Rounded.PlayArrow,
                         contentDescription = stringResource(com.lastwave.app.R.string.dl_play_offline_cd),
                         modifier = Modifier.size(20.dp),
                     )
@@ -377,7 +374,7 @@ internal fun DownloadedTrackCard(
                     modifier = Modifier.size(36.dp),
                 ) {
                     Icon(
-                        Icons.Filled.MoreVert,
+                        Icons.Rounded.MoreVert,
                         contentDescription = stringResource(com.lastwave.app.R.string.dl_song_options_cd),
                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.size(18.dp),
@@ -390,7 +387,7 @@ internal fun DownloadedTrackCard(
                 ) {
                     DropdownMenuItem(
                         text = { Text(stringResource(com.lastwave.app.R.string.dl_play_cd)) },
-                        leadingIcon = { Icon(Icons.Filled.PlayArrow, contentDescription = null) },
+                        leadingIcon = { Icon(Icons.Rounded.PlayArrow, contentDescription = null) },
                         onClick = {
                             menuExpanded = false
                             onPlay()
@@ -398,7 +395,7 @@ internal fun DownloadedTrackCard(
                     )
                     DropdownMenuItem(
                         text = { Text(stringResource(com.lastwave.app.R.string.dl_play_next)) },
-                        leadingIcon = { Icon(Icons.Filled.PlaylistAdd, contentDescription = null) },
+                        leadingIcon = { Icon(Icons.Rounded.PlaylistAdd, contentDescription = null) },
                         onClick = {
                             menuExpanded = false
                             onPlayNext()
@@ -406,7 +403,7 @@ internal fun DownloadedTrackCard(
                     )
                     DropdownMenuItem(
                         text = { Text(stringResource(com.lastwave.app.R.string.dl_add_queue)) },
-                        leadingIcon = { Icon(Icons.Filled.QueueMusic, contentDescription = null) },
+                        leadingIcon = { Icon(Icons.Rounded.QueueMusic, contentDescription = null) },
                         onClick = {
                             menuExpanded = false
                             onAddToQueue()
@@ -414,7 +411,7 @@ internal fun DownloadedTrackCard(
                     )
                     DropdownMenuItem(
                         text = { Text(stringResource(com.lastwave.app.R.string.dl_view_artist, track.artist)) },
-                        leadingIcon = { Icon(Icons.Filled.Person, contentDescription = null) },
+                        leadingIcon = { Icon(Icons.Rounded.Person, contentDescription = null) },
                         onClick = {
                             menuExpanded = false
                             onSelectArtist()
@@ -423,7 +420,7 @@ internal fun DownloadedTrackCard(
                     if (track.album.isNotBlank()) {
                         DropdownMenuItem(
                             text = { Text(stringResource(com.lastwave.app.R.string.dl_view_album, track.album)) },
-                            leadingIcon = { Icon(Icons.Filled.Album, contentDescription = null) },
+                            leadingIcon = { Icon(Icons.Rounded.Album, contentDescription = null) },
                             onClick = {
                                 menuExpanded = false
                                 onSelectAlbum()
@@ -432,7 +429,7 @@ internal fun DownloadedTrackCard(
                     }
                     DropdownMenuItem(
                         text = { Text(stringResource(com.lastwave.app.R.string.common_delete), color = MaterialTheme.colorScheme.error) },
-                        leadingIcon = { Icon(Icons.Filled.Delete, contentDescription = null, tint = MaterialTheme.colorScheme.error) },
+                        leadingIcon = { Icon(Icons.Rounded.Delete, contentDescription = null, tint = MaterialTheme.colorScheme.error) },
                         onClick = {
                             menuExpanded = false
                             onDelete()
@@ -463,7 +460,7 @@ internal fun EmptyDownloadsState() {
             ) {
                 Box(contentAlignment = Alignment.Center) {
                     Icon(
-                        Icons.Filled.Download,
+                        Icons.Rounded.Download,
                         contentDescription = null,
                         tint = MaterialTheme.colorScheme.primary,
                         modifier = Modifier.size(44.dp),

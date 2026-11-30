@@ -2,8 +2,8 @@
 
 package com.lastwave.app.ui.player
 
-import androidx.compose.material.icons.outlined.AddCircleOutline
-import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.rounded.AddCircleOutline
+import androidx.compose.material.icons.rounded.CheckCircle
 import com.lastwave.app.data.playlist.isLikedIn
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.border
@@ -27,7 +27,7 @@ import com.lastwave.app.playback.haptics.MusicHapticsConfig
 import com.lastwave.app.playback.haptics.MusicHapticsEngineMode
 import com.lastwave.app.playback.haptics.MusicHapticsIntensity
 import com.lastwave.app.playback.haptics.MusicHapticsMode
-import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.animateContentSize
@@ -125,47 +125,45 @@ import coil.compose.AsyncImage
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ArrowBack
-import androidx.compose.material.icons.filled.AllInclusive
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Remove
-import androidx.compose.material.icons.filled.ClearAll
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.DeleteOutline
-import androidx.compose.material.icons.filled.DragHandle
-import androidx.compose.material.icons.filled.ErrorOutline
-import androidx.compose.material.icons.filled.ExpandMore
-import androidx.compose.material.icons.filled.FastForward
-import androidx.compose.material.icons.filled.FastRewind
-import androidx.compose.material.icons.filled.FormatQuote
-import androidx.compose.material.icons.filled.Favorite
-import androidx.compose.material.icons.filled.GraphicEq
-import androidx.compose.material.icons.filled.Headphones
-import androidx.compose.material.icons.filled.MoreVert
-import androidx.compose.material.icons.filled.Lock
-import androidx.compose.material.icons.filled.LockOpen
-import androidx.compose.material.icons.filled.MusicNote
-import androidx.compose.material.icons.filled.Pause
-import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material.icons.filled.PlaylistAdd
-import androidx.compose.material.icons.filled.QueueMusic
-import androidx.compose.material.icons.filled.Repeat
-import androidx.compose.material.icons.filled.RepeatOne
-import androidx.compose.material.icons.filled.Shuffle
-import androidx.compose.material.icons.filled.SkipNext
-import androidx.compose.material.icons.filled.SkipPrevious
-import androidx.compose.material.icons.filled.Timer
-import androidx.compose.material.icons.filled.Visibility
-import androidx.compose.material.icons.filled.Lock
-import androidx.compose.material.icons.filled.LockOpen
-import androidx.compose.material.icons.filled.RestartAlt
-import androidx.compose.material.icons.filled.VolumeMute
-import androidx.compose.material.icons.filled.VolumeUp
-import androidx.compose.material.icons.filled.SmartDisplay
-import androidx.compose.material.icons.filled.AutoAwesome
-import androidx.compose.material.icons.filled.Tune
-import androidx.compose.material.icons.automirrored.filled.ArrowForwardIos
-import androidx.compose.material.icons.outlined.FavoriteBorder
+import androidx.compose.material.icons.rounded.ArrowBack
+import androidx.compose.material.icons.rounded.AllInclusive
+import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.Remove
+import androidx.compose.material.icons.rounded.ClearAll
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.DeleteOutline
+import androidx.compose.material.icons.rounded.DragHandle
+import androidx.compose.material.icons.rounded.ErrorOutline
+import androidx.compose.material.icons.rounded.ExpandMore
+import androidx.compose.material.icons.rounded.FastForward
+import androidx.compose.material.icons.rounded.FastRewind
+import androidx.compose.material.icons.rounded.FormatQuote
+import androidx.compose.material.icons.rounded.Favorite
+import androidx.compose.material.icons.rounded.GraphicEq
+import androidx.compose.material.icons.rounded.Headphones
+import androidx.compose.material.icons.rounded.MoreVert
+import androidx.compose.material.icons.rounded.Lock
+import androidx.compose.material.icons.rounded.LockOpen
+import androidx.compose.material.icons.rounded.MusicNote
+import androidx.compose.material.icons.rounded.Pause
+import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material.icons.rounded.PlaylistAdd
+import androidx.compose.material.icons.rounded.QueueMusic
+import androidx.compose.material.icons.rounded.Repeat
+import androidx.compose.material.icons.rounded.RepeatOne
+import androidx.compose.material.icons.rounded.Shuffle
+import androidx.compose.material.icons.rounded.SkipNext
+import androidx.compose.material.icons.rounded.SkipPrevious
+import androidx.compose.material.icons.rounded.Timer
+import androidx.compose.material.icons.rounded.Visibility
+import androidx.compose.material.icons.rounded.RestartAlt
+import androidx.compose.material.icons.rounded.VolumeMute
+import androidx.compose.material.icons.rounded.VolumeUp
+import androidx.compose.material.icons.rounded.SmartDisplay
+import androidx.compose.material.icons.rounded.AutoAwesome
+import androidx.compose.material.icons.rounded.Tune
+import androidx.compose.material.icons.automirrored.rounded.ArrowForwardIos
+import androidx.compose.material.icons.rounded.FavoriteBorder
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -295,7 +293,6 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.combine
-import androidx.compose.material.icons.filled.Timer
 import com.lastwave.app.ui.common.ExpressiveInlineLoadingIndicator
 import com.lastwave.app.ui.common.ExpressiveMotion
 import com.lastwave.app.ui.common.PlaylistCover
@@ -405,7 +402,7 @@ internal fun MainControls(state: MusicPlayerState, player: MusicPlayer, isTransl
                 },
         ) {
             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                Icon(Icons.Filled.SkipPrevious, "Previous", Modifier.size(if (isTranslucent) 28.dp else 31.dp))
+                Icon(Icons.Rounded.SkipPrevious, "Previous", Modifier.size(if (isTranslucent) 28.dp else 31.dp))
             }
         }
         val pillShape = RoundedCornerShape(100)
@@ -481,7 +478,7 @@ internal fun MainControls(state: MusicPlayerState, player: MusicPlayer, isTransl
                 },
         ) {
             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                Icon(Icons.Filled.SkipNext, "Next", Modifier.size(if (isTranslucent) 28.dp else 31.dp))
+                Icon(Icons.Rounded.SkipNext, "Next", Modifier.size(if (isTranslucent) 28.dp else 31.dp))
             }
         }
         }
@@ -561,10 +558,6 @@ internal fun PlayerUtilityControls(
     player: MusicPlayer,
     isTranslucent: Boolean = false,
     onOpenAudioControls: () -> Unit = {},
-    isVideoActive: Boolean = false,
-    musicVideoEnabled: Boolean = true,
-    showAutoEqInVolumePanel: Boolean = true,
-    onToggleVideo: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
 ) {
     val edgeButtonBackground = if (isTranslucent) {
@@ -586,7 +579,7 @@ internal fun PlayerUtilityControls(
         PlayerModeButton(
             active = state.shuffleEnabled,
             description = if (state.shuffleEnabled) "Shuffle on" else "Shuffle off",
-            icon = Icons.Filled.Shuffle,
+            icon = Icons.Rounded.Shuffle,
             onClick = player::toggleShuffle,
             background = edgeButtonBackground,
             foreground = edgeButtonContent,
@@ -595,32 +588,18 @@ internal fun PlayerUtilityControls(
             modifier = Modifier.weight(1f).height(if (isTranslucent) 44.dp else 48.dp),
         )
         val isCustomAudio = state.speed != 1f || state.pitch != 1f
-        if (musicVideoEnabled && onToggleVideo != null) {
-            DividedUtilityPill(
-                isTranslucent = isTranslucent,
-                background = edgeButtonBackground,
-                foreground = edgeButtonContent,
-                isCustomAudio = isCustomAudio,
-                isVideoActive = isVideoActive,
-                onOpenAudioControls = onOpenAudioControls,
-                onToggleVideo = onToggleVideo,
-                shape = connectedShape(1, 3),
-                modifier = Modifier.weight(1f).height(if (isTranslucent) 44.dp else 48.dp),
-            )
-        } else {
-            PlayerModeButton(
-                active = isCustomAudio,
-                description = "Audio controls",
-                icon = if (isCustomAudio) Icons.Filled.Tune else Icons.Filled.VolumeUp,
-                onClick = onOpenAudioControls,
-                background = edgeButtonBackground,
-                foreground = edgeButtonContent,
-                shape = connectedShape(1, 3),
-                iconSize = if (isTranslucent) 19.dp else 20.dp,
-                modifier = Modifier.weight(1f).height(if (isTranslucent) 44.dp else 48.dp),
-                haptic = HapticFeedbackType.ContextClick,
-            )
-        }
+        PlayerModeButton(
+            active = isCustomAudio,
+            description = "Audio controls",
+            icon = if (isCustomAudio) Icons.Rounded.Tune else Icons.Rounded.VolumeUp,
+            onClick = onOpenAudioControls,
+            background = edgeButtonBackground,
+            foreground = edgeButtonContent,
+            shape = connectedShape(1, 3),
+            iconSize = if (isTranslucent) 19.dp else 20.dp,
+            modifier = Modifier.weight(1f).height(if (isTranslucent) 44.dp else 48.dp),
+            haptic = HapticFeedbackType.ContextClick,
+        )
         PlayerModeButton(
             active = state.repeatMode != Player.REPEAT_MODE_OFF,
             description = when (state.repeatMode) {
@@ -628,7 +607,7 @@ internal fun PlayerUtilityControls(
                 Player.REPEAT_MODE_ALL -> "Repeat all"
                 else -> "Repeat off"
             },
-            icon = if (state.repeatMode == Player.REPEAT_MODE_ONE) Icons.Filled.RepeatOne else Icons.Filled.Repeat,
+            icon = if (state.repeatMode == Player.REPEAT_MODE_ONE) Icons.Rounded.RepeatOne else Icons.Rounded.Repeat,
             onClick = player::cycleRepeatMode,
             background = edgeButtonBackground,
             foreground = edgeButtonContent,
@@ -638,132 +617,6 @@ internal fun PlayerUtilityControls(
             // Repeat one is the last stop before off.
             haptic = if (state.repeatMode == Player.REPEAT_MODE_ONE) HapticFeedbackType.ToggleOff else HapticFeedbackType.ToggleOn,
         )
-    }
-}
-
-/**
- * Apple-style divided utility pill preserving the exact outer pill shape:
- * [ (Speaker / Audio) | (Video / EQ) ]
- * Left half opens audio controls sheet, right half toggles synchronized video.
- */
-@Composable
-internal fun DividedUtilityPill(
-    isTranslucent: Boolean,
-    background: Color,
-    foreground: Color,
-    isCustomAudio: Boolean,
-    isVideoActive: Boolean,
-    onOpenAudioControls: () -> Unit,
-    onToggleVideo: (() -> Unit)?,
-    shape: Shape = CircleShape,
-    modifier: Modifier = Modifier,
-) {
-    val container = liquidGlassContainerColor(background)
-    val speakerInteraction = remember { MutableInteractionSource() }
-    val videoInteraction = remember { MutableInteractionSource() }
-    val speakerPressed by speakerInteraction.collectIsPressedAsState()
-    val videoPressed by videoInteraction.collectIsPressedAsState()
-    val speakerScale by animateFloatAsState(
-        if (speakerPressed) 0.88f else 1f, ExpressiveMotion.spatialSpring(), label = "speakerScale",
-    )
-    val videoScale by animateFloatAsState(
-        if (videoPressed) 0.88f else 1f, ExpressiveMotion.spatialSpring(), label = "videoScale",
-    )
-
-    LiquidGlassSurface(
-        onClick = {},
-        glassModifier = Modifier.liquidGlassChrome(
-            shape,
-            LocalLiquidGlass.current,
-            LiquidGlassPreset.PlayerControls,
-        ),
-        shape = shape,
-        color = container,
-        contentColor = foreground,
-        tonalElevation = 0.dp,
-        shadowElevation = 0.dp,
-        modifier = modifier,
-    ) {
-        Row(
-            modifier = Modifier.fillMaxSize(),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            // Left: Speaker / Audio Controls
-            Box(
-                modifier = Modifier
-                    .weight(1f)
-                    .fillMaxHeight()
-                    .clickable(
-                        interactionSource = speakerInteraction,
-                        indication = null,
-                        onClick = hapticClick(action = onOpenAudioControls),
-                    ),
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(
-                    imageVector = Icons.Filled.VolumeUp,
-                    contentDescription = "Audio Controls",
-                    tint = if (isCustomAudio) MaterialTheme.colorScheme.primary else foreground,
-                    modifier = Modifier
-                        .size(if (isTranslucent) 18.dp else 19.dp)
-                        .graphicsLayer {
-                            scaleX = speakerScale
-                            scaleY = speakerScale
-                        },
-                )
-                if (isCustomAudio) {
-                    Box(
-                        Modifier
-                            .align(Alignment.BottomCenter)
-                            .padding(bottom = 4.dp)
-                            .size(3.dp)
-                            .background(MaterialTheme.colorScheme.primary, CircleShape),
-                    )
-                }
-            }
-
-            // Divider: Subtle vertical line separating the two controls
-            Box(
-                modifier = Modifier
-                    .width(1.dp)
-                    .height(18.dp)
-                    .background(foreground.copy(alpha = 0.22f)),
-            )
-
-            // Right: Video Toggle
-            Box(
-                modifier = Modifier
-                    .weight(1f)
-                    .fillMaxHeight()
-                    .clickable(
-                        interactionSource = videoInteraction,
-                        indication = null,
-                        onClick = hapticClick(if (isVideoActive) HapticFeedbackType.ToggleOff else HapticFeedbackType.ToggleOn) { onToggleVideo?.invoke() },
-                    ),
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(
-                    imageVector = Icons.Filled.SmartDisplay,
-                    contentDescription = if (isVideoActive) "Switch to album art" else "Watch music video",
-                    tint = if (isVideoActive) MaterialTheme.colorScheme.primary else foreground,
-                    modifier = Modifier
-                        .size(if (isTranslucent) 18.dp else 19.dp)
-                        .graphicsLayer {
-                            scaleX = videoScale
-                            scaleY = videoScale
-                        },
-                )
-                if (isVideoActive) {
-                    Box(
-                        Modifier
-                            .align(Alignment.BottomCenter)
-                            .padding(bottom = 4.dp)
-                            .size(3.dp)
-                            .background(MaterialTheme.colorScheme.primary, CircleShape),
-                    )
-                }
-            }
-        }
     }
 }
 
@@ -1066,8 +919,8 @@ internal fun YouTubeLikeButton(liked: Boolean?, onClick: () -> Unit, size: andro
     ) {
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
             Icon(
-                if (liked) androidx.compose.material.icons.Icons.Filled.CheckCircle
-                else androidx.compose.material.icons.Icons.Outlined.AddCircleOutline,
+                if (liked) androidx.compose.material.icons.Icons.Rounded.CheckCircle
+                else androidx.compose.material.icons.Icons.Rounded.AddCircleOutline,
                 contentDescription = if (liked) "Remove from YouTube Liked" else "Add to YouTube Liked",
                 modifier = Modifier.size(size * 0.5f),
             )

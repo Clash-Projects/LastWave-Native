@@ -11,10 +11,10 @@ import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.QueueMusic
-import androidx.compose.material.icons.filled.MoreVert
-import androidx.compose.material.icons.filled.MusicNote
-import androidx.compose.material.icons.filled.PlayArrow
+import androidx.compose.material.icons.automirrored.rounded.QueueMusic
+import androidx.compose.material.icons.rounded.MoreVert
+import androidx.compose.material.icons.rounded.MusicNote
+import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material3.*
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -111,7 +111,7 @@ fun ShelfCommunityPlaylistCard(
                     color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.10f),
                 ) {
                     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                        Icon(Icons.Filled.PlayArrow, "Play playlist $title", Modifier.size(27.dp))
+                        Icon(Icons.Rounded.PlayArrow, "Play playlist $title", Modifier.size(27.dp))
                     }
                 }
             }
@@ -182,7 +182,7 @@ private fun rememberCommunityPlaylistTint(playlistId: String?, coverUrl: String?
 private fun CollageCover(urls: List<String>, fallback: String?, modifier: Modifier) {
     val covers = urls.filter(String::isNotBlank).distinct().take(4)
     if (covers.isEmpty()) {
-        PreviewArtwork(fallback, Icons.AutoMirrored.Filled.QueueMusic,
+        PreviewArtwork(fallback, Icons.AutoMirrored.Rounded.QueueMusic,
             modifier.clip(RoundedCornerShape(CardTokens.coverCornerRadius)))
         return
     }
@@ -193,7 +193,7 @@ private fun CollageCover(urls: List<String>, fallback: String?, modifier: Modifi
         repeat(2) { row ->
             Row(Modifier.weight(1f)) {
                 repeat(2) { column ->
-                    PreviewArtwork(tiles[row * 2 + column], Icons.AutoMirrored.Filled.QueueMusic,
+                    PreviewArtwork(tiles[row * 2 + column], Icons.AutoMirrored.Rounded.QueueMusic,
                         Modifier.weight(1f).fillMaxSize(), fallback)
                 }
             }
@@ -224,7 +224,7 @@ private fun CommunitySongRow(song: YouTubeMusicTrack, plays: String?, height: Dp
             .cardPressable(onClick = onClick).semantics { contentDescription = "Play ${song.title}, ${song.artist}" },
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        PreviewArtwork(song.artworkUrl, Icons.Filled.MusicNote,
+        PreviewArtwork(song.artworkUrl, Icons.Rounded.MusicNote,
             Modifier.size(44.dp).clip(RoundedCornerShape(CardTokens.coverCornerRadius)))
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
@@ -235,7 +235,7 @@ private fun CommunitySongRow(song: YouTubeMusicTrack, plays: String?, height: Dp
                 color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         if (onMenuClick != null) IconButton(onClick = onMenuClick, modifier = Modifier.size(48.dp)) {
-            Icon(Icons.Filled.MoreVert, "More options for ${song.title}", Modifier.size(21.dp),
+            Icon(Icons.Rounded.MoreVert, "More options for ${song.title}", Modifier.size(21.dp),
                 tint = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }

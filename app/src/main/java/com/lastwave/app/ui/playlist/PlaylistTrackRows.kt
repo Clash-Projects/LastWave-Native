@@ -34,7 +34,7 @@ internal fun playlistTrackDisplayIndices(
             (by { it.artist }.thenComparing(by { it.name })).let { if (ascending) it else it.reversed() }
         )
         PlaylistTrackSort.PLAY_TIME -> indices.sortedWith(
-            compareBy<Int> { tracks[it].durationMs == null }
+            compareBy<Int> { (tracks[it].durationMs ?: 0L) <= 0L }
                 .then(compareBy<Int> { tracks[it].durationMs ?: 0L }.let { if (ascending) it else it.reversed() })
                 .thenComparing(by { it.name }),
         )
