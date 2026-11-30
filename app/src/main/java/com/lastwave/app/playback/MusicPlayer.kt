@@ -7090,7 +7090,7 @@ class MusicPlayer @Inject constructor(
                 if (failure is CancellationException || !isDeadVideoIdFailure(failure) || track.title.isBlank()) {
                     throw failure
                 }
-                return resolveRematchedYoutubeStream(track, directId, claimPlayback, requestedQuality)
+                return resolveRematchedYoutubeStream(track, directId, claimPlayback, requestedQuality, deadFailure = failure)
             }
             return acceptResolvedIdentity(track, identity, entry, claimPlayback = claimPlayback)
         }
@@ -7155,6 +7155,7 @@ class MusicPlayer @Inject constructor(
         deadVideoId: String,
         claimPlayback: Boolean,
         requestedQuality: Int,
+        deadFailure: Throwable,
     ): ResolvedStream {
         val deadIdentity = TrackIdentity(
             trackId = track.internalTrackId?.takeIf { it.isNotBlank() } ?: deadVideoId,
@@ -7166,7 +7167,8 @@ class MusicPlayer @Inject constructor(
             if (failure is CancellationException) throw failure
             null
         }?.takeUnless { it == deadVideoId }
-            ?: throw java.io.IOException("Unable to resolve a playable audio stream for $deadVideoId")
+            // Keep the original message: it may name the cause (age restriction).
+            ?: throw java.io.IOException(deadFailure.message ?: "Unable to resolve a playable audio stream for $deadVideoId", deadFailure)
         val identity = TrackIdentity(matchId, matchId)
         if (claimPlayback) streamResolver.playback.replaceClaim(deadIdentity, identity)
         val entry = try {
