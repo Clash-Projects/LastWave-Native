@@ -269,11 +269,54 @@ class InternalDirectSignalPathTest {
             InternalDirectReason.CHECKING,
             InternalDirectReason.BLUETOOTH,
             InternalDirectReason.USB,
+            InternalDirectReason.ANDROID_AUTO,
             InternalDirectReason.EXCLUSIVE_REFUSED,
             InternalDirectReason.NO_AAUDIO,
             InternalDirectReason.MIXED_BY_ANDROID,
         ).forEach { assertThat(availability(it).canEnable).isTrue() }
         assertThat(availability(InternalDirectReason.ANDROID_TOO_OLD).canEnable).isFalse()
         assertThat(availability(InternalDirectReason.NATIVE_MISSING).canEnable).isFalse()
+    }
+
+    @Test
+    fun qualcommDirectPassesMixerCheckInSignalPath() {
+        val session = session().copy(
+            backend = InternalBackend.QUALCOMM_DIRECT,
+            directVerified = true,
+            mmap = false,
+        )
+        val report = evaluateSignalPath(input(session))
+        val mixerCheck = report.checks.first { it.labelRes == com.lastwave.app.R.string.signal_label_mixer }
+        assertThat(mixerCheck.passed).isTrue()
+        assertThat(mixerCheck.detailRes).isEqualTo(com.lastwave.app.R.string.signal_detail_internal_mixer_qualcomm_direct)
+        assertThat(report.outputEngineName).contains("Qualcomm DIRECT")
+    }
+
+    @Test
+    fun androidAutoRouteDetectsCarModeAndRemoteSubmix() {
+        assertThat(
+            InternalDirectOutput.isAndroidAutoRoute(
+                android.content.res.Configuration.UI_MODE_TYPE_CAR,
+                listOf(android.media.AudioDeviceInfo.TYPE_BUILTIN_SPEAKER),
+            ),
+        ).isTrue()
+        assertThat(
+            InternalDirectOutput.isAndroidAutoRoute(
+                android.content.res.Configuration.UI_MODE_TYPE_NORMAL,
+                listOf(
+                    android.media.AudioDeviceInfo.TYPE_BUILTIN_SPEAKER,
+                    android.media.AudioDeviceInfo.TYPE_REMOTE_SUBMIX,
+                ),
+            ),
+        ).isTrue()
+        assertThat(
+            InternalDirectOutput.isAndroidAutoRoute(
+                android.content.res.Configuration.UI_MODE_TYPE_NORMAL,
+                listOf(
+                    android.media.AudioDeviceInfo.TYPE_BUILTIN_SPEAKER,
+                    android.media.AudioDeviceInfo.TYPE_BLUETOOTH_A2DP,
+                ),
+            ),
+        ).isFalse()
     }
 }

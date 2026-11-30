@@ -380,6 +380,11 @@ fun evaluateSignalPath(i: SignalPathInput): SignalPathReport {
     val internal = i.internalDirect
     if (internal != null) {
         checks += when {
+            internal.backend == InternalBackend.QUALCOMM_DIRECT -> PathCheck(
+                R.string.signal_label_mixer,
+                R.string.signal_detail_internal_mixer_qualcomm_direct,
+                passed = true,
+            )
             internal.backend == InternalBackend.DIRECT_TRACK && internal.directVerified -> PathCheck(
                 R.string.signal_label_mixer,
                 R.string.signal_detail_internal_mixer_direct_track,
@@ -579,6 +584,7 @@ private fun finishReport(
 
     val engine = when {
         i.usbExclusiveActive -> "USB Exclusive Output"
+        internal?.backend == InternalBackend.QUALCOMM_DIRECT -> "Direct HAL (Qualcomm DIRECT)"
         internal?.backend == InternalBackend.DIRECT_TRACK -> "Direct PCM (AudioTrack)"
         internal != null -> "Direct HAL (AAudio MMAP)"
         i.platformBitPerfectConfigured -> "Android Bit-Perfect Output"
@@ -677,6 +683,7 @@ private fun finishReport(
 fun internalFailureDetail(reason: InternalDirectReason): Int = when (reason) {
     InternalDirectReason.BLUETOOTH -> R.string.internal_reason_bluetooth
     InternalDirectReason.USB -> R.string.internal_reason_usb
+    InternalDirectReason.ANDROID_AUTO -> R.string.internal_reason_android_auto
     InternalDirectReason.EXCLUSIVE_REFUSED -> R.string.internal_reason_exclusive_refused
     InternalDirectReason.NO_AAUDIO -> R.string.internal_reason_no_aaudio
     InternalDirectReason.ANDROID_TOO_OLD -> R.string.internal_reason_android_old
