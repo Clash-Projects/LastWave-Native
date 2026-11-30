@@ -166,6 +166,21 @@ class InternalDirectSignalPathTest {
     }
 
     @Test
+    fun modePillNamesTheOutput() {
+        val direct = evaluateSignalPath(input(trackSession(InternalRoute.WIRED, verified = true)))
+        assertThat(signalMode(direct)).isEqualTo(SignalMode.DIRECT)
+        assertThat(signalMode(direct.copy(parametricEqActive = true))).isEqualTo(SignalMode.DIRECT_EQ)
+        val mixer = evaluateSignalPath(input(trackSession(InternalRoute.WIRED, verified = false)))
+        assertThat(signalMode(mixer)).isEqualTo(SignalMode.MIXER)
+        assertThat(signalMode(mixer.copy(parametricEqActive = true))).isEqualTo(SignalMode.MIXER_EQ)
+        val bt = evaluateSignalPath(input(trackSession(InternalRoute.BLUETOOTH, verified = true)))
+        assertThat(signalMode(bt)).isEqualTo(SignalMode.DIRECT_BLUETOOTH)
+        // USB exclusive with AutoEQ is not bit-perfect but still skips the mixer.
+        val usb = evaluateSignalPath(input(null)).copy(usbExclusiveActive = true, bitPerfect = false, parametricEqActive = true)
+        assertThat(signalMode(usb)).isEqualTo(SignalMode.DIRECT_EQ)
+    }
+
+    @Test
     fun bluetoothBypassStillReportsTheCodec() {
         val report = evaluateSignalPath(input(trackSession(InternalRoute.BLUETOOTH, verified = true)))
         assertThat(report.internalDirectActive).isTrue()
