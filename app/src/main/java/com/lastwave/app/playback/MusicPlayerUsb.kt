@@ -370,7 +370,9 @@ internal fun MusicPlayer.applyDacRoutingFor(sourceRateHz: Int?, streamCodec: Str
         } else {
             null
         }
-        val device = if (!exclusiveWanted && (effectiveRateHz ?: 0) > 0) {
+        // Only a RUNNING exclusive stream may unpin the DAC: keying this on the wish dropped
+        // the route + BIT_PERFECT mixer preference on permission grant and muted internal direct.
+        val device = if (!exclusive && (effectiveRateHz ?: 0) > 0) {
             val dacId = dac?.deviceId ?: -1
             (if (dacId > 0) findOutputDevice(dacId) else null)
                 ?: audioManager?.getDevices(AudioManager.GET_DEVICES_OUTPUTS)?.firstOrNull { it.isUsbOutput() }
