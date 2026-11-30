@@ -7,8 +7,9 @@
 ## 源码与下载
 
 - `main` 用于跟随上游；本次汉化源码位于 [汉化测试分支](https://github.com/masivoTosan/LastWave-Native/tree/test/zh-latest-20261130)。
-- [标准测试版](https://github.com/masivoTosan/LastWave-Native/actions/runs/46421363070/artifacts/15379622808)：独立包名 `com.lastwave.app.zhdebug`。
-- [标准版与 vivo 对比版合集](https://github.com/masivoTosan/LastWave-Native/actions/runs/46421363070/artifacts/15379383146)。Actions 下载通常需要登录 GitHub，当前产物保留至 2026 年 12 月 30 日。
+- [Releases 发布页](https://github.com/masivoTosan/LastWave-Native/releases/tag/5.3.0-zh-test-20261130)：提供 APK、对应源码、许可证和校验文件。
+- [标准测试版 APK（推荐）](https://github.com/masivoTosan/LastWave-Native/releases/download/5.3.0-zh-test-20261130/LastWave-v5.3.0-zh-standard-debug-arm64.apk)：独立包名 `com.lastwave.app.zhdebug`。
+- [vivo 对比版 APK](https://github.com/masivoTosan/LastWave-Native/releases/download/5.3.0-zh-test-20261130/LastWave-v5.3.0-zh-vivo-origin-debug-arm64.apk)：仅用于对比，注意下方包名冲突说明。
 
 ## 注意事项
 
