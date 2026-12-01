@@ -20,6 +20,7 @@ import androidx.compose.ui.input.rotary.onPreRotaryScrollEvent
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.platform.testTag
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -58,7 +59,7 @@ fun NowPlayingScreen(state: WearPlaybackState, connected: Boolean, onRetry: () -
     ScreenScaffold(scrollState = list) { padding ->
         TransformingLazyColumn(state = list, contentPadding = padding,
             rotaryScrollableBehavior = null,
-            modifier = Modifier.fillMaxSize().requestFocusOnHierarchyActive()
+            modifier = Modifier.fillMaxSize().testTag("now-playing-list").requestFocusOnHierarchyActive()
                 .focusRequester(focus).onPreRotaryScrollEvent { event ->
                     if (!connected) return@onPreRotaryScrollEvent false
                     rotary += event.verticalScrollPixels
