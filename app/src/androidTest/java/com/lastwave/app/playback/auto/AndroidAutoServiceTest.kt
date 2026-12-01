@@ -105,6 +105,124 @@ class AndroidAutoServiceTest {
         assertEquals(AndroidAutoMediaLibrary.ROOT_ID, ordinary.root)
     }
 
+    @Test
+    fun offlinePlaybackQueueAndControllerStateSurviveReconnect() {
+        seedOfflineAudio()
+        val browser = connect()
+        val tracks = children(browser, "auto:downloads")
+        assertEquals(2, tracks.size)
+        val first = children(browser, "auto:downloads", size = 1).single()
+        val second = children(browser, "auto:downloads", page = 1, size = 1).single()
+        assertNotEquals(first.mediaId, second.mediaId)
+        assertEquals(tracks.map { it.mediaId }, listOf(first.mediaId, second.mediaId))
+        assertTrue(children(browser, "auto:downloads", page = 2, size = 1).isEmpty())
+        val controls = controllerFor(browser).transportControls
+        controls.playFromMediaId(requireNotNull(first.mediaId), null)
+        awaitState("Offline track did not start") {
+            controller?.playbackState?.state == PlaybackStateCompat.STATE_PLAYING &&
+                controller?.metadata?.getString(MediaMetadataCompat.METADATA_KEY_TITLE) == first.description.title.toString()
+        }
+        awaitState("The queue was not exposed") { controller?.queue?.size == 2 }
+        val queue = requireNotNull(controller?.queue)
+        assertTrue(queue.any { it.queueId == controller?.playbackState?.activeQueueItemId })
+        assertTrue(requireNotNull(controller?.metadata).getLong(MediaMetadataCompat.METADATA_KEY_DURATION) > 0)
+        assertTrue(requireNotNull(controller?.playbackState).actions and PlaybackStateCompat.ACTION_SKIP_TO_QUEUE_ITEM != 0L)
+
+        controls.pause()
+        awaitState("Pause did not reach the player") { controller?.playbackState?.state == PlaybackStateCompat.STATE_PAUSED }
+        controls.seekTo(5_000)
+        awaitState("Seek did not reach the player") { (controller?.playbackState?.position ?: -1) in 4_500L..5_500L }
+        controls.setShuffleMode(PlaybackStateCompat.SHUFFLE_MODE_ALL)
+        controls.setRepeatMode(PlaybackStateCompat.REPEAT_MODE_ALL)
+        awaitState("Shuffle and repeat did not synchronize") {
+            controller?.shuffleMode == PlaybackStateCompat.SHUFFLE_MODE_ALL &&
+                controller?.repeatMode == PlaybackStateCompat.REPEAT_MODE_ALL
+        }
+        controls.setShuffleMode(PlaybackStateCompat.SHUFFLE_MODE_NONE)
+        awaitState("Shuffle did not switch off") { controller?.shuffleMode == PlaybackStateCompat.SHUFFLE_MODE_NONE }
+        controls.skipToQueueItem(queue[1].queueId)
+        awaitState("Queue selection did not reach the player") {
+            controller?.metadata?.getString(MediaMetadataCompat.METADATA_KEY_TITLE) == queue[1].description.title.toString()
+        }
+        controls.pause()
+        awaitState("Second track did not pause") { controller?.playbackState?.state == PlaybackStateCompat.STATE_PAUSED }
+        val token = browser.sessionToken
+        val active = controller?.playbackState?.activeQueueItemId
+        instrumentation.runOnMainSync { browser.disconnect() }
+        val reconnected = connect()
+        assertEquals("Reconnect must reuse the existing session", token, reconnected.sessionToken)
+        val resumedController = controllerFor(reconnected)
+        assertEquals(2, resumedController.queue?.size)
+        assertEquals(active, resumedController.playbackState?.activeQueueItemId)
+        assertEquals(PlaybackStateCompat.REPEAT_MODE_ALL, resumedController.repeatMode)
+        assertEquals(PlaybackStateCompat.STATE_PAUSED, resumedController.playbackState?.state)
+        resumedController.transportControls.play()
+        awaitState("Playback did not resume after reconnect") { controller?.playbackState?.state == PlaybackStateCompat.STATE_PLAYING }
+        resumedController.transportControls.pause()
+        awaitState("Playback did not pause after reconnect") { controller?.playbackState?.state == PlaybackStateCompat.STATE_PAUSED }
+    }
+
+    private fun controllerFor(browser: MediaBrowserCompat): MediaControllerCompat {
+        lateinit var result: MediaControllerCompat
+        instrumentation.runOnMainSync { result = MediaControllerCompat(context, browser.sessionToken) }
+        controller = result
+        return result
+    }
+
+    private fun awaitState(message: String, predicate: () -> Boolean) {
+        val deadline = SystemClock.elapsedRealtime() + 20_000
+        while (SystemClock.elapsedRealtime() < deadline) {
+            if (predicate()) return
+            SystemClock.sleep(50)
+        }
+        assertTrue("$message; state=${controller?.playbackState}", predicate())
+    }
+
+    private fun seedOfflineAudio() {
+        val audio = context.getSystemService(AudioManager::class.java)
+        originalVolume = audio.getStreamVolume(AudioManager.STREAM_MUSIC)
+        audio.setStreamVolume(AudioManager.STREAM_MUSIC, (audio.getStreamMaxVolume(AudioManager.STREAM_MUSIC) / 2).coerceAtLeast(1), 0)
+        val db = DatabaseModule.provideAppDatabase(context).also { database = it }
+        runBlocking {
+            repeat(2) { index ->
+                val file = File.createTempFile("auto-ci-$index-", ".wav", context.filesDir)
+                fixtureFiles += file
+                writePcmWave(file)
+                fixtureIds += db.downloadedTrackDao().insert(DownloadedTrackEntity(
+                    trackKey = "auto-ci-${file.name}",
+                    title = "Auto offline fixture $index",
+                    artist = "LastWave emulator test",
+                    album = "Android Auto checks",
+                    filePath = file.absolutePath,
+                    durationMs = 120_000,
+                    fileSizeBytes = file.length(),
+                    downloadedAtMillis = 1_000L + index,
+                ))
+            }
+        }
+    }
+
+    private fun writePcmWave(file: File) {
+        val sampleRate = 22_050
+        val dataBytes = sampleRate * 2 * 120
+        val header = ByteBuffer.allocate(44).order(ByteOrder.LITTLE_ENDIAN)
+            .put("RIFF".toByteArray(Charsets.US_ASCII)).putInt(36 + dataBytes)
+            .put("WAVEfmt ".toByteArray(Charsets.US_ASCII)).putInt(16)
+            .putShort(1.toShort()).putShort(1.toShort()).putInt(sampleRate).putInt(sampleRate * 2)
+            .putShort(2.toShort()).putShort(16.toShort())
+            .put("data".toByteArray(Charsets.US_ASCII)).putInt(dataBytes).array()
+        file.outputStream().use { output ->
+            output.write(header)
+            val silence = ByteArray(4096)
+            var remaining = dataBytes
+            while (remaining > 0) {
+                val count = minOf(remaining, silence.size)
+                output.write(silence, 0, count)
+                remaining -= count
+            }
+        }
+    }
+
     private fun autoHints() = Bundle().apply {
         putBoolean("android.media.browse.CONTENT_STYLE_SUPPORTED", true)
     }
