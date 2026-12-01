@@ -68,7 +68,7 @@ class WearableProtocolTest {
         assertEquals(100, payload.playlists.size)
         assertEquals((0 until 100).map { it.toString() }, payload.playlists.map { it.id })
         assertTrue(Json.encodeToString(payload).toByteArray(Charsets.UTF_8).size <= 90_000)
-        assertTrue(payload.playlists.all { it.artworkUrl == null })
+        assertTrue(payload.playlists.all { it.artworkUrl == "wear-art:${it.id}" })
     }
 
     @Test fun queueBudgetPreservesEveryIdentityWithUnicodeAndEscapedMetadata() {

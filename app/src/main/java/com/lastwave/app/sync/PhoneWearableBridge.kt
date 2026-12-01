@@ -164,7 +164,9 @@ class PhoneWearableBridge @Inject constructor(
         return WearPlaybackState(
             songId = current?.wearId(), title = current?.title.orEmpty().take(500),
             artist = current?.artist.orEmpty().take(500), album = current?.album.orEmpty().take(500),
-            artworkUrl = current?.artworkUrl.smallArtwork(), isPlaying = state.isPlaying,
+            artworkUrl = current?.artworkUrl.smallArtwork()?.let {
+                if (it.length <= 2_048) it else "wear-art:playing:${current?.wearId()}"
+            }, isPlaying = state.isPlaying,
             isBuffering = state.isBuffering, positionMs = state.positionMs, durationMs = state.durationMs,
             playbackSpeed = state.speed, isLiked = current != null && trackLikeController.isLiked(current, liked),
             shuffleEnabled = state.shuffleEnabled, repeatMode = state.repeatMode,
@@ -194,11 +196,11 @@ class PhoneWearableBridge @Inject constructor(
         val playlists = (local + remote).map { p ->
             WearPlaylistItem(id = p.id.toString(), title = p.title.take(200),
                 artworkUrl = (p.customCoverUri ?: p.remoteArtworkUrl ?: p.tracks.firstOrNull()?.artworkUrl).smallArtwork(),
-                trackCount = p.remoteTrackCount ?: p.tracks.size)
+                trackCount = p.remoteTrackCount ?: p.tracks.size, contentVersion = p.tracks.hashCode())
         }.toMutableList()
         val downloads = downloadedTrackDao.getAllList()
         if (downloads.isNotEmpty()) playlists.add(WearPlaylistItem(id = "downloaded_songs", title = "Downloaded",
-            artworkUrl = downloads.first().artworkUrl.smallArtwork(), trackCount = downloads.size))
+            artworkUrl = downloads.first().artworkUrl.smallArtwork(), trackCount = downloads.size, contentVersion = downloads.hashCode()))
         playlists
     }
 
@@ -350,7 +352,7 @@ private fun PlayableTrack.toWearTrackItem() = WearTrackItem(id = wearId(), title
 private fun DownloadedTrackEntity.toPhoneTrack() = PlayableTrack(title = title, artist = artist, album = album,
     artworkUrl = artworkUrl, internalTrackId = trackKey, playbackUrl = mediaStoreUri ?: filePath, durationMs = durationMs)
 
-private fun String?.smallArtwork(): String? = this?.takeIf { it.length <= 2_048 }?.replace(Regex("=w\\d+-h\\d+"), "=w96-h96")
+private fun String?.smallArtwork(): String? = this?.replace(Regex("=w\\d+-h\\d+"), "=w96-h96")
 
 internal fun PlaybackCommand.queueTargetIndex(queue: List<PlayableTrack>): Int? {
     val index = trackIndex ?: return null
