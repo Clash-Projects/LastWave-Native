@@ -73,7 +73,7 @@ fun TvPlaylistDetailScreen(playlistId: Long, onNavigate: (String) -> Unit, viewM
         itemsIndexed(playlist.tracks, key = { index, track -> "$index:${track.key}" }) { index, track ->
             TvTrackRow(track.name, track.artist, track.artworkUrl, { play(index) }, trailing = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    TvTrackActionsButton(track.toPlayableTrack(), onNavigate)
+                    TvTrackActionsButton(track.toPlayableTrack())
                     if (!playlist.isYouTubeOnly) TvButton("Edit order", { trackActions = index to track })
                 }
             })
@@ -160,7 +160,7 @@ fun TvFeedPlaylistScreen(playlistId: String, onNavigate: (String) -> Unit, viewM
                     TvTrackRow(track.title, track.artist, track.artworkUrl, {
                         viewModel.playFrom(index)
                         onNavigate("tv_player")
-                    }, trailing = { TvTrackActionsButton(track.toPlayableTrack(), onNavigate) })
+                    }, trailing = { TvTrackActionsButton(track.toPlayableTrack()) })
                 }
             }
         }
