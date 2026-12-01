@@ -100,7 +100,7 @@ class PhoneWearableBridge @Inject constructor(
     override suspend fun setVisible(nodeId: String, visible: Boolean) = withContext(Dispatchers.Main.immediate) {
         if (visible) {
             visibleNodes.add(nodeId)
-            if (observers == null) startObservers()
+            if (observers?.isActive != true) startObservers()
             sendSnapshot(nodeId)
         } else {
             visibleNodes.remove(nodeId)
@@ -196,7 +196,7 @@ class PhoneWearableBridge @Inject constructor(
         val playlists = (local + remote).map { p ->
             WearPlaylistItem(id = p.id.toString(), title = p.title.take(200),
                 artworkUrl = (p.customCoverUri ?: p.remoteArtworkUrl ?: p.tracks.firstOrNull()?.artworkUrl).smallArtwork(),
-                trackCount = p.remoteTrackCount ?: p.tracks.size, contentVersion = p.tracks.hashCode())
+                trackCount = p.remoteTrackCount ?: p.tracks.size, contentVersion = 31 * p.tracks.hashCode() + (p.remoteTrackCount ?: 0))
         }.toMutableList()
         val downloads = downloadedTrackDao.getAllList()
         if (downloads.isNotEmpty()) playlists.add(WearPlaylistItem(id = "downloaded_songs", title = "Downloaded",
