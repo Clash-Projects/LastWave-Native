@@ -26,7 +26,7 @@ fun WearAppRoot(app: WearApp) {
     val totals by app.repository.playlistTotalCounts.collectAsStateWithLifecycle()
     val lyrics by app.repository.lyricsCache.collectAsStateWithLifecycle()
     fun command(value: PlaybackCommand) { scope.launch { app.syncClient.sendCommand(value) } }
-    fun action(value: PlaybackCommand.Action) = command(PlaybackCommand(value))
+    fun action(value: PlaybackCommand.Action) = command(PlaybackCommand(value, songId = state.songId))
     val retry: () -> Unit = { scope.launch { app.syncClient.setVisible(true) } }
     val nowPlaying: () -> Unit = { nav.navigate("playing") { launchSingleTop = true } }
 
