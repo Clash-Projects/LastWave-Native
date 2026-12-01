@@ -27,9 +27,16 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.FocusDirection
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.input.key.Key
+import androidx.compose.ui.input.key.KeyEventType
+import androidx.compose.ui.input.key.key
+import androidx.compose.ui.input.key.type
+import androidx.compose.ui.input.key.onPreviewKeyEvent
+import androidx.compose.ui.platform.LocalFocusManager
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
@@ -158,6 +165,7 @@ private fun TvPlayerProgress(player: MusicPlayer) {
     val progress by player.progressState.collectAsStateWithLifecycle()
     var pending by remember { mutableStateOf<Float?>(null) }
     var focused by remember { mutableStateOf(false) }
+    val focus = LocalFocusManager.current
     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Text("${tvTime(progress.positionMs)} / ${tvTime(progress.durationMs)}", style = MaterialTheme.typography.titleMedium)
         if (progress.durationMs > 0L) {
@@ -169,6 +177,18 @@ private fun TvPlayerProgress(player: MusicPlayer) {
                     pending = null
                 },
                 modifier = Modifier.fillMaxWidth().height(56.dp)
+                    .onPreviewKeyEvent { event ->
+                        // Sliders otherwise consume every arrow, trapping remote focus on the seekbar.
+                        val direction = when (event.key) {
+                            Key.DirectionUp -> FocusDirection.Up
+                            Key.DirectionDown -> FocusDirection.Down
+                            else -> null
+                        }
+                        if (direction == null) false else {
+                            if (event.type == KeyEventType.KeyDown) focus.moveFocus(direction)
+                            true
+                        }
+                    }
                     .onFocusChanged { focused = it.hasFocus }
                     .border(2.dp, if (focused) MaterialTheme.colorScheme.primary else Color.Transparent, RoundedCornerShape(12.dp))
                     .padding(horizontal = 12.dp)
