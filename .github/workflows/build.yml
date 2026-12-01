@@ -6,13 +6,11 @@ on:
     paths-ignore:
       - '**.md'
       - 'Screenshot/**'
-      - '**.yml'
   pull_request:
     branches: [ main, master ]
     paths-ignore:
       - '**.md'
       - 'Screenshot/**'
-      - '**.yml'
   workflow_dispatch:
     inputs:
       tv_smoke_only:
@@ -91,7 +89,7 @@ jobs:
           RELEASE_STORE_PASSWORD: ${{ secrets.KEY_STORE_PASSWORD || secrets.RELEASE_STORE_PASSWORD }}
           RELEASE_KEY_ALIAS: ${{ secrets.ALIAS || secrets.RELEASE_KEY_ALIAS || 'release_key' }}
           RELEASE_KEY_PASSWORD: ${{ secrets.KEY_PASSWORD || secrets.RELEASE_KEY_PASSWORD }}
-        run: ./gradlew assembleRelease --stacktrace
+        run: ./gradlew :app:assembleRelease --stacktrace
 
       - name: Stage Final APK
         id: prep_apk
@@ -180,7 +178,7 @@ jobs:
           if-no-files-found: ignore
 
       - name: Build signed Android TV APK
-        run: ./gradlew assembleRelease -PandroidTv=true --stacktrace
+        run: ./gradlew :app:assembleRelease -PandroidTv=true --stacktrace
 
       - name: Stage and verify Android TV APK
         id: tv_apk
@@ -273,4 +271,78 @@ jobs:
             tv-focus-*.xml
             tv-home.xml
             tv-player.xml
+          if-no-files-found: ignore
+
+
+  wear:
+    name: Build Wear OS companion APK
+    if: ${{ github.event_name != 'workflow_dispatch' || !inputs.tv_smoke_only }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    env:
+      SIGNING_KEY: ${{ secrets.SIGNING_KEY }}
+      RELEASE_STORE_PASSWORD: ${{ secrets.KEY_STORE_PASSWORD || secrets.RELEASE_STORE_PASSWORD }}
+      RELEASE_KEY_ALIAS: ${{ secrets.ALIAS || secrets.RELEASE_KEY_ALIAS || 'release_key' }}
+      RELEASE_KEY_PASSWORD: ${{ secrets.KEY_PASSWORD || secrets.RELEASE_KEY_PASSWORD }}
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+      - name: Set up JDK 17
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          java-version: '17'
+          distribution: temurin
+          cache: gradle
+      - name: Grant Gradle execute permission
+        run: chmod +x gradlew
+      - name: Verify Wear protocol and synchronization
+        run: >-
+          ./gradlew :core:testDebugUnitTest --tests 'com.lastwave.core.sync.*'
+          :wear:testDebugUnitTest --tests 'com.lastwave.wear.sync.*' --stacktrace
+      - name: Verify phone companion synchronization
+        run: ./gradlew :app:testDebugUnitTest --tests 'com.lastwave.app.sync.*' --stacktrace
+      - name: Build signed companion and emulator test APKs
+        run: ./gradlew :wear:assembleRelease :wear:assembleDebug :wear:assembleDebugAndroidTest --stacktrace
+      - name: Stage and verify Wear OS APK
+        run: |
+          set -euo pipefail
+          VERSION=$(grep 'versionName = ' app/build.gradle.kts | head -n1 | sed -E 's/.*"([^"]+)".*/\1/')
+          mkdir -p final_wear_apk
+          APK="final_wear_apk/LastWave-wear-v${VERSION}.apk"
+          cp wear/build/outputs/apk/release/wear-release.apk "$APK"
+          SDKROOT="${ANDROID_HOME:-$ANDROID_SDK_ROOT}"
+          BUILD_TOOLS=$(find "$SDKROOT/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -n1)
+          "$BUILD_TOOLS/apksigner" verify --print-certs "$APK"
+          "$BUILD_TOOLS/aapt" dump badging "$APK" > wear-badging.txt
+          grep -F "package: name='com.lastwave.app'" wear-badging.txt
+          grep -F "uses-feature: name='android.hardware.type.watch'" wear-badging.txt
+          (cd final_wear_apk && sha256sum *.apk > SHA256SUMS.txt)
+      - name: Upload signed Wear OS APK
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: LastWave-wear-APK
+          path: final_wear_apk/*
+          if-no-files-found: error
+          compression-level: 0
+      - name: Upload Wear OS emulator APKs
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: LastWave-wear-emulator-APKs
+          path: |
+            wear/build/outputs/apk/debug/wear-debug.apk
+            wear/build/outputs/apk/androidTest/debug/wear-debug-androidTest.apk
+          if-no-files-found: error
+          compression-level: 0
+      - name: Upload focused synchronization results
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: LastWave-wear-test-results
+          path: |
+            core/build/reports/tests/testDebugUnitTest/
+            core/build/test-results/testDebugUnitTest/
+            wear/build/reports/tests/testDebugUnitTest/
+            wear/build/test-results/testDebugUnitTest/
+            app/build/reports/tests/testDebugUnitTest/
+            app/build/test-results/testDebugUnitTest/
           if-no-files-found: ignore
