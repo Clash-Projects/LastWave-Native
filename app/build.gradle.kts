@@ -424,6 +424,20 @@ android {
         ignoreWarnings = true
     }
 
+    // Keep the phone variants and their source graph unchanged unless TV is requested.
+    if (providers.gradleProperty("androidTv").orNull.toBoolean()) {
+        sourceSets {
+            getByName("main") {
+                java.srcDir("src/tv/java")
+                res.srcDir("src/tv/res")
+            }
+            getByName("test").java.srcDir("src/testTv/java")
+            listOf("debug", "release", "rawRelease").forEach { name ->
+                getByName(name).manifest.srcFile("src/tv/AndroidManifest.xml")
+            }
+        }
+    }
+
     testOptions {
         unitTests.isReturnDefaultValues = true
     }
