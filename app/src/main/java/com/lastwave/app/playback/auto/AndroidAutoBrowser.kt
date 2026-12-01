@@ -48,6 +48,7 @@ internal class AndroidAutoBrowser(
                 android.util.Log.w("AndroidAuto", "Browser request failed", error)
             } finally {
                 val job = currentCoroutineContext()[Job]
+                // A superseded request must not publish stale results.
                 if (job?.isActive == true) runCatching { result.sendResult(items) }
                 if (requests[key] === job) requests.remove(key)
             }
