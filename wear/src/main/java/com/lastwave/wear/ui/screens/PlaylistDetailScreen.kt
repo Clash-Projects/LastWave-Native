@@ -52,13 +52,14 @@ fun PlaylistDetailScreen(
     hasMore: Boolean = false,
     onLoadMore: () -> Unit = {},
     connected: Boolean = true,
+    contentVersion: Int = 0,
 ) {
     val context = LocalContext.current
     val listState = rememberTransformingLazyColumnState()
     val transformationSpec = rememberTransformationSpec()
 
-    LaunchedEffect(playlistTitle) {
-        onLoadTracks()
+    LaunchedEffect(playlistTitle, contentVersion, connected) {
+        if (connected) onLoadTracks()
     }
 
     ScreenScaffold(

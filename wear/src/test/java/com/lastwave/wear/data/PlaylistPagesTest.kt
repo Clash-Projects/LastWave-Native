@@ -6,6 +6,14 @@ import org.junit.Assert.assertEquals
 import org.junit.Test
 
 class PlaylistPagesTest {
+    @org.junit.Test fun editingOrRemovingPlaylistInvalidatesItsCachedTracks() {
+        val original = com.lastwave.core.sync.WearPlaylistItem("one", "One", trackCount = 2, contentVersion = 10)
+        val removed = original.copy(id = "removed")
+        org.junit.Assert.assertEquals(setOf("one"), unchangedPlaylistIds(listOf(original, removed), listOf(original)))
+        org.junit.Assert.assertTrue(unchangedPlaylistIds(listOf(original), listOf(original.copy(contentVersion = 11))).isEmpty())
+        org.junit.Assert.assertTrue(unchangedPlaylistIds(listOf(original), listOf(original.copy(trackCount = 3))).isEmpty())
+    }
+
     private fun track(id: String) = WearTrackItem(id, id, "artist")
     private fun page(offset: Int, vararg ids: String) = WearPlaylistTracksResponse(
         playlistId = "playlist", playlistTitle = "Playlist", offset = offset,

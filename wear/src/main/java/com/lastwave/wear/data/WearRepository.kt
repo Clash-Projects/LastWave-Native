@@ -55,10 +55,10 @@ class WearRepository(private val context: Context) : WearPayloadReceiver {
     }
 
     override fun updateSyncedPlaylists(playlists: List<WearPlaylistItem>) {
+        val unchanged = unchangedPlaylistIds(_syncedPlaylists.value, playlists)
         _syncedPlaylists.value = playlists.map { it.copy(artworkUrl = localArtwork(it.artworkUrl)) }
-        val selected = playlists.mapTo(mutableSetOf()) { it.id }
-        _playlistTracks.update { it.filterKeys(selected::contains) }
-        _playlistTotalCounts.update { it.filterKeys(selected::contains) }
+        _playlistTracks.update { it.filterKeys(unchanged::contains) }
+        _playlistTotalCounts.update { it.filterKeys(unchanged::contains) }
     }
 
     override fun updatePlaylistPage(page: WearPlaylistTracksResponse) {

@@ -66,6 +66,7 @@ fun WearAppRoot(app: WearApp) {
                     hasMore = (items?.size ?: 0) < (totals[id] ?: 0),
                     onLoadMore = { scope.launch { app.syncClient.requestPlaylistTracks(id, items?.size ?: 0) } },
                     connected = connected,
+                    contentVersion = playlist?.contentVersion ?: 0,
                 )
             }
             composable("queue") {
