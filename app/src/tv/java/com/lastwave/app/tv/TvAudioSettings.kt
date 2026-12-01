@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Text
@@ -20,6 +21,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
@@ -110,10 +112,21 @@ private fun TvGraphicEqualizer(viewModel: SettingsViewModel) {
     var presetDialog by remember { mutableStateOf<TvEqPresetAction?>(null) }
     var oldName by remember { mutableStateOf("") }
     var name by remember { mutableStateOf("") }
+    var restoreFocus by remember { mutableStateOf(false) }
+    val list = rememberLazyListState()
+    val toggle = remember { FocusRequester() }
+    LaunchedEffect(restoreFocus) {
+        if (restoreFocus) {
+            list.scrollToItem(1)
+            withFrameNanos { }
+            toggle.requestFocus()
+            restoreFocus = false
+        }
+    }
     val problem = eqPresetNameProblem(name, eq, renaming = oldName.takeIf { presetDialog == TvEqPresetAction.RENAME })
-    LazyColumn(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+    LazyColumn(Modifier.fillMaxSize(), state = list, verticalArrangement = Arrangement.spacedBy(16.dp)) {
         item { TvHeading("15-band equalizer") }
-        item { TvButton("Equalizer: ${enabled(eq.enabled)}", { viewModel.setEqualizerEnabled(!eq.enabled) }, Modifier.fillMaxWidth()) }
+        item { TvButton("Equalizer: ${enabled(eq.enabled)}", { viewModel.setEqualizerEnabled(!eq.enabled) }, Modifier.fillMaxWidth().focusRequester(toggle)) }
         item { Text("Active preset: ${eq.presetName}", style = MaterialTheme.typography.titleLarge) }
         items(EqualizerPresets.ALL, key = { "built:${it.name}" }) { preset ->
             TvButton(preset.name, { viewModel.applyEqPreset(preset.name) }, Modifier.fillMaxWidth())
@@ -139,7 +152,7 @@ private fun TvGraphicEqualizer(viewModel: SettingsViewModel) {
     }
     presetDialog?.let { action -> TvPlayerDialog(if (action == TvEqPresetAction.DELETE) "Delete equalizer preset?" else "Save equalizer preset", { presetDialog = null }) {
         if (action == TvEqPresetAction.DELETE) {
-            item { TvButton("Delete $oldName", { viewModel.deleteEqPreset(oldName); presetDialog = null }, Modifier.fillMaxWidth()) }
+            item { TvButton("Delete $oldName", { viewModel.deleteEqPreset(oldName); presetDialog = null; restoreFocus = true }, Modifier.fillMaxWidth()) }
         } else {
             item { OutlinedTextField(name, { name = it }, label = { Text("Preset name") }, singleLine = true, isError = problem != null && name.isNotEmpty(), modifier = Modifier.fillMaxWidth()) }
             problem?.let { item { Text(it, style = MaterialTheme.typography.bodyLarge) } }
@@ -181,8 +194,8 @@ private fun TvAutoEqPanel(viewModel: AutoEqViewModel = hiltViewModel()) {
         if (index == AutoEqViewModel.IndexState.ERROR) item { TvMessage("AutoEQ catalogue could not load.") { viewModel.loadIndex(true) } }
         if (index == AutoEqViewModel.IndexState.LOADING || busy) item { Text("Loading correction…", style = MaterialTheme.typography.bodyLarge) }
         message?.let { item { Text(it, style = MaterialTheme.typography.bodyLarge) } }
-        if (!busy) items(results, key = { it.encodedPath }) { entry ->
-            TvButton("${entry.name} · ${entry.subtitle}", { viewModel.select(entry) { message = "Profile loaded" } }, Modifier.fillMaxWidth())
+        items(results, key = { it.encodedPath }) { entry ->
+            TvButton("${entry.name} · ${entry.subtitle}", { if (!busy) viewModel.select(entry) { message = "Profile loaded" } }, Modifier.fillMaxWidth())
         }
         item { TvHeading("Target and tone") }
         item { TvButton("Original target", { viewModel.setTarget(AutoEqTargets.DEFAULT_TARGET_ID) }, Modifier.fillMaxWidth()) }
@@ -206,13 +219,16 @@ private fun TvParametricEqPanel(viewModel: AutoEqViewModel = hiltViewModel()) {
     var message by remember { mutableStateOf<String?>(null) }
     var focusAfterDelete by remember { mutableStateOf(false) }
     val addFilter = remember { FocusRequester() }
+    val list = rememberLazyListState()
     LaunchedEffect(focusAfterDelete, state.settings.filters.size) {
         if (focusAfterDelete && state.settings.filters.size < PeqSettings.MAX_FILTERS) {
+            list.scrollToItem(5 + state.settings.filters.size)
+            withFrameNanos { }
             addFilter.requestFocus()
             focusAfterDelete = false
         }
     }
-    LazyColumn(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+    LazyColumn(Modifier.fillMaxSize(), state = list, verticalArrangement = Arrangement.spacedBy(16.dp)) {
         item { TvHeading("Parametric EQ") }
         item { TvButton("Parametric EQ: ${enabled(active)}", { viewModel.setEnabled(!active) }, Modifier.fillMaxWidth()) }
         item { TvButton("Start manual EQ", { viewModel.startManual() }, Modifier.fillMaxWidth()) }
