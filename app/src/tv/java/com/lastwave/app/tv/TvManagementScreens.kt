@@ -3,7 +3,6 @@
 package com.lastwave.app.tv
 
 import android.app.Activity
-import android.net.Uri
 import android.text.format.Formatter
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -11,7 +10,6 @@ import androidx.activity.result.IntentSenderRequest
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyListScope
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
@@ -92,8 +90,11 @@ internal fun TvDownloadsScreen(onNavigate: (String) -> Unit, viewModel: Download
         } }
     }
     ManagementStorageEvents(storage) { message = it }
-    val detailTracks = artistName?.let { name -> artists.firstOrNull { it.name == name }?.tracks }
-        ?: albumKey?.let { key -> albums.firstOrNull { "${it.title}|${it.artist}" == key }?.tracks }
+    val detailTracks = when {
+        artistName != null -> artists.firstOrNull { it.name == artistName }?.tracks.orEmpty()
+        albumKey != null -> albums.firstOrNull { "${it.title}|${it.artist}" == albumKey }?.tracks.orEmpty()
+        else -> null
+    }
     BackHandler(artistName != null || albumKey != null) { artistName = null; albumKey = null }
     val songs = remember(tracks, detailTracks, query, losslessOnly, lyricsOnly, songSort) {
         (detailTracks ?: tracks).filter {
@@ -284,6 +285,7 @@ internal fun TvJamScreen(onNavigate: (String) -> Unit, initialCode: String? = nu
     val clipboard = LocalClipboardManager.current
     var section by rememberSaveable { mutableStateOf("Player") }
     var chatInput by rememberSaveable { mutableStateOf("") }
+    var roomInput by rememberSaveable { mutableStateOf(initialCode.orEmpty()) }
     var server by remember(state.serverUrl) { mutableStateOf(state.serverUrl) }
     var reply by remember { mutableStateOf<ChatMessagePayload?>(null) }
     var selectedChat by remember { mutableStateOf<ChatMessagePayload?>(null) }
@@ -311,8 +313,12 @@ internal fun TvJamScreen(onNavigate: (String) -> Unit, initialCode: String? = nu
                 TvMessage("Connecting…")
                 TvButton("Cancel", viewModel::leaveSession)
             } else {
-                item("code") { OutlinedTextField(state.pendingInputCode, { viewModel.setPendingCode(parseJamCode(it)) }, Modifier.fillMaxWidth(), label = { Text("Room code or invite link") }, singleLine = true) }
-                item("join") { TvButton("Join room", { viewModel.joinJamSession() }) }
+                item("code") { OutlinedTextField(roomInput, { roomInput = it }, Modifier.fillMaxWidth(), label = { Text("Room code or invite link") }, singleLine = true) }
+                item("join") { TvButton("Join room", {
+                    val code = parseJamCode(roomInput)
+                    viewModel.setPendingCode(code)
+                    viewModel.joinJamSession(code)
+                }) }
                 item("modes") { ManagementChoices(modes, state.roomMode, viewModel::setPendingRoomMode) { if (it == JamProtocolConstants.MODE_COLLABORATIVE) "Collaborative" else "Host only" } }
                 item("create") { TvButton("Create room", { viewModel.startJamSession() }) }
                 item("stations") { TvHeading("Live stations") }
@@ -432,7 +438,7 @@ private fun <T> ManagementChoices(options: List<T>, selected: T, select: (T) -> 
     LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp), contentPadding = PaddingValues(4.dp)) {
         itemsIndexed(options) { _, option ->
             val text = label(option)
-            TvButton(if (option == selected) "Selected: $text" else text, { select(option) })
+            TvButton(if (option == selected) "Selected: $text" else text, { if (option != selected) select(option) })
         }
     }
 }
