@@ -97,6 +97,13 @@ class WearSyncClient(context: Context, private val repository: WearRepository) {
         }
     }
 
+    internal fun receiveDataEvent(path: String, map: DataMap) {
+        val payload = map.getString("payload") ?: return
+        // Apply metadata before the listener callback returns; assets can finish independently.
+        receiveWearPayload(repository, path, payload)
+        scope.launch { attempt { artworkCache.receive(path, map, payload) } }
+    }
+
     internal suspend fun receiveData(path: String, map: DataMap) {
         val payload = map.getString("payload") ?: return
         receiveWearPayload(repository, path, payload)

@@ -18,10 +18,9 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
-import java.util.concurrent.ConcurrentHashMap
 
 class WearRepository(private val context: Context) : WearPayloadReceiver {
-    private val artworkUris = ConcurrentHashMap<String, String>()
+    private val artworkUris = android.util.LruCache<String, String>(48)
     private val json = Json { ignoreUnknownKeys = true }
     private val snapshotPrefs = context.getSharedPreferences("wear_playback_snapshot", Context.MODE_PRIVATE)
     private val _activePlaybackState = MutableStateFlow(loadPersistedSnapshot())
@@ -39,6 +38,7 @@ class WearRepository(private val context: Context) : WearPayloadReceiver {
     private val _isPhoneConnected = MutableStateFlow(false)
     val isPhoneConnected = _isPhoneConnected.asStateFlow()
 
+    @Synchronized
     override fun updatePhonePlaybackState(state: WearPlaybackState) {
         if (state.updatedAtEpochMs < _activePlaybackState.value.updatedAtEpochMs) return
         val previous = _activePlaybackState.value
@@ -51,7 +51,7 @@ class WearRepository(private val context: Context) : WearPayloadReceiver {
     }
 
     override fun updatePhoneQueue(queue: WearQueuePayload) {
-        if (queue.timestamp >= _activeQueue.value.timestamp) _activeQueue.value = queue
+        _activeQueue.update { if (queue.timestamp >= it.timestamp) queue else it }
     }
 
     override fun updateSyncedPlaylists(playlists: List<WearPlaylistItem>) {
@@ -86,7 +86,7 @@ class WearRepository(private val context: Context) : WearPayloadReceiver {
         _playlistTracks.update { map -> map.mapValues { (_, list) -> list.map { it.copy(artworkUrl = replace(it.artworkUrl)) } } }
     }
 
-    private fun localArtwork(uri: String?): String? = uri?.let { artworkUris[it] ?: it }
+    private fun localArtwork(uri: String?): String? = uri?.let { artworkUris.get(it) ?: it }
 
     fun setPhoneConnected(connected: Boolean) {
         _isPhoneConnected.value = connected
