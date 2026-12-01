@@ -13,6 +13,10 @@ on:
       - 'Screenshot/**'
   workflow_dispatch:
     inputs:
+      wear_only:
+        description: Run only focused Wear OS checks, APK build and emulator smoke
+        type: boolean
+        default: false
       tv_smoke_only:
         description: Run the TV emulator smoke test using an existing TV APK artifact
         type: boolean
@@ -24,7 +28,7 @@ on:
 
 jobs:
   build:
-    if: ${{ github.event_name != 'workflow_dispatch' || !inputs.tv_smoke_only }}
+    if: ${{ github.event_name != 'workflow_dispatch' || (!inputs.tv_smoke_only && !inputs.wear_only) }}
     name: Build Release APK
     runs-on: ubuntu-latest
     env:
@@ -49,7 +53,7 @@ jobs:
         run: chmod +x gradlew
 
       - name: Verify download, playback and scrobbler regressions
-        if: github.ref_name != 'feature/android-tv' && github.head_ref != 'feature/android-tv' && github.ref_name != 'feature/wear-os' && github.head_ref != 'feature/wear-os'
+        if: github.ref_name != 'feature/android-tv' && github.head_ref != 'feature/android-tv' && !startsWith(github.ref_name, 'feature/wear-os') && !startsWith(github.head_ref, 'feature/wear-os')
         run: >-
           ./gradlew :app:testDebugUnitTest
           --tests 'com.lastwave.app.data.download.YouTubeDownloadResolverTest'
@@ -70,7 +74,7 @@ jobs:
           --stacktrace
 
       - name: Upload regression test results
-        if: always() && github.ref_name != 'feature/android-tv' && github.head_ref != 'feature/android-tv' && github.ref_name != 'feature/wear-os' && github.head_ref != 'feature/wear-os'
+        if: always() && github.ref_name != 'feature/android-tv' && github.head_ref != 'feature/android-tv' && !startsWith(github.ref_name, 'feature/wear-os') && !startsWith(github.head_ref, 'feature/wear-os')
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: Download-regression-test-results
@@ -134,7 +138,7 @@ jobs:
 
 
   tv:
-    if: ${{ github.event_name != 'workflow_dispatch' || !inputs.tv_smoke_only }}
+    if: ${{ github.event_name != 'workflow_dispatch' || (!inputs.tv_smoke_only && !inputs.wear_only) }}
     name: Build Android TV APK
     runs-on: ubuntu-latest
     env:
