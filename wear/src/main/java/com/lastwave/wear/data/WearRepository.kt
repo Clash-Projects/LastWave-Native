@@ -12,13 +12,14 @@ import com.lastwave.core.sync.WearQueuePayload
 import com.lastwave.core.sync.WearTrackItem
 import com.lastwave.wear.complication.NowPlayingComplicationService
 import com.lastwave.wear.tile.NowPlayingTileService
+import com.lastwave.wear.sync.WearPayloadReceiver
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 
-class WearRepository(private val context: Context) {
+class WearRepository(private val context: Context) : WearPayloadReceiver {
     private val json = Json { ignoreUnknownKeys = true }
     private val snapshotPrefs = context.getSharedPreferences("wear_playback_snapshot", Context.MODE_PRIVATE)
     private val _activePlaybackState = MutableStateFlow(loadPersistedSnapshot())
@@ -36,7 +37,7 @@ class WearRepository(private val context: Context) {
     private val _isPhoneConnected = MutableStateFlow(false)
     val isPhoneConnected = _isPhoneConnected.asStateFlow()
 
-    fun updatePhonePlaybackState(state: WearPlaybackState) {
+    override fun updatePhonePlaybackState(state: WearPlaybackState) {
         if (state.updatedAtEpochMs < _activePlaybackState.value.updatedAtEpochMs) return
         val previous = _activePlaybackState.value
         _activePlaybackState.value = state
@@ -47,18 +48,18 @@ class WearRepository(private val context: Context) {
         }
     }
 
-    fun updatePhoneQueue(queue: WearQueuePayload) {
+    override fun updatePhoneQueue(queue: WearQueuePayload) {
         if (queue.timestamp >= _activeQueue.value.timestamp) _activeQueue.value = queue
     }
 
-    fun updateSyncedPlaylists(playlists: List<WearPlaylistItem>) {
+    override fun updateSyncedPlaylists(playlists: List<WearPlaylistItem>) {
         _syncedPlaylists.value = playlists
         val selected = playlists.mapTo(mutableSetOf()) { it.id }
         _playlistTracks.update { it.filterKeys(selected::contains) }
         _playlistTotalCounts.update { it.filterKeys(selected::contains) }
     }
 
-    fun updatePlaylistPage(page: WearPlaylistTracksResponse) {
+    override fun updatePlaylistPage(page: WearPlaylistTracksResponse) {
         _playlistTracks.update { current ->
             val merged = mergePlaylistPage(current[page.playlistId].orEmpty(), page)
             current + (page.playlistId to merged)
@@ -70,7 +71,7 @@ class WearRepository(private val context: Context) {
         updatePlaylistPage(WearPlaylistTracksResponse(playlistId, "", totalCount = tracks.size, tracks = tracks))
     }
 
-    fun updateLyrics(payload: WearLyricsPayload) {
+    override fun updateLyrics(payload: WearLyricsPayload) {
         if (payload.songId == _activePlaybackState.value.songId) _lyricsCache.value = mapOf(payload.songId to payload)
     }
 

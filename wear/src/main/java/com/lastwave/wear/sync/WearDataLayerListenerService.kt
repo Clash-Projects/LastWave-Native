@@ -13,7 +13,6 @@ import com.lastwave.core.sync.WearPlaylistsPayload
 import com.lastwave.core.sync.WearQueuePayload
 import com.lastwave.core.sync.WearableProtocol
 import com.lastwave.wear.WearApp
-import com.lastwave.wear.data.WearRepository
 import kotlinx.serialization.json.Json
 
 class WearDataLayerListenerService : WearableListenerService() {
@@ -35,7 +34,7 @@ class WearDataLayerListenerService : WearableListenerService() {
 
 private val wearJson = Json { ignoreUnknownKeys = true }
 
-internal fun receiveWearPayload(repository: WearRepository, path: String, payload: String) {
+internal fun receiveWearPayload(repository: WearPayloadReceiver, path: String, payload: String) {
     if (payload.isBlank()) return
     runCatching {
         when (path) {
@@ -54,4 +53,12 @@ internal fun receiveWearPayload(repository: WearRepository, path: String, payloa
             }
         }
     }.onFailure { Log.w("WearDataLayerListener", "Invalid phone payload on $path", it) }
+}
+
+interface WearPayloadReceiver {
+    fun updatePhonePlaybackState(state: WearPlaybackState)
+    fun updatePhoneQueue(queue: WearQueuePayload)
+    fun updateSyncedPlaylists(playlists: List<com.lastwave.core.sync.WearPlaylistItem>)
+    fun updatePlaylistPage(page: WearPlaylistTracksResponse)
+    fun updateLyrics(payload: WearLyricsPayload)
 }
