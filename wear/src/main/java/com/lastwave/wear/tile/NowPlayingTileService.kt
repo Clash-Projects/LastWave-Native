@@ -11,16 +11,18 @@ import androidx.wear.tiles.RequestBuilders
 import androidx.wear.tiles.TileBuilders
 import androidx.wear.tiles.TileService
 import com.google.common.util.concurrent.Futures
+import com.google.common.util.concurrent.SettableFuture
 import com.google.common.util.concurrent.ListenableFuture
 import com.lastwave.core.sync.PlaybackCommand
 import com.lastwave.wear.R
 import com.lastwave.wear.WearApp
-import com.lastwave.wear.data.OutputMode
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withTimeoutOrNull
+import java.util.UUID
 
 private const val RES_PLAY = "ic_play"
 private const val RES_PAUSE = "ic_pause"
@@ -38,37 +40,31 @@ class NowPlayingTileService : TileService() {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
     override fun onTileRequest(requestParams: RequestBuilders.TileRequest): ListenableFuture<TileBuilders.Tile> {
-        val app = WearApp.instance
-        val repo = app.repository
-        var state = repo.getLatestSnapshot()
-        val clickedId = requestParams.currentState.lastClickableId
-
-        val action = when (clickedId) {
-            ID_PREV -> PlaybackCommand.Action.SKIP_PREVIOUS
-            ID_PLAY_PAUSE -> PlaybackCommand.Action.TOGGLE_PLAY_PAUSE
-            ID_NEXT -> PlaybackCommand.Action.SKIP_NEXT
-            else -> null
-        }
-
-        if (action != null) {
-            if (action == PlaybackCommand.Action.TOGGLE_PLAY_PAUSE) {
-                state = state.copy(isPlaying = !state.isPlaying)
-                repo.updatePersistedSnapshot(state)
+        val future = SettableFuture.create<TileBuilders.Tile>()
+        scope.launch {
+            val app = WearApp.instance
+            val clickedId = requestParams.currentState.lastClickableId
+            val prefs = getSharedPreferences("tile_commands", MODE_PRIVATE)
+            val action = when (clickedId.substringBefore(':')) {
+                ID_PREV -> PlaybackCommand.Action.SKIP_PREVIOUS
+                ID_PLAY_PAUSE -> PlaybackCommand.Action.TOGGLE_PLAY_PAUSE
+                ID_NEXT -> PlaybackCommand.Action.SKIP_NEXT
+                else -> null
             }
-            if (repo.outputMode.value == OutputMode.WATCH) {
-                when (action) {
-                    PlaybackCommand.Action.TOGGLE_PLAY_PAUSE -> app.watchPlayback.togglePlayPause()
-                    PlaybackCommand.Action.SKIP_NEXT -> app.watchPlayback.skipNext()
-                    PlaybackCommand.Action.SKIP_PREVIOUS -> app.watchPlayback.skipPrevious()
-                    else -> Unit
-                }
-            } else {
-                scope.launch {
-                    app.syncClient.sendCommand(PlaybackCommand(action = action))
-                }
+            // A cached tile request can be delivered again after the process restarts.
+            val newClick = action != null && prefs.getString("last_click", null) != clickedId
+            if (newClick) prefs.edit().putString("last_click", clickedId).apply()
+            withTimeoutOrNull(5_000L) {
+                if (newClick) app.syncClient.sendCommand(PlaybackCommand(action = requireNotNull(action)))
+                app.syncClient.requestFullState()
             }
+            future.set(buildTile())
         }
+        return future
+    }
 
+    private fun buildTile(): TileBuilders.Tile {
+        val state = WearApp.instance.repository.getLatestSnapshot()
         val title = state.title.ifBlank { "LastWave" }
         val artist = state.artist.ifBlank { "Tap to open player" }
 
@@ -149,7 +145,7 @@ class NowPlayingTileService : TileService() {
                     .addContent(
                         LayoutElementBuilders.Row.Builder()
                             .setVerticalAlignment(LayoutElementBuilders.VERTICAL_ALIGN_CENTER)
-                            .addContent(transportButton(ID_PREV, RES_PREV, 44f, 22f, 0xFF22252B.toInt()))
+                            .addContent(transportButton(ID_PREV, RES_PREV, 48f, 22f, 0xFF22252B.toInt()))
                             .addContent(LayoutElementBuilders.Spacer.Builder().setWidth(DimensionBuilders.dp(10f)).build())
                             .addContent(
                                 transportButton(
@@ -161,7 +157,7 @@ class NowPlayingTileService : TileService() {
                                 )
                             )
                             .addContent(LayoutElementBuilders.Spacer.Builder().setWidth(DimensionBuilders.dp(10f)).build())
-                            .addContent(transportButton(ID_NEXT, RES_NEXT, 44f, 22f, 0xFF22252B.toInt()))
+                            .addContent(transportButton(ID_NEXT, RES_NEXT, 48f, 22f, 0xFF22252B.toInt()))
                             .build()
                     )
                     .build()
@@ -176,12 +172,10 @@ class NowPlayingTileService : TileService() {
             )
             .build()
 
-        return Futures.immediateFuture(
-            TileBuilders.Tile.Builder()
-                .setResourcesVersion(RES_VERSION)
-                .setTileTimeline(timeline)
-                .build()
-        )
+        return TileBuilders.Tile.Builder()
+            .setResourcesVersion(RES_VERSION)
+            .setTileTimeline(timeline)
+            .build()
     }
 
     private fun transportButton(
@@ -210,7 +204,7 @@ class NowPlayingTileService : TileService() {
                     )
                     .setClickable(
                         ModifiersBuilders.Clickable.Builder()
-                            .setId(id)
+                            .setId("$id:${UUID.randomUUID()}")
                             .setOnClick(ActionBuilders.LoadAction.Builder().build())
                             .build()
                     )
