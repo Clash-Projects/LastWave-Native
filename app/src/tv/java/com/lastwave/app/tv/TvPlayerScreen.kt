@@ -67,6 +67,8 @@ fun TvNowPlayingScreen(
     var tab by rememberSaveable { mutableStateOf("Now playing") }
     var playlist by remember { mutableStateOf<PlayableTrack?>(null) }
     var options by remember { mutableStateOf<PlayableTrack?>(null) }
+    var output by remember { mutableStateOf<String?>(null) }
+    var video by remember { mutableStateOf<PlayableTrack?>(null) }
     var notice by remember { mutableStateOf<String?>(null) }
     val nowPlayingTab = remember { FocusRequester() }
     var restoreTabFocus by remember { mutableStateOf(false) }
@@ -146,7 +148,10 @@ fun TvNowPlayingScreen(
                             if (state.sleepTimerRemainingMs != null) TvButton("Cancel sleep timer", { viewModel.player.setSleepTimerMinutes(0) })
                             TvButton("Volume −", { viewModel.player.setAppVolume(state.appVolume - 0.1f) })
                             TvButton("Volume +", { viewModel.player.setAppVolume(state.appVolume + 0.1f) })
-                            TvButton("Audio settings", { onNavigate(Screen.Settings.route) })
+                            TvButton("Audio settings", { onNavigate("tv_audio_settings") })
+                            TvButton("Signal path / USB DAC", { output = "signal" })
+                            TvButton("Cast", { output = "cast" })
+                            TvButton("Music video", { video = track })
                         }
                     }
                 }
@@ -158,6 +163,9 @@ fun TvNowPlayingScreen(
     }
     playlist?.let { track -> TvAddToPlaylistDialog(track, { playlist = null }, viewModel) }
     options?.let { track -> TvTrackActions(track, { options = null }, viewModel) }
+    if (output == "cast") TvPlayerCastDialog(viewModel.player, { output = null })
+    if (output == "signal") TvPlayerSignalPathDialog(viewModel.player, { output = null })
+    video?.let { track -> TvPlayerVideoDialog(track, viewModel.player, { video = null }) }
 }
 
 @Composable
