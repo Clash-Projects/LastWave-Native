@@ -1,3 +1,5 @@
+import com.android.build.gradle.AppExtension
+
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.android)
@@ -5,22 +7,27 @@ plugins {
     alias(libs.plugins.kotlin.serialization)
 }
 
+// The Data Layer requires identical application IDs and signing certificates.
+evaluationDependsOn(":app")
+val phoneAndroid = project(":app").extensions.getByType<AppExtension>()
+
 android {
     namespace = "com.lastwave.wear"
     compileSdk = 37
 
     defaultConfig {
-        applicationId = "com.lastwave.app"
+        applicationId = phoneAndroid.defaultConfig.applicationId
         minSdk = 30
         targetSdk = 35
-        versionCode = 4
-        versionName = "0.9.0"
+        versionCode = phoneAndroid.defaultConfig.versionCode
+        versionName = phoneAndroid.defaultConfig.versionName
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
 
     buildTypes {
         release {
+            signingConfig = phoneAndroid.signingConfigs.getByName("release_config")
             isMinifyEnabled = true
             isShrinkResources = true
             proguardFiles(
@@ -85,19 +92,10 @@ dependencies {
 
     implementation(libs.play.services.wearable)
 
-    implementation(libs.media3.exoplayer)
-    implementation(libs.media3.exoplayer.dash)
-    implementation(libs.media3.exoplayer.hls)
-    implementation(libs.media3.session)
-    implementation(libs.media3.datasource)
-    implementation(libs.media3.datasource.okhttp)
-    implementation(libs.okhttp.core)
-
     implementation(libs.coil.compose)
     implementation(libs.androidx.palette)
 
-    implementation(libs.datastore.preferences)
-
+    implementation("androidx.wear:wear:1.3.0")
     implementation(libs.androidx.core.ktx)
     implementation(libs.androidx.lifecycle.runtime.ktx)
     implementation(libs.androidx.lifecycle.viewmodel.compose)
@@ -109,4 +107,12 @@ dependencies {
     implementation(libs.kotlinx.serialization.json)
 
     testImplementation("junit:junit:4.13.2")
+    testImplementation("org.jetbrains.kotlinx:kotlinx-coroutines-test:1.8.1")
+    androidTestImplementation(platform(libs.androidx.compose.bom))
+    androidTestImplementation("androidx.compose.ui:ui-test-junit4")
+    androidTestImplementation("androidx.test:core-ktx:1.6.1")
+    androidTestImplementation("androidx.test:runner:1.6.2")
+    androidTestImplementation("androidx.test.ext:junit:1.2.1")
+    androidTestImplementation("androidx.test.uiautomator:uiautomator:2.3.0")
+    debugImplementation("androidx.compose.ui:ui-test-manifest")
 }
