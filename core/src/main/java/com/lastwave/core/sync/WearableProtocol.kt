@@ -1,6 +1,8 @@
 package com.lastwave.core.sync
 
 import kotlinx.serialization.Serializable
+import kotlinx.serialization.encodeToString
+import kotlinx.serialization.json.Json
 
 /**
  * Shared Wearable Data Layer contract between LastWave Phone (:app) and Watch (:wear).
@@ -194,3 +196,21 @@ fun queueWindowStart(size: Int, currentIndex: Int, limit: Int = 40): Int =
 
 fun selectWatchPlaylists(available: List<WearPlaylistItem>, selectedIds: Set<String>): List<WearPlaylistItem> =
     available.filter { it.id in selectedIds }
+
+/** URLs are optional when compact artwork Assets accompany the DataItem. */
+fun WearPlaylistsPayload.forWearTransport(): WearPlaylistsPayload {
+    val bounded = copy(playlists = playlists.map { it.copy(title = it.title.take(120), subtitle = it.subtitle.take(80)) })
+    if (Json.encodeToString(bounded).toByteArray(Charsets.UTF_8).size <= 90_000) return bounded
+    return bounded.copy(playlists = bounded.playlists.map {
+        it.copy(title = it.title.take(80), subtitle = it.subtitle.take(40), artworkUrl = null,
+            remotePlaylistId = null, source = "LastWave")
+    })
+}
+
+fun WearQueuePayload.forWearTransport(): WearQueuePayload {
+    val bounded = copy(sourceLabel = sourceLabel.take(160), tracks = tracks.map {
+        it.copy(title = it.title.take(80), artist = it.artist.take(80), album = it.album.take(40), qualityBadge = it.qualityBadge.take(20))
+    })
+    if (Json.encodeToString(bounded).toByteArray(Charsets.UTF_8).size <= 90_000) return bounded
+    return bounded.copy(tracks = bounded.tracks.map { it.copy(artworkUrl = null) })
+}

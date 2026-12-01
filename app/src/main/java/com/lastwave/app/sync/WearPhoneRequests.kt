@@ -33,7 +33,7 @@ internal class WearPhoneRequests(private val endpoint: WearPhoneEndpoint) {
                 endpoint.sendPlaybackState(nodeId)
             }
             WearableProtocol.PATH_PLAYLISTS_REQUEST -> endpoint.send(nodeId, WearableProtocol.PATH_PLAYLISTS_RESPONSE,
-                json.encodeToString(WearPlaylistsPayload(endpoint.getSyncedWatchPlaylists())))
+                json.encodeToString(WearPlaylistsPayload(endpoint.getSyncedWatchPlaylists()).forWearTransport()))
             WearableProtocol.PATH_PLAYLIST_TRACKS_REQUEST -> endpoint.send(nodeId, WearableProtocol.PATH_PLAYLIST_TRACKS_RESPONSE,
                 json.encodeToString(endpoint.playlistPage(json.decodeFromString(raw))))
             WearableProtocol.PATH_LYRICS_REQUEST -> {

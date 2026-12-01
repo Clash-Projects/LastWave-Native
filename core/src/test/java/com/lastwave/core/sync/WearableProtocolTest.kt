@@ -60,4 +60,26 @@ class WearableProtocolTest {
             tracks = listOf(WearTrackItem("duplicate", "Song", "Artist")))
         assertEquals(51, Json.decodeFromString<WearQueuePayload>(Json.encodeToString(queue)).let { it.startIndex + it.currentIndex })
     }
+
+    @Test fun oversizedPlaylistArtworkDoesNotDropSelectedRows() {
+        val payload = WearPlaylistsPayload(playlists = List(100) {
+            WearPlaylistItem(it.toString(), "\uD83C\uDFB5".repeat(300), artworkUrl = "https://example.test/" + "a".repeat(2_048))
+        }).forWearTransport()
+        assertEquals(100, payload.playlists.size)
+        assertEquals((0 until 100).map { it.toString() }, payload.playlists.map { it.id })
+        assertTrue(Json.encodeToString(payload).toByteArray(Charsets.UTF_8).size <= 90_000)
+        assertTrue(payload.playlists.all { it.artworkUrl == null })
+    }
+
+    @Test fun queueBudgetPreservesEveryIdentityWithUnicodeAndEscapedMetadata() {
+        val label = "\u0001".repeat(1_000)
+        val payload = WearQueuePayload(startIndex = 60, currentIndex = 12, tracks = List(40) {
+            WearTrackItem("song-$it", label, label, album = label, artworkUrl = "https://example.test/" + "a".repeat(2_048))
+        }).forWearTransport()
+        assertEquals(40, payload.tracks.size)
+        assertEquals((0 until 40).map { "song-$it" }, payload.tracks.map { it.id })
+        assertEquals(60, payload.startIndex)
+        assertEquals(12, payload.currentIndex)
+        assertTrue(Json.encodeToString(payload).toByteArray(Charsets.UTF_8).size <= 90_000)
+    }
 }

@@ -134,7 +134,7 @@ class PhoneWearableBridge @Inject constructor(
                         val metadataChanged = previous == null || next.copy(positionMs = 0, updatedAtEpochMs = 0) !=
                             previous.copy(positionMs = 0, updatedAtEpochMs = 0)
                         if (metadataChanged || abs(next.positionMs - expected) > 1_500L) {
-                            if (attempt { publish(WearableProtocol.PATH_PLAYBACK_STATE, json.encodeToString(next), artwork = next.artworkUrl) }) {
+                            if (attempt { publish(WearableProtocol.PATH_PLAYBACK_STATE, json.encodeToString(next), artwork = state.current?.artworkUrl) }) {
                                 lastState = next
                                 lastWall = now
                             }
@@ -177,13 +177,13 @@ class PhoneWearableBridge @Inject constructor(
     fun queueState(state: MusicPlayerState = player.state.value): WearQueuePayload {
         val first = queueWindowStart(state.queue.size, state.currentIndex)
         return WearQueuePayload(startIndex = first, currentIndex = state.currentIndex - first,
-            tracks = state.queue.drop(first).take(40).map { it.toWearTrackItem() }, sourceLabel = state.sourceLabel.take(500))
+            tracks = state.queue.subList(first, (first + 40).coerceAtMost(state.queue.size)).map { it.toWearTrackItem() }, sourceLabel = state.sourceLabel).forWearTransport()
     }
 
     override suspend fun sendSnapshot(nodeId: String): Unit = withContext(Dispatchers.Main.immediate) {
         send(nodeId, WearableProtocol.PATH_PLAYBACK_MESSAGE, json.encodeToString(playbackState()))
         send(nodeId, WearableProtocol.PATH_QUEUE_MESSAGE, json.encodeToString(queueState()))
-        send(nodeId, WearableProtocol.PATH_PLAYLISTS_RESPONSE, json.encodeToString(WearPlaylistsPayload(getSyncedWatchPlaylists())))
+        send(nodeId, WearableProtocol.PATH_PLAYLISTS_RESPONSE, json.encodeToString(WearPlaylistsPayload(getSyncedWatchPlaylists()).forWearTransport()))
     }
 
     suspend fun getAvailableWatchPlaylists(): List<WearPlaylistItem> = withContext(Dispatchers.IO) {
@@ -210,7 +210,7 @@ class PhoneWearableBridge @Inject constructor(
         if (withContext(Dispatchers.Main.immediate) { visibleNodes.isEmpty() }) return false
         return attempt {
             val selected = getSyncedWatchPlaylists()
-            publish(WearableProtocol.PATH_SYNCED_PLAYLISTS, json.encodeToString(WearPlaylistsPayload(selected)),
+            publish(WearableProtocol.PATH_SYNCED_PLAYLISTS, json.encodeToString(WearPlaylistsPayload(selected).forWearTransport()),
                 artworkItems = selected.mapIndexedNotNull { index, p -> p.artworkUrl?.let { "art_$index" to it } }.toMap())
         }
     }
@@ -228,7 +228,8 @@ class PhoneWearableBridge @Inject constructor(
         val (title, tracks) = playlistTracks(request.playlistId)
         val offset = request.offset.coerceIn(0, tracks.size)
         return WearPlaylistTracksResponse(playlistId = request.playlistId, playlistTitle = title.take(500),
-            offset = offset, totalCount = tracks.size, tracks = tracks.drop(offset).take(40).map { it.toWearTrackItem() })
+            offset = offset, totalCount = tracks.size, tracks = WearQueuePayload(tracks = tracks.subList(offset, (offset + 40).coerceAtMost(tracks.size))
+                .map { it.toWearTrackItem() }).forWearTransport().tracks)
     }
 
     override suspend fun lyrics(request: WearLyricsRequest): WearLyricsPayload = withContext(Dispatchers.IO) {
@@ -335,7 +336,13 @@ class PhoneWearableBridge @Inject constructor(
     }
 }
 
-internal fun PlayableTrack.wearId(): String = videoId ?: internalTrackId ?: playbackUrl ?: "$artist|$title"
+internal fun PlayableTrack.wearId(): String {
+    val stable = videoId ?: internalTrackId
+    if (stable != null && stable.length <= 128) return stable
+    val local = stable ?: playbackUrl ?: "$artist|$title"
+    return "local:" + java.security.MessageDigest.getInstance("SHA-256").digest(local.toByteArray(Charsets.UTF_8))
+        .joinToString("") { "%02x".format(it.toInt() and 0xff) }
+}
 
 private fun PlayableTrack.toWearTrackItem() = WearTrackItem(id = wearId(), title = title.take(500),
     artist = artist.take(500), album = album.orEmpty().take(500), artworkUrl = artworkUrl.smallArtwork(), durationMs = durationMs ?: 0)
@@ -343,7 +350,7 @@ private fun PlayableTrack.toWearTrackItem() = WearTrackItem(id = wearId(), title
 private fun DownloadedTrackEntity.toPhoneTrack() = PlayableTrack(title = title, artist = artist, album = album,
     artworkUrl = artworkUrl, internalTrackId = trackKey, playbackUrl = mediaStoreUri ?: filePath, durationMs = durationMs)
 
-private fun String?.smallArtwork(): String? = this?.take(2_048)?.replace(Regex("=w\\d+-h\\d+"), "=w96-h96")
+private fun String?.smallArtwork(): String? = this?.takeIf { it.length <= 2_048 }?.replace(Regex("=w\\d+-h\\d+"), "=w96-h96")
 
 internal fun PlaybackCommand.queueTargetIndex(queue: List<PlayableTrack>): Int? {
     val index = trackIndex ?: return null
