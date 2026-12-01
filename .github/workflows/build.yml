@@ -153,7 +153,9 @@ jobs:
       - name: Verify TV remote media keys
         run: >-
           ./gradlew :app:testDebugUnitTest -PandroidTv=true
-          --tests 'com.lastwave.app.tv.TvMediaKeysTest' --stacktrace
+          --tests 'com.lastwave.app.tv.TvMediaKeysTest'
+          --tests 'com.lastwave.app.tv.TvUpdateAssetTest'
+          --tests 'com.lastwave.app.data.update.AppUpdateManagerTest' --stacktrace
 
       - name: Upload TV test results
         if: always()
