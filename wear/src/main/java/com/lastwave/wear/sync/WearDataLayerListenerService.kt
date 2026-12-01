@@ -14,17 +14,26 @@ import com.lastwave.core.sync.WearQueuePayload
 import com.lastwave.core.sync.WearableProtocol
 import com.lastwave.wear.WearApp
 import kotlinx.serialization.json.Json
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.launch
 
 class WearDataLayerListenerService : WearableListenerService() {
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     override fun onDataChanged(dataEvents: DataEventBuffer) {
         for (event in dataEvents) {
             if (event.type != DataEvent.TYPE_CHANGED) continue
             val path = event.dataItem.uri.path ?: continue
-            val payload = runCatching {
-                DataMapItem.fromDataItem(event.dataItem).dataMap.getString("payload")
-            }.getOrNull() ?: continue
-            receiveWearPayload(WearApp.instance.repository, path, payload)
+            val map = runCatching { DataMapItem.fromDataItem(event.dataItem).dataMap }.getOrNull() ?: continue
+            scope.launch { WearApp.instance.syncClient.receiveData(path, map) }
         }
+    }
+
+    override fun onDestroy() {
+        scope.cancel()
+        super.onDestroy()
     }
 
     override fun onMessageReceived(messageEvent: MessageEvent) {

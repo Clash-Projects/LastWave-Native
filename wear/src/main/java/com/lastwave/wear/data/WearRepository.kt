@@ -18,8 +18,10 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
+import java.util.concurrent.ConcurrentHashMap
 
 class WearRepository(private val context: Context) : WearPayloadReceiver {
+    private val artworkUris = ConcurrentHashMap<String, String>()
     private val json = Json { ignoreUnknownKeys = true }
     private val snapshotPrefs = context.getSharedPreferences("wear_playback_snapshot", Context.MODE_PRIVATE)
     private val _activePlaybackState = MutableStateFlow(loadPersistedSnapshot())
@@ -40,7 +42,7 @@ class WearRepository(private val context: Context) : WearPayloadReceiver {
     override fun updatePhonePlaybackState(state: WearPlaybackState) {
         if (state.updatedAtEpochMs < _activePlaybackState.value.updatedAtEpochMs) return
         val previous = _activePlaybackState.value
-        _activePlaybackState.value = state
+        _activePlaybackState.value = state.copy(artworkUrl = localArtwork(state.artworkUrl))
         if (previous.songId != state.songId) _lyricsCache.value = emptyMap()
         updatePersistedSnapshot(state)
         if (previous.songId != state.songId || previous.title != state.title || previous.isPlaying != state.isPlaying) {
@@ -53,7 +55,7 @@ class WearRepository(private val context: Context) : WearPayloadReceiver {
     }
 
     override fun updateSyncedPlaylists(playlists: List<WearPlaylistItem>) {
-        _syncedPlaylists.value = playlists
+        _syncedPlaylists.value = playlists.map { it.copy(artworkUrl = localArtwork(it.artworkUrl)) }
         val selected = playlists.mapTo(mutableSetOf()) { it.id }
         _playlistTracks.update { it.filterKeys(selected::contains) }
         _playlistTotalCounts.update { it.filterKeys(selected::contains) }
@@ -62,6 +64,7 @@ class WearRepository(private val context: Context) : WearPayloadReceiver {
     override fun updatePlaylistPage(page: WearPlaylistTracksResponse) {
         _playlistTracks.update { current ->
             val merged = mergePlaylistPage(current[page.playlistId].orEmpty(), page)
+                .map { it.copy(artworkUrl = localArtwork(it.artworkUrl)) }
             current + (page.playlistId to merged)
         }
         _playlistTotalCounts.update { it + (page.playlistId to page.totalCount) }
@@ -74,6 +77,16 @@ class WearRepository(private val context: Context) : WearPayloadReceiver {
     override fun updateLyrics(payload: WearLyricsPayload) {
         if (payload.songId == _activePlaybackState.value.songId) _lyricsCache.value = mapOf(payload.songId to payload)
     }
+
+    fun registerArtwork(source: String, local: String) {
+        val old = artworkUris.put(source, local)
+        fun replace(uri: String?): String? = if (uri == source || (old != null && uri == old)) local else uri
+        _activePlaybackState.update { it.copy(artworkUrl = replace(it.artworkUrl)) }
+        _syncedPlaylists.update { list -> list.map { it.copy(artworkUrl = replace(it.artworkUrl)) } }
+        _playlistTracks.update { map -> map.mapValues { (_, list) -> list.map { it.copy(artworkUrl = replace(it.artworkUrl)) } } }
+    }
+
+    private fun localArtwork(uri: String?): String? = uri?.let { artworkUris[it] ?: it }
 
     fun setPhoneConnected(connected: Boolean) {
         _isPhoneConnected.value = connected

@@ -6,6 +6,7 @@ import android.util.Log
 import com.google.android.gms.wearable.CapabilityClient
 import com.google.android.gms.wearable.CapabilityInfo
 import com.google.android.gms.wearable.DataClient
+import com.google.android.gms.wearable.DataMap
 import com.google.android.gms.wearable.DataMapItem
 import com.google.android.gms.wearable.Node
 import com.google.android.gms.wearable.Wearable
@@ -31,6 +32,7 @@ class WearSyncClient(context: Context, private val repository: WearRepository) {
     private val messageClient = Wearable.getMessageClient(context)
     private val capabilityClient = Wearable.getCapabilityClient(context)
     private val dataClient = Wearable.getDataClient(context)
+    private val artworkCache = WearArtworkCache(context, repository)
     private val json = Json { ignoreUnknownKeys = true }
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val visibilityMutex = Mutex()
@@ -88,12 +90,17 @@ class WearSyncClient(context: Context, private val repository: WearRepository) {
                 val items = dataClient.getDataItems(Uri.parse("wear://*$path"), DataClient.FILTER_PREFIX).await()
                 items.use { buffer ->
                     for (item in buffer) {
-                        val payload = DataMapItem.fromDataItem(item).dataMap.getString("payload") ?: continue
-                        receiveWearPayload(repository, item.uri.path.orEmpty(), payload)
+                        receiveData(item.uri.path.orEmpty(), DataMapItem.fromDataItem(item).dataMap)
                     }
                 }
             }
         }
+    }
+
+    internal suspend fun receiveData(path: String, map: DataMap) {
+        val payload = map.getString("payload") ?: return
+        receiveWearPayload(repository, path, payload)
+        attempt { artworkCache.receive(path, map, payload) }
     }
 
     private suspend fun connectedPhoneNodes(): Set<Node> {
