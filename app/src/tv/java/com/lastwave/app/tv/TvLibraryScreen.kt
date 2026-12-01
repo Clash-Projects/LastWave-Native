@@ -48,6 +48,7 @@ fun TvLibraryScreen(onNavigate: (String) -> Unit, viewModel: PlaylistViewModel =
             item { TvButton("Import", { onNavigate(Screen.ExternalPlaylistImport.route) }) }
             item { TvButton("Generate mix", { onNavigate(Screen.Create.route) }) }
             item { TvButton("Downloads", { onNavigate(Screen.Downloads.route) }) }
+            item { TvButton("Device music", { onNavigate("tv_local_music") }) }
             item { TvButton("Refresh", { viewModel.load() }) }
         }
         LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.focusRestorer()) {

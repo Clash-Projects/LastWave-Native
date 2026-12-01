@@ -46,6 +46,10 @@ fun TvPlaylistDetailScreen(playlistId: Long, onNavigate: (String) -> Unit, viewM
         TvMessage(if (state.isDetailLoading) "Loading playlist…" else "Playlist unavailable.") { viewModel.loadDetail(playlistId) }
         return
     }
+    if (playlist.mode == LOCAL_SONGS_MODE) {
+        TvLocalMusicScreen(onNavigate, library = viewModel)
+        return
+    }
     fun play(index: Int, shuffled: Boolean = false) {
         if (playlist.tracks.isEmpty()) return
         player.playQueue(playlist.tracks.map(GeneratedTrack::toPlayableTrack), index,
@@ -66,7 +70,6 @@ fun TvPlaylistDetailScreen(playlistId: Long, onNavigate: (String) -> Unit, viewM
                 item { TvButton("Refresh", { viewModel.loadDetail(playlistId) }) }
             }
         }
-        if (playlist.mode == LOCAL_SONGS_MODE) item(key = "local_folders") { TvLocalFoldersPanel() }
         state.toastMessage?.let { message -> item(key = "message") { TvMessage(message) } }
         if (state.isDetailLoading) item(key = "loading") { TvMessage("Loading tracks…") }
         if (!state.isDetailLoading && playlist.tracks.isEmpty()) item(key = "empty") { TvMessage("This playlist has no tracks yet.") }
