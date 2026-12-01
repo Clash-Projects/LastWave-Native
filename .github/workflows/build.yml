@@ -298,7 +298,8 @@ jobs:
       - name: Verify Wear protocol and synchronization
         run: >-
           ./gradlew :core:testDebugUnitTest --tests 'com.lastwave.core.sync.*'
-          :wear:testDebugUnitTest --tests 'com.lastwave.wear.sync.*' --stacktrace
+          :wear:testDebugUnitTest --tests 'com.lastwave.wear.sync.*'
+          --tests 'com.lastwave.wear.data.PlaylistPagesTest' --stacktrace
       - name: Verify phone companion synchronization
         run: ./gradlew :app:testDebugUnitTest --tests 'com.lastwave.app.sync.*' --stacktrace
       - name: Build signed companion and emulator test APKs
