@@ -263,9 +263,9 @@ internal fun MusicPlaybackService.openAppPendingIntent(): PendingIntent = Pendin
         // when the user taps the artwork in its expanded control-center
         // player. Target the declared activity directly instead of the
         // launcher alias, and explicitly bring the app task to the foreground.
-        (if (resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_TYPE_MASK ==
+        ((if (resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_TYPE_MASK ==
             android.content.res.Configuration.UI_MODE_TYPE_TELEVISION
-        ) packageManager.getLeanbackLaunchIntentForPackage(packageName) else null
+        ) packageManager.getLeanbackLaunchIntentForPackage(packageName) else null)
         ?: Intent(this, MainShellActivity::class.java)).addFlags(
             Intent.FLAG_ACTIVITY_NEW_TASK or
                 Intent.FLAG_ACTIVITY_CLEAR_TOP or
