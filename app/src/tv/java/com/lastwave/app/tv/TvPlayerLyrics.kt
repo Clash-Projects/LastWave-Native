@@ -30,7 +30,6 @@ import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
@@ -40,10 +39,16 @@ import com.lastwave.app.data.lyrics.LyricLine
 import com.lastwave.app.data.lyrics.VocalRole
 import com.lastwave.app.playback.MusicPlayer
 import com.lastwave.app.ui.player.LyricsDisplayMode
+import com.lastwave.app.ui.player.LyricsStyle
+import com.lastwave.app.ui.player.LyricsThemeSpec
+import com.lastwave.app.ui.player.toThemeSpec
 import com.lastwave.app.ui.player.LyricsUiState
 import com.lastwave.app.ui.player.PlayerViewModel
 import com.lastwave.app.ui.player.activeLineIndex
 import com.lastwave.app.ui.player.rememberPlayerLyricsUiState
+import com.lastwave.app.ui.player.lyricsshare.LyricsSnapshot
+import com.lastwave.app.ui.player.lyricsshare.TrackInfo
+import com.lastwave.app.ui.player.lyricsshare.buildLyricsSnapshot
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 
@@ -60,6 +65,8 @@ internal fun TvPlayerLyrics(viewModel: PlayerViewModel, modifier: Modifier = Mod
     val ui = rememberPlayerLyricsUiState(trackKey, lyrics, settings.translationLanguage, settings.lyricsFontScale)
     var options by remember { mutableStateOf(false) }
     var sources by remember { mutableStateOf(false) }
+    var share by remember { mutableStateOf<LyricsSnapshot?>(null) }
+    val theme = remember(settings.lyricsStyle) { settings.lyricsStyle.toThemeSpec() }
     var follow by rememberSaveable(trackKey) { mutableStateOf(true) }
     val list = rememberLazyListState()
     Column(modifier, verticalArrangement = Arrangement.spacedBy(12.dp)) {
@@ -104,6 +111,7 @@ internal fun TvPlayerLyrics(viewModel: PlayerViewModel, modifier: Modifier = Mod
                                 fontScale = settings.lyricsFontScale,
                                 centered = settings.lyricsCentered,
                                 subLine = ui.subLines?.getOrNull(index),
+                                theme = theme,
                                 onFocus = { follow = false },
                             )
                         }
@@ -113,6 +121,15 @@ internal fun TvPlayerLyrics(viewModel: PlayerViewModel, modifier: Modifier = Mod
         }
     }
     if (options) TvPlayerDialog("Lyrics options", { options = false }) {
+        if (track != null && lyrics is LyricsUiState.Success) item {
+            TvButton("Share lyrics", {
+                val lines = (lyrics as? LyricsUiState.Success)?.lines.orEmpty()
+                share = buildLyricsSnapshot(lyrics, TrackInfo(track.title, track.artist, track.artworkUrl), activeLineIndex(lines, viewModel.progressState.value.positionMs + offset))
+            }, Modifier.fillMaxWidth())
+        }
+        LyricsStyle.entries.forEach { style -> item {
+            TvButton("Lyrics style: ${style.displayName}", { viewModel.setLyricsStyle(style) }, Modifier.fillMaxWidth())
+        } }
         item { TvButton("Try another source", { viewModel.tryAnotherLyricsSource(); options = false }, Modifier.fillMaxWidth()) }
         item { TvButton("Choose provider", { sources = true; viewModel.probeLyricsProviders() }, Modifier.fillMaxWidth()) }
         item { TvButton(if (ui.displayMode == LyricsDisplayMode.Romanized) "Original script" else "Romanize", { ui.toggle(LyricsDisplayMode.Romanized) }, Modifier.fillMaxWidth()) }
@@ -125,6 +142,7 @@ internal fun TvPlayerLyrics(viewModel: PlayerViewModel, modifier: Modifier = Mod
         item { TvButton("Smaller lyrics", { viewModel.setLyricsFontScale(settings.lyricsFontScale - 0.1f) }, Modifier.fillMaxWidth()) }
         item { TvButton(if (settings.lyricsCentered) "Singer alignment" else "Center lyrics", { viewModel.setLyricsCentered(!settings.lyricsCentered) }, Modifier.fillMaxWidth()) }
     }
+    share?.let { TvPlayerShareLyricsDialog(it, { share = null }) }
     if (sources) TvPlayerDialog("Lyrics provider", { sources = false }) {
         items(LyricsProvider.entries, key = { it.id }) { provider ->
             TvButton("${provider.title}${providerStatuses[provider]?.label?.let { " · $it" }.orEmpty()}", {
@@ -146,6 +164,7 @@ private fun TvLyricLine(
     fontScale: Float,
     centered: Boolean,
     subLine: String?,
+    theme: LyricsThemeSpec,
     onFocus: () -> Unit,
 ) {
     var focused by remember { mutableStateOf(false) }
@@ -165,10 +184,11 @@ private fun TvLyricLine(
     ) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             val style = MaterialTheme.typography.headlineSmall.let {
-                it.copy(fontSize = it.fontSize * fontScale, fontWeight = if (active) FontWeight.Bold else FontWeight.Medium)
+                it.copy(fontSize = it.fontSize * (fontScale * theme.fontSizeMultiplier), fontFamily = theme.fontFamily ?: it.fontFamily,
+                    fontWeight = if (active) theme.activeFontWeight else theme.inactiveFontWeight)
             }
             if (active && line.hasSyllables) {
-                TvWordSyncedLine(line, player, offsetMs, alignment, fontScale)
+                TvWordSyncedLine(line, player, offsetMs, alignment, fontScale, theme)
             } else {
                 Text(line.text, modifier = Modifier.fillMaxWidth(), style = style, textAlign = alignment,
                     color = if (active) color.primary else color.onSurface)
@@ -179,7 +199,7 @@ private fun TvLyricLine(
 }
 
 @Composable
-private fun TvWordSyncedLine(line: LyricLine, player: MusicPlayer, offsetMs: Long, alignment: TextAlign, fontScale: Float) {
+private fun TvWordSyncedLine(line: LyricLine, player: MusicPlayer, offsetMs: Long, alignment: TextAlign, fontScale: Float, theme: LyricsThemeSpec) {
     val positionFlow = remember(player) { player.progressState.map { it.positionMs / 100L * 100L }.distinctUntilChanged() }
     val position by positionFlow.collectAsStateWithLifecycle(initialValue = player.progressState.value.positionMs)
     val color = MaterialTheme.colorScheme
@@ -192,5 +212,7 @@ private fun TvWordSyncedLine(line: LyricLine, player: MusicPlayer, offsetMs: Lon
         }
     }
     Text(text, Modifier.fillMaxWidth(), textAlign = alignment,
-        style = MaterialTheme.typography.headlineSmall.let { it.copy(fontSize = it.fontSize * fontScale, fontWeight = FontWeight.Bold) })
+        style = MaterialTheme.typography.headlineSmall.let {
+            it.copy(fontSize = it.fontSize * (fontScale * theme.fontSizeMultiplier), fontWeight = theme.activeFontWeight, fontFamily = theme.fontFamily ?: it.fontFamily)
+        })
 }
