@@ -181,7 +181,8 @@ data class WearVisibility(val isVisible: Boolean)
 
 /** Keep one bounded neighbourhood; the watch asks again as playback leaves it. */
 fun WearLyricsPayload.windowAt(positionMs: Long, before: Int = 4, after: Int = 8): WearLyricsPayload {
-    if (!isSynced || lines.isEmpty()) return copy(plainLyrics = plainLyrics?.take(16_000))
+    if (!isSynced || lines.isEmpty()) return copy(lines = emptyList(), startIndex = 0, totalLines = 0,
+        plainLyrics = (plainLyrics ?: lines.joinToString("\n") { it.text }).take(16_000))
     val current = lines.indexOfLast { it.timeMs <= positionMs }.coerceAtLeast(0)
     val first = (current - before).coerceAtLeast(0)
     val end = (current + after + 1).coerceAtMost(lines.size)

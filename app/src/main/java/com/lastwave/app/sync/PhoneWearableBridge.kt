@@ -60,7 +60,7 @@ class PhoneWearableBridge @Inject constructor(
     private val trackLikeController: TrackLikeController,
     private val lyricsProvider: Lazy<LyricsRepository>,
     private val libraryProvider: Lazy<YtMusicLibraryManager>,
-) {
+) : WearPhoneEndpoint {
     private val player get() = playerProvider.get()
     private val dataClient by lazy { Wearable.getDataClient(context) }
     private val capabilityClient by lazy { Wearable.getCapabilityClient(context) }
@@ -97,9 +97,9 @@ class PhoneWearableBridge @Inject constructor(
         }
     }
 
-    suspend fun isWatch(nodeId: String): Boolean = refreshConnectedWatches().any { it.id == nodeId }
+    override suspend fun isWatch(nodeId: String): Boolean = refreshConnectedWatches().any { it.id == nodeId }
 
-    suspend fun setVisible(nodeId: String, visible: Boolean) = withContext(Dispatchers.Main.immediate) {
+    override suspend fun setVisible(nodeId: String, visible: Boolean) = withContext(Dispatchers.Main.immediate) {
         if (visible) {
             visibleNodes.add(nodeId)
             if (observers == null) startObservers()
@@ -183,7 +183,7 @@ class PhoneWearableBridge @Inject constructor(
             tracks = state.queue.drop(first).take(40).map { it.toWearTrackItem() }, sourceLabel = state.sourceLabel.take(500))
     }
 
-    suspend fun sendSnapshot(nodeId: String) = withContext(Dispatchers.Main.immediate) {
+    override suspend fun sendSnapshot(nodeId: String): Unit = withContext(Dispatchers.Main.immediate) {
         send(nodeId, WearableProtocol.PATH_PLAYBACK_MESSAGE, json.encodeToString(playbackState()))
         send(nodeId, WearableProtocol.PATH_QUEUE_MESSAGE, json.encodeToString(queueState()))
         send(nodeId, WearableProtocol.PATH_PLAYLISTS_RESPONSE, json.encodeToString(WearPlaylistsPayload(getSyncedWatchPlaylists())))
@@ -205,7 +205,7 @@ class PhoneWearableBridge @Inject constructor(
         playlists
     }
 
-    suspend fun getSyncedWatchPlaylists(): List<WearPlaylistItem> = selectWatchPlaylists(
+    override suspend fun getSyncedWatchPlaylists(): List<WearPlaylistItem> = selectWatchPlaylists(
         getAvailableWatchPlaylists(), settingsPreferences.watchSyncedPlaylistIds.first(),
     ).take(100)
 
@@ -227,14 +227,14 @@ class PhoneWearableBridge @Inject constructor(
         (playlist?.title ?: "Playlist") to playlist?.tracks.orEmpty().map { it.toPlayableTrack() }
     }
 
-    suspend fun playlistPage(request: WearPlaylistTracksRequest): WearPlaylistTracksResponse {
+    override suspend fun playlistPage(request: WearPlaylistTracksRequest): WearPlaylistTracksResponse {
         val (title, tracks) = playlistTracks(request.playlistId)
         val offset = request.offset.coerceIn(0, tracks.size)
         return WearPlaylistTracksResponse(playlistId = request.playlistId, playlistTitle = title.take(500),
             offset = offset, totalCount = tracks.size, tracks = tracks.drop(offset).take(40).map { it.toWearTrackItem() })
     }
 
-    suspend fun lyrics(request: WearLyricsRequest): WearLyricsPayload = withContext(Dispatchers.IO) {
+    override suspend fun lyrics(request: WearLyricsRequest): WearLyricsPayload = withContext(Dispatchers.IO) {
         val current = player.state.value.current
         if (current == null || current.wearId() != request.songId) return@withContext WearLyricsPayload(request.songId)
         var payload = cachedLyrics?.takeIf { it.songId == request.songId }
@@ -251,7 +251,7 @@ class PhoneWearableBridge @Inject constructor(
         payload.windowAt(request.positionMs)
     }
 
-    suspend fun command(command: PlaybackCommand) = withContext(Dispatchers.Main.immediate) {
+    override suspend fun command(command: PlaybackCommand): Unit = withContext(Dispatchers.Main.immediate) {
         when (command.action) {
             PlaybackCommand.Action.PLAY -> player.resume()
             PlaybackCommand.Action.PAUSE -> player.pause()
@@ -292,11 +292,11 @@ class PhoneWearableBridge @Inject constructor(
 
     suspend fun sendPingToWatch(nodeId: String): Boolean = attempt { send(nodeId, WearableProtocol.PATH_PING, "") }
 
-    suspend fun sendPlaybackState(nodeId: String) = withContext(Dispatchers.Main.immediate) {
+    override suspend fun sendPlaybackState(nodeId: String): Unit = withContext(Dispatchers.Main.immediate) {
         send(nodeId, WearableProtocol.PATH_PLAYBACK_MESSAGE, json.encodeToString(playbackState()))
     }
 
-    suspend fun send(nodeId: String, path: String, payload: String) = withContext(Dispatchers.IO) {
+    override suspend fun send(nodeId: String, path: String, payload: String) = withContext(Dispatchers.IO) {
         val bytes = payload.toByteArray(Charsets.UTF_8)
         require(bytes.size <= 90_000) { "Wear message exceeds safe transport size" }
         messageClient.sendMessage(nodeId, path, bytes).await()
