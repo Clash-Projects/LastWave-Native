@@ -206,6 +206,68 @@ internal fun TvStorageScreen(onNavigate: (String) -> Unit, viewModel: StorageVie
 }
 
 @Composable
+internal fun TvModulesScreen(onNavigate: (String) -> Unit, viewModel: ModulesViewModel = hiltViewModel()) {
+    val modules by viewModel.modules.collectAsStateWithLifecycle()
+    val addons by viewModel.httpAddons.collectAsStateWithLifecycle()
+    val health by viewModel.addonHealthMap.collectAsStateWithLifecycle()
+    val prefer by viewModel.preferModules.collectAsStateWithLifecycle()
+    val busy by viewModel.busy.collectAsStateWithLifecycle()
+    val notice by viewModel.notice.collectAsStateWithLifecycle()
+    var url by rememberSaveable { mutableStateOf("") }
+    var editingId by rememberSaveable { mutableStateOf<String?>(null) }
+    var message by remember { mutableStateOf<String?>(null) }
+    var confirm by remember { mutableStateOf<Pair<String, () -> Unit>?>(null) }
+    val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri -> if (uri != null) viewModel.install(uri) }
+    LazyColumn(Modifier.fillMaxSize().focusRestorer(), verticalArrangement = Arrangement.spacedBy(16.dp), contentPadding = PaddingValues(8.dp)) {
+        item("title") { TvHeading("Provider modules") }
+        item("prefer") { TvButton("Prefer provider modules: ${if (prefer) "On" else "Off"}", { viewModel.setPreferModules(!prefer) }) }
+        if (busy) item("busy") { TvMessage("Working…") }
+        else {
+            item("install") { TvButton("Install .lwp module", {
+                runCatching { picker.launch(arrayOf("*/*")) }.onFailure { message = "No file picker is installed on this TV." }
+            }) }
+            item("addon_title") { TvHeading(if (editingId == null) "Add HTTP addon" else "Edit HTTP addon") }
+            item("url") { OutlinedTextField(url, { url = it }, Modifier.fillMaxWidth(), label = { Text("Addon URL") }, singleLine = true) }
+            item("save") { ManagementActions("Save addon" to { viewModel.saveAddon(editingId, url) }, "Clear editor" to { editingId = null; url = "" }) }
+        }
+        if (addons.isEmpty()) item("no_addons") { TvMessage("No HTTP addons configured.") }
+        items(addons, key = { "addon:${it.id}" }) { addon ->
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(addon.name.ifBlank { "HTTP addon" }, style = MaterialTheme.typography.titleLarge)
+                Text(addon.url, style = MaterialTheme.typography.bodyLarge)
+                health[addon.id]?.let { result -> Text(when (result) {
+                    is com.lastwave.app.data.addon.AddonHealth.Ok -> "Connected"
+                    is com.lastwave.app.data.addon.AddonHealth.Rejected -> "Rejected: ${result.reason}"
+                    is com.lastwave.app.data.addon.AddonHealth.Unreachable -> "Unreachable: ${result.reason}"
+                }) }
+                if (!busy) ManagementActions(
+                    (if (addon.enabled) "Disable" else "Enable") to { viewModel.toggleAddon(addon.id, !addon.enabled) },
+                    "Test" to { viewModel.testAddon(addon.id) },
+                    "Edit" to { editingId = addon.id; url = addon.url },
+                    "Remove" to { confirm = "Remove ${addon.name.ifBlank { addon.url }}?" to { viewModel.removeAddon(addon.id) } },
+                )
+            }
+        }
+        item("modules_title") { TvHeading("Installed modules") }
+        if (modules.isEmpty()) item("no_modules") { TvMessage("No provider modules installed.") }
+        items(modules, key = { "module:${it.manifest.id}" }) { module ->
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text(module.manifest.name.ifBlank { module.manifest.id }, style = MaterialTheme.typography.titleLarge)
+                Text("${module.manifest.version} · ${module.manifest.author}\n${module.manifest.description}\n${module.manifest.capabilities.joinToString()}")
+                ManagementActions(
+                    (if (module.enabled) "Disable" else "Enable") to { viewModel.setEnabled(module.manifest.id, !module.enabled) },
+                    "Remove" to { confirm = "Remove ${module.manifest.name}?" to { viewModel.remove(module.manifest.id) } },
+                )
+            }
+        }
+        item("settings") { TvButton("Settings", { onNavigate(Screen.Settings.route) }) }
+    }
+    notice?.let { TvNoticeDialog(it, viewModel::clearNotice) }
+    message?.let { TvNoticeDialog(it) { message = null } }
+    confirm?.let { ManagementConfirmation(it.first, { confirm = null }) { it.second(); confirm = null } }
+}
+
+@Composable
 private fun ManagementStorageEvents(viewModel: StorageViewModel, onMessage: (String) -> Unit) {
     val context = LocalContext.current
     val message by rememberUpdatedState(onMessage)
