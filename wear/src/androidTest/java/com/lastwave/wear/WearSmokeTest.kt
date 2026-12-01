@@ -40,7 +40,7 @@ class WearSmokeTest {
                 lines = listOf(WearLyricLine(0, "Synced test line"), WearLyricLine(10000, "Next test line"), WearLyricLine(20000, "Last test line")))))
             app.repository.setPhoneConnected(true)
         }
-        compose.onNodeWithText("Now Playing").performScrollTo().performClick()
+        openHomeAction("Now Playing")
         compose.onNodeWithText("Smoke song").assertExists()
         screenshot("wear-player")
         compose.onNodeWithTag("now-playing-list").performScrollToNode(hasContentDescription("Lyrics"))
@@ -50,16 +50,22 @@ class WearSmokeTest {
         rotary()
         back()
         back()
-        compose.onNodeWithText("Playlists").performScrollTo().performClick()
+        openHomeAction("Playlists")
         compose.onNodeWithText("Smoke playlist").assertExists()
         rotary()
         back()
-        compose.onNodeWithText("Queue").performScrollTo().performClick()
+        openHomeAction("Queue")
         compose.onNodeWithText("Smoke song").assertExists()
         back()
-        compose.onNodeWithText("Now Playing").performScrollTo().performClick()
+        openHomeAction("Now Playing")
         rotary()
         compose.onNodeWithTag("now-playing-list").assertExists()
+    }
+
+    private fun openHomeAction(label: String) {
+        // Lazy items outside the viewport have no node until their parent scrolls them into view.
+        compose.onNode(hasScrollToIndexAction()).performScrollToNode(hasText(label))
+        compose.onNodeWithText(label).performClick()
     }
 
     private fun back() {
