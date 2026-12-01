@@ -12,8 +12,6 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.navigation.NavController
-import androidx.navigation.NavBackStackEntry
 import androidx.navigation.NavHostController
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
@@ -21,11 +19,6 @@ import com.lastwave.app.ui.auth.AuthViewModel
 import com.lastwave.app.ui.common.ExpressiveLoadingIndicator
 import com.lastwave.app.ui.common.ExpressiveMotion
 import com.lastwave.app.ui.navigation.*
-
-private fun NavController.safePopBackStack(fromEntry: NavBackStackEntry? = null): Boolean {
-    if (fromEntry != null && currentBackStackEntry != fromEntry) return false
-    return previousBackStackEntry != null && popBackStack()
-}
 
 @Composable
 internal fun TvNavHost(navController: NavHostController) {
@@ -40,12 +33,13 @@ internal fun TvNavHost(navController: NavHostController) {
 
         composable(Screen.Playlist.route) { TvFocusScope { TvLibraryScreen({ navController.navigate(it) }) } }
         composable(Screen.Settings.route) { TvFocusScope { TvSettingsScreen({ navController.navigate(it) }) } }
+        composable("tv_history") { TvFocusScope { TvHistoryScreen({ navController.navigate(it) }) } }
         composable("tv_explore") { TvFocusScope { TvExploreScreen({ navController.navigate(it) }) } }
         composable("tv_player") { TvFocusScope { TvNowPlayingScreen({ navController.navigate(it) }) } }
         composable("tv_automix") { TvFocusScope { TvAutomixScreen({ navController.navigate(it) }) } }
         composable("tv_audio_settings") { TvFocusScope { TvAudioSettingsScreen({ navController.navigate(it) }) } }
-        composable("tv_youtube_account") { TvFocusScope { TvYouTubeAccountScreen({ navController.navigate(it) }) } }
-        composable("tv_spotify_account") { TvFocusScope { TvSpotifyAccountScreen({ navController.navigate(it) }) } }
+        composable("tv_youtube_account") { TvFocusScope { TvYouTubeAccountScreen() } }
+        composable("tv_spotify_account") { TvFocusScope { TvSpotifyAccountScreen() } }
         composable("tv_permissions") { TvFocusScope { TvPermissionsScreen() } }
         composable("tv_updates") { TvFocusScope { TvUpdateScreen() } }
         composable("tv_recognition") { TvFocusScope { TvRecognitionScreen() } }
@@ -143,24 +137,8 @@ internal fun TvNavHost(navController: NavHostController) {
             }
         }
 
-      composable(Screen.SpotifyLogin.route) { backStackEntry ->
-      TvFocusScope {
-      com.lastwave.app.ui.settings.SpotifyLoginScreen(
-      onBack = { navController.safePopBackStack(backStackEntry) },
-      onConnected = { navController.safePopBackStack(backStackEntry) },
-      )
-      }
-      }
-
-      composable(Screen.SpotifyTokenImport.route) { backStackEntry ->
-      TvFocusScope {
-      com.lastwave.app.ui.settings.SpotifyLoginScreen(
-      onBack = { navController.safePopBackStack(backStackEntry) },
-      onConnected = { navController.safePopBackStack(backStackEntry) },
-      openManualEntryInitially = true,
-      )
-      }
-      }
+        composable(Screen.SpotifyLogin.route) { TvFocusScope { TvSpotifyAccountScreen() } }
+        composable(Screen.SpotifyTokenImport.route) { TvFocusScope { TvSpotifyAccountScreen() } }
 
         composable(
             route = Screen.Jam.route,
@@ -182,14 +160,7 @@ internal fun TvNavHost(navController: NavHostController) {
             }
         }
 
-        composable(Screen.YouTubeLogin.route) { backStackEntry ->
-            TvFocusScope {
-                com.lastwave.app.ui.settings.YouTubeLoginScreen(
-                    onBack = { navController.safePopBackStack(backStackEntry) },
-                    onConnected = { navController.safePopBackStack(backStackEntry) },
-                )
-            }
-        }
+        composable(Screen.YouTubeLogin.route) { TvFocusScope { TvYouTubeAccountScreen() } }
 
         composable(Screen.ExternalPlaylistImport.route) { backStackEntry ->
             TvFocusScope {
@@ -223,7 +194,7 @@ internal fun TvNavHost(navController: NavHostController) {
 
         composable(Screen.ExcludedSongs.route) { backStackEntry ->
             TvFocusScope {
-                com.lastwave.app.ui.settings.ExcludedSongsScreen(onBack = { navController.safePopBackStack(backStackEntry) })
+                TvExcludedSongsScreen()
             }
         }
 
