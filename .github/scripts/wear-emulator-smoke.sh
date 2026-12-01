@@ -14,6 +14,8 @@ adb install -r "$TEST_APK"
 adb shell am instrument -w -r \
   -e class com.lastwave.wear.WearSmokeTest \
   com.lastwave.app.test/androidx.test.runner.AndroidJUnitRunner | tee wear-instrumentation.txt
+adb pull /sdcard/Android/data/com.lastwave.app/files/wear-player.png wear-player.png || true
+adb pull /sdcard/Android/data/com.lastwave.app/files/wear-lyrics.png wear-lyrics.png || true
 grep -Eq '^OK \([1-9][0-9]* tests?\)' wear-instrumentation.txt
 if grep -Eq 'FAILURES!!!|INSTRUMENTATION_FAILED|Process crashed|shortMsg=' wear-instrumentation.txt; then
   exit 1

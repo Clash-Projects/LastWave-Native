@@ -393,4 +393,5 @@ jobs:
             wear-instrumentation.txt
             wear-logcat.txt
             wear-window.xml
+            wear-*.png
           if-no-files-found: ignore
