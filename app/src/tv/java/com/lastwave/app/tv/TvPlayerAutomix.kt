@@ -27,6 +27,8 @@ import com.lastwave.app.ui.player.PlayerViewModel
 import com.lastwave.app.ui.player.automix.AutoMixDeckView
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
+import kotlinx.coroutines.flow.sample
+import kotlinx.coroutines.FlowPreview
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -84,8 +86,9 @@ fun TvAutomixScreen(onNavigate: (String) -> Unit, viewModel: TvPlayerViewModel =
 }
 
 @Composable
+@OptIn(FlowPreview::class)
 private fun TvMixTelemetry(player: MusicPlayer) {
-    val telemetryFlow = remember(player) { player.state.map { it.deckBlendTelemetry }.distinctUntilChanged() }
+    val telemetryFlow = remember(player) { player.state.map { it.deckBlendTelemetry }.distinctUntilChanged().sample(100L) }
     val telemetry by telemetryFlow.collectAsStateWithLifecycle(initialValue = DeckBlendTelemetry.IDLE)
     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
         TvHeading("Live transition")

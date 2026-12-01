@@ -51,11 +51,11 @@ import kotlinx.coroutines.flow.map
 @Composable
 internal fun TvPlayerLyrics(viewModel: PlayerViewModel, modifier: Modifier = Modifier) {
     val lyrics by viewModel.lyricsState.collectAsStateWithLifecycle()
-    val state by viewModel.fullPlayerState.collectAsStateWithLifecycle()
+    val trackFlow = remember(viewModel) { viewModel.chromeState.map { it.current }.distinctUntilChanged() }
+    val track by trackFlow.collectAsStateWithLifecycle(initialValue = viewModel.chromeState.value.current)
     val settings by viewModel.settings.collectAsStateWithLifecycle()
     val offset by viewModel.liveLyricsOffsetMs.collectAsStateWithLifecycle()
     val providerStatuses by viewModel.lyricsProviderStatuses.collectAsStateWithLifecycle()
-    val track = state.current
     val trackKey = track?.let { it.videoId ?: it.playbackUrl ?: "${it.artist}|${it.title}" }.orEmpty()
     val ui = rememberPlayerLyricsUiState(trackKey, lyrics, settings.translationLanguage, settings.lyricsFontScale)
     var options by remember { mutableStateOf(false) }

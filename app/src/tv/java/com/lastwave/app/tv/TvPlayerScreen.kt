@@ -26,6 +26,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.semantics.contentDescription
@@ -37,7 +39,11 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.media3.common.Player
 import com.lastwave.app.playback.MusicPlayer
 import com.lastwave.app.playback.PlayableTrack
+import com.lastwave.app.playback.automix.api.DeckBlendTelemetry
+import com.lastwave.app.ui.navigation.Screen
 import com.lastwave.app.ui.player.PlayerViewModel
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.map
 
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
@@ -45,20 +51,28 @@ fun TvNowPlayingScreen(
     onNavigate: (String) -> Unit,
     viewModel: PlayerViewModel = LocalTvPlayerViewModel.current ?: hiltViewModel(),
 ) {
-    val state by viewModel.fullPlayerState.collectAsStateWithLifecycle()
+    val stableState = remember(viewModel) {
+        viewModel.fullPlayerState.map { it.copy(deckBlendTelemetry = DeckBlendTelemetry.IDLE) }.distinctUntilChanged()
+    }
+    val state by stableState.collectAsStateWithLifecycle(initialValue = viewModel.fullPlayerState.value)
     val extras: TvPlayerViewModel = hiltViewModel()
     val keys by extras.likedKeys.collectAsStateWithLifecycle()
     var tab by rememberSaveable { mutableStateOf("Now playing") }
     var playlist by remember { mutableStateOf<PlayableTrack?>(null) }
     var options by remember { mutableStateOf<PlayableTrack?>(null) }
     var notice by remember { mutableStateOf<String?>(null) }
+    val nowPlayingTab = remember { FocusRequester() }
+    var restoreTabFocus by remember { mutableStateOf(false) }
     val message by extras.message.collectAsStateWithLifecycle()
     LaunchedEffect(viewModel) { viewModel.toastMessage.collect { notice = it } }
-    BackHandler(tab != "Now playing") { tab = "Now playing" }
+    BackHandler(tab != "Now playing") { tab = "Now playing"; restoreTabFocus = true }
+    LaunchedEffect(restoreTabFocus) {
+        if (restoreTabFocus) { nowPlayingTab.requestFocus(); restoreTabFocus = false }
+    }
     Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
             listOf("Now playing", "Queue", "Lyrics").forEach { label ->
-                TvButton(label, { tab = label })
+                TvButton(label, { tab = label }, if (label == "Now playing") Modifier.focusRequester(nowPlayingTab) else Modifier)
             }
             TvButton("Automix", { onNavigate("tv_automix") })
         }
@@ -125,7 +139,7 @@ fun TvNowPlayingScreen(
                             if (state.sleepTimerRemainingMs != null) TvButton("Cancel sleep timer", { viewModel.player.setSleepTimerMinutes(0) })
                             TvButton("Volume −", { viewModel.player.setAppVolume(state.appVolume - 0.1f) })
                             TvButton("Volume +", { viewModel.player.setAppVolume(state.appVolume + 0.1f) })
-                            TvButton("Audio settings", { onNavigate("tv_settings") })
+                            TvButton("Audio settings", { onNavigate(Screen.Settings.route) })
                         }
                     }
                 }
