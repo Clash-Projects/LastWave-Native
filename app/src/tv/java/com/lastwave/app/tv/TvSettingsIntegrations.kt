@@ -37,6 +37,9 @@ import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.repeatOnLifecycle
 import com.lastwave.app.BuildConfig
 import com.lastwave.app.data.local.AppLanguage
 import com.lastwave.app.data.local.nativeDisplayName
@@ -436,6 +439,10 @@ internal fun TvFriendProfileScreen(
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     LaunchedEffect(username) { viewModel.loadFriend(username, displayName, avatarUrl) }
+    val lifecycle = LocalLifecycleOwner.current.lifecycle
+    LaunchedEffect(lifecycle, viewModel) {
+        lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) { viewModel.pollNowPlaying() }
+    }
     LazyColumn(Modifier.fillMaxSize().focusRestorer(), contentPadding = PaddingValues(8.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
         item(key = "title") { TvHeading(state.displayName) }
         item(key = "controls") {
@@ -448,6 +455,12 @@ internal fun TvFriendProfileScreen(
         if (state.isLoading || state.isRefreshing) item(key = "loading") { TvMessage("Loading profile…") }
         state.error?.let { error -> item(key = "error") { TvMessage(error, viewModel::refresh) } }
         state.stats?.let { stats -> item(key = "stats") { TvMessage("${stats.scrobbles} scrobbles · ${stats.trackCount} tracks · ${stats.artistCount} artists") } }
+        state.nowPlaying?.let { track -> item(key = "now_playing") {
+            TvTrackRow("Now playing · ${track.name}", track.artist, track.artworkUrl, {
+                viewModel.playTrack(track)
+                onNavigate("tv_player")
+            })
+        } }
         if (state.selectedTab == FriendProfileTab.TOP_TRACKS) item(key = "periods") {
             LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
                 items(listOf("7day" to "Past week", "1month" to "Past month", "overall" to "All time")) { (period, label) ->
