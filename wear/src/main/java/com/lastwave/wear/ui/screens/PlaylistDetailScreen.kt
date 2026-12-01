@@ -51,6 +51,7 @@ fun PlaylistDetailScreen(
     hasMore: Boolean = false,
     onLoadMore: () -> Unit = {},
     connected: Boolean = true,
+    onRetry: () -> Unit = {},
     contentVersion: Int = 0,
 ) {
     val context = LocalContext.current
@@ -97,7 +98,7 @@ fun PlaylistDetailScreen(
             }
 
             when {
-                !connected -> item { WatchMessage("Phone not connected") }
+                !connected -> item { WatchAction("Phone not connected", "Retry connection", onRetry) }
                 tracks == null -> {
                     item {
                         Box(

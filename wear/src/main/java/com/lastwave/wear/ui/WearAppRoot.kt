@@ -66,6 +66,7 @@ fun WearAppRoot(app: WearApp) {
                     hasMore = (items?.size ?: 0) < (totals[id] ?: 0),
                     onLoadMore = { scope.launch { app.syncClient.requestPlaylistTracks(id, items?.size ?: 0) } },
                     connected = connected,
+                    onRetry = retry,
                     contentVersion = playlist?.contentVersion ?: 0,
                 )
             }
@@ -78,7 +79,7 @@ fun WearAppRoot(app: WearApp) {
             }
             composable("lyrics") {
                 val songId = state.songId.orEmpty()
-                LyricsScreen(state, lyrics[songId], connected,
+                LyricsScreen(state, lyrics[songId], connected, onRetry = retry,
                     onRequestLyrics = { position -> scope.launch {
                         app.syncClient.requestLyrics(songId, state.title, state.artist,
                             state.album.ifBlank { null }, (state.durationMs / 1000).toInt().takeIf { it > 0 }, position)

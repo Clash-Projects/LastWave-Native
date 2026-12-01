@@ -17,7 +17,7 @@ import kotlinx.coroutines.delay
 
 @Composable
 fun LyricsScreen(state: WearPlaybackState, lyrics: WearLyricsPayload?, connected: Boolean,
-    onRequestLyrics: (Long) -> Unit, onSeekTo: (Long) -> Unit) {
+    onRetry: () -> Unit, onRequestLyrics: (Long) -> Unit, onSeekTo: (Long) -> Unit) {
     val list = rememberTransformingLazyColumnState()
     val position = playbackPosition(state, connected)
     val lines = lyrics?.lines.orEmpty()
@@ -40,7 +40,7 @@ fun LyricsScreen(state: WearPlaybackState, lyrics: WearLyricsPayload?, connected
             item { ListHeader { Text("Lyrics") } }
             when {
                 state.songId == null -> item { WatchMessage("Nothing playing") }
-                !connected -> item { WatchMessage("Phone not connected. Reconnect to update lyrics.") }
+                !connected -> item { WatchAction("Phone not connected", "Retry connection", onRetry) }
                 lyrics == null -> item {
                     if (timedOut) WatchAction("Lyrics unavailable", "Retry") { onRequestLyrics(position) }
                     else WatchMessage("Loading lyrics...")
