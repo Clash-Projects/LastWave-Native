@@ -79,8 +79,8 @@ class AndroidAutoBrowseLibrary @Inject constructor(
         items
     }
 
-    suspend fun search(query: String): List<MediaBrowserCompat.MediaItem> = withContext(Dispatchers.IO) {
-        val clean = query.trim()
+    suspend fun search(query: String, extras: Bundle? = null): List<MediaBrowserCompat.MediaItem> = withContext(Dispatchers.IO) {
+        val clean = AutoVoiceRequest.from(query, extras).query
         if (clean.isEmpty()) return@withContext emptyList()
         val local = tryOrNull { searchRepository.get().search(SearchTab.LOCAL, clean) }.orEmpty()
             .mapNotNull { item ->
@@ -287,8 +287,9 @@ class AndroidAutoBrowseLibrary @Inject constructor(
         MediaBrowserCompat.MediaItem.FLAG_PLAYABLE,
     )
 
-    private fun artworkUri(artwork: String?): Uri = artwork?.takeIf(String::isNotBlank)?.let(Uri::parse)
-        ?: Uri.parse("android.resource://${context.packageName}/${R.drawable.ic_car_attribution}")
+    private fun artworkUri(artwork: String?): Uri =
+        AndroidAutoArtworkProvider.uriFor(context, artwork)
+            ?: Uri.parse("android.resource://${context.packageName}/${R.drawable.ic_car_attribution}")
 
     private fun downloadTrack(track: DownloadedTrackEntity) = PlayableTrack(
         title = track.title, artist = track.artist, album = track.album.takeIf(String::isNotBlank),

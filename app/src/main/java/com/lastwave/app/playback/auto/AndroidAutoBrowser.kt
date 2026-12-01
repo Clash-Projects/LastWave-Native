@@ -9,6 +9,7 @@ import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 
@@ -46,17 +47,17 @@ internal class AndroidAutoBrowser(
                 currentCoroutineContext().ensureActive()
                 android.util.Log.w("AndroidAuto", "Browser request failed", error)
             } finally {
-                // A detached result must complete even when superseded or disconnected.
-                runCatching { result.sendResult(items) }
-                if (requests[key] === currentCoroutineContext()[Job]) requests.remove(key)
+                val job = currentCoroutineContext()[Job]
+                if (job?.isActive == true) runCatching { result.sendResult(items) }
+                if (requests[key] === job) requests.remove(key)
             }
         }
         requests[key] = job
         job.start()
     }
 
-    fun unsubscribe(key: String) {
-        requests.keys.filter { it.startsWith("$key|") }.forEach { requests.remove(it)?.cancel() }
+    fun unsubscribe(prefix: String) {
+        requests.keys.filter { it.startsWith(prefix) }.forEach { requests.remove(it)?.cancel() }
     }
 
     fun disconnect() {

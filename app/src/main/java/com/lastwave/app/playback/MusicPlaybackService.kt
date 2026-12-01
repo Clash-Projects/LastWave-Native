@@ -148,7 +148,8 @@ class MusicPlaybackService : MediaBrowserServiceCompat() {
         AndroidAutoBrowser(scope) {
             systemStateSignature = ""
             sessionQueueSignature = ""
-            publishSystemState(musicPlayer.state.value)
+            if (isAutoBrowsing) publishAndroidAutoSystemState(musicPlayer.state.value)
+            else publishSystemState(musicPlayer.state.value)
         }
     }
     internal val autoBrowser: AndroidAutoBrowser get() = autoBrowserDelegate.value
@@ -307,8 +308,11 @@ class MusicPlaybackService : MediaBrowserServiceCompat() {
                         }
                     }
                     override fun onPlayFromSearch(query: String?, extras: Bundle?) {
-                        promoteForPlayback()
-                        playAndroidAutoSearch(query.orEmpty(), extras)
+                        if (isAutoBrowsing) playAndroidAutoSearch(query.orEmpty(), extras)
+                        else {
+                            promoteForPlayback()
+                            playCarSearch(resolveCarSearchQuery(query, extras))
+                        }
                     }
                 })
                 setSessionActivity(openAppPendingIntent())
@@ -409,6 +413,14 @@ class MusicPlaybackService : MediaBrowserServiceCompat() {
         scope.launch {
             androidAutoLibrary.playlistChanges.collect {
                 notifyCarLibraryChanged(AndroidAutoMediaLibrary.PLAYLISTS_ID)
+                if (isAutoBrowsing) {
+                    carLibrary.get().invalidate()
+                    listOf(
+                        AndroidAutoBrowseLibrary.ROOT_ID,
+                        AndroidAutoBrowseLibrary.LIBRARY_ID,
+                        AndroidAutoBrowseLibrary.SPEED_DIAL_ID,
+                    ).forEach(::notifyChildrenChangedSafely)
+                }
                 notifyChildrenChangedSafely(OriginOsMusicCard.LIST_FAVORITE)
                 wavePlaylistShortcuts = loadWavePlaylistShortcuts()
                 publishWaveWidget(musicPlayer.state.value, force = true)
@@ -417,6 +429,14 @@ class MusicPlaybackService : MediaBrowserServiceCompat() {
         scope.launch {
             androidAutoLibrary.downloadChanges.distinctUntilChanged().collect {
                 notifyCarLibraryChanged(AndroidAutoMediaLibrary.DOWNLOADS_ID)
+                if (isAutoBrowsing) {
+                    carLibrary.get().invalidate()
+                    listOf(
+                        AndroidAutoBrowseLibrary.ROOT_ID,
+                        AndroidAutoBrowseLibrary.LIBRARY_ID,
+                        AndroidAutoBrowseLibrary.RECENT_ID,
+                    ).forEach(::notifyChildrenChangedSafely)
+                }
                 notifyChildrenChangedSafely(OriginOsMusicCard.LIST_LOCAL)
             }
         }
@@ -424,6 +444,10 @@ class MusicPlaybackService : MediaBrowserServiceCompat() {
             // The heart of the metadata follows a like made anywhere in the app.
             trackLikeController.likedTrackKeys.drop(1).collect {
                 publishSystemState(musicPlayer.state.value)
+                if (isAutoBrowsing) {
+                    carLibrary.get().invalidate()
+                    notifyChildrenChangedSafely(AndroidAutoBrowseLibrary.SPEED_DIAL_ID)
+                }
                 publishNotification(musicPlayer.state.value, force = true)
                 publishWaveWidget(musicPlayer.state.value, force = true)
             }
@@ -447,6 +471,7 @@ class MusicPlaybackService : MediaBrowserServiceCompat() {
         // session callback itself.
         if (!isAllowedMediaClient(clientPackageName, clientUid)) return null
         if (AndroidAutoBrowser.isCarRoot(clientPackageName, rootHints)) {
+            autoBrowser.activate()
             return BrowserRoot(
                 if (AndroidAutoBrowser.recent(rootHints)) AndroidAutoBrowseLibrary.RECENT_ID
                 else AndroidAutoBrowseLibrary.ROOT_ID,
@@ -553,7 +578,7 @@ class MusicPlaybackService : MediaBrowserServiceCompat() {
         result: Result<List<MediaBrowserCompat.MediaItem>>,
     ) {
         if (isAutoBrowsing || AndroidAutoBrowser.isCarRoot(currentBrowserInfo.packageName, browserRootHints)) {
-            autoBrowser.load("${currentBrowserInfo.packageName}|search", result) {
+            autoBrowser.load("search", result) {
                 carLibrary.get().search(query, extras)
             }
             return
@@ -739,7 +764,7 @@ class MusicPlaybackService : MediaBrowserServiceCompat() {
 
     override fun onUnsubscribe(parentId: String) {
         if (parentId.startsWith("auto:") && autoBrowserDelegate.isInitialized()) {
-            autoBrowser.unsubscribe("${currentBrowserInfo.packageName}|$parentId")
+            autoBrowser.unsubscribe("${currentBrowserInfo.packageName}|$parentId|")
         }
         super.onUnsubscribe(parentId)
     }
