@@ -42,15 +42,6 @@ class TvPlayerViewModel @Inject constructor(
 
     fun isLiked(track: PlayableTrack, keys: Set<String>) = likes.isLiked(track, keys)
 
-    fun download(track: PlayableTrack, quality: Int? = null) {
-        downloads.downloadTrack(
-            title = track.title, artist = track.artist, album = track.album,
-            artworkUrl = track.artworkUrl, videoId = track.videoId,
-            durationMs = track.durationMs, qualityOverride = quality,
-        )
-        _message.value = "Download queued. Progress is available in Downloads."
-    }
-
     fun cancelDownload(track: PlayableTrack) = downloads.cancelDownload(track.title, track.artist)
     fun setAutoMix(enabled: Boolean) = save {
         autoMixPreferences.setAutoMixEnabled(enabled)

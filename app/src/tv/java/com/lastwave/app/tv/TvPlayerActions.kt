@@ -23,6 +23,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalClipboardManager
+import androidx.compose.ui.text.AnnotatedString
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
@@ -31,7 +34,19 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.lastwave.app.playback.PlayableTrack
 import com.lastwave.app.data.lossless.LosslessMusicApi
 import com.lastwave.app.playback.isLocalTrack
+import com.lastwave.app.playback.MediaType
+import com.lastwave.app.ui.common.DownloadMenuViewModel
+import com.lastwave.app.ui.common.TrackDownloadStatus
+import com.lastwave.app.ui.common.StartMixMenuViewModel
+import com.lastwave.app.ui.common.TrackLinkViewModel
+import com.lastwave.app.ui.common.GenreRowViewModel
+import com.lastwave.app.ui.common.RecommendationExclusionMenuViewModel
+import com.lastwave.app.ui.common.LocalArtworkViewModel
+import com.lastwave.app.ui.common.ArtworkViewModel
+import com.lastwave.app.ui.common.extractYouTubeVideoId
 import com.lastwave.app.ui.player.PlayerViewModel
+import com.lastwave.app.util.FileExportHelper
+import kotlinx.coroutines.CancellationException
 
 @Composable
 fun TvTrackActionsButton(track: PlayableTrack, modifier: Modifier = Modifier) {
@@ -47,13 +62,45 @@ fun TvTrackActions(
     viewModel: PlayerViewModel = LocalTvPlayerViewModel.current ?: hiltViewModel(),
 ) {
     val extras: TvPlayerViewModel = hiltViewModel()
+    val mixes: StartMixMenuViewModel = hiltViewModel()
+    val links: TrackLinkViewModel = hiltViewModel()
+    val genres: GenreRowViewModel = hiltViewModel()
+    val exclusions: RecommendationExclusionMenuViewModel = hiltViewModel()
+    val downloadMenu: DownloadMenuViewModel = hiltViewModel()
+    val artwork: ArtworkViewModel = LocalArtworkViewModel.current ?: hiltViewModel()
+    val context = LocalContext.current
+    val clipboard = LocalClipboardManager.current
     val keys by extras.likedKeys.collectAsStateWithLifecycle()
     val downloads by extras.downloadProgress.collectAsStateWithLifecycle()
     val download = downloads.values.firstOrNull { it.title == track.title && it.artist == track.artist }
     var addToPlaylist by remember { mutableStateOf(false) }
     var quality by remember { mutableStateOf(false) }
+    var details by remember { mutableStateOf(false) }
+    var genre by remember(track) { mutableStateOf<String?>(null) }
+    var status by remember { mutableStateOf<String?>(null) }
+    var downloadStatus by remember(track) { mutableStateOf(TrackDownloadStatus.NOT_DOWNLOADED) }
+    val song = track.mediaType == MediaType.SONG
+    LaunchedEffect(track, song) {
+        if (song) {
+            genre = try { genres.resolve(track.title, track.artist).takeUnless { it.isBlank() || it.equals("unknown", true) } }
+            catch (cancelled: CancellationException) { throw cancelled }
+            catch (_: Exception) { null }
+        }
+    }
+    LaunchedEffect(track, downloads) {
+        downloadStatus = try { downloadMenu.checkStatus(track.title, track.artist) }
+        catch (cancelled: CancellationException) { throw cancelled }
+        catch (_: Exception) { TrackDownloadStatus.NOT_DOWNLOADED }
+    }
+    fun download(quality: Int?) {
+        downloadMenu.download(track.title, track.artist, track.album, track.artworkUrl, videoId = track.videoId, durationMs = track.durationMs, qualityOverride = quality)
+        onDismiss()
+    }
     TvPlayerDialog(track.title, onDismiss) {
         item { Text(track.artist, style = MaterialTheme.typography.titleMedium) }
+        status?.let { item { Text(it, style = MaterialTheme.typography.bodyLarge) } }
+        item { TvButton("Play now", { viewModel.player.play(track); onDismiss() }, Modifier.fillMaxWidth()) }
+        if (song) item { TvButton("Start mix with this song", { mixes.startMix(track.title, track.artist, track.videoId); onDismiss() }, Modifier.fillMaxWidth()) }
         item { TvButton("Play next", { viewModel.player.playNext(track); onDismiss() }, Modifier.fillMaxWidth()) }
         item { TvButton("Add to queue", { viewModel.player.addToQueue(track); onDismiss() }, Modifier.fillMaxWidth()) }
         item { TvButton(if (extras.isLiked(track, keys)) "Unlike" else "Like", { viewModel.toggleLiked(track); onDismiss() }, Modifier.fillMaxWidth()) }
@@ -62,13 +109,35 @@ fun TvTrackActions(
             if (download != null && !download.isFinished && download.error == null) {
                 item { Text("Downloading ${download.progressPercent}%", style = MaterialTheme.typography.bodyLarge) }
                 item { TvButton("Cancel download", { extras.cancelDownload(track); onDismiss() }, Modifier.fillMaxWidth()) }
+            } else if (downloadStatus == TrackDownloadStatus.DOWNLOADED) {
+                item { Text("Downloaded", style = MaterialTheme.typography.bodyLarge) }
             } else {
                 item { TvButton("Download quality", { quality = true }, Modifier.fillMaxWidth()) }
             }
         }
+        if (track.artist.isNotBlank()) item { TvButton("Go to artist", { viewModel.openArtist(track.artist); onDismiss() }, Modifier.fillMaxWidth()) }
+        if (song) item { TvButton("Go to album", { viewModel.openAlbum(track.album?.takeIf(String::isNotBlank) ?: track.title, track.artist); onDismiss() }, Modifier.fillMaxWidth()) }
+        genre?.let { value -> item { TvButton("Explore genre: $value", { viewModel.genreExplorer.explore(value); onDismiss() }, Modifier.fillMaxWidth()) } }
+        if (song && !track.isLocalTrack()) item {
+            TvButton("Don't recommend this song", { exclusions.exclude(track); onDismiss() }, Modifier.fillMaxWidth())
+        }
+        item { TvButton("Refresh artwork", { artwork.refresh(track.title, track.artist); status = "Refreshing cover art…" }, Modifier.fillMaxWidth()) }
+        item { TvButton("Copy song", {
+            clipboard.setText(AnnotatedString("${track.title} — ${track.artist}"))
+            status = "Song copied"
+        }, Modifier.fillMaxWidth()) }
+        item { TvButton("Copy YouTube link", { links.copyYouTubeLink(track.title, track.artist, track.videoId, track.playbackUrl) }, Modifier.fillMaxWidth()) }
+        item { TvButton("Share song", {
+            try {
+                val id = track.videoId?.takeIf(String::isNotBlank) ?: extractYouTubeVideoId(track.playbackUrl)
+                val text = "${track.title} — ${track.artist}" + (id?.let { "\nhttps://music.youtube.com/watch?v=$it" } ?: "")
+                FileExportHelper(context.applicationContext).shareText(text, track.title)
+            } catch (_: Exception) { status = "No compatible sharing app is installed on this TV." }
+        }, Modifier.fillMaxWidth()) }
+        item { TvButton("Audio details and metadata", { details = true }, Modifier.fillMaxWidth()) }
     }
     if (quality) TvPlayerDialog("Download quality", { quality = false }) {
-        item { TvButton("Use download settings", { extras.download(track); onDismiss() }, Modifier.fillMaxWidth()) }
+        item { TvButton("Use download settings", { download(null) }, Modifier.fillMaxWidth()) }
         listOf(
             LosslessMusicApi.QUALITY_DOLBY_ATMOS to "Dolby Atmos",
             LosslessMusicApi.QUALITY_MAX_HI_RES to "Hi-Res · 24-bit / 192 kHz",
@@ -78,10 +147,11 @@ fun TvTrackActions(
             LosslessMusicApi.QUALITY_DATA_SAVER to "Data saver",
             LosslessMusicApi.QUALITY_YOUTUBE to "YouTube Music",
         ).forEach { (tier, label) ->
-            item { TvButton(label, { extras.download(track, tier); onDismiss() }, Modifier.fillMaxWidth()) }
+            item { TvButton(label, { download(tier) }, Modifier.fillMaxWidth()) }
         }
     }
     if (addToPlaylist) TvAddToPlaylistDialog(track, { addToPlaylist = false }, viewModel)
+    if (details) TvPlayerTrackDetailsDialog(track, { details = false })
 }
 
 @Composable
