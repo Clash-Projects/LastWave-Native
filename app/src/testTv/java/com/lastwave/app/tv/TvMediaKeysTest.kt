@@ -6,6 +6,7 @@ import com.google.common.truth.Truth.assertThat
 import com.lastwave.app.playback.MusicPlayer
 import com.lastwave.app.playback.PlaybackProgressState
 import io.mockk.every
+import io.mockk.Called
 import io.mockk.mockk
 import io.mockk.verify
 import kotlinx.coroutines.flow.MutableStateFlow
