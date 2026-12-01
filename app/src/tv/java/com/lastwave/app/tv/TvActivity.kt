@@ -31,6 +31,10 @@ import com.lastwave.app.util.AppLocaleManager
 import dagger.Lazy
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
@@ -44,13 +48,19 @@ class TvActivity : FragmentActivity() {
     @Inject lateinit var navigator: AppRouteNavigator
     @Inject lateinit var authCallback: LastFmAuthCallbackCoordinator
     @Inject lateinit var downloads: Lazy<TrackDownloadManager>
+    @Inject lateinit var appLocaleManager: AppLocaleManager
+    @Inject lateinit var settingsPreferences: com.lastwave.app.data.local.SettingsPreferences
 
     private var systemMessage by mutableStateOf<String?>(null)
 
     private val permission = registerForActivityResult(ActivityResultContracts.RequestPermission()) { granted ->
         systemMessage = if (granted) "Permission granted" else "Permission was not granted. Streaming remains available. You can change this in Android Settings."
         if (granted && ContextCompat.checkSelfPermission(this, TrackDownloadManager.getRequiredAudioPermission()) == PackageManager.PERMISSION_GRANTED) {
-            lifecycleScope.launch(Dispatchers.IO) { downloads.get().restoreDownloadsAfterReinstall() }
+            lifecycleScope.launch(Dispatchers.IO) {
+                try { downloads.get().restoreDownloadsAfterReinstall() }
+                catch (cancel: CancellationException) { throw cancel }
+                catch (failure: Exception) { android.util.Log.w("LastWaveTv", "Download restore unavailable", failure) }
+            }
         }
     }
 
@@ -69,6 +79,13 @@ class TvActivity : FragmentActivity() {
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         volumeControlStream = android.media.AudioManager.STREAM_MUSIC
+        if (Build.VERSION.SDK_INT >= 33) {
+            lifecycleScope.launch { appLocaleManager.syncFromSystemIfNeeded() }
+        } else {
+            lifecycleScope.launch {
+                settingsPreferences.settings.map { it.appLanguageTag }.distinctUntilChanged().drop(1).collect { recreate() }
+            }
+        }
         if (savedInstanceState == null) handleIntent(intent)
         setContent {
             val theme: ThemeViewModel = hiltViewModel()
@@ -99,15 +116,16 @@ class TvActivity : FragmentActivity() {
         when (intent.action) {
             MediaStore.INTENT_ACTION_MEDIA_PLAY_FROM_SEARCH -> {
                 val service = Intent(this, MusicPlaybackService::class.java).setAction(intent.action)
-                intent.extras?.let(service::putExtras)
+                intent.extras?.let { service.putExtras(it) }
                 ContextCompat.startForegroundService(this, service)
                 navigator.navigateTo("tv_player")
             }
             Intent.ACTION_SEARCH -> navigator.navigateTo(Screen.Search.createRoute(intent.getStringExtra(SearchManager.QUERY).orEmpty()))
             Intent.ACTION_VIEW, Intent.ACTION_SEND -> {
                 val uri = intent.data
-                if (uri?.scheme == "lastwave" && uri.host in listOf("jam", "sync")) {
-                    navigator.navigateTo(Screen.Jam.createRoute(uri.getQueryParameter("code")))
+                if ((uri?.scheme == "lastwave" && uri.host in listOf("jam", "sync")) ||
+                    (uri?.scheme in listOf("https", "http") && uri?.host in listOf("jam.clashgram.org", "jam.clashprojects.qd.je"))) {
+                    navigator.navigateTo(Screen.Jam.createRoute(uri?.getQueryParameter("code")))
                 } else if (uri?.host != "auth-callback") {
                     linkPlaybackResolver.get().handleIntent(intent)
                     navigator.navigateTo("tv_player")
@@ -138,6 +156,14 @@ class TvActivity : FragmentActivity() {
     }
 
     override fun dispatchKeyEvent(event: KeyEvent): Boolean {
+        if (event.keyCode == KeyEvent.KEYCODE_BUTTON_B) {
+            if (event.action == KeyEvent.ACTION_UP) onBackPressedDispatcher.onBackPressed()
+            return true
+        }
+        if (event.keyCode == KeyEvent.KEYCODE_BUTTON_A) {
+            return super.dispatchKeyEvent(KeyEvent(event.downTime, event.eventTime, event.action,
+                KeyEvent.KEYCODE_DPAD_CENTER, event.repeatCount, event.metaState, event.deviceId, event.scanCode, event.flags, event.source))
+        }
         if (TvMediaKeys.handle(event, musicPlayer.get())) return true
         return super.dispatchKeyEvent(event)
     }

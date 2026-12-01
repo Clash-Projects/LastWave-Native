@@ -20,8 +20,10 @@ import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
+import androidx.compose.ui.window.DialogWindowProvider
 import coil.compose.AsyncImage
 import coil.request.ImageRequest
 
@@ -56,12 +58,13 @@ private fun TvAction(
     content: @Composable () -> Unit,
 ) {
     val memory = LocalTvFocusMemory.current
+    val inDialog = LocalView.current.parent is DialogWindowProvider
     val slot = currentCompositeKeyHash
     val focusIdentity = "$slot:$identity"
     val requester = remember { FocusRequester() }
     var focused by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) {
-        if (memory.lastFocused == focusIdentity) requester.requestFocus()
+        if (!inDialog && memory.lastFocused == focusIdentity) requester.requestFocus()
     }
     val shape = RoundedCornerShape(16.dp)
     Surface(
@@ -70,7 +73,7 @@ private fun TvAction(
             .focusRequester(requester)
             .onFocusChanged {
                 focused = it.isFocused
-                if (it.isFocused) memory.lastFocused = focusIdentity
+                if (it.isFocused && !inDialog) memory.lastFocused = focusIdentity
             }
             .clip(shape)
             .clickable(onClick = onClick),
