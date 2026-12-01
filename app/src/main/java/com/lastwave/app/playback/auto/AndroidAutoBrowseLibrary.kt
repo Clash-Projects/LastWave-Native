@@ -60,9 +60,9 @@ class AndroidAutoBrowseLibrary @Inject constructor(
         if (page < 0 || pageSize <= 0) return@withContext emptyList()
         if (parentId == ROOT_ID) return@withContext AutoBrowseContract.page(rootItems(), page, pageSize)
         if (parentId == RECENT_ID) {
-            val queue = state.current?.let { listOf(it) + state.queue.filterNot { track -> track == it } }.orEmpty()
-            return@withContext AutoBrowseContract.page(queue, page, pageSize).map { track ->
-                trackItem("auto:queue:${AutoBrowseContract.identity(track)}", track)
+            val queue = state.queue.ifEmpty { state.current?.let(::listOf).orEmpty() }
+            return@withContext AutoBrowseContract.page(queue.withIndex().toList(), page, pageSize).map { (index, track) ->
+                trackItem("auto:queue:$index:${AutoBrowseContract.identity(track)}", track)
             }
         }
         val cacheKey = "$parentId:$page:${pageSize.coerceAtMost(AutoBrowseContract.MAX_PAGE_SIZE)}"
@@ -216,10 +216,11 @@ class AndroidAutoBrowseLibrary @Inject constructor(
     suspend fun playMediaId(mediaId: String, player: MusicPlayer): Boolean {
         if (mediaId == RECENT_ID) return playAnything(player)
         if (mediaId.startsWith("auto:queue:")) return withContext(Dispatchers.Main.immediate) {
-            val index = player.state.value.queue.indexOfFirst {
-                AutoBrowseContract.identity(it) == mediaId.removePrefix("auto:queue:")
-            }
-            if (index < 0) false else { player.seekToQueueItem(index); true }
+            val parts = mediaId.removePrefix("auto:queue:").split(':', limit = 2)
+            val index = parts.firstOrNull()?.toIntOrNull() ?: return@withContext false
+            val queue = player.state.value.queue.ifEmpty { player.state.value.current?.let(::listOf).orEmpty() }
+            if (index !in queue.indices || AutoBrowseContract.identity(queue[index]) != parts.getOrNull(1)) false
+            else { player.seekToQueueItem(index); true }
         }
         val (tracks, selected) = withContext(Dispatchers.IO) {
             if (mediaId.startsWith("auto:track:")) {
