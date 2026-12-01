@@ -17,9 +17,7 @@ object WearableProtocol {
     const val PATH_PLAYLIST_TRACKS_RESPONSE = "/lastwave/resp/playlist_tracks"
     const val PATH_LYRICS_REQUEST = "/lastwave/req/lyrics"
     const val PATH_LYRICS_RESPONSE = "/lastwave/resp/lyrics"
-    const val PATH_STREAM_RESOLVE_REQUEST = "/lastwave/req/resolve_stream"
-    const val PATH_STREAM_RESOLVE_RESPONSE = "/lastwave/resp/resolve_stream"
-    const val PATH_CACHE_SETTINGS = "/lastwave/settings/cache"
+    const val PATH_VISIBILITY = "/lastwave/sys/visibility"
     const val PATH_PING = "/lastwave/sys/ping"
     const val PATH_PING_ACK = "/lastwave/sys/ping_ack"
 
@@ -27,7 +25,6 @@ object WearableProtocol {
     const val PATH_PLAYBACK_STATE = "/lastwave/data/playback_state"
     const val PATH_SYNCED_PLAYLISTS = "/lastwave/data/synced_playlists"
     const val PATH_QUEUE_STATE = "/lastwave/data/queue_state"
-    const val PATH_YT_AUTH = "/lastwave/data/yt_auth"
     const val PATH_PLAYLIST_SNAPSHOT_PREFIX = "/lastwave/data/playlist_tracks/"
 
     // Capabilities
@@ -61,7 +58,8 @@ data class PlaybackCommand(
         PLAY_TRACK,
         PLAY_PLAYLIST,
         PLAY_QUEUE_INDEX,
-        PLAY_RADIO,
+        TOGGLE_SHUFFLE,
+        CYCLE_REPEAT,
     }
 }
 
@@ -80,13 +78,15 @@ data class WearPlaybackState(
     val qualityBadge: String = "",
     val isLossless: Boolean = false,
     val isLiked: Boolean = false,
+    val shuffleEnabled: Boolean = false,
+    val repeatMode: Int = 0,
     val volumeFraction: Float = 0.7f,
     val queueIndex: Int = -1,
     val queueSize: Int = 0,
     val updatedAtEpochMs: Long = 0L,
 ) {
     fun extrapolatedPositionMs(nowEpochMs: Long = System.currentTimeMillis()): Long {
-        if (!isPlaying || updatedAtEpochMs <= 0L) return positionMs.coerceAtLeast(0L)
+        if (!isPlaying || isBuffering || updatedAtEpochMs <= 0L) return positionMs.coerceAtLeast(0L)
         val elapsed = (nowEpochMs - updatedAtEpochMs).coerceAtLeast(0L)
         val advanced = positionMs + (elapsed * playbackSpeed).toLong()
         return if (durationMs > 0L) advanced.coerceIn(0L, durationMs) else advanced.coerceAtLeast(0L)
@@ -126,18 +126,22 @@ data class WearPlaylistsPayload(
 @Serializable
 data class WearPlaylistTracksRequest(
     val playlistId: String,
+    val offset: Int = 0,
 )
 
 @Serializable
 data class WearPlaylistTracksResponse(
     val playlistId: String,
     val playlistTitle: String,
+    val offset: Int = 0,
+    val totalCount: Int = 0,
     val tracks: List<WearTrackItem> = emptyList(),
     val timestamp: Long = System.currentTimeMillis(),
 )
 
 @Serializable
 data class WearQueuePayload(
+    val startIndex: Int = 0,
     val currentIndex: Int = -1,
     val tracks: List<WearTrackItem> = emptyList(),
     val sourceLabel: String = "",
@@ -157,12 +161,15 @@ data class WearLyricsRequest(
     val artist: String,
     val album: String? = null,
     val durationSec: Int? = null,
+    val positionMs: Long = 0L,
 )
 
 @Serializable
 data class WearLyricsPayload(
     val songId: String,
     val isSynced: Boolean = false,
+    val startIndex: Int = 0,
+    val totalLines: Int = 0,
     val lines: List<WearLyricLine> = emptyList(),
     val plainLyrics: String? = null,
     val isInstrumental: Boolean = false,
@@ -170,56 +177,19 @@ data class WearLyricsPayload(
 )
 
 @Serializable
-data class WearStreamResolveRequest(
-    val requestId: String,
-    val songId: String,
-    val title: String = "",
-    val artist: String = "",
-)
+data class WearVisibility(val isVisible: Boolean)
 
-@Serializable
-data class WearStreamResolveResponse(
-    val requestId: String,
-    val songId: String,
-    val streamUrl: String? = null,
-    val mimeType: String? = null,
-    val requestHeaders: Map<String, String> = emptyMap(),
-    val bitrateKbps: Int? = null,
-    val audioCodec: String? = null,
-    val isLossless: Boolean = false,
-    val error: String? = null,
-)
-
-@Serializable
-data class WearCachePreferences(
-    val maxCacheSizeBytes: Long = DEFAULT_CACHE_CAP_BYTES,
-) {
-    companion object {
-        const val CAP_250_MB = 250_000_000L
-        const val CAP_500_MB = 500_000_000L
-        const val CAP_1_GB = 1_000_000_000L
-        const val CAP_2_GB = 2_000_000_000L
-        const val DEFAULT_CACHE_CAP_BYTES = CAP_500_MB
-    }
+/** Keep one bounded neighbourhood; the watch asks again as playback leaves it. */
+fun WearLyricsPayload.windowAt(positionMs: Long, before: Int = 4, after: Int = 8): WearLyricsPayload {
+    if (!isSynced || lines.isEmpty()) return copy(plainLyrics = plainLyrics?.take(16_000))
+    val current = lines.indexOfLast { it.timeMs <= positionMs }.coerceAtLeast(0)
+    val first = (current - before).coerceAtLeast(0)
+    val end = (current + after + 1).coerceAtMost(lines.size)
+    return copy(startIndex = first, totalLines = lines.size, lines = lines.subList(first, end), plainLyrics = null)
 }
 
-@Serializable
-data class WearStorageStats(
-    val usedCacheBytes: Long = 0L,
-    val maxCacheBytes: Long = WearCachePreferences.DEFAULT_CACHE_CAP_BYTES,
-    val availableDiskBytes: Long = 0L,
-    val isCriticallyLowSpace: Boolean = false,
-)
+fun queueWindowStart(size: Int, currentIndex: Int, limit: Int = 40): Int =
+    (currentIndex - limit / 2).coerceAtLeast(0).coerceAtMost((size - limit).coerceAtLeast(0))
 
-@Serializable
-data class WearYtAuthPayload(
-    val cookies: Map<String, String> = emptyMap(),
-    val accountName: String = "",
-    val pageId: String = "",
-    val authUserIndex: Int? = null,
-    val onBehalfOfUser: String? = null,
-    val updatedAtEpochMs: Long = System.currentTimeMillis(),
-) {
-    val isConnected: Boolean
-        get() = cookies.isNotEmpty() && accountName.isNotBlank()
-}
+fun selectWatchPlaylists(available: List<WearPlaylistItem>, selectedIds: Set<String>): List<WearPlaylistItem> =
+    available.filter { it.id in selectedIds }

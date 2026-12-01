@@ -276,40 +276,6 @@ class MusicPlayer @Inject constructor(
         }
     }
 
-    internal suspend fun resolveWatchStream(track: PlayableTrack, videoId: String?): ResolvedStream = withContext(Dispatchers.IO) {
-        val directVid = videoId?.takeIf { it.isNotBlank() && !it.contains("/") && !it.contains(":") && !it.contains("_") }
-            ?: track.videoId?.takeIf { it.isNotBlank() && !it.contains("/") && !it.contains(":") && !it.contains("_") }
-
-        val targetVid = directVid ?: runCatching {
-            innerTube.findBestMatch(
-                title = track.title,
-                artist = track.artist,
-                prefetchStreams = false
-            ).videoId.takeIf { it.isNotBlank() }
-        }.getOrNull()
-
-        if (targetVid != null) {
-            val audioStream = innerTube.resolveAudioStream(targetVid)
-            return@withContext ResolvedStream(
-                url = audioStream.url,
-                mimeType = audioStream.mimeType ?: "audio/webm",
-                bitrateKbps = audioStream.bitrate / 1000,
-                audioCodec = audioStream.codec,
-                cacheKey = targetVid,
-                requestHeaders = audioStream.requestHeaders,
-                isLossless = false,
-                youtubeCandidate = audioStream
-            )
-        }
-
-        resolveTrackAudioStreamWithRetry(
-            track = track,
-            videoId = videoId,
-            allowLossless = true,
-            allowLocalDownloads = false
-        )
-    }
-
     /** Disengage Exclusive USB mode and re-attach the kernel USB audio driver so other apps can use the DAC. */
     fun releaseExclusiveUsb() {
         usbExclusiveRawPref = false
@@ -8654,7 +8620,6 @@ class MusicPlayer @Inject constructor(
         videoId: String?,
         allowLossless: Boolean,
         losslessBudget: LosslessBudget = LosslessBudget.Interactive,
-        allowLocalDownloads: Boolean = true,
         claimPlayback: Boolean = true,
     ): ResolvedStream {
         runCatching { streamResolutionWakeLock?.acquire(60_000L) }
@@ -8666,7 +8631,6 @@ class MusicPlayer @Inject constructor(
                         track = track,
                         videoId = videoId,
                         allowLossless = allowLossless,
-                        allowLocalDownloads = allowLocalDownloads,
                         losslessBudget = losslessBudget,
                         claimPlayback = claimPlayback,
                     )
