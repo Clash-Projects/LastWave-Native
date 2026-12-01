@@ -194,3 +194,84 @@ jobs:
           path: final_tv_apk/*
           if-no-files-found: error
           compression-level: 0
+
+
+  tv-smoke:
+    name: Android TV emulator smoke (nonblocking)
+    needs: tv
+    runs-on: ubuntu-latest
+    continue-on-error: true
+    timeout-minutes: 20
+    steps:
+      - name: Download signed TV APK
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: LastWave-tv-APK
+          path: tv-apk
+
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Generate offline smoke audio
+        run: |
+          python3 - <<'PY'
+          import array, math, wave
+          samples = array.array('h', (int(2000 * math.sin(2 * math.pi * 440 * i / 48000)) for i in range(48000 * 45)))
+          with wave.open('lastwave-tv-smoke.wav', 'wb') as output:
+              output.setparams((1, 2, 48000, 0, 'NONE', 'not compressed'))
+              output.writeframes(samples.tobytes())
+          PY
+
+      - name: Launch Android TV and exercise remote playback
+        uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2
+        with:
+          api-level: 34
+          target: android-tv
+          arch: x86_64
+          profile: tv_1080p
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -no-boot-anim -noaudio
+          script: |
+            set -euo pipefail
+            adb install tv-apk/*.apk
+            adb shell pm grant com.lastwave.app android.permission.READ_MEDIA_AUDIO
+            adb shell pm grant com.lastwave.app android.permission.POST_NOTIFICATIONS || true
+            adb shell mkdir -p /sdcard/Music
+            adb push lastwave-tv-smoke.wav /sdcard/Music/lastwave-tv-smoke.wav
+            adb logcat -c
+            adb shell am start -W -n com.lastwave.app/.tv.TvActivity
+            sleep 5
+            adb shell input keyevent KEYCODE_DPAD_DOWN KEYCODE_DPAD_RIGHT KEYCODE_DPAD_LEFT KEYCODE_DPAD_UP
+            adb shell uiautomator dump /sdcard/tv-focus.xml
+            adb pull /sdcard/tv-focus.xml tv-focus.xml
+            grep -q 'focused="true"' tv-focus.xml
+            adb shell am start -W -n com.lastwave.app/.tv.TvActivity -a android.intent.action.VIEW -d file:///sdcard/Music/lastwave-tv-smoke.wav -t audio/wav
+            sleep 8
+            adb shell dumpsys media_session > tv-session-playing.txt
+            grep -q 'state=3' tv-session-playing.txt
+            adb shell input keyevent KEYCODE_MEDIA_PAUSE
+            sleep 2
+            adb shell dumpsys media_session > tv-session-paused.txt
+            grep -Eq 'state=2, position=[1-9][0-9]*' tv-session-paused.txt
+            adb shell input keyevent KEYCODE_MEDIA_PLAY KEYCODE_MEDIA_FAST_FORWARD KEYCODE_MEDIA_REWIND
+            sleep 2
+            adb shell dumpsys media_session > tv-session-resumed.txt
+            grep -q 'state=3' tv-session-resumed.txt
+            adb shell input keyevent KEYCODE_BACK
+            adb shell pidof com.lastwave.app
+            adb logcat -d > tv-logcat.txt
+            if grep -E 'FATAL EXCEPTION|Fatal signal|ANR in com.lastwave.app' tv-logcat.txt; then exit 1; fi
+
+      - name: Upload TV smoke diagnostics
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: LastWave-tv-smoke-diagnostics
+          path: |
+            tv-logcat.txt
+            tv-session-*.txt
+            tv-focus.xml
+          if-no-files-found: ignore
