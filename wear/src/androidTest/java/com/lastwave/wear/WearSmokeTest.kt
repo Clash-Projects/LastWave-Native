@@ -1,5 +1,7 @@
 package com.lastwave.wear
 
+import java.io.File
+import androidx.test.uiautomator.UiDevice
 import android.view.InputDevice
 import android.view.MotionEvent
 import androidx.compose.ui.test.*
@@ -38,29 +40,37 @@ class WearSmokeTest {
                 lines = listOf(WearLyricLine(0, "Synced test line"), WearLyricLine(10000, "Next test line"), WearLyricLine(20000, "Last test line")))))
             app.repository.setPhoneConnected(true)
         }
-        compose.onNodeWithText("Now Playing").performClick()
+        compose.onNodeWithText("Now Playing").performScrollTo().performClick()
         compose.onNodeWithText("Smoke song").assertExists()
+        screenshot("wear-player")
         compose.onNodeWithTag("now-playing-list").performScrollToNode(hasContentDescription("Lyrics"))
         compose.onNodeWithContentDescription("Lyrics").performClick()
         compose.onNodeWithText("Synced test line").assertExists()
+        screenshot("wear-lyrics")
         rotary()
         back()
         back()
-        compose.onNodeWithText("Playlists").performClick()
+        compose.onNodeWithText("Playlists").performScrollTo().performClick()
         compose.onNodeWithText("Smoke playlist").assertExists()
         rotary()
         back()
         compose.onNodeWithText("Queue").performScrollTo().performClick()
         compose.onNodeWithText("Smoke song").assertExists()
         back()
-        compose.onNodeWithText("Now Playing").performClick()
+        compose.onNodeWithText("Now Playing").performScrollTo().performClick()
         rotary()
-        compose.onNodeWithText("Now Playing").assertExists()
+        compose.onNodeWithTag("now-playing-list").assertExists()
     }
 
     private fun back() {
-        InstrumentationRegistry.getInstrumentation().uiAutomation.performGlobalAction(android.accessibilityservice.AccessibilityService.GLOBAL_ACTION_BACK)
+        UiDevice.getInstance(InstrumentationRegistry.getInstrumentation()).pressBack()
         compose.waitForIdle()
+    }
+
+    private fun screenshot(name: String) {
+        val instrumentation = InstrumentationRegistry.getInstrumentation()
+        val file = File(instrumentation.targetContext.getExternalFilesDir(null), "$name.png")
+        check(UiDevice.getInstance(instrumentation).takeScreenshot(file))
     }
 
     private fun rotary() {

@@ -6,11 +6,10 @@ import androidx.activity.compose.setContent
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.*
-import androidx.compose.ui.Alignment
+import androidx.compose.runtime.saveable.rememberSaveableStateHolder
 import androidx.compose.ui.Modifier
 import androidx.lifecycle.lifecycleScope
 import androidx.wear.ambient.AmbientLifecycleObserver
-import androidx.wear.compose.material3.Text
 import com.lastwave.wear.WearApp
 import com.lastwave.wear.ui.theme.LastWaveWearTheme
 import kotlinx.coroutines.launch
@@ -35,11 +34,12 @@ class MainActivity : ComponentActivity() {
         super.onCreate(savedInstanceState)
         lifecycle.addObserver(ambientObserver)
         setContent {
+            val activeScreen = rememberSaveableStateHolder()
             LastWaveWearTheme(artworkUrl = null) {
                 if (ambient) {
                     // A blank ambient surface prevents burn-in and needs no position timer.
-                    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) { Text("") }
-                } else WearAppRoot(app)
+                    Box(Modifier.fillMaxSize())
+                } else activeScreen.SaveableStateProvider("active") { WearAppRoot(app) }
             }
         }
     }
