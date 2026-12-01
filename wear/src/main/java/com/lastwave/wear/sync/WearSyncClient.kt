@@ -121,19 +121,16 @@ class WearSyncClient(context: Context, private val repository: WearRepository) {
 
     suspend fun refreshPhoneConnection(): Boolean = connectedPhoneNodes().isNotEmpty()
 
-    suspend fun sendCommand(command: PlaybackCommand): Boolean {
-        // The phone process may have restarted without losing its reachable capability.
-        if (visible) send(WearableProtocol.PATH_VISIBILITY, json.encodeToString(WearVisibility(true)))
-        return send(WearableProtocol.PATH_COMMAND, json.encodeToString(command))
-    }
+    suspend fun sendCommand(command: PlaybackCommand): Boolean =
+        sendRequest(WearableProtocol.PATH_COMMAND, json.encodeToString(command))
 
     suspend fun requestFullState(): Boolean = if (visible) {
         send(WearableProtocol.PATH_VISIBILITY, json.encodeToString(WearVisibility(true)))
     } else send(WearableProtocol.PATH_STATE_REQUEST)
-    suspend fun requestPlaylists(): Boolean = send(WearableProtocol.PATH_PLAYLISTS_REQUEST)
+    suspend fun requestPlaylists(): Boolean = sendRequest(WearableProtocol.PATH_PLAYLISTS_REQUEST)
 
     suspend fun requestPlaylistTracks(playlistId: String, offset: Int = 0): Boolean =
-        send(WearableProtocol.PATH_PLAYLIST_TRACKS_REQUEST,
+        sendRequest(WearableProtocol.PATH_PLAYLIST_TRACKS_REQUEST,
             json.encodeToString(WearPlaylistTracksRequest(playlistId, offset.coerceAtLeast(0))))
 
     suspend fun requestLyrics(
@@ -143,9 +140,15 @@ class WearSyncClient(context: Context, private val repository: WearRepository) {
         album: String? = null,
         durationSec: Int? = null,
         positionMs: Long = 0L,
-    ): Boolean = send(WearableProtocol.PATH_LYRICS_REQUEST, json.encodeToString(
+    ): Boolean = sendRequest(WearableProtocol.PATH_LYRICS_REQUEST, json.encodeToString(
         WearLyricsRequest(songId, title, artist, album, durationSec, positionMs.coerceAtLeast(0L)),
     ))
+
+    private suspend fun sendRequest(path: String, payload: String = ""): Boolean = visibilityMutex.withLock {
+        // Any visible request must recover observers lost when the phone process restarted.
+        if (visible) send(WearableProtocol.PATH_VISIBILITY, json.encodeToString(WearVisibility(true)))
+        send(path, payload)
+    }
 
     private suspend fun send(path: String, payload: String = ""): Boolean {
         val phone = connectedPhoneNodes().sortedByDescending { it.isNearby }.firstOrNull() ?: return false
