@@ -16,6 +16,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
+import androidx.compose.ui.focus.focusRestorer
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
@@ -46,7 +47,7 @@ internal fun TvFocusScope(content: @Composable () -> Unit) {
         if (!hasFocus) fallback.requestFocus()
     }
     CompositionLocalProvider(LocalTvFocusMemory provides memory) {
-        Box(Modifier.fillMaxSize().focusRequester(fallback).onFocusChanged { hasFocus = it.hasFocus }.focusGroup()) { content() }
+        Box(Modifier.fillMaxSize().focusRequester(fallback).onFocusChanged { hasFocus = it.hasFocus }.focusRestorer().focusGroup()) { content() }
     }
 }
 
@@ -63,8 +64,11 @@ private fun TvAction(
     val focusIdentity = "$slot:$identity"
     val requester = remember { FocusRequester() }
     var focused by remember { mutableStateOf(false) }
-    LaunchedEffect(Unit) {
-        if (!inDialog && memory.lastFocused == focusIdentity) requester.requestFocus()
+    LaunchedEffect(focusIdentity) {
+        if (!inDialog) {
+            if (focused) memory.lastFocused = focusIdentity
+            else if (memory.lastFocused == focusIdentity) requester.requestFocus()
+        }
     }
     val shape = RoundedCornerShape(16.dp)
     Surface(

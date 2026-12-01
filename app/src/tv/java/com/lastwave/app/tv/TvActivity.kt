@@ -104,6 +104,16 @@ class TvActivity : FragmentActivity() {
         }
     }
 
+    override fun onStop() {
+        super.onStop()
+        com.lastwave.app.diagnostics.Diagnostics.flush()
+    }
+
+    override fun onDestroy() {
+        if (isFinishing) com.lastwave.app.diagnostics.Diagnostics.markCleanShutdown(this)
+        super.onDestroy()
+    }
+
     override fun onNewIntent(intent: Intent) {
         super.onNewIntent(intent)
         setIntent(intent)

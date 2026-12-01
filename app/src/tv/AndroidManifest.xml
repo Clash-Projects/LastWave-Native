@@ -148,5 +148,25 @@
                 <data android:mimeType="text/plain" />
             </intent-filter>
         </activity>
+        <activity-alias
+            android:name=".MainActivity"
+            android:targetActivity="com.lastwave.app.tv.TvActivity"
+            tools:replace="android:targetActivity" />
+        <activity-alias
+            android:name=".MainActivityDefault"
+            android:targetActivity="com.lastwave.app.tv.TvActivity"
+            tools:replace="android:targetActivity" />
+        <activity-alias
+            android:name=".MainActivityDesktop"
+            android:targetActivity="com.lastwave.app.tv.TvActivity"
+            tools:replace="android:targetActivity" />
+        <activity-alias
+            android:name=".MainActivityWhite"
+            android:targetActivity="com.lastwave.app.tv.TvActivity"
+            tools:replace="android:targetActivity" />
+        <activity-alias
+            android:name=".MainActivityBlack"
+            android:targetActivity="com.lastwave.app.tv.TvActivity"
+            tools:replace="android:targetActivity" />
     </application>
 </manifest>
