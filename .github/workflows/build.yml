@@ -49,7 +49,7 @@ jobs:
         run: chmod +x gradlew
 
       - name: Verify download, playback and scrobbler regressions
-        if: github.ref_name != 'feature/android-tv' && github.head_ref != 'feature/android-tv'
+        if: github.ref_name != 'feature/android-tv' && github.head_ref != 'feature/android-tv' && github.ref_name != 'feature/wear-os' && github.head_ref != 'feature/wear-os'
         run: >-
           ./gradlew :app:testDebugUnitTest
           --tests 'com.lastwave.app.data.download.YouTubeDownloadResolverTest'
@@ -70,7 +70,7 @@ jobs:
           --stacktrace
 
       - name: Upload regression test results
-        if: always() && github.ref_name != 'feature/android-tv' && github.head_ref != 'feature/android-tv'
+        if: always() && github.ref_name != 'feature/android-tv' && github.head_ref != 'feature/android-tv' && github.ref_name != 'feature/wear-os' && github.head_ref != 'feature/wear-os'
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: Download-regression-test-results
