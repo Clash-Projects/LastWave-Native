@@ -70,7 +70,7 @@ fun WearAppRoot(app: WearApp) {
                 )
             }
             composable("queue") {
-                QueueScreen(queue) { index ->
+                QueueScreen(queue, connected, retry) { index ->
                     command(PlaybackCommand(PlaybackCommand.Action.PLAY_QUEUE_INDEX,
                         trackIndex = queue.startIndex + index, songId = queue.tracks[index].id))
                     nowPlaying()

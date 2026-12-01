@@ -41,6 +41,8 @@ import com.lastwave.wear.ui.theme.LastWaveWearTheme
 @Composable
 fun QueueScreen(
     queue: WearQueuePayload,
+    connected: Boolean = true,
+    onRetry: () -> Unit = {},
     onSelectIndex: (Int) -> Unit,
 ) {
     val context = LocalContext.current
@@ -72,6 +74,7 @@ fun QueueScreen(
                 }
             }
 
+            if (!connected) item { WatchAction("Phone not connected", "Retry connection", onRetry) }
             if (queue.tracks.isEmpty()) {
                 item {
                     Text(
@@ -89,6 +92,7 @@ fun QueueScreen(
                     val isCurrent = index == queue.currentIndex
                     Button(
                         onClick = { onSelectIndex(index) },
+                        enabled = connected,
                         transformation = SurfaceTransformation(transformationSpec),
                         modifier = Modifier
                             .fillMaxWidth()
