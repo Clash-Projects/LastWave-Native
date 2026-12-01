@@ -6,9 +6,9 @@ internal class AutoBrowseCache<T>(
     private val ttlMs: Long,
     private val clock: () -> Long,
 ) {
-    private data class Entry<T>(val value: T, val savedAt: Long)
-    private val entries = object : LinkedHashMap<String, Entry<T>>(capacity, 0.75f, true) {
-        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, Entry<T>>?): Boolean =
+    private data class CacheEntry<T>(val value: T, val savedAt: Long)
+    private val entries = object : LinkedHashMap<String, CacheEntry<T>>(capacity, 0.75f, true) {
+        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, CacheEntry<T>>?): Boolean =
             size > capacity
     }
 
@@ -24,7 +24,7 @@ internal class AutoBrowseCache<T>(
 
     @Synchronized
     fun put(key: String, value: T) {
-        entries[key] = Entry(value, clock())
+        entries[key] = CacheEntry(value, clock())
     }
 
     @Synchronized
