@@ -1,6 +1,11 @@
 package com.lastwave.app.playback.auto
 
+import android.content.Context
 import android.os.Bundle
+import android.support.v4.media.MediaDescriptionCompat
+import android.support.v4.media.MediaMetadataCompat
+import android.support.v4.media.RatingCompat
+import android.support.v4.media.session.MediaSessionCompat
 import android.support.v4.media.session.PlaybackStateCompat
 import com.lastwave.app.R
 import com.lastwave.app.playback.MusicPlayerState
@@ -89,6 +94,47 @@ object AndroidAutoPlayback {
                 if (state.isPlaying && state.error.isNullOrBlank()) state.speed else 0f,
             )
             .build()
+
+    fun metadata(context: Context, state: MusicPlayerState, artworkUrl: String?, isLiked: Boolean): MediaMetadataCompat {
+        val track = state.current
+        val artwork = AndroidAutoArtworkProvider.uriFor(context, artworkUrl ?: track?.artworkUrl)?.toString()
+        return MediaMetadataCompat.Builder()
+            .putString(MediaMetadataCompat.METADATA_KEY_MEDIA_ID, track?.let {
+                "${state.currentIndex}:${it.videoId.orEmpty()}:${it.title}:${it.artist}"
+            }.orEmpty())
+            .putString(MediaMetadataCompat.METADATA_KEY_TITLE, track?.title.orEmpty())
+            .putString(MediaMetadataCompat.METADATA_KEY_ARTIST, track?.artist.orEmpty())
+            .putString(MediaMetadataCompat.METADATA_KEY_ALBUM, track?.album.orEmpty())
+            .putLong(MediaMetadataCompat.METADATA_KEY_DURATION, state.durationMs.coerceAtLeast(0))
+            .putRating(MediaMetadataCompat.METADATA_KEY_RATING, RatingCompat.newHeartRating(isLiked))
+            .apply {
+                if (artwork != null) {
+                    putString(MediaMetadataCompat.METADATA_KEY_DISPLAY_ICON_URI, artwork)
+                    putString(MediaMetadataCompat.METADATA_KEY_ALBUM_ART_URI, artwork)
+                    putString(MediaMetadataCompat.METADATA_KEY_ART_URI, artwork)
+                }
+            }
+            .build()
+    }
+
+    fun queue(context: Context, state: MusicPlayerState, artworkUrl: String? = null): List<MediaSessionCompat.QueueItem> =
+        queueWindow(state.queue.size, state.currentIndex).map { index ->
+            val track = state.queue[index]
+            val art = AndroidAutoArtworkProvider.uriFor(
+                context,
+                if (index == state.currentIndex) artworkUrl ?: track.artworkUrl else track.artworkUrl,
+            )
+            MediaSessionCompat.QueueItem(
+                MediaDescriptionCompat.Builder()
+                    .setMediaId("queue:$index")
+                    .setTitle(track.title)
+                    .setSubtitle(track.artist)
+                    .setDescription(track.album)
+                    .setIconUri(art)
+                    .build(),
+                index.toLong(),
+            )
+        }
 
     fun queueWindow(size: Int, currentIndex: Int): IntRange {
         if (size <= 0) return IntRange.EMPTY

@@ -3,6 +3,7 @@ package com.lastwave.app.playback.auto
 import android.support.v4.media.session.MediaSessionCompat
 import android.support.v4.media.session.PlaybackStateCompat
 import androidx.media3.common.Player
+import android.net.Uri
 import com.google.common.truth.Truth.assertThat
 import com.lastwave.app.playback.MusicPlayerState
 import com.lastwave.app.playback.NotificationRepeatAction
@@ -129,5 +130,39 @@ class AndroidAutoPlaybackTest {
             assertThat(window.first).isAtLeast(0)
             assertThat(window.last).isLessThan(1_000)
         }
+    }
+
+    @Test
+    fun artworkIsOpaqueReadOnlyContentAndNeverExceeds512Pixels() {
+        val context = org.robolectric.RuntimeEnvironment.getApplication()
+        val uri = AndroidAutoArtworkProvider.uriFor(context, "https://example.invalid/artwork.jpg")!!
+        assertThat(uri.scheme).isEqualTo("content")
+        assertThat(uri.authority).isEqualTo("${context.packageName}.auto.artwork")
+        assertThat(uri.lastPathSegment).hasLength(64)
+        assertThat(AndroidAutoArtworkProvider.artworkSize(2048, 1024)).isEqualTo(512 to 256)
+        assertThat(AndroidAutoArtworkProvider.artworkSize(200, 300)).isEqualTo(200 to 300)
+        assertThat(AndroidAutoArtworkProvider.artworkSize(0, 0)).isEqualTo(512 to 512)
+        assertThat(AndroidAutoArtworkProvider.uriFor(context, "file:///data/private/secret.jpg")).isNotNull()
+        assertThat(AndroidAutoArtworkProvider.uriFor(context, "javascript:alert(1)")).isNull()
+        assertThat(AndroidAutoArtworkProvider.uriFor(context, null)).isNull()
+    }
+
+    @Test
+    fun carMetadataUsesUriArtworkAndCompleteTrackFieldsWithoutBitmap() {
+        val context = org.robolectric.RuntimeEnvironment.getApplication()
+        val mapped = AndroidAutoPlayback.metadata(
+            context,
+            loaded.copy(durationMs = 42_000),
+            "https://example.invalid/cover.jpg",
+            isLiked = true,
+        )
+        assertThat(mapped.getString(android.support.v4.media.MediaMetadataCompat.METADATA_KEY_TITLE)).isEqualTo("Song")
+        assertThat(mapped.getString(android.support.v4.media.MediaMetadataCompat.METADATA_KEY_ARTIST)).isEqualTo("Artist")
+        assertThat(mapped.getString(android.support.v4.media.MediaMetadataCompat.METADATA_KEY_ALBUM)).isEmpty()
+        assertThat(mapped.getLong(android.support.v4.media.MediaMetadataCompat.METADATA_KEY_DURATION)).isEqualTo(42_000L)
+        assertThat(mapped.getRating(android.support.v4.media.MediaMetadataCompat.METADATA_KEY_RATING).hasHeart()).isTrue()
+        assertThat(Uri.parse(mapped.getString(android.support.v4.media.MediaMetadataCompat.METADATA_KEY_ALBUM_ART_URI)).scheme)
+            .isEqualTo("content")
+        assertThat(mapped.containsKey(android.support.v4.media.MediaMetadataCompat.METADATA_KEY_ALBUM_ART)).isFalse()
     }
 }
