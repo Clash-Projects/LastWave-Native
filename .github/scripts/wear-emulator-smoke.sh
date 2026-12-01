@@ -5,6 +5,11 @@ set -euo pipefail
 # do not provide a paired physical phone or a signed-in phone companion.
 trap 'adb logcat -d -v threadtime > wear-logcat.txt || true' EXIT
 adb logcat -c
+# First boot opens ChargingActivity above the test unless the virtual charger is removed.
+adb shell dumpsys battery unplug
+adb shell settings put system screen_off_timeout 1800000
+adb shell input keyevent KEYCODE_WAKEUP
+adb shell wm dismiss-keyguard
 APP_APK=$(find wear-emulator-apks -name wear-debug.apk -print -quit)
 TEST_APK=$(find wear-emulator-apks -name wear-debug-androidTest.apk -print -quit)
 test -n "$APP_APK"

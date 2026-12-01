@@ -29,6 +29,9 @@ class WearSmokeTest {
         val device = UiDevice.getInstance(InstrumentationRegistry.getInstrumentation())
         // Wear's first-boot overlay outlives sys.boot_completed and intercepts rotary/back input.
         check(device.wait(Until.gone(By.textStartsWith("Starting")), 90_000))
+        device.wakeUp()
+        device.executeShellCommand("wm dismiss-keyguard")
+        device.executeShellCommand("am start -W -n ${compose.activity.packageName}/${MainActivity::class.java.name}")
         check(device.wait(Until.hasObject(By.pkg(compose.activity.packageName)), 10_000))
         runBlocking { app.syncClient.setVisible(false) }
         val timestamp = System.currentTimeMillis()
