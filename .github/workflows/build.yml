@@ -14,9 +14,19 @@ on:
       - 'Screenshot/**'
       - '**.yml'
   workflow_dispatch:
+    inputs:
+      tv_smoke_only:
+        description: Run the TV emulator smoke test using an existing TV APK artifact
+        type: boolean
+        default: false
+      tv_apk_run_id:
+        description: Actions run ID containing the LastWave-tv-APK artifact (required for smoke-only runs)
+        type: string
+        required: false
 
 jobs:
   build:
+    if: ${{ github.event_name != 'workflow_dispatch' || !inputs.tv_smoke_only }}
     name: Build Release APK
     runs-on: ubuntu-latest
     env:
@@ -126,6 +136,7 @@ jobs:
 
 
   tv:
+    if: ${{ github.event_name != 'workflow_dispatch' || !inputs.tv_smoke_only }}
     name: Build Android TV APK
     runs-on: ubuntu-latest
     env:
@@ -202,15 +213,24 @@ jobs:
   tv-smoke:
     name: Android TV emulator smoke (nonblocking)
     needs: tv
+    if: ${{ always() && (needs.tv.result == 'success' || (github.event_name == 'workflow_dispatch' && inputs.tv_smoke_only)) }}
     runs-on: ubuntu-latest
+    permissions:
+      actions: read
+      contents: read
     continue-on-error: true
     timeout-minutes: 20
     steps:
+      - name: Checkout workflow scripts
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
       - name: Download signed TV APK
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
         with:
           name: LastWave-tv-APK
           path: tv-apk
+          run-id: ${{ inputs.tv_apk_run_id || github.run_id }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Enable KVM
         run: |
@@ -238,37 +258,9 @@ jobs:
           profile: tv_1080p
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -no-boot-anim -noaudio
+          working-directory: ${{ github.workspace }}
           script: |
-            set -euo pipefail
-            trap 'adb logcat -d > tv-logcat.txt || true' EXIT
-            adb install tv-apk/*.apk
-            adb shell pm grant com.lastwave.app android.permission.READ_MEDIA_AUDIO
-            adb shell pm grant com.lastwave.app android.permission.POST_NOTIFICATIONS || true
-            adb shell mkdir -p /sdcard/Music
-            adb push lastwave-tv-smoke.wav /sdcard/Music/lastwave-tv-smoke.wav
-            adb logcat -c
-            adb shell am start -W -n com.lastwave.app/.tv.TvActivity
-            sleep 5
-            adb shell input keyevent KEYCODE_DPAD_DOWN KEYCODE_DPAD_RIGHT KEYCODE_DPAD_LEFT KEYCODE_DPAD_UP
-            adb shell uiautomator dump /sdcard/tv-focus.xml
-            adb pull /sdcard/tv-focus.xml tv-focus.xml
-            grep -q 'focused="true"' tv-focus.xml
-            adb shell am start -W -n com.lastwave.app/.tv.TvActivity -a android.intent.action.VIEW -d file:///sdcard/Music/lastwave-tv-smoke.wav -t audio/wav
-            sleep 8
-            adb shell dumpsys media_session > tv-session-playing.txt
-            grep -q 'state=3' tv-session-playing.txt
-            adb shell input keyevent KEYCODE_MEDIA_PAUSE
-            sleep 2
-            adb shell dumpsys media_session > tv-session-paused.txt
-            grep -Eq 'state=2, position=[1-9][0-9]*' tv-session-paused.txt
-            adb shell input keyevent KEYCODE_MEDIA_PLAY KEYCODE_MEDIA_FAST_FORWARD KEYCODE_MEDIA_REWIND
-            sleep 2
-            adb shell dumpsys media_session > tv-session-resumed.txt
-            grep -q 'state=3' tv-session-resumed.txt
-            adb shell input keyevent KEYCODE_BACK
-            adb shell pidof com.lastwave.app
-            adb logcat -d > tv-logcat.txt
-            if grep -E 'FATAL EXCEPTION|Fatal signal|ANR in com.lastwave.app' tv-logcat.txt; then exit 1; fi
+            bash "$GITHUB_WORKSPACE/.github/scripts/tv-emulator-smoke.sh"
 
       - name: Upload TV smoke diagnostics
         if: always()
@@ -278,5 +270,7 @@ jobs:
           path: |
             tv-logcat.txt
             tv-session-*.txt
-            tv-focus.xml
+            tv-focus-*.xml
+            tv-home.xml
+            tv-player.xml
           if-no-files-found: ignore
