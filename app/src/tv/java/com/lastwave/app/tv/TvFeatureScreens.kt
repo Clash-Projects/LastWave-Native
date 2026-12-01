@@ -19,9 +19,15 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.lastwave.app.data.generate.RECOMMENDATION_TRACK_COUNT
 import com.lastwave.app.data.generate.GeneratedTrack
 import com.lastwave.app.playback.PlayableTrack
 import com.lastwave.app.playback.toPlayableTrack
+import com.lastwave.app.ui.generate.GenerateMode
+import com.lastwave.app.ui.generate.GenerateViewModel
+import com.lastwave.app.ui.generate.GenerateNavEvent
+import com.lastwave.app.ui.generate.GENERATE_PERIODS
+import com.lastwave.app.ui.generate.GENRE_QUICK_CHIPS
 import com.lastwave.app.ui.discover.DiscoverViewModel
 import com.lastwave.app.ui.genres.GENRE_PERIODS
 import com.lastwave.app.ui.genres.GenreDetailSort
@@ -146,6 +152,92 @@ internal fun TvNewReleasesScreen(onNavigate: (String) -> Unit, viewModel: NewRel
         if (!state.endReached && !state.isLoading && !state.isLoadingMore && state.tracks.isNotEmpty()) {
             item("more") { TvButton("More releases", viewModel::loadMore) }
         }
+    }
+}
+
+@Composable
+internal fun TvGenerateScreen(onNavigate: (String) -> Unit, viewModel: GenerateViewModel = hiltViewModel()) {
+    val state by viewModel.uiState.collectAsStateWithLifecycle()
+    LaunchedEffect(viewModel) {
+        viewModel.navEvents.collect { event ->
+            when (event) {
+                is GenerateNavEvent.NavigateToPlaylistLoading -> onNavigate(
+                    event.playlistId?.let(Screen.PlaylistDetail::createRoute) ?: Screen.Playlist.route,
+                )
+            }
+        }
+    }
+    LazyColumn(Modifier.fillMaxSize().focusRestorer(), verticalArrangement = Arrangement.spacedBy(16.dp), contentPadding = PaddingValues(8.dp)) {
+        item("title") { TvHeading("Playlist generator") }
+        if (state.isGenerating) {
+            item("generating") { TvMessage(state.loadingMessage) }
+        } else {
+            item("modes") {
+                LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp), contentPadding = PaddingValues(4.dp)) {
+                    items(GenerateMode.entries, key = { it.storageValue }) { mode ->
+                        val label = stringResource(mode.labelRes)
+                        TvButton(if (state.selectedMode == mode) "Selected: $label" else label, { viewModel.selectMode(mode) })
+                    }
+                }
+            }
+            state.selectedMode?.let { mode ->
+                item("description") { Text(stringResource(mode.descriptionRes), style = MaterialTheme.typography.bodyLarge) }
+                when (mode) {
+                    GenerateMode.TOP, GenerateMode.LIBRARY -> item("periods") {
+                        FeatureChoices(GENERATE_PERIODS.map { it.first }, state.period, viewModel::setPeriod) { period ->
+                            stringResource(GENERATE_PERIODS.first { it.first == period }.second)
+                        }
+                    }
+                    GenerateMode.SIMILAR_TRACKS -> {
+                        item("song") {
+                            OutlinedTextField(state.seedTrackName, viewModel::setSeedTrackName, Modifier.fillMaxWidth(), label = { Text("Seed song") }, singleLine = true)
+                        }
+                        item("artist") {
+                            OutlinedTextField(state.seedArtistName, viewModel::setSeedArtistName, Modifier.fillMaxWidth(), label = { Text("Seed artist") }, singleLine = true)
+                        }
+                        item("seed_search") { FeatureActions("Search songs" to viewModel::searchSeedTrack, "Your top songs" to viewModel::loadTopTracksForSeed) }
+                        itemsIndexed(state.seedTrackResults, key = { index, track -> "seed:$index:${track.key}" }) { _, track ->
+                            TvTrackRow(track.name, track.artist, track.artworkUrl, { viewModel.pickSeedTrack(track) })
+                        }
+                    }
+                    GenerateMode.SIMILAR_ARTISTS -> {
+                        item("artist") {
+                            OutlinedTextField(state.seedArtistQuery, viewModel::setSeedArtistQuery, Modifier.fillMaxWidth(), label = { Text("Seed artist") }, singleLine = true)
+                        }
+                        item("seed_search") { FeatureActions("Search artists" to viewModel::searchSeedArtist, "Your top artists" to viewModel::loadTopArtistsForSeed) }
+                        itemsIndexed(state.seedArtistResults, key = { index, name -> "artist:$index:$name" }) { _, name ->
+                            TvButton(name, { viewModel.pickSeedArtist(name) }, Modifier.fillMaxWidth())
+                        }
+                    }
+                    GenerateMode.TAG -> {
+                        item("tag") {
+                            OutlinedTextField(state.tagInput, viewModel::setTagInput, Modifier.fillMaxWidth(), label = { Text("Genre or tag") }, singleLine = true)
+                        }
+                        item("suggested_tags") { FeatureChoices(GENRE_QUICK_CHIPS, state.tagInput, viewModel::setGenreChip) { it } }
+                    }
+                    else -> Unit
+                }
+                if (state.isSearchingSeed) item("seed_loading") { TvMessage("Finding seeds…") }
+                item("count") {
+                    if (mode == GenerateMode.RECOMMENDATIONS) {
+                        Text("$RECOMMENDATION_TRACK_COUNT tracks", style = MaterialTheme.typography.titleMedium)
+                    } else {
+                        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                            Text("${state.trackCount} tracks", style = MaterialTheme.typography.titleMedium)
+                            FeatureActions(*buildList {
+                                if (state.trackCount > 5) add("Fewer tracks" to { viewModel.setTrackCount(state.trackCount - 1) })
+                                if (state.trackCount < 35) add("More tracks" to { viewModel.setTrackCount(state.trackCount + 1) })
+                            }.toTypedArray())
+                        }
+                    }
+                }
+                item("generate") { TvButton("Generate playlist", viewModel::generate) }
+            }
+        }
+        state.error?.let { error -> item("error") {
+            TvMessage(error)
+            TvButton("Dismiss", viewModel::dismissError)
+        } }
     }
 }
 
