@@ -28,7 +28,7 @@ object TvMediaKeys {
             4 -> player.previous()
             5 -> player.seekTo(seekPosition(player, 10_000L))
             6 -> player.seekTo(seekPosition(player, -10_000L))
-            7 -> player.stopAndClear(clearSession = false)
+            7 -> player.pause()
         }
         return true
     }
