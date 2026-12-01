@@ -52,8 +52,8 @@ fun TvAutomixScreen(onNavigate: (String) -> Unit, viewModel: TvPlayerViewModel =
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text("Target transition: ${mix.targetDurationSeconds} seconds", style = MaterialTheme.typography.titleLarge)
                 FlowRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                    if (mix.targetDurationSeconds > 12) TvButton("Shorter transition", { viewModel.setDuration(mix.targetDurationSeconds - 1) })
-                    if (mix.targetDurationSeconds < 30) TvButton("Longer transition", { viewModel.setDuration(mix.targetDurationSeconds + 1) })
+                    TvButton("Shorter transition${if (mix.targetDurationSeconds == 12) " (minimum)" else ""}", { viewModel.setDuration(mix.targetDurationSeconds - 1) })
+                    TvButton("Longer transition${if (mix.targetDurationSeconds == 30) " (maximum)" else ""}", { viewModel.setDuration(mix.targetDurationSeconds + 1) })
                 }
             }
         }

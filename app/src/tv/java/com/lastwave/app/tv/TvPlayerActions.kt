@@ -76,6 +76,8 @@ fun TvTrackActions(
     var addToPlaylist by remember { mutableStateOf(false) }
     var quality by remember { mutableStateOf(false) }
     var details by remember { mutableStateOf(false) }
+    var timer by remember { mutableStateOf(false) }
+    var customMinutes by remember { mutableStateOf("") }
     var genre by remember(track) { mutableStateOf<String?>(null) }
     var status by remember { mutableStateOf<String?>(null) }
     var downloadStatus by remember(track) { mutableStateOf(TrackDownloadStatus.NOT_DOWNLOADED) }
@@ -135,6 +137,7 @@ fun TvTrackActions(
             } catch (_: Exception) { status = "No compatible sharing app is installed on this TV." }
         }, Modifier.fillMaxWidth()) }
         item { TvButton("Audio details and metadata", { details = true }, Modifier.fillMaxWidth()) }
+        item { TvButton("Sleep timer", { timer = true }, Modifier.fillMaxWidth()) }
     }
     if (quality) TvPlayerDialog("Download quality", { quality = false }) {
         item { TvButton("Use download settings", { download(null) }, Modifier.fillMaxWidth()) }
@@ -152,6 +155,14 @@ fun TvTrackActions(
     }
     if (addToPlaylist) TvAddToPlaylistDialog(track, { addToPlaylist = false }, viewModel)
     if (details) TvPlayerTrackDetailsDialog(track, { details = false })
+    if (timer) TvPlayerDialog("Sleep timer", { timer = false }) {
+        listOf(0, 15, 30, 60).forEach { minutes -> item {
+            TvButton(if (minutes == 0) "Cancel timer" else "$minutes minutes", { viewModel.player.setSleepTimerMinutes(minutes); timer = false }, Modifier.fillMaxWidth())
+        } }
+        item { OutlinedTextField(customMinutes, { customMinutes = it }, singleLine = true, label = { Text("Custom minutes") }, modifier = Modifier.fillMaxWidth()) }
+        val minutes = customMinutes.toIntOrNull()?.takeIf { it > 0 }
+        if (minutes != null) item { TvButton("Set $minutes minute timer", { viewModel.player.setSleepTimerMinutes(minutes); timer = false }, Modifier.fillMaxWidth()) }
+    }
 }
 
 @Composable
