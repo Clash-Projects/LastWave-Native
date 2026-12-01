@@ -121,10 +121,11 @@ internal fun TvPlayerLyrics(viewModel: PlayerViewModel, modifier: Modifier = Mod
         }
     }
     if (options) TvPlayerDialog("Lyrics options", { options = false }) {
-        if (track != null && lyrics is LyricsUiState.Success) item {
+        val sharingTrack = track
+        if (sharingTrack != null && lyrics is LyricsUiState.Success) item {
             TvButton("Share lyrics", {
                 val lines = (lyrics as? LyricsUiState.Success)?.lines.orEmpty()
-                share = buildLyricsSnapshot(lyrics, TrackInfo(track.title, track.artist, track.artworkUrl), activeLineIndex(lines, viewModel.progressState.value.positionMs + offset))
+                share = buildLyricsSnapshot(lyrics, TrackInfo(sharingTrack.title, sharingTrack.artist, sharingTrack.artworkUrl), activeLineIndex(lines, viewModel.progressState.value.positionMs + offset))
             }, Modifier.fillMaxWidth())
         }
         LyricsStyle.entries.forEach { style -> item {
