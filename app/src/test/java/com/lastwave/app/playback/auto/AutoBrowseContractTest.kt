@@ -20,13 +20,13 @@ class AutoBrowseContractTest {
     }
 
     @Test fun rootContainsOnlyTheFourDriverSafeTabs() {
-        assertThat(AutoBrowseContract.ROOT_TABS).containsExactly(
+        assertThat(AutoBrowseContract.ROOT_TABS.map { it.first }).containsExactly(
             AutoBrowseContract.RECENT,
             AutoBrowseContract.LIBRARY,
             AutoBrowseContract.SPEED_DIAL,
             AutoBrowseContract.PODCASTS,
         ).inOrder()
-        assertThat(AutoBrowseContract.ROOT_TABS.distinct()).hasSize(4)
+        assertThat(AutoBrowseContract.ROOT_TABS.map { it.first }.distinct()).hasSize(4)
     }
 }
 

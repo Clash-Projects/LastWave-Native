@@ -152,12 +152,9 @@ class AndroidAutoBrowseLibrary @Inject constructor(
         return playQueue(tracks, 0, player)
     }
 
-    private fun rootItems() = listOf(
-        folder(RECENT_ID, "Recent", "Resume your queue"),
-        folder(LIBRARY_ID, "Library", "Songs, albums, artists and playlists"),
-        folder(SPEED_DIAL_ID, "Speed Dial", "Liked songs and pinned playlists"),
-        folder(PODCASTS_ID, "Podcasts", "Shows and episodes"),
-    )
+    private fun rootItems() = AutoBrowseContract.ROOT_TABS.map { (id, labels) ->
+        folder(id, labels.first, labels.second)
+    }
 
     private suspend fun libraryItems(): List<MediaBrowserCompat.MediaItem> {
         val all = mergedPlaylists()
