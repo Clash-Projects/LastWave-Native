@@ -579,6 +579,7 @@ class SettingsPreferences @Inject constructor(
         val CANVAS_OVER_CELLULAR = booleanPreferencesKey("lw_canvas_over_cellular")
         val LIKED_SONGS_LOCAL_ONLY = stringPreferencesKey("lw_liked_songs_local_only")
         val PODCASTS_ENABLED = booleanPreferencesKey("lw_podcasts_enabled")
+        val WATCH_SYNCED_PLAYLIST_IDS = stringSetPreferencesKey("lw_watch_synced_playlist_ids")
         val STOP_PLAYBACK_ON_TASK_REMOVED = booleanPreferencesKey("lw_stop_playback_on_task_removed")
         val PAUSE_ON_ZERO_VOLUME = booleanPreferencesKey("lw_pause_on_zero_volume")
         val SUPPRESS_YOUTUBE_LOGIN_PROMPT = booleanPreferencesKey("lw_suppress_youtube_login_prompt")
@@ -1354,6 +1355,20 @@ class SettingsPreferences @Inject constructor(
         dataStore.edit { it[Keys.CANVAS_OVER_CELLULAR] = enabled }
     }
 
+    val watchSyncedPlaylistIds: StateFlow<Set<String>> = dataStore.data
+        .map { p ->
+            p.readSafely(Keys.WATCH_SYNCED_PLAYLIST_IDS) ?: DEFAULT_WATCH_SYNCED_PLAYLIST_IDS
+        }
+        .stateIn(
+            CoroutineScope(Dispatchers.IO + SupervisorJob()),
+            SharingStarted.Eagerly,
+            DEFAULT_WATCH_SYNCED_PLAYLIST_IDS
+        )
+
+    suspend fun setWatchSyncedPlaylistIds(ids: Set<String>) {
+        dataStore.edit { it[Keys.WATCH_SYNCED_PLAYLIST_IDS] = ids }
+    }
+
     /** Likes kept by older builds while "Save to Liked Songs" was off; moved into Liked Songs once on start. */
     val localOnlyLikedTracks: Flow<String> = dataStore.data
         .recoverPreferences("SettingsPreferences")
@@ -1386,6 +1401,12 @@ class SettingsPreferences @Inject constructor(
     private companion object {
         val STREAMING_QUALITIES = setOf(-1, 4, 5, 6, 27, 28)
         val DOWNLOAD_QUALITIES = setOf(DOWNLOAD_QUALITY_SELECT_AT_DOWNLOAD_TIME, -1, 4, 5, 6, 7, 27, 28)
+        val DEFAULT_WATCH_SYNCED_PLAYLIST_IDS = setOf(
+            "liked_songs",
+            "local_songs",
+            "downloaded_songs",
+            "radio_mix"
+        )
     }
 
     private fun normalizeStreamingQuality(quality: Int): Int? = when (quality) {

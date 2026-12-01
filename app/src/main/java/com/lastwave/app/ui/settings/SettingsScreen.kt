@@ -46,6 +46,8 @@ import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.withStyle
 import com.lastwave.app.ui.common.HeaderActionIcon
+import com.google.android.gms.wearable.Node
+import androidx.compose.material.icons.filled.Watch
 import android.content.Intent
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -279,6 +281,10 @@ import com.lastwave.app.ui.theme.ExpressivePillShape
 import androidx.compose.material.icons.rounded.BrightnessAuto
 import androidx.compose.material.icons.rounded.LightMode
 import androidx.compose.material.icons.rounded.DarkMode
+import androidx.compose.material.icons.filled.Sync
+import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material3.darkColorScheme
+import androidx.compose.ui.tooling.preview.Preview
 import kotlin.math.roundToInt
 import kotlin.math.roundToLong
 
@@ -316,6 +322,13 @@ enum class SettingsTab(
         title = "Appearance",
         subtitle = "Themes, Colors, Artwork, Lyrics",
         icon = Icons.Rounded.Palette,
+    ),
+    WEAR_OS(
+        titleRes = R.string.set_cat_wear,
+        subtitleRes = R.string.set_cat_wear_sub,
+        title = "Wear OS Watch",
+        subtitle = "Connected smartwatches, Playlists & Radios sync, Real-time playback bridge",
+        icon = Icons.Filled.Watch,
     ),
     YOUTUBE(
         titleRes = R.string.set_cat_yt,
@@ -487,6 +500,15 @@ fun SettingsScreen(
     var showCookieLoginDialog by remember { mutableStateOf(false) }
     var showLanguageDialog by remember { mutableStateOf(false) }
     var showJamSheet by remember { mutableStateOf(false) }
+    val connectedWatches by viewModel.connectedWatches.collectAsStateWithLifecycle()
+    val watchLastSyncTimestamp by viewModel.watchLastSyncTimestamp.collectAsStateWithLifecycle()
+    val watchStorageCap by viewModel.watchStorageCap.collectAsStateWithLifecycle()
+    val availableWatchPlaylists by viewModel.availableWatchPlaylists.collectAsStateWithLifecycle()
+    val watchSyncedPlaylistIds by viewModel.watchSyncedPlaylistIds.collectAsStateWithLifecycle()
+
+    var selectedWatchForDiagnostics by remember { mutableStateOf<Node?>(null) }
+    var showWatchStorageCapDialog by remember { mutableStateOf(false) }
+    var showWatchPlaylistsDialog by remember { mutableStateOf(false) }
     var activeSettingDetail by remember { mutableStateOf<SettingDetailInfo?>(null) }
     val currentLanguage = remember(misc.appLanguageTag) { AppLanguage.fromTag(misc.appLanguageTag) }
 
@@ -526,6 +548,11 @@ fun SettingsScreen(
         var activeTab by remember { mutableStateOf<SettingsTab?>(null) }
         var isSearchBarVisible by rememberSaveable { mutableStateOf(false) }
         var highlightedSettingId by remember { mutableStateOf<String?>(null) }
+        LaunchedEffect(activeTab) {
+            if (activeTab == SettingsTab.WEAR_OS) {
+                viewModel.refreshWatches()
+            }
+        }
         val focusManager = LocalFocusManager.current
 
         val searchQuery by viewModel.searchQuery.collectAsStateWithLifecycle()
@@ -680,6 +707,26 @@ fun SettingsScreen(
             ) {
                 when (tab) {
                     null -> {
+                        if (connectedWatches.isNotEmpty()) {
+                            item {
+                                Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                                    SectionLabel("Connected Device")
+                                    SettingsGroup(rowCount = 1) { _, position ->
+                                        SettingsActionCard(
+                                            icon = Icons.Filled.Watch,
+                                            iconContainer = MaterialTheme.colorScheme.primaryContainer,
+                                            iconTint = MaterialTheme.colorScheme.onPrimaryContainer,
+                                            title = "Wear OS: ${connectedWatches.first().displayName.ifBlank { "Smartwatch" }}",
+                                            subtitle = "Connected \u2022 Tap to configure synced playlists, radios & remote control",
+                                            onClick = { activeTab = SettingsTab.WEAR_OS },
+                                            position = position,
+                                            isHighlighted = true,
+                                        )
+                                    }
+                                }
+                            }
+                        }
+
                         item {
                             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                                 SectionLabel("Collaboration & Social")
@@ -704,7 +751,7 @@ fun SettingsScreen(
                         item {
                             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                                 SectionLabel("Services & Add-ons")
-                                SettingsGroup(rowCount = 4) { index, position ->
+                                SettingsGroup(rowCount = 5) { index, position ->
                                     when (index) {
                                         0 -> SettingsActionCard(
                                             icon = Icons.Rounded.Extension,
@@ -717,6 +764,20 @@ fun SettingsScreen(
                                             isHighlighted = (highlightedSettingId == "services.modules" || highlightedSettingId == "library.modules"),
                                         )
                                         1 -> SettingsActionCard(
+                                            icon = Icons.Filled.Watch,
+                                            iconContainer = MaterialTheme.colorScheme.primaryContainer,
+                                            iconTint = MaterialTheme.colorScheme.onPrimaryContainer,
+                                            title = stringResource(R.string.set_cat_wear),
+                                            subtitle = if (connectedWatches.isNotEmpty()) {
+                                                "${connectedWatches.first().displayName.ifBlank { "Smartwatch" }} Connected \u2022 Synced Playlists & Remote"
+                                            } else {
+                                                stringResource(R.string.set_cat_wear_sub)
+                                            },
+                                            onClick = { activeTab = SettingsTab.WEAR_OS },
+                                            position = position,
+                                            isHighlighted = (highlightedSettingId?.startsWith("wear") == true),
+                                        )
+                                        2 -> SettingsActionCard(
                                             icon = Icons.Rounded.Album,
                                             iconContainer = MaterialTheme.colorScheme.primaryContainer,
                                             iconTint = MaterialTheme.colorScheme.onPrimaryContainer,
@@ -725,7 +786,7 @@ fun SettingsScreen(
                                             onClick = { activeTab = SettingsTab.SCROBBLERS },
                                             position = position,
                                         )
-                                        2 -> SettingsActionCard(
+                                        3 -> SettingsActionCard(
                                             icon = Icons.Rounded.CloudSync,
                                             iconContainer = MaterialTheme.colorScheme.secondaryContainer,
                                             iconTint = MaterialTheme.colorScheme.onSecondaryContainer,
@@ -1972,6 +2033,23 @@ fun SettingsScreen(
 
         }
 
+                    SettingsTab.WEAR_OS -> {
+                        wearOsSettingsItems(
+                            connectedWatches = connectedWatches,
+                            watchLastSyncTimestamp = watchLastSyncTimestamp,
+                            watchSyncedCount = watchSyncedPlaylistIds.size,
+                            watchStorageCap = watchStorageCap,
+                            onRefreshWatches = { viewModel.refreshWatches() },
+                            onSelectWatch = { selectedWatchForDiagnostics = it },
+                            onOpenPlaylists = {
+                                viewModel.loadAvailableWatchPlaylists()
+                                showWatchPlaylistsDialog = true
+                            },
+                            onOpenStorageCap = { showWatchStorageCapDialog = true },
+                            onSyncNow = { viewModel.syncWatchNow() },
+                        )
+                    }
+
                     SettingsTab.SPOTIFY -> {
                         item {
                             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -3089,6 +3167,39 @@ fun SettingsScreen(
         )
     }
 
+    selectedWatchForDiagnostics?.let { watchNode ->
+        WatchDiagnosticsDialog(
+            node = watchNode,
+            onPing = { viewModel.pingWatch(watchNode.id) },
+            onSync = { viewModel.syncWatchNow() },
+            onDismiss = { selectedWatchForDiagnostics = null },
+        )
+    }
+
+    if (showWatchPlaylistsDialog) {
+        WatchPlaylistsPickerDialog(
+            available = availableWatchPlaylists,
+            syncedIds = watchSyncedPlaylistIds,
+            onToggle = { viewModel.toggleWatchPlaylistSynced(it) },
+            onSave = { selectedIds ->
+                viewModel.setAllWatchPlaylistsSynced(selectedIds)
+                showWatchPlaylistsDialog = false
+            },
+            onDismiss = { showWatchPlaylistsDialog = false },
+        )
+    }
+
+    if (showWatchStorageCapDialog) {
+        WatchStorageCapDialog(
+            currentCapBytes = watchStorageCap,
+            onSelectCap = { newCap ->
+                viewModel.setWatchStorageCap(newCap)
+                showWatchStorageCapDialog = false
+            },
+            onDismiss = { showWatchStorageCapDialog = false },
+        )
+    }
+
     if (showQualityDialog) {
         val tiers = listOfNotNull(
             Triple(
@@ -3555,6 +3666,439 @@ fun SettingsScreen(
                             Text("Close", fontWeight = FontWeight.SemiBold)
                         }
                     }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun WearWatchNodeCard(
+    node: Node,
+    lastSyncTime: Long?,
+    position: GroupPosition,
+    onClick: () -> Unit,
+) {
+    val interactionSource = remember { MutableInteractionSource() }
+    val scale = rememberPressScale(interactionSource)
+    val shape = groupShape(position)
+
+    Card(
+        onClick = onClick,
+        shape = shape,
+        colors = CardDefaults.cardColors(
+            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh
+        ),
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
+        interactionSource = interactionSource,
+        modifier = Modifier
+            .fillMaxWidth()
+            .scale(scale),
+    ) {
+        Row(
+            Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp),
+            verticalAlignment = Alignment.CenterVertically,
+        ) {
+            IconBadge(
+                icon = Icons.Filled.Watch,
+                container = MaterialTheme.colorScheme.primaryContainer,
+                tint = MaterialTheme.colorScheme.onPrimaryContainer,
+            )
+            Spacer(Modifier.width(14.dp))
+            Column(Modifier.weight(1f)) {
+                Text(
+                    node.displayName.ifBlank { "Wear OS Watch" },
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.SemiBold,
+                    color = MaterialTheme.colorScheme.onSurface,
+                )
+                val syncStr = if (lastSyncTime != null && lastSyncTime > 0) {
+                    val diffSec = (System.currentTimeMillis() - lastSyncTime) / 1000
+                    if (diffSec < 60) "Synced just now" else "Synced ${diffSec / 60}m ago"
+                } else "Connected"
+                Text(
+                    syncStr,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            Icon(
+                Icons.AutoMirrored.Rounded.ArrowForwardIos,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.6f),
+                modifier = Modifier.size(14.dp),
+            )
+        }
+    }
+}
+
+@Composable
+private fun WatchDiagnosticsDialog(
+    node: Node,
+    onPing: () -> Unit,
+    onSync: () -> Unit,
+    onDismiss: () -> Unit,
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text(node.displayName.ifBlank { "Wear OS watch" }) },
+        text = {
+            Column(
+                modifier = Modifier.verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                Text(
+                    if (node.isNearby) "Connected directly" else "Connected via cloud",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    FilledTonalButton(
+                        onClick = onPing,
+                        modifier = Modifier.weight(1f),
+                    ) {
+                        Text("Ping")
+                    }
+                    Button(
+                        onClick = onSync,
+                        modifier = Modifier.weight(1f),
+                    ) {
+                        Text("Sync now")
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = onDismiss) { Text("Close") }
+        },
+    )
+}
+
+@Composable
+private fun WatchPlaylistsPickerDialog(
+    available: List<com.lastwave.core.sync.WearPlaylistItem>,
+    syncedIds: Set<String>,
+    onToggle: (String) -> Unit,
+    onSave: (Set<String>) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    var selectedIds by remember(syncedIds) { mutableStateOf(syncedIds.toSet()) }
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Synced playlists") },
+        text = {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .heightIn(max = 420.dp)
+                    .verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                Text(
+                    "Choose which playlists appear on your watch.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Spacer(Modifier.height(4.dp))
+                if (available.isEmpty()) {
+                    Text(
+                        "No playlists available yet.",
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(vertical = 12.dp)
+                    )
+                } else {
+                    available.forEach { item ->
+                        val checked = selectedIds.contains(item.id)
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(RoundedCornerShape(12.dp))
+                                .clickable {
+                                    selectedIds = if (checked) {
+                                        selectedIds - item.id
+                                    } else {
+                                        selectedIds + item.id
+                                    }
+                                }
+                                .padding(vertical = 6.dp, horizontal = 4.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Checkbox(
+                                checked = checked,
+                                onCheckedChange = { isChecked ->
+                                    selectedIds = if (isChecked) {
+                                        selectedIds + item.id
+                                    } else {
+                                        selectedIds - item.id
+                                    }
+                                }
+                            )
+                            Spacer(Modifier.width(8.dp))
+                            Column(Modifier.weight(1f)) {
+                                Text(
+                                    item.title,
+                                    style = MaterialTheme.typography.bodyMedium,
+                                    fontWeight = if (checked) FontWeight.SemiBold else FontWeight.Normal,
+                                )
+                                Text(
+                                    item.subtitle.ifBlank { item.source },
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
+                        }
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            Button(onClick = { onSave(selectedIds) }) {
+                Text("Save")
+            }
+        },
+        dismissButton = {
+            TextButton(onClick = onDismiss) { Text("Cancel") }
+        }
+    )
+}
+
+@Composable
+private fun WatchStorageCapDialog(
+    currentCapBytes: Long,
+    onSelectCap: (Long) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    val options = listOf(
+        com.lastwave.core.sync.WearCachePreferences.CAP_250_MB to "250 MB",
+        com.lastwave.core.sync.WearCachePreferences.CAP_500_MB to "500 MB",
+        com.lastwave.core.sync.WearCachePreferences.CAP_1_GB to "1 GB",
+        com.lastwave.core.sync.WearCachePreferences.CAP_2_GB to "2 GB",
+    )
+
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Watch cache limit") },
+        text = {
+            Column(
+                modifier = Modifier.verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(4.dp),
+            ) {
+                Text(
+                    "Maximum storage for cached audio on your watch.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Spacer(Modifier.height(4.dp))
+                options.forEach { (cap, label) ->
+                    val selected = currentCapBytes == cap
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .clip(RoundedCornerShape(12.dp))
+                            .clickable { onSelectCap(cap) }
+                            .padding(vertical = 6.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        RadioButton(selected = selected, onClick = { onSelectCap(cap) })
+                        Spacer(Modifier.width(8.dp))
+                        Text(
+                            label,
+                            style = MaterialTheme.typography.bodyMedium,
+                            fontWeight = if (selected) FontWeight.SemiBold else FontWeight.Normal,
+                        )
+                    }
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = onDismiss) { Text("Done") }
+        }
+    )
+}
+
+private fun androidx.compose.foundation.lazy.LazyListScope.wearOsSettingsItems(
+    connectedWatches: List<Node>,
+    watchLastSyncTimestamp: Long?,
+    watchSyncedCount: Int,
+    watchStorageCap: Long,
+    onRefreshWatches: () -> Unit,
+    onSelectWatch: (Node) -> Unit,
+    onOpenPlaylists: () -> Unit,
+    onOpenStorageCap: () -> Unit,
+    onSyncNow: () -> Unit,
+) {
+    item {
+        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            SectionLabel("Watch")
+            if (connectedWatches.isEmpty()) {
+                Card(
+                    shape = groupShape(GroupPosition.SINGLE),
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
+                    elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Column(
+                        modifier = Modifier.padding(18.dp),
+                        verticalArrangement = Arrangement.spacedBy(10.dp),
+                    ) {
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(12.dp),
+                        ) {
+                            Icon(
+                                Icons.Filled.Watch,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.size(26.dp),
+                            )
+                            Column {
+                                Text(
+                                    "No watch connected",
+                                    style = MaterialTheme.typography.titleMedium,
+                                    fontWeight = FontWeight.SemiBold,
+                                )
+                                Text(
+                                    "Pair a Wear OS watch to sync playback and playlists",
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
+                        }
+                        FilledTonalButton(
+                            onClick = onRefreshWatches,
+                            modifier = Modifier.align(Alignment.End),
+                        ) {
+                            Text("Refresh")
+                        }
+                    }
+                }
+            } else {
+                SettingsGroup(rowCount = connectedWatches.size) { index, position ->
+                    val node = connectedWatches[index]
+                    WearWatchNodeCard(
+                        node = node,
+                        lastSyncTime = watchLastSyncTimestamp ?: 0L,
+                        position = position,
+                        onClick = { onSelectWatch(node) },
+                    )
+                }
+            }
+        }
+    }
+
+    item {
+        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            SectionLabel("Sync")
+            val capLabel = when (watchStorageCap) {
+                com.lastwave.core.sync.WearCachePreferences.CAP_250_MB -> "250 MB"
+                com.lastwave.core.sync.WearCachePreferences.CAP_500_MB -> "500 MB"
+                com.lastwave.core.sync.WearCachePreferences.CAP_1_GB -> "1 GB"
+                com.lastwave.core.sync.WearCachePreferences.CAP_2_GB -> "2 GB"
+                else -> "${watchStorageCap / 1_000_000L} MB"
+            }
+            SettingsGroup(rowCount = 3) { index, position ->
+                when (index) {
+                    0 -> SettingsActionCard(
+                        icon = Icons.Rounded.QueueMusic,
+                        iconContainer = MaterialTheme.colorScheme.primaryContainer,
+                        iconTint = MaterialTheme.colorScheme.onPrimaryContainer,
+                        title = "Synced playlists",
+                        subtitle = "$watchSyncedCount selected",
+                        onClick = onOpenPlaylists,
+                        position = position,
+                    )
+                    1 -> SettingsActionCard(
+                        icon = Icons.Rounded.CloudDownload,
+                        iconContainer = MaterialTheme.colorScheme.secondaryContainer,
+                        iconTint = MaterialTheme.colorScheme.onSecondaryContainer,
+                        title = "Cache limit",
+                        subtitle = capLabel,
+                        onClick = onOpenStorageCap,
+                        position = position,
+                    )
+                    2 -> SettingsActionCard(
+                        icon = Icons.Filled.Sync,
+                        iconContainer = MaterialTheme.colorScheme.tertiaryContainer,
+                        iconTint = MaterialTheme.colorScheme.onTertiaryContainer,
+                        title = "Sync now",
+                        subtitle = "Push current playback and playlists to watch",
+                        onClick = onSyncNow,
+                        position = position,
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Preview(showBackground = true, backgroundColor = 0xFF0C0C0E, widthDp = 412, heightDp = 820)
+@Composable
+internal fun WearOsSettingsScreenPreview() {
+    MaterialTheme(
+        colorScheme = darkColorScheme(
+            primary = Color(0xFFFF6B6B),
+            onPrimary = Color(0xFF280505),
+            primaryContainer = Color(0xFF4D1A1A),
+            onPrimaryContainer = Color(0xFFFFDAD6),
+            secondary = Color(0xFFE6B8B8),
+            secondaryContainer = Color(0xFF332121),
+            onSecondaryContainer = Color(0xFFF5DEDE),
+            tertiary = Color(0xFFFFB4A2),
+            tertiaryContainer = Color(0xFF3D241E),
+            onTertiaryContainer = Color(0xFFFFDAD3),
+            background = Color(0xFF0C0C0E),
+            surface = Color(0xFF0C0C0E),
+            surfaceContainer = Color(0xFF161619),
+            surfaceContainerHigh = Color(0xFF1C1C20),
+            onSurface = Color(0xFFF3F4F6),
+            onSurfaceVariant = Color(0xFFA6ACB6),
+        )
+    ) {
+        Surface(
+            modifier = Modifier.fillMaxSize(),
+            color = Color(0xFF0C0C0E),
+        ) {
+            Column(modifier = Modifier.fillMaxSize()) {
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(horizontal = 16.dp, vertical = 14.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    Icon(
+                        imageVector = Icons.AutoMirrored.Filled.ArrowBack,
+                        contentDescription = "Back",
+                        tint = MaterialTheme.colorScheme.onSurface,
+                    )
+                    Text(
+                        text = "Wear OS",
+                        style = MaterialTheme.typography.titleLarge,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onSurface,
+                    )
+                }
+                LazyColumn(
+                    modifier = Modifier.fillMaxSize(),
+                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
+                    verticalArrangement = Arrangement.spacedBy(20.dp),
+                ) {
+                    wearOsSettingsItems(
+                        connectedWatches = emptyList(),
+                        watchLastSyncTimestamp = null,
+                        watchSyncedCount = 4,
+                        watchStorageCap = com.lastwave.core.sync.WearCachePreferences.CAP_500_MB,
+                        onRefreshWatches = {},
+                        onSelectWatch = {},
+                        onOpenPlaylists = {},
+                        onOpenStorageCap = {},
+                        onSyncNow = {},
+                    )
                 }
             }
         }
