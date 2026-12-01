@@ -9,6 +9,7 @@ import android.os.Bundle
 import android.os.SystemClock
 import android.support.v4.media.MediaBrowserCompat
 import android.support.v4.media.MediaMetadataCompat
+import android.support.v4.media.RatingCompat
 import android.support.v4.media.session.MediaControllerCompat
 import android.support.v4.media.session.PlaybackStateCompat
 import androidx.media.MediaBrowserServiceCompat
@@ -128,6 +129,19 @@ class AndroidAutoServiceTest {
         assertTrue(requireNotNull(controller?.metadata).getLong(MediaMetadataCompat.METADATA_KEY_DURATION) > 0)
         assertTrue(requireNotNull(controller?.playbackState).actions and PlaybackStateCompat.ACTION_SKIP_TO_QUEUE_ITEM != 0L)
 
+        val custom = requireNotNull(controller?.playbackState).customActions
+        assertTrue("Cars support at most four custom controls", custom.size <= 4)
+        assertTrue(custom.all { it.icon != 0 && it.name.isNotBlank() })
+        assertTrue(custom.any { it.action == "com.lastwave.app.playback.LIKE" })
+        controls.setRating(RatingCompat.newHeartRating(true))
+        awaitState("The shared favourite state did not update") {
+            controller?.metadata?.getRating(MediaMetadataCompat.METADATA_KEY_RATING)?.hasHeart() == true
+        }
+        controls.sendCustomAction("com.lastwave.app.playback.LIKE", null)
+        awaitState("The favourite custom action did not update the shared state") {
+            controller?.metadata?.getRating(MediaMetadataCompat.METADATA_KEY_RATING)?.hasHeart() == false
+        }
+
         controls.pause()
         awaitState("Pause did not reach the player") { controller?.playbackState?.state == PlaybackStateCompat.STATE_PAUSED }
         controls.seekTo(5_000)
@@ -156,7 +170,7 @@ class AndroidAutoServiceTest {
         assertEquals(active, resumedController.playbackState?.activeQueueItemId)
         assertEquals(PlaybackStateCompat.REPEAT_MODE_ALL, resumedController.repeatMode)
         assertEquals(PlaybackStateCompat.STATE_PAUSED, resumedController.playbackState?.state)
-        resumedController.transportControls.play()
+        resumedController.transportControls.playFromSearch("", null)
         awaitState("Playback did not resume after reconnect") { controller?.playbackState?.state == PlaybackStateCompat.STATE_PLAYING }
         resumedController.transportControls.pause()
         awaitState("Playback did not pause after reconnect") { controller?.playbackState?.state == PlaybackStateCompat.STATE_PAUSED }
