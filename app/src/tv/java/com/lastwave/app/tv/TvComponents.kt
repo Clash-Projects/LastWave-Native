@@ -36,9 +36,15 @@ internal val LocalTvFocusMemory = staticCompositionLocalOf { TvFocusMemory() }
 internal fun TvFocusScope(content: @Composable () -> Unit) {
     var lastFocused by rememberSaveable { mutableStateOf<String?>(null) }
     val memory = remember { TvFocusMemory().apply { this.lastFocused = lastFocused } }
+    val fallback = remember { FocusRequester() }
+    var hasFocus by remember { mutableStateOf(false) }
     LaunchedEffect(memory.lastFocused) { lastFocused = memory.lastFocused }
+    LaunchedEffect(Unit) {
+        withFrameNanos { }
+        if (!hasFocus) fallback.requestFocus()
+    }
     CompositionLocalProvider(LocalTvFocusMemory provides memory) {
-        Box(Modifier.fillMaxSize().focusGroup()) { content() }
+        Box(Modifier.fillMaxSize().focusRequester(fallback).onFocusChanged { hasFocus = it.hasFocus }.focusGroup()) { content() }
     }
 }
 

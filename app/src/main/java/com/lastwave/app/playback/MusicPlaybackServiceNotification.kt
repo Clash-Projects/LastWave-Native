@@ -265,7 +265,7 @@ internal fun MusicPlaybackService.openAppPendingIntent(): PendingIntent = Pendin
         // launcher alias, and explicitly bring the app task to the foreground.
         ((if (resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_TYPE_MASK ==
             android.content.res.Configuration.UI_MODE_TYPE_TELEVISION
-        ) packageManager.getLeanbackLaunchIntentForPackage(packageName) else null)
+        ) packageManager.getLeanbackLaunchIntentForPackage(packageName)?.putExtra("tv_now_playing", true) else null)
         ?: Intent(this, MainShellActivity::class.java)).addFlags(
             Intent.FLAG_ACTIVITY_NEW_TASK or
                 Intent.FLAG_ACTIVITY_CLEAR_TOP or
