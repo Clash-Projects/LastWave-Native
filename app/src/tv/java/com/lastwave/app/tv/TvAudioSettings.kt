@@ -160,6 +160,7 @@ private fun TvGraphicEqualizer(viewModel: SettingsViewModel) {
                 TvButton("Save preset", {
                     if (action == TvEqPresetAction.SAVE) viewModel.saveEqPreset(name) else viewModel.renameEqPreset(oldName, name)
                     presetDialog = null
+                    restoreFocus = true
                 }, Modifier.fillMaxWidth())
             }
         }
@@ -217,15 +218,15 @@ private fun TvParametricEqPanel(viewModel: AutoEqViewModel = hiltViewModel()) {
     var imported by remember { mutableStateOf("") }
     var importOpen by remember { mutableStateOf(false) }
     var message by remember { mutableStateOf<String?>(null) }
-    var focusAfterDelete by remember { mutableStateOf(false) }
+    var filtersBeforeDelete by remember { mutableStateOf<Int?>(null) }
     val addFilter = remember { FocusRequester() }
     val list = rememberLazyListState()
-    LaunchedEffect(focusAfterDelete, state.settings.filters.size) {
-        if (focusAfterDelete && state.settings.filters.size < PeqSettings.MAX_FILTERS) {
+    LaunchedEffect(filtersBeforeDelete, state.settings.filters.size) {
+        if (filtersBeforeDelete?.let { state.settings.filters.size < it } == true) {
             list.scrollToItem(5 + state.settings.filters.size)
             withFrameNanos { }
             addFilter.requestFocus()
-            focusAfterDelete = false
+            filtersBeforeDelete = null
         }
     }
     LazyColumn(Modifier.fillMaxSize(), state = list, verticalArrangement = Arrangement.spacedBy(16.dp)) {
@@ -245,10 +246,10 @@ private fun TvParametricEqPanel(viewModel: AutoEqViewModel = hiltViewModel()) {
                 TvNumberControl("Frequency", filter.frequencyHz, 10.0, 22_000.0, (filter.frequencyHz * 0.05).coerceAtLeast(1.0), "Hz") { viewModel.updateFilter(index, filter.copy(frequencyHz = it)) }
                 if (filter.type.hasGain) TvNumberControl("Gain", filter.gainDb, -30.0, 30.0, 0.5, "dB") { viewModel.updateFilter(index, filter.copy(gainDb = it)) }
                 TvNumberControl("Q", filter.q, 0.05, 20.0, 0.05, "") { viewModel.updateFilter(index, filter.copy(q = it)) }
-                TvButton("Remove filter ${index + 1}", { viewModel.removeFilter(index); focusAfterDelete = true }, Modifier.fillMaxWidth())
+                TvButton("Remove filter ${index + 1}", { filtersBeforeDelete = state.settings.filters.size; viewModel.removeFilter(index) }, Modifier.fillMaxWidth())
             }
         } }
-        if (state.settings.filters.size < PeqSettings.MAX_FILTERS) item { TvButton("Add filter", { viewModel.addFilter() }, Modifier.fillMaxWidth().focusRequester(addFilter)) }
+        if (state.settings.filters.size < PeqSettings.MAX_FILTERS) item(key = "add_filter") { TvButton("Add filter", { viewModel.addFilter() }, Modifier.fillMaxWidth().focusRequester(addFilter)) }
         item { TvButton("Import Equalizer APO settings", { importOpen = true }, Modifier.fillMaxWidth()) }
         item { TvButton("Share Equalizer APO settings", {
             try { FileExportHelper(context.applicationContext).shareText(viewModel.exportSettings(), "LastWave parametric EQ") }
