@@ -3,9 +3,7 @@ package com.lastwave.app.ui.player
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -26,7 +24,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.MusicNote
+import androidx.compose.material.icons.rounded.MusicNote
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -54,6 +52,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.lastwave.app.playback.PlayableTrack
 import com.lastwave.app.playback.PlaybackProgressState
 import com.lastwave.app.ui.common.ArtworkImage
+import com.lastwave.app.ui.common.rememberAmbientFloat
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.launch
@@ -113,16 +112,20 @@ fun DraggableNowPlayingButton(
             }
             var dragDistance by remember { mutableFloatStateOf(0f) }
 
-            val infiniteTransition = rememberInfiniteTransition(label = "now_playing_btn_pulse")
-            val pulseScale = infiniteTransition.animateFloat(
-                initialValue = 1.0f,
-                targetValue = if (isPlaying) 1.05f else 1.0f,
-                animationSpec = infiniteRepeatable(
-                    animation = tween(1200, easing = FastOutSlowInEasing),
-                    repeatMode = RepeatMode.Reverse,
-                ),
-                label = "btn_pulse",
-            )
+            // The endless pulse requested a frame every vsync even while paused or hidden.
+            val pulseScale = if (isPlaying && rememberPlayerWindowActive()) {
+                rememberAmbientFloat(
+                    initialValue = 1.0f,
+                    targetValue = 1.05f,
+                    animationSpec = infiniteRepeatable(
+                        animation = tween(1200, easing = FastOutSlowInEasing),
+                        repeatMode = RepeatMode.Reverse,
+                    ),
+                    label = "btn_pulse",
+                )
+            } else {
+                remember { mutableFloatStateOf(1.0f) }
+            }
 
             Box(
                 modifier = Modifier
@@ -230,7 +233,7 @@ fun DraggableNowPlayingButton(
                                 name = track.title,
                                 artist = track.artist,
                                 embeddedUrl = track.artworkUrl,
-                                fallbackIcon = Icons.Filled.MusicNote,
+                                fallbackIcon = Icons.Rounded.MusicNote,
                                 modifier = Modifier.fillMaxSize(),
                             )
                         }

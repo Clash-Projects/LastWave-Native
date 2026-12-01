@@ -146,9 +146,10 @@ fun CanvasArtworkPlayer(
         exoPlayer.prepare()
     }
 
-    val isForeground = rememberIsForeground()
-    LaunchedEffect(isForeground, pausedForTransition) {
-        exoPlayer.playWhenReady = isForeground && !pausedForTransition
+    // Paused music or the shade over the player: stop decoding the Canvas video too.
+    val shouldPlay = isPlaying && rememberPlayerWindowActive() && !pausedForTransition
+    LaunchedEffect(shouldPlay) {
+        exoPlayer.playWhenReady = shouldPlay
     }
 
     LaunchedEffect(surfaceEpoch) {

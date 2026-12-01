@@ -18,11 +18,11 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.Album
-import androidx.compose.material.icons.filled.DeleteSweep
-import androidx.compose.material.icons.filled.FolderOpen
-import androidx.compose.material.icons.filled.MusicNote
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.rounded.Album
+import androidx.compose.material.icons.rounded.DeleteSweep
+import androidx.compose.material.icons.rounded.FolderOpen
+import androidx.compose.material.icons.rounded.MusicNote
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -32,7 +32,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.LinearProgressIndicator
+import androidx.compose.material3.LinearWavyProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Slider
@@ -57,13 +57,15 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import androidx.lifecycle.repeatOnLifecycle
 import com.lastwave.app.R
 import com.lastwave.app.data.local.CacheStoragePolicy
 import com.lastwave.app.data.local.db.DownloadedTrackEntity
 import com.lastwave.app.ui.player.MiniPlayerAwareSnackbarHost
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.isActive
 import java.text.DateFormat
 import java.util.Date
 
@@ -122,10 +124,13 @@ fun StorageScreen(
             }
         }
     }
+    val lifecycleOwner = LocalLifecycleOwner.current
     LaunchedEffect(viewModel) {
-        while (isActive) {
-            delay(1_500)
-            viewModel.refreshCacheUsage()
+        lifecycleOwner.lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
+            while (true) {
+                delay(1_500)
+                viewModel.refreshCacheUsage()
+            }
         }
     }
 
@@ -203,7 +208,7 @@ fun StorageScreen(
                 title = { Text(stringResource(R.string.settings_storage_title)) },
                 navigationIcon = {
                     IconButton(onClick = onBack) {
-                        Icon(Icons.AutoMirrored.Filled.ArrowBack, contentDescription = stringResource(R.string.storage_back))
+                        Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = stringResource(R.string.storage_back))
                     }
                 },
             )
@@ -227,7 +232,7 @@ fun StorageScreen(
                 Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         StorageIconBadge(
-                            icon = Icons.Filled.Album,
+                            icon = Icons.Rounded.Album,
                             container = MaterialTheme.colorScheme.primaryContainer,
                             tint = MaterialTheme.colorScheme.onPrimaryContainer,
                         )
@@ -268,7 +273,7 @@ fun StorageScreen(
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
-                    LinearProgressIndicator(
+                    LinearWavyProgressIndicator(
                         progress = {
                             (
                                 state.cacheBytes.toFloat() /
@@ -324,7 +329,7 @@ fun StorageScreen(
                         )
                     }
                     FilledTonalButton(onClick = { showClearCacheDialog = true }, modifier = Modifier.fillMaxWidth()) {
-                        Icon(Icons.Filled.DeleteSweep, contentDescription = null)
+                        Icon(Icons.Rounded.DeleteSweep, contentDescription = null)
                         Text(stringResource(R.string.storage_clear_cache), modifier = Modifier.padding(start = 8.dp))
                     }
                 }
@@ -338,7 +343,7 @@ fun StorageScreen(
                 Column(Modifier.padding(18.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         StorageIconBadge(
-                            icon = Icons.Filled.MusicNote,
+                            icon = Icons.Rounded.MusicNote,
                             container = MaterialTheme.colorScheme.secondaryContainer,
                             tint = MaterialTheme.colorScheme.onSecondaryContainer,
                         )
@@ -366,11 +371,11 @@ fun StorageScreen(
                         enabled = state.downloadCount > 0,
                         colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error),
                     ) {
-                        Icon(Icons.Filled.DeleteSweep, contentDescription = null)
+                        Icon(Icons.Rounded.DeleteSweep, contentDescription = null)
                         Text(stringResource(R.string.storage_delete_downloads), modifier = Modifier.padding(start = 8.dp))
                     }
                     TextButton(onClick = onOpenDownloads, modifier = Modifier.fillMaxWidth()) {
-                        Icon(Icons.Filled.FolderOpen, contentDescription = null)
+                        Icon(Icons.Rounded.FolderOpen, contentDescription = null)
                         Text(stringResource(R.string.storage_manage_downloads), modifier = Modifier.padding(start = 8.dp))
                     }
                 }

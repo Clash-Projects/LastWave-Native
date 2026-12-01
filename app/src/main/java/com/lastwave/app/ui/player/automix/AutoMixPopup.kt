@@ -23,7 +23,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
@@ -79,7 +79,6 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
-import kotlinx.coroutines.isActive
 
 private const val POST_ROLL_MS = 3_000L
 
@@ -302,7 +301,7 @@ internal fun AutoMixPopupHost(
                                 Spacer(Modifier.weight(1f))
                                 IconButton(onClick = ui::dismiss) {
                                     Icon(
-                                        Icons.Filled.Close,
+                                        Icons.Rounded.Close,
                                         contentDescription = "Close AutoMix",
                                         tint = StudioContent.copy(alpha = 0.7f),
                                         modifier = Modifier.size(20.dp),
@@ -337,7 +336,8 @@ private fun AutoMixPopupContent(
     var nowMs by remember { mutableLongStateOf(SystemClock.uptimeMillis()) }
     LaunchedEffect(completedAtMs) {
         if (telemetry.phase == BlendPhase.MIX_COMPLETED && completedAtMs > 0L) {
-            while (isActive) {
+            // The head is clamped at POST_ROLL_MS: ticking past it redrew every vsync for nothing.
+            while (nowMs - completedAtMs < POST_ROLL_MS) {
                 withFrameNanos { nowMs = SystemClock.uptimeMillis() }
             }
         }

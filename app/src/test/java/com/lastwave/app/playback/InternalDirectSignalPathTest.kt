@@ -64,6 +64,7 @@ class InternalDirectSignalPathTest {
         // Vendor DSP after the HAL is unverifiable: gold stays USB-only.
         assertThat(report.bitPerfect).isFalse()
         assertThat(report.checks.all { it.passed }).isTrue()
+        assertThat(report.fidelityScore).isEqualTo(95)
     }
 
     @Test
@@ -73,6 +74,8 @@ class InternalDirectSignalPathTest {
         )
         assertThat(report.directToHal).isFalse()
         assertThat(report.clockFallbackResampled).isTrue()
+        assertThat(report.fidelityScore).isEqualTo(85)
+        assertThat(report.outputEngineName).isEqualTo("Direct HAL (AAudio MMAP)")
         assertThat(report.checks.first { it.labelRes == com.lastwave.app.R.string.signal_label_resampler }.passed)
             .isFalse()
     }
@@ -151,6 +154,7 @@ class InternalDirectSignalPathTest {
         val report = evaluateSignalPath(input(trackSession(InternalRoute.WIRED, verified = true)))
         assertThat(report.directToHal).isTrue()
         assertThat(report.bitPerfect).isFalse()
+        assertThat(report.outputEngineName).isEqualTo("Direct PCM (AudioTrack)")
     }
 
     @Test

@@ -1,7 +1,7 @@
 package com.lastwave.app.ui.settings
 
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.Send
+import androidx.compose.material.icons.automirrored.rounded.Send
 import androidx.compose.material.icons.automirrored.rounded.VolumeOff
 import androidx.compose.material.icons.filled.Album
 import androidx.compose.material.icons.filled.Apps
@@ -52,6 +52,54 @@ import androidx.compose.material.icons.filled.Visibility
 import androidx.compose.material.icons.filled.VisibilityOff
 import androidx.compose.material.icons.filled.VolumeUp
 import androidx.compose.material.icons.filled.Waves
+import androidx.compose.material.icons.rounded.Album
+import androidx.compose.material.icons.rounded.Apps
+import androidx.compose.material.icons.rounded.AutoAwesome
+import androidx.compose.material.icons.rounded.Key
+import androidx.compose.material.icons.rounded.Backup
+import androidx.compose.material.icons.rounded.Bolt
+import androidx.compose.material.icons.rounded.BubbleChart
+import androidx.compose.material.icons.rounded.CloudDownload
+import androidx.compose.material.icons.rounded.CloudSync
+import androidx.compose.material.icons.rounded.Code
+import androidx.compose.material.icons.rounded.Contrast
+import androidx.compose.material.icons.rounded.Dashboard
+import androidx.compose.material.icons.rounded.Delete
+import androidx.compose.material.icons.rounded.Extension
+import androidx.compose.material.icons.rounded.Favorite
+import androidx.compose.material.icons.rounded.Public
+import androidx.compose.material.icons.rounded.Download
+import androidx.compose.material.icons.rounded.FileDownload
+import androidx.compose.material.icons.rounded.FormatListBulleted
+import androidx.compose.material.icons.rounded.FormatSize
+import androidx.compose.material.icons.rounded.GraphicEq
+import androidx.compose.material.icons.rounded.Group
+import androidx.compose.material.icons.rounded.HighQuality
+import androidx.compose.material.icons.rounded.History
+import androidx.compose.material.icons.rounded.Language
+import androidx.compose.material.icons.rounded.Lyrics
+import androidx.compose.material.icons.rounded.Mic
+import androidx.compose.material.icons.rounded.NotificationsActive
+import androidx.compose.material.icons.rounded.Palette
+import androidx.compose.material.icons.rounded.MoreVert
+import androidx.compose.material.icons.rounded.BlurOn
+import androidx.compose.material.icons.rounded.PlayCircle
+import androidx.compose.material.icons.rounded.QueueMusic
+import androidx.compose.material.icons.rounded.RestartAlt
+import androidx.compose.material.icons.rounded.SmartDisplay
+import androidx.compose.material.icons.rounded.StopCircle
+import androidx.compose.material.icons.rounded.SwitchAccount
+import androidx.compose.material.icons.rounded.TextFields
+import androidx.compose.material.icons.rounded.Vibration
+import androidx.compose.material.icons.rounded.Timer
+import androidx.compose.material.icons.rounded.Translate
+import androidx.compose.material.icons.rounded.Tune
+import androidx.compose.material.icons.rounded.Usb
+import androidx.compose.material.icons.rounded.SpeakerPhone
+import androidx.compose.material.icons.rounded.Visibility
+import androidx.compose.material.icons.rounded.VisibilityOff
+import androidx.compose.material.icons.rounded.VolumeUp
+import androidx.compose.material.icons.rounded.Waves
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.graphics.Color
@@ -116,7 +164,7 @@ object SettingsSearchIndex {
                         "mp3", "aac", "opus", "streaming", "audio quality", "sound quality", "192khz",
                         "24-bit", "stream", "format", "wifi", "wireless"
                     ),
-                    icon = Icons.Filled.HighQuality,
+                    icon = Icons.Rounded.HighQuality,
                     iconContainer = { MaterialTheme.colorScheme.primaryContainer },
                     iconTint = { MaterialTheme.colorScheme.onPrimaryContainer },
                     parentTab = SettingsTab.AUDIO,
@@ -130,7 +178,7 @@ object SettingsSearchIndex {
                     title = "Cellular Streaming Quality",
                     subtitle = "Choose audio quality while using mobile data",
                     keywords = listOf("quality", "bitrate", "streaming", "cellular", "mobile data", "data usage", "audio", "auto", "adaptive"),
-                    icon = Icons.Filled.HighQuality,
+                    icon = Icons.Rounded.HighQuality,
                     iconContainer = { MaterialTheme.colorScheme.secondaryContainer },
                     iconTint = { MaterialTheme.colorScheme.onSecondaryContainer },
                     parentTab = SettingsTab.AUDIO,
@@ -147,7 +195,7 @@ object SettingsSearchIndex {
                         "download", "offline", "storage", "bitrate", "flac", "lossless", "cache",
                         "download quality", "save songs", "music downloads"
                     ),
-                    icon = Icons.Filled.CloudDownload,
+                    icon = Icons.Rounded.CloudDownload,
                     iconContainer = { MaterialTheme.colorScheme.secondaryContainer },
                     iconTint = { MaterialTheme.colorScheme.onSecondaryContainer },
                     parentTab = SettingsTab.AUDIO,
@@ -164,7 +212,7 @@ object SettingsSearchIndex {
                         "auto upgrade", "hi-res", "hires", "lossless", "flac", "opus",
                         "upgrade", "streaming", "quality", "background upgrade", "start", "direct", "best quality"
                     ),
-                    icon = Icons.Filled.HighQuality,
+                    icon = Icons.Rounded.HighQuality,
                     iconContainer = { MaterialTheme.colorScheme.secondaryContainer },
                     iconTint = { MaterialTheme.colorScheme.onSecondaryContainer },
                     parentTab = SettingsTab.AUDIO,
@@ -182,7 +230,7 @@ object SettingsSearchIndex {
                         "audiophile", "lossless", "exclusive", "sample rate match", "native playback",
                         "dsp bypass", "hi-res direct"
                     ),
-                    icon = Icons.Filled.Tune,
+                    icon = Icons.Rounded.Tune,
                     iconContainer = { MaterialTheme.colorScheme.primaryContainer },
                     iconTint = { MaterialTheme.colorScheme.onPrimaryContainer },
                     parentTab = SettingsTab.AUDIO,
@@ -199,7 +247,7 @@ object SettingsSearchIndex {
                         "autodj", "automix", "camelot", "beat match", "dj blend",
                         "transition", "crossfade", "phrase loop"
                     ),
-                    icon = Icons.Filled.Bolt,
+                    icon = Icons.Rounded.Bolt,
                     iconContainer = { MaterialTheme.colorScheme.primaryContainer },
                     iconTint = { MaterialTheme.colorScheme.onPrimaryContainer },
                     parentTab = SettingsTab.AUDIO,
@@ -216,7 +264,7 @@ object SettingsSearchIndex {
                         "crossfade", "fade", "transition", "overlap", "gapless", "mix tracks",
                         "smooth playback", "dj fade"
                     ),
-                    icon = Icons.Filled.GraphicEq,
+                    icon = Icons.Rounded.GraphicEq,
                     iconContainer = { MaterialTheme.colorScheme.tertiaryContainer },
                     iconTint = { MaterialTheme.colorScheme.onTertiaryContainer },
                     parentTab = SettingsTab.AUDIO,
@@ -233,7 +281,7 @@ object SettingsSearchIndex {
                         "crossfade seconds", "crossfade duration", "fade length", "crossfade time",
                         "slider", "seconds", "transition time"
                     ),
-                    icon = Icons.Filled.Timer,
+                    icon = Icons.Rounded.Timer,
                     iconContainer = { MaterialTheme.colorScheme.tertiaryContainer },
                     iconTint = { MaterialTheme.colorScheme.onTertiaryContainer },
                     parentTab = SettingsTab.AUDIO,
@@ -250,11 +298,11 @@ object SettingsSearchIndex {
                         "keep screen awake", "keep screen on", "lyrics sleep", "screen timeout",
                         "display awake", "lyrics screen"
                     ),
-                    icon = Icons.Filled.Lyrics,
+                    icon = Icons.Rounded.Lyrics,
                     iconContainer = { MaterialTheme.colorScheme.secondaryContainer },
                     iconTint = { MaterialTheme.colorScheme.onSecondaryContainer },
-                    parentTab = SettingsTab.AUDIO,
-                    section = "Audio & Playback",
+                    parentTab = SettingsTab.LYRICS,
+                    section = "Behavior & Display",
                     type = EntryType.TOGGLE,
                 )
             )
@@ -267,7 +315,7 @@ object SettingsSearchIndex {
                         "recents", "swipe", "swipe away", "stop playback", "background playback",
                         "continue playing", "task removed", "kill app", "close app"
                     ),
-                    icon = Icons.Filled.StopCircle,
+                    icon = Icons.Rounded.StopCircle,
                     iconContainer = { MaterialTheme.colorScheme.tertiaryContainer },
                     iconTint = { MaterialTheme.colorScheme.onTertiaryContainer },
                     parentTab = SettingsTab.AUDIO,
@@ -318,11 +366,11 @@ object SettingsSearchIndex {
                         "lyrics", "lrc", "download lyrics", "embed lyrics", "karaoke offline",
                         "save lyrics", "text", "song words"
                     ),
-                    icon = Icons.Filled.Lyrics,
+                    icon = Icons.Rounded.Lyrics,
                     iconContainer = { MaterialTheme.colorScheme.secondaryContainer },
                     iconTint = { MaterialTheme.colorScheme.onSecondaryContainer },
-                    parentTab = SettingsTab.AUDIO,
-                    section = "Audio & Playback",
+                    parentTab = SettingsTab.LYRICS,
+                    section = "Behavior & Display",
                     type = EntryType.TOGGLE,
                 )
             )
@@ -335,7 +383,7 @@ object SettingsSearchIndex {
                         "battery", "background", "sleep", "sleeping apps", "device care", "power saving",
                         "keep alive", "doze", "stop playing", "playback killed"
                     ),
-                    icon = Icons.Filled.Bolt,
+                    icon = Icons.Rounded.Bolt,
                     iconContainer = { MaterialTheme.colorScheme.errorContainer },
                     iconTint = { MaterialTheme.colorScheme.onErrorContainer },
                     parentTab = SettingsTab.AUDIO,
@@ -352,7 +400,7 @@ object SettingsSearchIndex {
                         "usb", "dac", "exclusive", "usb exclusive", "usbdevfs", "external dac",
                         "hardware volume", "headphone amp", "dongle dac"
                     ),
-                    icon = Icons.Filled.Usb,
+                    icon = Icons.Rounded.Usb,
                     iconContainer = { MaterialTheme.colorScheme.primaryContainer },
                     iconTint = { MaterialTheme.colorScheme.onPrimaryContainer },
                     parentTab = SettingsTab.AUDIO,
@@ -369,7 +417,7 @@ object SettingsSearchIndex {
                         "direct", "mixer", "bypass", "hires direct", "uapp", "aaudio", "mmap",
                         "exclusive", "sortie directe", "interne", "contourner", "speaker", "jack",
                     ),
-                    icon = Icons.Filled.SpeakerPhone,
+                    icon = Icons.Rounded.SpeakerPhone,
                     iconContainer = { MaterialTheme.colorScheme.tertiaryContainer },
                     iconTint = { MaterialTheme.colorScheme.onTertiaryContainer },
                     parentTab = SettingsTab.AUDIO,
@@ -385,7 +433,7 @@ object SettingsSearchIndex {
                     keywords = listOf(
                         "volume", "software volume", "hardware volume", "dac", "logiciel", "matériel",
                     ),
-                    icon = Icons.Filled.VolumeUp,
+                    icon = Icons.Rounded.VolumeUp,
                     iconContainer = { MaterialTheme.colorScheme.secondaryContainer },
                     iconTint = { MaterialTheme.colorScheme.onSecondaryContainer },
                     parentTab = SettingsTab.AUDIO,
@@ -402,7 +450,7 @@ object SettingsSearchIndex {
                         "loudness", "normalization", "volume", "replaygain", "lufs", "track volume",
                         "leveling", "equal volume", "album loudness", "gain"
                     ),
-                    icon = Icons.Filled.VolumeUp,
+                    icon = Icons.Rounded.VolumeUp,
                     iconContainer = { MaterialTheme.colorScheme.secondaryContainer },
                     iconTint = { MaterialTheme.colorScheme.onSecondaryContainer },
                     parentTab = SettingsTab.AUDIO,
@@ -419,7 +467,7 @@ object SettingsSearchIndex {
                         "autoeq", "auto eq", "headphone", "casque", "iem", "harman", "parametric",
                         "peq", "correction", "oratory1990", "crinacle", "target",
                     ),
-                    icon = Icons.Filled.GraphicEq,
+                    icon = Icons.Rounded.GraphicEq,
                     iconContainer = { MaterialTheme.colorScheme.primaryContainer },
                     iconTint = { MaterialTheme.colorScheme.onPrimaryContainer },
                     parentTab = SettingsTab.AUDIO,
@@ -436,7 +484,7 @@ object SettingsSearchIndex {
                         "equalizer", "eq", "15-band", "presets", "bass", "treble", "midrange",
                         "bass boost", "sound profile", "frequencies", "audio shape"
                     ),
-                    icon = Icons.Filled.GraphicEq,
+                    icon = Icons.Rounded.GraphicEq,
                     iconContainer = { MaterialTheme.colorScheme.tertiaryContainer },
                     iconTint = { MaterialTheme.colorScheme.onTertiaryContainer },
                     parentTab = SettingsTab.AUDIO,
@@ -453,7 +501,7 @@ object SettingsSearchIndex {
                         "system audio effects", "wavelet", "dolby system", "external eq", "audio fx",
                         "dsp apps", "system equalizer", "sound enhancer"
                     ),
-                    icon = Icons.Filled.VolumeUp,
+                    icon = Icons.Rounded.VolumeUp,
                     iconContainer = { MaterialTheme.colorScheme.tertiaryContainer },
                     iconTint = { MaterialTheme.colorScheme.onTertiaryContainer },
                     parentTab = SettingsTab.AUDIO,
@@ -470,7 +518,7 @@ object SettingsSearchIndex {
                         "clarity", "studio master", "master clarity", "separation", "detail", "crisp",
                         "highs", "vocal clarity", "soundstage", "dsp clarity"
                     ),
-                    icon = Icons.Filled.Waves,
+                    icon = Icons.Rounded.Waves,
                     iconContainer = { MaterialTheme.colorScheme.secondaryContainer },
                     iconTint = { MaterialTheme.colorScheme.onSecondaryContainer },
                     parentTab = SettingsTab.AUDIO,
@@ -491,7 +539,7 @@ object SettingsSearchIndex {
                         "theme", "dark mode", "light mode", "system theme", "night mode", "day mode",
                         "appearance", "color scheme", "style"
                     ),
-                    icon = Icons.Filled.Contrast,
+                    icon = Icons.Rounded.Contrast,
                     iconContainer = { MaterialTheme.colorScheme.primaryContainer },
                     iconTint = { MaterialTheme.colorScheme.onPrimaryContainer },
                     parentTab = SettingsTab.APPEARANCE,
@@ -507,7 +555,7 @@ object SettingsSearchIndex {
                     keywords = listOf(
                         "app icon", "logo", "desktop logo", "white logo", "black logo", "launcher", "icon", "theme"
                     ),
-                    icon = Icons.Filled.Apps,
+                    icon = Icons.Rounded.Apps,
                     iconContainer = { MaterialTheme.colorScheme.primaryContainer },
                     iconTint = { MaterialTheme.colorScheme.onPrimaryContainer },
                     parentTab = SettingsTab.APPEARANCE,
@@ -524,7 +572,7 @@ object SettingsSearchIndex {
                         "lastwave theme", "brand theme", "special theme", "logo theme", "lime",
                         "teal", "obsidian", "electric lime", "iconic theme", "brand colors"
                     ),
-                    icon = Icons.Filled.AutoAwesome,
+                    icon = Icons.Rounded.AutoAwesome,
                     iconContainer = { MaterialTheme.colorScheme.primaryContainer },
                     iconTint = { MaterialTheme.colorScheme.onPrimaryContainer },
                     parentTab = SettingsTab.APPEARANCE,
@@ -541,26 +589,9 @@ object SettingsSearchIndex {
                         "amoled", "oled", "pure black", "pitch black", "true black", "battery saver",
                         "dark mode", "contrast"
                     ),
-                    icon = Icons.Filled.Contrast,
+                    icon = Icons.Rounded.Contrast,
                     iconContainer = { MaterialTheme.colorScheme.tertiaryContainer },
                     iconTint = { MaterialTheme.colorScheme.onTertiaryContainer },
-                    parentTab = SettingsTab.APPEARANCE,
-                    section = "Appearance",
-                    type = EntryType.TOGGLE,
-                )
-            )
-            add(
-                SettingsEntry(
-                    id = "appearance.legacy_colors",
-                    title = "Use Legacy Colours",
-                    subtitle = "Use authentic Material You background and surface tones instead of deep obsidian surfaces",
-                    keywords = listOf(
-                        "legacy colors", "legacy colours", "material you background", "base colour", "original background",
-                        "bright background", "solid background", "monet"
-                    ),
-                    icon = Icons.Filled.Palette,
-                    iconContainer = { MaterialTheme.colorScheme.secondaryContainer },
-                    iconTint = { MaterialTheme.colorScheme.onSecondaryContainer },
                     parentTab = SettingsTab.APPEARANCE,
                     section = "Appearance",
                     type = EntryType.TOGGLE,
@@ -574,7 +605,7 @@ object SettingsSearchIndex {
                     keywords = listOf(
                         "classic song menu", "legacy track menu", "old song menu", "3 dots menu", "context menu", "track menu"
                     ),
-                    icon = Icons.Filled.MoreVert,
+                    icon = Icons.Rounded.MoreVert,
                     iconContainer = { MaterialTheme.colorScheme.secondaryContainer },
                     iconTint = { MaterialTheme.colorScheme.onSecondaryContainer },
                     parentTab = SettingsTab.APPEARANCE,
@@ -591,7 +622,7 @@ object SettingsSearchIndex {
                         "dynamic color", "material you", "monet", "wallpaper color", "system colors",
                         "adaptive color", "android 12 color"
                     ),
-                    icon = Icons.Filled.Palette,
+                    icon = Icons.Rounded.Palette,
                     iconContainer = { MaterialTheme.colorScheme.primaryContainer },
                     iconTint = { MaterialTheme.colorScheme.onPrimaryContainer },
                     parentTab = SettingsTab.APPEARANCE,
@@ -608,7 +639,7 @@ object SettingsSearchIndex {
                         "liquid glass", "glassmorphism", "blur", "frosted glass", "translucent",
                         "acrylic", "transparency", "visual effect"
                     ),
-                    icon = Icons.Filled.BubbleChart,
+                    icon = Icons.Rounded.BubbleChart,
                     iconContainer = { MaterialTheme.colorScheme.primaryContainer },
                     iconTint = { MaterialTheme.colorScheme.onPrimaryContainer },
                     parentTab = SettingsTab.APPEARANCE,
@@ -625,7 +656,7 @@ object SettingsSearchIndex {
                         "md3", "material 3", "navigation bar", "bottom bar", "nav bar",
                         "dock", "floating dock", "full width nav"
                     ),
-                    icon = Icons.Filled.Apps,
+                    icon = Icons.Rounded.Apps,
                     iconContainer = { MaterialTheme.colorScheme.tertiaryContainer },
                     iconTint = { MaterialTheme.colorScheme.onTertiaryContainer },
                     parentTab = SettingsTab.APPEARANCE,
@@ -642,11 +673,11 @@ object SettingsSearchIndex {
                         "dynamic now playing", "player screen", "adaptive background", "album art color",
                         "gradient player", "now playing theme", "cover art color"
                     ),
-                    icon = Icons.Filled.Album,
+                    icon = Icons.Rounded.Album,
                     iconContainer = { MaterialTheme.colorScheme.tertiaryContainer },
                     iconTint = { MaterialTheme.colorScheme.onTertiaryContainer },
-                    parentTab = SettingsTab.APPEARANCE,
-                    section = "Appearance",
+                    parentTab = SettingsTab.NOW_PLAYING,
+                    section = "Now Playing",
                     type = EntryType.TOGGLE,
                 )
             )
@@ -659,7 +690,7 @@ object SettingsSearchIndex {
                         "font", "typeface", "typography", "text style", "custom font", "app font",
                         "lettering", "outfit font"
                     ),
-                    icon = Icons.Filled.TextFields,
+                    icon = Icons.Rounded.TextFields,
                     iconContainer = { MaterialTheme.colorScheme.secondaryContainer },
                     iconTint = { MaterialTheme.colorScheme.onSecondaryContainer },
                     parentTab = SettingsTab.APPEARANCE,
@@ -676,7 +707,7 @@ object SettingsSearchIndex {
                         "haptic", "haptics", "vibration", "vibrate", "touch feedback",
                         "tap feedback", "buzz", "tactile"
                     ),
-                    icon = Icons.Filled.Vibration,
+                    icon = Icons.Rounded.Vibration,
                     iconContainer = { MaterialTheme.colorScheme.primaryContainer },
                     iconTint = { MaterialTheme.colorScheme.onPrimaryContainer },
                     parentTab = SettingsTab.APPEARANCE,
@@ -693,7 +724,7 @@ object SettingsSearchIndex {
                         "home", "home sections", "feed", "customize home", "reorder home",
                         "layout", "hide sections", "shelves", "front page"
                     ),
-                    icon = Icons.Filled.Dashboard,
+                    icon = Icons.Rounded.Dashboard,
                     iconContainer = { MaterialTheme.colorScheme.primaryContainer },
                     iconTint = { MaterialTheme.colorScheme.onPrimaryContainer },
                     parentTab = SettingsTab.APPEARANCE,
@@ -710,12 +741,78 @@ object SettingsSearchIndex {
                         "accent", "color", "palette", "monochrome", "color wheel", "hex",
                         "custom color", "theme color", "tint"
                     ),
-                    icon = Icons.Filled.Palette,
+                    icon = Icons.Rounded.Palette,
                     iconContainer = { MaterialTheme.colorScheme.primaryContainer },
                     iconTint = { MaterialTheme.colorScheme.onPrimaryContainer },
                     parentTab = SettingsTab.APPEARANCE,
                     section = "Accent Color",
                     type = EntryType.ACCENT_PICKER,
+                )
+            )
+            add(
+                SettingsEntry(
+                    id = "now_playing.background_style",
+                    title = "Now Playing Background",
+                    subtitle = "Choose Fluid Artwork, Static Blur, Monet Dynamic Color, or Solid",
+                    keywords = listOf(
+                        "now playing background", "player background", "fluid artwork", "static blur",
+                        "monet background", "solid background", "wallpaper background"
+                    ),
+                    icon = Icons.Rounded.Palette,
+                    iconContainer = { MaterialTheme.colorScheme.primaryContainer },
+                    iconTint = { MaterialTheme.colorScheme.onPrimaryContainer },
+                    parentTab = SettingsTab.NOW_PLAYING,
+                    section = "Now Playing",
+                    type = EntryType.ACTION,
+                )
+            )
+            add(
+                SettingsEntry(
+                    id = "now_playing.monet_color",
+                    title = "Monet Dynamic Color",
+                    subtitle = "Choose album artwork, system wallpaper, or custom accent color for Monet background",
+                    keywords = listOf(
+                        "monet", "monet dynamic color", "artwork palette", "system wallpaper",
+                        "custom color", "now playing color"
+                    ),
+                    icon = Icons.Rounded.Palette,
+                    iconContainer = { MaterialTheme.colorScheme.secondaryContainer },
+                    iconTint = { MaterialTheme.colorScheme.onSecondaryContainer },
+                    parentTab = SettingsTab.NOW_PLAYING,
+                    section = "Now Playing",
+                    type = EntryType.ACTION,
+                )
+            )
+            add(
+                SettingsEntry(
+                    id = "lyrics.style",
+                    title = "Lyrics Style",
+                    subtitle = "Choose Card or Fullscreen (Immersive) lyrics layout",
+                    keywords = listOf(
+                        "lyrics style", "card lyrics", "immersive lyrics", "fullscreen lyrics", "lyrics mode"
+                    ),
+                    icon = Icons.Rounded.Lyrics,
+                    iconContainer = { MaterialTheme.colorScheme.primaryContainer },
+                    iconTint = { MaterialTheme.colorScheme.onPrimaryContainer },
+                    parentTab = SettingsTab.LYRICS,
+                    section = "Lyrics",
+                    type = EntryType.ACTION,
+                )
+            )
+            add(
+                SettingsEntry(
+                    id = "lyrics.centered",
+                    title = "Center-aligned Lyrics",
+                    subtitle = "Center lyric lines instead of aligning left",
+                    keywords = listOf(
+                        "center lyrics", "centered lyrics", "alignment", "text align"
+                    ),
+                    icon = Icons.Rounded.Lyrics,
+                    iconContainer = { MaterialTheme.colorScheme.secondaryContainer },
+                    iconTint = { MaterialTheme.colorScheme.onSecondaryContainer },
+                    parentTab = SettingsTab.LYRICS,
+                    section = "Behavior & Display",
+                    type = EntryType.TOGGLE,
                 )
             )
             add(
@@ -727,11 +824,11 @@ object SettingsSearchIndex {
                         "lyrics animation", "karaoke", "lyrics style", "modern lyrics", "lyrics ui",
                         "smooth scroll", "glow lyrics", "lyrics presentation"
                     ),
-                    icon = Icons.Filled.Lyrics,
+                    icon = Icons.Rounded.Lyrics,
                     iconContainer = { MaterialTheme.colorScheme.tertiaryContainer },
                     iconTint = { MaterialTheme.colorScheme.onTertiaryContainer },
-                    parentTab = SettingsTab.APPEARANCE,
-                    section = "Experimental & Features",
+                    parentTab = SettingsTab.LYRICS,
+                    section = "Lyrics",
                     type = EntryType.ACTION,
                 )
             )
@@ -744,29 +841,12 @@ object SettingsSearchIndex {
                         "wavy seekbar", "wave slider", "progress bar", "fluid seekbar", "waveform",
                         "scrubber", "timeline", "squiggly line", "slider style", "seekbar style"
                     ),
-                    icon = Icons.Filled.Waves,
+                    icon = Icons.Rounded.Waves,
                     iconContainer = { MaterialTheme.colorScheme.secondaryContainer },
                     iconTint = { MaterialTheme.colorScheme.onSecondaryContainer },
-                    parentTab = SettingsTab.APPEARANCE,
-                    section = "Experimental & Features",
+                    parentTab = SettingsTab.NOW_PLAYING,
+                    section = "Seekbar",
                     type = EntryType.ACTION,
-                )
-            )
-            add(
-                SettingsEntry(
-                    id = "appearance.music_video",
-                    title = "Music Video",
-                    subtitle = "Watch exact-sync music video of currently playing song in player menu",
-                    keywords = listOf(
-                        "video", "music video", "watch video", "mv", "synced video", "youtube video",
-                        "fullscreen video", "exact ms sync", "now playing video"
-                    ),
-                    icon = Icons.Filled.SmartDisplay,
-                    iconContainer = { MaterialTheme.colorScheme.primaryContainer },
-                    iconTint = { MaterialTheme.colorScheme.onPrimaryContainer },
-                    parentTab = SettingsTab.APPEARANCE,
-                    section = "Experimental & Features",
-                    type = EntryType.TOGGLE,
                 )
             )
             add(
@@ -779,11 +859,11 @@ object SettingsSearchIndex {
                         "disable rotation", "android 11", "spinning artwork", "player background",
                         "lyrics background", "album rotation", "static artwork"
                     ),
-                    icon = Icons.Filled.RestartAlt,
+                    icon = Icons.Rounded.RestartAlt,
                     iconContainer = { MaterialTheme.colorScheme.primaryContainer },
                     iconTint = { MaterialTheme.colorScheme.onPrimaryContainer },
-                    parentTab = SettingsTab.APPEARANCE,
-                    section = "Experimental & Features",
+                    parentTab = SettingsTab.NOW_PLAYING,
+                    section = "Now Playing",
                     type = EntryType.TOGGLE,
                 )
             )
@@ -796,11 +876,11 @@ object SettingsSearchIndex {
                         "lyrics background motion", "lyrics rotating background", "lyrics fluid background",
                         "lyrics motion", "lyrics background"
                     ),
-                    icon = Icons.Filled.RestartAlt,
+                    icon = Icons.Rounded.RestartAlt,
                     iconContainer = { MaterialTheme.colorScheme.primaryContainer },
                     iconTint = { MaterialTheme.colorScheme.onPrimaryContainer },
-                    parentTab = SettingsTab.APPEARANCE,
-                    section = "Experimental & Features",
+                    parentTab = SettingsTab.LYRICS,
+                    section = "Behavior & Display",
                     type = EntryType.TOGGLE,
                 )
             )
@@ -814,11 +894,11 @@ object SettingsSearchIndex {
                         "fluid beat", "audio reactive", "fluid animation", "per beat",
                         "beat animation", "kick pulse", "music beat"
                     ),
-                    icon = Icons.Filled.Waves,
+                    icon = Icons.Rounded.Waves,
                     iconContainer = { MaterialTheme.colorScheme.tertiaryContainer },
                     iconTint = { MaterialTheme.colorScheme.onTertiaryContainer },
-                    parentTab = SettingsTab.APPEARANCE,
-                    section = "Experimental & Features",
+                    parentTab = SettingsTab.NOW_PLAYING,
+                    section = "Now Playing",
                     type = EntryType.TOGGLE,
                 )
             )
@@ -831,11 +911,11 @@ object SettingsSearchIndex {
                         "lyrics provider", "lrclib", "musixmatch", "synced lyrics source",
                         "lyrics engine", "lyrics fetcher"
                     ),
-                    icon = Icons.Filled.Lyrics,
+                    icon = Icons.Rounded.Lyrics,
                     iconContainer = { MaterialTheme.colorScheme.tertiaryContainer },
                     iconTint = { MaterialTheme.colorScheme.onTertiaryContainer },
-                    parentTab = SettingsTab.APPEARANCE,
-                    section = "Experimental & Features",
+                    parentTab = SettingsTab.LYRICS,
+                    section = "Lyrics",
                     type = EntryType.ACTION,
                 )
             )
@@ -848,11 +928,11 @@ object SettingsSearchIndex {
                         "lyrics offset", "lyrics sync", "delay lyrics", "early lyrics", "ms offset",
                         "timing", "sync adjustment", "vocals match"
                     ),
-                    icon = Icons.Filled.Timer,
+                    icon = Icons.Rounded.Timer,
                     iconContainer = { MaterialTheme.colorScheme.secondaryContainer },
                     iconTint = { MaterialTheme.colorScheme.onSecondaryContainer },
-                    parentTab = SettingsTab.APPEARANCE,
-                    section = "Experimental & Features",
+                    parentTab = SettingsTab.LYRICS,
+                    section = "Lyrics",
                     type = EntryType.ACTION,
                 )
             )
@@ -865,11 +945,11 @@ object SettingsSearchIndex {
                         "lyrics size", "lyrics font size", "font size", "text size", "resize lyrics",
                         "bigger lyrics", "smaller lyrics", "lyrics scale", "lyrics zoom"
                     ),
-                    icon = Icons.Filled.FormatSize,
+                    icon = Icons.Rounded.FormatSize,
                     iconContainer = { MaterialTheme.colorScheme.primaryContainer },
                     iconTint = { MaterialTheme.colorScheme.onPrimaryContainer },
-                    parentTab = SettingsTab.APPEARANCE,
-                    section = "Experimental & Features",
+                    parentTab = SettingsTab.LYRICS,
+                    section = "Lyrics",
                     type = EntryType.ACTION,
                 )
             )
@@ -882,11 +962,11 @@ object SettingsSearchIndex {
                         "hide lyrics buttons", "auto hide", "idle", "fade out", "lyrics controls",
                         "font size button", "fullscreen button", "never", "seconds", "timeout"
                     ),
-                    icon = Icons.Filled.VisibilityOff,
+                    icon = Icons.Rounded.VisibilityOff,
                     iconContainer = { MaterialTheme.colorScheme.secondaryContainer },
                     iconTint = { MaterialTheme.colorScheme.onSecondaryContainer },
-                    parentTab = SettingsTab.APPEARANCE,
-                    section = "Experimental & Features",
+                    parentTab = SettingsTab.LYRICS,
+                    section = "Behavior & Display",
                     type = EntryType.ACTION,
                 )
             )
@@ -899,11 +979,11 @@ object SettingsSearchIndex {
                         "translation language", "translate lyrics", "lyrics language", "romanization",
                         "romanize", "language of lyrics", "translate to", "lyrics translate"
                     ),
-                    icon = Icons.Filled.Translate,
+                    icon = Icons.Rounded.Translate,
                     iconContainer = { MaterialTheme.colorScheme.primaryContainer },
                     iconTint = { MaterialTheme.colorScheme.onPrimaryContainer },
-                    parentTab = SettingsTab.APPEARANCE,
-                    section = "Experimental & Features",
+                    parentTab = SettingsTab.LYRICS,
+                    section = "Lyrics",
                     type = EntryType.ACTION,
                 )
             )
@@ -916,10 +996,10 @@ object SettingsSearchIndex {
                         "canvas", "video", "looping video", "spotify canvas", "video background",
                         "visualizer", "moving artwork"
                     ),
-                    icon = Icons.Filled.SmartDisplay,
+                    icon = Icons.Rounded.SmartDisplay,
                     iconContainer = { MaterialTheme.colorScheme.primaryContainer },
                     iconTint = { MaterialTheme.colorScheme.onPrimaryContainer },
-                    parentTab = SettingsTab.APPEARANCE,
+                    parentTab = SettingsTab.NOW_PLAYING,
                     section = "Canvas",
                     type = EntryType.TOGGLE,
                 )
@@ -933,10 +1013,10 @@ object SettingsSearchIndex {
                         "canvas full bleed", "full screen canvas", "edge to edge", "immersion",
                         "canvas size", "fit screen"
                     ),
-                    icon = Icons.Filled.Visibility,
+                    icon = Icons.Rounded.Visibility,
                     iconContainer = { MaterialTheme.colorScheme.secondaryContainer },
                     iconTint = { MaterialTheme.colorScheme.onSecondaryContainer },
-                    parentTab = SettingsTab.APPEARANCE,
+                    parentTab = SettingsTab.NOW_PLAYING,
                     section = "Canvas",
                     type = EntryType.TOGGLE,
                 )
@@ -950,10 +1030,10 @@ object SettingsSearchIndex {
                         "canvas gradient blur", "canvas blur", "gradient blur", "hero canvas",
                         "ambient blur", "canvas edge to edge"
                     ),
-                    icon = Icons.Filled.AutoAwesome,
+                    icon = Icons.Rounded.AutoAwesome,
                     iconContainer = { MaterialTheme.colorScheme.tertiaryContainer },
                     iconTint = { MaterialTheme.colorScheme.onTertiaryContainer },
-                    parentTab = SettingsTab.APPEARANCE,
+                    parentTab = SettingsTab.NOW_PLAYING,
                     section = "Canvas",
                     type = EntryType.TOGGLE,
                 )
@@ -967,10 +1047,10 @@ object SettingsSearchIndex {
                         "canvas cellular", "mobile data", "canvas data saver", "lte", "5g",
                         "stream canvas mobile", "data usage"
                     ),
-                    icon = Icons.Filled.CloudDownload,
+                    icon = Icons.Rounded.CloudDownload,
                     iconContainer = { MaterialTheme.colorScheme.tertiaryContainer },
                     iconTint = { MaterialTheme.colorScheme.onTertiaryContainer },
-                    parentTab = SettingsTab.APPEARANCE,
+                    parentTab = SettingsTab.NOW_PLAYING,
                     section = "Canvas",
                     type = EntryType.TOGGLE,
                 )
@@ -988,7 +1068,7 @@ object SettingsSearchIndex {
                         "youtube", "google account", "yt music", "login", "sign in", "oauth",
                         "connect youtube", "disconnect youtube", "account"
                     ),
-                    icon = Icons.Filled.CloudSync,
+                    icon = Icons.Rounded.CloudSync,
                     iconContainer = { MaterialTheme.colorScheme.primaryContainer },
                     iconTint = { MaterialTheme.colorScheme.onPrimaryContainer },
                     parentTab = SettingsTab.YOUTUBE,
@@ -1005,7 +1085,7 @@ object SettingsSearchIndex {
                         "youtube sync", "library sync", "cloud sync", "auto sync", "mirror playlists",
                         "24/7 sync", "background sync", "sync interval"
                     ),
-                    icon = Icons.Filled.CloudSync,
+                    icon = Icons.Rounded.CloudSync,
                     iconContainer = { MaterialTheme.colorScheme.secondaryContainer },
                     iconTint = { MaterialTheme.colorScheme.onSecondaryContainer },
                     parentTab = SettingsTab.YOUTUBE,
@@ -1022,7 +1102,7 @@ object SettingsSearchIndex {
                         "youtube channel", "brand account", "channel selector", "switch channel",
                         "yt profile", "sub channel"
                     ),
-                    icon = Icons.Filled.SwitchAccount,
+                    icon = Icons.Rounded.SwitchAccount,
                     iconContainer = { MaterialTheme.colorScheme.secondaryContainer },
                     iconTint = { MaterialTheme.colorScheme.onSecondaryContainer },
                     parentTab = SettingsTab.YOUTUBE,
@@ -1039,7 +1119,7 @@ object SettingsSearchIndex {
                         "sync playlists", "playlist selection", "choose playlists", "mirror playlists",
                         "synced playlists", "filter sync"
                     ),
-                    icon = Icons.Filled.FormatListBulleted,
+                    icon = Icons.Rounded.FormatListBulleted,
                     iconContainer = { MaterialTheme.colorScheme.tertiaryContainer },
                     iconTint = { MaterialTheme.colorScheme.onTertiaryContainer },
                     parentTab = SettingsTab.YOUTUBE,
@@ -1056,7 +1136,7 @@ object SettingsSearchIndex {
                         "show playlists", "hide playlists", "visibility", "account playlists",
                         "library visibility", "filter playlists"
                     ),
-                    icon = Icons.Filled.Visibility,
+                    icon = Icons.Rounded.Visibility,
                     iconContainer = { MaterialTheme.colorScheme.secondaryContainer },
                     iconTint = { MaterialTheme.colorScheme.onSecondaryContainer },
                     parentTab = SettingsTab.YOUTUBE,
@@ -1073,7 +1153,7 @@ object SettingsSearchIndex {
                         "import youtube", "import playlist", "paste link", "yt import", "copy playlist",
                         "transfer youtube", "make local"
                     ),
-                    icon = Icons.Filled.QueueMusic,
+                    icon = Icons.Rounded.QueueMusic,
                     iconContainer = { MaterialTheme.colorScheme.primaryContainer },
                     iconTint = { MaterialTheme.colorScheme.onPrimaryContainer },
                     parentTab = SettingsTab.YOUTUBE,
@@ -1090,7 +1170,7 @@ object SettingsSearchIndex {
                         "youtube history", "watch history", "yt history sync", "scrobble to youtube",
                         "listening history", "sync plays"
                     ),
-                    icon = Icons.Filled.History,
+                    icon = Icons.Rounded.History,
                     iconContainer = { MaterialTheme.colorScheme.tertiaryContainer },
                     iconTint = { MaterialTheme.colorScheme.onTertiaryContainer },
                     parentTab = SettingsTab.YOUTUBE,
@@ -1107,7 +1187,7 @@ object SettingsSearchIndex {
                         "spotify", "spotify account", "connect spotify", "sp_dc", "spotify login",
                         "canvas login", "disconnect spotify", "logout spotify", "sign out"
                     ),
-                    icon = Icons.Filled.PlayCircle,
+                    icon = Icons.Rounded.PlayCircle,
                     iconContainer = { MaterialTheme.colorScheme.primaryContainer },
                     iconTint = { MaterialTheme.colorScheme.primary },
                     parentTab = SettingsTab.SPOTIFY,
@@ -1124,7 +1204,7 @@ object SettingsSearchIndex {
                         "spotify playlist", "import playlist", "my playlists", "liked songs",
                         "spotify library", "import from spotify"
                     ),
-                    icon = Icons.Filled.QueueMusic,
+                    icon = Icons.Rounded.QueueMusic,
                     iconContainer = { MaterialTheme.colorScheme.secondaryContainer },
                     iconTint = { MaterialTheme.colorScheme.onSecondaryContainer },
                     parentTab = SettingsTab.SPOTIFY,
@@ -1140,7 +1220,7 @@ object SettingsSearchIndex {
                     keywords = listOf(
                         "spotify canvas", "canvas", "video loop", "looping video", "moving background"
                     ),
-                    icon = Icons.Filled.SmartDisplay,
+                    icon = Icons.Rounded.SmartDisplay,
                     iconContainer = { MaterialTheme.colorScheme.secondaryContainer },
                     iconTint = { MaterialTheme.colorScheme.onSecondaryContainer },
                     parentTab = SettingsTab.SPOTIFY,
@@ -1156,7 +1236,7 @@ object SettingsSearchIndex {
                     keywords = listOf(
                         "spotify canvas", "prefer", "priority", "first", "apple music", "tidal"
                     ),
-                    icon = Icons.Filled.AutoAwesome,
+                    icon = Icons.Rounded.AutoAwesome,
                     iconContainer = { MaterialTheme.colorScheme.primaryContainer },
                     iconTint = { MaterialTheme.colorScheme.onPrimaryContainer },
                     parentTab = SettingsTab.SPOTIFY,
@@ -1173,7 +1253,7 @@ object SettingsSearchIndex {
                         "recommendation", "recommendations", "algorithm", "provider", "radio",
                         "discover", "mix", "mixes", "spotify recommendations", "youtube recommendations"
                     ),
-                    icon = Icons.Filled.AutoAwesome,
+                    icon = Icons.Rounded.AutoAwesome,
                     iconContainer = { MaterialTheme.colorScheme.tertiaryContainer },
                     iconTint = { MaterialTheme.colorScheme.onTertiaryContainer },
                     parentTab = SettingsTab.SPOTIFY,
@@ -1189,7 +1269,7 @@ object SettingsSearchIndex {
                     keywords = listOf(
                         "sp_dc", "cookie", "token", "paste", "import", "session", "spotify login"
                     ),
-                    icon = Icons.Filled.Key,
+                    icon = Icons.Rounded.Key,
                     iconContainer = { MaterialTheme.colorScheme.tertiaryContainer },
                     iconTint = { MaterialTheme.colorScheme.onTertiaryContainer },
                     parentTab = SettingsTab.SPOTIFY,
@@ -1211,7 +1291,7 @@ object SettingsSearchIndex {
                         title = "$name Account Connection",
                         subtitle = description,
                         keywords = terms.split(" ") + listOf("scrobblers", "scrobble", "scrobbling", "connect", "login"),
-                        icon = Icons.Filled.Album,
+                        icon = Icons.Rounded.Album,
                         iconContainer = { MaterialTheme.colorScheme.primaryContainer },
                         iconTint = { MaterialTheme.colorScheme.onPrimaryContainer },
                         parentTab = SettingsTab.SCROBBLERS,
@@ -1229,7 +1309,7 @@ object SettingsSearchIndex {
                         "lastfm", "last.fm", "scrobble", "scrobbling", "login lastfm", "connect lastfm",
                         "auth", "stats", "loved tracks", "profile"
                     ),
-                    icon = Icons.Filled.Album,
+                    icon = Icons.Rounded.Album,
                     iconContainer = { MaterialTheme.colorScheme.primaryContainer },
                     iconTint = { MaterialTheme.colorScheme.onPrimaryContainer },
                     parentTab = SettingsTab.SCROBBLERS,
@@ -1246,7 +1326,7 @@ object SettingsSearchIndex {
                         "lastfm api key", "custom api", "api secret", "developer key", "credentials",
                         "rate limit", "last.fm token"
                     ),
-                    icon = Icons.Filled.Code,
+                    icon = Icons.Rounded.Code,
                     iconContainer = { MaterialTheme.colorScheme.secondaryContainer },
                     iconTint = { MaterialTheme.colorScheme.onSecondaryContainer },
                     parentTab = SettingsTab.SCROBBLERS,
@@ -1263,7 +1343,7 @@ object SettingsSearchIndex {
                         "discord", "rich presence", "discord rpc", "now playing discord",
                         "discord status", "listening to", "presence", "show what im playing"
                     ),
-                    icon = Icons.Filled.Public,
+                    icon = Icons.Rounded.Public,
                     iconContainer = { MaterialTheme.colorScheme.secondaryContainer },
                     iconTint = { MaterialTheme.colorScheme.onSecondaryContainer },
                     parentTab = SettingsTab.SCROBBLERS,
@@ -1289,7 +1369,7 @@ object SettingsSearchIndex {
                         "home layout", "home sections", "feed", "organize home", "shelves",
                         "customize library", "home screen layout"
                     ),
-                    icon = Icons.Filled.Dashboard,
+                    icon = Icons.Rounded.Dashboard,
                     iconContainer = { MaterialTheme.colorScheme.primaryContainer },
                     iconTint = { MaterialTheme.colorScheme.onPrimaryContainer },
                     parentTab = SettingsTab.LIBRARY,
@@ -1306,7 +1386,7 @@ object SettingsSearchIndex {
                         "excluded songs", "recommendations", "blocked tracks", "hidden songs",
                         "don't recommend", "exclude from mixes", "reset exclusions"
                     ),
-                    icon = Icons.Filled.RestartAlt,
+                    icon = Icons.Rounded.RestartAlt,
                     iconContainer = { MaterialTheme.colorScheme.secondaryContainer },
                     iconTint = { MaterialTheme.colorScheme.onSecondaryContainer },
                     parentTab = SettingsTab.LIBRARY,
@@ -1323,7 +1403,7 @@ object SettingsSearchIndex {
                         "podcast", "podcasts", "shows", "episodes", "hide podcasts",
                         "youtube music podcasts", "episode search"
                     ),
-                    icon = Icons.Filled.Mic,
+                    icon = Icons.Rounded.Mic,
                     iconContainer = { MaterialTheme.colorScheme.tertiaryContainer },
                     iconTint = { MaterialTheme.colorScheme.onTertiaryContainer },
                     parentTab = SettingsTab.LIBRARY,
@@ -1340,7 +1420,7 @@ object SettingsSearchIndex {
                         "import youtube", "import playlist", "yt music import", "paste playlist url",
                         "transfer youtube playlists"
                     ),
-                    icon = Icons.Filled.QueueMusic,
+                    icon = Icons.Rounded.QueueMusic,
                     iconContainer = { MaterialTheme.colorScheme.primaryContainer },
                     iconTint = { MaterialTheme.colorScheme.onPrimaryContainer },
                     parentTab = SettingsTab.LIBRARY,
@@ -1357,7 +1437,7 @@ object SettingsSearchIndex {
                         "import spotify", "import apple music", "transfer playlist", "spotify to lastwave",
                         "apple to lastwave", "playlist converter", "public link"
                     ),
-                    icon = Icons.Filled.QueueMusic,
+                    icon = Icons.Rounded.QueueMusic,
                     iconContainer = { MaterialTheme.colorScheme.secondaryContainer },
                     iconTint = { MaterialTheme.colorScheme.onSecondaryContainer },
                     parentTab = SettingsTab.LIBRARY,
@@ -1374,7 +1454,7 @@ object SettingsSearchIndex {
                         "import file", "csv", "m3u", "m3u8", "import local", "playlist file",
                         "local file import", "open playlist"
                     ),
-                    icon = Icons.Filled.FileDownload,
+                    icon = Icons.Rounded.FileDownload,
                     iconContainer = { MaterialTheme.colorScheme.tertiaryContainer },
                     iconTint = { MaterialTheme.colorScheme.onTertiaryContainer },
                     parentTab = SettingsTab.LIBRARY,
@@ -1390,7 +1470,7 @@ object SettingsSearchIndex {
                     keywords = listOf(
                         "modules", "extensions", "plugins", "addons", "modularity", "extra features"
                     ),
-                    icon = Icons.Filled.Extension,
+                    icon = Icons.Rounded.Extension,
                     iconContainer = { MaterialTheme.colorScheme.secondaryContainer },
                     iconTint = { MaterialTheme.colorScheme.onSecondaryContainer },
                     parentTab = SettingsTab.LIBRARY,
@@ -1411,7 +1491,7 @@ object SettingsSearchIndex {
                         "backup", "export data", "save backup", "export json", "backup playlists",
                         "backup settings", "save configuration"
                     ),
-                    icon = Icons.Filled.Backup,
+                    icon = Icons.Rounded.Backup,
                     iconContainer = { MaterialTheme.colorScheme.primaryContainer },
                     iconTint = { MaterialTheme.colorScheme.onPrimaryContainer },
                     parentTab = SettingsTab.DATA_BACKUP,
@@ -1428,7 +1508,7 @@ object SettingsSearchIndex {
                         "restore", "import backup", "recover data", "load backup", "restore playlists",
                         "restore settings", "json restore"
                     ),
-                    icon = Icons.Filled.CloudDownload,
+                    icon = Icons.Rounded.CloudDownload,
                     iconContainer = { MaterialTheme.colorScheme.primaryContainer },
                     iconTint = { MaterialTheme.colorScheme.onPrimaryContainer },
                     parentTab = SettingsTab.DATA_BACKUP,
@@ -1445,7 +1525,7 @@ object SettingsSearchIndex {
                         "clear all", "reset", "erase", "wipe data", "delete everything", "factory reset",
                         "danger", "remove data", "clear cache"
                     ),
-                    icon = Icons.Filled.Delete,
+                    icon = Icons.Rounded.Delete,
                     iconContainer = { MaterialTheme.colorScheme.errorContainer },
                     iconTint = { MaterialTheme.colorScheme.onErrorContainer },
                     parentTab = SettingsTab.DATA_BACKUP,
@@ -1466,7 +1546,7 @@ object SettingsSearchIndex {
                         "language", "locale", "translation", "english", "spanish", "russian",
                         "idioma", "sprache", "change language"
                     ),
-                    icon = Icons.Filled.Language,
+                    icon = Icons.Rounded.Language,
                     iconContainer = { MaterialTheme.colorScheme.primaryContainer },
                     iconTint = { MaterialTheme.colorScheme.onPrimaryContainer },
                     parentTab = SettingsTab.ABOUT,
@@ -1483,7 +1563,7 @@ object SettingsSearchIndex {
                         "telegram", "support", "community", "chat", "clashprojects", "help",
                         "updates channel", "news"
                     ),
-                    icon = Icons.AutoMirrored.Filled.Send,
+                    icon = Icons.AutoMirrored.Rounded.Send,
                     iconContainer = { MaterialTheme.colorScheme.primaryContainer },
                     iconTint = { MaterialTheme.colorScheme.onPrimaryContainer },
                     parentTab = SettingsTab.ABOUT,
@@ -1499,7 +1579,7 @@ object SettingsSearchIndex {
                     keywords = listOf(
                         "discord", "community", "chat", "support", "feedback", "server", "discussion"
                     ),
-                    icon = Icons.Filled.Group,
+                    icon = Icons.Rounded.Group,
                     iconContainer = { MaterialTheme.colorScheme.tertiaryContainer },
                     iconTint = { MaterialTheme.colorScheme.onTertiaryContainer },
                     parentTab = SettingsTab.ABOUT,
@@ -1515,7 +1595,7 @@ object SettingsSearchIndex {
                     keywords = listOf(
                         "more apps", "material you app", "other apps", "clash projects", "developer"
                     ),
-                    icon = Icons.Filled.AutoAwesome,
+                    icon = Icons.Rounded.AutoAwesome,
                     iconContainer = { MaterialTheme.colorScheme.primaryContainer },
                     iconTint = { MaterialTheme.colorScheme.onPrimaryContainer },
                     parentTab = SettingsTab.ABOUT,
@@ -1532,7 +1612,7 @@ object SettingsSearchIndex {
                         "diagnostics", "logs", "crash logs", "debug info", "report issue", "bug report",
                         "troubleshooting", "system info"
                     ),
-                    icon = Icons.Filled.Code,
+                    icon = Icons.Rounded.Code,
                     iconContainer = { MaterialTheme.colorScheme.secondaryContainer },
                     iconTint = { MaterialTheme.colorScheme.onSecondaryContainer },
                     parentTab = SettingsTab.ABOUT,
@@ -1549,7 +1629,7 @@ object SettingsSearchIndex {
                         "update", "check updates", "new version", "github releases", "changelog",
                         "download update", "latest release", "upgrade"
                     ),
-                    icon = Icons.Filled.CloudDownload,
+                    icon = Icons.Rounded.CloudDownload,
                     iconContainer = { MaterialTheme.colorScheme.primaryContainer },
                     iconTint = { MaterialTheme.colorScheme.onPrimaryContainer },
                     parentTab = SettingsTab.ABOUT,
@@ -1566,7 +1646,7 @@ object SettingsSearchIndex {
                         "source code", "github", "open source", "repository", "gpl", "license",
                         "contribute", "git"
                     ),
-                    icon = Icons.Filled.Code,
+                    icon = Icons.Rounded.Code,
                     iconContainer = { MaterialTheme.colorScheme.secondaryContainer },
                     iconTint = { MaterialTheme.colorScheme.onSecondaryContainer },
                     parentTab = SettingsTab.ABOUT,
@@ -1583,7 +1663,7 @@ object SettingsSearchIndex {
                         "desktop", "pc", "windows", "mac", "linux", "electron", "github", "clash-projects",
                         "download"
                     ),
-                    icon = Icons.Filled.Download,
+                    icon = Icons.Rounded.Download,
                     iconContainer = { MaterialTheme.colorScheme.secondaryContainer },
                     iconTint = { MaterialTheme.colorScheme.onSecondaryContainer },
                     parentTab = SettingsTab.ABOUT,

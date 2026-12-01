@@ -23,20 +23,19 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.CheckCircle
-import androidx.compose.material.icons.filled.Clear
-import androidx.compose.material.icons.filled.ContentPaste
-import androidx.compose.material.icons.filled.Download
-import androidx.compose.material.icons.filled.MusicNote
-import androidx.compose.material.icons.filled.QueueMusic
+import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.CheckCircle
+import androidx.compose.material.icons.rounded.Clear
+import androidx.compose.material.icons.rounded.ContentPaste
+import androidx.compose.material.icons.rounded.Download
+import androidx.compose.material.icons.rounded.MusicNote
+import androidx.compose.material.icons.rounded.QueueMusic
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CheckboxDefaults
-import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
@@ -49,6 +48,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
+import com.lastwave.app.ui.common.ExpressiveInlineLoadingIndicator
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -171,7 +171,7 @@ fun YouTubeImportSheet(
                     contentAlignment = Alignment.Center,
                 ) {
                     Icon(
-                        Icons.Filled.QueueMusic,
+                        Icons.Rounded.QueueMusic,
                         contentDescription = null,
                         tint = MaterialTheme.colorScheme.onPrimaryContainer,
                         modifier = Modifier.size(20.dp),
@@ -210,7 +210,7 @@ fun YouTubeImportSheet(
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         if (urlInput.isNotBlank()) {
                             IconButton(onClick = { urlInput = ""; loadedPlaylist = null }) {
-                                Icon(Icons.Filled.Clear, contentDescription = stringResource(R.string.ytimport_clear_cd))
+                                Icon(Icons.Rounded.Clear, contentDescription = stringResource(R.string.ytimport_clear_cd))
                             }
                         } else {
                             IconButton(onClick = {
@@ -220,7 +220,7 @@ fun YouTubeImportSheet(
                                     fetchPlaylist()
                                 }
                             }) {
-                                Icon(Icons.Filled.ContentPaste, contentDescription = stringResource(R.string.ytimport_paste_cd))
+                                Icon(Icons.Rounded.ContentPaste, contentDescription = stringResource(R.string.ytimport_paste_cd))
                             }
                         }
                     }
@@ -233,13 +233,13 @@ fun YouTubeImportSheet(
                 Button(
                     onClick = { fetchPlaylist() },
                     enabled = urlInput.isNotBlank() && !isLoading,
-                    shape = CircleShape,
+                    shapes = ButtonDefaults.shapes(),
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(48.dp),
                 ) {
                     if (isLoading) {
-                        CircularProgressIndicator(modifier = Modifier.size(20.dp), color = MaterialTheme.colorScheme.onPrimary, strokeWidth = 2.dp)
+                        ExpressiveInlineLoadingIndicator(size = 20.dp, color = MaterialTheme.colorScheme.onPrimary)
                         Spacer(Modifier.width(8.dp))
                         Text(stringResource(R.string.ytimport_fetching))
                     } else {
@@ -272,7 +272,7 @@ fun YouTubeImportSheet(
                             name = pl.title,
                             artist = pl.author.orEmpty(),
                             embeddedUrl = pl.artworkUrl,
-                            fallbackIcon = Icons.Filled.MusicNote,
+                            fallbackIcon = Icons.Rounded.MusicNote,
                             modifier = Modifier.size(54.dp).clip(ArtworkShape),
                         )
                         Spacer(Modifier.width(12.dp))
@@ -349,17 +349,17 @@ fun YouTubeImportSheet(
                 Button(
                     onClick = { startImport() },
                     enabled = selectedVideoIds.isNotEmpty() && !isImporting,
-                    shape = CircleShape,
+                    shapes = ButtonDefaults.shapes(),
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(48.dp),
                 ) {
                     if (isImporting) {
-                        CircularProgressIndicator(modifier = Modifier.size(20.dp), color = MaterialTheme.colorScheme.onPrimary, strokeWidth = 2.dp)
+                        ExpressiveInlineLoadingIndicator(size = 20.dp, color = MaterialTheme.colorScheme.onPrimary)
                         Spacer(Modifier.width(8.dp))
                         Text(stringResource(R.string.ytimport_importing))
                     } else {
-                        Icon(Icons.Filled.Download, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Icon(Icons.Rounded.Download, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(Modifier.width(8.dp))
                         Text(stringResource(R.string.ytimport_import_n, selectedVideoIds.size), fontWeight = FontWeight.Bold)
                     }

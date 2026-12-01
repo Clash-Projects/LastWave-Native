@@ -22,6 +22,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.filter
 import kotlinx.coroutines.flow.map
@@ -197,16 +198,7 @@ private fun dateLabelOf(millis: Long): String? {
 private fun isSameDay(a: Calendar, b: Calendar): Boolean =
     a.get(Calendar.YEAR) == b.get(Calendar.YEAR) && a.get(Calendar.DAY_OF_YEAR) == b.get(Calendar.DAY_OF_YEAR)
 
-private const val NOW_PLAYING_POLL_MS = 12_000L
-private const val RECENT_TRACKS_POLL_MS = 30_000L
 private const val LISTEN_TICK_MS = 1_000L
-
-/** Caps how many scrobbles the "Recent" tab keeps merging in across a
- *  session. Without this, allTracks grew forever the longer Home stayed
- *  open — every 30s poll prepended newly-scrobbled tracks and kept every
- *  older one too, so both memory and the cost of re-deriving the visible
- *  rows (filter/group/sort) crept up the longer you left the app open. */
-private const val HOME_TRACK_HISTORY_CAP = 500
 
 /** Bundles just the fields [HomeUiState.visibleRows] actually reads, so the
  *  background row-computation below only re-runs when one of them changes —
@@ -234,6 +226,7 @@ class HomeViewModel @Inject constructor(
     private val settingsPreferences: com.lastwave.app.data.local.SettingsPreferences,
     private val scrobbleRepository: com.lastwave.app.data.repository.ScrobbleRepository,
     private val artworkRepository: com.lastwave.app.data.artwork.ArtworkRepository,
+    private val musicPlayer: com.lastwave.app.playback.MusicPlayer,
 ) : ViewModel() {
 
     companion object {
@@ -873,10 +866,8 @@ class HomeViewModel @Inject constructor(
         }
     }
 
-    /** Runs the now-playing + recent-tracks + listen-timer loops concurrently.
-     *  Call from a lifecycle-aware LaunchedEffect(repeatOnLifecycle(STARTED))
-     *  so polling stops the moment the screen backgrounds. Polls whichever
-     *  account is currently being viewed (yours, or a friend's). */
+    /** Call from a lifecycle-aware LaunchedEffect(repeatOnLifecycle(STARTED)) so it stops
+     *  the moment the screen backgrounds. */
     suspend fun pollWhileActive() = coroutineScope {
         // Retry Last.fm automatically when Home resumes while stuck in an
         // offline fallback for a signed-in user; already-loaded Last.fm sessions
@@ -885,78 +876,14 @@ class HomeViewModel @Inject constructor(
         if (!current.isLoading && current.isLocalStatsMode && !current.isViewingFriend && current.isLastFmConnected) {
             refreshSilently()
         }
-        // We no longer refresh automatically on opening/returning to Home screen
-        // refreshSilently()
-
-        // Also disabling the automatic polling loops to prevent auto-refreshing at the home page.
-        // If users want new data, they must manually pull-to-refresh.
-        /*
-        launch {
-            while (true) {
-                delay(NOW_PLAYING_POLL_MS)
-                val target = _uiState.value.viewingUsername
-                if (target.isNotBlank() && !target.equals("Guest User", ignoreCase = true)) {
-                    val result = runCatching { homeRepository.fetchRecentTracks(limit = 2, username = target, forceRefresh = true) }.getOrNull()
-                    result?.onSuccess { page ->
-                        val (nowPlaying, _) = mergeRecentWithTop(page.nowPlaying, emptyList(), cachedTopTracks)
-                        val previousNp = _uiState.value.nowPlaying
-                        val trackEnded = previousNp != null && nowPlaying == null
-                        val trackChanged = (previousNp?.name != nowPlaying?.name || previousNp?.artist != nowPlaying?.artist)
-
-                        notifyNowPlayingArtwork(nowPlaying)
-                        if (trackChanged) _listenElapsedSeconds.value = 0
-                        _uiState.update { state ->
-                            state.copy(nowPlaying = nowPlaying)
-                        }
-                        // When a track finishes or changes, auto-refresh recent tracks list immediately
-                        if (trackEnded || (trackChanged && previousNp != null)) {
-                            // refreshSilently() // disabled
-                        }
-                    }?.onFailure {
-                        // On error or rate limit, back off for 15 seconds before retrying
-                        delay(15_000L)
-                    }
-                }
-            }
-        }
-        */
-        /*
-        launch {
-            while (true) {
-                delay(RECENT_TRACKS_POLL_MS)
-                val target = _uiState.value.viewingUsername
-                if (target.isNotBlank() && !target.equals("Guest User", ignoreCase = true)) {
-                    val result = runCatching { homeRepository.fetchRecentTracks(username = target, forceRefresh = true) }.getOrNull()
-                    result?.onSuccess { page ->
-                        val (nowPlaying, merged) = mergeRecentWithTop(page.nowPlaying, page.tracks, cachedTopTracks)
-                        notifyNowPlayingArtwork(nowPlaying)
-                        _uiState.update { state ->
-                            val recentOnly = merged.filter { it.timestampMillis != null }
-                            val existingKeys = state.allTracks.map { it.key to it.timestampMillis }.toSet()
-                            val newOnes = recentOnly.filter { (it.key to it.timestampMillis) !in existingKeys }
-                            val combined = (newOnes + state.allTracks)
-                                .distinctBy { it.key to it.timestampMillis }
-                                .take(HOME_TRACK_HISTORY_CAP)
-                            val baseStats = state.stats
-                            val resolvedStats = if (baseStats != null && baseStats.scrobbles <= 0L && page.totalScrobbles > 0L) {
-                                baseStats.copy(scrobbles = page.totalScrobbles)
-                            } else baseStats
-                            state.copy(stats = resolvedStats, nowPlaying = nowPlaying, allTracks = combined, totalPages = page.totalPages)
-                        }
-                    }?.onFailure {
-                        // On error or rate limit, back off for 20 seconds before retrying
-                        delay(20_000L)
-                    }
-                }
-            }
-        }
-        */
-        launch {
-            while (true) {
+        // Counts your own listening on top of the lifetime estimate. Keyed on the
+        // stale Last.fm nowPlaying (no longer polled) it kept counting after playback stopped.
+        combine(musicPlayer.state.map { it.isPlaying }, _uiState.map { it.isViewingFriend }) { playing, friend ->
+            playing && !friend
+        }.distinctUntilChanged().collectLatest { counting ->
+            while (counting) {
                 delay(LISTEN_TICK_MS)
-                if (_uiState.value.nowPlaying != null) {
-                    _listenElapsedSeconds.update { it + 1 }
-                }
+                _listenElapsedSeconds.update { it + 1 }
             }
         }
     }

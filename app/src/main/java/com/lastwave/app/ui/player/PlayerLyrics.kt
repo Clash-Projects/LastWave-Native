@@ -20,8 +20,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Fullscreen
-import androidx.compose.material.icons.filled.MoreVert
+import androidx.compose.material.icons.rounded.Fullscreen
+import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LocalTextStyle
@@ -328,9 +328,9 @@ internal fun PlayerLyricsActions(
     var showSource by rememberSaveable { mutableStateOf(false) }
     var showShare by rememberSaveable { mutableStateOf(false) }
     Row(verticalAlignment = Alignment.CenterVertically) {
-        LyricsGlassButton(Icons.Filled.Fullscreen, "Fullscreen lyrics", onOpenFullLyrics)
+        LyricsGlassButton(Icons.Rounded.Fullscreen, "Fullscreen lyrics", onOpenFullLyrics)
         Spacer(Modifier.width(10.dp))
-        LyricsGlassButton(Icons.Filled.MoreVert, "Lyrics options") { showOptions = true }
+        LyricsGlassButton(Icons.Rounded.MoreVert, "Lyrics options") { showOptions = true }
     }
     if (showOptions) {
         LyricsOptionsMenuDialog(

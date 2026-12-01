@@ -7,7 +7,6 @@ import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.content.pm.ServiceInfo
-import android.net.wifi.WifiManager
 import android.os.PowerManager
 import android.graphics.Bitmap
 import android.graphics.Canvas
@@ -123,7 +122,7 @@ internal fun MusicPlaybackService.publishNotification(state: MusicPlayerState, f
         // ColorOS, One UI) the moment another app came to the front: the frozen
         // process takes the media notification and the MediaSession with it, so
         // there is nothing left to resume from. The FGS costs nothing while
-        // paused — updateWakeLocks() has already released the wake/wifi locks —
+        // paused — updateWakeLocks() has already released the wake lock —
         // and the system keeps the notification that carries the transport
         // controls. Only stopAndClear() (track == null, handled above) leaves
         // the foreground state.
@@ -264,7 +263,10 @@ internal fun MusicPlaybackService.openAppPendingIntent(): PendingIntent = Pendin
         // when the user taps the artwork in its expanded control-center
         // player. Target the declared activity directly instead of the
         // launcher alias, and explicitly bring the app task to the foreground.
-        Intent(this, MainShellActivity::class.java).addFlags(
+        ((if (resources.configuration.uiMode and android.content.res.Configuration.UI_MODE_TYPE_MASK ==
+            android.content.res.Configuration.UI_MODE_TYPE_TELEVISION
+        ) packageManager.getLeanbackLaunchIntentForPackage(packageName)?.putExtra("tv_now_playing", true) else null)
+        ?: Intent(this, MainShellActivity::class.java)).addFlags(
             Intent.FLAG_ACTIVITY_NEW_TASK or
                 Intent.FLAG_ACTIVITY_CLEAR_TOP or
                 Intent.FLAG_ACTIVITY_SINGLE_TOP,

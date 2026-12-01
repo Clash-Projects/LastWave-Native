@@ -24,20 +24,20 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.AccountCircle
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.ContentCopy
-import androidx.compose.material.icons.filled.ExpandLess
-import androidx.compose.material.icons.filled.ExpandMore
-import androidx.compose.material.icons.filled.Group
-import androidx.compose.material.icons.filled.MusicNote
-import androidx.compose.material.icons.filled.Pause
-import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material.icons.filled.Send
-import androidx.compose.material.icons.filled.Settings
-import androidx.compose.material.icons.filled.Share
-import androidx.compose.material.icons.filled.SkipNext
+import androidx.compose.material.icons.rounded.AccountCircle
+import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.ContentCopy
+import androidx.compose.material.icons.rounded.ExpandLess
+import androidx.compose.material.icons.rounded.ExpandMore
+import androidx.compose.material.icons.rounded.Group
+import androidx.compose.material.icons.rounded.MusicNote
+import androidx.compose.material.icons.rounded.Pause
+import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material.icons.rounded.Send
+import androidx.compose.material.icons.rounded.Settings
+import androidx.compose.material.icons.rounded.Share
+import androidx.compose.material.icons.rounded.SkipNext
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
@@ -201,7 +201,7 @@ fun LastWaveJamSheet(
                 }
 
                 IconButton(onClick = onDismiss) {
-                    Icon(Icons.Filled.Close, contentDescription = "Close")
+                    Icon(Icons.Rounded.Close, contentDescription = "Close")
                 }
             }
 
@@ -244,7 +244,7 @@ fun LastWaveJamSheet(
                     label = { Text("Your Display Name") },
                     placeholder = { Text("Listener") },
                     leadingIcon = {
-                        Icon(Icons.Filled.AccountCircle, contentDescription = null, tint = LimeAccent)
+                        Icon(Icons.Rounded.AccountCircle, contentDescription = null, tint = LimeAccent)
                     },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth(),
@@ -421,7 +421,7 @@ fun LastWaveJamSheet(
                                     contentColor = DarkTeal,
                                 ),
                             ) {
-                                Icon(Icons.Filled.Group, contentDescription = null, modifier = Modifier.size(18.dp))
+                                Icon(Icons.Rounded.Group, contentDescription = null, modifier = Modifier.size(18.dp))
                                 Spacer(Modifier.width(8.dp))
                                 Text(
                                     text = if (uiState.isConnecting) "Creating Room..." else "Start Jam Session",
@@ -446,11 +446,11 @@ fun LastWaveJamSheet(
                     horizontalArrangement = Arrangement.SpaceBetween,
                 ) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                        Icon(Icons.Filled.Settings, contentDescription = null, modifier = Modifier.size(16.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Icon(Icons.Rounded.Settings, contentDescription = null, modifier = Modifier.size(16.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
                         Text("Custom Server Settings", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                     Icon(
-                        if (showAdvancedServer) Icons.Filled.ExpandLess else Icons.Filled.ExpandMore,
+                        if (showAdvancedServer) Icons.Rounded.ExpandLess else Icons.Rounded.ExpandMore,
                         contentDescription = null,
                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -542,7 +542,7 @@ fun LastWaveJamSheet(
                                 },
                                 shape = RoundedCornerShape(10.dp),
                             ) {
-                                Icon(Icons.Filled.ContentCopy, contentDescription = null, modifier = Modifier.size(16.dp))
+                                Icon(Icons.Rounded.ContentCopy, contentDescription = null, modifier = Modifier.size(16.dp))
                                 Spacer(Modifier.width(6.dp))
                                 Text("Copy Code")
                             }
@@ -555,7 +555,7 @@ fun LastWaveJamSheet(
                                     contentColor = DarkTeal,
                                 ),
                             ) {
-                                Icon(Icons.Filled.Share, contentDescription = null, modifier = Modifier.size(16.dp))
+                                Icon(Icons.Rounded.Share, contentDescription = null, modifier = Modifier.size(16.dp))
                                 Spacer(Modifier.width(6.dp))
                                 Text("Share Invite", fontWeight = FontWeight.Bold)
                             }
@@ -641,7 +641,7 @@ fun LastWaveJamSheet(
                                     name = uiState.currentTrackTitle,
                                     artist = uiState.currentTrackArtist,
                                     embeddedUrl = uiState.currentArtworkUrl,
-                                    fallbackIcon = Icons.Filled.MusicNote,
+                                    fallbackIcon = Icons.Rounded.MusicNote,
                                     modifier = Modifier.size(46.dp),
                                 )
                             }
@@ -672,7 +672,7 @@ fun LastWaveJamSheet(
                                 enabled = canControl && !(locked && uiState.isPlaying),
                             ) {
                                 Icon(
-                                    imageVector = if (uiState.isPlaying) Icons.Filled.Pause else Icons.Filled.PlayArrow,
+                                    imageVector = if (uiState.isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
                                     contentDescription = if (uiState.isPlaying) "Pause" else "Play",
                                     tint = if (canControl) LimeAccent else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f),
                                 )
@@ -682,7 +682,7 @@ fun LastWaveJamSheet(
                                 enabled = canControl && !locked,
                             ) {
                                 Icon(
-                                    imageVector = Icons.Filled.SkipNext,
+                                    imageVector = Icons.Rounded.SkipNext,
                                     contentDescription = "Skip",
                                     tint = if (canControl) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f),
                                 )
@@ -859,7 +859,7 @@ fun LastWaveJamSheet(
                                     }
                                 },
                             ) {
-                                Icon(Icons.Filled.Send, contentDescription = "Send", tint = LimeAccent)
+                                Icon(Icons.Rounded.Send, contentDescription = "Send", tint = LimeAccent)
                             }
                         }
                     }

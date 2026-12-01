@@ -38,38 +38,39 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.automirrored.filled.Sort
-import androidx.compose.material.icons.filled.Album
-import androidx.compose.material.icons.filled.Clear
-import androidx.compose.material.icons.filled.CloudOff
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.DeleteSweep
-import androidx.compose.material.icons.filled.Download
-import androidx.compose.material.icons.filled.Folder
-import androidx.compose.material.icons.filled.FolderOpen
-import androidx.compose.material.icons.filled.FormatQuote
-import androidx.compose.material.icons.filled.MoreVert
-import androidx.compose.material.icons.filled.MusicNote
-import androidx.compose.material.icons.filled.Person
-import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material.icons.filled.PlaylistAdd
-import androidx.compose.material.icons.filled.QueueMusic
-import androidx.compose.material.icons.filled.Search
-import androidx.compose.material.icons.filled.Shuffle
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.automirrored.rounded.Sort
+import androidx.compose.material.icons.rounded.Album
+import androidx.compose.material.icons.rounded.Clear
+import androidx.compose.material.icons.rounded.CloudOff
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.Delete
+import androidx.compose.material.icons.rounded.DeleteSweep
+import androidx.compose.material.icons.rounded.Download
+import androidx.compose.material.icons.rounded.Folder
+import androidx.compose.material.icons.rounded.FolderOpen
+import androidx.compose.material.icons.rounded.FormatQuote
+import androidx.compose.material.icons.rounded.MoreVert
+import androidx.compose.material.icons.rounded.MusicNote
+import androidx.compose.material.icons.rounded.Person
+import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material.icons.rounded.PlaylistAdd
+import androidx.compose.material.icons.rounded.QueueMusic
+import androidx.compose.material.icons.rounded.Search
+import androidx.compose.material.icons.rounded.Shuffle
 import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.ButtonGroupDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.FilterChip
-import androidx.compose.material3.FilterChipDefaults
+import androidx.compose.material3.FilledTonalToggleButton
+import androidx.compose.material3.FilledTonalToggleButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.OutlinedTextFieldDefaults
@@ -129,53 +130,49 @@ internal fun DownloadTabBar(
     artistCount: Int,
     albumCount: Int,
 ) {
-    Surface(
-        shape = RoundedCornerShape(20.dp),
-        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+    val tabs = DownloadTab.entries
+    val colors = FilledTonalToggleButtonDefaults.filledTonalToggleButtonColors(
+        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+        contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+        checkedContainerColor = MaterialTheme.colorScheme.primaryContainer,
+        checkedContentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+    )
+    Row(
         modifier = Modifier
             .fillMaxWidth()
             .padding(horizontal = 14.dp, vertical = 6.dp),
+        horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(4.dp),
-            horizontalArrangement = Arrangement.spacedBy(4.dp),
-        ) {
-            DownloadTab.entries.forEach { tab ->
-                val isSelected = selectedTab == tab
-                val count = when (tab) {
-                    DownloadTab.SONGS -> songCount
-                    DownloadTab.ARTISTS -> artistCount
-                    DownloadTab.ALBUMS -> albumCount
-                }
-                val bgColor by animateColorAsState(
-                    targetValue = if (isSelected) MaterialTheme.colorScheme.primaryContainer else androidx.compose.ui.graphics.Color.Transparent,
-                    label = "tabBg",
+        tabs.forEachIndexed { index, tab ->
+            val isSelected = selectedTab == tab
+            val count = when (tab) {
+                DownloadTab.SONGS -> songCount
+                DownloadTab.ARTISTS -> artistCount
+                DownloadTab.ALBUMS -> albumCount
+            }
+            val shapes = when (index) {
+                0 -> ButtonGroupDefaults.connectedLeadingButtonShapes()
+                tabs.lastIndex -> ButtonGroupDefaults.connectedTrailingButtonShapes()
+                else -> ButtonGroupDefaults.connectedMiddleButtonShapes()
+            }
+            FilledTonalToggleButton(
+                checked = isSelected,
+                onCheckedChange = { onTabSelected(tab) },
+                shapes = shapes,
+                colors = colors,
+                contentPadding = PaddingValues(horizontal = 8.dp, vertical = 8.dp),
+                modifier = Modifier
+                    .weight(1f)
+                    .height(42.dp),
+            ) {
+                Text(
+                    text = "${tab.label} ($count)",
+                    style = MaterialTheme.typography.labelLarge,
+                    fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                 )
-                val textColor by animateColorAsState(
-                    targetValue = if (isSelected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurfaceVariant,
-                    label = "tabText",
-                )
-
-                Surface(
-                    onClick = { onTabSelected(tab) },
-                    shape = RoundedCornerShape(16.dp),
-                    color = bgColor,
-                    modifier = Modifier
-                        .weight(1f)
-                        .height(38.dp),
-                ) {
-                    Box(contentAlignment = Alignment.Center, modifier = Modifier.fillMaxSize()) {
-                        Text(
-                            text = "${tab.label} ($count)",
-                            style = MaterialTheme.typography.labelLarge,
-                            fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
-                            color = textColor,
-                            maxLines = 1,
-                        )
-                    }
-                }
             }
         }
     }
@@ -226,12 +223,12 @@ internal fun DownloadFilterControls(
                     )
                 },
                 leadingIcon = {
-                    Icon(Icons.Filled.Search, contentDescription = stringResource(com.lastwave.app.R.string.search_cd), modifier = Modifier.size(20.dp))
+                    Icon(Icons.Rounded.Search, contentDescription = stringResource(com.lastwave.app.R.string.search_cd), modifier = Modifier.size(20.dp))
                 },
                 trailingIcon = {
                     if (searchQuery.isNotEmpty()) {
                         IconButton(onClick = { onSearchQueryChange("") }) {
-                            Icon(Icons.Filled.Clear, contentDescription = stringResource(com.lastwave.app.R.string.pd_clear_search_cd), modifier = Modifier.size(18.dp))
+                            Icon(Icons.Rounded.Clear, contentDescription = stringResource(com.lastwave.app.R.string.pd_clear_search_cd), modifier = Modifier.size(18.dp))
                         }
                     }
                 },
@@ -252,12 +249,12 @@ internal fun DownloadFilterControls(
             Box {
                 FilledTonalButton(
                     onClick = { sortMenuExpanded = true },
-                    shape = RoundedCornerShape(16.dp),
+                    shapes = ButtonDefaults.shapes(shape = RoundedCornerShape(16.dp)),
                     contentPadding = PaddingValues(horizontal = 12.dp, vertical = 8.dp),
                     modifier = Modifier.height(52.dp),
                 ) {
                     Icon(
-                        Icons.AutoMirrored.Filled.Sort,
+                        Icons.AutoMirrored.Rounded.Sort,
                         contentDescription = stringResource(com.lastwave.app.R.string.pl_sort_label),
                         modifier = Modifier.size(18.dp),
                     )
@@ -326,33 +323,51 @@ internal fun DownloadFilterControls(
 
         // Filter chips for Songs tab
         if (selectedTab == DownloadTab.SONGS) {
+            val filterColors = FilledTonalToggleButtonDefaults.filledTonalToggleButtonColors(
+                containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                checkedContainerColor = MaterialTheme.colorScheme.secondaryContainer,
+                checkedContentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+            )
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
                     .horizontalScroll(rememberScrollState()),
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween),
             ) {
-                FilterChip(
-                    selected = !filterLossless && !filterLyrics,
-                    onClick = {
+                FilledTonalToggleButton(
+                    checked = !filterLossless && !filterLyrics,
+                    onCheckedChange = {
                         if (filterLossless) onToggleLossless()
                         if (filterLyrics) onToggleLyrics()
                     },
-                    label = { Text(stringResource(com.lastwave.app.R.string.dl_filter_all)) },
-                    shape = RoundedCornerShape(12.dp),
-                )
-                FilterChip(
-                    selected = filterLossless,
-                    onClick = onToggleLossless,
-                    label = { Text(stringResource(com.lastwave.app.R.string.dl_filter_lossless)) },
-                    shape = RoundedCornerShape(12.dp),
-                )
-                FilterChip(
-                    selected = filterLyrics,
-                    onClick = onToggleLyrics,
-                    label = { Text(stringResource(com.lastwave.app.R.string.dl_filter_lyrics)) },
-                    shape = RoundedCornerShape(12.dp),
-                )
+                    shapes = ButtonGroupDefaults.connectedLeadingButtonShapes(),
+                    colors = filterColors,
+                    contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp),
+                    modifier = Modifier.height(36.dp),
+                ) {
+                    Text(stringResource(com.lastwave.app.R.string.dl_filter_all), style = MaterialTheme.typography.labelLarge)
+                }
+                FilledTonalToggleButton(
+                    checked = filterLossless,
+                    onCheckedChange = { onToggleLossless() },
+                    shapes = ButtonGroupDefaults.connectedMiddleButtonShapes(),
+                    colors = filterColors,
+                    contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp),
+                    modifier = Modifier.height(36.dp),
+                ) {
+                    Text(stringResource(com.lastwave.app.R.string.dl_filter_lossless), style = MaterialTheme.typography.labelLarge)
+                }
+                FilledTonalToggleButton(
+                    checked = filterLyrics,
+                    onCheckedChange = { onToggleLyrics() },
+                    shapes = ButtonGroupDefaults.connectedTrailingButtonShapes(),
+                    colors = filterColors,
+                    contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp),
+                    modifier = Modifier.height(36.dp),
+                ) {
+                    Text(stringResource(com.lastwave.app.R.string.dl_filter_lyrics), style = MaterialTheme.typography.labelLarge)
+                }
             }
         }
     }

@@ -288,6 +288,12 @@
         </activity-alias>
 
 
+        <!-- Android Auto reads bounded cached artwork through opaque, read-only content URIs. -->
+        <provider
+            android:name=".playback.auto.AndroidAutoArtworkProvider"
+            android:authorities="${applicationId}.auto.artwork"
+            android:exported="true" />
+
         <!-- Native background music player service -->
         <service
             android:name=".playback.MusicPlaybackService"

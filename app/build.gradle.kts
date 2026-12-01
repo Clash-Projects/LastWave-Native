@@ -424,6 +424,20 @@ android {
         ignoreWarnings = true
     }
 
+    // Keep the phone variants and their source graph unchanged unless TV is requested.
+    if (providers.gradleProperty("androidTv").orNull.toBoolean()) {
+        sourceSets {
+            getByName("main") {
+                java.srcDir("src/tv/java")
+                res.srcDir("src/tv/res")
+            }
+            getByName("test").java.srcDir("src/testTv/java")
+            listOf("debug", "release", "rawRelease").forEach { name ->
+                getByName(name).manifest.srcFile("src/tv/AndroidManifest.xml")
+            }
+        }
+    }
+
     testOptions {
         unitTests.isReturnDefaultValues = true
     }
@@ -499,6 +513,8 @@ dependencies {
     // Native in-app audio playback, background service, system media
     // controls, Bluetooth/headset controls and a MediaController-backed UI.
     implementation("androidx.media3:media3-exoplayer:1.9.0")
+    // CarConnection: is the phone projecting to Android Auto (recent versions no longer set car UI mode).
+    implementation("androidx.car.app:app:1.7.0")
     implementation("androidx.media3:media3-datasource-okhttp:1.9.0")
     implementation("androidx.media3:media3-exoplayer-hls:1.9.0")
     // Segmented provider-module path: DASH chunk source + CDM decryption.
@@ -555,6 +571,7 @@ kotlin {
     compilerOptions {
         jvmTarget.set(org.jetbrains.kotlin.gradle.dsl.JvmTarget.JVM_17)
         optIn.add("androidx.compose.foundation.ExperimentalFoundationApi")
+        optIn.add("androidx.compose.material3.ExperimentalMaterial3ExpressiveApi")
     }
 }
 

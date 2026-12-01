@@ -2,6 +2,7 @@ package com.lastwave.app.diagnostics.core
 
 import java.util.concurrent.ArrayBlockingQueue
 import java.util.concurrent.atomic.AtomicLong
+import java.util.concurrent.locks.LockSupport
 
 /**
  * Bounded hand-off between log call sites and the writer thread.
@@ -18,6 +19,7 @@ class LogQueue(private val capacity: Int) {
 
     private val queue = ArrayBlockingQueue<LogRecord>(capacity)
     private val dropped = AtomicLong(0)
+    @Volatile private var waiter: Thread? = null
 
     /** Number of records waiting to be written. */
     val size: Int get() = queue.size
@@ -29,7 +31,26 @@ class LogQueue(private val capacity: Int) {
     fun offer(record: LogRecord): Boolean {
         val accepted = queue.offer(record)
         if (!accepted) dropped.incrementAndGet()
+        // unpark never blocks, and costs nothing unless the writer is idle.
+        waiter?.let(LockSupport::unpark)
         return accepted
+    }
+
+    /**
+     * Parks the calling thread until a record is queued, without removing it,
+     * so [drain] stays the only step that takes records (under the writer's lock).
+     */
+    @Throws(InterruptedException::class)
+    fun awaitRecords() {
+        waiter = Thread.currentThread()
+        try {
+            while (queue.isEmpty()) {
+                LockSupport.park(this)
+                if (Thread.interrupted()) throw InterruptedException()
+            }
+        } finally {
+            waiter = null
+        }
     }
 
     /**

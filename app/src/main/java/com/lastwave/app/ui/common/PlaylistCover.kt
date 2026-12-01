@@ -5,8 +5,8 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Folder
-import androidx.compose.material.icons.filled.MusicNote
+import androidx.compose.material.icons.rounded.Folder
+import androidx.compose.material.icons.rounded.MusicNote
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
@@ -55,7 +55,7 @@ fun PlaylistCover(
             ?: playlist.tracks.firstOrNull()
     }
 
-    val fallbackIcon = if (playlist.mode == LOCAL_SONGS_MODE) Icons.Filled.Folder else Icons.Filled.MusicNote
+    val fallbackIcon = if (playlist.mode == LOCAL_SONGS_MODE) Icons.Rounded.Folder else Icons.Rounded.MusicNote
 
     Box(
         modifier = modifier

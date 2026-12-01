@@ -120,6 +120,36 @@ enum class SeekbarStyle(val id: String) {
     }
 }
 
+/** Background visual style behind the Now Playing screen. */
+enum class NowPlayingBackgroundStyle(val id: String, val title: String, val subtitle: String) {
+    FLUID("fluid", "Fluid Artwork", "Animated swirling artwork colors"),
+    STATIC_BLUR("static_blur", "Blurred Artwork", "Static blurred cover art with ambient glow"),
+    MONET_DYNAMIC("monet_dynamic", "Monet Dynamic Color", "Material You Monet gradient backdrop"),
+    SOLID("solid", "Solid Surface", "Clean minimal dark surface");
+
+    companion object {
+        fun fromId(id: String?, legacyRotatingEnabled: Boolean?): NowPlayingBackgroundStyle {
+            if (id != null) {
+                return entries.firstOrNull { it.id == id }
+                    ?: if (legacyRotatingEnabled == false) STATIC_BLUR else FLUID
+            }
+            return if (legacyRotatingEnabled == false) STATIC_BLUR else FLUID
+        }
+    }
+}
+
+/** Color source when Now Playing background uses Monet Dynamic Color. */
+enum class NowPlayingMonetMode(val id: String, val title: String, val subtitle: String) {
+    ARTWORK("artwork", "Song Artwork Monet", "Adapts dynamically to each song's cover art"),
+    WALLPAPER("wallpaper", "System Wallpaper Monet", "Matches your device's Material You wallpaper palette"),
+    CUSTOM("custom", "Custom Monet Color", "Generate a Material You palette from your chosen color");
+
+    companion object {
+        fun fromId(id: String?): NowPlayingMonetMode =
+            entries.firstOrNull { it.id == id } ?: ARTWORK
+    }
+}
+
 /** How a track reaches the selected streaming quality. Downgrades are always seamless. */
 enum class HiResStart(val id: String, val title: String, val subtitle: String) {
     FAST("fast", "Fast start", "Start on Opus, then switch to your quality when ready"),
@@ -235,6 +265,12 @@ data class MiscSettings(
     /** Animated wavy seekbar in the player (kept for backward compatibility). */
     val wavySeekbarEnabled: Boolean = (seekbarStyle == SeekbarStyle.WAVY),
     val rotatingBackgroundEnabled: Boolean = true,
+    /** Background visual style behind Now Playing. */
+    val nowPlayingBackgroundStyle: NowPlayingBackgroundStyle = NowPlayingBackgroundStyle.FLUID,
+    /** Monet color source when Now Playing background uses Monet Dynamic Color. */
+    val nowPlayingMonetMode: NowPlayingMonetMode = NowPlayingMonetMode.ARTWORK,
+    /** Custom hex seed for Now Playing Monet Dynamic Color when [nowPlayingMonetMode] is CUSTOM. */
+    val nowPlayingMonetColorHex: String = "#7C4DFF",
     /** When true, animates fluid rotating artwork in the lyrics background.
      *  When false (default), uses static blurred artwork background in the lyrics view. */
     val lyricsRotatingBackgroundEnabled: Boolean = false,
@@ -252,6 +288,8 @@ data class MiscSettings(
     val translationLanguage: String = "",
     /** When true (default), downloads fetch and save synced lyrics (.lrc companion files and embedded tags). */
     val downloadLyrics: Boolean = true,
+    /** Stable id for the last sort selected in the Library playlists tab. */
+    val playlistSortMode: String = "DATE_DESC",
     /** Stable ids for the last sort selected on each Downloads tab. */
     val downloadSongSort: String = "recent",
     val downloadArtistSort: String = "name_az",
@@ -508,6 +546,10 @@ class SettingsPreferences @Inject constructor(
         val TRANSLATION_LANGUAGE = stringPreferencesKey("lw_translation_language")
         val DOWNLOAD_LYRICS = booleanPreferencesKey("lw_download_lyrics")
         val DOWNLOAD_SONG_SORT = stringPreferencesKey("lw_download_song_sort")
+        val PLAYLIST_SORT_MODE = stringPreferencesKey("lw_playlist_sort_mode")
+        val NOW_PLAYING_BG_STYLE = stringPreferencesKey("lw_now_playing_bg_style")
+        val NOW_PLAYING_MONET_MODE = stringPreferencesKey("lw_now_playing_monet_mode")
+        val NOW_PLAYING_MONET_COLOR = stringPreferencesKey("lw_now_playing_monet_color")
         val DOWNLOAD_ARTIST_SORT = stringPreferencesKey("lw_download_artist_sort")
         val DOWNLOAD_ALBUM_SORT = stringPreferencesKey("lw_download_album_sort")
         val APP_LANGUAGE = stringPreferencesKey("lw_app_language")
@@ -624,7 +666,17 @@ class SettingsPreferences @Inject constructor(
                 lyricsStyle = LyricsStyle.fromId(p.readSafely(Keys.LYRICS_STYLE)),
                 seekbarStyle = SeekbarStyle.fromId(p.readSafely(Keys.SEEKBAR_STYLE), p.readSafely(Keys.WAVY_SEEKBAR_ENABLED)),
                 wavySeekbarEnabled = SeekbarStyle.fromId(p.readSafely(Keys.SEEKBAR_STYLE), p.readSafely(Keys.WAVY_SEEKBAR_ENABLED)) == SeekbarStyle.WAVY,
-                rotatingBackgroundEnabled = p.readSafely(Keys.ROTATING_BACKGROUND_ENABLED) ?: true,
+                rotatingBackgroundEnabled = NowPlayingBackgroundStyle.fromId(
+                    p.readSafely(Keys.NOW_PLAYING_BG_STYLE),
+                    p.readSafely(Keys.ROTATING_BACKGROUND_ENABLED),
+                ) == NowPlayingBackgroundStyle.FLUID,
+                nowPlayingBackgroundStyle = NowPlayingBackgroundStyle.fromId(
+                    p.readSafely(Keys.NOW_PLAYING_BG_STYLE),
+                    p.readSafely(Keys.ROTATING_BACKGROUND_ENABLED),
+                ),
+                nowPlayingMonetMode = NowPlayingMonetMode.fromId(p.readSafely(Keys.NOW_PLAYING_MONET_MODE)),
+                nowPlayingMonetColorHex = p.readSafely(Keys.NOW_PLAYING_MONET_COLOR)
+                    ?.takeIf { it.isNotBlank() } ?: "#7C4DFF",
                 lyricsRotatingBackgroundEnabled = p.readSafely(Keys.LYRICS_ROTATING_BACKGROUND_ENABLED) ?: false,
                 fluidBeatSyncEnabled = p.readSafely(Keys.FLUID_BEAT_SYNC_ENABLED) ?: false,
                 keepLyricsScreenAwake = p.readSafely(Keys.KEEP_LYRICS_SCREEN_AWAKE) ?: false,
@@ -632,6 +684,7 @@ class SettingsPreferences @Inject constructor(
                     sanitizeLyricsButtonsAutoHideSeconds(p.readSafely(Keys.LYRICS_BUTTONS_AUTO_HIDE_SECONDS)),
                 translationLanguage = p.readSafely(Keys.TRANSLATION_LANGUAGE)?.trim().orEmpty(),
                 downloadLyrics = p.readSafely(Keys.DOWNLOAD_LYRICS) ?: true,
+                playlistSortMode = p.readSafely(Keys.PLAYLIST_SORT_MODE) ?: "DATE_DESC",
                 downloadSongSort = p.readSafely(Keys.DOWNLOAD_SONG_SORT) ?: "recent",
                 downloadArtistSort = p.readSafely(Keys.DOWNLOAD_ARTIST_SORT) ?: "name_az",
                 downloadAlbumSort = p.readSafely(Keys.DOWNLOAD_ALBUM_SORT) ?: "title_az",
@@ -1090,7 +1143,36 @@ class SettingsPreferences @Inject constructor(
     }
 
     suspend fun setRotatingBackgroundEnabled(enabled: Boolean) {
-        dataStore.edit { it[Keys.ROTATING_BACKGROUND_ENABLED] = enabled }
+        dataStore.edit {
+            it[Keys.ROTATING_BACKGROUND_ENABLED] = enabled
+            it[Keys.NOW_PLAYING_BG_STYLE] = if (enabled) {
+                NowPlayingBackgroundStyle.FLUID.id
+            } else {
+                NowPlayingBackgroundStyle.STATIC_BLUR.id
+            }
+        }
+    }
+
+    suspend fun setNowPlayingBackgroundStyle(style: NowPlayingBackgroundStyle) {
+        dataStore.edit {
+            it[Keys.NOW_PLAYING_BG_STYLE] = style.id
+            it[Keys.ROTATING_BACKGROUND_ENABLED] = (style == NowPlayingBackgroundStyle.FLUID)
+        }
+    }
+
+    suspend fun setNowPlayingMonetMode(mode: NowPlayingMonetMode) {
+        dataStore.edit { it[Keys.NOW_PLAYING_MONET_MODE] = mode.id }
+    }
+
+    suspend fun setNowPlayingMonetColorHex(hex: String) {
+        dataStore.edit {
+            it[Keys.NOW_PLAYING_MONET_COLOR] = hex
+            it[Keys.NOW_PLAYING_MONET_MODE] = NowPlayingMonetMode.CUSTOM.id
+        }
+    }
+
+    suspend fun setPlaylistSortMode(mode: String) {
+        dataStore.edit { it[Keys.PLAYLIST_SORT_MODE] = mode }
     }
 
     suspend fun setLyricsRotatingBackgroundEnabled(enabled: Boolean) {

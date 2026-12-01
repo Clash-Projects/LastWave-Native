@@ -141,7 +141,8 @@
     <string name="settings_music_video">Music Video</string>
     <string name="settings_music_video_on">Watch synced music videos in Now Playing menu</string>
     <string name="settings_music_video_off">Disabled (enable to watch synced video in player menu)</string>
-    <string name="menu_watch_video">Watch Video</string>
+    <string name="menu_watch_video">Music Video</string>
+    <string name="menu_stop_video">Stop Music Video</string>
     <string name="menu_watch_video_sub">Exact ms sync with playing music</string>
     <string name="video_sync_tag">SYNCED</string>
     <string name="video_buffering">Syncing video stream…</string>
@@ -163,8 +164,10 @@
     <string name="settings_ui_haptics_sub">Vibrate on taps, buttons, toggles and gestures</string>
     <string name="settings_lyrics_animation">Lyrics Animation</string>
     <string name="settings_lyrics_provider">Lyrics provider</string>
-    <string name="settings_lyrics_settings">Lyrics settings</string>
-    <string name="settings_lyrics_settings_sub">Provider, sync offset, text size and button hiding</string>
+    <string name="settings_lyrics_settings">Lyrics</string>
+    <string name="settings_lyrics_settings_sub">Provider, style, sync offset, text size and display</string>
+    <string name="settings_now_playing_title">Now Playing</string>
+    <string name="settings_now_playing_player_sub">Background, Monet colors, seekbar and canvas</string>
     <string name="settings_lyrics_provider_desc">Tried first for every song. If it returns nothing, the app automatically falls through to the other providers.</string>
     <string name="settings_equalizer">Equalizer</string>
     <string name="settings_equalizer_sub">Shape your sound across 15 frequencies</string>

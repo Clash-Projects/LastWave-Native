@@ -150,6 +150,13 @@ internal object TextMatch {
     private fun hasNonLatinLetter(value: String): Boolean =
         value.any { it.isLetter() && it !in 'a'..'z' && it !in 'A'..'Z' }
 
+    /**
+     * Who made the version: "noiseflow", "triple", "x" in "(Noiseflow & Triple X Remix)".
+     * [baseTitle] drops them, so without this any remix of the song passes for that one.
+     */
+    fun versionNames(title: String): Set<String> =
+        tokens(title) - tokens(title.replace(VERSION_OR_LABEL_CLAUSE, " ")) - VARIANT_WORDS
+
     fun tokens(value: String): Set<String> = normalize(value)
         .split(' ')
         .filter { it.isNotBlank() && it !in MATCH_NOISE_WORDS }
@@ -264,6 +271,7 @@ internal object TextMatch {
         // Strong enough that a remix / sped-up / VIP cut only wins when no
         // clean version is available (was 250, smaller than other bonuses).
         score -= unexpectedVariants.size * 600
+        score -= (versionNames(title) - tokens(candidate.title)).size * 250
         if (wantedArtist.isNotBlank()) {
             val artistContains = candidateArtist.contains(wantedArtist) || wantedArtist.contains(candidateArtist)
             val titleContainsArtist = candidateTitle.contains(wantedArtist)

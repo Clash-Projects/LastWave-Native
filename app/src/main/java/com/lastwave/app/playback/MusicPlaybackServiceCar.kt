@@ -7,7 +7,6 @@ import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.content.pm.ServiceInfo
-import android.net.wifi.WifiManager
 import android.os.PowerManager
 import android.graphics.Bitmap
 import android.graphics.Canvas
@@ -90,6 +89,38 @@ internal fun MusicPlaybackService.setCurrentTrackLiked(liked: Boolean) {
         }
     }
 
+// shortcut: car mode stands for "projecting", same as InternalDirectOutput.currentRoute.
+internal fun MusicPlaybackService.isCarMode(): Boolean = carConnected ||
+    (getSystemService(android.content.Context.UI_MODE_SERVICE) as? android.app.UiModeManager)?.currentModeType ==
+        android.content.res.Configuration.UI_MODE_TYPE_CAR
+
+/** Loads the synced lines of [track] once; the car tick then shows the line being sung. */
+internal fun MusicPlaybackService.loadCarLyrics(track: PlayableTrack, durationMs: Long) {
+    val key = track.videoId ?: "${track.title}|${track.artist}"
+    if (key == carLyricsKey) return
+    carLyricsKey = key
+    carLyricsLines = emptyList()
+    carLyricsJob?.cancel()
+    carLyricsJob = scope.launch {
+        val result = runCatching {
+            lyricsRepository.getLyrics(
+                title = track.title,
+                artist = track.artist,
+                album = track.album,
+                durationSeconds = (durationMs.takeIf { it > 0 } ?: track.durationMs)?.let { (it / 1000).toInt() },
+                wordByWord = false,
+                videoId = track.videoId,
+                localLrcPath = com.lastwave.app.data.generate.LocalAudioFormats
+                    .importedPathOrNull(track.playbackUrl)
+                    ?.let(com.lastwave.app.data.generate.LocalAudioFormats::lrcPathFor),
+            )
+        }.getOrNull() as? com.lastwave.app.data.lyrics.LyricsResult.Success
+        if (carLyricsKey == key) {
+            carLyricsLines = result?.takeIf { it.isSynced && !it.isInstrumental }?.lines.orEmpty()
+        }
+    }
+}
+
 internal fun MusicPlaybackService.setOriginOsLoopMode(loopMode: Int) {
         val (shuffleEnabled, repeatMode) = OriginOsMusicCard.playModesOf(loopMode) ?: return
         musicPlayer.setShuffleEnabled(shuffleEnabled)
@@ -153,9 +184,13 @@ internal fun MusicPlaybackService.publishOriginOsLyrics(state: MusicPlayerState)
                 // Never setExtras with an empty bundle: that wipes what the card has.
                 if (value == null) return@collectLatest
                 val extras = OriginOsMusicCard.lyricsExtras(mediaId, value)
+                runCatching { mediaSession?.setExtras(extras) }
                 while (isActive) {
-                    runCatching { mediaSession?.setExtras(extras) }
                     delay(OriginOsMusicCard.LYRICS_RESEND_INTERVAL_MS)
+                    // Paused, nothing on the island moves: resend on resume
+                    // instead of pushing the whole LRC over binder every 4 s.
+                    musicPlayer.state.first { it.isPlaying }
+                    runCatching { mediaSession?.setExtras(extras) }
                 }
             }
         }

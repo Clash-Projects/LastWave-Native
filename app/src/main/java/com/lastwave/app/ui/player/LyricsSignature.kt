@@ -35,7 +35,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Refresh
+import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -480,7 +480,7 @@ private fun SignatureNotFound(trackKey: String, onRetry: () -> Unit) {
             onClick = onRetry,
             colors = ButtonDefaults.textButtonColors(contentColor = Color.White.copy(alpha = 0.9f)),
         ) {
-            Icon(Icons.Filled.Refresh, contentDescription = null, Modifier.size(18.dp))
+            Icon(Icons.Rounded.Refresh, contentDescription = null, Modifier.size(18.dp))
             Spacer(Modifier.width(8.dp))
             Text(stringResource(R.string.ly_retry))
         }

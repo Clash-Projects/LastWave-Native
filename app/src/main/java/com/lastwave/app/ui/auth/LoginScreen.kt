@@ -16,12 +16,13 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.CloudDownload
-import androidx.compose.material.icons.filled.Download
-import androidx.compose.material.icons.filled.MusicNote
-import androidx.compose.material.icons.filled.PersonOutline
-import androidx.compose.material.icons.filled.PlayCircle
+import androidx.compose.material.icons.rounded.CloudDownload
+import androidx.compose.material.icons.rounded.Download
+import androidx.compose.material.icons.rounded.MusicNote
+import androidx.compose.material.icons.rounded.PersonOutline
+import androidx.compose.material.icons.rounded.PlayCircle
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
@@ -108,7 +109,7 @@ fun LoginScreen(
                 Box(Modifier.padding(bottom = 12.dp), contentAlignment = Alignment.Center) {
                     Surface(shape = RoundedCornerShape(24.dp), color = MaterialTheme.colorScheme.primaryContainer) {
                         Icon(
-                            imageVector = Icons.Filled.MusicNote,
+                            imageVector = Icons.Rounded.MusicNote,
                             contentDescription = null,
                             tint = MaterialTheme.colorScheme.onPrimaryContainer,
                             modifier = Modifier.padding(16.dp).size(32.dp),
@@ -128,11 +129,11 @@ fun LoginScreen(
                 Button(
                     onClick = onLoginWithYouTube,
                     enabled = !isBusy,
-                    shape = ExpressivePillShape,
+                    shapes = ButtonDefaults.shapes(),
                     modifier = Modifier.fillMaxWidth().height(52.dp),
                 ) {
                     Icon(
-                        Icons.Filled.PlayCircle,
+                        Icons.Rounded.PlayCircle,
                         contentDescription = null,
                         modifier = Modifier.padding(end = 8.dp),
                     )
@@ -144,11 +145,11 @@ fun LoginScreen(
                 OutlinedButton(
                     onClick = onContinueAsGuest,
                     enabled = !isBusy,
-                    shape = ExpressivePillShape,
+                    shapes = ButtonDefaults.shapes(),
                     modifier = Modifier.fillMaxWidth().height(52.dp),
                 ) {
                     Icon(
-                        Icons.Filled.PersonOutline,
+                        Icons.Rounded.PersonOutline,
                         contentDescription = null,
                         modifier = Modifier.padding(end = 8.dp),
                     )
@@ -167,11 +168,11 @@ fun LoginScreen(
                     OutlinedButton(
                         onClick = { restoreBackupLauncher.launch(arrayOf("application/json", "text/plain", "*/*")) },
                         enabled = !isBusy,
-                        shape = ExpressivePillShape,
+                        shapes = ButtonDefaults.shapes(),
                         modifier = Modifier.fillMaxWidth().height(48.dp),
                     ) {
                         Icon(
-                            Icons.Filled.CloudDownload,
+                            Icons.Rounded.CloudDownload,
                             contentDescription = null,
                             modifier = Modifier.padding(end = 8.dp),
                         )
@@ -183,7 +184,7 @@ fun LoginScreen(
                     Spacer(Modifier.height(8.dp))
                     TextButton(onClick = onOpenDownloads) {
                         Icon(
-                            imageVector = Icons.Filled.Download,
+                            imageVector = Icons.Rounded.Download,
                             contentDescription = null,
                             modifier = Modifier.padding(end = 6.dp),
                         )

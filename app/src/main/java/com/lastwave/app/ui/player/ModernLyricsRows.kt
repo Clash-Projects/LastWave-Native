@@ -24,8 +24,8 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.filled.FormatSize
-import androidx.compose.material.icons.filled.Share
+import androidx.compose.material.icons.rounded.FormatSize
+import androidx.compose.material.icons.rounded.Share
 import com.lastwave.app.ui.player.lyricsshare.ShareLyricsDialog
 import com.lastwave.app.ui.player.lyricsshare.TrackInfo
 import com.lastwave.app.ui.player.lyricsshare.buildLyricsSnapshot
@@ -60,20 +60,20 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowForwardIos
-import androidx.compose.material.icons.filled.Fullscreen
-import androidx.compose.material.icons.filled.FullscreenExit
-import androidx.compose.material.icons.filled.Language
-import androidx.compose.material.icons.filled.Lyrics
-import androidx.compose.material.icons.filled.MoreVert
-import androidx.compose.material.icons.filled.MusicNote
-import androidx.compose.material.icons.filled.MusicOff
-import androidx.compose.material.icons.filled.Refresh
-import androidx.compose.material.icons.filled.SkipNext
-import androidx.compose.material.icons.filled.SkipPrevious
-import androidx.compose.material.icons.filled.SyncDisabled
-import androidx.compose.material.icons.filled.Timer
-import androidx.compose.material.icons.filled.Translate
+import androidx.compose.material.icons.automirrored.rounded.ArrowForwardIos
+import androidx.compose.material.icons.rounded.Fullscreen
+import androidx.compose.material.icons.rounded.FullscreenExit
+import androidx.compose.material.icons.rounded.Language
+import androidx.compose.material.icons.rounded.Lyrics
+import androidx.compose.material.icons.rounded.MoreVert
+import androidx.compose.material.icons.rounded.MusicNote
+import androidx.compose.material.icons.rounded.MusicOff
+import androidx.compose.material.icons.rounded.Refresh
+import androidx.compose.material.icons.rounded.SkipNext
+import androidx.compose.material.icons.rounded.SkipPrevious
+import androidx.compose.material.icons.rounded.SyncDisabled
+import androidx.compose.material.icons.rounded.Timer
+import androidx.compose.material.icons.rounded.Translate
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LocalTextStyle
@@ -342,6 +342,7 @@ internal fun ModernSyncedLyricsList(
                             activeState = activeState,
                             isOverallRtl = isOverallRtl,
                             currentPositionMs = currentPositionMs,
+                            isPlaying = isPlaying,
                             lyricsStyle = lyricsStyle,
                             themeSpec = themeSpec,
                             onSeek = onSeek,
@@ -355,6 +356,7 @@ internal fun ModernSyncedLyricsList(
                     activeState = activeState,
                     isOverallRtl = isOverallRtl,
                     currentPositionMs = currentPositionMs,
+                    isPlaying = isPlaying,
                     lyricsStyle = lyricsStyle,
                     themeSpec = themeSpec,
                     onSeek = onSeek,
@@ -717,6 +719,7 @@ internal fun LyricInterludeRow(
     activeState: androidx.compose.runtime.State<Int>,
     isOverallRtl: Boolean,
     currentPositionMs: () -> Long,
+    isPlaying: Boolean,
     lyricsStyle: LyricsStyle = LyricsStyle.DEFAULT,
     themeSpec: LyricsThemeSpec = remember(lyricsStyle) { lyricsStyle.toThemeSpec() },
     onSeek: ((Long) -> Unit)? = null,
@@ -730,8 +733,9 @@ internal fun LyricInterludeRow(
             label = "lyricInterludeReveal",
         )
         val frameNanos = remember { mutableLongStateOf(0L) }
-        LaunchedEffect(active) {
-            if (!active) return@LaunchedEffect
+        // Paused, the dots hold still: the breathe loop redrew every vsync.
+        LaunchedEffect(active && isPlaying) {
+            if (!active || !isPlaying) return@LaunchedEffect
             while (true) {
                 withFrameNanos { frameNanos.longValue = it }
             }
@@ -872,13 +876,14 @@ internal fun LyricInterludeRow(
         ) {
             InstrumentalBreakItem(
                 durationMs = (item.endMs - item.startMs).coerceAtLeast(0L),
-                currentPositionMs = currentPositionMs(),
+                currentPositionMs = currentPositionMs,
                 startTimeMs = item.startMs,
                 textColor = noteColor,
                 inactiveAlpha = inactiveAlpha,
                 drawOutline = themeSpec.loaderDrawOutline,
                 useBreathingPulse = themeSpec.loaderUseBreathingPulse,
                 isActive = active,
+                isPlaying = isPlaying,
             )
         }
     }

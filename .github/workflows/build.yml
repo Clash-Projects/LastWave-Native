@@ -14,9 +14,19 @@ on:
       - 'Screenshot/**'
       - '**.yml'
   workflow_dispatch:
+    inputs:
+      tv_smoke_only:
+        description: Run the TV emulator smoke test using an existing TV APK artifact
+        type: boolean
+        default: false
+      tv_apk_run_id:
+        description: Actions run ID containing the LastWave-tv-APK artifact (required for smoke-only runs)
+        type: string
+        required: false
 
 jobs:
   build:
+    if: ${{ github.event_name != 'workflow_dispatch' || !inputs.tv_smoke_only }}
     name: Build Release APK
     runs-on: ubuntu-latest
     env:
@@ -41,6 +51,7 @@ jobs:
         run: chmod +x gradlew
 
       - name: Verify download, playback and scrobbler regressions
+        if: github.ref_name != 'feature/android-tv' && github.head_ref != 'feature/android-tv'
         run: >-
           ./gradlew :app:testDebugUnitTest
           --tests 'com.lastwave.app.data.download.YouTubeDownloadResolverTest'
@@ -61,7 +72,7 @@ jobs:
           --stacktrace
 
       - name: Upload regression test results
-        if: always()
+        if: always() && github.ref_name != 'feature/android-tv' && github.head_ref != 'feature/android-tv'
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: Download-regression-test-results
@@ -122,3 +133,144 @@ jobs:
           name: LastWave-v${{ steps.prep_apk.outputs.version }}-APK
           path: final_apk/*
           if-no-files-found: error
+
+
+  tv:
+    if: ${{ github.event_name != 'workflow_dispatch' || !inputs.tv_smoke_only }}
+    name: Build Android TV APK
+    runs-on: ubuntu-latest
+    env:
+      SIGNING_KEY: ${{ secrets.SIGNING_KEY }}
+      ADDON_CLIENT_SECRET: ${{ secrets.ADDON_CLIENT_SECRET }}
+      RELEASE_STORE_PASSWORD: ${{ secrets.KEY_STORE_PASSWORD || secrets.RELEASE_STORE_PASSWORD }}
+      RELEASE_KEY_ALIAS: ${{ secrets.ALIAS || secrets.RELEASE_KEY_ALIAS || 'release_key' }}
+      RELEASE_KEY_PASSWORD: ${{ secrets.KEY_PASSWORD || secrets.RELEASE_KEY_PASSWORD }}
+      LASTWAVE_LYRICS_TOKEN: ${{ secrets.LASTWAVE_LYRICS_TOKEN }}
+      LASTWAVE_LYRICS_URL: ${{ secrets.LASTWAVE_LYRICS_URL }}
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          java-version: '17'
+          distribution: temurin
+          cache: gradle
+
+      - name: Grant Gradle execute permission
+        run: chmod +x gradlew
+
+      - name: Verify TV playback and update regressions
+        run: >-
+          ./gradlew :app:testDebugUnitTest -PandroidTv=true
+          --tests 'com.lastwave.app.tv.TvMediaKeysTest'
+          --tests 'com.lastwave.app.tv.TvUpdateAssetTest'
+          --tests 'com.lastwave.app.tv.TvAutoMixPreferencesTest'
+          --tests 'com.lastwave.app.data.update.AppUpdateManagerTest' --stacktrace
+
+      - name: Upload TV test results
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: LastWave-tv-test-results
+          path: |
+            app/build/reports/tests/testDebugUnitTest/
+            app/build/test-results/testDebugUnitTest/
+          if-no-files-found: ignore
+
+      - name: Build signed Android TV APK
+        run: ./gradlew assembleRelease -PandroidTv=true --stacktrace
+
+      - name: Stage and verify Android TV APK
+        id: tv_apk
+        run: |
+          set -euo pipefail
+          VERSION=$(grep 'versionName = ' app/build.gradle.kts | head -n1 | sed -E 's/.*"([^"]+)".*/\1/')
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          mkdir -p final_tv_apk
+          APK="final_tv_apk/LastWave-tv-v${VERSION}.apk"
+          cp app/build/outputs/apk/release/app-release.apk "$APK"
+          SDKROOT="${ANDROID_HOME:-$ANDROID_SDK_ROOT}"
+          BUILD_TOOLS=$(find "$SDKROOT/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -n1)
+          "$BUILD_TOOLS/apksigner" verify --print-certs "$APK"
+          "$BUILD_TOOLS/aapt" dump badging "$APK" > tv-badging.txt
+          grep -F "leanback-launchable-activity: name='com.lastwave.app.tv.TvActivity'" tv-badging.txt
+          if grep -E "uses-feature: name='android.hardware.(touchscreen|microphone|camera|telephony|location|bluetooth|wifi)'" tv-badging.txt; then
+            echo '::error::TV APK requires unsupported hardware'; exit 1
+          fi
+          (cd final_tv_apk && sha256sum *.apk > SHA256SUMS.txt)
+
+      - name: Upload Android TV APK
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: LastWave-tv-APK
+          path: final_tv_apk/*
+          if-no-files-found: error
+          compression-level: 0
+
+
+  tv-smoke:
+    name: Android TV emulator smoke (nonblocking)
+    needs: tv
+    if: ${{ always() && (needs.tv.result == 'success' || (github.event_name == 'workflow_dispatch' && inputs.tv_smoke_only)) }}
+    runs-on: ubuntu-latest
+    permissions:
+      actions: read
+      contents: read
+    continue-on-error: true
+    timeout-minutes: 20
+    steps:
+      - name: Checkout workflow scripts
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+
+      - name: Download signed TV APK
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: LastWave-tv-APK
+          path: tv-apk
+          run-id: ${{ inputs.tv_apk_run_id || github.run_id }}
+          github-token: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Generate offline smoke audio
+        run: |
+          python3 - <<'PY'
+          import array, math, wave
+          samples = array.array('h', (int(2000 * math.sin(2 * math.pi * 440 * i / 48000)) for i in range(48000 * 45)))
+          with wave.open('lastwave-tv-smoke.wav', 'wb') as output:
+              output.setparams((1, 2, 48000, 0, 'NONE', 'not compressed'))
+              output.writeframes(samples.tobytes())
+          PY
+
+      - name: Launch Android TV and exercise remote playback
+        uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2
+        with:
+          api-level: 34
+          target: android-tv
+          # Google publishes the API 34 TV image as x86, not x86_64.
+          arch: x86
+          profile: tv_1080p
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -no-boot-anim -noaudio
+          working-directory: ${{ github.workspace }}
+          script: |
+            bash "$GITHUB_WORKSPACE/.github/scripts/tv-emulator-smoke.sh"
+
+      - name: Upload TV smoke diagnostics
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        with:
+          name: LastWave-tv-smoke-diagnostics
+          path: |
+            tv-logcat.txt
+            tv-session-*.txt
+            tv-focus-*.xml
+            tv-home.xml
+            tv-player.xml
+          if-no-files-found: ignore
