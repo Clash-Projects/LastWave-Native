@@ -579,6 +579,7 @@ internal fun SettingsActionCard(
     position: GroupPosition = GroupPosition.SINGLE,
     isHighlighted: Boolean = false,
     detailDescription: String? = null,
+    progress: com.lastwave.app.data.playlist.MatchProgress? = null,
 ) {
     val interactionSource = remember { MutableInteractionSource() }
     val scale = rememberPressScale(interactionSource)
@@ -630,6 +631,7 @@ internal fun SettingsActionCard(
             Column(Modifier.weight(1f)) {
                 Text(title, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium, color = titleColor, maxLines = 1, softWrap = false, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
                 Text(subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis)
+                progress?.let { ImportProgressBar(it, Modifier.padding(top = 6.dp)) }
             }
             Icon(
                 Icons.Rounded.ChevronRight,
