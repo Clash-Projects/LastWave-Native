@@ -39,6 +39,7 @@ import coil.imageLoader
 import coil.request.ImageRequest
 import coil.request.SuccessResult
 import com.lastwave.app.MainShellActivity
+import com.lastwave.app.playback.auto.publishAndroidAutoSystemState
 import com.lastwave.app.R
 import com.lastwave.app.data.local.ScrobblerPreferences
 import com.lastwave.app.data.local.ScrobblerSettings
@@ -333,6 +334,10 @@ internal fun MusicPlaybackService.publishSystemState(state: MusicPlayerState) {
         broadcastLegacyState(state)
         val session = mediaSession ?: return
         updateMediaSessionVolumeRouting(state.isCasting, state.appVolume)
+        if (isAutoBrowsing) {
+            publishAndroidAutoSystemState(state)
+            return
+        }
         publishSessionQueue(session, state)
         val isLiked = track != null && trackLikeController.isLiked(track)
         val signature = buildString {

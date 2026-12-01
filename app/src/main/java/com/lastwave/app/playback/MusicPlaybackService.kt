@@ -39,6 +39,12 @@ import coil.imageLoader
 import coil.request.ImageRequest
 import coil.request.SuccessResult
 import com.lastwave.app.MainShellActivity
+import com.lastwave.app.playback.auto.AndroidAutoBrowseLibrary
+import com.lastwave.app.playback.auto.AndroidAutoBrowser
+import com.lastwave.app.playback.auto.loadAndroidAutoChildren
+import com.lastwave.app.playback.auto.playAndroidAutoMediaId
+import com.lastwave.app.playback.auto.playAndroidAutoSearch
+import com.lastwave.app.playback.auto.publishAndroidAutoSystemState
 import com.lastwave.app.R
 import com.lastwave.app.data.local.ScrobblerPreferences
 import com.lastwave.app.data.local.ScrobblerSettings
@@ -138,6 +144,18 @@ class MusicPlaybackService : MediaBrowserServiceCompat() {
     @Inject lateinit var themeRepository: ThemeRepository
     @Inject lateinit var artworkRepository: com.lastwave.app.data.artwork.ArtworkRepository
     @Inject lateinit var androidAutoLibrary: AndroidAutoMediaLibrary
+    @Inject lateinit var carLibrary: dagger.Lazy<AndroidAutoBrowseLibrary>
+    private val autoBrowserDelegate = lazy {
+        AndroidAutoBrowser(scope) {
+            systemStateSignature = ""
+            sessionQueueSignature = ""
+            if (isAutoBrowsing) publishAndroidAutoSystemState(musicPlayer.state.value)
+            else publishSystemState(musicPlayer.state.value)
+        }
+    }
+    internal val autoBrowser: AndroidAutoBrowser get() = autoBrowserDelegate.value
+    internal val isAutoBrowsing: Boolean get() = autoBrowserDelegate.isInitialized() && autoBrowser.active
+    internal var autoPlaybackJob: Job? = null
     @Inject lateinit var lyricsRepository: com.lastwave.app.data.lyrics.LyricsRepository
     @Inject lateinit var trackLikeController: TrackLikeController
     @Inject lateinit var playlistRepository: PlaylistRepository
@@ -240,7 +258,13 @@ class MusicPlaybackService : MediaBrowserServiceCompat() {
                     override fun onPause() = musicPlayer.pause()
                     override fun onSkipToNext() = musicPlayer.next()
                     override fun onSkipToPrevious() = musicPlayer.previous()
-                    override fun onSeekTo(pos: Long) = musicPlayer.seekTo(pos)
+                    override fun onSeekTo(pos: Long) {
+                        musicPlayer.seekTo(pos)
+                        if (isAutoBrowsing) {
+                            systemStateSignature = ""
+                            publishSystemState(musicPlayer.state.value)
+                        }
+                    }
                     // A stop from an external controller (Bluetooth/car unit,
                     // OEM media card, system UI) ends playback but must not
                     // destroy the session. Wiping the queue, the persisted
@@ -267,7 +291,10 @@ class MusicPlaybackService : MediaBrowserServiceCompat() {
                     }
                     override fun onPlayFromMediaId(mediaId: String?, extras: Bundle?) {
                         if (mediaId == OriginOsMusicCard.EMPTY_LIST_MEDIA_ID) return
-                        mediaId?.let { playCarMediaId(OriginOsMusicCard.queueMediaIdOf(it)) }
+                        mediaId?.let {
+                            if (it.startsWith("auto:")) playAndroidAutoMediaId(it)
+                            else playCarMediaId(OriginOsMusicCard.queueMediaIdOf(it))
+                        }
                     }
                     override fun onSetRating(rating: RatingCompat?) {
                         if (rating?.ratingStyle == RatingCompat.RATING_HEART) setCurrentTrackLiked(rating.hasHeart())
@@ -282,8 +309,11 @@ class MusicPlaybackService : MediaBrowserServiceCompat() {
                         }
                     }
                     override fun onPlayFromSearch(query: String?, extras: Bundle?) {
-                        promoteForPlayback()
-                        playCarSearch(resolveCarSearchQuery(query, extras))
+                        if (isAutoBrowsing) playAndroidAutoSearch(query.orEmpty(), extras)
+                        else {
+                            promoteForPlayback()
+                            playCarSearch(resolveCarSearchQuery(query, extras))
+                        }
                     }
                 })
                 setSessionActivity(openAppPendingIntent())
@@ -345,7 +375,12 @@ class MusicPlaybackService : MediaBrowserServiceCompat() {
                 // do not need that cadence; Android extrapolates a playing
                 // position from the published speed. Filter those ticks before
                 // doing string work, artwork lookup and binder-state checks.
-                .distinctUntilChanged(::sameServiceState)
+                .distinctUntilChanged { previous, current ->
+                    sameServiceState(previous, current) &&
+                        (!isAutoBrowsing || (previous.error == current.error &&
+                            previous.isCrossfading == current.isCrossfading &&
+                            previous.deckBlendTelemetry.phase == current.deckBlendTelemetry.phase))
+                }
                 .collect { state ->
                     com.lastwave.app.diagnostics.SessionMarker.noteActivity(
                         this@MusicPlaybackService,
@@ -379,6 +414,14 @@ class MusicPlaybackService : MediaBrowserServiceCompat() {
         scope.launch {
             androidAutoLibrary.playlistChanges.collect {
                 notifyCarLibraryChanged(AndroidAutoMediaLibrary.PLAYLISTS_ID)
+                if (isAutoBrowsing) {
+                    carLibrary.get().invalidate()
+                    listOf(
+                        AndroidAutoBrowseLibrary.ROOT_ID,
+                        AndroidAutoBrowseLibrary.LIBRARY_ID,
+                        AndroidAutoBrowseLibrary.SPEED_DIAL_ID,
+                    ).forEach(::notifyChildrenChangedSafely)
+                }
                 notifyChildrenChangedSafely(OriginOsMusicCard.LIST_FAVORITE)
                 wavePlaylistShortcuts = loadWavePlaylistShortcuts()
                 publishWaveWidget(musicPlayer.state.value, force = true)
@@ -387,6 +430,14 @@ class MusicPlaybackService : MediaBrowserServiceCompat() {
         scope.launch {
             androidAutoLibrary.downloadChanges.distinctUntilChanged().collect {
                 notifyCarLibraryChanged(AndroidAutoMediaLibrary.DOWNLOADS_ID)
+                if (isAutoBrowsing) {
+                    carLibrary.get().invalidate()
+                    listOf(
+                        AndroidAutoBrowseLibrary.ROOT_ID,
+                        AndroidAutoBrowseLibrary.LIBRARY_ID,
+                        AndroidAutoBrowseLibrary.RECENT_ID,
+                    ).forEach(::notifyChildrenChangedSafely)
+                }
                 notifyChildrenChangedSafely(OriginOsMusicCard.LIST_LOCAL)
             }
         }
@@ -394,6 +445,10 @@ class MusicPlaybackService : MediaBrowserServiceCompat() {
             // The heart of the metadata follows a like made anywhere in the app.
             trackLikeController.likedTrackKeys.drop(1).collect {
                 publishSystemState(musicPlayer.state.value)
+                if (isAutoBrowsing) {
+                    carLibrary.get().invalidate()
+                    notifyChildrenChangedSafely(AndroidAutoBrowseLibrary.SPEED_DIAL_ID)
+                }
                 publishNotification(musicPlayer.state.value, force = true)
                 publishWaveWidget(musicPlayer.state.value, force = true)
             }
@@ -416,6 +471,18 @@ class MusicPlaybackService : MediaBrowserServiceCompat() {
         // UID-verified caller may browse; transport stays gated by the
         // session callback itself.
         if (!isAllowedMediaClient(clientPackageName, clientUid)) return null
+        if (AndroidAutoBrowser.isCarRoot(clientPackageName, rootHints)) {
+            autoBrowser.activate()
+            return BrowserRoot(
+                if (AndroidAutoBrowser.recent(rootHints)) AndroidAutoBrowseLibrary.RECENT_ID
+                else AndroidAutoBrowseLibrary.ROOT_ID,
+                Bundle().apply {
+                    putInt(CONTENT_STYLE_BROWSABLE_HINT, 2)
+                    putInt(CONTENT_STYLE_PLAYABLE_HINT, CONTENT_STYLE_LIST)
+                    putBoolean("android.media.browse.SEARCH_SUPPORTED", true)
+                },
+            )
+        }
         return BrowserRoot(
             AndroidAutoMediaLibrary.ROOT_ID,
             Bundle().apply {
@@ -430,6 +497,10 @@ class MusicPlaybackService : MediaBrowserServiceCompat() {
         parentId: String,
         result: Result<List<MediaBrowserCompat.MediaItem>>,
     ) {
+        if (parentId.startsWith("auto:")) {
+            loadAndroidAutoChildren(parentId, result, null)
+            return
+        }
         result.detach()
         scope.launch {
             val children = runCatching {
@@ -453,6 +524,10 @@ class MusicPlaybackService : MediaBrowserServiceCompat() {
         result: Result<List<MediaBrowserCompat.MediaItem>>,
         options: Bundle,
     ) {
+        if (parentId.startsWith("auto:")) {
+            loadAndroidAutoChildren(parentId, result, options)
+            return
+        }
         if (!OriginOsMusicCard.isList(parentId)) {
             super.onLoadChildren(parentId, result, options)
             return
@@ -503,6 +578,12 @@ class MusicPlaybackService : MediaBrowserServiceCompat() {
         extras: Bundle?,
         result: Result<List<MediaBrowserCompat.MediaItem>>,
     ) {
+        if (isAutoBrowsing || AndroidAutoBrowser.isCarRoot(currentBrowserInfo.packageName, browserRootHints)) {
+            autoBrowser.load("search", result) {
+                carLibrary.get().search(query, extras)
+            }
+            return
+        }
         result.detach()
         scope.launch {
             val items = runCatching {
@@ -660,8 +741,8 @@ class MusicPlaybackService : MediaBrowserServiceCompat() {
                 if (fromWaveWidget) handleWaveWidgetMediaButton(intent)
                 else androidx.media.session.MediaButtonReceiver.handleIntent(mediaSession, intent)
             }
-            MediaStore.INTENT_ACTION_MEDIA_PLAY_FROM_SEARCH -> playCarSearch(
-                resolveCarSearchQuery(intent.getStringExtra(android.app.SearchManager.QUERY), intent.extras),
+            MediaStore.INTENT_ACTION_MEDIA_PLAY_FROM_SEARCH -> playAndroidAutoSearch(
+                intent.getStringExtra(android.app.SearchManager.QUERY).orEmpty(), intent.extras,
             )
             ACTION_PREVIOUS -> musicPlayer.previous()
             ACTION_TOGGLE -> musicPlayer.togglePlayPause()
@@ -675,6 +756,19 @@ class MusicPlaybackService : MediaBrowserServiceCompat() {
     }
 
 
+
+    override fun onUnbind(intent: Intent?): Boolean {
+        autoPlaybackJob?.cancel()
+        if (autoBrowserDelegate.isInitialized()) autoBrowser.disconnect()
+        return super.onUnbind(intent)
+    }
+
+    override fun onUnsubscribe(parentId: String) {
+        if (parentId.startsWith("auto:") && autoBrowserDelegate.isInitialized()) {
+            autoBrowser.unsubscribe("${currentBrowserInfo.packageName}|$parentId|")
+        }
+        super.onUnsubscribe(parentId)
+    }
 
     override fun onTaskRemoved(rootIntent: Intent?) {
         // stopWithTask is false in the Manifest because it cannot express the
@@ -718,6 +812,8 @@ class MusicPlaybackService : MediaBrowserServiceCompat() {
         // The service is the last thing standing in a playback-only session, so
         // this is the last chance to get buffered log records onto disk.
         com.lastwave.app.diagnostics.AppLog.flush()
+        autoPlaybackJob?.cancel()
+        if (autoBrowserDelegate.isInitialized()) autoBrowser.disconnect()
         detectorJob?.cancel()
         artworkJob?.cancel()
         WaveWidgetUpdater.setPlaybackServiceActive(false)
