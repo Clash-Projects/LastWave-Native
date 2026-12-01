@@ -10,6 +10,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.runtime.*
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.focusRestorer
@@ -29,6 +30,7 @@ import com.lastwave.app.ui.player.LocalMusicPlayer
 import com.lastwave.app.ui.player.PlayerViewModel
 import com.lastwave.app.ui.theme.LocalLiquidGlass
 import kotlinx.coroutines.flow.collect
+import kotlinx.coroutines.delay
 
 @Composable
 fun TvApp() {
@@ -39,6 +41,7 @@ fun TvApp() {
     val artwork: ArtworkViewModel = hiltViewModel()
     val cellular by artwork.isCellular.collectAsStateWithLifecycle()
     var addTrack by remember { mutableStateOf<PlayableTrack?>(null) }
+    var playbackNotice by remember { mutableStateOf<String?>(null) }
     val bridge: AppRouteNavBridge = hiltViewModel()
     val pendingRoute by bridge.routeNavigator.pendingRoute.collectAsStateWithLifecycle()
     val artists: ArtistAlbumNavBridge = hiltViewModel()
@@ -61,6 +64,10 @@ fun TvApp() {
                 is ArtistAlbumNavTarget.Album -> nav.navigate(Screen.AlbumDetail.createRoute(target.title, target.artist, target.browseId))
             }
         }
+    }
+    LaunchedEffect(player) { player.toastMessage.collect { playbackNotice = it } }
+    LaunchedEffect(playbackNotice) {
+        if (playbackNotice != null) { delay(4_000); playbackNotice = null }
     }
     LaunchedEffect(genre) { if (genre != null) navigate(Screen.Genres.route) }
     LaunchedEffect(seed) { if (seed != null) navigate(Screen.Create.route) }
@@ -118,6 +125,13 @@ fun TvApp() {
                     Box(Modifier.weight(1f).fillMaxHeight()) { TvNavHost(nav) }
                 }
                 addTrack?.let { track -> TvAddToPlaylistDialog(track, { addTrack = null }, player) }
+                playbackNotice?.let { message ->
+                    Box(Modifier.fillMaxSize().padding(48.dp), contentAlignment = Alignment.BottomCenter) {
+                        Surface(shape = MaterialTheme.shapes.medium, color = MaterialTheme.colorScheme.inverseSurface, contentColor = MaterialTheme.colorScheme.inverseOnSurface) {
+                            Text(message, Modifier.padding(16.dp), style = MaterialTheme.typography.titleMedium)
+                        }
+                    }
+                }
             }
         }
     }

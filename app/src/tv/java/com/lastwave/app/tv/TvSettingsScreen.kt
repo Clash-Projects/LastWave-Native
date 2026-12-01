@@ -57,6 +57,7 @@ internal fun TvSettingsScreen(onNavigate: (String) -> Unit, viewModel: SettingsV
         item { TvButton("YouTube account", { onNavigate("tv_youtube_account") }) }
         item { TvButton("Spotify account", { onNavigate("tv_spotify_account") }) }
         item { TvButton("Permissions", { onNavigate("tv_permissions") }) }
+        item { TvButton("TV app updates", { onNavigate("tv_updates") }) }
         item { TvButton("Automix", { onNavigate("tv_automix") }) }
         item { TvButton("Downloads", { onNavigate(Screen.Downloads.route) }) }
         item { TvButton("Provider modules", { onNavigate(Screen.ProviderModules.route) }) }

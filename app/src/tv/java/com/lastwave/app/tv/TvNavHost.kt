@@ -47,6 +47,7 @@ internal fun TvNavHost(navController: NavHostController) {
         composable("tv_youtube_account") { TvFocusScope { TvYouTubeAccountScreen({ navController.navigate(it) }) } }
         composable("tv_spotify_account") { TvFocusScope { TvSpotifyAccountScreen({ navController.navigate(it) }) } }
         composable("tv_permissions") { TvFocusScope { TvPermissionsScreen() } }
+        composable("tv_updates") { TvFocusScope { TvUpdateScreen() } }
         composable("tv_local_music") { TvFocusScope { TvLocalMusicScreen({ navController.navigate(it) }) } }
 
         composable(Screen.Splash.route) {
@@ -258,28 +259,25 @@ internal fun TvNavHost(navController: NavHostController) {
 
         composable(Screen.Downloads.route) { backStackEntry ->
             TvFocusScope {
-                com.lastwave.app.ui.settings.DownloadsScreen(onBack = { navController.safePopBackStack(backStackEntry) })
+                TvDownloadsScreen({ navController.navigate(it) })
             }
         }
 
         composable(Screen.Storage.route) { backStackEntry ->
             TvFocusScope {
-                com.lastwave.app.ui.settings.StorageScreen(
-                    onBack = { navController.safePopBackStack(backStackEntry) },
-                    onOpenDownloads = { navController.navigate(Screen.Downloads.route) },
-                )
+                TvStorageScreen({ navController.navigate(it) })
             }
         }
 
         composable(Screen.ProviderModules.route) { backStackEntry ->
             TvFocusScope {
-                com.lastwave.app.ui.settings.ModulesScreen(onBack = { navController.safePopBackStack(backStackEntry) })
+                TvModulesScreen({ navController.navigate(it) })
             }
         }
 
         composable(Screen.HomeSections.route) { backStackEntry ->
             TvFocusScope {
-                com.lastwave.app.ui.settings.HomeSectionsScreen(onBack = { navController.safePopBackStack(backStackEntry) })
+                TvHomeSectionsScreen()
             }
         }
 
