@@ -150,11 +150,12 @@ jobs:
       - name: Grant Gradle execute permission
         run: chmod +x gradlew
 
-      - name: Verify TV remote media keys
+      - name: Verify TV playback and update regressions
         run: >-
           ./gradlew :app:testDebugUnitTest -PandroidTv=true
           --tests 'com.lastwave.app.tv.TvMediaKeysTest'
           --tests 'com.lastwave.app.tv.TvUpdateAssetTest'
+          --tests 'com.lastwave.app.tv.TvAutoMixPreferencesTest'
           --tests 'com.lastwave.app.data.update.AppUpdateManagerTest' --stacktrace
 
       - name: Upload TV test results
@@ -239,6 +240,7 @@ jobs:
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -no-boot-anim -noaudio
           script: |
             set -euo pipefail
+            trap 'adb logcat -d > tv-logcat.txt || true' EXIT
             adb install tv-apk/*.apk
             adb shell pm grant com.lastwave.app android.permission.READ_MEDIA_AUDIO
             adb shell pm grant com.lastwave.app android.permission.POST_NOTIFICATIONS || true
