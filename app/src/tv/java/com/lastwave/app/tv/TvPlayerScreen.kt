@@ -47,7 +47,6 @@ import androidx.media3.common.Player
 import com.lastwave.app.playback.MusicPlayer
 import com.lastwave.app.playback.PlayableTrack
 import com.lastwave.app.playback.automix.api.DeckBlendTelemetry
-import com.lastwave.app.ui.navigation.Screen
 import com.lastwave.app.ui.player.PlayerViewModel
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
@@ -63,6 +62,7 @@ fun TvNowPlayingScreen(
     }
     val state by stableState.collectAsStateWithLifecycle(initialValue = viewModel.fullPlayerState.value)
     val extras: TvPlayerViewModel = hiltViewModel()
+    val preferences by viewModel.settings.collectAsStateWithLifecycle()
     val keys by extras.likedKeys.collectAsStateWithLifecycle()
     var tab by rememberSaveable { mutableStateOf("Now playing") }
     var playlist by remember { mutableStateOf<PlayableTrack?>(null) }
@@ -151,7 +151,7 @@ fun TvNowPlayingScreen(
                             TvButton("Audio settings", { onNavigate("tv_audio_settings") })
                             TvButton("Signal path / USB DAC", { output = "signal" })
                             TvButton("Cast", { output = "cast" })
-                            TvButton("Music video", { video = track })
+                            if (preferences.musicVideoEnabled) TvButton("Music video", { video = track })
                         }
                     }
                 }
