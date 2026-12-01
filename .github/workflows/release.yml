@@ -138,6 +138,22 @@ jobs:
           fi
           ls -lh final_apk/
 
+      - name: Build Android TV APK
+        env:
+          SIGNING_KEY: ${{ secrets.SIGNING_KEY }}
+          RELEASE_STORE_PASSWORD: ${{ secrets.KEY_STORE_PASSWORD || secrets.RELEASE_STORE_PASSWORD }}
+          RELEASE_KEY_ALIAS: ${{ secrets.ALIAS || secrets.RELEASE_KEY_ALIAS || 'release_key' }}
+          RELEASE_KEY_PASSWORD: ${{ secrets.KEY_PASSWORD || secrets.RELEASE_KEY_PASSWORD }}
+        run: |
+          rm -f app/build/outputs/apk/release/*.apk
+          ./gradlew assembleRelease -PandroidTv=true --stacktrace
+
+      - name: Stage Android TV APK
+        env:
+          TAG: ${{ inputs.tag_name }}
+        run: |
+          cp app/build/outputs/apk/release/app-release.apk "final_apk/LastWave-tv-v${TAG}.apk"
+
       - name: Verify APK signatures + publish checksums
         env:
           EXPECTED_CERT_SHA256: ${{ secrets.EXPECTED_CERT_SHA256 }}
@@ -184,6 +200,7 @@ jobs:
           | **`LastWave-v__TAG__-universal.apk`** (~22 MB) | **Android 10+ (Android 10 – 16+)** | **Standard Recommended Release.** R8-optimized with uncompressed page-aligned native libraries for instant memory mapping. |
           | **`LastWave-v__TAG__-universal-uncompressed.apk`** (~89 MB) | **Android 10+ (Android 10 – 16+)** | **Raw Release.** Unminified debuggable variant with uncompressed native libraries. |
           | **`LastWave-v__TAG__-android7.apk`** (~17 MB) | **Android 7.0 – 9.0 (Legacy)** | **Legacy Android 7.0+ Variant.** Built with compressed native libraries for older package managers. |
+          | **`LastWave-tv-v__TAG__.apk`** | **Android TV / Google TV (Android 10+)** | **TV release.** Landscape layouts, remote navigation and the same native audio engine. |
           | **`LastWave-v__TAG__-vivo-origin.apk`** (~22 MB) | **vivo phones (OriginOS)** | **vivo Origin Island & music widget build.** Separate APK so vivo's Origin Island and music widget show LastWave. |
 
           > [!NOTE]
