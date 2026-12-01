@@ -123,7 +123,11 @@ jobs:
           VERSION=$(grep 'versionName = ' app/build.gradle.kts | head -n1 | sed -E 's/.*"([^"]+)".*/\1/')
           VERSION_CODE=$(grep 'versionCode = ' app/build.gradle.kts | head -n1 | sed -E 's/.*=[[:space:]]*([0-9]+).*/\1/')
           mkdir -p final_apk
-          APK="final_apk/LastWave-v${VERSION}-${VARIANT}.apk"
+          if [ "$VARIANT" = tv ]; then
+            APK="final_apk/LastWave-tv-v${VERSION}.apk"
+          else
+            APK="final_apk/LastWave-v${VERSION}-${VARIANT}.apk"
+          fi
           cp "app/build/outputs/apk/${APK_OUTPUT}" "$APK"
           SDKROOT="${ANDROID_HOME:-$ANDROID_SDK_ROOT}"
           BUILD_TOOLS=$(find "$SDKROOT/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -n1)

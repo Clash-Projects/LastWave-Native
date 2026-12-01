@@ -230,7 +230,8 @@ jobs:
         with:
           api-level: 34
           target: android-tv
-          arch: x86_64
+          # Google publishes the API 34 TV image as x86, not x86_64.
+          arch: x86
           profile: tv_1080p
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -no-boot-anim -noaudio
