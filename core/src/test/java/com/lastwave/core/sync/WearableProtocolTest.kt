@@ -82,4 +82,10 @@ class WearableProtocolTest {
         assertEquals(12, payload.currentIndex)
         assertTrue(Json.encodeToString(payload).toByteArray(Charsets.UTF_8).size <= 90_000)
     }
+    @Test fun timestampDefaultsAreAlwaysIncludedInMessages() {
+        assertTrue(Json.encodeToString(WearQueuePayload()).contains("\"timestamp\":"))
+        assertTrue(Json.encodeToString(WearPlaylistsPayload()).contains("\"timestamp\":"))
+        assertTrue(Json.encodeToString(WearPlaylistTracksResponse("id", "Name")).contains("\"timestamp\":"))
+        assertTrue(Json.encodeToString(PlaybackCommand(PlaybackCommand.Action.PAUSE)).contains("\"timestamp\":"))
+    }
 }

@@ -1,5 +1,8 @@
+@file:OptIn(kotlinx.serialization.ExperimentalSerializationApi::class)
+
 package com.lastwave.core.sync
 
+import kotlinx.serialization.EncodeDefault
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
@@ -45,6 +48,7 @@ data class PlaybackCommand(
     val artist: String? = null,
     val playlistId: String? = null,
     val trackIndex: Int? = null,
+    @EncodeDefault
     val timestamp: Long = System.currentTimeMillis(),
 ) {
     enum class Action {
@@ -123,6 +127,7 @@ data class WearPlaylistItem(
 @Serializable
 data class WearPlaylistsPayload(
     val playlists: List<WearPlaylistItem> = emptyList(),
+    @EncodeDefault
     val timestamp: Long = System.currentTimeMillis(),
 )
 
@@ -139,6 +144,7 @@ data class WearPlaylistTracksResponse(
     val offset: Int = 0,
     val totalCount: Int = 0,
     val tracks: List<WearTrackItem> = emptyList(),
+    @EncodeDefault
     val timestamp: Long = System.currentTimeMillis(),
 )
 
@@ -148,6 +154,7 @@ data class WearQueuePayload(
     val currentIndex: Int = -1,
     val tracks: List<WearTrackItem> = emptyList(),
     val sourceLabel: String = "",
+    @EncodeDefault
     val timestamp: Long = System.currentTimeMillis(),
 )
 
