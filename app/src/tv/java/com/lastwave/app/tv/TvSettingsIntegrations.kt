@@ -30,6 +30,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.focusRestorer
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.input.PasswordVisualTransformation
 import androidx.compose.ui.unit.dp
@@ -42,6 +43,13 @@ import com.lastwave.app.data.local.nativeDisplayName
 import com.lastwave.app.data.scrobbler.ExtraService
 import com.lastwave.app.ui.navigation.Screen
 import com.lastwave.app.ui.settings.SettingsViewModel
+import com.lastwave.app.ui.settings.ExternalPlaylistImportViewModel
+import com.lastwave.app.ui.settings.YouTubePlaylistImportViewModel
+import com.lastwave.app.ui.settings.ImportTab
+import com.lastwave.app.ui.home.HomeViewModel
+import com.lastwave.app.ui.home.FriendProfileTab
+import com.lastwave.app.ui.home.FriendProfileViewModel
+import com.lastwave.app.playback.PlayableTrack
 
 @Composable
 internal fun TvIntegrationsScreen(onNavigate: (String) -> Unit, viewModel: SettingsViewModel = hiltViewModel()) {
@@ -275,6 +283,196 @@ private fun TvYouTubeSyncSettings(viewModel: SettingsViewModel) {
         if (loading) item { TvMessage("Loading channels…") }
         itemsIndexed(channels, key = { index, channel -> "$index:${channel.channelId}:${channel.pageId}" }) { _, channel ->
             TvButton("${if (channel.isActive) "✓ " else ""}${channel.accountName}", { viewModel.selectYtChannel(channel); selectChannels = false }, Modifier.fillMaxWidth())
+        }
+    }
+}
+
+@Composable
+internal fun TvExternalImportScreen(onNavigate: (String) -> Unit, viewModel: ExternalPlaylistImportViewModel = hiltViewModel()) {
+    val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val connected by viewModel.spotifyConnected.collectAsStateWithLifecycle()
+    val playlists by viewModel.userPlaylists.collectAsStateWithLifecycle()
+    val loading by viewModel.loadingUserPlaylists.collectAsStateWithLifecycle()
+    LazyColumn(Modifier.fillMaxSize().focusRestorer(), contentPadding = PaddingValues(8.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        item(key = "title") { TvHeading("Import playlists") }
+        item(key = "youtube") { TvButton("YouTube Music or playlist file", { onNavigate(Screen.YouTubeImport.route) }) }
+        item(key = "link") { OutlinedTextField(state.link, viewModel::onLinkChange, label = { Text("Spotify or Apple Music playlist URL") }, modifier = Modifier.fillMaxWidth(), singleLine = true) }
+        if (!state.isLoading && !state.isImporting) item(key = "preview") { TvButton("Preview link", viewModel::loadPreview) }
+        if (state.isLoading) item(key = "loading") { TvMessage("Loading playlist…") }
+        if (state.isImporting) item(key = "importing") { TvMessage(state.progress ?: "Importing playlist…") }
+        state.errorMessage?.let { message -> item(key = "error") { TvMessage(message) } }
+        state.preview?.let { preview ->
+            item(key = "preview_title") {
+                TvHeading(preview.title)
+                Text("${preview.rows.size} tracks · ${preview.source.label}", style = MaterialTheme.typography.bodyLarge)
+            }
+            if (!state.isImporting && !state.isLoading) item(key = "import") {
+                TvButton("Import to library", { viewModel.import { saved -> onNavigate(Screen.PlaylistDetail.createRoute(saved.id)) } })
+            }
+            itemsIndexed(preview.rows, key = { index, row -> "preview:$index:${row.title}:${row.artist}" }) { index, row ->
+                Text("${index + 1}. ${row.title} · ${row.artist}", style = MaterialTheme.typography.bodyLarge)
+            }
+            item(key = "clear_preview") { TvButton("Close preview", viewModel::clearPreview) }
+        }
+        item(key = "spotify_title") { TvHeading("Spotify library") }
+        if (!connected) item(key = "connect_spotify") { TvButton("Connect Spotify", { onNavigate("tv_spotify_account") }) }
+        else {
+            item(key = "liked_songs") { TvButton("Liked songs", viewModel::selectLikedSongs) }
+            item(key = "refresh_spotify") { TvButton("Refresh playlists", viewModel::loadUserPlaylists) }
+            if (loading) item(key = "spotify_loading") { TvMessage("Loading Spotify playlists…") }
+            items(playlists, key = { "spotify:${it.id}" }) { playlist ->
+                TvTrackRow(playlist.name, playlist.trackCount?.let { "$it tracks" }, playlist.artworkUrl, { viewModel.selectUserPlaylist(playlist) })
+            }
+        }
+    }
+}
+
+@Composable
+internal fun TvYouTubeImportScreen(onNavigate: (String) -> Unit, viewModel: YouTubePlaylistImportViewModel = hiltViewModel()) {
+    val context = LocalContext.current
+    val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val onImported: (List<com.lastwave.app.data.playlist.SavedPlaylist>) -> Unit = { saved ->
+        onNavigate(saved.singleOrNull()?.id?.let(Screen.PlaylistDetail::createRoute) ?: Screen.Playlist.route)
+    }
+    val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) {
+            try {
+                val name = context.contentResolver.query(uri, arrayOf(android.provider.OpenableColumns.DISPLAY_NAME), null, null, null)?.use {
+                    if (it.moveToFirst()) it.getString(0) else null
+                } ?: "Imported playlist.csv"
+                val stream = context.contentResolver.openInputStream(uri)
+                if (stream == null) viewModel.showError("Couldn't open this file.")
+                else viewModel.importCsv(stream, name) { onImported(listOf(it)) }
+            } catch (_: Exception) { viewModel.showError("Couldn't read this playlist file. Select it again.") }
+        }
+    }
+    Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        TvHeading("YouTube Music import")
+        LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+            items(ImportTab.entries, key = { it.name }) { tab ->
+                TvButton((if (state.selectedTab == tab) "✓ " else "") + stringResource(tab.titleRes), { viewModel.selectTab(tab) })
+            }
+        }
+        LazyColumn(Modifier.weight(1f).focusRestorer(), contentPadding = PaddingValues(8.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+            state.errorMessage?.let { error -> item(key = "error") { TvMessage(error) } }
+            if (state.isImporting || state.isCsvImporting) item(key = "importing") { TvMessage(state.importProgress ?: "Importing…") }
+            when (state.selectedTab) {
+                ImportTab.LIBRARY -> {
+                    if (!state.ytConnected) item(key = "connect") { TvButton("Connect YouTube Music", { onNavigate("tv_youtube_account") }) }
+                    item(key = "refresh") { TvButton("Refresh library", { viewModel.loadLibrary(true) }) }
+                    item(key = "select_all") {
+                        LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                            item { TvButton("Select all", { viewModel.selectAll(true) }) }
+                            item { TvButton("Select none", { viewModel.selectAll(false) }) }
+                        }
+                    }
+                }
+                ImportTab.SEARCH -> {
+                    item(key = "search_field") { OutlinedTextField(state.query, viewModel::onQueryChange, modifier = Modifier.fillMaxWidth(), label = { Text("Find YouTube playlists") }, singleLine = true) }
+                    item(key = "search") { TvButton("Search", { viewModel.search() }) }
+                }
+                ImportTab.LINK -> {
+                    item(key = "link") { OutlinedTextField(state.directLink, viewModel::onDirectLinkChange, modifier = Modifier.fillMaxWidth(), label = { Text("YouTube Music playlist link") }, singleLine = true) }
+                    item(key = "open_link") { TvButton("Preview playlist", { viewModel.resolveDirectLink() }) }
+                }
+                ImportTab.CSV -> item(key = "file_picker") {
+                    TvButton("Choose playlist file", {
+                        try { picker.launch(arrayOf("text/*", "application/octet-stream", "*/*")) }
+                        catch (_: android.content.ActivityNotFoundException) { viewModel.showError("A document provider is unavailable on this TV. Use a playlist link instead.") }
+                    })
+                }
+            }
+            if (state.isSearching || state.isLoadingLibrary || state.isPreviewLoading) item(key = "loading") { TvMessage("Loading playlists…") }
+            val playlists = when (state.selectedTab) {
+                ImportTab.LIBRARY -> state.libraryPlaylists
+                ImportTab.SEARCH -> state.searchResults
+                else -> emptyList()
+            }
+            if (state.selectedPlaylistIds.isNotEmpty() && !state.isImporting) item(key = "import_selected") {
+                TvButton("Import ${state.selectedPlaylistIds.size} selected playlists", { viewModel.importSelected(onImported) })
+            }
+            itemsIndexed(playlists, key = { index, playlist -> "playlist:$index:${playlist.id}" }) { _, playlist ->
+                TvTrackRow(playlist.title, playlist.author, playlist.artworkUrl, { viewModel.loadPreview(playlist.id) }, trailing = {
+                    val selected = playlist.id in state.selectedPlaylistIds
+                    TvButton(if (selected) "✓ Selected" else "Select", { viewModel.togglePlaylistSelection(playlist.id) })
+                })
+            }
+            state.previewPlaylist?.let { preview ->
+                item(key = "preview_title") { TvHeading(preview.title) }
+                if (!state.isImporting) item(key = "import_preview") { TvButton("Import this playlist", { viewModel.importPreview(onImported) }) }
+                item(key = "dismiss_preview") { TvButton("Close preview", viewModel::dismissPreview) }
+                itemsIndexed(preview.tracks, key = { index, track -> "preview:$index:${track.videoId}" }) { _, track ->
+                    Text("${track.title} · ${track.artist}", style = MaterialTheme.typography.bodyLarge)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+internal fun TvFriendsScreen(onNavigate: (String) -> Unit, viewModel: HomeViewModel = hiltViewModel()) {
+    val state by viewModel.uiState.collectAsStateWithLifecycle()
+    LaunchedEffect(viewModel) { viewModel.openFriendsSheet() }
+    LazyColumn(Modifier.fillMaxSize().focusRestorer(), contentPadding = PaddingValues(8.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        item(key = "title") { TvHeading("Friends") }
+        item(key = "refresh") { TvButton("Refresh", viewModel::refresh) }
+        if (state.isLoadingFriends) item(key = "loading") { TvMessage("Loading friends…") }
+        if (!state.isLoadingFriends && state.friends.isEmpty()) item(key = "empty") { TvMessage("Connect Last.fm to see your friends and their music.") }
+        items(state.sortedFriends, key = { it.name }) { friend ->
+            TvTrackRow(friend.displayName, friend.name, friend.avatarUrl, {
+                onNavigate(Screen.FriendProfile.createRoute(friend.name, friend.displayName, friend.avatarUrl))
+            }, trailing = { TvButton(if (friend.name in state.pinnedFriends) "Unpin" else "Pin", { viewModel.toggleFriendPinned(friend.name) }) })
+        }
+    }
+}
+
+@Composable
+internal fun TvFriendProfileScreen(
+    username: String,
+    displayName: String?,
+    avatarUrl: String?,
+    onNavigate: (String) -> Unit,
+    viewModel: FriendProfileViewModel = hiltViewModel(),
+) {
+    val state by viewModel.uiState.collectAsStateWithLifecycle()
+    LaunchedEffect(username) { viewModel.loadFriend(username, displayName, avatarUrl) }
+    LazyColumn(Modifier.fillMaxSize().focusRestorer(), contentPadding = PaddingValues(8.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+        item(key = "title") { TvHeading(state.displayName) }
+        item(key = "controls") {
+            LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                item { TvButton("Refresh", viewModel::refresh) }
+                item { TvButton(if (state.isPinned) "Unpin friend" else "Pin friend", viewModel::togglePinned) }
+                items(FriendProfileTab.entries, key = { it.name }) { tab -> TvButton(stringResource(tab.labelRes), { viewModel.setTab(tab) }) }
+            }
+        }
+        if (state.isLoading || state.isRefreshing) item(key = "loading") { TvMessage("Loading profile…") }
+        state.error?.let { error -> item(key = "error") { TvMessage(error, viewModel::refresh) } }
+        state.stats?.let { stats -> item(key = "stats") { TvMessage("${stats.scrobbles} scrobbles · ${stats.trackCount} tracks · ${stats.artistCount} artists") } }
+        if (state.selectedTab == FriendProfileTab.TOP_TRACKS) item(key = "periods") {
+            LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                items(listOf("7day" to "Past week", "1month" to "Past month", "overall" to "All time")) { (period, label) ->
+                    TvButton((if (state.selectedPeriod == period) "✓ " else "") + label, { viewModel.setPeriod(period) })
+                }
+            }
+        }
+        if (state.selectedTab == FriendProfileTab.TOP_ARTISTS) {
+            itemsIndexed(state.topArtists, key = { index, artist -> "$index:${artist.name}" }) { _, artist ->
+                TvTrackRow(artist.name, null, artist.artworkUrl, { onNavigate(Screen.ArtistDetail.createRoute(artist.name)) })
+            }
+        } else {
+            val tracks = if (state.selectedTab == FriendProfileTab.RECENT) state.recentTracks else when (state.selectedPeriod) {
+                "7day" -> state.topTracks7Days
+                "1month" -> state.topTracks30Days
+                else -> state.topTracksOverall
+            }
+            itemsIndexed(tracks, key = { index, track -> "$index:${track.name}:${track.artist}" }) { index, track ->
+                TvTrackRow(track.name, track.artist, track.artworkUrl, {
+                    viewModel.playQueue(tracks, index)
+                    onNavigate("tv_player")
+                }, trailing = {
+                    TvTrackActionsButton(PlayableTrack(track.name, track.artist, artworkUrl = track.artworkUrl, videoId = track.videoId))
+                })
+            }
         }
     }
 }
