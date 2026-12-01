@@ -73,20 +73,22 @@ fun NowPlayingScreen(state: WearPlaybackState, connected: Boolean, onRetry: () -
                     }
                     true
                 }.focusable()) {
-            item { ListHeader { Text("Now Playing") } }
             if (!connected) item { WatchAction("Phone not connected", "Retry connection", onRetry) }
             item {
                 Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
-                    if (!state.artworkUrl.isNullOrBlank()) {
-                        AsyncImage(model = ImageRequest.Builder(LocalContext.current).data(state.artworkUrl).size(96).build(),
-                            contentDescription = null, contentScale = ContentScale.Crop,
-                            modifier = Modifier.size(64.dp).clip(CircleShape))
-                        Spacer(Modifier.height(8.dp))
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                        if (!state.artworkUrl.isNullOrBlank()) {
+                            AsyncImage(model = ImageRequest.Builder(LocalContext.current).data(state.artworkUrl).size(96).build(),
+                                contentDescription = null, contentScale = ContentScale.Crop,
+                                modifier = Modifier.size(32.dp).clip(CircleShape))
+                        }
+                        Column(Modifier.weight(1f), horizontalAlignment = Alignment.CenterHorizontally) {
+                            Text(state.title.ifBlank { "Nothing playing" }, style = MaterialTheme.typography.titleSmall,
+                                maxLines = 2, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)
+                            Text(state.artist, style = MaterialTheme.typography.bodySmall,
+                                maxLines = 1, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)
+                        }
                     }
-                    Text(state.title.ifBlank { "Nothing playing" }, style = MaterialTheme.typography.titleMedium,
-                        maxLines = 2, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)
-                    Text(state.artist, style = MaterialTheme.typography.bodySmall,
-                        maxLines = 2, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)
                     Spacer(Modifier.height(12.dp))
                     Canvas(Modifier.fillMaxWidth().height(4.dp)) {
                         drawLine(trackColor, Offset(0f, size.height / 2), Offset(size.width, size.height / 2), size.height)
