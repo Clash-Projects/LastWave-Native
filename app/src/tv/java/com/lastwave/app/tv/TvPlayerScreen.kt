@@ -43,7 +43,7 @@ import com.lastwave.app.ui.player.PlayerViewModel
 @Composable
 fun TvNowPlayingScreen(
     onNavigate: (String) -> Unit,
-    viewModel: PlayerViewModel = hiltViewModel(),
+    viewModel: PlayerViewModel = LocalTvPlayerViewModel.current ?: hiltViewModel(),
 ) {
     val state by viewModel.fullPlayerState.collectAsStateWithLifecycle()
     val extras: TvPlayerViewModel = hiltViewModel()

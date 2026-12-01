@@ -44,7 +44,7 @@ fun TvTrackActionsButton(track: PlayableTrack, modifier: Modifier = Modifier) {
 fun TvTrackActions(
     track: PlayableTrack,
     onDismiss: () -> Unit,
-    viewModel: PlayerViewModel = hiltViewModel(),
+    viewModel: PlayerViewModel = LocalTvPlayerViewModel.current ?: hiltViewModel(),
 ) {
     val extras: TvPlayerViewModel = hiltViewModel()
     val keys by extras.likedKeys.collectAsStateWithLifecycle()
@@ -88,7 +88,7 @@ fun TvTrackActions(
 fun TvAddToPlaylistDialog(
     track: PlayableTrack,
     onDismiss: () -> Unit,
-    viewModel: PlayerViewModel = hiltViewModel(),
+    viewModel: PlayerViewModel = LocalTvPlayerViewModel.current ?: hiltViewModel(),
 ) {
     val playlists by viewModel.customPlaylists.collectAsStateWithLifecycle()
     val offline by viewModel.offlinePlaylists.collectAsStateWithLifecycle()

@@ -31,7 +31,7 @@ import kotlinx.coroutines.flow.map
 @OptIn(ExperimentalLayoutApi::class)
 @Composable
 fun TvAutomixScreen(onNavigate: (String) -> Unit, viewModel: TvPlayerViewModel = hiltViewModel()) {
-    val playerViewModel: PlayerViewModel = hiltViewModel()
+    val playerViewModel: PlayerViewModel = LocalTvPlayerViewModel.current ?: hiltViewModel()
     val mix by viewModel.autoMix.collectAsStateWithLifecycle()
     val settings by playerViewModel.settings.collectAsStateWithLifecycle()
     val error by viewModel.message.collectAsStateWithLifecycle()
