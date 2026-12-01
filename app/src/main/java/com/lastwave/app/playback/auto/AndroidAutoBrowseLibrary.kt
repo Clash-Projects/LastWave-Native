@@ -186,7 +186,9 @@ class AndroidAutoBrowseLibrary @Inject constructor(
             .distinctBy { it.id }
     }
 
-    private suspend fun songs(all: List<SavedPlaylist> = playlists.get().getAll()): List<PlayableTrack> =
+    private suspend fun songs(): List<PlayableTrack> = songs(playlists.get().getAll())
+
+    private suspend fun songs(all: List<SavedPlaylist>): List<PlayableTrack> =
         (downloads.get().getAllList().map(::downloadTrack) + all.flatMap { it.tracks }.map { it.toPlayableTrack() })
             .distinctBy(AutoBrowseContract::identity)
 

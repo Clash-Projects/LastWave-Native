@@ -44,6 +44,7 @@ import com.lastwave.app.playback.auto.AndroidAutoBrowser
 import com.lastwave.app.playback.auto.loadAndroidAutoChildren
 import com.lastwave.app.playback.auto.playAndroidAutoMediaId
 import com.lastwave.app.playback.auto.playAndroidAutoSearch
+import com.lastwave.app.playback.auto.publishAndroidAutoSystemState
 import com.lastwave.app.R
 import com.lastwave.app.data.local.ScrobblerPreferences
 import com.lastwave.app.data.local.ScrobblerSettings

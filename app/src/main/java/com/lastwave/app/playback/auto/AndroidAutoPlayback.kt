@@ -84,8 +84,8 @@ object AndroidAutoPlayback {
                 putBoolean(CROSSFADE_ACTIVE, state.isCrossfading)
             })
             .setActiveQueueItemId(
-                state.currentIndex.takeIf { it in state.queue.indices }?.toLong()
-                    ?: android.support.v4.media.session.MediaSessionCompat.QueueItem.UNKNOWN_ID,
+                state.currentIndex.toLong().takeIf { state.currentIndex in state.queue.indices }
+                    ?: android.support.v4.media.session.MediaSessionCompat.QueueItem.UNKNOWN_ID.toLong(),
             )
             .setBufferedPosition(state.bufferedPositionMs.coerceAtLeast(0))
             .setState(

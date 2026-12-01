@@ -9,7 +9,6 @@ import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
-import kotlinx.coroutines.isActive
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withTimeoutOrNull
 
@@ -48,8 +47,8 @@ internal class AndroidAutoBrowser(
                 android.util.Log.w("AndroidAuto", "Browser request failed", error)
             } finally {
                 val job = currentCoroutineContext()[Job]
-                // A superseded request must not publish stale results.
-                if (job?.isActive == true) runCatching { result.sendResult(items) }
+                // A superseded request completes empty rather than publishing stale results.
+                runCatching { result.sendResult(items) }
                 if (requests[key] === job) requests.remove(key)
             }
         }
