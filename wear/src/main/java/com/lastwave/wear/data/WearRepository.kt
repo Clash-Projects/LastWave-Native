@@ -12,6 +12,7 @@ import com.lastwave.core.sync.WearQueuePayload
 import com.lastwave.core.sync.WearTrackItem
 import com.lastwave.wear.complication.NowPlayingComplicationService
 import com.lastwave.wear.tile.NowPlayingTileService
+import com.lastwave.wear.sync.MAX_CACHED_ARTWORK
 import com.lastwave.wear.sync.WearPayloadReceiver
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -20,7 +21,7 @@ import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 
 class WearRepository(private val context: Context) : WearPayloadReceiver {
-    private val artworkUris = android.util.LruCache<String, String>(48)
+    private val artworkUris = android.util.LruCache<String, String>(MAX_CACHED_ARTWORK)
     private val json = Json { ignoreUnknownKeys = true }
     private val snapshotPrefs = context.getSharedPreferences("wear_playback_snapshot", Context.MODE_PRIVATE)
     private val _activePlaybackState = MutableStateFlow(loadPersistedSnapshot())
@@ -54,13 +55,16 @@ class WearRepository(private val context: Context) : WearPayloadReceiver {
         _activeQueue.update { if (queue.timestamp >= it.timestamp) queue else it }
     }
 
+    @Synchronized
     override fun updateSyncedPlaylists(playlists: List<WearPlaylistItem>) {
-        val unchanged = unchangedPlaylistIds(_syncedPlaylists.value, playlists)
-        _syncedPlaylists.value = playlists.map { it.copy(artworkUrl = localArtwork(it.artworkUrl)) }
+        val selected = playlists.take(100)
+        val unchanged = unchangedPlaylistIds(_syncedPlaylists.value, selected)
+        _syncedPlaylists.value = selected.map { it.copy(artworkUrl = localArtwork(it.artworkUrl)) }
         _playlistTracks.update { it.filterKeys(unchanged::contains) }
         _playlistTotalCounts.update { it.filterKeys(unchanged::contains) }
     }
 
+    @Synchronized
     override fun updatePlaylistPage(page: WearPlaylistTracksResponse) {
         _playlistTracks.update { current ->
             val merged = mergePlaylistPage(current[page.playlistId].orEmpty(), page)
@@ -78,12 +82,31 @@ class WearRepository(private val context: Context) : WearPayloadReceiver {
         if (payload.songId == _activePlaybackState.value.songId) _lyricsCache.value = mapOf(payload.songId to payload)
     }
 
+    @Synchronized
     fun registerArtwork(source: String, local: String) {
         val old = artworkUris.put(source, local)
         fun replace(uri: String?): String? = if (uri == source || (old != null && uri == old)) local else uri
         _activePlaybackState.update { it.copy(artworkUrl = replace(it.artworkUrl)) }
         _syncedPlaylists.update { list -> list.map { it.copy(artworkUrl = replace(it.artworkUrl)) } }
         _playlistTracks.update { map -> map.mapValues { (_, list) -> list.map { it.copy(artworkUrl = replace(it.artworkUrl)) } } }
+    }
+
+    @Synchronized
+    internal fun referencedArtworkUris(): Set<String> = buildSet {
+        _activePlaybackState.value.artworkUrl?.let(::add)
+        _syncedPlaylists.value.mapNotNullTo(this) { it.artworkUrl }
+    }
+
+    @Synchronized
+    internal fun releaseArtwork(local: String): Boolean {
+        if (local in referencedArtworkUris()) return false
+        val sources = artworkUris.snapshot().filterValues { it == local }.keys
+        sources.forEach { artworkUris.remove(it) }
+        // Track pages can outlive their artwork file; retain a usable source instead.
+        _playlistTracks.update { map -> map.mapValues { (_, list) -> list.map {
+            if (it.artworkUrl == local) it.copy(artworkUrl = sources.firstOrNull()) else it
+        } } }
+        return true
     }
 
     private fun localArtwork(uri: String?): String? = uri?.let { artworkUris.get(it) ?: it }

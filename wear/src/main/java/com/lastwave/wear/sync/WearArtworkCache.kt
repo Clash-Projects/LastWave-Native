@@ -21,6 +21,9 @@ import java.io.File
 import java.io.InputStream
 import java.security.MessageDigest
 
+// Selected covers and the current track must survive unrelated artwork arriving.
+internal const val MAX_CACHED_ARTWORK = 100 + 1 + 24
+
 internal class WearArtworkCache(context: Context, private val repository: WearRepository) {
     private val directory = File(context.cacheDir, "phone_artwork")
     private val dataClient = Wearable.getDataClient(context)
@@ -60,9 +63,20 @@ internal class WearArtworkCache(context: Context, private val repository: WearRe
                     currentCoroutineContext().ensureActive()
                 }
             }
-            directory.listFiles()?.sortedByDescending { it.lastModified() }?.drop(24)?.forEach { it.delete() }
+            val files = directory.listFiles().orEmpty().filter { it.isFile }
+                .associateBy { Uri.fromFile(it).toString() }
+            val evicted = artworkFilesToEvict(files.mapValues { it.value.lastModified() }, repository.referencedArtworkUris())
+            for (uri in evicted) {
+                if (repository.releaseArtwork(uri)) files[uri]?.delete()
+            }
         }
     }
+}
+
+internal fun artworkFilesToEvict(files: Map<String, Long>, referenced: Set<String>, limit: Int = MAX_CACHED_ARTWORK): List<String> {
+    val remaining = (limit - files.keys.count { it in referenced }).coerceAtLeast(0)
+    return files.entries.filterNot { it.key in referenced }.sortedByDescending { it.value }
+        .drop(remaining).map { it.key }
 }
 
 internal fun readArtwork(stream: InputStream, limit: Int = 128 * 1024): ByteArray? {
