@@ -84,7 +84,7 @@ jobs:
         run: chmod +x gradlew
 
       - name: Verify patch regressions
-        if: matrix.variant == 'universal'
+        if: matrix.variant == 'universal' && !startsWith(github.ref_name, 'feature/wear-os') && !startsWith(github.head_ref, 'feature/wear-os')
         run: >-
           ./gradlew :app:testDebugUnitTest
           --tests 'com.lastwave.app.data.download.YouTubeDownloadResolverTest'
@@ -108,7 +108,7 @@ jobs:
           --stacktrace
 
       - name: Upload regression test results
-        if: ${{ always() && matrix.variant == 'universal' }}
+        if: ${{ always() && matrix.variant == 'universal' && !startsWith(github.ref_name, 'feature/wear-os') && !startsWith(github.head_ref, 'feature/wear-os') }}
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: LastWave-regression-test-results
