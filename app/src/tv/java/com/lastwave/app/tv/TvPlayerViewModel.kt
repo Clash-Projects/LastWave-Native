@@ -52,13 +52,19 @@ class TvPlayerViewModel @Inject constructor(
     }
 
     fun cancelDownload(track: PlayableTrack) = downloads.cancelDownload(track.title, track.artist)
-    fun setAutoMix(enabled: Boolean) = save { autoMixPreferences.setAutoMixEnabled(enabled) }
+    fun setAutoMix(enabled: Boolean) = save {
+        autoMixPreferences.setAutoMixEnabled(enabled)
+        if (enabled) settingsPreferences.setCrossfadeEnabled(false)
+    }
     fun setDurationMode(mode: TransitionDurationMode) = save { autoMixPreferences.setDurationMode(mode) }
-    fun setDuration(seconds: Int) = save { autoMixPreferences.setTargetDurationSeconds(seconds) }
+    fun setDuration(seconds: Int) = save { autoMixPreferences.setTargetDurationSeconds(seconds.coerceIn(12, 30)) }
     fun setSweeps(enabled: Boolean) = save { autoMixPreferences.setSpectralFilterSweepsEnabled(enabled) }
     fun setThermalProfile(profile: ThermalProfile) = save { autoMixPreferences.setThermalProfile(profile) }
-    fun setCrossfade(enabled: Boolean) = save { settingsPreferences.setCrossfadeEnabled(enabled) }
-    fun setCrossfadeSeconds(seconds: Int) = save { settingsPreferences.setCrossfadeSeconds(seconds) }
+    fun setCrossfade(enabled: Boolean) = save {
+        settingsPreferences.setCrossfadeEnabled(enabled)
+        if (enabled) autoMixPreferences.setAutoMixEnabled(false)
+    }
+    fun setCrossfadeSeconds(seconds: Int) = save { settingsPreferences.setCrossfadeSeconds(seconds.coerceIn(1, 12)) }
 
     private fun save(block: suspend () -> Unit) {
         // Settings writes must finish even when Back immediately removes this destination.
