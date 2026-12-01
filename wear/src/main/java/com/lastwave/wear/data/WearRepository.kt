@@ -23,7 +23,7 @@ class WearRepository(private val context: Context) {
     private val snapshotPrefs = context.getSharedPreferences("wear_playback_snapshot", Context.MODE_PRIVATE)
     private val _activePlaybackState = MutableStateFlow(loadPersistedSnapshot())
     val activePlaybackState = _activePlaybackState.asStateFlow()
-    private val _activeQueue = MutableStateFlow(WearQueuePayload())
+    private val _activeQueue = MutableStateFlow(WearQueuePayload(timestamp = 0L))
     val activeQueue = _activeQueue.asStateFlow()
     private val _syncedPlaylists = MutableStateFlow<List<WearPlaylistItem>>(emptyList())
     val syncedPlaylists = _syncedPlaylists.asStateFlow()
