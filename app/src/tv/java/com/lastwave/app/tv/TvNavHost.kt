@@ -21,7 +21,6 @@ import com.lastwave.app.ui.auth.AuthViewModel
 import com.lastwave.app.ui.common.ExpressiveLoadingIndicator
 import com.lastwave.app.ui.common.ExpressiveMotion
 import com.lastwave.app.ui.navigation.*
-import com.lastwave.app.ui.settings.SettingsScreen
 
 private fun NavController.safePopBackStack(fromEntry: NavBackStackEntry? = null): Boolean {
     if (fromEntry != null && currentBackStackEntry != fromEntry) return false
@@ -44,10 +43,12 @@ internal fun TvNavHost(navController: NavHostController) {
         composable("tv_explore") { TvFocusScope { TvExploreScreen({ navController.navigate(it) }) } }
         composable("tv_player") { TvFocusScope { TvNowPlayingScreen({ navController.navigate(it) }) } }
         composable("tv_automix") { TvFocusScope { TvAutomixScreen({ navController.navigate(it) }) } }
+        composable("tv_audio_settings") { TvFocusScope { TvAudioSettingsScreen({ navController.navigate(it) }) } }
         composable("tv_youtube_account") { TvFocusScope { TvYouTubeAccountScreen({ navController.navigate(it) }) } }
         composable("tv_spotify_account") { TvFocusScope { TvSpotifyAccountScreen({ navController.navigate(it) }) } }
         composable("tv_permissions") { TvFocusScope { TvPermissionsScreen() } }
         composable("tv_updates") { TvFocusScope { TvUpdateScreen() } }
+        composable("tv_recognition") { TvFocusScope { TvRecognitionScreen() } }
         composable("tv_local_music") { TvFocusScope { TvLocalMusicScreen({ navController.navigate(it) }) } }
 
         composable(Screen.Splash.route) {
@@ -97,18 +98,8 @@ internal fun TvNavHost(navController: NavHostController) {
         }
 
         composable(Screen.Friends.route) { backStackEntry ->
-            val parentEntry = remember(backStackEntry) {
-                navController.getBackStackEntry(Screen.MainShell.route)
-            }
-            val homeViewModel: com.lastwave.app.ui.home.HomeViewModel = hiltViewModel(parentEntry)
             TvFocusScope {
-                com.lastwave.app.ui.home.FriendsScreen(
-                    viewModel = homeViewModel,
-                    onBack = { navController.safePopBackStack(backStackEntry) },
-                    onOpenFriendProfile = { username, displayName, avatarUrl ->
-                        navController.navigate(Screen.FriendProfile.createRoute(username, displayName, avatarUrl))
-                    },
-                )
+                TvFriendsScreen({ navController.navigate(it) })
             }
         }
 
@@ -130,18 +121,7 @@ internal fun TvNavHost(navController: NavHostController) {
             val displayName = backStackEntry.arguments?.getString("displayName")?.takeIf(String::isNotBlank)
             val avatarUrl = backStackEntry.arguments?.getString("avatarUrl")?.takeIf(String::isNotBlank)
             TvFocusScope {
-                com.lastwave.app.ui.home.FriendProfileScreen(
-                    username = username,
-                    initialDisplayName = displayName,
-                    initialAvatarUrl = avatarUrl,
-                    onBack = { navController.safePopBackStack(backStackEntry) },
-                    onOpenArtist = { artistName ->
-                        navController.navigate(Screen.ArtistDetail.createRoute(artistName))
-                    },
-                    onOpenAlbum = { albumTitle, artistName ->
-                        navController.navigate(Screen.AlbumDetail.createRoute(albumTitle, artistName))
-                    },
-                )
+                TvFriendProfileScreen(username, displayName, avatarUrl, { navController.navigate(it) })
             }
         }
 
@@ -159,25 +139,7 @@ internal fun TvNavHost(navController: NavHostController) {
 
         composable("tv_native_settings") { backStackEntry ->
             TvFocusScope {
-                SettingsScreen(
-                    onBack = { navController.safePopBackStack(backStackEntry) },
-                    onLoggedOut = {
-                        navController.navigate(Screen.Login.route) {
-                            popUpTo(Screen.MainShell.route) { inclusive = true }
-                        }
-                    },
-                    onOpenDownloads = { navController.navigate(Screen.Downloads.route) },
-                    onOpenStorage = { navController.navigate(Screen.Storage.route) },
-                    onOpenModules = { navController.navigate(Screen.ProviderModules.route) },
-                    onOpenHomeSections = { navController.navigate(Screen.HomeSections.route) },
-                    onOpenExcludedSongs = { navController.navigate(Screen.ExcludedSongs.route) },
-                    onOpenYouTubeImport = { navController.navigate(Screen.YouTubeImport.route) },
-                    onOpenYouTubeLogin = { navController.navigate("tv_youtube_account") },
-                    onOpenSpotifyLogin = { navController.navigate(Screen.SpotifyLogin.route) },
-                    onOpenSpotifyTokenImport = { navController.navigate("tv_spotify_account") },
-                    onOpenExternalImport = { navController.navigate(Screen.ExternalPlaylistImport.route) },
-                    onOpenJam = { navController.navigate(Screen.Jam.createRoute()) },
-                )
+                TvIntegrationsScreen({ navController.navigate(it) })
             }
         }
 
@@ -211,26 +173,12 @@ internal fun TvNavHost(navController: NavHostController) {
             ),
         ) { backStackEntry ->
             val code = backStackEntry.arguments?.getString("code")
-            val jamViewModel: com.lastwave.app.ui.jam.LastWaveJamViewModel = hiltViewModel()
-            androidx.compose.runtime.LaunchedEffect(code) {
-                if (!code.isNullOrBlank()) {
-                    jamViewModel.setPendingCode(code)
-                }
-            }
-            com.lastwave.app.ui.jam.JamScreen(
-                viewModel = jamViewModel,
-                onBack = { navController.safePopBackStack(backStackEntry) },
-            )
+            TvFocusScope { TvJamScreen({ navController.navigate(it) }, code) }
         }
 
         composable(Screen.YouTubeImport.route) { backStackEntry ->
             TvFocusScope {
-                com.lastwave.app.ui.settings.YouTubePlaylistImportScreen(
-                    onBack = { navController.safePopBackStack(backStackEntry) },
-                    onImportSuccess = {
-                        navController.safePopBackStack(backStackEntry)
-                    },
-                )
+                TvYouTubeImportScreen({ navController.navigate(it) })
             }
         }
 
@@ -245,15 +193,7 @@ internal fun TvNavHost(navController: NavHostController) {
 
         composable(Screen.ExternalPlaylistImport.route) { backStackEntry ->
             TvFocusScope {
-                com.lastwave.app.ui.settings.ExternalPlaylistImportScreen(
-                    onBack = { navController.safePopBackStack(backStackEntry) },
-                    onImportSuccess = {
-                        navController.safePopBackStack(backStackEntry)
-                    },
-                    onOpenSpotifyLogin = {
-                        navController.navigate(Screen.SpotifyLogin.route)
-                    },
-                )
+                TvExternalImportScreen({ navController.navigate(it) })
             }
         }
 
