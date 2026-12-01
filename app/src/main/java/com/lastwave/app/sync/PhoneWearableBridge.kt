@@ -76,8 +76,6 @@ class PhoneWearableBridge @Inject constructor(
     }
     private val _connectedWatches = MutableStateFlow<List<Node>>(emptyList())
     val connectedWatches = _connectedWatches.asStateFlow()
-    private val _lastSyncTimestamp = MutableStateFlow<Long?>(null)
-    val lastSyncTimestamp = _lastSyncTimestamp.asStateFlow()
 
     private val capabilityListener = CapabilityClient.OnCapabilityChangedListener { info ->
         scope.launch {
@@ -139,7 +137,6 @@ class PhoneWearableBridge @Inject constructor(
                             if (attempt { publish(WearableProtocol.PATH_PLAYBACK_STATE, json.encodeToString(next), artwork = next.artworkUrl) }) {
                                 lastState = next
                                 lastWall = now
-                                _lastSyncTimestamp.value = System.currentTimeMillis()
                             }
                         }
                         if (state.queue != lastQueue || state.currentIndex != lastIndex) {
@@ -248,7 +245,10 @@ class PhoneWearableBridge @Inject constructor(
                 isInstrumental = result.isInstrumental, source = result.source) else WearLyricsPayload(request.songId)
             if (player.state.value.current?.wearId() == request.songId) cachedLyrics = payload
         }
-        payload.windowAt(request.positionMs)
+        val offset = settingsPreferences.settings.first().lyricsOffsetMs
+        payload.windowAt(request.positionMs + offset).let { window ->
+            window.copy(lines = window.lines.map { it.copy(timeMs = (it.timeMs - offset).coerceAtLeast(0)) })
+        }
     }
 
     override suspend fun command(command: PlaybackCommand): Unit = withContext(Dispatchers.Main.immediate) {
@@ -275,9 +275,7 @@ class PhoneWearableBridge @Inject constructor(
                     (it.coerceIn(0f, 1f) * audioManager.getStreamMaxVolume(AudioManager.STREAM_MUSIC)).roundToInt(), 0)
             }
             PlaybackCommand.Action.PLAY_QUEUE_INDEX -> {
-                val index = command.trackIndex ?: return@withContext
-                val target = player.state.value.queue.getOrNull(index) ?: return@withContext
-                if (target.wearId() == command.songId) player.seekToQueueItem(index)
+                command.queueTargetIndex(player.state.value.queue)?.let { player.seekToQueueItem(it) }
             }
             PlaybackCommand.Action.PLAY_PLAYLIST, PlaybackCommand.Action.PLAY_TRACK -> {
                 val id = command.playlistId ?: return@withContext
@@ -289,8 +287,6 @@ class PhoneWearableBridge @Inject constructor(
             }
         }
     }
-
-    suspend fun sendPingToWatch(nodeId: String): Boolean = attempt { send(nodeId, WearableProtocol.PATH_PING, "") }
 
     override suspend fun sendPlaybackState(nodeId: String): Unit = withContext(Dispatchers.Main.immediate) {
         send(nodeId, WearableProtocol.PATH_PLAYBACK_MESSAGE, json.encodeToString(playbackState()))
@@ -348,3 +344,9 @@ private fun DownloadedTrackEntity.toPhoneTrack() = PlayableTrack(title = title, 
     artworkUrl = artworkUrl, internalTrackId = trackKey, playbackUrl = mediaStoreUri ?: filePath, durationMs = durationMs)
 
 private fun String?.smallArtwork(): String? = this?.take(2_048)?.replace(Regex("=w\\d+-h\\d+"), "=w96-h96")
+
+internal fun PlaybackCommand.queueTargetIndex(queue: List<PlayableTrack>): Int? {
+    val index = trackIndex ?: return null
+    val track = queue.getOrNull(index) ?: return null
+    return index.takeIf { songId != null && track.wearId() == songId }
+}
