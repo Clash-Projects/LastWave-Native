@@ -1,486 +1,164 @@
 package com.lastwave.wear.ui.screens
 
-import android.content.Context
-import android.media.AudioManager
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.background
-import androidx.compose.foundation.basicMarquee
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.focusable
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.QueueMusic
 import androidx.compose.material.icons.outlined.FavoriteBorder
-import androidx.compose.material.icons.rounded.Favorite
-import androidx.compose.material.icons.rounded.Lyrics
-import androidx.compose.material.icons.rounded.Pause
-import androidx.compose.material.icons.rounded.PhoneAndroid
-import androidx.compose.material.icons.rounded.PlayArrow
-import androidx.compose.material.icons.rounded.SkipNext
-import androidx.compose.material.icons.rounded.SkipPrevious
-import androidx.compose.material.icons.rounded.Watch
-import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
-import androidx.compose.runtime.mutableLongStateOf
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
+import androidx.compose.material.icons.rounded.*
+import androidx.compose.runtime.*
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.input.rotary.onRotaryScrollEvent
+import androidx.compose.ui.input.rotary.onPreRotaryScrollEvent
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.compose.LocalLifecycleOwner
+import androidx.lifecycle.repeatOnLifecycle
+import androidx.wear.compose.foundation.lazy.TransformingLazyColumn
+import androidx.wear.compose.foundation.lazy.rememberTransformingLazyColumnState
 import androidx.wear.compose.foundation.requestFocusOnHierarchyActive
-import androidx.wear.compose.material3.AppScaffold
-import androidx.wear.compose.material3.CircularProgressIndicator
-import androidx.wear.compose.material3.FilledIconButton
-import androidx.wear.compose.material3.FilledTonalIconButton
-import androidx.wear.compose.material3.Icon
-import androidx.wear.compose.material3.IconButtonDefaults
-import androidx.wear.compose.material3.MaterialTheme
-import androidx.wear.compose.material3.ScreenScaffold
-import androidx.wear.compose.material3.Text
-import androidx.wear.compose.ui.tooling.preview.WearPreviewDevices
+import androidx.wear.compose.material3.*
 import coil.compose.AsyncImage
 import coil.request.ImageRequest
+import com.lastwave.core.sync.PlaybackCommand
 import com.lastwave.core.sync.WearPlaybackState
-import com.lastwave.wear.data.OutputMode
-import com.lastwave.wear.ui.theme.LastWaveWearTheme
-import com.lastwave.wear.ui.theme.LocalArtworkAccentColor
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
 import kotlin.math.abs
 
 @Composable
-fun NowPlayingScreen(
-    state: WearPlaybackState,
-    outputMode: OutputMode,
-    isPhoneConnected: Boolean,
-    showAlbumArtBackground: Boolean = true,
-    onToggleOutputMode: () -> Unit,
-    onTogglePlayPause: () -> Unit,
-    onSkipNext: () -> Unit,
-    onSkipPrevious: () -> Unit,
-    onToggleLike: () -> Unit,
-    onAdjustVolume: (Float) -> Unit,
-    onOpenBrowse: () -> Unit,
-    onOpenLyrics: () -> Unit,
-) {
-    val context = LocalContext.current
+fun NowPlayingScreen(state: WearPlaybackState, connected: Boolean, onRetry: () -> Unit,
+    onAction: (PlaybackCommand.Action) -> Unit, onAdjustVolume: (Float) -> Unit,
+    onLyrics: () -> Unit, onQueue: () -> Unit) {
+    val list = rememberTransformingLazyColumnState()
     val haptic = LocalHapticFeedback.current
-    val focusRequester = remember { FocusRequester() }
-    val accent = LocalArtworkAccentColor.current
-
-    var showVolumeArc by remember { mutableStateOf(false) }
-    var displayVolume by remember(state.volumeFraction) {
-        mutableFloatStateOf(
-            if (outputMode == OutputMode.WATCH) readWatchVolumeFraction(context) else state.volumeFraction,
-        )
-    }
-    var accumulatedRotary by remember { mutableFloatStateOf(0f) }
-
-    LaunchedEffect(showVolumeArc, displayVolume) {
-        if (showVolumeArc) {
-            delay(1500L)
-            showVolumeArc = false
-        }
-    }
-
-    val primaryColor = MaterialTheme.colorScheme.primary
-    val secondaryColor = MaterialTheme.colorScheme.secondary
-    val trackBgColor = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.55f)
-
-    ScreenScaffold { contentPadding ->
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(Color.Black)
-                .requestFocusOnHierarchyActive()
-                .focusRequester(focusRequester)
-                .onRotaryScrollEvent { event ->
-                    val delta = event.verticalScrollPixels
-                    accumulatedRotary += delta
-                    if (abs(accumulatedRotary) >= 24f) {
-                        val step = if (accumulatedRotary > 0f) 0.06f else -0.06f
-                        displayVolume = (displayVolume + step).coerceIn(0f, 1f)
-                        showVolumeArc = true
+    val focus = remember { FocusRequester() }
+    val threshold = with(LocalDensity.current) { 24.dp.toPx() }
+    var rotary by remember { mutableFloatStateOf(0f) }
+    var volume by remember(state.volumeFraction) { mutableFloatStateOf(state.volumeFraction) }
+    var showVolume by remember { mutableStateOf(false) }
+    LaunchedEffect(showVolume, volume) { if (showVolume) { delay(1500); showVolume = false } }
+    val position = playbackPosition(state, connected)
+    val progress = if (state.durationMs > 0) (position.toFloat() / state.durationMs).coerceIn(0f, 1f) else 0f
+    val accent = MaterialTheme.colorScheme.primary
+    val trackColor = MaterialTheme.colorScheme.surfaceContainerHigh
+    ScreenScaffold(scrollState = list) { padding ->
+        TransformingLazyColumn(state = list, contentPadding = padding,
+            rotaryScrollableBehavior = null,
+            modifier = Modifier.fillMaxSize().requestFocusOnHierarchyActive()
+                .focusRequester(focus).onPreRotaryScrollEvent { event ->
+                    if (!connected) return@onPreRotaryScrollEvent false
+                    rotary += event.verticalScrollPixels
+                    if (abs(rotary) >= threshold) {
+                        val delta = if (rotary > 0) 0.05f else -0.05f
+                        volume = (volume + delta).coerceIn(0f, 1f)
+                        showVolume = true
                         haptic.performHapticFeedback(HapticFeedbackType.TextHandleMove)
-                        onAdjustVolume(accumulatedRotary)
-                        accumulatedRotary = 0f
+                        onAdjustVolume(delta)
+                        rotary = 0f
                     }
                     true
+                }.focusable()) {
+            item { ListHeader { Text("Now Playing") } }
+            if (!connected) item { WatchAction("Phone not connected", "Retry connection", onRetry) }
+            item {
+                Column(Modifier.fillMaxWidth().padding(horizontal = 12.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                    if (!state.artworkUrl.isNullOrBlank()) {
+                        AsyncImage(model = ImageRequest.Builder(LocalContext.current).data(state.artworkUrl).size(96).build(),
+                            contentDescription = null, contentScale = ContentScale.Crop,
+                            modifier = Modifier.size(64.dp).clip(CircleShape))
+                        Spacer(Modifier.height(8.dp))
+                    }
+                    Text(state.title.ifBlank { "Nothing playing" }, style = MaterialTheme.typography.titleMedium,
+                        maxLines = 2, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)
+                    Text(state.artist, style = MaterialTheme.typography.bodySmall,
+                        maxLines = 2, overflow = TextOverflow.Ellipsis, textAlign = TextAlign.Center)
+                    Spacer(Modifier.height(12.dp))
+                    Canvas(Modifier.fillMaxWidth().height(4.dp)) {
+                        drawLine(trackColor, Offset(0f, size.height / 2), Offset(size.width, size.height / 2), size.height)
+                        drawLine(accent, Offset(0f, size.height / 2), Offset(size.width * progress, size.height / 2), size.height)
+                    }
+                    Text(if (showVolume) "Phone volume ${(volume * 100).toInt()}%" else "${formatTime(position)} / ${formatTime(state.durationMs)}",
+                        style = MaterialTheme.typography.labelSmall)
                 }
-                .focusable(),
-            contentAlignment = Alignment.Center,
-        ) {
-            if (showAlbumArtBackground && !state.artworkUrl.isNullOrBlank()) {
-                val bgRequest = remember(state.artworkUrl) {
-                    ImageRequest.Builder(context)
-                        .data(state.artworkUrl)
-                        .size(256)
-                        .crossfade(true)
-                        .build()
-                }
-                AsyncImage(
-                    model = bgRequest,
-                    contentDescription = null,
-                    contentScale = ContentScale.Crop,
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .alpha(0.55f),
-                )
-                Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .background(
-                            Brush.radialGradient(
-                                colors = listOf(
-                                    Color.Black.copy(alpha = 0.32f),
-                                    Color.Black.copy(alpha = 0.72f),
-                                    Color.Black.copy(alpha = 0.90f),
-                                ),
-                            )
-                        )
-                )
-            } else if (showAlbumArtBackground) {
-                Box(
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .background(
-                            Brush.radialGradient(
-                                colors = listOf(
-                                    accent.copy(alpha = 0.22f),
-                                    Color.Black.copy(alpha = 0.80f),
-                                    Color.Black,
-                                ),
-                            )
-                        )
-                )
             }
-
-            // Isolated 270-degree bezel progress / volume overlay so ticker updates never recompose controls
-            BezelArcOverlay(
-                state = state,
-                showVolumeArc = showVolumeArc,
-                displayVolume = displayVolume,
-                primaryColor = primaryColor,
-                secondaryColor = secondaryColor,
-                trackBgColor = trackBgColor,
-            )
-
-            Column(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .padding(contentPadding)
-                    .padding(horizontal = 14.dp, vertical = 10.dp),
-                horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.SpaceBetween,
-            ) {
-                // Top output target chip (below TimeText)
-                Spacer(modifier = Modifier.height(8.dp))
-                Row(
-                    modifier = Modifier
-                        .clip(CircleShape)
-                        .background(MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.85f))
-                        .clickable(onClick = onToggleOutputMode)
-                        .padding(horizontal = 10.dp, vertical = 4.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(5.dp),
-                ) {
-                    Icon(
-                        imageVector = if (outputMode == OutputMode.WATCH) Icons.Rounded.Watch else Icons.Rounded.PhoneAndroid,
-                        contentDescription = null,
-                        tint = primaryColor,
-                        modifier = Modifier.size(13.dp),
-                    )
-                    Text(
-                        text = if (outputMode == OutputMode.WATCH) "Watch" else if (isPhoneConnected) "Phone" else "Offline",
-                        style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp),
-                        fontWeight = FontWeight.SemiBold,
-                        color = MaterialTheme.colorScheme.onSurface,
-                    )
-                }
-
-                // Track title & artist
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth(0.88f)
-                        .clickable {
-                            if (state.title.isBlank()) onOpenBrowse() else onOpenLyrics()
-                        },
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                ) {
-                    Text(
-                        text = state.title.ifBlank { "LastWave" },
-                        style = MaterialTheme.typography.titleMedium.copy(fontSize = 15.sp),
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onSurface,
-                        maxLines = 1,
-                        textAlign = TextAlign.Center,
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .basicMarquee(),
-                    )
-                    Spacer(modifier = Modifier.height(2.dp))
-                    Text(
-                        text = if (state.title.isBlank()) "Tap Browse to play" else state.artist.ifBlank { "Unknown Artist" },
-                        style = MaterialTheme.typography.bodySmall.copy(fontSize = 12.sp),
-                        color = if (state.title.isBlank()) primaryColor else MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                        textAlign = TextAlign.Center,
-                    )
-                }
-
-                // Transport controls row (>= 48 dp touch targets)
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.Center,
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    FilledTonalIconButton(
-                        onClick = onSkipPrevious,
-                        modifier = Modifier.size(48.dp),
-                        colors = IconButtonDefaults.filledTonalIconButtonColors(
-                            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-                            contentColor = MaterialTheme.colorScheme.onSurface,
-                        ),
-                    ) {
-                        Icon(
-                            imageVector = Icons.Rounded.SkipPrevious,
-                            contentDescription = "Previous",
-                            modifier = Modifier.size(24.dp),
-                        )
+            if (connected && state.songId != null) {
+                item {
+                    ControlRow {
+                        TransportButton(Icons.Rounded.SkipPrevious, "Previous") { onAction(PlaybackCommand.Action.SKIP_PREVIOUS) }
+                        TransportButton(if (state.isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
+                            if (state.isPlaying) "Pause" else "Play") { onAction(PlaybackCommand.Action.TOGGLE_PLAY_PAUSE) }
+                        TransportButton(Icons.Rounded.SkipNext, "Next") { onAction(PlaybackCommand.Action.SKIP_NEXT) }
                     }
-
-                    Spacer(modifier = Modifier.width(8.dp))
-
-                    Box(contentAlignment = Alignment.Center) {
-                        FilledIconButton(
-                            onClick = {
-                                if (state.title.isBlank() && outputMode == OutputMode.WATCH) {
-                                    onOpenBrowse()
-                                } else {
-                                    onTogglePlayPause()
-                                }
-                            },
-                            modifier = Modifier.size(56.dp),
-                            colors = IconButtonDefaults.filledIconButtonColors(
-                                containerColor = primaryColor,
-                                contentColor = MaterialTheme.colorScheme.onPrimary,
-                            ),
-                        ) {
-                            Icon(
-                                imageVector = if (state.isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
-                                contentDescription = if (state.isPlaying) "Pause" else "Play",
-                                modifier = Modifier.size(30.dp),
-                            )
-                        }
-                        if (state.isBuffering) {
-                            CircularProgressIndicator(
-                                modifier = Modifier.size(62.dp),
-                                strokeWidth = 2.5.dp,
-                            )
+                }
+                item {
+                    ControlRow {
+                        TransportButton(if (state.isLiked) Icons.Rounded.Favorite else Icons.Outlined.FavoriteBorder,
+                            if (state.isLiked) "Unlike" else "Like", state.isLiked) { onAction(PlaybackCommand.Action.TOGGLE_LIKE) }
+                        TransportButton(Icons.Rounded.Lyrics, "Lyrics", onClick = onLyrics)
+                        TransportButton(Icons.Rounded.Shuffle, if (state.shuffleEnabled) "Shuffle on" else "Shuffle off", state.shuffleEnabled) {
+                            onAction(PlaybackCommand.Action.TOGGLE_SHUFFLE)
                         }
                     }
-
-                    Spacer(modifier = Modifier.width(8.dp))
-
-                    FilledTonalIconButton(
-                        onClick = onSkipNext,
-                        modifier = Modifier.size(48.dp),
-                        colors = IconButtonDefaults.filledTonalIconButtonColors(
-                            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-                            contentColor = MaterialTheme.colorScheme.onSurface,
-                        ),
-                    ) {
-                        Icon(
-                            imageVector = Icons.Rounded.SkipNext,
-                            contentDescription = "Next",
-                            modifier = Modifier.size(24.dp),
-                        )
-                    }
                 }
-
-                // Bottom action dock: Browse, Like, Lyrics
-                Row(
-                    modifier = Modifier.fillMaxWidth(0.84f),
-                    horizontalArrangement = Arrangement.SpaceEvenly,
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    FilledTonalIconButton(
-                        onClick = onOpenBrowse,
-                        modifier = Modifier.size(44.dp),
-                        colors = IconButtonDefaults.filledTonalIconButtonColors(
-                            containerColor = MaterialTheme.colorScheme.surfaceContainer,
-                            contentColor = MaterialTheme.colorScheme.onSurface,
-                        ),
-                    ) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Rounded.QueueMusic,
-                            contentDescription = "Browse Library",
-                            modifier = Modifier.size(20.dp),
-                        )
-                    }
-
-                    FilledTonalIconButton(
-                        onClick = onToggleLike,
-                        modifier = Modifier.size(44.dp),
-                        colors = IconButtonDefaults.filledTonalIconButtonColors(
-                            containerColor = if (state.isLiked) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainer,
-                            contentColor = if (state.isLiked) primaryColor else MaterialTheme.colorScheme.onSurfaceVariant,
-                        ),
-                    ) {
-                        Icon(
-                            imageVector = if (state.isLiked) Icons.Rounded.Favorite else Icons.Outlined.FavoriteBorder,
-                            contentDescription = if (state.isLiked) "Unlike" else "Like",
-                            modifier = Modifier.size(20.dp),
-                        )
-                    }
-
-                    FilledTonalIconButton(
-                        onClick = onOpenLyrics,
-                        modifier = Modifier.size(44.dp),
-                        colors = IconButtonDefaults.filledTonalIconButtonColors(
-                            containerColor = MaterialTheme.colorScheme.surfaceContainer,
-                            contentColor = MaterialTheme.colorScheme.onSurface,
-                        ),
-                    ) {
-                        Icon(
-                            imageVector = Icons.Rounded.Lyrics,
-                            contentDescription = "Lyrics",
-                            modifier = Modifier.size(20.dp),
-                        )
+                item {
+                    ControlRow {
+                        TransportButton(if (state.repeatMode == 1) Icons.Rounded.RepeatOne else Icons.Rounded.Repeat,
+                            when (state.repeatMode) { 1 -> "Repeat one"; 2 -> "Repeat all"; else -> "Repeat off" }, state.repeatMode != 0) {
+                            onAction(PlaybackCommand.Action.CYCLE_REPEAT)
+                        }
+                        TransportButton(Icons.Rounded.VolumeDown, "Volume down") { onAdjustVolume(-0.05f) }
+                        TransportButton(Icons.Rounded.VolumeUp, "Volume up") { onAdjustVolume(0.05f) }
                     }
                 }
             }
+            item { WatchAction("Queue", onClick = onQueue) }
         }
     }
 }
 
 @Composable
-private fun BezelArcOverlay(
-    state: WearPlaybackState,
-    showVolumeArc: Boolean,
-    displayVolume: Float,
-    primaryColor: Color,
-    secondaryColor: Color,
-    trackBgColor: Color,
-) {
-    var positionMs by remember(state.songId, state.positionMs, state.updatedAtEpochMs, state.isPlaying) {
-        mutableLongStateOf(state.extrapolatedPositionMs())
-    }
-    LaunchedEffect(state.songId, state.positionMs, state.updatedAtEpochMs, state.isPlaying) {
-        positionMs = state.extrapolatedPositionMs()
-        if (!state.isPlaying) return@LaunchedEffect
-        while (isActive) {
-            delay(500L)
-            positionMs = state.extrapolatedPositionMs()
-        }
-    }
-
-    val progress = if (state.durationMs > 0L) {
-        (positionMs.toFloat() / state.durationMs.toFloat()).coerceIn(0f, 1f)
-    } else 0f
-
-    Canvas(modifier = Modifier.fillMaxSize()) {
-        val stroke = 3.dp.toPx()
-        val inset = stroke / 2f + 2.dp.toPx()
-        val arcSize = Size(size.width - inset * 2, size.height - inset * 2)
-        val topLeft = Offset(inset, inset)
-        val startAngle = 135f
-        val totalSweep = 270f
-
-        drawArc(
-            color = trackBgColor,
-            startAngle = startAngle,
-            sweepAngle = totalSweep,
-            useCenter = false,
-            topLeft = topLeft,
-            size = arcSize,
-            style = Stroke(width = stroke, cap = StrokeCap.Round),
-        )
-
-        val sweepFraction = if (showVolumeArc) displayVolume else progress
-        val activeColor = if (showVolumeArc) secondaryColor else primaryColor
-        if (sweepFraction > 0f) {
-            drawArc(
-                color = activeColor,
-                startAngle = startAngle,
-                sweepAngle = totalSweep * sweepFraction,
-                useCenter = false,
-                topLeft = topLeft,
-                size = arcSize,
-                style = Stroke(width = stroke, cap = StrokeCap.Round),
-            )
-        }
-    }
+private fun ControlRow(content: @Composable RowScope.() -> Unit) {
+    Row(Modifier.fillMaxWidth().padding(vertical = 4.dp), horizontalArrangement = Arrangement.SpaceEvenly,
+        verticalAlignment = Alignment.CenterVertically, content = content)
 }
 
-private fun readWatchVolumeFraction(context: Context): Float {
-    val am = context.getSystemService(Context.AUDIO_SERVICE) as? AudioManager ?: return 0.7f
-    val max = am.getStreamMaxVolume(AudioManager.STREAM_MUSIC).coerceAtLeast(1)
-    val cur = am.getStreamVolume(AudioManager.STREAM_MUSIC).coerceIn(0, max)
-    return cur.toFloat() / max.toFloat()
-}
-
-@WearPreviewDevices
 @Composable
-internal fun NowPlayingScreenPreview() {
-    LastWaveWearTheme(artworkUrl = null) {
-        AppScaffold {
-            NowPlayingScreen(
-                state = WearPlaybackState(
-                    songId = "demo",
-                    title = "Midnight City",
-                    artist = "M83",
-                    isPlaying = true,
-                    positionMs = 92_000L,
-                    durationMs = 243_000L,
-                    isLiked = true,
-                ),
-                outputMode = OutputMode.PHONE,
-                isPhoneConnected = true,
-                onToggleOutputMode = {},
-                onTogglePlayPause = {},
-                onSkipNext = {},
-                onSkipPrevious = {},
-                onToggleLike = {},
-                onAdjustVolume = {},
-                onOpenBrowse = {},
-                onOpenLyrics = {},
-            )
-        }
+private fun TransportButton(icon: ImageVector, label: String, active: Boolean = false, onClick: () -> Unit) {
+    FilledTonalIconButton(onClick = onClick, modifier = Modifier.size(48.dp),
+        colors = IconButtonDefaults.filledTonalIconButtonColors(
+            containerColor = if (active) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainer,
+            contentColor = if (active) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface)) {
+        Icon(icon, contentDescription = label, modifier = Modifier.size(24.dp))
     }
 }
+
+@Composable
+internal fun playbackPosition(state: WearPlaybackState, connected: Boolean): Long {
+    val owner = LocalLifecycleOwner.current
+    var position by remember(state) { mutableLongStateOf(state.positionMs) }
+    LaunchedEffect(owner, state, connected) {
+        owner.lifecycle.repeatOnLifecycle(Lifecycle.State.RESUMED) {
+            position = state.extrapolatedPositionMs()
+            if (connected && state.isPlaying && !state.isBuffering) {
+                while (isActive) { delay(250); position = state.extrapolatedPositionMs() }
+            }
+        }
+    }
+    return position
+}
+
+private fun formatTime(ms: Long): String = "${ms.coerceAtLeast(0) / 60000}:${((ms.coerceAtLeast(0) / 1000) % 60).toString().padStart(2, '0')}"
