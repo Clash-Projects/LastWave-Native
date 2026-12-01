@@ -4,11 +4,15 @@ import android.content.Context
 import android.media.AudioManager
 import android.os.SystemClock
 import android.util.Log
+import coil.imageLoader
+import coil.request.ImageRequest
+import coil.request.SuccessResult
+import androidx.core.graphics.drawable.toBitmap
+import com.google.android.gms.wearable.Asset
+import com.google.android.gms.wearable.CapabilityClient
 import com.google.android.gms.wearable.Node
 import com.google.android.gms.wearable.PutDataMapRequest
 import com.google.android.gms.wearable.Wearable
-import com.lastwave.app.data.generate.GeneratedTrack
-import com.lastwave.app.data.generate.youtubeVideoIdOrNull
 import com.lastwave.app.data.local.SettingsPreferences
 import com.lastwave.app.data.local.db.DownloadedTrackDao
 import com.lastwave.app.data.local.db.DownloadedTrackEntity
@@ -16,604 +20,331 @@ import com.lastwave.app.data.lyrics.LyricsRepository
 import com.lastwave.app.data.lyrics.LyricsResult
 import com.lastwave.app.data.playlist.PlaylistRepository
 import com.lastwave.app.data.playlist.TrackLikeController
-import com.lastwave.app.data.playlist.isYouTubeOnly
-import com.lastwave.app.data.ytmusic.YtMusicAuthManager
+import com.lastwave.app.data.ytmusic.YtMusicLibraryManager
 import com.lastwave.app.playback.MusicPlayer
 import com.lastwave.app.playback.MusicPlayerState
 import com.lastwave.app.playback.PlayableTrack
-import com.lastwave.app.playback.qualityBadgeLabel
-import com.lastwave.core.sync.WearCachePreferences
-import com.lastwave.core.sync.WearLyricLine
-import com.lastwave.core.sync.WearLyricsPayload
-import com.lastwave.core.sync.WearPlaybackState
-import com.lastwave.core.sync.WearPlaylistItem
-import com.lastwave.core.sync.WearPlaylistTracksResponse
-import com.lastwave.core.sync.WearPlaylistsPayload
-import com.lastwave.core.sync.WearQueuePayload
-import com.lastwave.core.sync.WearStreamResolveResponse
-import com.lastwave.core.sync.WearTrackItem
-import com.lastwave.core.sync.WearYtAuthPayload
-import com.lastwave.core.sync.WearableProtocol
+import com.lastwave.app.playback.toPlayableTrack
+import com.lastwave.core.sync.*
+import dagger.Lazy
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.collectLatest
+import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.tasks.await
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
-import java.util.concurrent.atomic.AtomicBoolean
+import java.io.ByteArrayOutputStream
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlin.math.abs
-
-private const val TAG = "PhoneWearableBridge"
-private const val MAX_SYNCED_QUEUE_WINDOW = 40
+import kotlin.math.roundToInt
 
 @Singleton
 class PhoneWearableBridge @Inject constructor(
     @ApplicationContext private val context: Context,
-    private val musicPlayer: MusicPlayer,
+    private val playerProvider: Lazy<MusicPlayer>,
     private val settingsPreferences: SettingsPreferences,
     private val playlistRepository: PlaylistRepository,
     private val downloadedTrackDao: DownloadedTrackDao,
     private val trackLikeController: TrackLikeController,
-    private val lyricsRepository: LyricsRepository,
-    private val ytMusicAuthManager: YtMusicAuthManager,
+    private val lyricsProvider: Lazy<LyricsRepository>,
+    private val libraryProvider: Lazy<YtMusicLibraryManager>,
 ) {
-    private val dataClient = Wearable.getDataClient(context)
-    private val nodeClient = Wearable.getNodeClient(context)
-    private val messageClient = Wearable.getMessageClient(context)
-    private val audioManager = context.getSystemService(Context.AUDIO_SERVICE) as? AudioManager
+    private val player get() = playerProvider.get()
+    private val dataClient by lazy { Wearable.getDataClient(context) }
+    private val capabilityClient by lazy { Wearable.getCapabilityClient(context) }
+    private val messageClient by lazy { Wearable.getMessageClient(context) }
+    private val audioManager get() = context.getSystemService(Context.AUDIO_SERVICE) as AudioManager
     private val json = Json { ignoreUnknownKeys = true }
-    private val syncStarted = AtomicBoolean(false)
-
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
+    private val visibleNodes = mutableSetOf<String>()
+    private var observers: Job? = null
+    private var cachedLyrics: WearLyricsPayload? = null
+    private val artworkCache = object : LinkedHashMap<String, Asset?>(16, 0.75f, true) {
+        override fun removeEldestEntry(eldest: MutableMap.MutableEntry<String, Asset?>): Boolean = size > 24
+    }
     private val _connectedWatches = MutableStateFlow<List<Node>>(emptyList())
     val connectedWatches = _connectedWatches.asStateFlow()
-
     private val _lastSyncTimestamp = MutableStateFlow<Long?>(null)
     val lastSyncTimestamp = _lastSyncTimestamp.asStateFlow()
 
+    private val capabilityListener = CapabilityClient.OnCapabilityChangedListener { info ->
+        scope.launch {
+            _connectedWatches.value = info.nodes.toList()
+            visibleNodes.retainAll(info.nodes.map { it.id }.toSet())
+            if (visibleNodes.isEmpty()) stopObservers()
+        }
+    }
+
     suspend fun refreshConnectedWatches(): List<Node> = withContext(Dispatchers.IO) {
-        runCatching {
-            val nodes = nodeClient.connectedNodes.await()
-            _connectedWatches.value = nodes
-            nodes
-        }.getOrElse { emptyList() }
-    }
-
-    fun currentVolumeFraction(): Float {
-        val am = audioManager ?: return 0.7f
-        val max = am.getStreamMaxVolume(AudioManager.STREAM_MUSIC).coerceAtLeast(1)
-        val cur = am.getStreamVolume(AudioManager.STREAM_MUSIC).coerceIn(0, max)
-        return cur.toFloat() / max.toFloat()
-    }
-
-    fun getCurrentWearPlaybackState(
-        state: MusicPlayerState = musicPlayer.state.value,
-        likedKeys: Set<String> = trackLikeController.likedTrackKeys.value,
-    ): WearPlaybackState {
-        val currentTrack = state.current
-        val isLiked = currentTrack != null && trackLikeController.isLiked(currentTrack, likedKeys)
-        return WearPlaybackState(
-            songId = currentTrack?.videoId ?: currentTrack?.internalTrackId,
-            title = currentTrack?.title ?: "",
-            artist = currentTrack?.artist ?: "",
-            album = currentTrack?.album ?: "",
-            artworkUrl = currentTrack?.artworkUrl,
-            isPlaying = state.isPlaying,
-            isBuffering = state.isBuffering,
-            positionMs = state.positionMs,
-            durationMs = state.durationMs,
-            playbackSpeed = state.speed,
-            qualityBadge = qualityBadgeLabel(state),
-            isLossless = state.isLossless,
-            isLiked = isLiked,
-            volumeFraction = currentVolumeFraction(),
-            queueIndex = state.currentIndex,
-            queueSize = state.queue.size,
-            updatedAtEpochMs = System.currentTimeMillis(),
-        )
-    }
-
-    fun getCurrentQueuePayload(state: MusicPlayerState = musicPlayer.state.value): WearQueuePayload {
-        val queue = state.queue
-        if (queue.isEmpty()) {
-            return WearQueuePayload(currentIndex = -1, tracks = emptyList(), sourceLabel = state.sourceLabel)
+        try {
+            capabilityClient.getCapability(WearableProtocol.CAPABILITY_WEAR_APP, CapabilityClient.FILTER_REACHABLE)
+                .await().nodes.toList().also { _connectedWatches.value = it }
+        } catch (error: Exception) {
+            currentCoroutineContext().ensureActive()
+            emptyList()
         }
-        val half = MAX_SYNCED_QUEUE_WINDOW / 2
-        val start = (state.currentIndex - half).coerceAtLeast(0)
-        val end = (start + MAX_SYNCED_QUEUE_WINDOW).coerceAtMost(queue.size)
-        val adjustedStart = (end - MAX_SYNCED_QUEUE_WINDOW).coerceAtLeast(0)
-        val windowTracks = queue.subList(adjustedStart, end).map { it.toWearTrackItem() }
-        val adjustedIndex = if (state.currentIndex in adjustedStart until end) {
-            state.currentIndex - adjustedStart
+    }
+
+    suspend fun isWatch(nodeId: String): Boolean = refreshConnectedWatches().any { it.id == nodeId }
+
+    suspend fun setVisible(nodeId: String, visible: Boolean) = withContext(Dispatchers.Main.immediate) {
+        if (visible) {
+            visibleNodes.add(nodeId)
+            if (observers == null) startObservers()
+            sendSnapshot(nodeId)
         } else {
-            -1
+            visibleNodes.remove(nodeId)
+            if (visibleNodes.isEmpty()) stopObservers()
         }
-        return WearQueuePayload(
-            currentIndex = adjustedIndex,
-            tracks = windowTracks,
-            sourceLabel = state.sourceLabel,
+    }
+
+    private fun stopObservers() {
+        observers?.cancel()
+        observers = null
+        cachedLyrics = null
+        capabilityClient.removeListener(capabilityListener, WearableProtocol.CAPABILITY_WEAR_APP)
+    }
+
+    private fun startObservers() {
+        capabilityClient.addListener(capabilityListener, WearableProtocol.CAPABILITY_WEAR_APP)
+        observers = scope.launch {
+            launch {
+                var lastState: WearPlaybackState? = null
+                var lastQueue: List<PlayableTrack>? = null
+                var lastIndex = -2
+                var lastWall = 0L
+                combine(player.state, trackLikeController.likedTrackKeys) { state, liked -> state to liked }
+                    .collect { (state, liked) ->
+                        val next = playbackState(state, liked)
+                        val previous = lastState
+                        val now = SystemClock.elapsedRealtime()
+                        val expected = previous?.let {
+                            it.positionMs + if (it.isPlaying && !it.isBuffering) ((now - lastWall) * it.playbackSpeed).toLong() else 0L
+                        } ?: 0L
+                        val metadataChanged = previous == null || next.copy(positionMs = 0, updatedAtEpochMs = 0) !=
+                            previous.copy(positionMs = 0, updatedAtEpochMs = 0)
+                        if (metadataChanged || abs(next.positionMs - expected) > 1_500L) {
+                            if (attempt { publish(WearableProtocol.PATH_PLAYBACK_STATE, json.encodeToString(next), artwork = next.artworkUrl) }) {
+                                lastState = next
+                                lastWall = now
+                                _lastSyncTimestamp.value = System.currentTimeMillis()
+                            }
+                        }
+                        if (state.queue != lastQueue || state.currentIndex != lastIndex) {
+                            if (attempt { publish(WearableProtocol.PATH_QUEUE_STATE, json.encodeToString(queueState(state))) }) {
+                                lastQueue = state.queue
+                                lastIndex = state.currentIndex
+                            }
+                        }
+                        if (cachedLyrics?.songId != next.songId) cachedLyrics = null
+                    }
+            }
+            launch {
+                combine(settingsPreferences.watchSyncedPlaylistIds, playlistRepository.playlists,
+                    downloadedTrackDao.getAll(), libraryProvider.get().playlists) { _, _, _, _ -> Unit }
+                    .collect { pushSyncedPlaylistsToWatch() }
+            }
+        }
+    }
+
+    fun playbackState(
+        state: MusicPlayerState = player.state.value,
+        liked: Set<String> = trackLikeController.likedTrackKeys.value,
+    ): WearPlaybackState {
+        val current = state.current
+        return WearPlaybackState(
+            songId = current?.wearId(), title = current?.title.orEmpty().take(500),
+            artist = current?.artist.orEmpty().take(500), album = current?.album.orEmpty().take(500),
+            artworkUrl = current?.artworkUrl.smallArtwork(), isPlaying = state.isPlaying,
+            isBuffering = state.isBuffering, positionMs = state.positionMs, durationMs = state.durationMs,
+            playbackSpeed = state.speed, isLiked = current != null && trackLikeController.isLiked(current, liked),
+            shuffleEnabled = state.shuffleEnabled, repeatMode = state.repeatMode,
+            volumeFraction = audioManager.getStreamVolume(AudioManager.STREAM_MUSIC).toFloat() /
+                audioManager.getStreamMaxVolume(AudioManager.STREAM_MUSIC).coerceAtLeast(1),
+            queueIndex = state.currentIndex, queueSize = state.queue.size, updatedAtEpochMs = System.currentTimeMillis(),
         )
     }
 
-    suspend fun sendPingToWatch(nodeId: String): Boolean = withContext(Dispatchers.IO) {
-        runCatching {
-            messageClient.sendMessage(nodeId, WearableProtocol.PATH_PING, byteArrayOf()).await()
-            true
-        }.getOrDefault(false)
+    fun queueState(state: MusicPlayerState = player.state.value): WearQueuePayload {
+        val first = queueWindowStart(state.queue.size, state.currentIndex)
+        return WearQueuePayload(startIndex = first, currentIndex = state.currentIndex - first,
+            tracks = state.queue.drop(first).take(40).map { it.toWearTrackItem() }, sourceLabel = state.sourceLabel.take(500))
     }
 
-    suspend fun setWatchStorageCap(capBytes: Long): Boolean = withContext(Dispatchers.IO) {
-        runCatching {
-            val prefs = WearCachePreferences(maxCacheSizeBytes = capBytes)
-            val jsonStr = json.encodeToString(prefs)
-            val putReq = PutDataMapRequest.create(WearableProtocol.PATH_CACHE_SETTINGS).apply {
-                dataMap.putString("payload", jsonStr)
-                dataMap.putLong("timestamp", System.currentTimeMillis())
-            }.asPutDataRequest().setUrgent()
-            dataClient.putDataItem(putReq).await()
-
-            val bytes = jsonStr.toByteArray(Charsets.UTF_8)
-            for (node in refreshConnectedWatches()) {
-                runCatching {
-                    messageClient.sendMessage(node.id, WearableProtocol.PATH_CACHE_SETTINGS, bytes).await()
-                }
-            }
-            true
-        }.getOrDefault(false)
+    suspend fun sendSnapshot(nodeId: String) = withContext(Dispatchers.Main.immediate) {
+        send(nodeId, WearableProtocol.PATH_PLAYBACK_MESSAGE, json.encodeToString(playbackState()))
+        send(nodeId, WearableProtocol.PATH_QUEUE_MESSAGE, json.encodeToString(queueState()))
+        send(nodeId, WearableProtocol.PATH_PLAYLISTS_RESPONSE, json.encodeToString(WearPlaylistsPayload(getSyncedWatchPlaylists())))
     }
 
     suspend fun getAvailableWatchPlaylists(): List<WearPlaylistItem> = withContext(Dispatchers.IO) {
-        val list = mutableListOf<WearPlaylistItem>()
-
-        val liked = playlistRepository.getLikedSongs()
-        val likedCount = liked?.tracks?.size ?: 0
-        list.add(
-            WearPlaylistItem(
-                id = "liked_songs",
-                title = "Liked Songs",
-                subtitle = if (likedCount > 0) "$likedCount tracks" else "Your favorites",
-                artworkUrl = liked?.tracks?.firstOrNull()?.artworkUrl,
-                trackCount = likedCount,
-                source = "LastWave",
-                isRadio = false,
-                remotePlaylistId = "VLLM",
-            )
-        )
-
-        val local = playlistRepository.getLocalSongs()
-        val localCount = local?.tracks?.size ?: 0
-        list.add(
-            WearPlaylistItem(
-                id = "local_songs",
-                title = "Device Songs",
-                subtitle = if (localCount > 0) "$localCount tracks" else "Offline on phone",
-                artworkUrl = local?.tracks?.firstOrNull()?.artworkUrl,
-                trackCount = localCount,
-                source = "Local",
-                isRadio = false,
-            )
-        )
-
-        val downloaded = runCatching { downloadedTrackDao.getAllList() }.getOrDefault(emptyList())
-        if (downloaded.isNotEmpty()) {
-            list.add(
-                WearPlaylistItem(
-                    id = "downloaded_songs",
-                    title = "Downloaded",
-                    subtitle = "${downloaded.size} tracks offline",
-                    artworkUrl = downloaded.firstOrNull()?.artworkUrl,
-                    trackCount = downloaded.size,
-                    source = "Downloads",
-                    isRadio = false,
-                )
-            )
+        val local = playlistRepository.getAll()
+        val remote = libraryProvider.get().playlists.value.filterNot { r ->
+            local.any { l -> l.id == r.id || (l.remotePlaylistId != null && l.remotePlaylistId == r.remotePlaylistId) }
         }
+        val playlists = (local + remote).map { p ->
+            WearPlaylistItem(id = p.id.toString(), title = p.title.take(200),
+                artworkUrl = (p.customCoverUri ?: p.remoteArtworkUrl ?: p.tracks.firstOrNull()?.artworkUrl).smallArtwork(),
+                trackCount = p.remoteTrackCount ?: p.tracks.size)
+        }.toMutableList()
+        val downloads = downloadedTrackDao.getAllList()
+        if (downloads.isNotEmpty()) playlists.add(WearPlaylistItem(id = "downloaded_songs", title = "Downloaded",
+            artworkUrl = downloads.first().artworkUrl.smallArtwork(), trackCount = downloads.size))
+        playlists
+    }
 
-        val allPlaylists = playlistRepository.getAll()
-        for (pl in allPlaylists) {
-            val count = pl.remoteTrackCount ?: pl.tracks.size
-            list.add(
-                WearPlaylistItem(
-                    id = pl.id.toString(),
-                    title = pl.title,
-                    subtitle = if (pl.isYouTubeOnly) "YouTube • $count tracks" else "$count tracks",
-                    artworkUrl = pl.customCoverUri ?: pl.remoteArtworkUrl ?: pl.tracks.firstOrNull()?.artworkUrl,
-                    trackCount = count,
-                    source = if (pl.isYouTubeOnly) "YouTube" else "LastWave",
-                    isRadio = false,
-                    remotePlaylistId = pl.remotePlaylistId,
-                )
-            )
+    suspend fun getSyncedWatchPlaylists(): List<WearPlaylistItem> = selectWatchPlaylists(
+        getAvailableWatchPlaylists(), settingsPreferences.watchSyncedPlaylistIds.first(),
+    ).take(100)
+
+    suspend fun pushSyncedPlaylistsToWatch(): Boolean {
+        if (withContext(Dispatchers.Main.immediate) { visibleNodes.isEmpty() }) return false
+        return attempt {
+            val selected = getSyncedWatchPlaylists()
+            publish(WearableProtocol.PATH_SYNCED_PLAYLISTS, json.encodeToString(WearPlaylistsPayload(selected)),
+                artworkItems = selected.mapIndexedNotNull { index, p -> p.artworkUrl?.let { "art_$index" to it } }.toMap())
         }
-
-        list.add(
-            WearPlaylistItem(
-                id = "radio_mix",
-                title = "Quick Mix Radio",
-                subtitle = "Endless mix from your library",
-                isRadio = true,
-                source = "Radio",
-            )
-        )
-
-        list
     }
 
-    suspend fun getSyncedWatchPlaylists(): List<WearPlaylistItem> = withContext(Dispatchers.IO) {
-        val all = getAvailableWatchPlaylists()
-        val chosenIds = settingsPreferences.watchSyncedPlaylistIds.value
-        val filtered = all.filter { it.id in chosenIds }
-        filtered.ifEmpty { all.take(6) }
+    private suspend fun playlistTracks(id: String): Pair<String, List<PlayableTrack>> = withContext(Dispatchers.IO) {
+        if (id !in settingsPreferences.watchSyncedPlaylistIds.first()) return@withContext "Playlist" to emptyList()
+        if (id == "downloaded_songs") return@withContext "Downloaded" to downloadedTrackDao.getAllList().map { it.toPhoneTrack() }
+        val numericId = id.toLongOrNull() ?: return@withContext "Playlist" to emptyList()
+        val local = playlistRepository.getById(numericId)
+        val playlist = if (local != null && local.tracks.isNotEmpty()) local else libraryProvider.get().loadDetail(numericId) ?: local
+        (playlist?.title ?: "Playlist") to playlist?.tracks.orEmpty().map { it.toPlayableTrack() }
     }
 
-    suspend fun pushYtAuthToWatch(): Boolean = withContext(Dispatchers.IO) {
-        runCatching {
-            val conn = ytMusicAuthManager.connection.value
-            val payload = if (conn.isConnected) {
-                WearYtAuthPayload(
-                    cookies = conn.cookies,
-                    accountName = conn.accountName,
-                    pageId = conn.pageId,
-                    authUserIndex = conn.authUserIndex,
-                    onBehalfOfUser = conn.onBehalfOfUser,
-                )
-            } else {
-                WearYtAuthPayload()
-            }
-            val jsonStr = json.encodeToString(payload)
-            val putReq = PutDataMapRequest.create(WearableProtocol.PATH_YT_AUTH).apply {
-                dataMap.putString("payload", jsonStr)
-                dataMap.putLong("timestamp", payload.updatedAtEpochMs)
-            }.asPutDataRequest().setUrgent()
-            dataClient.putDataItem(putReq).await()
-
-            val bytes = jsonStr.toByteArray(Charsets.UTF_8)
-            for (node in refreshConnectedWatches()) {
-                runCatching {
-                    messageClient.sendMessage(node.id, WearableProtocol.PATH_YT_AUTH, bytes).await()
-                }
-            }
-            true
-        }.getOrDefault(false)
+    suspend fun playlistPage(request: WearPlaylistTracksRequest): WearPlaylistTracksResponse {
+        val (title, tracks) = playlistTracks(request.playlistId)
+        val offset = request.offset.coerceIn(0, tracks.size)
+        return WearPlaylistTracksResponse(playlistId = request.playlistId, playlistTitle = title.take(500),
+            offset = offset, totalCount = tracks.size, tracks = tracks.drop(offset).take(40).map { it.toWearTrackItem() })
     }
 
-    suspend fun pushSyncedPlaylistsToWatch(): Boolean = withContext(Dispatchers.IO) {
-        runCatching {
-            val playlists = getSyncedWatchPlaylists()
-            val jsonStr = json.encodeToString(WearPlaylistsPayload(playlists = playlists))
-            val putReq = PutDataMapRequest.create(WearableProtocol.PATH_SYNCED_PLAYLISTS).apply {
-                dataMap.putString("payload", jsonStr)
-                dataMap.putLong("timestamp", System.currentTimeMillis())
-            }.asPutDataRequest().setUrgent()
-            dataClient.putDataItem(putReq).await()
-
-            val bytes = jsonStr.toByteArray(Charsets.UTF_8)
-            for (node in refreshConnectedWatches()) {
-                runCatching {
-                    messageClient.sendMessage(node.id, WearableProtocol.PATH_PLAYLISTS_RESPONSE, bytes).await()
-                }
-            }
-
-            // Persist compact track snapshots (<= 50 tracks) via DataClient so synced
-            // playlists remain browsable and playable on the watch when phone is offline.
-            for (playlist in playlists) {
-                if (playlist.isRadio || playlist.id == "local_songs") continue
-                runCatching {
-                    val (title, tracks) = getTracksForWatchPlaylist(playlist.id)
-                    val snapshot = WearPlaylistTracksResponse(
-                        playlistId = playlist.id,
-                        playlistTitle = title,
-                        tracks = tracks.take(50),
-                    )
-                    val snapJson = json.encodeToString(snapshot)
-                    if (snapJson.toByteArray(Charsets.UTF_8).size <= 90_000) {
-                        val snapReq = PutDataMapRequest.create(
-                            "${WearableProtocol.PATH_PLAYLIST_SNAPSHOT_PREFIX}${playlist.id}",
-                        ).apply {
-                            dataMap.putString("payload", snapJson)
-                            dataMap.putLong("timestamp", snapshot.timestamp)
-                        }.asPutDataRequest()
-                        dataClient.putDataItem(snapReq).await()
-                    }
-                }
-            }
-            true
-        }.getOrDefault(false)
+    suspend fun lyrics(request: WearLyricsRequest): WearLyricsPayload = withContext(Dispatchers.IO) {
+        val current = player.state.value.current
+        if (current == null || current.wearId() != request.songId) return@withContext WearLyricsPayload(request.songId)
+        var payload = cachedLyrics?.takeIf { it.songId == request.songId }
+        if (payload == null) {
+            val result = lyricsProvider.get().getLyrics(title = current.title, artist = current.artist, album = current.album,
+                durationSeconds = (player.state.value.durationMs / 1000).toInt().takeIf { it > 0 },
+                wordByWord = false, videoId = current.videoId, localAudioUrl = current.playbackUrl)
+            payload = if (result is LyricsResult.Success) WearLyricsPayload(songId = request.songId,
+                isSynced = result.isSynced, lines = result.lines.map { WearLyricLine(it.timeMs, it.text.take(1_000)) },
+                plainLyrics = result.plainLyrics ?: result.lines.joinToString("\n") { it.text },
+                isInstrumental = result.isInstrumental, source = result.source) else WearLyricsPayload(request.songId)
+            if (player.state.value.current?.wearId() == request.songId) cachedLyrics = payload
+        }
+        payload.windowAt(request.positionMs)
     }
 
-    suspend fun getTracksForWatchPlaylist(playlistId: String): Pair<String, List<WearTrackItem>> =
+    suspend fun command(command: PlaybackCommand) = withContext(Dispatchers.Main.immediate) {
+        when (command.action) {
+            PlaybackCommand.Action.PLAY -> player.resume()
+            PlaybackCommand.Action.PAUSE -> player.pause()
+            PlaybackCommand.Action.TOGGLE_PLAY_PAUSE -> player.togglePlayPause()
+            PlaybackCommand.Action.SKIP_NEXT -> player.next()
+            PlaybackCommand.Action.SKIP_PREVIOUS -> player.previous()
+            PlaybackCommand.Action.SEEK -> if (command.songId == null || command.songId == player.state.value.current?.wearId()) {
+                command.positionMs?.takeIf { it >= 0 }?.let { player.seekTo(it) }
+            }
+            PlaybackCommand.Action.TOGGLE_SHUFFLE -> player.toggleShuffle()
+            PlaybackCommand.Action.CYCLE_REPEAT -> player.cycleRepeatMode()
+            PlaybackCommand.Action.TOGGLE_LIKE -> player.state.value.current?.let {
+                if (command.songId == null || command.songId == it.wearId()) trackLikeController.toggle(it)
+            }
+            PlaybackCommand.Action.ADJUST_VOLUME -> command.volumeDelta?.takeIf { it.isFinite() && it != 0f }?.let {
+                audioManager.adjustStreamVolume(AudioManager.STREAM_MUSIC,
+                    if (it > 0) AudioManager.ADJUST_RAISE else AudioManager.ADJUST_LOWER, 0)
+            }
+            PlaybackCommand.Action.SET_VOLUME -> command.volumeFraction?.takeIf { it.isFinite() }?.let {
+                audioManager.setStreamVolume(AudioManager.STREAM_MUSIC,
+                    (it.coerceIn(0f, 1f) * audioManager.getStreamMaxVolume(AudioManager.STREAM_MUSIC)).roundToInt(), 0)
+            }
+            PlaybackCommand.Action.PLAY_QUEUE_INDEX -> {
+                val index = command.trackIndex ?: return@withContext
+                val target = player.state.value.queue.getOrNull(index) ?: return@withContext
+                if (target.wearId() == command.songId) player.seekToQueueItem(index)
+            }
+            PlaybackCommand.Action.PLAY_PLAYLIST, PlaybackCommand.Action.PLAY_TRACK -> {
+                val id = command.playlistId ?: return@withContext
+                val (title, tracks) = playlistTracks(id)
+                val index = command.trackIndex ?: 0
+                val target = tracks.getOrNull(index) ?: return@withContext
+                if (command.songId != null && target.wearId() != command.songId) return@withContext
+                player.playQueue(tracks, startIndex = index, sourceLabel = title)
+            }
+        }
+    }
+
+    suspend fun sendPingToWatch(nodeId: String): Boolean = attempt { send(nodeId, WearableProtocol.PATH_PING, "") }
+
+    suspend fun sendPlaybackState(nodeId: String) = withContext(Dispatchers.Main.immediate) {
+        send(nodeId, WearableProtocol.PATH_PLAYBACK_MESSAGE, json.encodeToString(playbackState()))
+    }
+
+    suspend fun send(nodeId: String, path: String, payload: String) = withContext(Dispatchers.IO) {
+        val bytes = payload.toByteArray(Charsets.UTF_8)
+        require(bytes.size <= 90_000) { "Wear message exceeds safe transport size" }
+        messageClient.sendMessage(nodeId, path, bytes).await()
+        Unit
+    }
+
+    private suspend fun publish(path: String, payload: String, artwork: String? = null, artworkItems: Map<String, String> = emptyMap()) =
         withContext(Dispatchers.IO) {
-            when {
-                playlistId == "liked_songs" -> {
-                    val p = playlistRepository.getLikedSongs()
-                    "Liked Songs" to (p?.tracks?.take(80)?.map { it.toWearTrackItem() } ?: emptyList())
-                }
-                playlistId == "local_songs" -> {
-                    val p = playlistRepository.getLocalSongs()
-                    "Device Songs" to (p?.tracks?.take(80)?.map { it.toWearTrackItem() } ?: emptyList())
-                }
-                playlistId == "downloaded_songs" -> {
-                    val tracks = downloadedTrackDao.getAllList().take(80).map { it.toWearTrackItem() }
-                    "Downloaded" to tracks
-                }
-                playlistId.startsWith("radio_") -> {
-                    val liked = playlistRepository.getLikedSongs()?.tracks?.map { it.toWearTrackItem() } ?: emptyList()
-                    val queue = musicPlayer.state.value.queue.map { it.toWearTrackItem() }
-                    val pool = (queue + liked).distinctBy { it.id }.shuffled().take(25)
-                    "Quick Mix Radio" to pool
-                }
-                else -> {
-                    val plIdLong = playlistId.toLongOrNull()
-                    if (plIdLong != null) {
-                        val p = playlistRepository.getById(plIdLong)
-                        (p?.title ?: "Playlist") to (p?.tracks?.take(80)?.map { it.toWearTrackItem() } ?: emptyList())
-                    } else {
-                        "Playlist" to emptyList()
-                    }
-                }
-            }
+            require(payload.toByteArray(Charsets.UTF_8).size <= 90_000)
+            val request = PutDataMapRequest.create(path)
+            request.dataMap.putString("payload", payload)
+            artwork?.let { uri -> artworkAsset(uri)?.let { request.dataMap.putAsset("artwork", it) } }
+            for ((key, uri) in artworkItems) artworkAsset(uri)?.let { request.dataMap.putAsset(key, it) }
+            dataClient.putDataItem(request.asPutDataRequest().setUrgent()).await()
+            Unit
         }
 
-    suspend fun fetchLyricsForWatch(
-        songId: String,
-        title: String,
-        artist: String,
-        album: String?,
-        durationSec: Int?,
-    ): WearLyricsPayload = withContext(Dispatchers.IO) {
-        val current = musicPlayer.state.value.current
-        val localAudioUrl = if (current != null && (current.videoId == songId || current.title == title)) {
-            current.playbackUrl
-        } else null
-
-        val result = runCatching {
-            lyricsRepository.getLyrics(
-                title = title,
-                artist = artist,
-                album = album,
-                durationSeconds = durationSec,
-                wordByWord = false,
-                videoId = songId.takeIf { it.isNotBlank() && !it.contains(":") && !it.contains("_") },
-                localAudioUrl = localAudioUrl,
-            )
-        }.getOrNull()
-
-        when (result) {
-            is LyricsResult.Success -> {
-                val mappedLines = result.lines.take(250).map { line ->
-                    WearLyricLine(timeMs = line.timeMs, text = line.text)
-                }
-                WearLyricsPayload(
-                    songId = songId,
-                    isSynced = result.isSynced && mappedLines.isNotEmpty(),
-                    lines = mappedLines,
-                    plainLyrics = result.plainLyrics?.take(16_000),
-                    isInstrumental = result.isInstrumental,
-                    source = result.source,
-                )
+    private suspend fun artworkAsset(uri: String): Asset? {
+        synchronized(artworkCache) { if (artworkCache.containsKey(uri)) return artworkCache[uri] }
+        val result = context.imageLoader.execute(
+            ImageRequest.Builder(context).data(uri).size(96).allowHardware(false).build(),
+        )
+        val asset = (result as? SuccessResult)?.drawable?.toBitmap(96, 96)?.let { bitmap ->
+            ByteArrayOutputStream().use { bytes ->
+                bitmap.compress(android.graphics.Bitmap.CompressFormat.JPEG, 70, bytes)
+                Asset.createFromBytes(bytes.toByteArray())
             }
-            else -> WearLyricsPayload(songId = songId)
         }
+        synchronized(artworkCache) { artworkCache[uri] = asset }
+        return asset
     }
 
-    suspend fun resolveStreamForWatch(
-        requestId: String,
-        songId: String,
-        title: String = "",
-        artist: String = "",
-    ): WearStreamResolveResponse = withContext(Dispatchers.IO) {
-        try {
-            val directVideoId = songId.takeIf {
-                it.isNotBlank() && !it.contains("/") && !it.contains(":") && !it.contains("_")
-            }
-            val playable = PlayableTrack(
-                title = title.ifBlank { "Track" },
-                artist = artist.ifBlank { "Artist" },
-                videoId = directVideoId,
-            )
-            val resolved = musicPlayer.resolveWatchStream(playable, directVideoId)
-            WearStreamResolveResponse(
-                requestId = requestId,
-                songId = songId,
-                streamUrl = resolved.url,
-                mimeType = resolved.mimeType,
-                requestHeaders = resolved.requestHeaders,
-                bitrateKbps = resolved.bitrateKbps,
-                audioCodec = resolved.audioCodec,
-                isLossless = resolved.isLossless,
-            )
-        } catch (e: Exception) {
-            Log.e(TAG, "Failed to resolve stream for watch ($songId): ${e.message}", e)
-            WearStreamResolveResponse(
-                requestId = requestId,
-                songId = songId,
-                error = e.message ?: "Failed to resolve stream",
-            )
-        }
-    }
-
-    suspend fun syncNow(): Boolean = withContext(Dispatchers.IO) {
-        val nodes = refreshConnectedWatches()
-        val state = musicPlayer.state.value
-        val wearState = getCurrentWearPlaybackState(state)
-        val queuePayload = getCurrentQueuePayload(state)
-        val success = pushPlaybackAndQueue(wearState, queuePayload, nodes, forceQueue = true)
-        pushSyncedPlaylistsToWatch()
-        pushYtAuthToWatch()
-        if (success) _lastSyncTimestamp.value = System.currentTimeMillis()
-        success
-    }
-
-    private suspend fun pushPlaybackAndQueue(
-        wearState: WearPlaybackState,
-        queuePayload: WearQueuePayload?,
-        nodes: List<Node>,
-        forceQueue: Boolean = false,
-    ): Boolean = runCatching {
-        val stateJson = json.encodeToString(wearState)
-        val stateReq = PutDataMapRequest.create(WearableProtocol.PATH_PLAYBACK_STATE).apply {
-            dataMap.putString("payload", stateJson)
-            dataMap.putLong("timestamp", wearState.updatedAtEpochMs)
-        }.asPutDataRequest().setUrgent()
-        dataClient.putDataItem(stateReq).await()
-
-        val stateBytes = stateJson.toByteArray(Charsets.UTF_8)
-        for (node in nodes) {
-            runCatching {
-                messageClient.sendMessage(node.id, WearableProtocol.PATH_PLAYBACK_MESSAGE, stateBytes).await()
-            }
-        }
-
-        if (queuePayload != null && forceQueue) {
-            val queueJson = json.encodeToString(queuePayload)
-            val queueReq = PutDataMapRequest.create(WearableProtocol.PATH_QUEUE_STATE).apply {
-                dataMap.putString("payload", queueJson)
-                dataMap.putLong("timestamp", queuePayload.timestamp)
-            }.asPutDataRequest().setUrgent()
-            dataClient.putDataItem(queueReq).await()
-
-            val queueBytes = queueJson.toByteArray(Charsets.UTF_8)
-            for (node in nodes) {
-                runCatching {
-                    messageClient.sendMessage(node.id, WearableProtocol.PATH_QUEUE_MESSAGE, queueBytes).await()
-                }
-            }
-        }
+    private suspend fun attempt(block: suspend () -> Unit): Boolean = try {
+        block()
         true
-    }.getOrDefault(false)
-
-    private data class PlaybackSnapshotKey(
-        val songId: String?,
-        val title: String,
-        val artist: String,
-        val artworkUrl: String?,
-        val isPlaying: Boolean,
-        val isBuffering: Boolean,
-        val durationMs: Long,
-        val speed: Float,
-        val qualityBadge: String,
-        val isLossless: Boolean,
-        val isLiked: Boolean,
-        val queueIndex: Int,
-        val queueSize: Int,
-    )
-
-    fun startSync(scope: CoroutineScope) {
-        if (!syncStarted.compareAndSet(false, true)) return
-
-        scope.launch(Dispatchers.IO) {
-            ytMusicAuthManager.connection.collectLatest {
-                if (refreshConnectedWatches().isNotEmpty()) {
-                    pushYtAuthToWatch()
-                }
-            }
-        }
-
-        scope.launch(Dispatchers.IO) {
-            var nodes = refreshConnectedWatches()
-            if (nodes.isNotEmpty()) {
-                pushSyncedPlaylistsToWatch()
-                pushYtAuthToWatch()
-            }
-
-            var lastKey: PlaybackSnapshotKey? = null
-            var lastPosMs = 0L
-            var lastWallMs = 0L
-            var lastQueueHash = 0
-            var lastNodeRefreshMs = SystemClock.elapsedRealtime()
-
-            combine(musicPlayer.state, trackLikeController.likedTrackKeys) { state, likedKeys ->
-                state to likedKeys
-            }.collectLatest { (state, likedKeys) ->
-                val nowWall = SystemClock.elapsedRealtime()
-                if (nowWall - lastNodeRefreshMs > 30_000L) {
-                    nodes = refreshConnectedWatches()
-                    lastNodeRefreshMs = nowWall
-                }
-                if (nodes.isEmpty()) return@collectLatest
-
-                val wearState = getCurrentWearPlaybackState(state, likedKeys)
-                val key = PlaybackSnapshotKey(
-                    songId = wearState.songId,
-                    title = wearState.title,
-                    artist = wearState.artist,
-                    artworkUrl = wearState.artworkUrl,
-                    isPlaying = wearState.isPlaying,
-                    isBuffering = wearState.isBuffering,
-                    durationMs = wearState.durationMs,
-                    speed = wearState.playbackSpeed,
-                    qualityBadge = wearState.qualityBadge,
-                    isLossless = wearState.isLossless,
-                    isLiked = wearState.isLiked,
-                    queueIndex = wearState.queueIndex,
-                    queueSize = wearState.queueSize,
-                )
-
-                val keyChanged = key != lastKey
-                val expectedPos = if (lastKey?.isPlaying == true && lastWallMs > 0L) {
-                    lastPosMs + ((nowWall - lastWallMs) * (lastKey?.speed ?: 1f)).toLong()
-                } else {
-                    lastPosMs
-                }
-                val seekOrJump = if (wearState.isPlaying) {
-                    abs(wearState.positionMs - expectedPos) > 1500L
-                } else {
-                    abs(wearState.positionMs - lastPosMs) > 1000L
-                }
-
-                if (!keyChanged && !seekOrJump) return@collectLatest
-
-                val queueHash = state.queue.map { it.videoId ?: it.title }.hashCode() * 31 + state.currentIndex
-                val queueChanged = queueHash != lastQueueHash
-                val queuePayload = if (queueChanged) getCurrentQueuePayload(state) else null
-
-                if (pushPlaybackAndQueue(wearState, queuePayload, nodes, forceQueue = queueChanged)) {
-                    lastKey = key
-                    lastPosMs = wearState.positionMs
-                    lastWallMs = nowWall
-                    if (queueChanged) lastQueueHash = queueHash
-                    _lastSyncTimestamp.value = System.currentTimeMillis()
-                }
-            }
-        }
+    } catch (error: Exception) {
+        currentCoroutineContext().ensureActive()
+        Log.w("PhoneWearableBridge", "Wear sync failed", error)
+        false
     }
 }
 
-fun PlayableTrack.toWearTrackItem(): WearTrackItem = WearTrackItem(
-    id = videoId ?: internalTrackId ?: "${artist}_$title",
-    title = title,
-    artist = artist,
-    album = album ?: "",
-    artworkUrl = artworkUrl,
-    durationMs = durationMs ?: 0L,
-)
+internal fun PlayableTrack.wearId(): String = videoId ?: internalTrackId ?: playbackUrl ?: "$artist|$title"
 
-fun GeneratedTrack.toWearTrackItem(): WearTrackItem {
-    val vid = youtubeVideoIdOrNull() ?: "${artist}_$name"
-    return WearTrackItem(
-        id = vid,
-        title = name,
-        artist = artist,
-        album = album ?: "",
-        artworkUrl = artworkUrl,
-        durationMs = 0L,
-    )
-}
+private fun PlayableTrack.toWearTrackItem() = WearTrackItem(id = wearId(), title = title.take(500),
+    artist = artist.take(500), album = album.orEmpty().take(500), artworkUrl = artworkUrl.smallArtwork(), durationMs = durationMs ?: 0)
 
-fun DownloadedTrackEntity.toWearTrackItem(): WearTrackItem = WearTrackItem(
-    id = trackKey,
-    title = title,
-    artist = artist,
-    album = album,
-    artworkUrl = artworkUrl,
-    durationMs = durationMs,
-    isLossless = true,
-    qualityBadge = "FLAC",
-)
+private fun DownloadedTrackEntity.toPhoneTrack() = PlayableTrack(title = title, artist = artist, album = album,
+    artworkUrl = artworkUrl, internalTrackId = trackKey, playbackUrl = mediaStoreUri ?: filePath, durationMs = durationMs)
+
+private fun String?.smallArtwork(): String? = this?.take(2_048)?.replace(Regex("=w\\d+-h\\d+"), "=w96-h96")
