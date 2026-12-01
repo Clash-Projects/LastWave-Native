@@ -88,6 +88,7 @@ dependencies {
 
     implementation(libs.androidx.wear.tiles)
     implementation(libs.androidx.wear.tiles.material)
+    implementation("com.google.guava:guava:33.4.8-android")
     implementation(libs.androidx.wear.watchface.complications.data.source)
 
     implementation(libs.play.services.wearable)
