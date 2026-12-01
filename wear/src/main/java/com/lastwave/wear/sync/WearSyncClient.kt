@@ -40,34 +40,39 @@ class WearSyncClient(context: Context, private val repository: WearRepository) {
         if (capability.name == WearableProtocol.CAPABILITY_PHONE_APP) onPhoneCapabilityChanged(capability)
     }
 
-    suspend fun setVisible(isVisible: Boolean) = visibilityMutex.withLock {
+    suspend fun setVisible(isVisible: Boolean) {
         visible = isVisible
-        if (isVisible) {
-            if (!listening) {
-                listening = attempt {
-                    capabilityClient.addListener(capabilityListener, WearableProtocol.CAPABILITY_PHONE_APP).await()
-                    true
-                } ?: false
+        // Activity teardown must not cancel the final unsubscribe message.
+        scope.launch {
+            visibilityMutex.withLock {
+                if (visible != isVisible) return@withLock
+                if (isVisible) {
+                    if (!listening) {
+                        listening = attempt {
+                            capabilityClient.addListener(capabilityListener, WearableProtocol.CAPABILITY_PHONE_APP).await()
+                            true
+                        } ?: false
+                    }
+                    loadCachedDataItems()
+                    resync()
+                } else {
+                    send(WearableProtocol.PATH_VISIBILITY, json.encodeToString(WearVisibility(false)))
+                    if (listening) {
+                        attempt { capabilityClient.removeListener(capabilityListener).await() }
+                        listening = false
+                    }
+                }
             }
-            loadCachedDataItems()
-            resync()
-        } else {
-            send(WearableProtocol.PATH_VISIBILITY, json.encodeToString(WearVisibility(false)))
-            if (listening) {
-                attempt { capabilityClient.removeListener(capabilityListener).await() }
-                listening = false
-            }
-        }
+        }.join()
     }
 
     private fun onPhoneCapabilityChanged(capability: CapabilityInfo) {
         repository.setPhoneConnected(capability.nodes.isNotEmpty())
-        if (visible && capability.nodes.isNotEmpty()) scope.launch { resync() }
+        if (visible && capability.nodes.isNotEmpty()) scope.launch { visibilityMutex.withLock { resync() } }
     }
 
     private suspend fun resync() {
         if (!visible) return
-        send(WearableProtocol.PATH_VISIBILITY, json.encodeToString(WearVisibility(true)))
         requestFullState()
     }
 
@@ -102,10 +107,15 @@ class WearSyncClient(context: Context, private val repository: WearRepository) {
 
     suspend fun refreshPhoneConnection(): Boolean = connectedPhoneNodes().isNotEmpty()
 
-    suspend fun sendCommand(command: PlaybackCommand): Boolean =
-        send(WearableProtocol.PATH_COMMAND, json.encodeToString(command))
+    suspend fun sendCommand(command: PlaybackCommand): Boolean {
+        // The phone process may have restarted without losing its reachable capability.
+        if (visible) send(WearableProtocol.PATH_VISIBILITY, json.encodeToString(WearVisibility(true)))
+        return send(WearableProtocol.PATH_COMMAND, json.encodeToString(command))
+    }
 
-    suspend fun requestFullState(): Boolean = send(WearableProtocol.PATH_STATE_REQUEST)
+    suspend fun requestFullState(): Boolean = if (visible) {
+        send(WearableProtocol.PATH_VISIBILITY, json.encodeToString(WearVisibility(true)))
+    } else send(WearableProtocol.PATH_STATE_REQUEST)
     suspend fun requestPlaylists(): Boolean = send(WearableProtocol.PATH_PLAYLISTS_REQUEST)
 
     suspend fun requestPlaylistTracks(playlistId: String, offset: Int = 0): Boolean =
