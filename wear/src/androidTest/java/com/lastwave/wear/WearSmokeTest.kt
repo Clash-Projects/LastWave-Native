@@ -1,7 +1,9 @@
 package com.lastwave.wear
 
 import java.io.File
+import androidx.test.uiautomator.By
 import androidx.test.uiautomator.UiDevice
+import androidx.test.uiautomator.Until
 import android.view.InputDevice
 import android.view.MotionEvent
 import androidx.compose.ui.test.*
@@ -24,6 +26,10 @@ class WearSmokeTest {
 
     @Test fun fakePhoneNavigationLyricsQueueAndRotaryDoNotCrash() {
         val app = compose.activity.application as WearApp
+        val device = UiDevice.getInstance(InstrumentationRegistry.getInstrumentation())
+        // Wear's first-boot overlay outlives sys.boot_completed and intercepts rotary/back input.
+        check(device.wait(Until.gone(By.textStartsWith("Starting")), 90_000))
+        check(device.wait(Until.hasObject(By.pkg(compose.activity.packageName)), 10_000))
         runBlocking { app.syncClient.setVisible(false) }
         val timestamp = System.currentTimeMillis()
         compose.runOnUiThread {
@@ -40,7 +46,8 @@ class WearSmokeTest {
                 lines = listOf(WearLyricLine(0, "Synced test line"), WearLyricLine(10000, "Next test line"), WearLyricLine(20000, "Last test line")))))
             app.repository.setPhoneConnected(true)
         }
-        openHomeAction("Now Playing")
+        screenshot("wear-home")
+        clickListItem("Now Playing")
         compose.onNodeWithText("Smoke song").assertExists()
         screenshot("wear-player")
         compose.onNodeWithTag("now-playing-list").performScrollToNode(hasContentDescription("Lyrics"))
@@ -48,21 +55,35 @@ class WearSmokeTest {
         compose.onNodeWithText("Synced test line").assertExists()
         screenshot("wear-lyrics")
         rotary()
+        compose.runOnUiThread { app.repository.setPhoneConnected(false) }
+        compose.onNode(hasScrollToIndexAction()).performScrollToNode(hasText("Retry connection"))
+        compose.onNodeWithText("Retry connection").assertHasClickAction()
+        screenshot("wear-lyrics-disconnected")
+        compose.runOnUiThread { app.repository.setPhoneConnected(true) }
         back()
+        compose.onNodeWithTag("now-playing-list").assertExists()
         back()
-        openHomeAction("Playlists")
+        clickListItem("Playlists")
         compose.onNodeWithText("Smoke playlist").assertExists()
+        screenshot("wear-playlists")
         rotary()
+        compose.runOnUiThread { app.repository.setPhoneConnected(false) }
+        clickListItem("Smoke playlist")
+        compose.onNodeWithText("Retry connection").assertHasClickAction()
+        screenshot("wear-playlist-disconnected")
         back()
-        openHomeAction("Queue")
+        back()
+        compose.runOnUiThread { app.repository.setPhoneConnected(true) }
+        clickListItem("Queue")
         compose.onNodeWithText("Smoke song").assertExists()
+        screenshot("wear-queue")
         back()
-        openHomeAction("Now Playing")
+        clickListItem("Now Playing")
         rotary()
         compose.onNodeWithTag("now-playing-list").assertExists()
     }
 
-    private fun openHomeAction(label: String) {
+    private fun clickListItem(label: String) {
         // Lazy items outside the viewport have no node until their parent scrolls them into view.
         compose.onNode(hasScrollToIndexAction()).performScrollToNode(hasText(label))
         compose.onNodeWithText(label).performClick()
@@ -76,7 +97,10 @@ class WearSmokeTest {
     private fun screenshot(name: String) {
         val instrumentation = InstrumentationRegistry.getInstrumentation()
         val file = File(instrumentation.targetContext.getExternalFilesDir(null), "$name.png")
-        check(UiDevice.getInstance(instrumentation).takeScreenshot(file))
+        val device = UiDevice.getInstance(instrumentation)
+        check(device.wait(Until.hasObject(By.pkg(compose.activity.packageName)), 10_000))
+        compose.waitForIdle()
+        check(device.takeScreenshot(file))
     }
 
     private fun rotary() {
