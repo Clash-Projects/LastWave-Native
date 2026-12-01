@@ -32,6 +32,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.lastwave.app.data.generate.GeneratedTrack
+import com.lastwave.app.data.localmusic.LocalOfflineRepository
 import com.lastwave.app.data.playlist.LOCAL_SONGS_MODE
 import com.lastwave.app.playback.toPlayableTrack
 import com.lastwave.app.ui.playlist.LocalMusicHubViewModel
@@ -91,8 +92,9 @@ fun TvLocalMusicScreen(
                 }
             }
             "Playlists" -> {
-                val byUrl = tracks.associateBy { it.url }
-                offlinePlaylists.map { playlist -> TvLocalGroup(playlist.id, playlist.name, playlist.trackUrls.mapNotNull(byUrl::get)) }
+                val byUrl = tracks.associateBy { LocalOfflineRepository.normalizeUrl(it.url) }
+                offlinePlaylists.map { playlist -> TvLocalGroup(playlist.id, playlist.name,
+                    playlist.trackUrls.mapNotNull { byUrl[LocalOfflineRepository.normalizeUrl(it)] }) }
             }
             else -> emptyList()
         }
@@ -100,9 +102,9 @@ fun TvLocalMusicScreen(
     val group = groups.firstOrNull { it.id == groupId }
     val currentOffline = offlinePlaylists.firstOrNull { it.id == groupId }
     val displayed = remember(tracks, group, tab, offlineLikes, sort, ascending, query) {
-        val source = group?.tracks ?: if (tab == "Liked") tracks.filter { it.url in offlineLikes } else tracks
+        val source = group?.tracks ?: if (tab == "Liked") tracks.filter { LocalOfflineRepository.normalizeUrl(it.url) in offlineLikes } else tracks
         val filtered = source.filter { query.isBlank() || it.name.contains(query, true) || it.artist.contains(query, true) || it.album.orEmpty().contains(query, true) }
-        val sorted = when (sort) {
+        val sorted = if (tab == "Albums" && group != null && sort == LocalSortMode.TITLE && ascending) filtered else when (sort) {
             LocalSortMode.TITLE -> filtered.sortedWith(compareBy({ it.name.lowercase() }, { it.artist.lowercase() }))
             LocalSortMode.ARTIST -> filtered.sortedWith(compareBy({ it.artist.lowercase() }, { it.name.lowercase() }))
             LocalSortMode.ALBUM -> filtered.sortedWith(compareBy({ it.album.orEmpty().lowercase() }, { it.discNumber ?: Int.MAX_VALUE }, { it.trackNumber ?: Int.MAX_VALUE }))
@@ -179,12 +181,13 @@ fun TvLocalMusicScreen(
             } else {
                 if (displayed.isEmpty()) item(key = "empty") { TvMessage("No songs here. Add a music folder or enable auto scan.") }
                 itemsIndexed(displayed, key = { index, track -> "$index:${track.url}" }) { index, track ->
-                    TvTrackRow(track.name, "${track.artist}${if (track.url in offlineLikes) " · Liked offline" else ""}", track.artworkUrl,
+                    val liked = LocalOfflineRepository.normalizeUrl(track.url) in offlineLikes
+                    TvTrackRow(track.name, "${track.artist}${if (liked) " · Liked offline" else ""}", track.artworkUrl,
                         { play(index) }, trailing = {
                             TvButton(if (track.url in selection) "✓" else "Select", {
                                 selection = if (track.url in selection) selection - track.url else selection + track.url
                             })
-                            TvButton(if (track.url in offlineLikes) "Unlike" else "Like", { viewModel.toggleOfflineLike(track) })
+                            TvButton(if (liked) "Unlike" else "Like", { viewModel.toggleOfflineLike(track) })
                             TvTrackActionsButton(track.toPlayableTrack())
                         })
                 }

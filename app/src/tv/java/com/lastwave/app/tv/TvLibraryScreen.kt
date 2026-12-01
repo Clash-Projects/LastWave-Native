@@ -2,6 +2,9 @@
 
 package com.lastwave.app.tv
 
+import android.content.Intent
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -22,10 +25,12 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.focusRestorer
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.LifecycleResumeEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.lastwave.app.data.playlist.LIKED_SONGS_MODE
 import com.lastwave.app.data.playlist.SavedPlaylist
 import com.lastwave.app.data.playlist.isYouTubeOnly
 import com.lastwave.app.ui.navigation.Screen
@@ -86,19 +91,59 @@ fun TvLibraryScreen(onNavigate: (String) -> Unit, viewModel: PlaylistViewModel =
             }
         }
     }
-    selected?.let { playlist -> TvPlaylistActions(playlist, viewModel, { selected = null }) }
+    selected?.let { playlist -> TvPlaylistActions(playlist, viewModel, { selected = null }, onNavigate) }
     TvPlaylistDialogs(viewModel)
 }
 
 @Composable
-internal fun TvPlaylistActions(playlist: SavedPlaylist, viewModel: PlaylistViewModel, onDismiss: () -> Unit) {
+internal fun TvPlaylistActions(
+    playlist: SavedPlaylist,
+    viewModel: PlaylistViewModel,
+    onDismiss: () -> Unit,
+    onNavigate: (String) -> Unit,
+) {
+    val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val context = LocalContext.current
+    var error by remember { mutableStateOf<String?>(null) }
+    val coverPicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) {
+            runCatching { context.contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION) }
+            viewModel.setCustomCover(playlist.id, uri.toString())
+        }
+        onDismiss()
+    }
+    fun share(format: ExportFormat) {
+        runCatching { viewModel.exportShare(playlist.id, format) }
+            .onSuccess { onDismiss() }
+            .onFailure { error = "No compatible sharing app is available. Export the playlist instead." }
+    }
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { TvHeading(playlist.title) },
         text = {
             androidx.compose.foundation.lazy.LazyColumn(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                error?.let { item { TvMessage(it) } }
                 item { TvButton(if (playlist.isPinned) "Unpin" else "Pin", { viewModel.togglePinned(playlist.id); onDismiss() }) }
-                item { TvButton("Rename", { viewModel.requestRename(playlist.id); onDismiss() }) }
+                if (!playlist.isYouTubeOnly) {
+                    if (playlist.mode != LIKED_SONGS_MODE) {
+                        item { TvButton("Rename", { viewModel.requestRename(playlist.id); onDismiss() }) }
+                        if (state.regeneratingId == null) item {
+                            TvButton("Generate inspired mix", {
+                                viewModel.regenerate(playlist.id) { onNavigate(Screen.PlaylistDetail.createRoute(it)) }
+                                onDismiss()
+                            })
+                        }
+                    }
+                    item { TvButton("Change cover", {
+                        try { coverPicker.launch(arrayOf("image/*")) }
+                        catch (_: android.content.ActivityNotFoundException) {
+                            error = "This TV has no file picker. Install a compatible document provider to select a cover."
+                        }
+                    }) }
+                    if (!playlist.customCoverUri.isNullOrBlank()) item {
+                        TvButton("Use automatic cover", { viewModel.setCustomCover(playlist.id, null); onDismiss() })
+                    }
+                }
                 item { TvButton("Download", { viewModel.downloadPlaylist(playlist.id); onDismiss() }) }
                 item { TvButton("Cancel downloads", { viewModel.cancelPlaylistDownloads(playlist.id); onDismiss() }) }
                 if (playlist.isYouTubeOnly) {
@@ -108,6 +153,8 @@ internal fun TvPlaylistActions(playlist: SavedPlaylist, viewModel: PlaylistViewM
                 }
                 item { TvButton("Export CSV", { viewModel.exportSave(playlist.id, ExportFormat.CSV); onDismiss() }) }
                 item { TvButton("Export M3U", { viewModel.exportSave(playlist.id, ExportFormat.M3U); onDismiss() }) }
+                item { TvButton("Share CSV", { share(ExportFormat.CSV) }) }
+                item { TvButton("Share M3U", { share(ExportFormat.M3U) }) }
                 item { TvButton("Delete", { viewModel.requestDelete(playlist.id); onDismiss() }) }
             }
         },

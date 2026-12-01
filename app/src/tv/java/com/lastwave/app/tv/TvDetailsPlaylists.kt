@@ -12,7 +12,6 @@ import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -77,12 +76,12 @@ fun TvPlaylistDetailScreen(playlistId: Long, onNavigate: (String) -> Unit, viewM
             TvTrackRow(track.name, track.artist, track.artworkUrl, { play(index) }, trailing = {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                     TvTrackActionsButton(track.toPlayableTrack())
-                    if (!playlist.isYouTubeOnly) TvButton("Edit order", { trackActions = index to track })
+                    TvButton("Playlist options", { trackActions = index to track })
                 }
             })
         }
     }
-    if (actions) TvPlaylistActions(playlist, viewModel) { actions = false }
+    if (actions) TvPlaylistActions(playlist, viewModel, { actions = false }, onNavigate)
     TvPlaylistDialogs(viewModel)
     trackActions?.let { (index, track) ->
         val dismiss = { trackActions = null }
@@ -91,8 +90,10 @@ fun TvPlaylistDetailScreen(playlistId: Long, onNavigate: (String) -> Unit, viewM
             title = { TvHeading(track.name) },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    if (index > 0) TvButton("Move up", { viewModel.moveTrack(playlistId, index, index - 1); dismiss() })
-                    if (index < playlist.tracks.lastIndex) TvButton("Move down", { viewModel.moveTrack(playlistId, index, index + 1); dismiss() })
+                    if (!playlist.isYouTubeOnly) {
+                        if (index > 0) TvButton("Move up", { viewModel.moveTrack(playlistId, index, index - 1); dismiss() })
+                        if (index < playlist.tracks.lastIndex) TvButton("Move down", { viewModel.moveTrack(playlistId, index, index + 1); dismiss() })
+                    }
                     TvButton("Remove from playlist", { viewModel.removeTrack(playlistId, index); dismiss() })
                 }
             },
