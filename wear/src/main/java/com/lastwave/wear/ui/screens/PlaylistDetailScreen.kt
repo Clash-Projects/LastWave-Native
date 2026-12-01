@@ -49,6 +49,9 @@ fun PlaylistDetailScreen(
     onLoadTracks: () -> Unit,
     onPlayAll: () -> Unit,
     onPlayTrackAt: (Int, WearTrackItem) -> Unit,
+    hasMore: Boolean = false,
+    onLoadMore: () -> Unit = {},
+    connected: Boolean = true,
 ) {
     val context = LocalContext.current
     val listState = rememberTransformingLazyColumnState()
@@ -61,7 +64,7 @@ fun PlaylistDetailScreen(
     ScreenScaffold(
         scrollState = listState,
         edgeButton = {
-            if (!tracks.isNullOrEmpty()) {
+            if (connected && !tracks.isNullOrEmpty()) {
                 EdgeButton(
                     onClick = onPlayAll,
                     buttonSize = EdgeButtonSize.Small,
@@ -94,6 +97,7 @@ fun PlaylistDetailScreen(
             }
 
             when {
+                !connected -> item { WatchMessage("Phone not connected") }
                 tracks == null -> {
                     item {
                         Box(
@@ -102,7 +106,7 @@ fun PlaylistDetailScreen(
                                 .padding(vertical = 24.dp),
                             contentAlignment = Alignment.Center,
                         ) {
-                            CircularProgressIndicator()
+                            WatchAction("Load tracks", "Tap to retry", onLoadTracks)
                         }
                     }
                 }
@@ -171,6 +175,7 @@ fun PlaylistDetailScreen(
                     }
                 }
             }
+            if (connected && hasMore) item { WatchAction("Load more", onClick = onLoadMore) }
         }
     }
 }
