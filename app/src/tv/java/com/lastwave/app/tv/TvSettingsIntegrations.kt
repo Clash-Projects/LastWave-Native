@@ -418,7 +418,7 @@ internal fun TvFriendsScreen(onNavigate: (String) -> Unit, viewModel: HomeViewMo
     LaunchedEffect(viewModel) { viewModel.openFriendsSheet() }
     LazyColumn(Modifier.fillMaxSize().focusRestorer(), contentPadding = PaddingValues(8.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
         item(key = "title") { TvHeading("Friends") }
-        item(key = "refresh") { TvButton("Refresh", viewModel::refresh) }
+        if (!state.isLoadingFriends && state.friends.isEmpty()) item(key = "retry") { TvButton("Retry loading friends", viewModel::openFriendsSheet) }
         if (state.isLoadingFriends) item(key = "loading") { TvMessage("Loading friends…") }
         if (!state.isLoadingFriends && state.friends.isEmpty()) item(key = "empty") { TvMessage("Connect Last.fm to see your friends and their music.") }
         items(state.sortedFriends, key = { it.name }) { friend ->
