@@ -18,6 +18,16 @@ class AutoBrowseContractTest {
         assertThat(AutoBrowseContract.identity(track)).isEqualTo(AutoBrowseContract.identity(track.copy()))
         assertThat(AutoBrowseContract.identity(track)).isNotEqualTo(AutoBrowseContract.identity(track.copy(videoId = "xyz")))
     }
+
+    @Test fun rootContainsOnlyTheFourDriverSafeTabs() {
+        assertThat(AutoBrowseContract.ROOT_TABS).containsExactly(
+            AutoBrowseContract.RECENT,
+            AutoBrowseContract.LIBRARY,
+            AutoBrowseContract.SPEED_DIAL,
+            AutoBrowseContract.PODCASTS,
+        ).inOrder()
+        assertThat(AutoBrowseContract.ROOT_TABS.distinct()).hasSize(4)
+    }
 }
 
 class AutoVoiceRequestTest {
@@ -34,6 +44,23 @@ class AutoVoiceRequestTest {
     @Test fun emptyRequestHasEmptyQueryForResume() {
         assertThat(AutoVoiceRequest.from("  ", null).query).isEmpty()
         assertThat(AutoVoiceRequest.from("", Bundle()).focus).isEqualTo(AutoVoiceRequest.Focus.ANY)
+    }
+
+    @Test fun songAndPlaylistRequestsUseStructuredSearchTerms() {
+        val song = AutoVoiceRequest.from(null, Bundle().apply {
+            putString(MediaStore.EXTRA_MEDIA_FOCUS, "vnd.android.cursor.item/audio")
+            putString(MediaStore.EXTRA_MEDIA_TITLE, "Jóga")
+            putString(MediaStore.EXTRA_MEDIA_ARTIST, "Björk")
+        })
+        assertThat(song.focus).isEqualTo(AutoVoiceRequest.Focus.SONG)
+        assertThat(song.query).isEqualTo("Jóga Björk")
+
+        val playlist = AutoVoiceRequest.from(null, Bundle().apply {
+            putString(MediaStore.EXTRA_MEDIA_FOCUS, "vnd.android.cursor.item/playlist")
+            putString("android.intent.extra.playlist", "Road Trip")
+        })
+        assertThat(playlist.focus).isEqualTo(AutoVoiceRequest.Focus.PLAYLIST)
+        assertThat(playlist.query).isEqualTo("Road Trip")
     }
 }
 

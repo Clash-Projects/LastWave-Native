@@ -15,7 +15,6 @@ import com.lastwave.app.data.playlist.PlaylistRepository
 import com.lastwave.app.data.playlist.SavedPlaylist
 import com.lastwave.app.data.podcast.PodcastRepository
 import com.lastwave.app.data.podcast.toPlayableTrack as episodeTrack
-import com.lastwave.app.data.music.YouTubeMusicEntity
 import com.lastwave.app.data.search.SearchRepository
 import com.lastwave.app.data.search.SearchTab
 import com.lastwave.app.data.ytmusic.YtMusicLibraryManager
@@ -24,6 +23,8 @@ import com.lastwave.app.playback.MusicPlayer
 import com.lastwave.app.playback.MusicPlayerState
 import com.lastwave.app.playback.PlayableTrack
 import com.lastwave.app.playback.toPlayableTrack
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.flow.first
 import dagger.Lazy
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
@@ -81,24 +82,25 @@ class AndroidAutoBrowseLibrary @Inject constructor(
     suspend fun search(query: String): List<MediaBrowserCompat.MediaItem> = withContext(Dispatchers.IO) {
         val clean = query.trim()
         if (clean.isEmpty()) return@withContext emptyList()
-        val local = runCatching { searchRepository.get().search(SearchTab.LOCAL, clean) }.getOrDefault(emptyList())
+        val local = tryOrNull { searchRepository.get().search(SearchTab.LOCAL, clean) }.orEmpty()
             .mapNotNull { item ->
                 item.url.takeIf(String::isNotBlank)?.let { url ->
                     PlayableTrack(item.name, item.artist.orEmpty(), item.subtitle, item.artworkUrl,
                         playbackUrl = url, durationMs = item.durationMs, trackNumber = item.trackNumber)
                 }
             }
-        val playlists = runCatching { mergedPlaylists().filter { it.title.contains(clean, true) } }
-            .getOrDefault(emptyList()).map(::playlistItem)
-        val remote = runCatching {
+        val playlists = tryOrNull { mergedPlaylists().filter { it.title.contains(clean, true) } }
+            .orEmpty().map(::playlistItem)
+        val remote = tryOrNull {
             searchRepository.get().search(SearchTab.TRACKS, clean).mapNotNull { item ->
                 item.videoId?.takeIf(String::isNotBlank)?.let { videoId ->
                     PlayableTrack(item.name, item.artist.orEmpty().ifBlank { "Unknown artist" }, item.subtitle,
                         item.artworkUrl, videoId = videoId, durationMs = item.durationMs)
                 }
             }
-        }.getOrDefault(emptyList())
-        val tracks = (local + remote).distinctBy(AutoBrowseContract::identity).take(40)
+        }.orEmpty()
+        val episodes = tryOrNull { podcasts.get().searchEpisodes(clean).map { it.episodeTrack() } }.orEmpty()
+        val tracks = (local + remote + episodes).distinctBy(AutoBrowseContract::identity).take(40)
         if (tracks.isEmpty()) return@withContext playlists.take(40)
         val token = "${nextSearch.incrementAndGet().toString(36)}-${AutoBrowseContract.key(clean.lowercase())}"
         searches.put(token, tracks)
@@ -120,21 +122,25 @@ class AndroidAutoBrowseLibrary @Inject constructor(
         val tracks = withContext(Dispatchers.IO) {
             when (request.focus) {
                 AutoVoiceRequest.Focus.ARTIST -> {
-                    val artist = runCatching { innerTube.get().searchArtists(request.artist.ifBlank { request.query }, 1).firstOrNull() }.getOrNull()
+                    val artist = tryOrNull { innerTube.get().searchArtists(request.artist.ifBlank { request.query }, 1).firstOrNull() }
                     artist?.let { innerTube.get().fetchArtistPage(it.browseId, it.name)?.topSongs }.orEmpty()
                 }
                 AutoVoiceRequest.Focus.ALBUM -> {
-                    val album = runCatching { innerTube.get().searchAlbums(request.album.ifBlank { request.query }, 1).firstOrNull() }.getOrNull()
+                    val album = tryOrNull { innerTube.get().searchAlbums(request.album.ifBlank { request.query }, 1).firstOrNull() }
                     album?.let { innerTube.get().fetchAlbumPage(it.browseId, it.name, it.artist.orEmpty())?.tracks }.orEmpty()
                 }
+                AutoVoiceRequest.Focus.PLAYLIST -> {
+                    val playlist = tryOrNull { innerTube.get().searchPlaylists(request.query, 1).firstOrNull() }
+                    playlist?.let { innerTube.get().fetchPlaylist(it.id, maxTracks = 100)?.tracks?.map { t -> t.toPlayableTrack() } }.orEmpty()
+                }
                 else -> {
-                    val local = runCatching { searchRepository.get().search(SearchTab.LOCAL, request.query) }.getOrDefault(emptyList())
+                    val local = tryOrNull { searchRepository.get().search(SearchTab.LOCAL, request.query) }.orEmpty()
                         .mapNotNull { item -> item.url.takeIf(String::isNotBlank)?.let { url ->
                             PlayableTrack(item.name, item.artist.orEmpty(), item.subtitle, item.artworkUrl,
                                 playbackUrl = url, durationMs = item.durationMs)
                         } }
-                    val cloud = runCatching { searchRepository.get().search(SearchTab.TRACKS, request.query) }
-                        .getOrDefault(emptyList()).mapNotNull { item -> item.videoId?.takeIf(String::isNotBlank)?.let { id ->
+                    val cloud = tryOrNull { searchRepository.get().search(SearchTab.TRACKS, request.query) }
+                        .orEmpty().mapNotNull { item -> item.videoId?.takeIf(String::isNotBlank)?.let { id ->
                             PlayableTrack(item.name, item.artist.orEmpty().ifBlank { "Unknown artist" }, item.subtitle,
                                 item.artworkUrl, videoId = id, durationMs = item.durationMs)
                         } }
@@ -179,7 +185,7 @@ class AndroidAutoBrowseLibrary @Inject constructor(
         val local = playlists.get().getAll()
         val remote = youtubeLibrary.get().playlists.value
         val linked = local.mapNotNull { it.remotePlaylistId?.removePrefix("VL") }.toSet()
-        return (local + remote.filterNot { it.remotePlaylistId?.removePrefix("VL") in linked })
+        return (local + remote.filterNot { playlist -> playlist.remotePlaylistId?.removePrefix("VL")?.let(linked::contains) == true })
             .distinctBy { it.id }
     }
 
@@ -197,7 +203,7 @@ class AndroidAutoBrowseLibrary @Inject constructor(
             if (playlist == null) emptyList()
             else if (playlist.tracks.isNotEmpty()) playlist.tracks.map { it.toPlayableTrack() }
             else playlist.remotePlaylistId?.let { remote ->
-                innerTube.get().fetchPlaylist(remote, maxTracks = 1_000)?.tracks?.map { it.toPlayableTrack() }
+                innerTube.get().fetchPlaylist(remote, maxTracks = 100)?.tracks?.map { it.toPlayableTrack() }
             }.orEmpty()
         }
         id.startsWith("auto:album:") -> songs().filter { albumKey(it) == id.removePrefix("auto:album:") }
@@ -236,9 +242,9 @@ class AndroidAutoBrowseLibrary @Inject constructor(
         val resumePosition = if (track.mediaType == MediaType.PODCAST_EPISODE) {
             withContext(Dispatchers.IO) {
                 val episode = track.videoId?.let { id ->
-                    runCatching { podcasts.get().searchEpisodes(track.title).firstOrNull { it.videoId == id } }.getOrNull()
+                    podcasts.get().progressForShow(track.showId.orEmpty()).first()[id]
                 }
-                episode?.let { podcasts.get().resumePositionMs(it) } ?: 0L
+                episode?.takeUnless { it.completed }?.positionMs ?: 0L
             }
         } else 0L
         return withContext(Dispatchers.Main.immediate) {
@@ -297,8 +303,8 @@ class AndroidAutoBrowseLibrary @Inject constructor(
     private fun cachedSearch(token: String) = searches.get(token).orEmpty()
 
     private suspend fun podcastItems(): List<MediaBrowserCompat.MediaItem> {
-        val tracks = runCatching { podcasts.get().home().flatMap { it.episodes }.map { it.episodeTrack() } }
-            .getOrDefault(emptyList()).distinctBy(AutoBrowseContract::identity).take(100)
+        val tracks = tryOrNull { podcasts.get().home().flatMap { it.episodes }.map { it.episodeTrack() } }
+            .orEmpty().distinctBy(AutoBrowseContract::identity).take(100)
         if (tracks.isEmpty()) return emptyList()
         val token = "podcasts-${nextSearch.incrementAndGet().toString(36)}"
         searches.put(token, tracks)
@@ -311,5 +317,13 @@ class AndroidAutoBrowseLibrary @Inject constructor(
         const val LIBRARY_ID = AutoBrowseContract.LIBRARY
         const val SPEED_DIAL_ID = AutoBrowseContract.SPEED_DIAL
         const val PODCASTS_ID = AutoBrowseContract.PODCASTS
+    }
+
+    private suspend fun <T> tryOrNull(block: suspend () -> T): T? = try {
+        block()
+    } catch (error: CancellationException) {
+        throw error
+    } catch (_: Exception) {
+        null
     }
 }

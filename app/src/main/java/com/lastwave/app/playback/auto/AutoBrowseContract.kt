@@ -13,6 +13,7 @@ internal object AutoBrowseContract {
     const val DOWNLOADS = "auto:downloads"
     const val PAGE_SIZE = 50
     const val MAX_PAGE_SIZE = 100
+    val ROOT_TABS = listOf(RECENT, LIBRARY, SPEED_DIAL, PODCASTS)
 
     fun <T> page(items: List<T>, page: Int, pageSize: Int): List<T> {
         if (page < 0 || pageSize <= 0) return emptyList()
