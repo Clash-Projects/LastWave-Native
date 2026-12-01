@@ -1233,9 +1233,9 @@ object SettingsSearchIndex {
             add(
                 SettingsEntry(
                     id = "wear.sync",
-                    title = "Watch playlists & cache",
-                    subtitle = "Choose synced playlists, watch cache limit, or sync now",
-                    keywords = listOf("wear sync", "watch sync", "watch cache", "watch playlists"),
+                    title = "Watch playlists",
+                    subtitle = "Choose which phone playlists appear on the watch",
+                    keywords = listOf("wear sync", "watch sync", "watch playlists"),
                     icon = Icons.Rounded.CloudSync,
                     iconContainer = { MaterialTheme.colorScheme.secondaryContainer },
                     iconTint = { MaterialTheme.colorScheme.onSecondaryContainer },

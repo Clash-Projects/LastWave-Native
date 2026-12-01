@@ -1355,15 +1355,10 @@ class SettingsPreferences @Inject constructor(
         dataStore.edit { it[Keys.CANVAS_OVER_CELLULAR] = enabled }
     }
 
-    val watchSyncedPlaylistIds: StateFlow<Set<String>> = dataStore.data
-        .map { p ->
-            p.readSafely(Keys.WATCH_SYNCED_PLAYLIST_IDS) ?: DEFAULT_WATCH_SYNCED_PLAYLIST_IDS
-        }
-        .stateIn(
-            CoroutineScope(Dispatchers.IO + SupervisorJob()),
-            SharingStarted.Eagerly,
-            DEFAULT_WATCH_SYNCED_PLAYLIST_IDS
-        )
+    val watchSyncedPlaylistIds: Flow<Set<String>> = dataStore.data
+        .recoverPreferences("SettingsPreferences")
+        .map { it.readSafely(Keys.WATCH_SYNCED_PLAYLIST_IDS) ?: emptySet() }
+        .distinctUntilChanged()
 
     suspend fun setWatchSyncedPlaylistIds(ids: Set<String>) {
         dataStore.edit { it[Keys.WATCH_SYNCED_PLAYLIST_IDS] = ids }
@@ -1401,12 +1396,6 @@ class SettingsPreferences @Inject constructor(
     private companion object {
         val STREAMING_QUALITIES = setOf(-1, 4, 5, 6, 27, 28)
         val DOWNLOAD_QUALITIES = setOf(DOWNLOAD_QUALITY_SELECT_AT_DOWNLOAD_TIME, -1, 4, 5, 6, 7, 27, 28)
-        val DEFAULT_WATCH_SYNCED_PLAYLIST_IDS = setOf(
-            "liked_songs",
-            "local_songs",
-            "downloaded_songs",
-            "radio_mix"
-        )
     }
 
     private fun normalizeStreamingQuality(quality: Int): Int? = when (quality) {
