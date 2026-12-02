@@ -104,6 +104,19 @@ object SettingsSearchIndex {
 
     val allEntries: List<SettingsEntry> by lazy {
         buildList {
+            add(
+                SettingsEntry(
+                    id = "services.connectors",
+                    title = "Connectors",
+                    subtitle = "YouTube Music, Spotify & Scrobblers",
+                    keywords = listOf("connectors", "accounts", "services", "youtube", "spotify", "scrobblers", "lastfm", "listenbrainz", "librefm"),
+                    icon = Icons.Rounded.CloudSync,
+                    iconContainer = { MaterialTheme.colorScheme.primaryContainer },
+                    iconTint = { MaterialTheme.colorScheme.onPrimaryContainer },
+                    parentTab = SettingsTab.CONNECTORS,
+                    section = "Services & Add-ons",
+                )
+            )
             // ==========================================
             // TAB: AUDIO & PLAYBACK
             // ==========================================

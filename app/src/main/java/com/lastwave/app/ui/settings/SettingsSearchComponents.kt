@@ -536,7 +536,12 @@ internal fun SearchResultCard(
                 color = MaterialTheme.colorScheme.surfaceContainerHighest,
             ) {
                 Text(
-                    text = "${result.entry.parentTab.title} › ${result.entry.section}",
+                    text = buildString {
+                        if (result.entry.parentTab in connectorSettingsTabs) {
+                            append(stringResource(R.string.settings_connectors)).append(" › ")
+                        }
+                        append(result.entry.parentTab.title).append(" › ").append(result.entry.section)
+                    },
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.primary,
                     fontWeight = FontWeight.Medium,

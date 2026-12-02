@@ -404,6 +404,8 @@ enum class SettingsTab(
     ),
 }
 
+internal val connectorSettingsTabs = listOf(SettingsTab.YOUTUBE, SettingsTab.SPOTIFY, SettingsTab.SCROBBLERS)
+
 private enum class ScrobblerSettingsPage(val title: String, val service: ExtraService?) {
     LIBREFM("Libre.fm", ExtraService.LIBREFM),
     LISTENBRAINZ("ListenBrainz", ExtraService.LISTENBRAINZ),
@@ -588,6 +590,8 @@ fun SettingsScreen(
                 isSearchBarVisible = false
             } else if (activeScrobbler != null) {
                 activeScrobbler = null
+            } else if (activeTab in connectorSettingsTabs) {
+                activeTab = SettingsTab.CONNECTORS
             } else if (activeTab == SettingsTab.LYRICS || activeTab == SettingsTab.NOW_PLAYING) {
                 activeTab = SettingsTab.APPEARANCE
             } else if (activeTab != null) {
@@ -686,9 +690,11 @@ fun SettingsScreen(
                 val (initialTab, initialScrobbler) = initialState
                 val (targetTab, targetScrobbler) = targetState
                 val isForward = (initialTab == null && targetTab != null) ||
+                    (initialTab == SettingsTab.CONNECTORS && targetTab in connectorSettingsTabs) ||
                     (initialTab == SettingsTab.SCROBBLERS && targetTab == SettingsTab.SCROBBLERS && initialScrobbler == null && targetScrobbler != null) ||
                     (initialTab == SettingsTab.APPEARANCE && (targetTab == SettingsTab.LYRICS || targetTab == SettingsTab.NOW_PLAYING))
                 val isBack = (initialTab != null && targetTab == null) ||
+                    (initialTab in connectorSettingsTabs && targetTab == SettingsTab.CONNECTORS) ||
                     (initialTab == SettingsTab.SCROBBLERS && targetTab == SettingsTab.SCROBBLERS && initialScrobbler != null && targetScrobbler == null) ||
                     ((initialTab == SettingsTab.LYRICS || initialTab == SettingsTab.NOW_PLAYING) && targetTab == SettingsTab.APPEARANCE)
                 if (isForward) {
@@ -877,7 +883,7 @@ fun SettingsScreen(
                     }
 
                     SettingsTab.CONNECTORS -> {
-                        items(listOf(SettingsTab.YOUTUBE, SettingsTab.SPOTIFY, SettingsTab.SCROBBLERS)) { connector ->
+                        items(connectorSettingsTabs) { connector ->
                             SettingsConnectorBlock(
                                 title = if (connector == SettingsTab.YOUTUBE) {
                                     stringResource(R.string.settings_section_youtube)
