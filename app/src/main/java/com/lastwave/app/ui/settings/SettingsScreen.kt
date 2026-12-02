@@ -453,6 +453,7 @@ fun SettingsScreen(
         android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.Q
     val usbBufferDurationMs by viewModel.usbBufferDurationMs.collectAsStateWithLifecycle()
     val internalDirectEnabled by viewModel.internalDirectEnabled.collectAsStateWithLifecycle()
+    val qualcommDirectEnabled by viewModel.qualcommDirectEnabled.collectAsStateWithLifecycle()
     val usbVolumeMode by viewModel.usbVolumeMode.collectAsStateWithLifecycle()
     val internalDirectAvailability by viewModel.internalDirectAvailability.collectAsStateWithLifecycle()
     val loudness by viewModel.loudness.collectAsStateWithLifecycle()
@@ -1119,7 +1120,7 @@ fun SettingsScreen(
                         LoudnessMode.ALBUM -> "Album \u2022 Keep intentional album dynamics"
                         else -> "Off \u2022 Play tagged tracks at original level"
                     }
-                    SettingsGroup(rowCount = if (showUsbBuffer) 11 else 10) { index, position ->
+                    SettingsGroup(rowCount = if (showUsbBuffer) 12 else 11) { index, position ->
                         val row = if (!showUsbBuffer && index > 0) index + 1 else index
                         when (row) {
                             0 -> SettingsToggleCard(
@@ -1179,7 +1180,28 @@ fun SettingsScreen(
                                 isHighlighted = (highlightedSettingId == "audio.internal_direct"),
                             )
                             }
-                            3 -> SettingsActionCard(
+                            3 -> SettingsToggleCard(
+                                icon = Icons.Rounded.SpeakerPhone,
+                                iconContainer = MaterialTheme.colorScheme.tertiaryContainer,
+                                iconTint = MaterialTheme.colorScheme.onTertiaryContainer,
+                                title = stringResource(R.string.settings_qualcomm_direct),
+                                subtitle = when {
+                                    android.os.Build.VERSION.SDK_INT < 34 ->
+                                        stringResource(R.string.settings_qualcomm_direct_old)
+                                    !qualcommDirectEnabled ->
+                                        stringResource(R.string.settings_qualcomm_direct_off)
+                                    !internalDirectEnabled ->
+                                        stringResource(R.string.settings_qualcomm_direct_needs_internal)
+                                    else ->
+                                        stringResource(R.string.settings_qualcomm_direct_on)
+                                },
+                                checked = qualcommDirectEnabled,
+                                enabled = qualcommDirectEnabled || android.os.Build.VERSION.SDK_INT >= 34,
+                                onCheckedChange = viewModel::setQualcommDirectEnabled,
+                                position = position,
+                                isHighlighted = (highlightedSettingId == "audio.qualcomm_direct"),
+                            )
+                            4 -> SettingsActionCard(
                                 icon = Icons.Rounded.VolumeDown,
                                 iconContainer = MaterialTheme.colorScheme.secondaryContainer,
                                 iconTint = MaterialTheme.colorScheme.onSecondaryContainer,
@@ -1189,7 +1211,7 @@ fun SettingsScreen(
                                 position = position,
                                 isHighlighted = (highlightedSettingId == "audio.force_software_volume"),
                             )
-                            4 -> SettingsActionCard(
+                            5 -> SettingsActionCard(
                                 icon = Icons.Rounded.VolumeUp,
                                 iconContainer = MaterialTheme.colorScheme.secondaryContainer,
                                 iconTint = MaterialTheme.colorScheme.onSecondaryContainer,
@@ -1199,7 +1221,7 @@ fun SettingsScreen(
                                 position = position,
                                 isHighlighted = (highlightedSettingId == "audio.loudness_normalization"),
                             )
-                            5 -> SettingsActionCard(
+                            6 -> SettingsActionCard(
                                 icon = Icons.Rounded.GraphicEq,
                                 iconContainer = MaterialTheme.colorScheme.tertiaryContainer,
                                 iconTint = MaterialTheme.colorScheme.onTertiaryContainer,
@@ -1215,7 +1237,7 @@ fun SettingsScreen(
                                 position = position,
                                 isHighlighted = (highlightedSettingId == "audio.equalizer"),
                             )
-                            6 -> SettingsToggleCard(
+                            7 -> SettingsToggleCard(
                                 icon = Icons.Rounded.SurroundSound,
                                 iconContainer = MaterialTheme.colorScheme.tertiaryContainer,
                                 iconTint = MaterialTheme.colorScheme.onTertiaryContainer,
@@ -1230,7 +1252,7 @@ fun SettingsScreen(
                                 position = position,
                                 isHighlighted = (highlightedSettingId == "audio.system_audio_effects"),
                             )
-                            7 -> SettingsToggleCard(
+                            8 -> SettingsToggleCard(
                                 icon = Icons.Rounded.Waves,
                                 iconContainer = MaterialTheme.colorScheme.secondaryContainer,
                                 iconTint = MaterialTheme.colorScheme.onSecondaryContainer,
@@ -1245,7 +1267,7 @@ fun SettingsScreen(
                                 position = position,
                                 isHighlighted = (highlightedSettingId == "audio.studio_clarity"),
                             )
-                            8 -> SettingsActionCard(
+                            9 -> SettingsActionCard(
                                 icon = Icons.Rounded.Headphones,
                                 iconContainer = MaterialTheme.colorScheme.primaryContainer,
                                 iconTint = MaterialTheme.colorScheme.onPrimaryContainer,
@@ -1255,7 +1277,7 @@ fun SettingsScreen(
                                 position = position,
                                 isHighlighted = (highlightedSettingId == "audio.autoeq"),
                             )
-                            9 -> SettingsToggleCard(
+                            10 -> SettingsToggleCard(
                                 icon = Icons.Rounded.LinearScale,
                                 iconContainer = MaterialTheme.colorScheme.primaryContainer,
                                 iconTint = MaterialTheme.colorScheme.onPrimaryContainer,
@@ -1266,7 +1288,7 @@ fun SettingsScreen(
                                 position = position,
                                 isHighlighted = (highlightedSettingId == "audio.show_autoeq_in_volume_panel"),
                             )
-                            10 -> SettingsActionCard(
+                            11 -> SettingsActionCard(
                                 icon = Icons.Rounded.Tune,
                                 iconContainer = MaterialTheme.colorScheme.secondaryContainer,
                                 iconTint = MaterialTheme.colorScheme.onSecondaryContainer,

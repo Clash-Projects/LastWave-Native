@@ -320,15 +320,23 @@
     <string name="settings_internal_direct_off">Désactivée • Comme HiRes Direct d\'UAPP, sans DAC USB</string>
     <string name="settings_internal_direct_inactive">Activée, inactive ici — %1$s</string>
     <string name="settings_internal_direct_enabled_toast">Sortie directe interne activée — Bit-Perfect activé aussi</string>
+    <string name="settings_qualcomm_direct">Direct Qualcomm (expérimental)</string>
+    <string name="settings_qualcomm_direct_on">Ouvre direct_pcm_out en 24 bits à la fréquence source via l\'API C++ privée (flag DIRECT) avec repli auto</string>
+    <string name="settings_qualcomm_direct_off">Désactivé • Chemin privé expérimental pour Qualcomm direct_pcm_out (Android 14+)</string>
+    <string name="settings_qualcomm_direct_needs_internal">Activé, inactif tant que la sortie directe interne ci-dessus est coupée</string>
+    <string name="settings_qualcomm_direct_old">Nécessite Android 14 ou plus récent</string>
     <string name="settings_force_sw_volume">Volume logiciel (DAC USB)</string>
     <string name="settings_force_sw_volume_on">PCM atténué par l\'app • volume matériel du DAC laissé à 0 dB</string>
     <string name="settings_force_sw_volume_off">Volume matériel du DAC si disponible, sinon logiciel</string>
+    <string name="signal_detail_internal_mixer_qualcomm_direct">Contourné — Qualcomm direct_pcm_out ouvert avec AUDIO_OUTPUT_FLAG_DIRECT (ni mixage, ni rééchantillonnage)</string>
     <string name="signal_detail_internal_mixer_direct_track">Contourné — Android a accordé une sortie DIRECT (ni mixage, ni rééchantillonnage)</string>
     <string name="signal_detail_internal_mixer_direct_unverified">Sortie directe demandée — non confirmée par Android</string>
     <string name="signal_label_bt_codec">Codec Bluetooth</string>
     <string name="signal_detail_bt_codec">Réencodé par le codec Bluetooth (LDAC, aptX…) après le contournement — pas bit-perfect jusqu\'au casque</string>
     <string name="internal_reason_mixed">Android a mixé le flux sur cette sortie — pas de chemin direct ici</string>
+    <string name="internal_reason_android_auto">Android Auto détecté — sortie mixeur standard (48 kHz / 16 bits)</string>
     <string name="signal_internal_backend_direct">sortie DIRECT</string>
+    <string name="signal_internal_backend_qualcomm_direct">Qualcomm DIRECT</string>
     <string name="signal_usb_diag_copy">Copier le diagnostic USB</string>
     <string name="signal_usb_diag_copied">Diagnostic USB copié — colle-le dans un message</string>
 

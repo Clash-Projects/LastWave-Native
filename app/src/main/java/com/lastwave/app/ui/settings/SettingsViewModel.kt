@@ -757,6 +757,11 @@ class SettingsViewModel @Inject constructor(
             .withSettingsFallback("internal direct output", false)
             .stateIn(viewModelScope, SettingsSharing, false)
 
+    val qualcommDirectEnabled: StateFlow<Boolean> =
+        com.lastwave.app.playback.usb.InternalDirectPrefs.qualcommDirectFlow(context)
+            .withSettingsFallback("qualcomm direct output", false)
+            .stateIn(viewModelScope, SettingsSharing, false)
+
     val forceSoftwareVolume: StateFlow<Boolean> =
         com.lastwave.app.playback.usb.InternalDirectPrefs.forceSoftwareVolumeFlow(context)
             .withSettingsFallback("software volume", false)
@@ -787,6 +792,11 @@ class SettingsViewModel @Inject constructor(
                 it.copy(toastMessage = context.getString(com.lastwave.app.R.string.settings_internal_direct_enabled_toast))
             }
         }
+        musicPlayer.refreshInternalDirectAvailability()
+    }
+
+    fun setQualcommDirectEnabled(enabled: Boolean) = launchSettingsAction("update qualcomm direct output") {
+        com.lastwave.app.playback.usb.InternalDirectPrefs.setQualcommDirect(context, enabled)
         musicPlayer.refreshInternalDirectAvailability()
     }
 
