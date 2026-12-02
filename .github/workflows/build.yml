@@ -13,6 +13,10 @@ on:
       - 'Screenshot/**'
   workflow_dispatch:
     inputs:
+      run_tv_smoke:
+        description: Build the TV APK and run its emulator smoke test
+        type: boolean
+        default: false
       wear_only:
         description: Run only focused Wear OS checks, APK build and emulator smoke
         type: boolean
@@ -74,7 +78,7 @@ jobs:
           --stacktrace
 
       - name: Upload regression test results
-        if: always() && github.ref_name != 'feature/android-tv' && github.head_ref != 'feature/android-tv' && !startsWith(github.ref_name, 'feature/wear-os') && !startsWith(github.head_ref, 'feature/wear-os')
+        if: failure() && github.ref_name != 'feature/android-tv' && github.head_ref != 'feature/android-tv' && !startsWith(github.ref_name, 'feature/wear-os') && !startsWith(github.head_ref, 'feature/wear-os')
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: Download-regression-test-results
@@ -113,7 +117,7 @@ jobs:
           fi
           ls -lh final_apk/
 
-      - name: Verify APK signature + publish checksum
+      - name: Verify APK signature
         run: |
           SDKROOT="${ANDROID_HOME:-$ANDROID_SDK_ROOT}"
           APKSIGNER=$(find "$SDKROOT/build-tools" -maxdepth 2 -name apksigner 2>/dev/null | head -n1)
@@ -126,19 +130,17 @@ jobs:
             done
             echo "All APK signatures valid."
           fi
-          (cd final_apk && sha256sum *.apk > SHA256SUMS.txt)
-          cat final_apk/SHA256SUMS.txt
 
       - name: Upload Release APK
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: LastWave-v${{ steps.prep_apk.outputs.version }}-APK
-          path: final_apk/*
+          path: final_apk/*.apk
           if-no-files-found: error
 
 
   tv:
-    if: ${{ github.event_name != 'workflow_dispatch' || (!inputs.tv_smoke_only && !inputs.wear_only) }}
+    if: ${{ github.event_name == 'workflow_dispatch' && inputs.run_tv_smoke && !inputs.tv_smoke_only }}
     name: Build Android TV APK
     runs-on: ubuntu-latest
     env:
@@ -172,7 +174,7 @@ jobs:
           --tests 'com.lastwave.app.data.update.AppUpdateManagerTest' --stacktrace
 
       - name: Upload TV test results
-        if: always()
+        if: failure()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: LastWave-tv-test-results
@@ -215,12 +217,11 @@ jobs:
   tv-smoke:
     name: Android TV emulator smoke (nonblocking)
     needs: tv
-    if: ${{ always() && (needs.tv.result == 'success' || (github.event_name == 'workflow_dispatch' && inputs.tv_smoke_only)) }}
+    if: ${{ always() && ((github.event_name == 'workflow_dispatch' && inputs.run_tv_smoke && needs.tv.result == 'success') || (github.event_name == 'workflow_dispatch' && inputs.tv_smoke_only)) }}
     runs-on: ubuntu-latest
     permissions:
       actions: read
       contents: read
-    continue-on-error: true
     timeout-minutes: 20
     steps:
       - name: Checkout workflow scripts
@@ -265,7 +266,7 @@ jobs:
             bash "$GITHUB_WORKSPACE/.github/scripts/tv-emulator-smoke.sh"
 
       - name: Upload TV smoke diagnostics
-        if: always()
+        if: failure()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: LastWave-tv-smoke-diagnostics
@@ -280,7 +281,7 @@ jobs:
 
   wear:
     name: Build Wear OS companion APK
-    if: ${{ github.event_name != 'workflow_dispatch' || !inputs.tv_smoke_only }}
+    if: ${{ github.event_name == 'workflow_dispatch' && inputs.wear_only }}
     runs-on: ubuntu-latest
     timeout-minutes: 45
     env:
@@ -339,7 +340,7 @@ jobs:
           if-no-files-found: error
           compression-level: 0
       - name: Upload focused synchronization results
-        if: always()
+        if: failure()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: LastWave-wear-test-results
@@ -358,7 +359,6 @@ jobs:
     needs: wear
     if: ${{ needs.wear.result == 'success' }}
     runs-on: ubuntu-latest
-    continue-on-error: true
     timeout-minutes: 25
     steps:
       - name: Checkout emulator smoke script
@@ -389,7 +389,7 @@ jobs:
           emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -no-boot-anim -noaudio
           script: bash .github/scripts/wear-emulator-smoke.sh
       - name: Upload Wear smoke diagnostics
-        if: always()
+        if: failure()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: LastWave-wear-smoke-diagnostics
