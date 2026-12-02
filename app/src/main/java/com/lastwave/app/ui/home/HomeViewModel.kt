@@ -514,14 +514,23 @@ class HomeViewModel @Inject constructor(
     }
 
     /**
-     * Local Stats Mode: aggregates plays, top artists/tracks, and listening
-     * time directly from the local Room database (saved playlists + liked +
-     * downloads). Used when Last.fm is disconnected or temporarily unreachable.
+     * Aggregates recorded local playback and imported dated history when
+     * Last.fm is disconnected or temporarily unreachable.
      */
     private suspend fun tryLoadLocalStats(username: String, isConnected: Boolean): Boolean {
         val local = runCatching { localStatsRepository.load() }.getOrNull()
         currentCoroutineContext().ensureActive()
         if (activeExtra != null || local == null) return false
+        val (weekTracks, monthTracks) = withContext(Dispatchers.Default) {
+            val now = System.currentTimeMillis()
+            fun rankedSince(days: Long): List<HomeTrack> = local.history.filter { it.listenedAtMillis >= now - days * 86_400_000L }
+                .groupBy { it.trackKey }.values.map { events ->
+                    HomeTrack(events.first().title, events.first().artist, null, events.first().listenedAtMillis, events.size)
+                }.sortedByDescending { it.playCount }
+            rankedSince(7L) to rankedSince(30L)
+        }
+        currentCoroutineContext().ensureActive()
+        if (activeExtra != null) return false
         cachedTopTracks = local.topTracks
         fallbackForcedMostPlayed = true
         _uiState.update {
@@ -531,19 +540,18 @@ class HomeViewModel @Inject constructor(
                 viewingUsername = username,
                 stats = local.stats,
                 nowPlaying = null,
-                // Local tracks carry no timestamps, so default to Most Played
-                // (Recent would filter everything out).
                 sortMode = HomeSortMode.MOST_PLAYED,
                 allTracks = local.topTracks,
                 topTracksOverall = local.topTracks,
-                topTracks7Days = emptyList(),
-                topTracks30Days = emptyList(),
+                topTracks7Days = weekTracks,
+                topTracks30Days = monthTracks,
                 topArtists = local.topArtists.take(10),
                 topAlbums = local.topAlbums.take(10),
                 page = 1,
                 totalPages = 1,
                 isLocalStatsMode = true,
                 isLastFmConnected = isConnected,
+                notice = if (local.stats.countsAreLowerBounds) "Older aggregate plays may overlap imported history; local totals show a conservative minimum." else null,
                 error = null,
             )
         }

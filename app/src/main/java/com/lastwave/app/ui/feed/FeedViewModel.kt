@@ -12,8 +12,10 @@ import com.lastwave.app.data.generate.GeneratedTrack
 import com.lastwave.app.data.generate.youtubeVideoIdOrNull
 import com.lastwave.app.data.local.SessionPreferences
 import com.lastwave.app.data.local.SettingsPreferences
+import com.lastwave.app.data.local.db.SongPlayStatsDao
 import com.lastwave.app.data.model.RecentTrack
 import com.lastwave.app.data.music.HomeChip
+import com.lastwave.app.data.music.HomePage
 import com.lastwave.app.data.music.HomeShelf
 import com.lastwave.app.data.music.HomeShelfItem
 import com.lastwave.app.data.music.InnerTubeMusicApi
@@ -65,10 +67,19 @@ data class FeedUiState(
     val chipContinuationToken: String? = null,
     val defaultContinuationToken: String? = null,
     val chipBackgroundUrl: String? = null,
+    val musicRequestCount: Int = 0,
 ) {
     /** True when a mood/activity chip is active; synthetic sections are hidden in this mode. */
     val isChipActive: Boolean get() = selectedChip != null
-    val homeChips: List<HomeChip> get() = feedData.homeChips
+    val isMusicChipActive: Boolean get() = selectedChip?.title.equals("Music", ignoreCase = true)
+    val homeChips: List<HomeChip> get() = feedData.homeChips.withMusicRecommendationChip()
+}
+
+private fun List<HomeChip>.withMusicRecommendationChip(): List<HomeChip> {
+    if (any { it.title.equals("Music", ignoreCase = true) }) return this
+    val music = HomeChip(title = "Music")
+    val podcastsIndex = indexOfFirst { it.title.equals("Podcasts", ignoreCase = true) }
+    return if (podcastsIndex < 0) this + music else toMutableList().apply { add(podcastsIndex + 1, music) }
 }
 
 // Paging starts with the first shelves, while the rest of the feed is still
@@ -90,6 +101,7 @@ class FeedViewModel @Inject constructor(
     private val homeRepository: com.lastwave.app.data.repository.HomeRepository,
     private val discoverRepository: com.lastwave.app.data.discover.DiscoverRepository,
     private val genresRepository: com.lastwave.app.data.generate.GenresRepository,
+    private val songPlayStatsDao: SongPlayStatsDao,
     private val previewQueueRepository: com.lastwave.app.data.queue.PreviewQueueRepository? = null,
 ) : ViewModel() {
 
@@ -166,6 +178,8 @@ class FeedViewModel @Inject constructor(
     private var feedJob: Job? = null
     private var chipJob: Job? = null
     private var loadMoreJob: Job? = null
+    private var musicSession: MusicRecommendationSession? = null
+    private val recentlyShownMusicKeys = linkedSetOf<String>()
     private var requestGeneration: Long = 0L
     private var lastLoadedMillis: Long = 0L
 
@@ -248,6 +262,10 @@ class FeedViewModel @Inject constructor(
     fun loadFeed() = fetchFeed(refreshing = false)
 
     fun refresh() {
+        _uiState.value.selectedChip?.let {
+            loadChip(it, refreshing = true)
+            return
+        }
         loadDiscovery(forceRotate = true)
         loadTopGenres()
         fetchFeed(refreshing = true)
@@ -289,9 +307,11 @@ class FeedViewModel @Inject constructor(
 
     private fun fetchFeed(refreshing: Boolean) {
         feedJob?.cancel()
-        chipJob?.cancel()
-        loadMoreJob?.cancel()
-        requestGeneration++
+        if (refreshing || !_uiState.value.isChipActive) {
+            chipJob?.cancel()
+            loadMoreJob?.cancel()
+            requestGeneration++
+        }
         feedJob = viewModelScope.launch {
             val self = coroutineContext[Job]
             _uiState.update {
@@ -391,48 +411,69 @@ class FeedViewModel @Inject constructor(
      */
     fun onHomeChipSelected(chip: HomeChip?) = selectChip(chip)
 
-    fun selectChip(chip: HomeChip?) {
+    fun selectChip(chip: HomeChip?) = loadChip(chip, refreshing = false)
+
+    private fun loadChip(chip: HomeChip?, refreshing: Boolean) {
         val currentSelected = _uiState.value.selectedChip
         chipJob?.cancel()
         loadMoreJob?.cancel()
         val currentGen = ++requestGeneration
-        if (chip == null || chip == currentSelected) {
+        if (chip == null || (!refreshing && chip == currentSelected)) {
+            musicSession = null
             _uiState.update {
                 it.copy(
                     selectedChip = null,
+                    isRefreshing = false,
+                    isRefreshIndicatorVisible = false,
                     isChipLoading = false,
                     isLoadingMore = false,
                     chipShelves = emptyList(),
                     chipContinuationToken = null,
                     chipBackgroundUrl = null,
+                    musicRequestCount = 0,
                 )
             }
             return
         }
 
+        val session = if (chip.title.equals("Music", ignoreCase = true)) {
+            MusicRecommendationSession(innerTube, chip, synchronized(recentlyShownMusicKeys) { recentlyShownMusicKeys.toSet() })
+        } else null
+        musicSession = session
         _uiState.update {
             it.copy(
                 selectedChip = chip,
+                isRefreshing = refreshing,
+                isRefreshIndicatorVisible = refreshing,
                 isChipLoading = true,
                 isLoadingMore = false,
                 chipShelves = emptyList(),
                 chipContinuationToken = null,
                 chipBackgroundUrl = null,
+                musicRequestCount = 0,
                 error = null,
             )
         }
 
         chipJob = viewModelScope.launch(Dispatchers.IO) {
             try {
-                val page = innerTube.fetchHomeChip(chip)
+                val page = if (session != null) {
+                    nextMusicRecommendations(session)
+                } else {
+                    innerTube.fetchHomeChip(chip)
+                }
                 ensureActive()
                 if (requestGeneration != currentGen || _uiState.value.selectedChip != chip) return@launch
+                if (session != null) rememberMusicRecommendations(page.shelves)
                 _uiState.update {
                     it.copy(
                         isChipLoading = false,
+                        isRefreshing = false,
+                        isRefreshIndicatorVisible = false,
                         chipShelves = page.shelves,
                         chipContinuationToken = page.continuationToken,
                         chipBackgroundUrl = page.backgroundUrl,
+                        musicRequestCount = session?.requestCount ?: 0,
                     )
                 }
             } catch (cancellation: CancellationException) {
@@ -442,8 +483,10 @@ class FeedViewModel @Inject constructor(
                 if (requestGeneration == currentGen) {
                     _uiState.update {
                         it.copy(
-                            selectedChip = null,
+                            selectedChip = if (refreshing || session != null) it.selectedChip else null,
                             isChipLoading = false,
+                            isRefreshing = false,
+                            isRefreshIndicatorVisible = false,
                             chipBackgroundUrl = null,
                             error = appContext.getString(com.lastwave.app.R.string.feed_update_error),
                         )
@@ -461,7 +504,7 @@ class FeedViewModel @Inject constructor(
      */
     fun loadMoreHomeShelves() {
         val state = _uiState.value
-        if (state.isLoadingMore || state.isChipLoading || state.isLoading || state.isRefreshing) return
+        if (state.isLoadingMore || state.isChipLoading || (state.isLoading && !state.isChipActive) || state.isRefreshing) return
 
         val isChipActive = state.selectedChip != null
         val token = if (isChipActive) {
@@ -473,17 +516,29 @@ class FeedViewModel @Inject constructor(
 
         val currentGen = requestGeneration
         val activeChip = state.selectedChip
+        val session = musicSession.takeIf { state.isMusicChipActive }
         _uiState.update { it.copy(isLoadingMore = true) }
 
         loadMoreJob?.cancel()
         loadMoreJob = viewModelScope.launch(Dispatchers.IO) {
             try {
-                val nextPage = innerTube.fetchHomeContinuation(token)
+                val nextPage = if (session != null) nextMusicRecommendations(session)
+                    else innerTube.fetchHomeContinuation(token)
                 ensureActive()
                 if (requestGeneration != currentGen || _uiState.value.selectedChip != activeChip) return@launch
 
+                if (session != null) rememberMusicRecommendations(nextPage.shelves)
                 _uiState.update { current ->
                     if (isChipActive) {
+                        if (session != null) {
+                            val freshShelves = nextPage.shelves
+                            return@update current.copy(
+                                isLoadingMore = false,
+                                chipShelves = current.chipShelves + freshShelves,
+                                chipContinuationToken = nextPage.continuationToken,
+                                musicRequestCount = session.requestCount,
+                            )
+                        }
                         val existingKeys = current.chipShelves.map(::shelfFingerprint).toSet()
                         val newShelves = nextPage.shelves.filter { it.items.isNotEmpty() && shelfFingerprint(it) !in existingKeys }
                         current.copy(
@@ -531,6 +586,24 @@ class FeedViewModel @Inject constructor(
                     }
                 }
             }
+        }
+    }
+
+    private suspend fun nextMusicRecommendations(session: MusicRecommendationSession): HomePage {
+        val heard = songPlayStatsDao.getAll()
+        return session.next(
+            heardKeys = heard.mapTo(mutableSetOf()) { GeneratedTrack(it.title, it.artist).key },
+            heardVideoIds = heard.mapNotNullTo(mutableSetOf()) { it.videoId },
+            excludedKeys = recommendationExclusionKeys.replayCache.lastOrNull().orEmpty(),
+        )
+    }
+
+    private fun rememberMusicRecommendations(shelves: List<HomeShelf>) = synchronized(recentlyShownMusicKeys) {
+        shelves.flatMap { it.items }.filterIsInstance<HomeShelfItem.Track>().forEach {
+            recentlyShownMusicKeys += GeneratedTrack(it.track.title, it.track.artist).key
+        }
+        while (recentlyShownMusicKeys.size > 2_000) {
+            recentlyShownMusicKeys.remove(recentlyShownMusicKeys.first())
         }
     }
 

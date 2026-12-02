@@ -156,7 +156,7 @@ class ExtraStatsRepositoryTest {
         assertThat(data.topTracks7Days.single().playCount).isEqualTo(1)
         assertThat(data.topTracks30Days.single().playCount).isEqualTo(2)
         assertThat(data.stats.scrobbles).isEqualTo(3)
-        assertThat(data.warning).contains("still calculating")
+        assertThat(data.warning).isNull()
     }
 
     @Test fun listenBrainzResolvesLegacyMissingUsernameFromToken() = runBlocking {

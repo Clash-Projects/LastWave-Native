@@ -1,125 +1,99 @@
 package com.lastwave.app.data.repository
 
-import com.lastwave.app.data.local.db.DownloadedTrackDao
-import com.lastwave.app.data.playlist.PlaylistRepository
+import com.lastwave.app.data.local.db.ListeningHistoryDao
+import com.lastwave.app.data.local.db.ListeningHistoryEntity
+import com.lastwave.app.data.local.db.SongPlayStatsDao
+import com.lastwave.app.data.local.db.SongPlayStatsEntity
+import com.lastwave.app.data.local.db.listeningTrackKey
+import java.util.Locale
 import javax.inject.Inject
 import javax.inject.Singleton
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 
-/**
- * Local Stats Mode for the Stats tab (HomeScreen).
- *
- * When Last.fm is NOT connected, the Stats page seamlessly switches here:
- * plays, top artists/tracks, and listening time are aggregated directly from
- * the local Room database — saved playlists (including Liked Songs) and
- * downloaded tracks — instead of user.getinfo / user.gettoptracks.
- *
- * This is the local-first counterpart to [HomeRepository.fetchStats]: same
- * [HomeStats] shape so the UI renders identically, with a banner pointing to
- * Settings → Integrations to sync global scrobbles.
- */
+/** Saved playlists and downloads describe a library, not listening activity. */
 @Singleton
 class LocalStatsRepository @Inject constructor(
-    private val playlistRepository: PlaylistRepository,
-    private val downloadedTrackDao: DownloadedTrackDao,
+    private val songPlayStatsDao: SongPlayStatsDao,
+    private val historyDao: ListeningHistoryDao,
 ) {
     data class LocalStats(
         val stats: HomeStats,
         val topTracks: List<HomeTrack>,
         val topArtists: List<HomeArtistItem>,
         val topAlbums: List<HomeAlbum>,
+        val history: List<ListeningHistoryEntity> = emptyList(),
+        val knownListeningMs: Long = 0L,
+        val hasLegacyTotals: Boolean = false,
     )
 
-    suspend fun load(): LocalStats {
-        val playlists = runCatching { playlistRepository.getAll() }.getOrDefault(emptyList())
-        val liked = runCatching { playlistRepository.getLikedSongs()?.tracks.orEmpty() }.getOrDefault(emptyList())
-        val downloaded = runCatching { downloadedTrackDao.getAllList() }.getOrDefault(emptyList())
-
-        val allTracks = (playlists.flatMap { it.tracks } + liked)
-            .filter { it.name.isNotBlank() && it.artist.isNotBlank() && !com.lastwave.app.util.ArtistHelper.isPlayCountOrStat(it.artist) }
-
-        // Plays proxy: each saved occurrence counts once; duplicates across
-        // playlists collapse for distinct counts but sum for total plays.
-        val playCounts = allTracks.groupingBy { it.key }.eachCount()
-        val totalPlays = playCounts.values.sum().toLong()
-        val distinctTracks = playCounts.size.toLong()
-
-        val artistPlays = allTracks.groupingBy { it.artist.trim().lowercase() }.eachCount()
-        val artistDisplay = allTracks.groupBy { it.artist.trim().lowercase() }
-            .mapValues { (_, tracks) -> tracks.firstOrNull()?.artist?.trim().orEmpty() }
-        val distinctArtists = artistPlays.size.toLong()
-
-        val albumKeys = allTracks.mapNotNull { it.album?.trim()?.takeIf(String::isNotBlank)?.lowercase() }
-            .toSet().size.toLong()
-        // Downloads contribute albums too (album column is authoritative there).
-        val downloadAlbums = downloaded.mapNotNull { it.album.trim().takeIf(String::isNotBlank)?.lowercase() }
-            .toSet().size.toLong()
-        val distinctAlbums = maxOf(albumKeys, downloadAlbums)
-
-        // Listening-time estimate reuses Home's 210s/track convention so the
-        // timer reads consistently between local and Last.fm modes.
-        val scrobbles = totalPlays + downloaded.size.toLong()
-
-        val topTracks = playCounts.entries
-            .sortedByDescending { it.value }
-            .take(50)
-            .mapNotNull { (key, count) ->
-                val track = allTracks.firstOrNull { it.key == key } ?: return@mapNotNull null
-                HomeTrack(
-                    name = track.name,
-                    artist = track.artist,
-                    artworkUrl = track.artworkUrl,
-                    timestampMillis = null,
-                    playCount = count,
-                )
-            }
-
-        val topArtists = artistPlays.entries
-            .sortedByDescending { it.value }
-            .take(30)
-            .map { (key, count) ->
-                val display = artistDisplay[key].orEmpty().ifBlank { key }
-                val artwork = allTracks.firstOrNull {
-                    it.artist.trim().lowercase() == key && !it.artworkUrl.isNullOrBlank()
-                }?.artworkUrl
-                HomeArtistItem(name = display, playCount = count.toLong(), artworkUrl = artwork)
-            }
-
-        // Top albums: group Room tracks + downloads by artist|album. Singles
-        // without an album name are skipped — they already surface in tracks.
-        data class AlbumSeed(val artist: String, val title: String, val artworkUrl: String?)
-        val albumSeeds = allTracks.mapNotNull { t ->
-            val album = t.album?.trim()?.takeIf(String::isNotBlank) ?: return@mapNotNull null
-            AlbumSeed(t.artist.trim(), album, t.artworkUrl)
-        } + downloaded.mapNotNull { d ->
-            val album = d.album.trim().takeIf(String::isNotBlank) ?: return@mapNotNull null
-            val cleanArtist = d.artist.trim().takeIf { !com.lastwave.app.util.ArtistHelper.isPlayCountOrStat(it) && it.isNotBlank() } ?: "Unknown artist"
-            AlbumSeed(cleanArtist, album, d.artworkUrl)
-        }
-        val albumGroups = albumSeeds.groupBy { "${it.artist.lowercase()}|${it.title.lowercase()}" }
-        val topAlbums = albumGroups.entries
-            .sortedByDescending { it.value.size }
-            .take(10)
-            .map { (_, seeds) ->
-                val first = seeds.first()
-                HomeAlbum(
-                    name = first.title,
-                    artist = first.artist,
-                    artworkUrl = seeds.firstOrNull { !it.artworkUrl.isNullOrBlank() }?.artworkUrl,
-                    playCount = seeds.size.toLong(),
-                )
-            }
-
-        return LocalStats(
-            stats = HomeStats(
-                scrobbles = scrobbles,
-                trackCount = distinctTracks,
-                artistCount = distinctArtists,
-                albumCount = distinctAlbums,
-                avatarUrl = null,
-            ),
-            topTracks = topTracks,
-            topArtists = topArtists,
-            topAlbums = topAlbums,
-        )
+    suspend fun load(): LocalStats = withContext(Dispatchers.Default) {
+        aggregateLocalStats(songPlayStatsDao.getAll(), historyDao.getAll())
     }
+}
+
+/** ListenBrainz may contain the exact same listen that LastWave recorded locally. */
+internal fun distinctListeningHistory(events: List<ListeningHistoryEntity>): List<ListeningHistoryEntity> {
+    return events.distinctBy { it.eventId }
+        .map {
+            val (title, artist) = com.lastwave.app.util.cleanScrobbleMetadata(it.title, it.artist)
+            it.copy(trackKey = listeningTrackKey(title, artist), title = title, artist = artist)
+        }
+        .groupBy { it.trackKey to it.listenedAtMillis / 1000L }.values.flatMap { sameListen ->
+            val local = sameListen.firstOrNull { it.source == "local" }
+            if (local == null) sameListen.distinctBy { it.source to it.sourceAccount }
+            else listOf(local.copy(
+                durationMs = sameListen.maxOf { it.durationMs },
+                album = local.album.ifBlank { sameListen.firstOrNull { it.album.isNotBlank() }?.album.orEmpty() },
+            ))
+        }.sortedByDescending { it.listenedAtMillis }
+}
+
+internal fun aggregateLocalStats(
+    legacy: List<SongPlayStatsEntity>,
+    events: List<ListeningHistoryEntity>,
+): LocalStatsRepository.LocalStats {
+    val history = distinctListeningHistory(events)
+    val legacyByKey = legacy.groupBy { listeningTrackKey(it.title, it.artist) }.mapValues { (_, rows) ->
+        val latest = rows.maxBy { it.lastPlayedAtMillis }
+        val (title, artist) = com.lastwave.app.util.cleanScrobbleMetadata(latest.title, latest.artist)
+        latest.copy(title = title, artist = artist,
+            playCount = rows.sumOf { it.playCount },
+            totalPlayTimeMs = rows.sumOf { it.totalPlayTimeMs },
+            artworkUrl = latest.artworkUrl ?: rows.firstNotNullOfOrNull { it.artworkUrl })
+    }
+    val eventsByKey = history.groupBy { it.trackKey }
+    val keys = legacyByKey.keys + eventsByKey.keys
+    val tracks = keys.mapNotNull { key ->
+        val old = legacyByKey[key]
+        val listens = eventsByKey[key].orEmpty()
+        val first = listens.firstOrNull()
+        val rawTitle = old?.title?.takeIf(String::isNotBlank) ?: first?.title ?: return@mapNotNull null
+        val rawArtist = old?.artist?.takeIf(String::isNotBlank) ?: first?.artist.orEmpty()
+        val (title, artist) = com.lastwave.app.util.cleanScrobbleMetadata(rawTitle, rawArtist)
+        // Old aggregates have no event identity: never add the same plays again after import.
+        val plays = maxOf(old?.playCount ?: 0, listens.size)
+        if (plays <= 0 && (old?.totalPlayTimeMs ?: 0L) <= 0L) return@mapNotNull null
+        HomeTrack(title, artist, old?.artworkUrl,
+            maxOf(old?.lastPlayedAtMillis ?: 0L, first?.listenedAtMillis ?: 0L).takeIf { it > 0L },
+            plays, videoId = old?.videoId)
+    }.sortedByDescending { it.playCount }
+    val artists = tracks.groupBy { it.artist.trim().lowercase(Locale.ROOT) }.values.map { rows ->
+        HomeArtistItem(rows.first().artist, rows.sumOf { it.playCount.toLong() }, rows.firstNotNullOfOrNull { it.artworkUrl })
+    }.sortedByDescending { it.playCount }
+    val albums = history.filter { it.album.isNotBlank() }.groupBy {
+        "${it.artist.trim()}|${it.album.trim()}".lowercase(Locale.ROOT)
+    }.values.map { rows -> HomeAlbum(rows.first().album, rows.first().artist, playCount = rows.size.toLong()) }
+        .sortedByDescending { it.playCount }
+    val knownMs = keys.sumOf { key -> maxOf(
+        legacyByKey[key]?.totalPlayTimeMs ?: 0L,
+        eventsByKey[key].orEmpty().sumOf { it.durationMs.coerceAtLeast(0L) },
+    ) }
+    return LocalStatsRepository.LocalStats(
+        stats = HomeStats(tracks.sumOf { it.playCount.toLong() }, tracks.size.toLong(), artists.size.toLong(), albums.size.toLong(), knownListeningSeconds = knownMs / 1000L,
+            countsAreLowerBounds = legacyByKey.any { (key, old) -> old.playCount > 0 && eventsByKey[key].orEmpty().isNotEmpty() }),
+        topTracks = tracks, topArtists = artists, topAlbums = albums, history = history,
+        knownListeningMs = knownMs,
+        hasLegacyTotals = legacyByKey.values.any { it.playCount > 0 || it.totalPlayTimeMs > 0L },
+    )
 }

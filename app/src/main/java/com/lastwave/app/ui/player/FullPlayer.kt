@@ -378,7 +378,6 @@ internal fun FullPlayer(
     canvasEnabled: Boolean = true,
     canvasFullBleedEnabled: Boolean = true,
     canvasGradientBlurEnabled: Boolean = false,
-    showAutoEqInVolumePanel: Boolean = true,
     currentTab: FullPlayerTab,
     onTabChange: (FullPlayerTab) -> Unit,
     playerLyrics: Boolean = false,
@@ -527,6 +526,7 @@ internal fun FullPlayer(
     }
     var showAudioControls by remember { mutableStateOf(false) }
     var showAutoEq by remember { mutableStateOf(false) }
+    var showEqualizer by remember { mutableStateOf(false) }
     val signalPath by player.signalPath.collectAsStateWithLifecycle()
     val usbDac by player.usbDacState.collectAsStateWithLifecycle()
     var isArtworkDragging by remember(track.videoId, track.title) { mutableStateOf(false) }
@@ -2181,12 +2181,21 @@ internal fun FullPlayer(
             player = player,
             state = state,
             onDismiss = { showAudioControls = false },
+            onOpenEqualizer = { showEqualizer = true },
             onOpenAutoEq = { showAutoEq = true },
-            showAutoEq = showAutoEqInVolumePanel,
+        )
+    }
+    if (showEqualizer) {
+        com.lastwave.app.ui.settings.EqualizerDialog(
+            onDismiss = { showEqualizer = false },
+            onOpenAutoEq = { showEqualizer = false; showAutoEq = true },
         )
     }
     if (showAutoEq) {
-        com.lastwave.app.ui.settings.autoeq.AutoEqDialog(onDismiss = { showAutoEq = false })
+        com.lastwave.app.ui.settings.autoeq.AutoEqDialog(
+            onDismiss = { showAutoEq = false },
+            onOpenGraphicEq = { showAutoEq = false; showEqualizer = true },
+        )
     }
 }
 }

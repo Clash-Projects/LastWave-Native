@@ -138,6 +138,8 @@
     <string name="settings_section_accent">Accent</string>
 
     <string name="settings_section_experimental">Experimental</string>
+    <string name="settings_section_navigation_menus">Navigation &amp; menus</string>
+    <string name="settings_discord_sub">Control how your listening appears on Discord</string>
     <string name="settings_music_video">Music Video</string>
     <string name="settings_music_video_on">Watch synced music videos in Now Playing menu</string>
     <string name="settings_music_video_off">Disabled (enable to watch synced video in player menu)</string>
@@ -820,6 +822,8 @@
 
     <!-- Feed -->
     <string name="feed_home">Home</string>
+    <string name="feed_music_no_songs">No new songs available.</string>
+    <string name="feed_music_more_songs">Load more songs</string>
     <string name="feed_greeting_morning">Good morning</string>
     <string name="feed_greeting_afternoon">Good afternoon</string>
     <string name="feed_greeting_evening">Good evening</string>
@@ -1147,7 +1151,7 @@
     <string name="toast_import_fail">Import failed: %1$s</string>
     <string name="toast_excl_cleared">Exclusion history cleared</string>
     <string name="set_cat_audio">Audio &amp; Playback</string>
-    <string name="set_cat_audio_sub">Streaming quality, Audio engine, Equalizer, Output &amp; Loudness</string>
+    <string name="set_cat_audio_sub">Streaming quality, Audio engine, Output &amp; Loudness</string>
     <string name="set_cat_appear">Appearance &amp; Visuals</string>
     <string name="set_cat_appear_sub">Themes, Colors, Artwork, Lyrics</string>
     <string name="set_cat_yt">YouTube &amp; Sync</string>

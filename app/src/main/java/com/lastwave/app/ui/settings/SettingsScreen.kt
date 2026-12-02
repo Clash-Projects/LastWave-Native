@@ -265,8 +265,6 @@ import com.lastwave.app.data.local.ThemeMode
 import com.lastwave.app.data.local.AppIcon
 import com.lastwave.app.data.local.EQ_BAND_FREQS_HZ
 import com.lastwave.app.data.local.EQ_MAX_GAIN_DB
-import com.lastwave.app.data.local.EqualizerPresets
-import com.lastwave.app.data.local.EqualizerSettings
 import com.lastwave.app.playback.ClarityPresets
 import com.lastwave.app.playback.LoudnessMode
 import com.lastwave.app.data.local.eqBandLabel
@@ -315,7 +313,7 @@ enum class SettingsTab(
         titleRes = R.string.set_cat_audio,
         subtitleRes = R.string.set_cat_audio_sub,
         title = "Audio",
-        subtitle = "Streaming quality, Audio engine, Equalizer, Output & Loudness",
+        subtitle = "Streaming quality, Audio engine, Output & Loudness",
         icon = Icons.Rounded.GraphicEq,
     ),
     APPEARANCE(
@@ -352,6 +350,13 @@ enum class SettingsTab(
         title = "Scrobblers",
         subtitle = "ListenBrainz, Libre.fm & Last.fm",
         icon = Icons.Rounded.Album,
+    ),
+    DISCORD(
+        titleRes = R.string.set_discord_title,
+        subtitleRes = R.string.settings_discord_sub,
+        title = "Discord Rich Presence",
+        subtitle = "Control how your listening appears on Discord",
+        icon = SettingsServiceGlyphs.Discord,
     ),
     LIBRARY(
         titleRes = R.string.set_cat_lib,
@@ -447,7 +452,6 @@ fun SettingsScreen(
     val ytChannels by viewModel.ytChannels.collectAsStateWithLifecycle()
     val ytChannelsLoading by viewModel.ytChannelsLoading.collectAsStateWithLifecycle()
     val spotifyConnected by viewModel.spotifyConnected.collectAsStateWithLifecycle()
-    val eq by viewModel.equalizer.collectAsStateWithLifecycle()
     val usbExclusiveEnabled by viewModel.usbExclusiveEnabled.collectAsStateWithLifecycle()
     val showUsbBuffer = usbExclusiveEnabled &&
         android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.Q
@@ -485,8 +489,6 @@ fun SettingsScreen(
     var editingCellularQuality by remember { mutableStateOf(false) }
     var showDownloadQualityDialog by remember { mutableStateOf(false) }
     var showHiResStartDialog by remember { mutableStateOf(false) }
-    var showEqSheet by remember { mutableStateOf(false) }
-    var showAutoEq by remember { mutableStateOf(false) }
     var showSeekbarStyleDialog by remember { mutableStateOf(false) }
     var showNowPlayingBackgroundDialog by remember { mutableStateOf(false) }
     var showNowPlayingMonetDialog by remember { mutableStateOf(false) }
@@ -787,8 +789,8 @@ fun SettingsScreen(
                                             onClick = { activeTab = SettingsTab.WEAR_OS },
                                             position = position,
                                         )
-                                        5 -> SettingsToggleCard(
-                                            icon = Icons.Rounded.Public,
+                                        5 -> SettingsActionCard(
+                                            icon = SettingsServiceGlyphs.Discord,
                                             iconContainer = MaterialTheme.colorScheme.secondaryContainer,
                                             iconTint = MaterialTheme.colorScheme.onSecondaryContainer,
                                             title = stringResource(R.string.set_discord_title),
@@ -797,8 +799,7 @@ fun SettingsScreen(
                                             } else {
                                                 stringResource(R.string.set_discord_off)
                                             },
-                                            checked = discordPresenceEnabled,
-                                            onCheckedChange = viewModel::setDiscordPresenceEnabled,
+                                            onClick = { activeTab = SettingsTab.DISCORD },
                                             position = position,
                                             isHighlighted = (highlightedSettingId == "discord.presence"),
                                         )
@@ -876,6 +877,29 @@ fun SettingsScreen(
                         }
                     }
 
+                    SettingsTab.DISCORD -> {
+                        item {
+                            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                SectionLabel(stringResource(R.string.set_discord_title))
+                                SettingsGroup(rowCount = 1) { _, position ->
+                                    SettingsToggleCard(
+                                        icon = SettingsServiceGlyphs.Discord,
+                                        iconContainer = MaterialTheme.colorScheme.primaryContainer,
+                                        iconTint = MaterialTheme.colorScheme.onPrimaryContainer,
+                                        title = stringResource(R.string.set_discord_title),
+                                        subtitle = stringResource(
+                                            if (discordPresenceEnabled) R.string.set_discord_on else R.string.set_discord_off,
+                                        ),
+                                        checked = discordPresenceEnabled,
+                                        onCheckedChange = viewModel::setDiscordPresenceEnabled,
+                                        position = position,
+                                        isHighlighted = highlightedSettingId == "discord.presence",
+                                    )
+                                }
+                            }
+                        }
+                    }
+
                     SettingsTab.AUDIO -> {
                         item {
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -948,23 +972,6 @@ fun SettingsScreen(
                                 onClick = { showHiResStartDialog = true },
                                 position = position,
                                 isHighlighted = (highlightedSettingId == "audio.auto_upgrade_hi_res"),
-                            )
-                        }
-                        add { position ->
-                            SettingsToggleCard(
-                                icon = Icons.Rounded.Tune,
-                                iconContainer = MaterialTheme.colorScheme.primaryContainer,
-                                iconTint = MaterialTheme.colorScheme.onPrimaryContainer,
-                                title = stringResource(R.string.settings_bit_perfect),
-                                subtitle = if (misc.isBitPerfectEnabled) {
-                                    stringResource(R.string.settings_bit_perfect_on_detail)
-                                } else {
-                                    stringResource(R.string.settings_bit_perfect_off_detail)
-                                },
-                                checked = misc.isBitPerfectEnabled,
-                                onCheckedChange = viewModel::setBitPerfectEnabled,
-                                position = position,
-                                isHighlighted = (highlightedSettingId == "audio.bit_perfect"),
                             )
                         }
                         val hfSettings by viewModel.autoMixSettings.collectAsStateWithLifecycle()
@@ -1120,10 +1127,25 @@ fun SettingsScreen(
                         LoudnessMode.ALBUM -> "Album \u2022 Keep intentional album dynamics"
                         else -> "Off \u2022 Play tagged tracks at original level"
                     }
-                    SettingsGroup(rowCount = if (showUsbBuffer) 12 else 11) { index, position ->
-                        val row = if (!showUsbBuffer && index > 0) index + 1 else index
+                    SettingsGroup(rowCount = if (showUsbBuffer) 10 else 9) { index, position ->
+                        val row = if (!showUsbBuffer && index > 1) index + 1 else index
                         when (row) {
                             0 -> SettingsToggleCard(
+                                icon = Icons.Rounded.Tune,
+                                iconContainer = MaterialTheme.colorScheme.primaryContainer,
+                                iconTint = MaterialTheme.colorScheme.onPrimaryContainer,
+                                title = stringResource(R.string.settings_bit_perfect),
+                                subtitle = if (misc.isBitPerfectEnabled) {
+                                    stringResource(R.string.settings_bit_perfect_on_detail)
+                                } else {
+                                    stringResource(R.string.settings_bit_perfect_off_detail)
+                                },
+                                checked = misc.isBitPerfectEnabled,
+                                onCheckedChange = viewModel::setBitPerfectEnabled,
+                                position = position,
+                                isHighlighted = (highlightedSettingId == "audio.bit_perfect"),
+                            )
+                            1 -> SettingsToggleCard(
                                 icon = Icons.Rounded.Usb,
                                 iconContainer = MaterialTheme.colorScheme.primaryContainer,
                                 iconTint = MaterialTheme.colorScheme.onPrimaryContainer,
@@ -1140,7 +1162,7 @@ fun SettingsScreen(
                                 position = position,
                                 isHighlighted = (highlightedSettingId == "audio.usb_exclusive"),
                             )
-                            1 -> SettingsActionCard(
+                            2 -> SettingsActionCard(
                                 icon = Icons.Rounded.Tune,
                                 iconContainer = MaterialTheme.colorScheme.primaryContainer,
                                 iconTint = MaterialTheme.colorScheme.onPrimaryContainer,
@@ -1153,7 +1175,7 @@ fun SettingsScreen(
                                     com.lastwave.app.playback.usb.UsbExclusivePrefs.DEFAULT_BUFFER_MS,
                                 ),
                             )
-                            2 -> {
+                            3 -> {
                                 // Probe what this output accepts only once the row is on screen.
                                 LaunchedEffect(Unit) { viewModel.refreshInternalDirectAvailability() }
                                 SettingsToggleCard(
@@ -1180,7 +1202,7 @@ fun SettingsScreen(
                                 isHighlighted = (highlightedSettingId == "audio.internal_direct"),
                             )
                             }
-                            3 -> SettingsToggleCard(
+                            4 -> SettingsToggleCard(
                                 icon = Icons.Rounded.SpeakerPhone,
                                 iconContainer = MaterialTheme.colorScheme.tertiaryContainer,
                                 iconTint = MaterialTheme.colorScheme.onTertiaryContainer,
@@ -1201,7 +1223,7 @@ fun SettingsScreen(
                                 position = position,
                                 isHighlighted = (highlightedSettingId == "audio.qualcomm_direct"),
                             )
-                            4 -> SettingsActionCard(
+                            5 -> SettingsActionCard(
                                 icon = Icons.Rounded.VolumeDown,
                                 iconContainer = MaterialTheme.colorScheme.secondaryContainer,
                                 iconTint = MaterialTheme.colorScheme.onSecondaryContainer,
@@ -1211,7 +1233,7 @@ fun SettingsScreen(
                                 position = position,
                                 isHighlighted = (highlightedSettingId == "audio.force_software_volume"),
                             )
-                            5 -> SettingsActionCard(
+                            6 -> SettingsActionCard(
                                 icon = Icons.Rounded.VolumeUp,
                                 iconContainer = MaterialTheme.colorScheme.secondaryContainer,
                                 iconTint = MaterialTheme.colorScheme.onSecondaryContainer,
@@ -1220,22 +1242,6 @@ fun SettingsScreen(
                                 onClick = { showLoudnessDialog = true },
                                 position = position,
                                 isHighlighted = (highlightedSettingId == "audio.loudness_normalization"),
-                            )
-                            6 -> SettingsActionCard(
-                                icon = Icons.Rounded.GraphicEq,
-                                iconContainer = MaterialTheme.colorScheme.tertiaryContainer,
-                                iconTint = MaterialTheme.colorScheme.onTertiaryContainer,
-                                title = stringResource(R.string.settings_equalizer),
-                                subtitle = if (misc.isBitPerfectEnabled && eq.enabled) {
-                                    stringResource(R.string.set_eq_on_preset, eq.presetName)
-                                } else if (eq.enabled) {
-                                    stringResource(R.string.set_eq_on_band, eq.presetName)
-                                } else {
-                                    "Shape your sound across 15 frequencies"
-                                },
-                                onClick = { showEqSheet = true },
-                                position = position,
-                                isHighlighted = (highlightedSettingId == "audio.equalizer"),
                             )
                             7 -> SettingsToggleCard(
                                 icon = Icons.Rounded.SurroundSound,
@@ -1268,27 +1274,6 @@ fun SettingsScreen(
                                 isHighlighted = (highlightedSettingId == "audio.studio_clarity"),
                             )
                             9 -> SettingsActionCard(
-                                icon = Icons.Rounded.Headphones,
-                                iconContainer = MaterialTheme.colorScheme.primaryContainer,
-                                iconTint = MaterialTheme.colorScheme.onPrimaryContainer,
-                                title = stringResource(R.string.autoeq_title),
-                                subtitle = com.lastwave.app.ui.settings.autoeq.autoEqSummary(),
-                                onClick = { showAutoEq = true },
-                                position = position,
-                                isHighlighted = (highlightedSettingId == "audio.autoeq"),
-                            )
-                            10 -> SettingsToggleCard(
-                                icon = Icons.Rounded.LinearScale,
-                                iconContainer = MaterialTheme.colorScheme.primaryContainer,
-                                iconTint = MaterialTheme.colorScheme.onPrimaryContainer,
-                                title = "Show Auto EQ in volume panel",
-                                subtitle = "Show AutoEQ and Parametric EQ shortcut in Now Playing audio controls sheet",
-                                checked = misc.showAutoEqInVolumePanel,
-                                onCheckedChange = viewModel::setShowAutoEqInVolumePanel,
-                                position = position,
-                                isHighlighted = (highlightedSettingId == "audio.show_autoeq_in_volume_panel"),
-                            )
-                            11 -> SettingsActionCard(
                                 icon = Icons.Rounded.Tune,
                                 iconContainer = MaterialTheme.colorScheme.secondaryContainer,
                                 iconTint = MaterialTheme.colorScheme.onSecondaryContainer,
@@ -1500,8 +1485,8 @@ fun SettingsScreen(
 
                         item {
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    SectionLabel(stringResource(R.string.settings_section_experimental))
-                    SettingsGroup(rowCount = 3) { index, position ->
+                    SectionLabel(stringResource(R.string.settings_section_navigation_menus))
+                    SettingsGroup(rowCount = 2) { index, position ->
                         when (index) {
                             0 -> SettingsToggleCard(
                                 icon = Icons.Rounded.VerticalAlignBottom,
@@ -1525,16 +1510,7 @@ fun SettingsScreen(
                                 position = position,
                                 isHighlighted = (highlightedSettingId == "appearance.legacy_track_menu"),
                             )
-                            else -> SettingsToggleCard(
-                                icon = Icons.Rounded.FilterTiltShift,
-                                iconContainer = MaterialTheme.colorScheme.tertiaryContainer,
-                                iconTint = MaterialTheme.colorScheme.onTertiaryContainer,
-                                title = "Song menu blur",
-                                subtitle = "Blur background behind song options sheet",
-                                checked = misc.useMenuBlur,
-                                onCheckedChange = viewModel::setMenuBlur,
-                                position = position,
-                            )
+
                         }
                     }
                 }
@@ -2964,43 +2940,12 @@ fun SettingsScreen(
         )
     }
 
-    if (showAutoEq) {
-        com.lastwave.app.ui.settings.autoeq.AutoEqDialog(
-            onDismiss = { showAutoEq = false },
-            onOpenGraphicEq = {
-                showAutoEq = false
-                showEqSheet = true
-            },
-        )
-    }
-
     if (showJamSheet) {
         LastWaveJamSheet(
             viewModel = jamViewModel,
             onDismiss = { showJamSheet = false },
         )
     }
-
-    // -- Experimental 15-band equalizer --
-    if (showEqSheet) {
-        EqualizerSheet(
-            eq = eq,
-            onDismiss = { showEqSheet = false },
-            onSetEnabled = viewModel::setEqualizerEnabled,
-            onPickPreset = viewModel::applyEqPreset,
-            onBandPreview = viewModel::previewEqBandGain,
-            onBandChange = viewModel::setEqBandGain,
-            onOpenAutoEq = {
-                showEqSheet = false
-                showAutoEq = true
-            },
-            onSavePreset = viewModel::saveEqPreset,
-            onRenamePreset = viewModel::renameEqPreset,
-            onDeletePreset = viewModel::deleteEqPreset,
-        )
-    }
-
-
 
     if (showLyricsStyleDialog) {
         com.lastwave.app.ui.player.LyricsStyleDialog(

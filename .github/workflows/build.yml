@@ -64,6 +64,11 @@ jobs:
           --tests 'com.lastwave.app.data.download.TrackDownloadTransferTest'
           --tests 'com.lastwave.app.data.download.DownloadPayloadValidationTest'
           --tests 'com.lastwave.app.data.music.AwaitSharedStreamTest'
+          --tests 'com.lastwave.app.data.music.YtMusicRecommendationsTest'
+          --tests 'com.lastwave.app.ui.feed.*'
+          --tests 'com.lastwave.app.data.repository.LocalStatsRepositoryTest'
+          --tests 'com.lastwave.app.data.local.*'
+          --tests 'com.lastwave.app.ui.stats.*'
           --tests 'com.lastwave.app.data.download.ClearAllDownloadsTest'
           --tests 'com.lastwave.app.data.download.AudioRestoreScanTest'
           --tests 'com.lastwave.app.data.download.Mp4FlacRemuxerTest'
@@ -137,6 +142,64 @@ jobs:
           name: LastWave-v${{ steps.prep_apk.outputs.version }}-APK
           path: final_apk/*.apk
           if-no-files-found: error
+
+
+  phone-ui-smoke:
+    name: UI smoke (${{ matrix.profile }})
+    needs: build
+    if: ${{ github.ref_name == 'feature/music-recommendations-chip' && needs.build.result == 'success' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    permissions:
+      contents: read
+      actions: read
+    strategy:
+      fail-fast: false
+      max-parallel: 3
+      matrix:
+        profile:
+          - small-phone-light
+          - small-phone-dark
+          - phone-landscape
+          - tablet-light
+          - tablet-dark
+    steps:
+      - name: Checkout UI smoke script
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+      - name: Set up JDK 17
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880
+        with:
+          java-version: '17'
+          distribution: temurin
+      - name: Download signed phone APK
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
+        with:
+          pattern: LastWave-v*-APK
+          path: phone-apk
+          merge-multiple: true
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Exercise guest screens and search focus
+        uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d
+        with:
+          api-level: 34
+          target: google_apis
+          arch: x86_64
+          profile: pixel_2
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -no-boot-anim -noaudio
+          script: python3 .github/scripts/phone-ui-smoke.py --apk "$(find phone-apk -name '*.apk' -print -quit)" --profile "${{ matrix.profile }}" --out phone-ui-smoke
+      - name: Upload UI screenshots and diagnostics
+        if: always()
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
+        with:
+          name: LastWave-ui-${{ matrix.profile }}
+          path: phone-ui-smoke/
+          if-no-files-found: warn
+          retention-days: 14
 
 
   tv:

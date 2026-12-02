@@ -110,12 +110,6 @@ internal const val ACTION_LYRICS = "com.lastwave.app.playback.LYRICS"
 internal const val KEY_CAR_LYRICS = "car_lyrics"
 internal const val CAR_TICK_MS = 500L
 
-internal val TOPIC_SUFFIX_REGEX = Regex("""(?i)\s*-\s*topic$""")
-internal val VEVO_SUFFIX_REGEX = Regex("""(?i)\s*vevo$""")
-internal val TITLE_SUFFIX_REGEX = Regex(
-    """(?i)\s*[\(\[](official\s*(music\s*)?video|official\s*audio|visualizer|audio|lyric\s*video|lyrics|hd|4k|remastered|hq)[\)\]]""",
-)
-
 internal data class CleanTrackMetadata(val title: String, val artist: String)
 
 internal fun sameServiceState(previous: MusicPlayerState, current: MusicPlayerState): Boolean =

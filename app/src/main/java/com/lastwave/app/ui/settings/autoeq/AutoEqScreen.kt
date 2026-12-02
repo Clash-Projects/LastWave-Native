@@ -14,6 +14,7 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
@@ -94,6 +95,8 @@ import androidx.compose.ui.window.DialogProperties
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.lastwave.app.R
+import com.lastwave.app.ui.common.ConnectedButtonGroup
+import com.lastwave.app.ui.common.ConnectedButtonItem
 import com.lastwave.app.data.autoeq.AutoEqMeasurement
 import com.lastwave.app.data.autoeq.AutoEqState
 import com.lastwave.app.data.autoeq.AutoEqTargets
@@ -168,7 +171,8 @@ fun AutoEqScreen(
             .fillMaxSize()
             .statusBarsPadding()
             .navigationBarsPadding(),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+        contentPadding = PaddingValues(bottom = 24.dp),
+        verticalArrangement = Arrangement.spacedBy(20.dp),
     ) {
         item {
             Row(
@@ -180,89 +184,29 @@ fun AutoEqScreen(
                 }
                 Text(
                     stringResource(R.string.autoeq_title),
-                    style = MaterialTheme.typography.titleLarge,
+                    style = MaterialTheme.typography.headlineMedium,
                     fontWeight = FontWeight.Bold,
                     modifier = Modifier.weight(1f),
                 )
-                Switch(checked = enabled, onCheckedChange = viewModel::setEnabled)
             }
             if (busy) LinearWavyProgressIndicator(modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp))
         }
 
         if (onOpenGraphicEq != null) {
             item {
-                Surface(
-                    shape = RoundedCornerShape(16.dp),
-                    color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 16.dp),
-                ) {
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(4.dp),
-                        horizontalArrangement = Arrangement.spacedBy(4.dp),
-                    ) {
-                        Surface(
-                            shape = RoundedCornerShape(12.dp),
-                            color = MaterialTheme.colorScheme.primaryContainer,
-                            modifier = Modifier.weight(1f),
-                        ) {
-                            Row(
-                                modifier = Modifier.padding(vertical = 8.dp, horizontal = 12.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.Center,
-                            ) {
-                                Icon(
-                                    Icons.Rounded.Headphones,
-                                    contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                                    modifier = Modifier.size(16.dp),
-                                )
-                                Spacer(Modifier.width(8.dp))
-                                Text(
-                                    "AutoEQ / PEQ",
-                                    style = MaterialTheme.typography.labelLarge,
-                                    fontWeight = FontWeight.Bold,
-                                    color = MaterialTheme.colorScheme.onPrimaryContainer,
-                                )
-                            }
-                        }
-
-                        Surface(
-                            shape = RoundedCornerShape(12.dp),
-                            color = Color.Transparent,
-                            modifier = Modifier
-                                .weight(1f)
-                                .clickable(onClick = onOpenGraphicEq),
-                        ) {
-                            Row(
-                                modifier = Modifier.padding(vertical = 8.dp, horizontal = 12.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                                horizontalArrangement = Arrangement.Center,
-                            ) {
-                                Icon(
-                                    Icons.Rounded.GraphicEq,
-                                    contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    modifier = Modifier.size(16.dp),
-                                )
-                                Spacer(Modifier.width(8.dp))
-                                Text(
-                                    "15-Band Graphic",
-                                    style = MaterialTheme.typography.labelLarge,
-                                    fontWeight = FontWeight.Medium,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                )
-                            }
-                        }
-                    }
-                }
+                ConnectedButtonGroup(
+                    items = listOf(
+                        ConnectedButtonItem("Equalizer", Icons.Rounded.GraphicEq),
+                        ConnectedButtonItem("Auto EQ", Icons.Rounded.Headphones),
+                    ),
+                    selectedIndex = 1,
+                    onSelect = { if (it == 0) onOpenGraphicEq() },
+                    modifier = Modifier.padding(horizontal = 20.dp),
+                )
             }
         }
 
-        item { ProfileCard(state, busy = busy, onSearch = { searchOpen = true }, viewModel = viewModel) }
+        item { ProfileCard(state, enabled = enabled, busy = busy, onSearch = { searchOpen = true }, viewModel = viewModel) }
 
         item {
             SectionCard {
@@ -291,7 +235,7 @@ fun AutoEqScreen(
                     }
                     IconButton(
                         onClick = { importDialogOpen = true },
-                        modifier = Modifier.size(36.dp),
+                        modifier = Modifier.size(48.dp),
                     ) {
                         Icon(
                             Icons.Rounded.FileDownload,
@@ -312,7 +256,7 @@ fun AutoEqScreen(
                             context.startActivity(Intent.createChooser(sendIntent, context.getString(R.string.autoeq_export_share)))
                         },
                         enabled = state.settings.filters.isNotEmpty(),
-                        modifier = Modifier.size(36.dp),
+                        modifier = Modifier.size(48.dp),
                     ) {
                         Icon(
                             Icons.Rounded.Share,
@@ -424,62 +368,75 @@ private fun profileLabel(state: AutoEqState): String {
 
 @Composable
 private fun SectionCard(content: @Composable () -> Unit) {
-    Card(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
-        shape = RoundedCornerShape(24.dp),
-        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
+    Surface(
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp),
+        shape = RoundedCornerShape(28.dp),
+        color = MaterialTheme.colorScheme.surfaceContainerLow,
     ) {
-        Column(Modifier.padding(16.dp)) { content() }
+        Column(Modifier.padding(20.dp)) { content() }
     }
 }
 
 @Composable
 @OptIn(ExperimentalLayoutApi::class)
-private fun ProfileCard(state: AutoEqState, busy: Boolean, onSearch: () -> Unit, viewModel: AutoEqViewModel) {
-    SectionCard {
-        Row(verticalAlignment = Alignment.CenterVertically) {
-            Icon(Icons.Rounded.Headphones, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
-            Spacer(Modifier.width(10.dp))
-            Column(Modifier.weight(1f)) {
+private fun ProfileCard(
+    state: AutoEqState,
+    enabled: Boolean,
+    busy: Boolean,
+    onSearch: () -> Unit,
+    viewModel: AutoEqViewModel,
+) {
+    Surface(
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp),
+        shape = RoundedCornerShape(32.dp),
+        color = MaterialTheme.colorScheme.primaryContainer,
+        contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+    ) {
+        Column(Modifier.padding(24.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                Icon(Icons.Rounded.Headphones, contentDescription = null, modifier = Modifier.size(32.dp))
+                Spacer(Modifier.width(12.dp))
+                Text("Headphone correction", style = MaterialTheme.typography.titleMedium,
+                    modifier = Modifier.weight(1f))
+                Switch(checked = enabled, onCheckedChange = viewModel::setEnabled)
+            }
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(
                     state.entry?.name ?: if (state.settings.filters.isNotEmpty()) {
                         stringResource(R.string.autoeq_manual)
                     } else {
                         stringResource(R.string.autoeq_no_profile)
                     },
-                    style = MaterialTheme.typography.titleMedium,
+                    style = MaterialTheme.typography.headlineSmall,
                     fontWeight = FontWeight.Bold,
                 )
-                state.entry?.let {
-                    Text(it.subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
-                }
+                Text(
+                    state.entry?.subtitle ?: "Choose your headphones and hear a balanced response",
+                    style = MaterialTheme.typography.bodyMedium,
+                )
                 if (state.isCustom) {
-                    Text(
-                        stringResource(R.string.autoeq_custom_hint),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.tertiary,
-                    )
+                    Text(stringResource(R.string.autoeq_custom_hint), style = MaterialTheme.typography.bodySmall)
                 }
             }
-        }
-        Spacer(Modifier.height(10.dp))
-        FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            Button(onClick = onSearch) {
-                Icon(Icons.Rounded.Search, contentDescription = null, modifier = Modifier.size(18.dp))
-                Spacer(Modifier.width(6.dp))
+            Button(onClick = onSearch, enabled = !busy,
+                modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp)) {
+                Icon(Icons.Rounded.Search, contentDescription = null, modifier = Modifier.size(20.dp))
+                Spacer(Modifier.width(8.dp))
                 Text(stringResource(R.string.autoeq_choose))
             }
-            if (state.isCustom && state.base != null) {
-                OutlinedButton(onClick = { viewModel.resetToProfile() }) {
-                    Icon(Icons.Rounded.Refresh, contentDescription = null, modifier = Modifier.size(18.dp))
-                    Spacer(Modifier.width(6.dp))
-                    Text(stringResource(R.string.autoeq_reset))
+            FlowRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+                if (state.isCustom && state.base != null) {
+                    TextButton(onClick = { viewModel.resetToProfile() }) {
+                        Icon(Icons.Rounded.Refresh, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Spacer(Modifier.width(6.dp))
+                        Text(stringResource(R.string.autoeq_reset))
+                    }
                 }
-            }
-            OutlinedButton(onClick = { viewModel.clearProfile() }, enabled = !busy) {
-                Icon(Icons.Rounded.Refresh, contentDescription = null, modifier = Modifier.size(18.dp))
-                Spacer(Modifier.width(6.dp))
-                Text(stringResource(R.string.autoeq_reset_default))
+                if (state.settings.filters.isNotEmpty()) {
+                    TextButton(onClick = { viewModel.clearProfile() }, enabled = !busy) {
+                        Text(stringResource(R.string.autoeq_reset_default))
+                    }
+                }
             }
         }
     }

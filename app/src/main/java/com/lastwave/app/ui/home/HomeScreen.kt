@@ -202,8 +202,11 @@ fun HomeScreen(
     ) { scaffoldPadding ->
         if (uiState.isLoading) {
             Column(Modifier.fillMaxSize().padding(scaffoldPadding).safeHorizontalContentPadding()) {
-                StatsSourceSelector(uiState.statsSources, uiState.statsSource, viewModel::selectStatsSource,
-                    modifier = Modifier.padding(horizontal = 16.dp))
+                HeaderRow(
+                    displayUsername = uiState.username.ifBlank { "On this device" },
+                    isViewingFriend = false, onClick = onOpenFriends, viewModel = viewModel,
+                    friendsEnabled = uiState.statsSource == HomeStatsSource.LAST_FM,
+                )
                 Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
                     com.lastwave.app.ui.common.ExpressiveLoadingIndicator(message = "Loading your listening history")
                 }
@@ -226,13 +229,11 @@ fun HomeScreen(
                     .safeHorizontalContentPadding()
                     .nestedScroll(statsScrollConnection),
             ) {
-            StatsSourceSelector(uiState.statsSources, uiState.statsSource, viewModel::selectStatsSource,
-                modifier = Modifier.padding(horizontal = 16.dp))
             HeaderRow(
                 displayUsername = when {
                     uiState.isViewingFriend -> uiState.viewingUsername
                     uiState.username.isNotBlank() -> uiState.username
-                    uiState.isLocalStatsMode -> "Guest"
+                    uiState.isLocalStatsMode -> "On this device"
                     else -> uiState.username
                 },
                 isViewingFriend = uiState.isViewingFriend,
@@ -257,7 +258,11 @@ fun HomeScreen(
                 if (showLocalBanner) localBanner()
             } else {
                 // Honest label: local Room aggregates are plays, not global scrobbles.
-                val headlineLabel = if (uiState.isLocalStatsMode && !uiState.isViewingFriend) "Plays" else "Scrobbles"
+                val headlineLabel = when {
+                    stats.countsAreLowerBounds -> "Plays (minimum)"
+                    uiState.isLocalStatsMode && !uiState.isViewingFriend -> "Plays"
+                    else -> "Scrobbles"
+                }
                 // Banner and card condense into one row as the list scrolls up,
                 // and open again when the list is scrolled back to its top.
                 CollapsingStatsHeader(

@@ -9,15 +9,20 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import javax.inject.Inject
 import javax.inject.Singleton
+import kotlin.math.ln
 
 /** The 15 standard ISO 2/3-octave center frequencies (Hz) the equalizer's
  *  band sliders map onto. Low end is bass body, mid range carries vocals,
  *  the top end is air and sparkle. */
 val EQ_BAND_FREQS_HZ = intArrayOf(25, 40, 63, 100, 160, 250, 400, 630, 1000, 1600, 2500, 4000, 6300, 10000, 16000)
-const val EQ_MAX_GAIN_DB = 8f
+const val EQ_MAX_GAIN_DB = 12f
 
 /** Compact frequency label under each band slider ("63", "1K", "16K"...). */
-fun eqBandLabel(hz: Int): String = if (hz >= 1000) "${hz / 1000}K" else "$hz"
+fun eqBandLabel(hz: Int): String = when {
+    hz < 1000 -> "$hz"
+    hz % 1000 == 0 -> "${hz / 1000}K"
+    else -> "${hz / 1000}.${hz % 1000 / 100}K"
+}
 
 data class EqPreset(
     val name: String,
@@ -25,12 +30,7 @@ data class EqPreset(
     val gainsDb: List<Float>,
 )
 
-/**
- * Curated, listening-tested 15-band curves. Values are deliberately kept in
- * the ±8 dB range — beyond that Android's audio fx chain starts clipping and
- * smearing transients, so these are the strongest settings that still sound
- * clean at high volume.
- */
+/** Graphic curves use the same gain range in preferences, native DSP and AudioFX. */
 object EqualizerPresets {
     const val CUSTOM_NAME = "Custom"
 
@@ -50,9 +50,37 @@ object EqualizerPresets {
         ),
     )
 
+    // The reference's ten octave bands are sampled in log-frequency space,
+    // rather than assigning them to the first ten of our fifteen faders.
+    // Provenance and original curves: docs/sonara-eq-reference.md.
+    private val referenceFrequencies = listOf(31, 62, 125, 250, 500, 1000, 2000, 4000, 8000, 16000)
+
+    private fun referenceCurve(name: String, gains: List<Float>): EqPreset = EqPreset(
+        name,
+        EQ_BAND_FREQS_HZ.map { hz ->
+            when {
+                hz <= referenceFrequencies.first() -> gains.first()
+                hz >= referenceFrequencies.last() -> gains.last()
+                else -> {
+                    val upper = referenceFrequencies.indexOfFirst { it >= hz }
+                    val lower = upper - 1
+                    val fraction = ln(hz.toDouble() / referenceFrequencies[lower]) /
+                        ln(referenceFrequencies[upper].toDouble() / referenceFrequencies[lower])
+                    (gains[lower] + (gains[upper] - gains[lower]) * fraction).toFloat()
+                }
+            }
+        },
+    )
+
+    val SUB_BASS = referenceCurve("Sub Bass", listOf(9.4f, 8.5f, 4.5f, 1.5f, 0f, 0f, 0f, 0f, 0f, 0f))
+    val BASS_HEAVY = referenceCurve("Bass Heavy", listOf(7f, 6f, 5f, 3f, 1f, 0f, -1f, -1f, 0f, 0f))
+    val HARDSTYLE = referenceCurve("Hardstyle", listOf(6.6f, 12f, 0.6f, -12f, 0.3f, 6.5f, -1.1f, -4.5f, -7.7f, -10f))
+    val BASS_PRESETS: List<EqPreset> = listOf(SUB_BASS, BASS_HEAVY, HARDSTYLE)
+
     val ALL: List<EqPreset> = listOf(
         FLAT,
         STUDIO_MASTER,
+        *BASS_PRESETS.toTypedArray(),
         EqPreset("Acoustic", listOf(3.0f, 2.5f, 2.0f, 1.5f, 0.5f, 1.0f, 1.5f, 2.0f, 2.0f, 1.5f, 1.0f, 1.0f, 1.0f, 1.5f, 1.5f)),
         EqPreset("Vocal Clarity", listOf(-1.5f, -1.0f, -0.5f, 0f, 0.5f, 1.0f, 2.0f, 3.0f, 3.5f, 3.0f, 2.5f, 2.0f, 1.5f, 1.5f, 1.0f)),
         EqPreset("Classical", listOf(3.0f, 2.5f, 2.0f, 1.5f, 0.5f, 0f, 0f, 0f, 0.5f, 1.0f, 1.5f, 2.0f, 2.5f, 3.0f, 3.0f)),
