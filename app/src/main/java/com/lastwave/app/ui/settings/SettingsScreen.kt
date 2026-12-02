@@ -304,6 +304,13 @@ enum class SettingsTab(
     val subtitle: String,
     val icon: androidx.compose.ui.graphics.vector.ImageVector,
 ) {
+    ROOT(
+        titleRes = R.string.settings,
+        subtitleRes = R.string.settings,
+        title = "Settings",
+        subtitle = "",
+        icon = Icons.Rounded.Tune,
+    ),
     AUDIO(
         titleRes = R.string.set_cat_audio,
         subtitleRes = R.string.set_cat_audio_sub,
@@ -381,6 +388,12 @@ enum class SettingsTab(
         subtitle = "Background, Monet colors, seekbar and canvas",
         icon = Icons.Rounded.PlayCircle,
     ),
+}
+
+private enum class ScrobblerSettingsPage(val title: String, val service: ExtraService?) {
+    LIBREFM("Libre.fm", ExtraService.LIBREFM),
+    LISTENBRAINZ("ListenBrainz", ExtraService.LISTENBRAINZ),
+    LASTFM("Last.fm", null),
 }
 
 private fun streamingQualityLabel(quality: Int): String = when (quality) {
@@ -532,6 +545,7 @@ fun SettingsScreen(
         LocalSettingDetailViewer provides { activeSettingDetail = it },
     ) {
         var activeTab by remember { mutableStateOf<SettingsTab?>(null) }
+        var activeScrobbler by remember { mutableStateOf<ScrobblerSettingsPage?>(null) }
         var isSearchBarVisible by rememberSaveable { mutableStateOf(false) }
         var highlightedSettingId by remember { mutableStateOf<String?>(null) }
         val focusManager = LocalFocusManager.current
@@ -546,16 +560,21 @@ fun SettingsScreen(
             }
         }
 
-        BackHandler(enabled = searchQuery.isNotBlank() || isSearchBarVisible || activeTab != null) {
+        val handleBack: () -> Unit = {
             if (searchQuery.isNotBlank() || isSearchBarVisible) {
                 viewModel.clearSearch()
                 isSearchBarVisible = false
+            } else if (activeScrobbler != null) {
+                activeScrobbler = null
             } else if (activeTab == SettingsTab.LYRICS || activeTab == SettingsTab.NOW_PLAYING) {
                 activeTab = SettingsTab.APPEARANCE
             } else if (activeTab != null) {
                 activeTab = null
+            } else {
+                onBack()
             }
         }
+        BackHandler(enabled = searchQuery.isNotBlank() || isSearchBarVisible || activeTab != null, onBack = handleBack)
 
         GlassHeaderLayout(
             Modifier
@@ -568,20 +587,9 @@ fun SettingsScreen(
             title = if (searchQuery.isNotBlank()) {
                 stringResource(R.string.settings_search_title)
             } else {
-                activeTab?.let { stringResource(it.titleRes) } ?: stringResource(R.string.settings)
+                activeScrobbler?.title ?: activeTab?.let { stringResource(it.titleRes) } ?: stringResource(R.string.settings)
             },
-            onBack = {
-                if (searchQuery.isNotBlank() || isSearchBarVisible) {
-                    viewModel.clearSearch()
-                    isSearchBarVisible = false
-                } else if (activeTab == SettingsTab.LYRICS || activeTab == SettingsTab.NOW_PLAYING) {
-                    activeTab = SettingsTab.APPEARANCE
-                } else if (activeTab != null) {
-                    activeTab = null
-                } else {
-                    onBack()
-                }
-            },
+            onBack = handleBack,
             actions = {
                 HeaderActionIcon(
                     icon = if (isSearchBarVisible || searchQuery.isNotBlank()) Icons.Rounded.Close else Icons.Rounded.Search,
@@ -632,19 +640,29 @@ fun SettingsScreen(
                     focusManager.clearFocus()
                     viewModel.clearSearch()
                     isSearchBarVisible = false
-                    activeTab = entry.parentTab
+                    activeTab = entry.parentTab.takeUnless { it == SettingsTab.ROOT }
+                    activeScrobbler = when (entry.id.substringBefore('.')) {
+                        "librefm" -> ScrobblerSettingsPage.LIBREFM
+                        "listenbrainz" -> ScrobblerSettingsPage.LISTENBRAINZ
+                        "lastfm" -> ScrobblerSettingsPage.LASTFM
+                        else -> null
+                    }
                     highlightedSettingId = entry.id
                 },
                 modifier = Modifier.weight(1f).fillMaxWidth(),
             )
         } else {
         AnimatedContent(
-            targetState = activeTab,
+            targetState = activeTab to activeScrobbler,
             transitionSpec = {
-                val isForward = (initialState == null && targetState != null) ||
-                    (initialState == SettingsTab.APPEARANCE && (targetState == SettingsTab.LYRICS || targetState == SettingsTab.NOW_PLAYING))
-                val isBack = (initialState != null && targetState == null) ||
-                    ((initialState == SettingsTab.LYRICS || initialState == SettingsTab.NOW_PLAYING) && targetState == SettingsTab.APPEARANCE)
+                val (initialTab, initialScrobbler) = initialState
+                val (targetTab, targetScrobbler) = targetState
+                val isForward = (initialTab == null && targetTab != null) ||
+                    (initialTab == SettingsTab.SCROBBLERS && targetTab == SettingsTab.SCROBBLERS && initialScrobbler == null && targetScrobbler != null) ||
+                    (initialTab == SettingsTab.APPEARANCE && (targetTab == SettingsTab.LYRICS || targetTab == SettingsTab.NOW_PLAYING))
+                val isBack = (initialTab != null && targetTab == null) ||
+                    (initialTab == SettingsTab.SCROBBLERS && targetTab == SettingsTab.SCROBBLERS && initialScrobbler != null && targetScrobbler == null) ||
+                    ((initialTab == SettingsTab.LYRICS || initialTab == SettingsTab.NOW_PLAYING) && targetTab == SettingsTab.APPEARANCE)
                 if (isForward) {
                     (slideInHorizontally { width -> width / 4 } + fadeIn()).togetherWith(
                         slideOutHorizontally { width -> -width / 4 } + fadeOut(),
@@ -659,11 +677,11 @@ fun SettingsScreen(
             },
             label = "SettingsTabTransition",
             modifier = Modifier.weight(1f).fillMaxWidth(),
-        ) { tab ->
-            val listState = remember(tab) { LazyListState() }
+        ) { (tab, scrobblerPage) ->
+            val listState = remember(tab, scrobblerPage) { LazyListState() }
 
-            LaunchedEffect(highlightedSettingId, tab) {
-                if (highlightedSettingId != null && tab != null) {
+            LaunchedEffect(highlightedSettingId, tab, scrobblerPage) {
+                if (highlightedSettingId != null) {
                     val targetIndex = getTargetSectionIndex(highlightedSettingId)
                     if (targetIndex > 0) {
                         delay(80L)
@@ -687,7 +705,7 @@ fun SettingsScreen(
                 modifier = Modifier.fillMaxSize().safeHorizontalContentPadding(),
             ) {
                 when (tab) {
-                    null -> {
+                    null, SettingsTab.ROOT -> {
                         item {
                             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                                 SectionLabel("Collaboration & Social")
@@ -712,7 +730,7 @@ fun SettingsScreen(
                         item {
                             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                                 SectionLabel("Services & Add-ons")
-                                SettingsGroup(rowCount = 5) { index, position ->
+                                SettingsGroup(rowCount = 6) { index, position ->
                                     when (index) {
                                         0 -> SettingsActionCard(
                                             icon = Icons.Rounded.Extension,
@@ -767,6 +785,21 @@ fun SettingsScreen(
                                             subtitle = stringResource(R.string.set_cat_wear_sub),
                                             onClick = { activeTab = SettingsTab.WEAR_OS },
                                             position = position,
+                                        )
+                                        5 -> SettingsToggleCard(
+                                            icon = Icons.Rounded.Public,
+                                            iconContainer = MaterialTheme.colorScheme.secondaryContainer,
+                                            iconTint = MaterialTheme.colorScheme.onSecondaryContainer,
+                                            title = stringResource(R.string.set_discord_title),
+                                            subtitle = if (discordPresenceEnabled) {
+                                                stringResource(R.string.set_discord_on)
+                                            } else {
+                                                stringResource(R.string.set_discord_off)
+                                            },
+                                            checked = discordPresenceEnabled,
+                                            onCheckedChange = viewModel::setDiscordPresenceEnabled,
+                                            position = position,
+                                            isHighlighted = (highlightedSettingId == "discord.presence"),
                                         )
                                     }
                                 }
@@ -2109,74 +2142,96 @@ fun SettingsScreen(
                     }
 
                     SettingsTab.SCROBBLERS -> {
-                        item {
-                Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    SectionLabel(stringResource(R.string.set_cat_scrobblers))
-                    ScrobblerIntegrationCard(
-                        service = ExtraService.LISTENBRAINZ,
-                        account = listenBrainzAccount,
-                        connection = scrobblerConnections[ExtraService.LISTENBRAINZ] ?: ScrobblerConnectionState(),
-                        isHighlighted = highlightedSettingId == "listenbrainz.connect",
-                        onConnect = { _, token, server -> viewModel.connectListenBrainz(token, server) },
-                        onDisconnect = { viewModel.disconnectScrobbler(ExtraService.LISTENBRAINZ) },
-                        onOpenTokenPage = {
-                            runCatching {
-                                androidx.browser.customtabs.CustomTabsIntent.Builder().build()
-                                    .launchUrl(context, android.net.Uri.parse("https://listenbrainz.org/settings/"))
-                            }.onFailure {
-                                viewModel.showToast(context.getString(R.string.set_scrobbler_browser_error))
+                        if (scrobblerPage == null) {
+                            item {
+                                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                    SectionLabel(stringResource(R.string.set_cat_scrobblers))
+                                    SettingsGroup(rowCount = ScrobblerSettingsPage.entries.size) { index, position ->
+                                        val page = ScrobblerSettingsPage.entries[index]
+                                        val account = when (page) {
+                                            ScrobblerSettingsPage.LIBREFM -> libreFmAccount
+                                            ScrobblerSettingsPage.LISTENBRAINZ -> listenBrainzAccount
+                                            ScrobblerSettingsPage.LASTFM -> null
+                                        }
+                                        val connected = account?.connected ?: isLastFmConnected
+                                        val username = account?.user ?: session.username
+                                        val updating = if (page.service != null) scrobblerConnections[page.service]?.busy == true else lastFmConnecting
+                                        SettingsActionCard(
+                                            icon = if (page == ScrobblerSettingsPage.LASTFM) QualityGlyphs.LastFm else Icons.Rounded.Album,
+                                            iconContainer = MaterialTheme.colorScheme.primaryContainer,
+                                            iconTint = MaterialTheme.colorScheme.onPrimaryContainer,
+                                            title = page.title,
+                                            subtitle = when {
+                                                updating -> stringResource(R.string.set_scrobbler_connecting, page.title)
+                                                connected && username.isNotBlank() -> stringResource(R.string.set_scrobbler_connected, username)
+                                                connected -> stringResource(R.string.pl_yt_connected)
+                                                else -> stringResource(R.string.set_scrobbler_not_connected)
+                                            },
+                                            onClick = { activeScrobbler = page },
+                                            position = position,
+                                        )
+                                    }
+                                }
                             }
-                        },
-                    )
-                    ScrobblerIntegrationCard(
-                        service = ExtraService.LIBREFM,
-                        account = libreFmAccount,
-                        connection = scrobblerConnections[ExtraService.LIBREFM] ?: ScrobblerConnectionState(),
-                        isHighlighted = highlightedSettingId == "librefm.connect",
-                        onConnect = viewModel::connectLibreFm,
-                        onDisconnect = { viewModel.disconnectScrobbler(ExtraService.LIBREFM) },
-                    )
-                    LastFmIntegrationCard(
-                        isConnected = isLastFmConnected,
-                        username = session.username,
-                        avatarUrl = avatarUrl,
-                        connecting = lastFmConnecting,
-                        awaitingApproval = lastFmAuthUrl != null,
-                        hasApiKey = hasApiKey,
-                        isHighlighted = (highlightedSettingId in listOf("lastfm.connect", "lastfm.api_credentials")),
-                        onConnect = { viewModel.beginLastFmConnect() },
-                        onCancel = viewModel::cancelLastFmConnect,
-                        onDisconnect = viewModel::disconnectLastFm,
-                        onSaveKeys = viewModel::saveApiCredentials,
-                        onRemoveKey = viewModel::clearApiKey,
-                        onOpenCreateKeyPage = {
-                            runCatching {
-                                androidx.browser.customtabs.CustomTabsIntent.Builder().build()
-                                    .launchUrl(context, android.net.Uri.parse(LAST_FM_CREATE_KEY_URL))
-                            }.onFailure {
-                                viewModel.showToast(context.getString(R.string.toast_no_browser_open_lfm))
-                            }
-                        },
-                    )
-                    SettingsToggleCard(
-                        icon = Icons.Rounded.Public,
-                        iconContainer = MaterialTheme.colorScheme.secondaryContainer,
-                        iconTint = MaterialTheme.colorScheme.onSecondaryContainer,
-                        title = stringResource(R.string.set_discord_title),
-                        subtitle = if (discordPresenceEnabled) {
-                            stringResource(R.string.set_discord_on)
                         } else {
-                            stringResource(R.string.set_discord_off)
-                        },
-                        checked = discordPresenceEnabled,
-                        onCheckedChange = viewModel::setDiscordPresenceEnabled,
-                        isHighlighted = (highlightedSettingId == "discord.presence"),
-                    )
-                }
-            }
+                            item {
+                                when (scrobblerPage) {
+                                    ScrobblerSettingsPage.LIBREFM -> {
+                                        ScrobblerIntegrationCard(
+                                            service = ExtraService.LIBREFM,
+                                            account = libreFmAccount,
+                                            connection = scrobblerConnections[ExtraService.LIBREFM] ?: ScrobblerConnectionState(),
+                                            isHighlighted = highlightedSettingId == "librefm.connect",
+                                            onConnect = viewModel::connectLibreFm,
+                                            onDisconnect = { viewModel.disconnectScrobbler(ExtraService.LIBREFM) },
+                                        )
+                                    }
+                                    ScrobblerSettingsPage.LISTENBRAINZ -> {
+                                        ScrobblerIntegrationCard(
+                                            service = ExtraService.LISTENBRAINZ,
+                                            account = listenBrainzAccount,
+                                            connection = scrobblerConnections[ExtraService.LISTENBRAINZ] ?: ScrobblerConnectionState(),
+                                            isHighlighted = highlightedSettingId == "listenbrainz.connect",
+                                            onConnect = { _, token, server -> viewModel.connectListenBrainz(token, server) },
+                                            onDisconnect = { viewModel.disconnectScrobbler(ExtraService.LISTENBRAINZ) },
+                                            onOpenTokenPage = {
+                                                runCatching {
+                                                    androidx.browser.customtabs.CustomTabsIntent.Builder().build()
+                                                        .launchUrl(context, android.net.Uri.parse("https://listenbrainz.org/settings/"))
+                                                }.onFailure {
+                                                    viewModel.showToast(context.getString(R.string.set_scrobbler_browser_error))
+                                                }
+                                            },
+                                        )
+                                    }
+                                    ScrobblerSettingsPage.LASTFM -> {
+                                        LastFmIntegrationCard(
+                                            isConnected = isLastFmConnected,
+                                            username = session.username,
+                                            avatarUrl = avatarUrl,
+                                            connecting = lastFmConnecting,
+                                            awaitingApproval = lastFmAuthUrl != null,
+                                            hasApiKey = hasApiKey,
+                                            isHighlighted = (highlightedSettingId in listOf("lastfm.connect", "lastfm.api_credentials")),
+                                            onConnect = { viewModel.beginLastFmConnect() },
+                                            onCancel = viewModel::cancelLastFmConnect,
+                                            onDisconnect = viewModel::disconnectLastFm,
+                                            onSaveKeys = viewModel::saveApiCredentials,
+                                            onRemoveKey = viewModel::clearApiKey,
+                                            onOpenCreateKeyPage = {
+                                                runCatching {
+                                                    androidx.browser.customtabs.CustomTabsIntent.Builder().build()
+                                                        .launchUrl(context, android.net.Uri.parse(LAST_FM_CREATE_KEY_URL))
+                                                }.onFailure {
+                                                    viewModel.showToast(context.getString(R.string.toast_no_browser_open_lfm))
+                                                }
+                                            },
+                                        )
+                                    }
+                                }
+                            }
+                        }
                     }
-
-
 
                     SettingsTab.LIBRARY -> {
                         item {

@@ -201,11 +201,12 @@ fun HomeScreen(
         },
     ) { scaffoldPadding ->
         if (uiState.isLoading) {
-            Box(
-                Modifier.fillMaxSize().padding(scaffoldPadding).safeHorizontalContentPadding(),
-                contentAlignment = Alignment.Center,
-            ) {
-                com.lastwave.app.ui.common.ExpressiveLoadingIndicator(message = "Loading your listening history")
+            Column(Modifier.fillMaxSize().padding(scaffoldPadding).safeHorizontalContentPadding()) {
+                StatsSourceSelector(uiState.statsSources, uiState.statsSource, viewModel::selectStatsSource,
+                    modifier = Modifier.padding(horizontal = 16.dp))
+                Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
+                    com.lastwave.app.ui.common.ExpressiveLoadingIndicator(message = "Loading your listening history")
+                }
             }
             return@Scaffold
         }
@@ -225,6 +226,8 @@ fun HomeScreen(
                     .safeHorizontalContentPadding()
                     .nestedScroll(statsScrollConnection),
             ) {
+            StatsSourceSelector(uiState.statsSources, uiState.statsSource, viewModel::selectStatsSource,
+                modifier = Modifier.padding(horizontal = 16.dp))
             HeaderRow(
                 displayUsername = when {
                     uiState.isViewingFriend -> uiState.viewingUsername
@@ -235,10 +238,12 @@ fun HomeScreen(
                 isViewingFriend = uiState.isViewingFriend,
                 onClick = onOpenFriends,
                 viewModel = viewModel,
+                friendsEnabled = uiState.statsSource == HomeStatsSource.LAST_FM,
             )
             Spacer(Modifier.height(2.dp))
 
-            val showLocalBanner = uiState.isLocalStatsMode && !uiState.isViewingFriend
+            val showLocalBanner = uiState.isLocalStatsMode && !uiState.isViewingFriend &&
+                (uiState.statsSource == HomeStatsSource.LAST_FM || uiState.statsSources.size == 1)
             val localBanner: @Composable () -> Unit = {
                 LocalStatsBanner(
                     isOfflineFallback = uiState.isLastFmConnected,
@@ -369,7 +374,7 @@ fun HomeScreen(
                         MixHeader(sortMode = uiState.sortMode, onSortModeChange = viewModel::setSortMode)
                     }
 
-                    if (uiState.extraService != null) {
+                    if (uiState.extraService != null || uiState.statsSource == HomeStatsSource.LOCAL) {
                         val message = uiState.error ?: uiState.notice
                         if (message != null) {
                             Row(

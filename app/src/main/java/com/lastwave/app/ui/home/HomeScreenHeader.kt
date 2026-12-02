@@ -141,11 +141,51 @@ import kotlinx.coroutines.flow.map
 // they must not allocate.
 
 @Composable
+internal fun StatsSourceSelector(
+    options: List<HomeStatsOption>,
+    selected: HomeStatsSource,
+    onSelect: (HomeStatsSource) -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    if (options.size < 2) return
+    var expanded by remember { mutableStateOf(false) }
+    Box(modifier) {
+        TextButton(onClick = { expanded = true }, modifier = Modifier.heightIn(min = 48.dp)) {
+            Text(selected.label, style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Spacer(Modifier.width(4.dp))
+            Icon(Icons.Rounded.ExpandMore, contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(18.dp))
+        }
+        DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
+            options.forEach { option ->
+                DropdownMenuItem(
+                    text = {
+                        Column {
+                            Text(option.source.label)
+                            if (option.username.isNotBlank()) Text(option.username,
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        }
+                    },
+                    trailingIcon = {
+                        if (option.source == selected) Icon(Icons.Rounded.Check, contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary)
+                    },
+                    onClick = { expanded = false; onSelect(option.source) },
+                )
+            }
+        }
+    }
+}
+
+@Composable
 internal fun HeaderRow(
     displayUsername: String,
     isViewingFriend: Boolean,
     onClick: () -> Unit,
     viewModel: HomeViewModel,
+    friendsEnabled: Boolean = true,
 ) {
     Row(
         modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 2.dp),
@@ -154,6 +194,7 @@ internal fun HeaderRow(
     ) {
         Surface(
             onClick = onClick,
+            enabled = friendsEnabled,
             shape = BadgePillShape,
             color = if (isViewingFriend) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerHigh,
         ) {

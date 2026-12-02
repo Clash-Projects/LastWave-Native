@@ -1313,8 +1313,8 @@ object SettingsSearchIndex {
                     icon = Icons.Rounded.Public,
                     iconContainer = { MaterialTheme.colorScheme.secondaryContainer },
                     iconTint = { MaterialTheme.colorScheme.onSecondaryContainer },
-                    parentTab = SettingsTab.SCROBBLERS,
-                    section = "Scrobblers",
+                    parentTab = SettingsTab.ROOT,
+                    section = "Services & Add-ons",
                     type = EntryType.TOGGLE,
                 )
             )
