@@ -8,9 +8,12 @@
 // android::AudioTrack with AUDIO_OUTPUT_FLAG_DIRECT, verify track->isDirect(), and
 // fail closed so LastWave falls back cleanly to DirectTrackStream / AAudio MMAP / mixer.
 //
-// Supported ABI: arm64-v8a, Android 14+ (API 34+, where AttributionSourceState has
-// int32_t deviceId at offset 0x10 and sizeof == 0x98).
+// Supported ABI: arm64-v8a, Android 10+ (API 29+):
+//  - API 34+ (Android 14+): AttributionSourceState (deviceId at +0x10, sizeof == 0x98).
+//  - API 29-33 (Android 10-13, e.g. LG Hi-Res DACs) & fallback: AudioTrack() + legacy
+//    set(..., uid, pid, ...), which constructs AttributionSourceState inside libaudioclient.
 
+#include <android/api-level.h>
 #include <android/log.h>
 #include <jni.h>
 
@@ -255,13 +258,15 @@ static_assert(offsetof(AttributionSourceState, next) == 0x80);
 
 struct PrivateApi {
     bool ready = false;
+    bool useAttributionAbi = false;
     intptr_t refBaseOffset = 0;
     size_t trackSize = 0;
     const void *attrVptr = nullptr;
 
     void *(*opNew)(size_t) = nullptr;
-    void (*ctor)(void *self, const AttributionSourceState &attr) = nullptr;
-    int32_t (*set)(
+    void (*ctorAttr)(void *self, const AttributionSourceState &attr) = nullptr;
+    void (*ctorLegacy)(void *self) = nullptr;
+    int32_t (*setAttr)(
         void *self,
         int32_t streamType,
         uint32_t sampleRate,
@@ -282,6 +287,28 @@ struct PrivateApi {
         float maxRequiredSpeed,
         int32_t selectedDeviceId,
         const std::string &opPackageName) = nullptr;
+    int32_t (*setLegacy)(
+        void *self,
+        int32_t streamType,
+        uint32_t sampleRate,
+        uint32_t format,
+        uint32_t channelMask,
+        size_t frameCount,
+        uint32_t flags,
+        void (*callback)(int, void *, void *),
+        void *user,
+        int32_t notificationFrames,
+        const EmptySp &sharedBuffer,
+        bool threadCanCallJava,
+        int32_t sessionId,
+        int32_t transferType,
+        const void *offloadInfo,
+        uint32_t uid,
+        int32_t pid,
+        const AudioAttributes *attributes,
+        bool doNotReconnect,
+        float maxRequiredSpeed,
+        int32_t selectedDeviceId) = nullptr;
 
     int32_t (*start)(void *self) = nullptr;
     void (*pause)(void *self) = nullptr;
@@ -293,6 +320,7 @@ struct PrivateApi {
     size_t (*getBufferSizeInFrames)(void *self) = nullptr;
     bool (*isDirect)(const void *self) = nullptr;
     bool (*stopped)(const void *self) = nullptr;
+    uint32_t (*getSampleRate)(const void *self) = nullptr;
     uint32_t (*getHalSampleRate)(const void *self) = nullptr;
     uint32_t (*getHalFormat)(const void *self) = nullptr;
     uint32_t (*getUnderrunCount)(const void *self) = nullptr;
@@ -317,15 +345,10 @@ const PrivateApi &getApi() {
     static std::once_flag once;
     std::call_once(once, [] {
         MappedElf audioElf{};
-        MappedElf permElf{};
         MappedElf utilsElf{};
         MappedElf cxxElf{};
         if (!findMappedElf("/libaudioclient.so", audioElf)) {
             LOGW("libaudioclient.so not mapped");
-            return;
-        }
-        if (!findMappedElf("/framework-permission-aidl-cpp.so", permElf)) {
-            LOGW("framework-permission-aidl-cpp.so not mapped");
             return;
         }
         if (!findMappedElf("/libutils.so", utilsElf)) {
@@ -341,10 +364,8 @@ const PrivateApi &getApi() {
 
         const auto *trackVtable = reinterpret_cast<const intptr_t *>(
             elfLookup(audioElf, "_ZTVN7android10AudioTrackE"));
-        const auto *attrVtable = reinterpret_cast<const uint8_t *>(
-            elfLookup(permElf, "_ZTVN7android7content22AttributionSourceStateE"));
-        if (!trackVtable || !attrVtable) {
-            LOGW("missing vtables");
+        if (!trackVtable) {
+            LOGW("missing AudioTrack vtable");
             return;
         }
 
@@ -355,17 +376,42 @@ const PrivateApi &getApi() {
         }
         api.refBaseOffset = vbaseOffset;
         api.trackSize = static_cast<size_t>(vbaseOffset) + 16u;
-        api.attrVptr = attrVtable + 0x10;
+
+        // API 34+ AttributionSourceState ABI (has deviceId at +0x10, sizeof == 0x98).
+        // Older APIs (29-33) use AudioTrack() + legacy set(..., uid, pid, ...), which
+        // also lets libaudioclient construct its own AttributionSourceState on API 31-33.
+        if (android_get_device_api_level() >= 34) {
+            MappedElf permElf{};
+            if (findMappedElf("/framework-permission-aidl-cpp.so", permElf)) {
+                const auto *attrVtable = reinterpret_cast<const uint8_t *>(
+                    elfLookup(permElf, "_ZTVN7android7content22AttributionSourceStateE"));
+                if (attrVtable) {
+                    api.attrVptr = attrVtable + 0x10;
+                    api.useAttributionAbi =
+                        bindSym(audioElf, "_ZN7android10AudioTrackC1ERKNS_7content22AttributionSourceStateE", api.ctorAttr) &&
+                        bindSym(audioElf,
+                                "_ZN7android10AudioTrack3setE19audio_stream_type_tj14audio_format_t20audio_channel_mask_t"
+                                "m20audio_output_flags_tRKNS_2wpINS0_19IAudioTrackCallbackEEEiRKNS_2spINS_7IMemoryEEEb"
+                                "15audio_session_tNS0_13transfer_typeEPK20audio_offload_info_t"
+                                "RKNS_7content22AttributionSourceStateEPK18audio_attributes_tbfi"
+                                "RKNSt3__112basic_stringIcNSR_11char_traitsIcEENSR_9allocatorIcEEEE",
+                                api.setAttr);
+                }
+            }
+        }
+        if (!api.useAttributionAbi) {
+            const bool legacyOk =
+                bindSym(audioElf, "_ZN7android10AudioTrackC1Ev", api.ctorLegacy) &&
+                bindSym(audioElf,
+                        "_ZN7android10AudioTrack3setE19audio_stream_type_tj14audio_format_tjm"
+                        "20audio_output_flags_tPFviPvS4_ES4_iRKNS_2spINS_7IMemoryEEEb"
+                        "15audio_session_tNS0_13transfer_typeEPK20audio_offload_info_t"
+                        "jiPK18audio_attributes_tbfi",
+                        api.setLegacy);
+            if (!legacyOk) return;
+        }
 
         const bool ok =
-            bindSym(audioElf, "_ZN7android10AudioTrackC1ERKNS_7content22AttributionSourceStateE", api.ctor) &&
-            bindSym(audioElf,
-                    "_ZN7android10AudioTrack3setE19audio_stream_type_tj14audio_format_t20audio_channel_mask_t"
-                    "m20audio_output_flags_tRKNS_2wpINS0_19IAudioTrackCallbackEEEiRKNS_2spINS_7IMemoryEEEb"
-                    "15audio_session_tNS0_13transfer_typeEPK20audio_offload_info_t"
-                    "RKNS_7content22AttributionSourceStateEPK18audio_attributes_tbfi"
-                    "RKNSt3__112basic_stringIcNSR_11char_traitsIcEENSR_9allocatorIcEEEE",
-                    api.set) &&
             bindSym(audioElf, "_ZN7android10AudioTrack5startEv", api.start) &&
             bindSym(audioElf, "_ZN7android10AudioTrack5pauseEv", api.pause) &&
             bindSym(audioElf, "_ZN7android10AudioTrack4stopEv", api.stop) &&
@@ -376,20 +422,30 @@ const PrivateApi &getApi() {
             bindSym(audioElf, "_ZN7android10AudioTrack21getBufferSizeInFramesEv", api.getBufferSizeInFrames) &&
             bindSym(audioElf, "_ZNK7android10AudioTrack8isDirectEv", api.isDirect) &&
             bindSym(audioElf, "_ZNK7android10AudioTrack7stoppedEv", api.stopped) &&
-            bindSym(audioElf, "_ZNK7android10AudioTrack16getHalSampleRateEv", api.getHalSampleRate) &&
-            bindSym(audioElf, "_ZNK7android10AudioTrack12getHalFormatEv", api.getHalFormat) &&
             bindSym(utilsElf, "_ZNK7android7RefBase9incStrongEPKv", api.incStrong) &&
             bindSym(utilsElf, "_ZNK7android7RefBase9decStrongEPKv", api.decStrong);
 
-        // Optional underrun counter.
+        // Optional rate/format/underrun getters (getHalSampleRate/getHalFormat added in Android 14).
+        if (void *sr = elfLookup(audioElf, "_ZNK7android10AudioTrack13getSampleRateEv")) {
+            api.getSampleRate = reinterpret_cast<uint32_t (*)(const void *)>(sr);
+        }
+        if (void *hr = elfLookup(audioElf, "_ZNK7android10AudioTrack16getHalSampleRateEv")) {
+            api.getHalSampleRate = reinterpret_cast<uint32_t (*)(const void *)>(hr);
+        }
+        if (void *hf = elfLookup(audioElf, "_ZNK7android10AudioTrack12getHalFormatEv")) {
+            api.getHalFormat = reinterpret_cast<uint32_t (*)(const void *)>(hf);
+        }
         if (void *u = elfLookup(audioElf, "_ZNK7android10AudioTrack16getUnderrunCountEv")) {
             api.getUnderrunCount = reinterpret_cast<uint32_t (*)(const void *)>(u);
         }
 
         if (ok) {
             api.ready = true;
-            LOGI("private AudioTrack ABI resolved (trackSize=0x%zx, refBaseOff=0x%lx)",
-                 api.trackSize, static_cast<long>(api.refBaseOffset));
+            LOGI("private AudioTrack ABI resolved (abi=%s, api=%d, trackSize=0x%zx, refBaseOff=0x%lx)",
+                 api.useAttributionAbi ? "attr34" : "legacy",
+                 android_get_device_api_level(),
+                 api.trackSize,
+                 static_cast<long>(api.refBaseOffset));
         }
     });
     return api;
@@ -492,13 +548,6 @@ JNIEXPORT jlong JNICALL Java_com_lastwave_app_playback_QualcommDirectStream_nati
         }
     }
 
-    AttributionSourceState attr{};
-    attr.vptr = api.attrVptr;
-    attr.pid = static_cast<int32_t>(getpid());
-    attr.uid = static_cast<int32_t>(getuid());
-    attr.deviceId = 0;
-    if (!pkg.empty()) attr.packageName.emplace(pkg);
-
     AudioAttributes attrs{};
     attrs.contentType = kAudioContentTypeMusic;
     attrs.usage = kAudioUsageMedia;
@@ -509,35 +558,71 @@ JNIEXPORT jlong JNICALL Java_com_lastwave_app_playback_QualcommDirectStream_nati
     if (!raw) return -1;
     std::memset(raw, 0, api.trackSize);
 
-    api.ctor(raw, attr);
     const auto *refBase = reinterpret_cast<const uint8_t *>(raw) + api.refBaseOffset;
-    api.incStrong(refBase, raw);
-
     const uint32_t channelMask = (channels == 1) ? kAudioChannelOutMono : kAudioChannelOutStereo;
-    const EmptyWp emptyCb{};
     const EmptySp emptyMem{};
+    int32_t st = -1;
 
-    const int32_t st = api.set(
-        raw,
-        kAudioStreamDefault,
-        static_cast<uint32_t>(sampleRate),
-        kAudioFormatPcm24Packed,
-        channelMask,
-        /*frameCount=*/0u,
-        kAudioOutputFlagDirect,
-        emptyCb,
-        /*notificationFrames=*/0,
-        emptyMem,
-        /*threadCanCallJava=*/false,
-        /*sessionId=*/0,
-        kTransferSync,
-        /*offloadInfo=*/nullptr,
-        attr,
-        &attrs,
-        /*doNotReconnect=*/false,
-        /*maxRequiredSpeed=*/1.0f,
-        /*selectedDeviceId=*/0,
-        pkg);
+    if (api.useAttributionAbi) {
+        AttributionSourceState attr{};
+        attr.vptr = api.attrVptr;
+        attr.pid = static_cast<int32_t>(getpid());
+        attr.uid = static_cast<int32_t>(getuid());
+        attr.deviceId = 0;
+        if (!pkg.empty()) attr.packageName.emplace(pkg);
+
+        api.ctorAttr(raw, attr);
+        api.incStrong(refBase, raw);
+
+        const EmptyWp emptyCb{};
+        st = api.setAttr(
+            raw,
+            kAudioStreamDefault,
+            static_cast<uint32_t>(sampleRate),
+            kAudioFormatPcm24Packed,
+            channelMask,
+            /*frameCount=*/0u,
+            kAudioOutputFlagDirect,
+            emptyCb,
+            /*notificationFrames=*/0,
+            emptyMem,
+            /*threadCanCallJava=*/false,
+            /*sessionId=*/0,
+            kTransferSync,
+            /*offloadInfo=*/nullptr,
+            attr,
+            &attrs,
+            /*doNotReconnect=*/false,
+            /*maxRequiredSpeed=*/1.0f,
+            /*selectedDeviceId=*/0,
+            pkg);
+    } else {
+        api.ctorLegacy(raw);
+        api.incStrong(refBase, raw);
+
+        st = api.setLegacy(
+            raw,
+            kAudioStreamDefault,
+            static_cast<uint32_t>(sampleRate),
+            kAudioFormatPcm24Packed,
+            channelMask,
+            /*frameCount=*/0u,
+            kAudioOutputFlagDirect,
+            /*callback=*/nullptr,
+            /*user=*/nullptr,
+            /*notificationFrames=*/0,
+            emptyMem,
+            /*threadCanCallJava=*/false,
+            /*sessionId=*/0,
+            kTransferSync,
+            /*offloadInfo=*/nullptr,
+            static_cast<uint32_t>(getuid()),
+            static_cast<int32_t>(getpid()),
+            &attrs,
+            /*doNotReconnect=*/false,
+            /*maxRequiredSpeed=*/1.0f,
+            /*selectedDeviceId=*/0);
+    }
 
     if (st != 0) {
         LOGW("AudioTrack::set(DIRECT, %d Hz, ch=%d) failed: %d", sampleRate, channels, st);
@@ -556,8 +641,10 @@ JNIEXPORT jlong JNICALL Java_com_lastwave_app_playback_QualcommDirectStream_nati
     qd->track = raw;
     qd->channels = channels;
     qd->outFrameBytes = static_cast<size_t>(channels) * 3u;
-    qd->halRate = api.getHalSampleRate(raw);
-    qd->halFormat = api.getHalFormat(raw);
+    qd->halRate = api.getHalSampleRate
+        ? api.getHalSampleRate(raw)
+        : (api.getSampleRate ? api.getSampleRate(raw) : static_cast<uint32_t>(sampleRate));
+    qd->halFormat = api.getHalFormat ? api.getHalFormat(raw) : kAudioFormatPcm24Packed;
     const size_t bufFrames = api.getBufferSizeInFrames(raw);
     qd->bufferFrames = (static_cast<ssize_t>(bufFrames) > 0) ? bufFrames : 0u;
 

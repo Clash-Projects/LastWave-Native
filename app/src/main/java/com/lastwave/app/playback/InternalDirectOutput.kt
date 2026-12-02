@@ -295,6 +295,7 @@ class InternalDirectOutput @Inject constructor(
         val early = when {
             isAndroidAutoActive() -> InternalDirectReason.ANDROID_AUTO
             _session.value != null -> InternalDirectReason.ACTIVE
+            experimentalQualcommDirect && QUALCOMM_DIRECT_OK && NATIVE_OK -> InternalDirectReason.AVAILABLE
             DIRECT_TRACK_OK -> {
                 val key = route.name
                 if (!experimentalQualcommDirect &&
@@ -662,11 +663,20 @@ class InternalDirectOutput @Inject constructor(
         return !buffer.hasRemaining()
     }
 
-    fun play() {
-        playing = true
-        qualcommTrack?.play()
-        track?.play()
-        stream?.start()
+    fun play(): Boolean {
+        qualcommTrack?.let {
+            playing = true
+            it.play()
+            return true
+        }
+        track?.let {
+            playing = true
+            it.play()
+            return true
+        }
+        val ok = stream?.start() ?: false
+        playing = ok
+        return ok
     }
 
     fun pause() {
@@ -816,8 +826,8 @@ class InternalDirectOutput @Inject constructor(
         /** 24-bit packed / 32-bit AudioTrack encodings need Android 12. */
         private val DIRECT_TRACK_OK: Boolean get() = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
 
-        /** Private C++ AudioTrack ABI layout (AttributionSourceState with deviceId) requires Android 14+. */
-        private val QUALCOMM_DIRECT_OK: Boolean get() = Build.VERSION.SDK_INT >= 34
+        /** Private C++ AudioTrack ABI supports Android 10+ (legacy uid/pid on 10-13, AttributionSourceState on 14+). */
+        private val QUALCOMM_DIRECT_OK: Boolean get() = Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q
 
         /** True when Android Auto projection (car mode or REMOTE_SUBMIX output) is active. */
         fun isAndroidAutoRoute(uiModeType: Int, outputDeviceTypes: Collection<Int>): Boolean =

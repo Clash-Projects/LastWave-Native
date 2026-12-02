@@ -1186,7 +1186,7 @@ fun SettingsScreen(
                                 iconTint = MaterialTheme.colorScheme.onTertiaryContainer,
                                 title = stringResource(R.string.settings_qualcomm_direct),
                                 subtitle = when {
-                                    android.os.Build.VERSION.SDK_INT < 34 ->
+                                    android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.Q ->
                                         stringResource(R.string.settings_qualcomm_direct_old)
                                     !qualcommDirectEnabled ->
                                         stringResource(R.string.settings_qualcomm_direct_off)
@@ -1196,7 +1196,7 @@ fun SettingsScreen(
                                         stringResource(R.string.settings_qualcomm_direct_on)
                                 },
                                 checked = qualcommDirectEnabled,
-                                enabled = qualcommDirectEnabled || android.os.Build.VERSION.SDK_INT >= 34,
+                                enabled = qualcommDirectEnabled || android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.Q,
                                 onCheckedChange = viewModel::setQualcommDirectEnabled,
                                 position = position,
                                 isHighlighted = (highlightedSettingId == "audio.qualcomm_direct"),

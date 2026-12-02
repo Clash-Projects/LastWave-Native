@@ -30,7 +30,7 @@ class QualcommDirectStream(private val packageName: String) {
 
     fun open(sampleRateHz: Int, channels: Int): Boolean {
         release()
-        if (Build.VERSION.SDK_INT < 34 || !InternalDirectStream.nativeLoaded) return false
+        if (Build.VERSION.SDK_INT < Build.VERSION_CODES.Q || !InternalDirectStream.nativeLoaded) return false
         val h = runCatching { nativeOpen(sampleRateHz, channels, packageName) }.getOrDefault(-1L)
         // Native arm64 heap pointers may be negative as Long (TBI): only -3..0 are errors.
         if (h in -3L..0L) {

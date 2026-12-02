@@ -322,9 +322,9 @@
     <string name="settings_internal_direct_enabled_toast">Sortie directe interne activée — Bit-Perfect activé aussi</string>
     <string name="settings_qualcomm_direct">Direct Qualcomm (expérimental)</string>
     <string name="settings_qualcomm_direct_on">Ouvre direct_pcm_out en 24 bits à la fréquence source via l\'API C++ privée (flag DIRECT) avec repli auto</string>
-    <string name="settings_qualcomm_direct_off">Désactivé • Chemin privé expérimental pour Qualcomm direct_pcm_out (Android 14+)</string>
+    <string name="settings_qualcomm_direct_off">Désactivé • Chemin privé expérimental pour Qualcomm direct_pcm_out (Android 10+)</string>
     <string name="settings_qualcomm_direct_needs_internal">Activé, inactif tant que la sortie directe interne ci-dessus est coupée</string>
-    <string name="settings_qualcomm_direct_old">Nécessite Android 14 ou plus récent</string>
+    <string name="settings_qualcomm_direct_old">Nécessite Android 10 ou plus récent</string>
     <string name="settings_force_sw_volume">Volume logiciel (DAC USB)</string>
     <string name="settings_force_sw_volume_on">PCM atténué par l\'app • volume matériel du DAC laissé à 0 dB</string>
     <string name="settings_force_sw_volume_off">Volume matériel du DAC si disponible, sinon logiciel</string>

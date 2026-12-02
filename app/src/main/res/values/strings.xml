@@ -599,9 +599,9 @@
     <string name="settings_internal_direct_enabled_toast">Internal direct output on — Bit-Perfect enabled too</string>
     <string name="settings_qualcomm_direct">Direct Qualcomm (experimental)</string>
     <string name="settings_qualcomm_direct_on">Uses Android\'s private C++ AudioTrack API (DIRECT flag, 24-bit at source rate) with automatic fallback</string>
-    <string name="settings_qualcomm_direct_off">Off • Experimental private path for Qualcomm direct_pcm_out (Android 14+)</string>
+    <string name="settings_qualcomm_direct_off">Off • Experimental private path for Qualcomm direct_pcm_out (Android 10+)</string>
     <string name="settings_qualcomm_direct_needs_internal">On, inactive until Internal direct output above is enabled</string>
-    <string name="settings_qualcomm_direct_old">Requires Android 14 or newer</string>
+    <string name="settings_qualcomm_direct_old">Requires Android 10 or newer</string>
     <string name="settings_force_sw_volume">Software volume (USB DAC)</string>
     <string name="settings_force_sw_volume_on">PCM scaled by the app • DAC hardware level parked at 0 dB</string>
     <string name="settings_force_sw_volume_off">DAC hardware volume when available, software otherwise</string>

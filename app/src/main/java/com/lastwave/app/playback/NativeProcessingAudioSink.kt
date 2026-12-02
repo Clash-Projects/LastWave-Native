@@ -639,8 +639,10 @@ class NativeProcessingAudioSink(
             return
         }
         if (internalActive) {
-            internalDirect?.play()
-            return
+            if (internalDirect?.play() == true) return
+            Log.w(TAG, "Internal direct start failed; falling back to the mixer path")
+            internalStartFailed = true
+            leaveInternalDirect(configureAndroid = hasConfigured && configuredFormat != null)
         }
         if (!processingActive) {
             activeDelegate.play()
@@ -1352,6 +1354,13 @@ class NativeProcessingAudioSink(
                 return false
             }
         }
+        if (playing && !output.play()) {
+            Log.w(TAG, "Internal direct start failed on configure; keeping mixer path")
+            runCatching { output.reset() }
+            internalStartFailed = true
+            if (playing) runCatching { activeDelegate.play() }
+            return false
+        }
         internalActive = true
         internalEnded = false
         pendingInternalFloat = null
@@ -1362,7 +1371,6 @@ class NativeProcessingAudioSink(
         activeDelegate = fallbackDelegate
         syncDelegateVolume()
         notifyPlatformEffectsRequired(false)
-        if (playing) output.play()
         Log.i(
             TAG,
             "INTERNAL DIRECT OUTPUT src=${format.sampleRate}Hz enc=${format.pcmEncoding} " +
