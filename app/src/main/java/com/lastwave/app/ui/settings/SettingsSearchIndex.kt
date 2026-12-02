@@ -362,6 +362,23 @@ object SettingsSearchIndex {
             )
             add(
                 SettingsEntry(
+                    id = "audio.qualcomm_direct",
+                    title = "Direct Qualcomm (experimental)",
+                    subtitle = "Open direct_pcm_out via private Android AudioTrack C++ API (flag DIRECT, Android 10+)",
+                    keywords = listOf(
+                        "qualcomm", "direct", "direct_pcm_out", "experimental", "expérimental",
+                        "audiotrack", "uapp", "hires", "24-bit", "bypass",
+                    ),
+                    icon = Icons.Rounded.SpeakerPhone,
+                    iconContainer = { MaterialTheme.colorScheme.tertiaryContainer },
+                    iconTint = { MaterialTheme.colorScheme.onTertiaryContainer },
+                    parentTab = SettingsTab.AUDIO,
+                    section = "Output & Loudness",
+                    type = EntryType.TOGGLE,
+                )
+            )
+            add(
+                SettingsEntry(
                     id = "audio.force_software_volume",
                     title = "Software volume (USB DAC)",
                     subtitle = "Scale volume in the app instead of the DAC's hardware volume",

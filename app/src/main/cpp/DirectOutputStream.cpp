@@ -311,6 +311,12 @@ bool DirectOutputStream::start() noexcept {
     const auto result = stream_->requestStart();
     if (result != oboe::Result::OK) {
         __android_log_print(ANDROID_LOG_WARN, kTag, "start failed: %s", oboe::convertToText(result));
+        if (result == oboe::Result::ErrorDisconnected ||
+            result == oboe::Result::ErrorInvalidState ||
+            stream_->getState() == oboe::StreamState::Disconnected) {
+            alive_.store(false, std::memory_order_release);
+            started_.store(false, std::memory_order_release);
+        }
         return false;
     }
     started_.store(true, std::memory_order_release);

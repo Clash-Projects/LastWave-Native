@@ -532,7 +532,12 @@ internal fun MusicPlayer.updateSignalPath() {
         // Effective gain is what the sinks forwarded to AudioTrack: ducking
         // scales it without touching player.volume, so observe the sinks.
         val appVolume = if (initialized) {
-            val sinkVolume = audioSinks.minOfOrNull { sink ->
+            val activeSinks = if (outgoingPlayer != null) {
+                audioSinks
+            } else {
+                listOfNotNull(activePlayer?.let { playerToSink[it] }).ifEmpty { audioSinks }
+            }
+            val sinkVolume = activeSinks.minOfOrNull { sink ->
                 runCatching { sink.currentVolume() }.getOrDefault(1f)
             } ?: 1f
             minOf(if (playerUnity) 1f else 0f, sinkVolume)

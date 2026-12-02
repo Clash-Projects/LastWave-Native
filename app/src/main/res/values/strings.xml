@@ -597,15 +597,23 @@
     <string name="settings_internal_direct_off">Off • Like UAPP HiRes Direct, without a USB DAC</string>
     <string name="settings_internal_direct_inactive">On, inactive here — %1$s</string>
     <string name="settings_internal_direct_enabled_toast">Internal direct output on — Bit-Perfect enabled too</string>
+    <string name="settings_qualcomm_direct">Direct Qualcomm (experimental)</string>
+    <string name="settings_qualcomm_direct_on">Uses Android\'s private C++ AudioTrack API (DIRECT flag, 24-bit at source rate) with automatic fallback</string>
+    <string name="settings_qualcomm_direct_off">Off • Experimental private path for Qualcomm direct_pcm_out (Android 10+)</string>
+    <string name="settings_qualcomm_direct_needs_internal">On, inactive until Internal direct output above is enabled</string>
+    <string name="settings_qualcomm_direct_old">Requires Android 10 or newer</string>
     <string name="settings_force_sw_volume">Software volume (USB DAC)</string>
     <string name="settings_force_sw_volume_on">PCM scaled by the app • DAC hardware level parked at 0 dB</string>
     <string name="settings_force_sw_volume_off">DAC hardware volume when available, software otherwise</string>
+    <string name="signal_detail_internal_mixer_qualcomm_direct">Bypassed — Qualcomm direct_pcm_out opened with AUDIO_OUTPUT_FLAG_DIRECT (no mixing, no resampling)</string>
     <string name="signal_detail_internal_mixer_direct_track">Bypassed — Android granted a DIRECT output (no mixing, no resampling)</string>
     <string name="signal_detail_internal_mixer_direct_unverified">Direct output requested — Android did not confirm it</string>
     <string name="signal_label_bt_codec">Bluetooth codec</string>
     <string name="signal_detail_bt_codec">Re-encoded by the Bluetooth codec (LDAC, aptX…) after the bypass — not bit-perfect to the headphones</string>
     <string name="internal_reason_mixed">Android mixed the stream on this output — no direct path here</string>
+    <string name="internal_reason_android_auto">Android Auto detected — using standard mixer (48 kHz / 16-bit)</string>
     <string name="signal_internal_backend_direct">DIRECT output</string>
+    <string name="signal_internal_backend_qualcomm_direct">Qualcomm DIRECT</string>
     <string name="signal_usb_diag_copy">Copy USB diagnostic</string>
     <string name="signal_usb_diag_copied">USB diagnostic copied — paste it in a message</string>
 
