@@ -12,6 +12,7 @@ import com.lastwave.app.data.generate.GeneratedTrack
 import com.lastwave.app.data.generate.youtubeVideoIdOrNull
 import com.lastwave.app.data.local.SessionPreferences
 import com.lastwave.app.data.local.SettingsPreferences
+import com.lastwave.app.data.local.db.SongPlayStatsDao
 import com.lastwave.app.data.model.RecentTrack
 import com.lastwave.app.data.music.HomeChip
 import com.lastwave.app.data.music.HomeShelf
@@ -65,10 +66,19 @@ data class FeedUiState(
     val chipContinuationToken: String? = null,
     val defaultContinuationToken: String? = null,
     val chipBackgroundUrl: String? = null,
+    val musicNeedsManualMore: Boolean = false,
 ) {
     /** True when a mood/activity chip is active; synthetic sections are hidden in this mode. */
     val isChipActive: Boolean get() = selectedChip != null
-    val homeChips: List<HomeChip> get() = feedData.homeChips
+    val isMusicChipActive: Boolean get() = selectedChip?.title.equals("Music", ignoreCase = true)
+    val homeChips: List<HomeChip> get() = feedData.homeChips.withMusicRecommendationChip()
+}
+
+private fun List<HomeChip>.withMusicRecommendationChip(): List<HomeChip> {
+    if (any { it.title.equals("Music", ignoreCase = true) }) return this
+    val music = HomeChip(title = "Music")
+    val podcastsIndex = indexOfFirst { it.title.equals("Podcasts", ignoreCase = true) }
+    return if (podcastsIndex < 0) this + music else toMutableList().apply { add(podcastsIndex + 1, music) }
 }
 
 // Paging starts with the first shelves, while the rest of the feed is still
@@ -90,6 +100,7 @@ class FeedViewModel @Inject constructor(
     private val homeRepository: com.lastwave.app.data.repository.HomeRepository,
     private val discoverRepository: com.lastwave.app.data.discover.DiscoverRepository,
     private val genresRepository: com.lastwave.app.data.generate.GenresRepository,
+    private val songPlayStatsDao: SongPlayStatsDao,
     private val previewQueueRepository: com.lastwave.app.data.queue.PreviewQueueRepository? = null,
 ) : ViewModel() {
 
@@ -308,6 +319,7 @@ class FeedViewModel @Inject constructor(
                     chipContinuationToken = if (refreshing) null else it.chipContinuationToken,
                     defaultContinuationToken = if (refreshing) null else it.defaultContinuationToken,
                     chipBackgroundUrl = if (refreshing) null else it.chipBackgroundUrl,
+                    musicNeedsManualMore = if (refreshing) false else it.musicNeedsManualMore,
                 )
             }
             try {
@@ -405,6 +417,7 @@ class FeedViewModel @Inject constructor(
                     chipShelves = emptyList(),
                     chipContinuationToken = null,
                     chipBackgroundUrl = null,
+                    musicNeedsManualMore = false,
                 )
             }
             return
@@ -418,21 +431,31 @@ class FeedViewModel @Inject constructor(
                 chipShelves = emptyList(),
                 chipContinuationToken = null,
                 chipBackgroundUrl = null,
+                musicNeedsManualMore = false,
                 error = null,
             )
         }
 
         chipJob = viewModelScope.launch(Dispatchers.IO) {
             try {
-                val page = innerTube.fetchHomeChip(chip)
+                val page = if (chip.title.equals("Music", ignoreCase = true)) {
+                    innerTube.fetchHomePage()
+                } else {
+                    innerTube.fetchHomeChip(chip)
+                }
                 ensureActive()
                 if (requestGeneration != currentGen || _uiState.value.selectedChip != chip) return@launch
+                val musicShelves = if (chip.title.equals("Music", ignoreCase = true)) {
+                    filterUnheardMusic(page.shelves)
+                } else page.shelves
                 _uiState.update {
                     it.copy(
                         isChipLoading = false,
-                        chipShelves = page.shelves,
+                        chipShelves = musicShelves,
                         chipContinuationToken = page.continuationToken,
                         chipBackgroundUrl = page.backgroundUrl,
+                        musicNeedsManualMore = chip.title.equals("Music", ignoreCase = true) &&
+                            musicShelves.isEmpty() && page.continuationToken != null,
                     )
                 }
             } catch (cancellation: CancellationException) {
@@ -445,6 +468,7 @@ class FeedViewModel @Inject constructor(
                             selectedChip = null,
                             isChipLoading = false,
                             chipBackgroundUrl = null,
+                            musicNeedsManualMore = false,
                             error = appContext.getString(com.lastwave.app.R.string.feed_update_error),
                         )
                     }
@@ -459,9 +483,10 @@ class FeedViewModel @Inject constructor(
      * (ignores completed loads if chip or feed changed), and dedupe guard
      * (never appends a shelf with matching title + first item id).
      */
-    fun loadMoreHomeShelves() {
+    fun loadMoreHomeShelves(forceMusicPage: Boolean = false) {
         val state = _uiState.value
         if (state.isLoadingMore || state.isChipLoading || state.isLoading || state.isRefreshing) return
+        if (state.isMusicChipActive && state.musicNeedsManualMore && !forceMusicPage) return
 
         val isChipActive = state.selectedChip != null
         val token = if (isChipActive) {
@@ -473,17 +498,30 @@ class FeedViewModel @Inject constructor(
 
         val currentGen = requestGeneration
         val activeChip = state.selectedChip
-        _uiState.update { it.copy(isLoadingMore = true) }
+        _uiState.update { it.copy(isLoadingMore = true, musicNeedsManualMore = false) }
 
         loadMoreJob?.cancel()
         loadMoreJob = viewModelScope.launch(Dispatchers.IO) {
             try {
                 val nextPage = innerTube.fetchHomeContinuation(token)
                 ensureActive()
+                val musicShelves = if (activeChip?.title.equals("Music", ignoreCase = true)) {
+                    filterUnheardMusic(nextPage.shelves, state.chipShelves)
+                } else null
+                ensureActive()
                 if (requestGeneration != currentGen || _uiState.value.selectedChip != activeChip) return@launch
 
                 _uiState.update { current ->
                     if (isChipActive) {
+                        if (activeChip?.title.equals("Music", ignoreCase = true)) {
+                            val freshShelves = musicShelves.orEmpty()
+                            return@update current.copy(
+                                isLoadingMore = false,
+                                chipShelves = current.chipShelves + freshShelves,
+                                chipContinuationToken = nextPage.continuationToken,
+                                musicNeedsManualMore = freshShelves.isEmpty() && nextPage.continuationToken != null,
+                            )
+                        }
                         val existingKeys = current.chipShelves.map(::shelfFingerprint).toSet()
                         val newShelves = nextPage.shelves.filter { it.items.isNotEmpty() && shelfFingerprint(it) !in existingKeys }
                         current.copy(
@@ -531,6 +569,34 @@ class FeedViewModel @Inject constructor(
                     }
                 }
             }
+        }
+    }
+
+    private suspend fun filterUnheardMusic(
+        shelves: List<HomeShelf>,
+        alreadyLoaded: List<HomeShelf> = emptyList(),
+    ): List<HomeShelf> {
+        val heardKeys = songPlayStatsDao.getAll().mapTo(mutableSetOf()) {
+            GeneratedTrack(it.title, it.artist).key
+        }
+        val excludedKeys = recommendationExclusionKeys.replayCache.lastOrNull().orEmpty()
+        val seenVideoIds = alreadyLoaded.asSequence()
+            .flatMap { it.items.asSequence() }
+            .filterIsInstance<HomeShelfItem.Track>()
+            .mapTo(mutableSetOf()) { it.track.videoId }
+        val seenSongKeys = alreadyLoaded.asSequence()
+            .flatMap { it.items.asSequence() }
+            .filterIsInstance<HomeShelfItem.Track>()
+            .mapTo(mutableSetOf()) { GeneratedTrack(it.track.title, it.track.artist).key }
+
+        return shelves.mapNotNull { shelf ->
+            val tracks = shelf.items.filterIsInstance<HomeShelfItem.Track>().filter { item ->
+                val track = item.track
+                val key = GeneratedTrack(track.title, track.artist).key
+                track.videoId.isNotBlank() && key !in heardKeys && key !in excludedKeys &&
+                    seenVideoIds.add(track.videoId) && seenSongKeys.add(key)
+            }
+            tracks.takeIf { it.isNotEmpty() }?.let { shelf.copy(items = it) }
         }
     }
 

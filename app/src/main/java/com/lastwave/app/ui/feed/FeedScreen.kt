@@ -103,6 +103,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.zIndex
 import androidx.compose.ui.draw.alpha
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
@@ -151,10 +152,13 @@ import com.lastwave.app.data.model.RecentTrack
 import com.lastwave.app.data.music.YouTubeMusicTrack
 import com.lastwave.app.data.music.HomeChip
 import com.lastwave.app.data.music.HomeShelf
+import com.lastwave.app.data.music.HomeShelfItem
 import com.lastwave.app.playback.PlayableTrack
 import com.lastwave.app.ui.common.ArtworkImage
 import com.lastwave.app.ui.common.ExpressiveHeader
+import com.lastwave.app.ui.common.ExpressiveGroupTrackRow
 import com.lastwave.app.ui.common.ExpressiveShuffleButton
+import com.lastwave.app.ui.common.groupPositionFor
 import com.lastwave.app.ui.common.HeaderActionIcon
 import com.lastwave.app.ui.common.TrackContextMenuSheet
 import com.lastwave.app.ui.common.TrackMiniTrayData
@@ -206,6 +210,13 @@ fun FeedScreen(
     artistAlbumNavigator: ArtistAlbumNavigator = hiltViewModel<ArtistAlbumNavBridgeFeed>().navigator,
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
+    val musicRecommendations = remember(state.chipShelves) {
+        state.chipShelves.asSequence()
+            .flatMap { it.items.asSequence() }
+            .filterIsInstance<HomeShelfItem.Track>()
+            .map { it.track }
+            .toList()
+    }
     BackHandler(enabled = state.selectedChip != null) {
         viewModel.selectChip(null)
     }
@@ -296,8 +307,10 @@ fun FeedScreen(
             total > 0 && last >= total - 3
         }
     }
-    LaunchedEffect(shouldLoadMore, state.pagedShelves.size, state.chipShelves.size, state.isChipActive) {
-        if (shouldLoadMore && !state.isLoading && !state.isLoadingMore && !state.isRefreshing && !state.isChipLoading) {
+    LaunchedEffect(shouldLoadMore, state.pagedShelves.size, state.chipShelves.size, state.chipContinuationToken, state.isChipActive, state.musicNeedsManualMore) {
+        if (shouldLoadMore && !state.isLoading && !state.isLoadingMore && !state.isRefreshing && !state.isChipLoading &&
+            !(state.isMusicChipActive && state.musicNeedsManualMore)
+        ) {
             viewModel.loadMoreHomeShelves()
         }
     }
@@ -808,7 +821,14 @@ fun FeedScreen(
                     if (state.isChipActive) {
                         if (state.isChipLoading) {
                             item(key = "chip_loading_skeleton", contentType = "shelf") {
-                                HomeContainerSection(shape = RoundedCornerShape(28.dp)) {
+                                if (state.isMusicChipActive) {
+                                    Box(
+                                        modifier = Modifier.fillMaxWidth().padding(24.dp),
+                                        contentAlignment = Alignment.Center,
+                                    ) {
+                                        ExpressiveInlineLoadingIndicator()
+                                    }
+                                } else HomeContainerSection(shape = RoundedCornerShape(28.dp)) {
                                     Column(verticalArrangement = Arrangement.spacedBy(CardTokens.sectionGap)) {
                                         com.lastwave.app.ui.feed.cards.ShelfSquareSkeletonRow(
                                             cardWidth = com.lastwave.app.ui.feed.cards.rememberSquareCardWidth(),
@@ -816,6 +836,51 @@ fun FeedScreen(
                                         com.lastwave.app.ui.feed.cards.ShelfWideSkeletonRow(
                                             cardWidth = com.lastwave.app.ui.feed.cards.rememberWideCardWidth(),
                                         )
+                                    }
+                                }
+                            }
+                        } else if (state.isMusicChipActive) {
+                            if (musicRecommendations.isEmpty() && state.chipContinuationToken == null) {
+                                item(key = "music_empty_state", contentType = "empty_state") {
+                                    Text(
+                                        text = stringResource(R.string.feed_music_no_songs),
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        modifier = Modifier.fillMaxWidth().padding(horizontal = 24.dp, vertical = 32.dp),
+                                        textAlign = TextAlign.Center,
+                                    )
+                                }
+                            }
+                            itemsIndexed(
+                                items = musicRecommendations,
+                                key = { _, track -> "music_${track.videoId}" },
+                                contentType = { _, _ -> "music_track" },
+                            ) { index, track ->
+                                ExpressiveGroupTrackRow(
+                                    title = track.title,
+                                    subtitle = track.artist,
+                                    position = groupPositionFor(index, musicRecommendations.size),
+                                    onClick = { viewModel.playTracksQueue(musicRecommendations, index, "Music") },
+                                    onLongClick = { miniTrayTrack = trackTray(track, "Music", viewModel::playTrack) },
+                                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 1.dp),
+                                    leading = {
+                                        ArtworkImage(
+                                            name = track.title,
+                                            artist = track.artist,
+                                            embeddedUrl = track.artworkUrl,
+                                            fallbackIcon = Icons.Rounded.MusicNote,
+                                            modifier = Modifier.size(44.dp).clip(RoundedCornerShape(12.dp)),
+                                        )
+                                    },
+                                )
+                            }
+                            if (state.musicNeedsManualMore) {
+                                item(key = "music_load_more", contentType = "load_more") {
+                                    TextButton(
+                                        onClick = { viewModel.loadMoreHomeShelves(forceMusicPage = true) },
+                                        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
+                                    ) {
+                                        Text(stringResource(R.string.feed_music_more_songs))
                                     }
                                 }
                             }

@@ -7,6 +7,7 @@ import com.lastwave.app.data.feed.FeedRepository
 import com.lastwave.app.data.generate.GeneratedTrack
 import com.lastwave.app.data.generate.GenresRepository
 import com.lastwave.app.data.local.db.RecommendationExclusionEntity
+import com.lastwave.app.data.local.db.SongPlayStatsDao
 import com.lastwave.app.data.local.SessionData
 import com.lastwave.app.data.local.SessionPreferences
 import com.lastwave.app.data.local.SettingsPreferences
@@ -50,6 +51,7 @@ class FeedViewModelDiscoveryTest {
     private val homeRepository: HomeRepository = mockk(relaxed = true)
     private val discoverRepository: DiscoverRepository = mockk(relaxed = true)
     private val genresRepository: GenresRepository = mockk(relaxed = true)
+    private val songPlayStatsDao: SongPlayStatsDao = mockk(relaxed = true)
     private val previewQueueRepository: com.lastwave.app.data.queue.PreviewQueueRepository = mockk(relaxed = true)
 
     @Before
@@ -61,6 +63,7 @@ class FeedViewModelDiscoveryTest {
         coEvery { sessionPreferences.session } returns MutableStateFlow(SessionData(username = "test_user"))
         coEvery { settingsPreferences.settings } returns MutableStateFlow(mockk(relaxed = true))
         coEvery { homeRepository.fetchStats() } returns Result.failure(Exception("no stats"))
+        coEvery { songPlayStatsDao.getAll() } returns emptyList()
     }
 
     @After
@@ -76,6 +79,7 @@ class FeedViewModelDiscoveryTest {
         val vm = FeedViewModel(
             context, feedRepository, sessionPreferences, settingsPreferences, musicPlayer, innerTube,
             recommendationRepository, ytAuth, homeRepository, discoverRepository, genresRepository,
+            songPlayStatsDao,
             previewQueueRepository,
         )
         fun waitForDiscovery() {
@@ -107,6 +111,7 @@ class FeedViewModelDiscoveryTest {
             homeRepository,
             discoverRepository,
             genresRepository,
+            songPlayStatsDao,
             previewQueueRepository,
         )
 
@@ -130,6 +135,7 @@ class FeedViewModelDiscoveryTest {
             homeRepository,
             discoverRepository,
             genresRepository,
+            songPlayStatsDao,
             previewQueueRepository,
         )
 

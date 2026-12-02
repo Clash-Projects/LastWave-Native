@@ -804,6 +804,8 @@
 
     <!-- Feed -->
     <string name="feed_home">Home</string>
+    <string name="feed_music_no_songs">No new songs available.</string>
+    <string name="feed_music_more_songs">Load more songs</string>
     <string name="feed_greeting_morning">Good morning</string>
     <string name="feed_greeting_afternoon">Good afternoon</string>
     <string name="feed_greeting_evening">Good evening</string>
