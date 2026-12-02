@@ -369,6 +369,20 @@ fun HomeScreen(
                         MixHeader(sortMode = uiState.sortMode, onSortModeChange = viewModel::setSortMode)
                     }
 
+                    if (uiState.extraService != null) {
+                        val message = uiState.error ?: uiState.notice
+                        if (message != null) {
+                            Row(
+                                modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 8.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Text(message, style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.weight(1f))
+                                if (uiState.error != null) TextButton(onClick = viewModel::refresh) { Text("Retry") }
+                            }
+                        }
+                    }
+
                     LazyColumn(
                         state = listState,
                         contentPadding = PaddingValues(

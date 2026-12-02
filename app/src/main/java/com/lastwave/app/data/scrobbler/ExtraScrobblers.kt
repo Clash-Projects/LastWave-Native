@@ -15,6 +15,8 @@ import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.suspendCancellableCoroutine
@@ -62,7 +64,7 @@ private val json = Json { ignoreUnknownKeys = true }
 private val USER_AGENT = "LastWave/${BuildConfig.VERSION_NAME} (https://github.com/Clash-Projects/LastWave-Native)"
 private const val TAG = "ExtraScrobblers"
 
-private data class ApiResponse(val code: Int, val body: JsonObject?, val retryAfterMs: Long = 0L) {
+internal data class ApiResponse(val code: Int, val body: JsonObject?, val retryAfterMs: Long = 0L) {
     val successful get() = code in 200..299
 }
 
@@ -116,7 +118,7 @@ class ListenBrainzClient @Inject constructor(
     private var nextCallAtMs = 0L
 
     // ListenBrainz requires at most one call per second, including queue retries.
-    private suspend fun call(request: Request): ApiResponse? = callMutex.withLock {
+    internal suspend fun call(request: Request): ApiResponse? = callMutex.withLock {
         delay((nextCallAtMs - System.nanoTime() / 1_000_000).coerceAtLeast(0L))
         val response = http.send(request)
         nextCallAtMs = System.nanoTime() / 1_000_000 + maxOf(1_000L, response?.retryAfterMs ?: 0L)
@@ -135,8 +137,9 @@ class ListenBrainzClient @Inject constructor(
         if (!response.successful || (response.body?.get("valid") as? JsonPrimitive)?.booleanOrNull != true) {
             return@serviceResult "The token was not accepted."
         }
-        prefs.save(service, ScrobblerAccount(credential,
-            (response.body?.get("user_name") as? JsonPrimitive)?.contentOrNull.orEmpty(), server.trim()))
+        val username = (response.body?.get("user_name") as? JsonPrimitive)?.contentOrNull?.trim()
+        if (username.isNullOrBlank()) return@serviceResult "ListenBrainz did not return a username. Please try again."
+        prefs.save(service, ScrobblerAccount(credential, username, server.trim()))
         null
     }
 
@@ -182,7 +185,7 @@ class LibreFmClient @Inject constructor(
 ) : ExtraScrobbler {
     override val service = ExtraService.LIBREFM
 
-    private suspend fun call(base: String, params: Map<String, String>): ApiResponse? {
+    internal suspend fun call(base: String, params: Map<String, String>): ApiResponse? {
         val signed = params + ("api_key" to API_KEY)
         val form = FormBody.Builder().apply {
             (signed + ("api_sig" to LastFmSigner.sign(signed, API_SECRET)) + ("format" to "json"))
@@ -269,6 +272,8 @@ class ExtraScrobblers internal constructor(
 
     private val states = services.associate { it.service to ServiceState() }
     private val nowPlayingGeneration = AtomicLong()
+    private val _scrobbleEvents = MutableSharedFlow<ExtraService>(extraBufferCapacity = 1)
+    val scrobbleEvents = _scrobbleEvents.asSharedFlow()
 
     init {
         services.forEach { service ->
@@ -317,6 +322,7 @@ class ExtraScrobblers internal constructor(
             val listen = state.queue.first()
             if (!service.submit(listen, account)) return
             state.queue.removeFirst()
+            _scrobbleEvents.tryEmit(service.service)
             state.submitted.add(listen.submissionKey)
             if (state.submitted.size > MAX_QUEUE) state.submitted.remove(state.submitted.first())
         }
