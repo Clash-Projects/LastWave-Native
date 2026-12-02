@@ -122,13 +122,13 @@ import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.BlurEffect
 import androidx.compose.ui.graphics.TransformOrigin
-import androidx.compose.ui.graphics.drawscope.ContentDrawScope
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontFamily
@@ -137,13 +137,10 @@ import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextMotion
 import androidx.compose.ui.unit.LayoutDirection
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.isSpecified
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.lastwave.app.data.local.LyricsProvider
 import com.lastwave.app.data.lyrics.LyricLine
-import com.lastwave.app.data.lyrics.LyricSyllable
 import com.lastwave.app.data.lyrics.LyricsTranslation
 import com.lastwave.app.data.lyrics.VocalRole
 import com.lastwave.app.data.lyrics.isRtlText
@@ -325,6 +322,7 @@ internal fun KaraokeFillText(
         s
     }
     var layout by remember(fullText, activeWeight, activeFont) { mutableStateOf<TextLayoutResult?>(null) }
+    val letterWave = remember(vocal, layout) { layout?.let { LyricsLetterWave(vocal, it) } }
     val maskPaint = remember {
         android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
             xfermode = android.graphics.PorterDuffXfermode(android.graphics.PorterDuff.Mode.DST_IN)
@@ -342,8 +340,28 @@ internal fun KaraokeFillText(
     Box(modifier = modifier) {
         if (enableLineGlow) {
             LyricGlowText(text = fullText, style = style, textAlign = textAlign)
+            val waveGlowStyle = remember(style) {
+                if (android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.S) {
+                    style.copy(shadow = LYRIC_FALLBACK_SHADOW.copy(blurRadius = LYRIC_FALLBACK_SHADOW.blurRadius * 1.5f))
+                } else style
+            }
+            // The original bloom stays intact; this wider copy disappears completely at rest.
+            Text(
+                text = fullText,
+                style = waveGlowStyle,
+                color = if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.S) {
+                    Color.White.copy(alpha = LYRIC_GLOW_ALPHA)
+                } else Color.Transparent,
+                textAlign = textAlign,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .clearAndSetSemantics { }
+                    .blur(LYRIC_GLOW_RADIUS * 1.5f, BlurredEdgeTreatment.Unbounded)
+                    .drawWithContent {
+                        letterWave?.draw(this, currentPositionMs(), LYRIC_LIFT.toPx(), glowOnly = true)
+                    },
+            )
         }
-        // Dim base: the whole row, with each syllable lifting as it is sung.
         val baseColor = when {
             themeSpec?.activeLineProgressFill == true ->
                 (themeSpec.themeAccentColor ?: Color(0xFFD49E9B)).copy(alpha = 0.6f * emphasis)
@@ -361,9 +379,9 @@ internal fun KaraokeFillText(
             modifier = Modifier
                 .fillMaxWidth()
                 .drawWithContent {
-                    val l = layout
-                    if (l == null) drawContent()
-                    else drawWithSyllableLift(l, units, charRanges, currentPositionMs(), LYRIC_LIFT.toPx(), isRtl, themeSpec)
+                    val wave = letterWave
+                    if (wave == null) drawContent()
+                    else wave.draw(this, currentPositionMs(), LYRIC_LIFT.toPx())
                 },
         )
         // Bright copy, revealed up to the sung extent with a feathered edge.
@@ -407,8 +425,11 @@ internal fun KaraokeFillText(
                     }
                     if (fill <= 0f || sylIdx < 0) return@drawWithContent
                     val liftPx = LYRIC_LIFT.toPx()
+                    val wavePadding = if (letterWave?.isAnimating(pos) == true) {
+                        liftPx + (l.getLineBottom(0) - l.getLineTop(0)) * 0.08f
+                    } else 0f
                     if (fill >= textLength) {
-                        drawWithSyllableLift(l, units, charRanges, pos, liftPx, isRtl, themeSpec)
+                        letterWave?.draw(this, pos, liftPx) ?: drawContent()
                         return@drawWithContent
                     }
                     // Interpolate across the syllable's pixel extent, not
@@ -450,14 +471,14 @@ internal fun KaraokeFillText(
                         // Unrestricted vertical bounds for single-line rows
                         val top = -size.height
                         val bottom = size.height * 2f
-                        val checkpoint = canvas.saveLayer(0f, top, size.width, bottom, null)
-                        drawWithSyllableLift(l, units, charRanges, pos, liftPx, isRtl, themeSpec)
+                        val checkpoint = canvas.saveLayer(-wavePadding, top, size.width + wavePadding, bottom, null)
+                        letterWave?.draw(this, pos, liftPx) ?: drawContent()
                         val xStart = (x - feather).coerceAtLeast(0f)
                         val xEnd = (x + feather).coerceAtMost(size.width)
                         if (isRtl) {
-                            if (xStart > 0f) canvas.drawRect(0f, top, xStart, bottom, clearPaint)
+                            if (xStart > 0f) canvas.drawRect(-wavePadding, top, xStart, bottom, clearPaint)
                         } else {
-                            if (xEnd < size.width) canvas.drawRect(xEnd, top, size.width, bottom, clearPaint)
+                            if (xEnd < size.width) canvas.drawRect(xEnd, top, size.width + wavePadding, bottom, clearPaint)
                         }
                         if (xEnd > xStart) {
                             if (gradientBounds[0] != xStart || gradientBounds[1] != xEnd ||
@@ -491,19 +512,19 @@ internal fun KaraokeFillText(
                         if (lineIdx > 0) {
                             val saved = canvas.save()
                             canvas.clipRect(-size.width, -size.height, size.width * 2f, splitTop)
-                            drawWithSyllableLift(l, units, charRanges, pos, liftPx, isRtl, themeSpec)
+                            letterWave?.draw(this, pos, liftPx) ?: drawContent()
                             canvas.restoreToCount(saved)
                         }
 
                         // Offscreen layer bounded between splitTop and splitBottom for the active row.
-                        val checkpoint = canvas.saveLayer(0f, splitTop, size.width, splitBottom, null)
-                        drawWithSyllableLift(l, units, charRanges, pos, liftPx, isRtl, themeSpec)
+                        val checkpoint = canvas.saveLayer(-wavePadding, splitTop, size.width + wavePadding, splitBottom, null)
+                        letterWave?.draw(this, pos, liftPx) ?: drawContent()
                         val xStart = (x - feather).coerceAtLeast(0f)
                         val xEnd = (x + feather).coerceAtMost(size.width)
                         if (isRtl) {
-                            if (xStart > 0f) canvas.drawRect(0f, splitTop, xStart, splitBottom, clearPaint)
+                            if (xStart > 0f) canvas.drawRect(-wavePadding, splitTop, xStart, splitBottom, clearPaint)
                         } else {
-                            if (xEnd < size.width) canvas.drawRect(xEnd, splitTop, size.width, splitBottom, clearPaint)
+                            if (xEnd < size.width) canvas.drawRect(xEnd, splitTop, size.width + wavePadding, splitBottom, clearPaint)
                         }
                         if (xEnd > xStart) {
                             if (gradientBounds[0] != xStart || gradientBounds[1] != xEnd ||
@@ -574,244 +595,6 @@ internal fun LyricGlowText(text: String, style: TextStyle, textAlign: TextAlign 
             .fillMaxWidth()
             .blur(LYRIC_GLOW_RADIUS, BlurredEdgeTreatment.Unbounded),
     )
-}
-
-/**
- * Lift envelope (0..1) for a syllable: rises as it starts being sung, holds
- * while sung, then settles back after it ends, so a soft wave travels across
- * the line. Purely visual; derived from the same timestamps as the wipe.
- */
-internal fun syllableLift(syl: LyricSyllable, pos: Long): Float {
-    if (pos < syl.timeMs) return 0f
-    val dur = syl.durationMs.coerceAtLeast(1L)
-    val rise = ((pos - syl.timeMs).toFloat() / dur.coerceIn(140L, 420L)).coerceIn(0f, 1f)
-    val riseInv = 1f - rise
-    val riseE = 1f - riseInv * riseInv * riseInv
-    val after = pos - (syl.timeMs + dur)
-    val settle = if (after <= 0L) 1f else (1f - after / 520f).coerceIn(0f, 1f)
-    val settleE = settle * settle * (3f - 2f * settle)
-    return riseE * settleE
-}
-
-private data class LiftWord(
-    val wordLeft: Float,
-    val wordRight: Float,
-    val translateY: Float,
-    val scaleX: Float,
-)
-
-/**
- * Draws the text content with each currently-lifting syllable translated up
- * by up to [liftPx]. Syllables wrapping across visual lines are not lifted.
- */
-
-internal fun ContentDrawScope.drawWithSyllableLift(
-    l: TextLayoutResult,
-    units: List<LyricSyllable>,
-    charRanges: List<Pair<Int, Int>>,
-    pos: Long,
-    liftPx: Float,
-    isRtl: Boolean,
-    themeSpec: LyricsThemeSpec? = null,
-) {
-    val textLength = l.layoutInput.text.length
-    if (textLength == 0 || units.isEmpty()) {
-        drawContent()
-        return
-    }
-
-    val fullText = l.layoutInput.text
-    var rects: ArrayList<FloatArray>? = null
-    val glidePx = 3.dp.toPx()
-    val emPx = if (l.layoutInput.style.fontSize.isSpecified) l.layoutInput.style.fontSize.toPx() else 24.dp.toPx()
-    val maxUpwardLift = 2.5.dp.toPx()
-    val padX = 8.dp.toPx()
-
-    // 1. Gather nominal word bounds and motion transforms for all units on each line.
-    val wordsByLine = HashMap<Int, ArrayList<LiftWord>>(l.lineCount.coerceAtLeast(1))
-
-    for (i in units.indices) {
-        val syl = units[i]
-        var translateY = 0f
-        var scaleX = 1f
-
-        when {
-            themeSpec?.wordGlideEffect == true -> {
-                if (pos < syl.timeMs) {
-                    translateY = glidePx
-                } else {
-                    val effectiveDur = if (syl.durationMs > 0L) syl.durationMs else {
-                        val next = units.getOrNull(i + 1)?.timeMs
-                        if (next != null && next > syl.timeMs) (next - syl.timeMs).coerceIn(120L, 1500L)
-                        else 350L
-                    }
-                    val totalDur = (effectiveDur + 200L).coerceAtLeast(1L).toFloat()
-                    val progress = ((pos - syl.timeMs).toFloat() / totalDur).coerceIn(0f, 1f)
-                    val easeOut = 1f - (1f - progress) * (1f - progress) * (1f - progress)
-                    translateY = (1f - easeOut) * glidePx
-                }
-            }
-            themeSpec?.wordWobbleEffect == true -> {
-                if (pos >= syl.timeMs) {
-                    val elapsed = (pos - syl.timeMs).toFloat()
-                    when {
-                        elapsed <= 350f -> {
-                            val p = elapsed / 350f
-                            scaleX = 1f + 0.025f * kotlin.math.sin(p * Math.PI.toFloat() / 2f)
-                            translateY = (-0.05f * emPx * p).coerceAtLeast(-maxUpwardLift)
-                        }
-                        elapsed <= 875f -> {
-                            val p = (elapsed - 350f) / 525f
-                            scaleX = 1.025f - 0.020f * p
-                            translateY = ((-0.05f - 0.05f * p) * emPx).coerceAtLeast(-maxUpwardLift)
-                        }
-                        elapsed <= 1750f -> {
-                            val p = (elapsed - 875f) / 875f
-                            scaleX = 1.005f - 0.005f * p
-                            translateY = ((-0.10f + 0.015f * p) * emPx).coerceAtLeast(-maxUpwardLift)
-                        }
-                        else -> {
-                            scaleX = 1.0f
-                            translateY = (-0.085f * emPx).coerceAtLeast(-maxUpwardLift)
-                        }
-                    }
-                }
-            }
-            else -> {
-                val lift = syllableLift(syl, pos)
-                translateY = (-lift * liftPx).coerceAtLeast(-maxUpwardLift)
-            }
-        }
-
-        val range = charRanges.getOrNull(i) ?: continue
-        val cs = range.first
-        val ce = range.second
-        if (ce <= cs || cs >= textLength) continue
-
-        var wordStart = cs
-        while (wordStart < ce && fullText[wordStart].isWhitespace()) {
-            wordStart++
-        }
-        var wordEnd = ce
-        while (wordEnd > wordStart && fullText[wordEnd - 1].isWhitespace()) {
-            wordEnd--
-        }
-        if (wordStart >= wordEnd) continue
-
-        val li = l.getLineForOffset(wordStart)
-        if (li != l.getLineForOffset(wordEnd - 1)) continue
-
-        fun addSegment(from: Int, to: Int, segY: Float, segScaleX: Float) {
-            val xs = l.getHorizontalPosition(from, true)
-            val xe = if (to < textLength && l.getLineForOffset(to) == li) {
-                l.getHorizontalPosition(to, true)
-            } else if (isRtl) l.getLineLeft(li) else l.getLineRight(li)
-            wordsByLine.getOrPut(li) { ArrayList() }.add(
-                LiftWord(
-                    wordLeft = minOf(xs, xe),
-                    wordRight = maxOf(xs, xe),
-                    translateY = segY,
-                    scaleX = segScaleX,
-                )
-            )
-        }
-
-        // Default motion: the word's lift rolls letter by letter across its sung
-        // duration. Joined scripts (Indic headline, Arabic) keep the whole-word lift
-        // because slicing between their letters would tear the connecting stroke.
-        val letterLevel = themeSpec?.wordGlideEffect != true && themeSpec?.wordWobbleEffect != true &&
-            !fullText.substring(wordStart, wordEnd).hasNonLatinScript()
-        if (letterLevel) {
-            val dur = syl.durationMs.coerceAtLeast(1L)
-            // Accents, surrogate halves and joiners stay attached to their base letter.
-            val starts = (wordStart until wordEnd).filter { c ->
-                val ch = fullText[c]
-                c == wordStart || !(ch.isLowSurrogate() || ch == '‍' || ch == '‌' ||
-                    Character.getType(ch).let { it == Character.NON_SPACING_MARK.toInt() || it == Character.COMBINING_SPACING_MARK.toInt() || it == Character.ENCLOSING_MARK.toInt() })
-            }
-            for (k in starts.indices) {
-                val offset = if (starts.size > 1) (dur * 0.65f * k / (starts.size - 1)).toLong() else 0L
-                val letter = LyricSyllable(syl.timeMs + offset, (dur - offset).coerceAtLeast(1L), "")
-                val letterY = (-syllableLift(letter, pos) * liftPx).coerceAtLeast(-maxUpwardLift)
-                addSegment(starts[k], starts.getOrElse(k + 1) { wordEnd }, letterY, 1f)
-            }
-        } else {
-            addSegment(wordStart, wordEnd, translateY, scaleX)
-        }
-    }
-
-    // 2. For each line, sort words horizontally and place clip boundaries at the midpoints of whitespace gaps.
-    for ((li, lineWords) in wordsByLine) {
-        if (lineWords.isEmpty()) continue
-        lineWords.sortBy { it.wordLeft }
-
-        val rowLeft = l.getLineLeft(li)
-        val rowRight = l.getLineRight(li)
-        val rowTop = if (li > 0) (l.getLineBottom(li - 1) + l.getLineTop(li)) / 2f else -size.height
-        val rowBottom = if (li + 1 < l.lineCount) (l.getLineBottom(li) + l.getLineTop(li + 1)) / 2f else size.height * 2f
-
-        for (k in lineWords.indices) {
-            val w = lineWords[k]
-            if (kotlin.math.abs(w.translateY) <= 0.001f && kotlin.math.abs(w.scaleX - 1f) <= 0.001f) continue
-
-            val isFirstWordOnRow = (k == 0)
-            val isLastWordOnRow = (k == lineWords.lastIndex)
-
-            val rawClipLeft = if (isFirstWordOnRow) {
-                rowLeft - padX
-            } else {
-                val prevWordRight = lineWords[k - 1].wordRight
-                (prevWordRight + w.wordLeft) / 2f
-            }
-
-            val rawClipRight = if (isLastWordOnRow) {
-                rowRight + padX
-            } else {
-                val nextWordLeft = lineWords[k + 1].wordLeft
-                (w.wordRight + nextWordLeft) / 2f
-            }
-
-            val clipLeft = minOf(rawClipLeft, rawClipRight)
-            val clipRight = maxOf(rawClipLeft, rawClipRight)
-            if (clipRight <= clipLeft) continue
-
-            if (rects == null) rects = ArrayList(4)
-            rects += floatArrayOf(
-                clipLeft, rowTop, clipRight, rowBottom, w.translateY, w.scaleX,
-            )
-        }
-    }
-
-    if (rects == null || rects.isEmpty()) {
-        drawContent()
-        return
-    }
-
-    val canvas = drawContext.canvas.nativeCanvas
-    canvas.save()
-    for (r in rects) {
-        if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O) {
-            canvas.clipOutRect(r[0], r[1], r[2], r[3])
-        } else {
-            @Suppress("DEPRECATION")
-            canvas.clipRect(r[0], r[1], r[2], r[3], android.graphics.Region.Op.DIFFERENCE)
-        }
-    }
-    drawContent()
-    canvas.restore()
-
-    for (r in rects) {
-        canvas.save()
-        val centerX = (r[0] + r[2]) / 2f
-        val centerY = (r[1] + r[3]) / 2f
-        canvas.translate(0f, r[4])
-        if (r[5] != 1f) {
-            canvas.scale(r[5], 1f, centerX, centerY)
-        }
-        canvas.clipRect(r[0], r[1], r[2], r[3])
-        drawContent()
-        canvas.restore()
-    }
 }
 
 private fun String.hasNonLatinScript(): Boolean = any {
