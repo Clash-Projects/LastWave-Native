@@ -7,6 +7,7 @@ import com.lastwave.app.data.artwork.ArtworkRepository
 import com.lastwave.app.data.generate.GenerateRepository
 import com.lastwave.app.data.generate.GeneratedTrack
 import com.lastwave.app.data.generate.RECOMMENDATION_TRACK_COUNT
+import com.lastwave.app.data.generate.sameSongAs
 import com.lastwave.app.data.naming.PlaylistNamer
 import com.lastwave.app.data.playlist.PlaylistRepository
 import com.lastwave.app.data.playlist.PlaylistExportEvents
@@ -98,6 +99,7 @@ class PlaylistViewModel @Inject constructor(
     private val spotifyPlaylistImporter: SpotifyPlaylistImporter,
     private val spotifyPreferences: SpotifyPreferences,
     private val settingsPreferences: SettingsPreferences,
+    private val likedSongsManager: com.lastwave.app.data.playlist.LikedSongsManager,
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(PlaylistUiState())
@@ -622,6 +624,66 @@ class PlaylistViewModel @Inject constructor(
                 }
             }
         }
+    }
+
+    /**
+     * Moves songs from one local playlist to another. They are added to the
+     * target first and only then removed here, so a failure in between leaves
+     * a copy instead of losing songs. Liked Songs goes through
+     * [com.lastwave.app.data.playlist.LikedSongsManager] so the hearts follow.
+     */
+    fun moveTracks(sourceId: Long, targetId: Long, tracks: List<GeneratedTrack>) {
+        if (tracks.isEmpty() || sourceId < 0L || targetId < 0L) return
+        // NonCancellable: leaving the screen mid-move must not stop between the add and the remove.
+        viewModelScope.launch(NonCancellable) {
+            try {
+                val target = playlistRepository.getById(targetId) ?: return@launch
+                if (target.mode == LIKED_SONGS_MODE) {
+                    likedSongsManager.mergeTracks(tracks)
+                } else if (!appendMissing(targetId, tracks)) {
+                    _uiState.update { it.copy(toastMessage = "Couldn't move songs") }
+                    return@launch
+                }
+                // CAS retry, like LikedSongsManager.mergeTracks: a concurrent
+                // edit of the source makes the write fail instead of being lost.
+                var removed = false
+                repeat(3) {
+                    if (removed) return@repeat
+                    val source = playlistRepository.getById(sourceId) ?: return@repeat
+                    val left = source.tracks.toMutableList().apply { tracks.forEach { remove(it) } }
+                    removed = playlistRepository.replaceTracksForSync(sourceId, left, source.tracks) != null
+                }
+                _uiState.update {
+                    it.copy(
+                        toastMessage = if (removed) {
+                            "${tracks.size} songs moved to ${target.title}"
+                        } else {
+                            "Copied to ${target.title}, but couldn't remove them here"
+                        },
+                    )
+                }
+            } catch (cancellation: CancellationException) {
+                throw cancellation
+            } catch (e: Exception) {
+                android.util.Log.e("PlaylistViewModel", "Error moving songs", e)
+                _uiState.update { it.copy(toastMessage = "Couldn't move songs") }
+            }
+            loadDetail(sourceId)
+            load()
+        }
+    }
+
+    /** Appends the songs [targetId] lacks in one compare-and-swap write, retried on a concurrent edit. */
+    private suspend fun appendMissing(targetId: Long, tracks: List<GeneratedTrack>): Boolean {
+        repeat(3) {
+            val target = playlistRepository.getById(targetId) ?: return false
+            val fresh = tracks.fold(emptyList<GeneratedTrack>()) { kept, track ->
+                if ((target.tracks + kept).any { it.sameSongAs(track) }) kept else kept + track
+            }
+            if (fresh.isEmpty()) return true
+            if (playlistRepository.replaceTracksForSync(targetId, target.tracks + fresh, target.tracks) != null) return true
+        }
+        return false
     }
 
     fun requestDelete(id: Long) = _uiState.update { it.copy(deleteConfirmForPlaylistId = id) }

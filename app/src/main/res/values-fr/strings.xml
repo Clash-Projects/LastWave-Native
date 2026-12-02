@@ -215,6 +215,11 @@
     <string name="signal_grant_usb">Autoriser l\'accès USB</string>
     <string name="signal_bit_perfect">BIT-PERFECT</string>
     <string name="signal_check_path">VÉRIFIER LE CHEMIN</string>
+    <string name="signal_mode_direct">DIRECT</string>
+    <string name="signal_mode_direct_eq">DIRECT + AUTOEQ</string>
+    <string name="signal_mode_direct_bt">DIRECT → BLUETOOTH</string>
+    <string name="signal_mode_mixer">MIXEUR</string>
+    <string name="signal_mode_mixer_eq">MIXEUR + AUTOEQ</string>
     <string name="signal_shared_track">AudioTrack partagé</string>
     <string name="signal_verdict_ok">Chemin bit-perfect vérifié — PCM intact jusqu\'au DAC</string>
     <string name="signal_label_source">Source</string>
@@ -538,6 +543,9 @@
     <string name="pd_search_hint">Rechercher dans la playlist</string>
     <string name="pd_search_cd">Rechercher dans la playlist</string>
     <string name="pd_options_cd">Options de liste de lecture</string>
+    <string name="pd_select_songs">Sélectionner des morceaux</string>
+    <string name="pd_move_songs">Déplacer</string>
+    <string name="pd_move_to">Déplacer vers</string>
     <string name="pd_song_options_cd">Options de chanson</string>
     <string name="pd_back_cd">Retour</string>
     <string name="pd_shuffle_cd">Mélanger</string>

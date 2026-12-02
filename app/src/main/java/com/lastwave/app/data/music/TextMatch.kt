@@ -211,7 +211,14 @@ internal object TextMatch {
         if (cleanCandidate == normWanted) return true
 
         val baseWanted = normalize(baseTitle(wantedTitle))
-        val baseCandidate = normalize(baseTitle(cleanCandidate))
+        val baseCandidate = normalize(baseTitle(candidateTitle)).let { base ->
+            val normArtist = normalize(artist)
+            if (normArtist.isNotBlank() && base.startsWith(normArtist)) {
+                base.removePrefix(normArtist).trim().removePrefix("-").trim()
+            } else {
+                base
+            }
+        }
         if (baseWanted.isNotBlank() && baseWanted == baseCandidate) return true
 
         val wantedTokens = tokens(wantedTitle)
