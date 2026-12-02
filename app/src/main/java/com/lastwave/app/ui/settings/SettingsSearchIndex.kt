@@ -186,7 +186,7 @@ object SettingsSearchIndex {
                     iconContainer = { MaterialTheme.colorScheme.primaryContainer },
                     iconTint = { MaterialTheme.colorScheme.onPrimaryContainer },
                     parentTab = SettingsTab.AUDIO,
-                    section = "Audio & Playback",
+                    section = "Output & Loudness",
                     type = EntryType.TOGGLE,
                 )
             )
@@ -412,40 +412,6 @@ object SettingsSearchIndex {
             )
             add(
                 SettingsEntry(
-                    id = "audio.autoeq",
-                    title = "AutoEQ",
-                    subtitle = "Headphone correction from the AutoEQ database, parametric EQ, per-device profiles",
-                    keywords = listOf(
-                        "autoeq", "auto eq", "headphone", "casque", "iem", "harman", "parametric",
-                        "peq", "correction", "oratory1990", "crinacle", "target",
-                    ),
-                    icon = Icons.Rounded.GraphicEq,
-                    iconContainer = { MaterialTheme.colorScheme.primaryContainer },
-                    iconTint = { MaterialTheme.colorScheme.onPrimaryContainer },
-                    parentTab = SettingsTab.AUDIO,
-                    section = "Output & Loudness",
-                    type = EntryType.ACTION,
-                )
-            )
-            add(
-                SettingsEntry(
-                    id = "audio.equalizer",
-                    title = "Equalizer",
-                    subtitle = "Shape sound across 15 frequency bands with custom curves and presets",
-                    keywords = listOf(
-                        "equalizer", "eq", "15-band", "presets", "bass", "treble", "midrange",
-                        "bass boost", "sound profile", "frequencies", "audio shape"
-                    ),
-                    icon = Icons.Rounded.GraphicEq,
-                    iconContainer = { MaterialTheme.colorScheme.tertiaryContainer },
-                    iconTint = { MaterialTheme.colorScheme.onTertiaryContainer },
-                    parentTab = SettingsTab.AUDIO,
-                    section = "Output & Loudness",
-                    type = EntryType.ACTION,
-                )
-            )
-            add(
-                SettingsEntry(
                     id = "audio.system_audio_effects",
                     title = "System Audio Effects",
                     subtitle = "Allow external equalizers (Dolby Atmos, Wavelet) to process playback",
@@ -561,7 +527,7 @@ object SettingsSearchIndex {
                     iconContainer = { MaterialTheme.colorScheme.secondaryContainer },
                     iconTint = { MaterialTheme.colorScheme.onSecondaryContainer },
                     parentTab = SettingsTab.APPEARANCE,
-                    section = "Appearance",
+                    section = "Navigation & menus",
                     type = EntryType.TOGGLE,
                 )
             )
@@ -1327,12 +1293,12 @@ object SettingsSearchIndex {
                         "discord", "rich presence", "discord rpc", "now playing discord",
                         "discord status", "listening to", "presence", "show what im playing"
                     ),
-                    icon = Icons.Rounded.Public,
+                    icon = SettingsServiceGlyphs.Discord,
                     iconContainer = { MaterialTheme.colorScheme.secondaryContainer },
                     iconTint = { MaterialTheme.colorScheme.onSecondaryContainer },
-                    parentTab = SettingsTab.ROOT,
+                    parentTab = SettingsTab.DISCORD,
                     section = "Services & Add-ons",
-                    type = EntryType.TOGGLE,
+                    type = EntryType.ACTION,
                 )
             )
 

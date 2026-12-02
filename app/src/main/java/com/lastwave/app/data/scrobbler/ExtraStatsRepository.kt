@@ -209,8 +209,7 @@ class ExtraStatsRepository @Inject constructor(
                 put("range", "all_time")
                 if (!path.endsWith("listening-activity")) put("count", "100")
             } else emptyMap(), stats)
-            if (payload == null) warnings += "ListenBrainz is still calculating stats; fallback rankings use the latest 1,000 listens."
-            else {
+            if (payload != null) {
                 val key = when (val endpoint = path.substringAfterLast('/')) {
                     "listen-count" -> "count"
                     "playing-now" -> "listens"
@@ -225,7 +224,7 @@ class ExtraStatsRepository @Inject constructor(
         } catch (error: Exception) {
             currentCoroutineContext().ensureActive()
             Log.w("ExtraStats", "LISTENBRAINZ ${path.substringAfterLast('/')} response failed (${error.javaClass.simpleName})")
-            warnings += "Some ListenBrainz stats are unavailable; fallback rankings use the latest 1,000 listens."
+            warnings += "Some ListenBrainz rankings are temporarily unavailable."
             null
         }
         val path = userPath(account)
@@ -235,7 +234,6 @@ class ExtraStatsRepository @Inject constructor(
         val activity = optional("1/stats/user/$path/listening-activity", true)
         val count = optional("1/user/$path/listen-count")?.number("count")
         val now = optional("1/user/$path/playing-now")?.items("listens")?.firstOrNull()?.let(::brainzListen)?.copy(isNowPlaying = true)
-        if (recent.totalPages > 1) warnings += "Rolling rankings use the latest 1,000 listens."
         val top = recordings?.items("recordings")?.mapNotNull { item -> brainzTrack(item, item.number("listen_count")?.toInt() ?: 0) }
             ?: rankTracks(recent.tracks)
         val topArtists = artists?.items("artists")?.mapNotNull { item ->

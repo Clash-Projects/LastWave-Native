@@ -49,8 +49,10 @@ data class HomeStats(
     val artistCount: Long,
     val albumCount: Long,
     val avatarUrl: String? = null,
+    val knownListeningSeconds: Long? = null,
+    val countsAreLowerBounds: Boolean = false,
 ) {
-    val timerBaseSeconds: Long get() = scrobbles * AVG_TRACK_SECONDS
+    val timerBaseSeconds: Long get() = knownListeningSeconds ?: (scrobbles * AVG_TRACK_SECONDS)
 }
 
 data class RecentTracksPage(

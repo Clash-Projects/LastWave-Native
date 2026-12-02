@@ -335,6 +335,7 @@ object DatabaseModule {
                 migration12To13,
                 migration13To14,
                 migration14To15,
+                com.lastwave.app.data.local.db.LISTENING_HISTORY_MIGRATION,
             )
             .build()
 
@@ -360,6 +361,11 @@ object DatabaseModule {
     @Singleton
     fun provideSongPlayStatsDao(database: AppDatabase): com.lastwave.app.data.local.db.SongPlayStatsDao =
         database.songPlayStatsDao()
+
+    @Provides
+    @Singleton
+    fun provideListeningHistoryDao(database: AppDatabase): com.lastwave.app.data.local.db.ListeningHistoryDao =
+        database.listeningHistoryDao()
 
     @Provides
     @Singleton

@@ -273,10 +273,11 @@ internal fun getTargetSectionIndex(settingId: String?): Int {
     val entry = SettingsSearchIndex.allEntries.firstOrNull { it.id == settingId } ?: return 0
     return when (entry.parentTab) {
         SettingsTab.ROOT -> if (entry.section == "Services & Add-ons") 1 else 0
+        SettingsTab.DISCORD -> 0
         SettingsTab.AUDIO -> if (entry.section == "Output & Loudness") 1 else 0
         SettingsTab.APPEARANCE -> when (entry.section) {
             "Accent Color" -> 1
-            "Experimental & Features", "Experimental & Player" -> 3
+            "Navigation & menus" -> 3
             else -> 0
         }
         SettingsTab.LYRICS -> when (entry.section) {

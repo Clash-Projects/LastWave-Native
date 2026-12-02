@@ -151,7 +151,7 @@ internal fun StatsSourceSelector(
     var expanded by remember { mutableStateOf(false) }
     Box(modifier) {
         TextButton(onClick = { expanded = true }, modifier = Modifier.heightIn(min = 48.dp)) {
-            Text(selected.label, style = MaterialTheme.typography.labelMedium,
+            Text(selected.label.substringBefore(" ("), style = MaterialTheme.typography.labelMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant)
             Spacer(Modifier.width(4.dp))
             Icon(Icons.Rounded.ExpandMore, contentDescription = null,
@@ -187,39 +187,36 @@ internal fun HeaderRow(
     viewModel: HomeViewModel,
     friendsEnabled: Boolean = true,
 ) {
+    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     Row(
-        modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 2.dp),
+        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.SpaceBetween,
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
         Surface(
-            onClick = onClick,
-            enabled = friendsEnabled,
+            modifier = Modifier.weight(1f, fill = false),
             shape = BadgePillShape,
             color = if (isViewingFriend) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerHigh,
         ) {
-            Row(
-                modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(
-                    displayUsername.ifBlank { "—" },
-                    style = MaterialTheme.typography.labelLarge,
-                    fontWeight = FontWeight.SemiBold,
-                    color = if (isViewingFriend) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface,
-                )
-                if (isViewingFriend) {
-                    Spacer(Modifier.width(6.dp))
-                    Icon(
-                        Icons.Rounded.People,
-                        contentDescription = stringResource(R.string.home_switch_profile_cd),
-                        modifier = Modifier.size(15.dp),
-                        tint = MaterialTheme.colorScheme.onPrimaryContainer,
+            Row(verticalAlignment = Alignment.CenterVertically) {
+                TextButton(onClick = onClick, enabled = friendsEnabled, modifier = Modifier.weight(1f, fill = false)) {
+                    Text(
+                        displayUsername.ifBlank { "On this device" },
+                        style = MaterialTheme.typography.labelLarge,
+                        fontWeight = FontWeight.SemiBold,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis,
                     )
+                    if (isViewingFriend) {
+                        Spacer(Modifier.width(6.dp))
+                        Icon(Icons.Rounded.People, stringResource(R.string.home_switch_profile_cd), modifier = Modifier.size(16.dp))
+                    }
                 }
+                StatsSourceSelector(uiState.statsSources, uiState.statsSource, viewModel::selectStatsSource)
             }
         }
-
+        Spacer(Modifier.weight(0.01f))
         LiveListenTimer(viewModel)
     }
 }

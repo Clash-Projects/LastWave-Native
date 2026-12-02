@@ -307,10 +307,9 @@ fun FeedScreen(
             total > 0 && last >= total - 3
         }
     }
-    LaunchedEffect(shouldLoadMore, state.pagedShelves.size, state.chipShelves.size, state.chipContinuationToken, state.isChipActive, state.musicNeedsManualMore) {
-        if (shouldLoadMore && !state.isLoading && !state.isLoadingMore && !state.isRefreshing && !state.isChipLoading &&
-            !(state.isMusicChipActive && state.musicNeedsManualMore)
-        ) {
+    LaunchedEffect(shouldLoadMore, state.pagedShelves.size, state.chipShelves.size, musicRecommendations.size, state.chipContinuationToken, state.selectedChip, state.isChipLoading, state.isLoading, state.isRefreshing) {
+        val prefetchMusic = state.isMusicChipActive && musicRecommendations.size < 120 && state.musicRequestCount < 12
+        if ((shouldLoadMore || prefetchMusic) && (!state.isLoading || state.isChipActive) && !state.isLoadingMore && !state.isRefreshing && !state.isChipLoading) {
             viewModel.loadMoreHomeShelves()
         }
     }
@@ -410,7 +409,7 @@ fun FeedScreen(
                         },
                     ),
             ) {
-                if (state.isLoading) {
+                if (state.isLoading && !state.isChipActive) {
                 Box(Modifier.padding(top = listTopInset)) { FeedLoadingSkeleton() }
             } else if (!hasFeedContent) {
                 Box(Modifier.padding(top = listTopInset)) {
@@ -823,10 +822,10 @@ fun FeedScreen(
                             item(key = "chip_loading_skeleton", contentType = "shelf") {
                                 if (state.isMusicChipActive) {
                                     Box(
-                                        modifier = Modifier.fillMaxWidth().padding(24.dp),
+                                        modifier = Modifier.fillMaxWidth().height(168.dp).padding(24.dp),
                                         contentAlignment = Alignment.Center,
                                     ) {
-                                        ExpressiveInlineLoadingIndicator()
+                                        ExpressiveInlineLoadingIndicator(size = 64.dp)
                                     }
                                 } else HomeContainerSection(shape = RoundedCornerShape(28.dp)) {
                                     Column(verticalArrangement = Arrangement.spacedBy(CardTokens.sectionGap)) {
@@ -862,27 +861,17 @@ fun FeedScreen(
                                     position = groupPositionFor(index, musicRecommendations.size),
                                     onClick = { viewModel.playTracksQueue(musicRecommendations, index, "Music") },
                                     onLongClick = { miniTrayTrack = trackTray(track, "Music", viewModel::playTrack) },
-                                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 1.dp),
+                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 2.dp),
                                     leading = {
                                         ArtworkImage(
                                             name = track.title,
                                             artist = track.artist,
                                             embeddedUrl = track.artworkUrl,
                                             fallbackIcon = Icons.Rounded.MusicNote,
-                                            modifier = Modifier.size(44.dp).clip(RoundedCornerShape(12.dp)),
+                                            modifier = Modifier.size(60.dp).clip(RoundedCornerShape(16.dp)),
                                         )
                                     },
                                 )
-                            }
-                            if (state.musicNeedsManualMore) {
-                                item(key = "music_load_more", contentType = "load_more") {
-                                    TextButton(
-                                        onClick = { viewModel.loadMoreHomeShelves(forceMusicPage = true) },
-                                        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
-                                    ) {
-                                        Text(stringResource(R.string.feed_music_more_songs))
-                                    }
-                                }
                             }
                         } else if (state.chipShelves.isEmpty()) {
                             item(key = "chip_empty_state", contentType = "shelf") {
@@ -1669,7 +1658,7 @@ fun FeedScreen(
                         }
                     }
 
-                    if (state.isLoadingMore && hasAnyFeedSections) {
+                    if (state.isLoadingMore && (hasAnyFeedSections || state.isMusicChipActive)) {
                         item(key = "loading_more_indicator", contentType = "loading") {
                             Box(
                                 modifier = Modifier
@@ -1677,7 +1666,7 @@ fun FeedScreen(
                                     .padding(20.dp),
                                 contentAlignment = Alignment.Center,
                             ) {
-                                ExpressiveInlineLoadingIndicator()
+                                ExpressiveInlineLoadingIndicator(size = if (state.isMusicChipActive) 40.dp else 22.dp)
                             }
                         }
                     }

@@ -365,7 +365,6 @@ internal fun FullPlayerLandscape(
     onOpenSignalPath: () -> Unit = {},
     autoMixUi: AutoMixPopupState,
     onOpenAudioControls: () -> Unit = {},
-    showAutoEqInVolumePanel: Boolean = true,
     isVideoActive: Boolean = false,
     onCloseVideo: () -> Unit = {},
     onEnterFullscreen: () -> Unit = {},

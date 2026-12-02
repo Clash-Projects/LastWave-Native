@@ -14,6 +14,7 @@ import javax.inject.Inject
 import javax.inject.Singleton
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.SharedFlow
@@ -48,6 +49,7 @@ class ScrobbleRepository @Inject constructor(
     private val sessionPreferences: SessionPreferences,
     private val rateGuard: LastFmRateGuard,
     private val extras: ExtraScrobblers,
+    private val history: com.lastwave.app.data.local.db.ListeningHistoryDao,
 ) {
     private val json = Json { ignoreUnknownKeys = true }
     private val callMutex = Mutex()
@@ -108,6 +110,22 @@ class ScrobbleRepository @Inject constructor(
     suspend fun scrobble(artist: String, track: String, album: String?, timestampSec: Long): Result {
         if (artist.equals("Podcast", ignoreCase = true) || track.equals("Podcast", ignoreCase = true)) {
             return Result.Success
+        }
+        if (track.isNotBlank() && artist.isNotBlank() && timestampSec > 0L) {
+            // The detector already qualified this play; retries must keep its original timestamp.
+            val key = com.lastwave.app.data.local.db.listeningTrackKey(track, artist)
+            val timestampMs = timestampSec * 1000L
+            try {
+                history.insert(listOf(com.lastwave.app.data.local.db.ListeningHistoryEntity(
+                    eventId = com.lastwave.app.data.local.db.listeningEventId("local", "", timestampMs, key),
+                    trackKey = key, title = track, artist = artist, album = album.orEmpty(),
+                    listenedAtMillis = timestampMs,
+                )))
+                _scrobbleEvents.tryEmit(Unit)
+            } catch (error: Exception) {
+                kotlinx.coroutines.currentCoroutineContext().ensureActive()
+                android.util.Log.w("ScrobbleRepository", "Couldn't save local listen (${error.javaClass.simpleName})")
+            }
         }
         // ListenBrainz / Libre.fm get every listen whether or not Last.fm is set up.
         extras.submit(Listen(artist, track, album, timestampSec))

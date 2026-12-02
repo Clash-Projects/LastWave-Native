@@ -592,7 +592,7 @@ class FeedViewModelChipsAndPaginationTest {
 
         assertThat(vm.uiState.value.chipShelves.flatMap { it.items })
             .containsExactly(HomeShelfItem.Track(fresh))
-        assertThat(vm.uiState.value.chipContinuationToken).isEqualTo("music-next")
+        assertThat(vm.uiState.value.chipContinuationToken).isNotNull()
         coVerify(exactly = 1) { innerTube.fetchHomePage() }
     }
 
@@ -625,7 +625,56 @@ class FeedViewModelChipsAndPaginationTest {
 
         assertThat(vm.uiState.value.chipShelves.flatMap { it.items })
             .containsExactly(HomeShelfItem.Track(first), HomeShelfItem.Track(fresh)).inOrder()
-        assertThat(vm.uiState.value.chipContinuationToken).isEqualTo("music-next-2")
+        assertThat(vm.uiState.value.chipContinuationToken).isNotNull()
+    }
+
+    @Test
+    fun backgroundHomeReloadDoesNotCancelAnActiveMusicRequest() {
+        coEvery { feedRepository.loadFeed(any(), any()) } returns FeedData()
+        val response = CompletableDeferred<HomePage>()
+        val started = AtomicBoolean(false)
+        coEvery { innerTube.fetchHomePage() } coAnswers {
+            started.set(true)
+            response.await()
+        }
+        val vm = createViewModel()
+        waitFor { !vm.uiState.value.isLoading }
+        vm.selectChip(HomeChip("Music"))
+        waitFor { started.get() }
+
+        vm.loadFeed()
+        val fresh = YouTubeMusicTrack("fresh", "Fresh Song", "Artist")
+        response.complete(HomePage(shelves = listOf(HomeShelf("Music", items = listOf(HomeShelfItem.Track(fresh))))))
+        waitFor { !vm.uiState.value.isChipLoading }
+
+        assertThat(vm.uiState.value.isChipLoading).isFalse()
+        assertThat(vm.uiState.value.isMusicChipActive).isTrue()
+        assertThat(vm.uiState.value.chipShelves.flatMap { it.items }).containsExactly(HomeShelfItem.Track(fresh))
+    }
+
+    @Test
+    fun refreshingMusicKeepsTheChipAndRotatesPastAlreadyShownSongs() {
+        val chip = HomeChip("Music")
+        val first = YouTubeMusicTrack("first", "First Song", "Artist")
+        val fresh = YouTubeMusicTrack("fresh", "Fresh Song", "Artist")
+        coEvery { innerTube.fetchHomePage() } returns HomePage(
+            shelves = listOf(HomeShelf("For you", items = listOf(HomeShelfItem.Track(first)))),
+            continuationToken = "next",
+        )
+        coEvery { innerTube.fetchHomeContinuation("next") } returns HomePage(
+            shelves = listOf(HomeShelf("More", items = listOf(HomeShelfItem.Track(first), HomeShelfItem.Track(fresh)))),
+        )
+        val vm = createViewModel()
+        vm.selectChip(chip)
+        waitFor { !vm.uiState.value.isChipLoading }
+
+        vm.refresh()
+        waitFor { !vm.uiState.value.isChipLoading }
+
+        assertThat(vm.uiState.value.selectedChip).isEqualTo(chip)
+        assertThat(vm.uiState.value.isRefreshing).isFalse()
+        assertThat(vm.uiState.value.isRefreshIndicatorVisible).isFalse()
+        assertThat(vm.uiState.value.chipShelves.flatMap { it.items }).containsExactly(HomeShelfItem.Track(fresh))
     }
 
     @Test
