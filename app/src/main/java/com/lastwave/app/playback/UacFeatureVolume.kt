@@ -338,7 +338,7 @@ class UacFeatureVolume(
         val raw = connection.rawDescriptors ?: return Pair(emptyList(), emptyList())
         val allFeatureUnits = mutableListOf<Int>()
         val outputTerminals = mutableListOf<Pair<Int, Int>>() // Pair(terminalType, sourceId)
-        val unitSources = mutableMapOf<Int, Int>() // unitId -> sourceId
+        val unitSources = mutableMapOf<Int, List<Int>>() // unitId -> upstream unit/terminal IDs
 
         var i = 0
         var inAudioControl = false
@@ -355,10 +355,20 @@ class UacFeatureVolume(
                 val subtype = raw[i + 2].toInt() and 0xFF
                 val unitId = raw[i + 3].toInt() and 0xFF
                 when (subtype) {
+                    AC_HEADER_SUBTYPE, INPUT_TERMINAL_SUBTYPE -> Unit // no upstream audio unit
                     FEATURE_UNIT_SUBTYPE -> {
                         allFeatureUnits += unitId
                         if (length >= 5) {
-                            unitSources[unitId] = raw[i + 4].toInt() and 0xFF
+                            unitSources[unitId] = listOf(raw[i + 4].toInt() and 0xFF)
+                        }
+                    }
+                    MIXER_UNIT_SUBTYPE, SELECTOR_UNIT_SUBTYPE -> {
+                        if (length >= 5) {
+                            val nrPins = raw[i + 4].toInt() and 0xFF
+                            unitSources[unitId] = (0 until nrPins).mapNotNull { p ->
+                                val off = i + 5 + p
+                                if (off < i + length) raw[off].toInt() and 0xFF else null
+                            }
                         }
                     }
                     OUTPUT_TERMINAL_SUBTYPE -> {
@@ -370,7 +380,7 @@ class UacFeatureVolume(
                     }
                     else -> {
                         if (length >= 5) {
-                            unitSources[unitId] = raw[i + 4].toInt() and 0xFF
+                            unitSources[unitId] = listOf(raw[i + 4].toInt() and 0xFF)
                         }
                     }
                 }
@@ -382,17 +392,17 @@ class UacFeatureVolume(
         val playbackFus = mutableListOf<Int>()
         for ((termType, srcId) in outputTerminals) {
             if ((termType and 0xFF00) == 0x0300) {
-                var curr = srcId
+                val queue = ArrayDeque<Int>()
                 val visited = mutableSetOf<Int>()
-                while (curr in unitSources && visited.add(curr)) {
+                queue.addLast(srcId)
+                while (queue.isNotEmpty()) {
+                    val curr = queue.removeFirst()
+                    if (!visited.add(curr)) continue
                     if (curr in allFeatureUnits) {
                         playbackFus += curr
-                        break
+                        continue
                     }
-                    curr = unitSources[curr] ?: break
-                }
-                if (srcId in allFeatureUnits && srcId !in playbackFus) {
-                    playbackFus += srcId
+                    unitSources[curr]?.forEach { queue.addLast(it) }
                 }
             }
         }
@@ -402,7 +412,11 @@ class UacFeatureVolume(
 
     companion object {
         const val TAG = "UacFeatureVolume"
+        const val AC_HEADER_SUBTYPE = 0x01
+        const val INPUT_TERMINAL_SUBTYPE = 0x02
         const val OUTPUT_TERMINAL_SUBTYPE = 0x03
+        const val MIXER_UNIT_SUBTYPE = 0x04
+        const val SELECTOR_UNIT_SUBTYPE = 0x05
         const val FEATURE_UNIT_SUBTYPE = 0x06
         const val VOLUME_WVALUE = 0x0200
         const val MUTE_WVALUE = 0x0100

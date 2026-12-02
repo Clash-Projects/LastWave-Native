@@ -192,4 +192,77 @@ class UacFeatureVolumeTest {
         assertThat(mutes[0]).isEqualTo(0)
         assertThat(volumes[0]).isEqualTo(0)
     }
+
+    // Captured 313-byte descriptors from JLab JBuds Lux USB (vid=0x3654 pid=0x4a55, UAC 1.0):
+    // Playback chain: IT 0x01 -> FU 0x02 (ch0=Mute, ch1=Vol, ch2=Vol) -> SEL 0x08 -> OT 0x03 (Speaker).
+    // Capture chain:  IT 0x04 -> FU 0x05 -> SEL 0x07 -> OT 0x06 (USB Streaming).
+    private val jlabJBudsLuxDescriptors = hexToBytes(
+        "12011001ef0201405436554a000101020301090227010401008032080b000301" +
+            "0200050904000000010100050a2401000155000201020c240201010100020300" +
+            "00000a240602010101020200072405080102000924030301030008000c240204" +
+            "1020001000000000092406050401030000072405070105000924030601010207" +
+            "0009040100000102000009040101010102000007240101010100112402010202" +
+            "100344ac0080bb00007701090503098001010000072501010000000904010201" +
+            "0102000007240101010100112402010203180344ac0080bb0000770109050309" +
+            "4002010000072501010000000904020000010200000904020101010200000724" +
+            "01060101000b24020101021001803e0009058305200001000007250100000000" +
+            "09040300010300000009210001000122330007058203100001",
+    )
+
+    @Test
+    fun jlabJBudsLuxSelectorTopologyUnmutesCh0AndSkipsMicFuOnPark() {
+        val touchedUnits = mutableSetOf<Int>()
+        val volumes = mutableMapOf(1 to -6400, 2 to -6400)
+        val mutes = mutableMapOf(0 to 1)
+        val conn = mockk<UsbDeviceConnection>()
+        every { conn.rawDescriptors } returns jlabJBudsLuxDescriptors
+        every { conn.controlTransfer(any(), any(), any(), any(), any(), any(), any()) } answers {
+            val reqType = arg<Int>(0)
+            val req = arg<Int>(1)
+            val wValue = arg<Int>(2)
+            val wIndex = arg<Int>(3)
+            val buf = arg<ByteArray>(4)
+            val unit = (wIndex shr 8) and 0xFF
+            val cs = (wValue shr 8) and 0xFF
+            val ch = wValue and 0xFF
+            touchedUnits += unit
+            if (unit != 0x02) return@answers -1
+            when {
+                reqType == 0xA1 && req == 0x82 && cs == 0x02 && ch in 1..2 -> {
+                    shortToLe(-12800).copyInto(buf); 2
+                }
+                reqType == 0xA1 && req == 0x83 && cs == 0x02 && ch in 1..2 -> {
+                    shortToLe(0).copyInto(buf); 2
+                }
+                reqType == 0xA1 && req == 0x84 && cs == 0x02 && ch in 1..2 -> {
+                    shortToLe(256).copyInto(buf); 2
+                }
+                reqType == 0xA1 && req == 0x81 && cs == 0x02 && ch in 1..2 -> {
+                    shortToLe(volumes.getValue(ch)).copyInto(buf); 2
+                }
+                reqType == 0x21 && req == 0x01 && cs == 0x02 && ch in 1..2 -> {
+                    volumes[ch] = ((buf[0].toInt() and 0xFF) or ((buf[1].toInt() and 0xFF) shl 8)).toShort().toInt()
+                    2
+                }
+                reqType == 0x21 && req == 0x01 && cs == 0x01 && ch == 0 -> {
+                    mutes[0] = buf[0].toInt() and 0xFF
+                    1
+                }
+                else -> -1
+            }
+        }
+
+        val fu = UacFeatureVolume(conn, controlInterfaceId = 0)
+        // Before fix, parkUnityAndUnmute() missed FU 0x02 behind Selector 0x08
+        // and exited early because allFeatureUnits had both playback (0x02) and mic (0x05).
+        fu.parkUnityAndUnmute()
+        assertThat(touchedUnits).containsExactly(0x02)
+        assertThat(mutes[0]).isEqualTo(0)
+        assertThat(volumes[1]).isEqualTo(0)
+        assertThat(volumes[2]).isEqualTo(0)
+
+        mutes[0] = 1
+        assertThat(fu.attach()).isTrue()
+        assertThat(mutes[0]).isEqualTo(0)
+    }
 }
