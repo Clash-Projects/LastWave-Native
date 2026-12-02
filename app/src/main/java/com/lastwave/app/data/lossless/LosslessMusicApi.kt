@@ -501,7 +501,8 @@ class LosslessMusicApi @Inject constructor(
                 .trim()
         }
 
-        fun parseTitle(raw: String, artist: String = "", album: String? = null): TitleParts {
+        /** [headIsTitle]: read "Head - Tail" as Spotify does ("Help! - Remastered 2009") unless the head is the artist. */
+        fun parseTitle(raw: String, artist: String = "", album: String? = null, headIsTitle: Boolean = false): TitleParts {
             val versions = sortedSetOf<String>()
             val context = mutableSetOf<String>()
             var text = raw.lowercase(Locale.ROOT)
@@ -558,7 +559,10 @@ class LosslessMusicApi @Inject constructor(
                 val tail = text.substring(dash.range.last + 1).trim()
                 if (head.isBlank() || tail.isBlank()) return@repeat
 
-                if (isArtistOrAlbumName(head, artist, album)) {
+                if (headIsTitle && !isArtistOrAlbumName(head, artist, null)) {
+                    classifySegment(tail, versions, context)
+                    text = head
+                } else if (isArtistOrAlbumName(head, artist, album)) {
                     classifySegment(head, versions, context)
                     text = tail
                 } else if (isArtistOrAlbumName(tail, artist, album)) {
@@ -657,7 +661,9 @@ class LosslessMusicApi @Inject constructor(
             if (words.isEmpty()) return true
             if (words.joinToString("") in NEUTRAL_SEGMENTS) return true
             if (words.any { it in VERSION_WORDS }) return true
-            return words.all { it in NOISE_WORDS || it in NEUTRAL_SEGMENTS || it in VERSION_WORDS }
+            // Spotify's "I'm a Believer - 2006 Remaster": a year next to a noise word is still a tag.
+            return words.any { it in NOISE_WORDS || it in NEUTRAL_SEGMENTS } &&
+                words.all { it in NOISE_WORDS || it in NEUTRAL_SEGMENTS || it.all(Char::isDigit) }
         }
 
         private fun isArtistOrAlbumName(text: String, artist: String, album: String?): Boolean {
@@ -950,6 +956,10 @@ class LosslessMusicApi @Inject constructor(
         val cleanTitle = cleanForSearch(title).ifBlank { title }
         val parsedTarget = parseTitle(title, cleanArtist, expectedAlbum)
         val searchableTitle = (parsedTarget.words + parsedTarget.versions).joinToString(" ").ifBlank { cleanTitle }
+        val headTitle = parseTitle(title, cleanArtist, expectedAlbum, headIsTitle = true)
+            .let { (it.words + it.versions).joinToString(" ") }
+        // Tidal needs "Don't", not "dont"; a " - " in a query returns nothing.
+        val punctuatedTitle = cleanTitle.replace(Regex("""\s*[-–—:|]+\s*"""), " ")
 
         val artistList = cleanArtist.split(ARTIST_SEPARATORS)
             .map { cleanForSearch(it) }
@@ -963,11 +973,13 @@ class LosslessMusicApi @Inject constructor(
         val queries = listOfNotNull(
             if (includeAlbumLang && primaryArtist.isNotBlank()) "$searchableTitle $primaryArtist $albumLanguage".trim() else null,
             if (primaryArtist.isNotBlank()) "$searchableTitle $primaryArtist".trim() else null,
+            if (primaryArtist.isNotBlank()) "$headTitle $primaryArtist".trim() else null,
+            if (primaryArtist.isNotBlank()) "$punctuatedTitle $primaryArtist".trim() else null,
             if (secondaryArtist.isNotBlank()) "$searchableTitle $secondaryArtist".trim() else null,
             searchableTitle.trim(),
             if (cleanArtist.isNotBlank() && cleanArtist != primaryArtist) "$searchableTitle $cleanArtist".trim() else null,
             if (parsedTarget.core.length >= 4) foldTransliteration(searchableTitle).trim() else null,
-        ).filter { it.isNotBlank() }.distinct()
+        ).filter { it.isNotBlank() }.distinctBy { it.lowercase(Locale.ROOT) }
 
         val qualityParam = when (preferredQuality) {
             QUALITY_DOLBY_ATMOS -> "lossless"
@@ -1471,8 +1483,12 @@ class LosslessMusicApi @Inject constructor(
         expectedAlbum: String?,
     ): Int? {
         val matchArtist = cleanForSearch(artist).ifBlank { artist }
-        val wanted = parseTitle(title, matchArtist, expectedAlbum)
         val got = parseTitle(item.title, item.performerName, item.albumTitle)
+        // "Movie - Song" (YouTube) and "Song - Remix" (Spotify) look alike: when the usual reading misses, try the head as the title.
+        val usualReading = parseTitle(title, matchArtist, expectedAlbum)
+        val wanted = usualReading.takeIf { it.core == got.core }
+            ?: parseTitle(title, matchArtist, expectedAlbum, headIsTitle = true).takeIf { it.core == got.core }
+            ?: usualReading
         if (wanted.core.isBlank() || got.core.isBlank()) return null
 
         // 1. Version agreement: asking for original must never land on remix, live, acoustic, karaoke, etc.
@@ -1654,7 +1670,7 @@ class LosslessMusicApi @Inject constructor(
         return result
     }
 
-    private fun hasAlbumOrContextOverlap(
+    internal fun hasAlbumOrContextOverlap(
         wanted: TitleParts,
         got: TitleParts,
         expectedAlbum: String?,
@@ -1672,14 +1688,15 @@ class LosslessMusicApi @Inject constructor(
             if (got.context.any { it in normExp }) return true
         }
         if (!expectedAlbum.isNullOrBlank() && !candidateAlbum.isNullOrBlank()) {
-            val normExp = normalizeText(expectedAlbum)
-            val normCand = normalizeText(candidateAlbum)
-            if (normExp.isNotBlank() && normCand.isNotBlank()) {
-                if (normExp == normCand || normExp.contains(normCand) || normCand.contains(normExp)) return true
-                val expTokens = normExp.split(' ').filter { it.length > 2 }.toSet()
-                val candTokens = normCand.split(' ').filter { it.length > 2 }.toSet()
-                if (expTokens.isNotEmpty() && candTokens.isNotEmpty() && expTokens.any { it in candTokens }) return true
-            }
+            // A single is named after its song: an album that only repeats the title says
+            // nothing about whose recording it is (Sofiane's "Dingue de toi" is not Djifason's).
+            val titleWords = (wanted.words + got.words).toSet()
+            fun albumWords(album: String) = album.lowercase(Locale.ROOT)
+                .split(Regex("""[\s.·/-]+"""))
+                .map { it.replace(NON_ALPHANUMERIC, "") }
+                .filter { it.length > 2 && it !in titleWords && it !in NOISE_WORDS }
+                .toSet()
+            if (albumWords(expectedAlbum).any { it in albumWords(candidateAlbum) }) return true
         }
         return false
     }
