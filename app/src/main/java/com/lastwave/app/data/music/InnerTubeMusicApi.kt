@@ -600,7 +600,7 @@ class InnerTubeMusicApi @Inject constructor(
 
         // YouTube returns `timedLyricsData` only to mobile app clients and must
         // stay unauthenticated so account headers do not reject the request.
-        val mobileClient = PLAYER_CLIENTS.firstOrNull { it.name == "ANDROID_MUSIC" }
+        val mobileClient = playerClients(config).firstOrNull { it.name == "ANDROID_MUSIC" }
         val mobilePage = if (mobileClient != null) {
             try {
                 post(
