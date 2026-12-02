@@ -11,7 +11,6 @@ on:
       - 'app/src/main/res/xml/automotive_app_desc.xml'
       - 'app/src/test/java/com/lastwave/app/playback/auto/**'
       - 'app/src/androidTest/java/com/lastwave/app/playback/auto/**'
-      - '.github/workflows/android-auto.yml'
   workflow_dispatch:
 
 permissions:
@@ -38,7 +37,7 @@ jobs:
       - name: Run only Android Auto unit tests
         run: ./gradlew :app:testDebugUnitTest --tests 'com.lastwave.app.playback.auto.*' -PtargetAbis=x86_64 --stacktrace
       - name: Upload test reports
-        if: always()
+        if: failure()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: android-auto-unit-results
@@ -97,7 +96,7 @@ jobs:
         if: always()
         run: adb logcat -d -v threadtime > android-auto-logcat.txt || true
       - name: Upload service test reports and logcat
-        if: always()
+        if: failure()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: android-auto-emulator-results
