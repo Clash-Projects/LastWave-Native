@@ -232,6 +232,12 @@ class SettingsViewModel @Inject constructor(
         }
     }
 
+    fun setStatsProvider(provider: String?) {
+        launchSettingsAction("update statistics provider") {
+            settingsPreferences.setStatsProvider(provider)
+        }
+    }
+
     /** YouTube Music account connection + playlist-sync state (§ YouTube Music). */
     val ytConnection: StateFlow<com.lastwave.app.data.ytmusic.YtConnection> = ytAuthManager.connection
     val ytSyncState: StateFlow<com.lastwave.app.data.ytmusic.YtSyncState> = ytMusicSyncManager.state
@@ -463,6 +469,13 @@ class SettingsViewModel @Inject constructor(
 
     fun disconnectScrobbler(service: ExtraService) = runScrobblerAction(service) {
         extraScrobblerPreferences.clear(service)
+        val expected = when (service) {
+            ExtraService.LISTENBRAINZ -> "LISTENBRAINZ"
+            ExtraService.LIBREFM -> "LIBREFM"
+        }
+        if (misc.value.statsProvider == expected) {
+            settingsPreferences.setStatsProvider(null)
+        }
         null
     }
 
@@ -582,6 +595,9 @@ class SettingsViewModel @Inject constructor(
     fun disconnectLastFm() {
         launchSettingsAction("disconnect Last.fm") {
             authRepository.signOut()
+            if (misc.value.statsProvider == "LAST_FM") {
+                settingsPreferences.setStatsProvider(null)
+            }
             _lastFmAuthUrl.value = null
             _uiState.update { it.copy(toastMessage = appContext.getString(com.lastwave.app.R.string.toast_lfm_off)) }
         }

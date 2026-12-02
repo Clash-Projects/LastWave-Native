@@ -9,6 +9,7 @@ import androidx.room.PrimaryKey
 import androidx.room.Query
 import androidx.room.migration.Migration
 import androidx.sqlite.db.SupportSQLiteDatabase
+import kotlinx.coroutines.flow.Flow
 import java.security.MessageDigest
 import java.util.Locale
 
@@ -43,6 +44,9 @@ interface ListeningHistoryDao {
 
     @Query("SELECT * FROM listening_history ORDER BY listenedAtMillis DESC")
     suspend fun getAll(): List<ListeningHistoryEntity>
+
+    @Query("SELECT COUNT(*) FROM listening_history")
+    fun observeCount(): Flow<Int>
 
     @Query("SELECT COUNT(*) FROM listening_history WHERE source = 'listenbrainz'")
     suspend fun importedCount(): Int

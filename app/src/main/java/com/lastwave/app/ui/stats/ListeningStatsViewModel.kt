@@ -72,6 +72,13 @@ class ListeningStatsViewModel @Inject constructor(
                 loadData()
             }
         }
+        viewModelScope.launch {
+            localStatsRepository.observeChanges().collect {
+                if (_uiState.value.selectedSource == HomeStatsSource.LOCAL && !_uiState.value.isLoading) {
+                    loadData()
+                }
+            }
+        }
     }
 
     fun selectSource(source: HomeStatsSource) {

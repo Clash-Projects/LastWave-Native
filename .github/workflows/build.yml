@@ -66,6 +66,7 @@ jobs:
           --tests 'com.lastwave.app.data.music.AwaitSharedStreamTest'
           --tests 'com.lastwave.app.data.music.YtMusicRecommendationsTest'
           --tests 'com.lastwave.app.ui.feed.*'
+          --tests 'com.lastwave.app.ui.home.*'
           --tests 'com.lastwave.app.data.repository.LocalStatsRepositoryTest'
           --tests 'com.lastwave.app.data.local.*'
           --tests 'com.lastwave.app.ui.stats.*'

@@ -19,6 +19,10 @@ import com.lastwave.app.data.scrobbler.ExtraScrobblers
 import com.lastwave.app.data.scrobbler.ExtraService
 import com.lastwave.app.data.scrobbler.ExtraStatsRepository
 import com.lastwave.app.data.scrobbler.ScrobblerAccount
+import com.lastwave.app.playback.MediaType
+import com.lastwave.app.playback.MusicPlayerState
+import com.lastwave.app.util.cleanScrobbleMetadata
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -50,6 +54,29 @@ enum class HomeStatsSource(val label: String, val service: ExtraService? = null)
     LIBREFM("Libre.fm", ExtraService.LIBREFM),
     LISTENBRAINZ("ListenBrainz", ExtraService.LISTENBRAINZ),
     LAST_FM("Last.fm"),
+}
+
+internal fun resolveStatsSource(
+    preferredId: String?,
+    lastFmConnected: Boolean,
+    listenBrainzConnected: Boolean,
+    libreFmConnected: Boolean,
+): HomeStatsSource {
+    val preferred = HomeStatsSource.entries.firstOrNull { it.name == preferredId }
+    val usable = when (preferred) {
+        HomeStatsSource.LOCAL -> true
+        HomeStatsSource.LAST_FM -> lastFmConnected
+        HomeStatsSource.LISTENBRAINZ -> listenBrainzConnected
+        HomeStatsSource.LIBREFM -> libreFmConnected
+        null -> false
+    }
+    if (preferred != null && usable) return preferred
+    return when {
+        lastFmConnected -> HomeStatsSource.LAST_FM
+        listenBrainzConnected -> HomeStatsSource.LISTENBRAINZ
+        libreFmConnected -> HomeStatsSource.LIBREFM
+        else -> HomeStatsSource.LOCAL
+    }
 }
 
 @Immutable
@@ -305,6 +332,13 @@ class HomeViewModel @Inject constructor(
     val rows: StateFlow<List<HomeRow>> = _rows.asStateFlow()
 
     init {
+        viewModelScope.launch(start = CoroutineStart.UNDISPATCHED) {
+            settingsPreferences.settings.collect { misc ->
+                val preferred = HomeStatsSource.entries.firstOrNull { it.name == misc.statsProvider }
+                _uiState.update { it.copy(pinnedFriends = misc.pinnedFriends) }
+                requestedStatsSource.value = preferred
+            }
+        }
         viewModelScope.launch {
             combine(
                 sessionPreferences.session.filter { it.isLoaded },
@@ -319,14 +353,12 @@ class HomeViewModel @Inject constructor(
                     if (listenBrainz.connected) add(HomeStatsOption(HomeStatsSource.LISTENBRAINZ, listenBrainz.user))
                     if (connected) add(HomeStatsOption(HomeStatsSource.LAST_FM, session.username))
                 }
-                // Until the user chooses a source, retain the existing account preference.
-                val source = requested?.takeIf { choice -> options.any { it.source == choice } }
-                    ?: if (requested != null) HomeStatsSource.LOCAL else when {
-                        connected -> HomeStatsSource.LAST_FM
-                        listenBrainz.connected -> HomeStatsSource.LISTENBRAINZ
-                        libreFm.connected -> HomeStatsSource.LIBREFM
-                        else -> HomeStatsSource.LOCAL
-                    }
+                val source = resolveStatsSource(
+                    preferredId = requested?.name,
+                    lastFmConnected = connected,
+                    listenBrainzConnected = listenBrainz.connected,
+                    libreFmConnected = libreFm.connected,
+                )
                 val account = when (source) {
                     HomeStatsSource.LISTENBRAINZ -> listenBrainz
                     HomeStatsSource.LIBREFM -> libreFm
@@ -381,14 +413,35 @@ class HomeViewModel @Inject constructor(
             }
         }
         viewModelScope.launch {
-            settingsPreferences.settings.collect { misc ->
-                _uiState.update { it.copy(pinnedFriends = misc.pinnedFriends) }
+            musicPlayer.stateWithoutProgress
+                .map { Triple(it.current, it.isPlaying, it.current?.artworkUrl) }
+                .distinctUntilChanged()
+                .collect {
+                    val state = _uiState.value
+                    if (!state.isViewingFriend && (state.statsSource == HomeStatsSource.LOCAL || state.isLocalStatsMode)) {
+                        val np = localNowPlayingTrack(musicPlayer.stateWithoutProgress.value, state.nowPlaying)
+                        if (np != state.nowPlaying) {
+                            notifyNowPlayingArtwork(np)
+                            _uiState.update { current -> current.copy(nowPlaying = np) }
+                        }
+                    }
+                }
+        }
+        viewModelScope.launch {
+            localStatsRepository.observeChanges().collect {
+                val state = _uiState.value
+                if (!state.isViewingFriend && (state.statsSource == HomeStatsSource.LOCAL || state.isLocalStatsMode)) {
+                    refreshSilently()
+                }
             }
         }
         viewModelScope.launch {
             scrobbleRepository.scrobbleEvents.collect {
-                // Instantly update recent tracks list and scrobble count when a track scrobbles
-                delay(1200L)
+                val state = _uiState.value
+                // Local Room inserts are immediately queryable; remote Last.fm needs a short index delay.
+                if (state.statsSource != HomeStatsSource.LOCAL && !state.isLocalStatsMode) {
+                    delay(1200L)
+                }
                 refreshSilently()
             }
         }
@@ -513,6 +566,87 @@ class HomeViewModel @Inject constructor(
         preloadTopMeta(username)
     }
 
+    private data class LocalUiLists(
+        val recent: List<HomeTrack>,
+        val week: List<HomeTrack>,
+        val month: List<HomeTrack>,
+        val nowPlaying: HomeTrack?,
+    )
+
+    private fun localNowPlayingTrack(
+        playerState: MusicPlayerState,
+        previous: HomeTrack? = _uiState.value.nowPlaying,
+    ): HomeTrack? {
+        val track = playerState.current ?: return null
+        if (!playerState.isPlaying) return null
+        val isEpisode = track.mediaType != MediaType.SONG ||
+            !track.showId.isNullOrBlank() ||
+            track.artist.equals("Podcast", ignoreCase = true)
+        if (isEpisode) return null
+        val (cleanTitle, cleanArtist) = cleanScrobbleMetadata(track.title, track.artist)
+        val title = cleanTitle.ifBlank { track.title }.trim()
+        val artist = cleanArtist.ifBlank { track.artist }.trim()
+        if (title.isBlank()) return null
+        val sameTrack = previous != null && previous.isNowPlaying &&
+            previous.name.equals(title, ignoreCase = true) &&
+            previous.artist.equals(artist, ignoreCase = true)
+        return HomeTrack(
+            name = title,
+            artist = artist,
+            artworkUrl = track.artworkUrl ?: previous?.takeIf { sameTrack }?.artworkUrl,
+            timestampMillis = if (sameTrack) previous!!.timestampMillis else System.currentTimeMillis(),
+            playCount = 0,
+            isNowPlaying = true,
+            videoId = track.videoId,
+        )
+    }
+
+    private fun buildLocalUiLists(
+        local: com.lastwave.app.data.repository.LocalStatsRepository.LocalStats,
+        previousNowPlaying: HomeTrack?,
+        includeNowPlaying: Boolean,
+    ): LocalUiLists {
+        val topByKey = local.topTracks.associateBy { it.key }
+        val recentFromHistory = local.history.map { event ->
+            val meta = topByKey[event.trackKey]
+            HomeTrack(
+                name = event.title,
+                artist = event.artist,
+                artworkUrl = meta?.artworkUrl,
+                timestampMillis = event.listenedAtMillis,
+                playCount = meta?.playCount ?: 1,
+                videoId = meta?.videoId,
+            )
+        }
+        val seenInHistory = local.history.mapTo(HashSet()) { it.trackKey }
+        val legacyOnly = local.topTracks.filter { it.key !in seenInHistory }
+        val recent = recentFromHistory + legacyOnly
+        val now = System.currentTimeMillis()
+        fun rankedSince(days: Long): List<HomeTrack> =
+            local.history.filter { it.listenedAtMillis >= now - days * 86_400_000L }
+                .groupBy { it.trackKey }.values.map { events ->
+                    val first = events.first()
+                    val meta = topByKey[first.trackKey]
+                    HomeTrack(
+                        name = first.title,
+                        artist = first.artist,
+                        artworkUrl = meta?.artworkUrl,
+                        timestampMillis = first.listenedAtMillis,
+                        playCount = events.size,
+                        videoId = meta?.videoId,
+                    )
+                }.sortedByDescending { it.playCount }
+        val nowPlaying = if (includeNowPlaying) {
+            localNowPlayingTrack(musicPlayer.stateWithoutProgress.value, previousNowPlaying)
+        } else null
+        return LocalUiLists(
+            recent = recent,
+            week = rankedSince(7L),
+            month = rankedSince(30L),
+            nowPlaying = nowPlaying,
+        )
+    }
+
     /**
      * Aggregates recorded local playback and imported dated history when
      * Last.fm is disconnected or temporarily unreachable.
@@ -521,30 +655,31 @@ class HomeViewModel @Inject constructor(
         val local = runCatching { localStatsRepository.load() }.getOrNull()
         currentCoroutineContext().ensureActive()
         if (activeExtra != null || local == null) return false
-        val (weekTracks, monthTracks) = withContext(Dispatchers.Default) {
-            val now = System.currentTimeMillis()
-            fun rankedSince(days: Long): List<HomeTrack> = local.history.filter { it.listenedAtMillis >= now - days * 86_400_000L }
-                .groupBy { it.trackKey }.values.map { events ->
-                    HomeTrack(events.first().title, events.first().artist, null, events.first().listenedAtMillis, events.size)
-                }.sortedByDescending { it.playCount }
-            rankedSince(7L) to rankedSince(30L)
+        val lists = withContext(Dispatchers.Default) {
+            buildLocalUiLists(
+                local = local,
+                previousNowPlaying = _uiState.value.nowPlaying,
+                includeNowPlaying = !_uiState.value.isViewingFriend,
+            )
         }
         currentCoroutineContext().ensureActive()
         if (activeExtra != null) return false
         cachedTopTracks = local.topTracks
-        fallbackForcedMostPlayed = true
-        _uiState.update {
-            it.copy(
+        val onlyUndatedLegacy = lists.recent.none { it.timestampMillis != null } && local.topTracks.isNotEmpty()
+        fallbackForcedMostPlayed = onlyUndatedLegacy
+        notifyNowPlayingArtwork(lists.nowPlaying)
+        _uiState.update { state ->
+            state.copy(
                 isLoading = false,
                 isRefreshing = false,
                 viewingUsername = username,
                 stats = local.stats,
-                nowPlaying = null,
-                sortMode = HomeSortMode.MOST_PLAYED,
-                allTracks = local.topTracks,
+                nowPlaying = lists.nowPlaying,
+                sortMode = if (onlyUndatedLegacy && state.sortMode == HomeSortMode.RECENT) HomeSortMode.MOST_PLAYED else state.sortMode,
+                allTracks = lists.recent,
                 topTracksOverall = local.topTracks,
-                topTracks7Days = weekTracks,
-                topTracks30Days = monthTracks,
+                topTracks7Days = lists.week,
+                topTracks30Days = lists.month,
                 topArtists = local.topArtists.take(10),
                 topAlbums = local.topAlbums.take(10),
                 page = 1,
@@ -727,10 +862,7 @@ class HomeViewModel @Inject constructor(
         profileLoadJob?.cancel()
         if (refresh && !silent) _uiState.update { it.copy(isRefreshing = true, error = null) }
         profileLoadJob = statsScope.launch(Dispatchers.IO) {
-            val previousSort = _uiState.value.sortMode
-            if (tryLoadLocalStats("", _uiState.value.isLastFmConnected)) {
-                if (refresh) _uiState.update { it.copy(sortMode = previousSort) }
-            } else {
+            if (!tryLoadLocalStats("", _uiState.value.isLastFmConnected)) {
                 _uiState.update { it.copy(isLoading = false, isRefreshing = false, error = "Couldn't load local stats") }
             }
         }
@@ -763,30 +895,8 @@ class HomeViewModel @Inject constructor(
                         }
                     if (recovered) return@launch
                 }
-                try {
-                    val local = localStatsRepository.load()
-                    if (activeExtra != null) return@launch
-                    cachedTopTracks = local.topTracks
-                    val tags = runCatching { tasteProfileProvider.get().topTags.toList() }
-                        .getOrDefault(emptyList()).take(8)
-                    currentCoroutineContext().ensureActive()
-                    if (activeExtra != null) return@launch
-                    _uiState.update {
-                        it.copy(
-                            isRefreshing = false,
-                            stats = local.stats,
-                            allTracks = local.topTracks,
-                            topTracksOverall = local.topTracks,
-                            topArtists = local.topArtists.take(10),
-                            topAlbums = local.topAlbums.take(10),
-                            topTags = tags,
-                            isLastFmConnected = connected,
-                            error = null,
-                        )
-                    }
-                } catch (e: Exception) {
-                    currentCoroutineContext().ensureActive()
-                    _uiState.update { it.copy(isRefreshing = false, error = e.message) }
+                if (!tryLoadLocalStats(session.username, isConnected = connected)) {
+                    _uiState.update { it.copy(isRefreshing = false, error = "Couldn't load local stats") }
                 }
             }
             return
@@ -1076,25 +1186,7 @@ class HomeViewModel @Inject constructor(
                     }
                     if (recovered) return@launch
                 }
-                runCatching { localStatsRepository.load() }.onSuccess { local ->
-                    currentCoroutineContext().ensureActive()
-                    if (activeExtra != null) return@launch
-                    cachedTopTracks = local.topTracks
-                    _uiState.update {
-                        it.copy(
-                            stats = local.stats,
-                            allTracks = local.topTracks,
-                            topTracksOverall = local.topTracks,
-                            topArtists = local.topArtists.take(10),
-                            topAlbums = local.topAlbums.take(10),
-                            isLastFmConnected = connected,
-                        )
-                    }
-                }
-                val tags = runCatching { tasteProfileProvider.get().topTags.toList() }
-                    .getOrDefault(emptyList()).take(8)
-                currentCoroutineContext().ensureActive()
-                if (activeExtra == null) _uiState.update { it.copy(topTags = tags) }
+                tryLoadLocalStats(session.username, isConnected = connected)
             }
             return
         }
@@ -1152,7 +1244,10 @@ class HomeViewModel @Inject constructor(
         // stay manual-refresh only.
         val current = _uiState.value
         if (current.extraService != null && !current.isLoading) refreshSilently()
-        if (!current.isLoading && current.isLocalStatsMode && !current.isViewingFriend && current.statsSource == HomeStatsSource.LAST_FM) {
+        if (!current.isLoading && !current.isViewingFriend &&
+            (current.statsSource == HomeStatsSource.LOCAL ||
+                (current.isLocalStatsMode && current.statsSource == HomeStatsSource.LAST_FM))
+        ) {
             refreshSilently()
         }
         // Counts your own listening on top of the lifetime estimate. Keyed on the

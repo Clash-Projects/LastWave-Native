@@ -9,6 +9,11 @@ import java.util.Locale
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
 
 /** Saved playlists and downloads describe a library, not listening activity. */
@@ -30,6 +35,14 @@ class LocalStatsRepository @Inject constructor(
     suspend fun load(): LocalStats = withContext(Dispatchers.Default) {
         aggregateLocalStats(songPlayStatsDao.getAll(), historyDao.getAll())
     }
+
+    fun observeChanges(): Flow<Unit> = combine(
+        historyDao.observeCount(),
+        songPlayStatsDao.observeChangeToken(),
+    ) { count, token -> count to token }
+        .distinctUntilChanged()
+        .drop(1)
+        .map { Unit }
 }
 
 /** ListenBrainz may contain the exact same listen that LastWave recorded locally. */

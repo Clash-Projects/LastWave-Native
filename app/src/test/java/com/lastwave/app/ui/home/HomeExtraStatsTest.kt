@@ -4,13 +4,18 @@ import androidx.lifecycle.ViewModelStore
 import com.google.common.truth.Truth.assertThat
 import com.lastwave.app.data.artwork.ArtworkRepository
 import com.lastwave.app.data.generate.TasteProfileProvider
+import com.lastwave.app.data.local.MiscSettings
 import com.lastwave.app.data.local.SessionData
 import com.lastwave.app.data.local.SessionPreferences
 import com.lastwave.app.data.local.SettingsPreferences
+import com.lastwave.app.data.local.db.ListeningHistoryEntity
+import com.lastwave.app.data.local.db.listeningEventId
+import com.lastwave.app.data.local.db.listeningTrackKey
 import com.lastwave.app.data.repository.HomeAlbum
 import com.lastwave.app.data.repository.HomeArtistItem
 import com.lastwave.app.data.repository.HomeInitialData
 import com.lastwave.app.data.repository.HomeRepository
+import com.lastwave.app.data.repository.HomeSortMode
 import com.lastwave.app.data.repository.HomeStats
 import com.lastwave.app.data.repository.HomeTrack
 import com.lastwave.app.data.repository.LocalStatsRepository
@@ -25,6 +30,8 @@ import com.lastwave.app.data.scrobbler.ExtraStatsData
 import com.lastwave.app.data.scrobbler.ExtraStatsRepository
 import com.lastwave.app.data.scrobbler.ScrobblerAccount
 import com.lastwave.app.playback.MusicPlayer
+import com.lastwave.app.playback.MusicPlayerState
+import com.lastwave.app.playback.PlayableTrack
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
@@ -35,7 +42,6 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
-import kotlinx.coroutines.flow.emptyFlow
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
@@ -55,9 +61,12 @@ import org.robolectric.annotation.Config
 class HomeExtraStatsTest {
     private val mainDispatcher = UnconfinedTestDispatcher()
     private val session = MutableStateFlow(SessionData())
+    private val settingsFlow = MutableStateFlow(MiscSettings())
+    private val playerState = MutableStateFlow(MusicPlayerState())
     private val listenBrainz = MutableStateFlow(ScrobblerAccount())
     private val libreFm = MutableStateFlow(ScrobblerAccount())
     private val extraEvents = MutableSharedFlow<ExtraService>(extraBufferCapacity = 1)
+    private val localChanges = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
     private val home: HomeRepository = mockk()
     private val local: LocalStatsRepository = mockk()
     private val taste: TasteProfileProvider = mockk()
@@ -67,16 +76,20 @@ class HomeExtraStatsTest {
     private val accounts: ExtraScrobblerPreferences = mockk()
     private val extraStats: ExtraStatsRepository = mockk()
     private val extras: ExtraScrobblers = mockk()
+    private val musicPlayer: MusicPlayer = mockk(relaxed = true)
     private val store = ViewModelStore()
 
     @Before fun setUp() {
         Dispatchers.setMain(mainDispatcher)
         every { sessions.session } returns session
-        every { settings.settings } returns emptyFlow()
+        every { settings.settings } returns settingsFlow
+        every { musicPlayer.state } returns playerState
+        every { musicPlayer.stateWithoutProgress } returns playerState
         every { submissions.scrobbleEvents } returns MutableSharedFlow()
         every { accounts.account(ExtraService.LISTENBRAINZ) } returns listenBrainz
         every { accounts.account(ExtraService.LIBREFM) } returns libreFm
         every { extras.scrobbleEvents } returns extraEvents
+        every { local.observeChanges() } returns localChanges
         coEvery { local.load() } returns LocalStatsRepository.LocalStats(
             HomeStats(0, 0, 0, 0), emptyList(), emptyList(), emptyList(),
         )
@@ -104,7 +117,7 @@ class HomeExtraStatsTest {
         settingsPreferences = settings,
         scrobbleRepository = submissions,
         artworkRepository = mockk<ArtworkRepository>(relaxed = true),
-        musicPlayer = mockk<MusicPlayer>(relaxed = true),
+        musicPlayer = musicPlayer,
         extraScrobblerPreferences = accounts,
         extraStatsRepository = extraStats,
         extraScrobblers = extras,
@@ -282,5 +295,68 @@ class HomeExtraStatsTest {
         assertThat(state.extraService).isNull()
         assertThat(state.topTracksOverall).isEmpty()
         assertThat(state.stats?.scrobbles).isEqualTo(0)
+    }
+
+    @Test fun persistedStatsProviderSelectsLocalEvenWhenScrobblersConnected(): Unit = runBlocking {
+        session.value = SessionData(username = "lastfm-user", apiKey = "key")
+        listenBrainz.value = ScrobblerAccount("token", "brainz-user")
+        settingsFlow.value = MiscSettings(statsProvider = HomeStatsSource.LOCAL.name)
+        val vm = create()
+        val state = vm.awaitState { !it.isLoading && it.statsSource == HomeStatsSource.LOCAL }
+        assertThat(state.isLocalStatsMode).isTrue()
+        coVerify(exactly = 0) { home.fetchInitialData(any(), any()) }
+        coVerify(exactly = 0) { extraStats.fetch(any(), any()) }
+    }
+
+    @Test fun localStatsUpdatesAutomaticallyOnNewHistoryAndTracksNowPlaying(): Unit = runBlocking {
+        val vm = create()
+        val initial = vm.awaitState { !it.isLoading && it.statsSource == HomeStatsSource.LOCAL }
+        assertThat(initial.sortMode).isEqualTo(HomeSortMode.RECENT)
+        assertThat(initial.nowPlaying).isNull()
+
+        playerState.value = MusicPlayerState(
+            isPlaying = true,
+            current = PlayableTrack("New Track", "Cool Artist", artworkUrl = "https://art.example/cover.jpg"),
+        )
+        val playing = vm.awaitState { it.nowPlaying?.name == "New Track" }
+        assertThat(playing.nowPlaying?.isNowPlaying).isTrue()
+        assertThat(playing.nowPlaying?.artist).isEqualTo("Cool Artist")
+        assertThat(playing.nowPlaying?.artworkUrl).isEqualTo("https://art.example/cover.jpg")
+
+        val key = listeningTrackKey("New Track", "Cool Artist")
+        val ts = System.currentTimeMillis()
+        val event = ListeningHistoryEntity(
+            eventId = listeningEventId("local", "", ts, key),
+            trackKey = key,
+            title = "New Track",
+            artist = "Cool Artist",
+            listenedAtMillis = ts,
+            source = "local",
+        )
+        val track = HomeTrack("New Track", "Cool Artist", "https://art.example/cover.jpg", ts, 1)
+        coEvery { local.load() } returns LocalStatsRepository.LocalStats(
+            stats = HomeStats(1, 1, 1, 0),
+            topTracks = listOf(track),
+            topArtists = listOf(HomeArtistItem("Cool Artist", 1)),
+            topAlbums = emptyList(),
+            history = listOf(event),
+        )
+        localChanges.emit(Unit)
+
+        val updated = vm.awaitState { it.stats?.scrobbles == 1L && it.allTracks.isNotEmpty() }
+        assertThat(updated.sortMode).isEqualTo(HomeSortMode.RECENT)
+        assertThat(updated.allTracks.first().name).isEqualTo("New Track")
+        assertThat(updated.nowPlaying?.name).isEqualTo("New Track")
+
+        playerState.value = playerState.value.copy(isPlaying = false)
+        val paused = vm.awaitState { it.nowPlaying == null }
+        assertThat(paused.nowPlaying).isNull()
+    }
+
+    @Test fun resolveStatsSourceFallsBackWhenPreferredDisconnected() {
+        assertThat(resolveStatsSource("LAST_FM", lastFmConnected = false, listenBrainzConnected = true, libreFmConnected = false))
+            .isEqualTo(HomeStatsSource.LISTENBRAINZ)
+        assertThat(resolveStatsSource("LOCAL", lastFmConnected = true, listenBrainzConnected = true, libreFmConnected = true))
+            .isEqualTo(HomeStatsSource.LOCAL)
     }
 }

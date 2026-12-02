@@ -59,7 +59,6 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import com.lastwave.app.playback.toPlayableTrack
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -141,45 +140,6 @@ import kotlinx.coroutines.flow.map
 // they must not allocate.
 
 @Composable
-internal fun StatsSourceSelector(
-    options: List<HomeStatsOption>,
-    selected: HomeStatsSource,
-    onSelect: (HomeStatsSource) -> Unit,
-    modifier: Modifier = Modifier,
-) {
-    if (options.size < 2) return
-    var expanded by remember { mutableStateOf(false) }
-    Box(modifier) {
-        TextButton(onClick = { expanded = true }, modifier = Modifier.heightIn(min = 48.dp)) {
-            Text(selected.label.substringBefore(" ("), style = MaterialTheme.typography.labelMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant)
-            Spacer(Modifier.width(4.dp))
-            Icon(Icons.Rounded.ExpandMore, contentDescription = null,
-                tint = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.size(18.dp))
-        }
-        DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
-            options.forEach { option ->
-                DropdownMenuItem(
-                    text = {
-                        Column {
-                            Text(option.source.label)
-                            if (option.username.isNotBlank()) Text(option.username,
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant)
-                        }
-                    },
-                    trailingIcon = {
-                        if (option.source == selected) Icon(Icons.Rounded.Check, contentDescription = null,
-                            tint = MaterialTheme.colorScheme.primary)
-                    },
-                    onClick = { expanded = false; onSelect(option.source) },
-                )
-            }
-        }
-    }
-}
-
-@Composable
 internal fun HeaderRow(
     displayUsername: String,
     isViewingFriend: Boolean,
@@ -187,36 +147,42 @@ internal fun HeaderRow(
     viewModel: HomeViewModel,
     friendsEnabled: Boolean = true,
 ) {
-    val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     Row(
-        modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 4.dp),
+        modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 2.dp),
         verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(8.dp),
+        horizontalArrangement = Arrangement.SpaceBetween,
     ) {
         Surface(
-            modifier = Modifier.weight(1f, fill = false),
+            onClick = onClick,
+            enabled = friendsEnabled,
+            modifier = Modifier.weight(1f, fill = false).padding(end = 8.dp),
             shape = BadgePillShape,
             color = if (isViewingFriend) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerHigh,
         ) {
-            Row(verticalAlignment = Alignment.CenterVertically) {
-                TextButton(onClick = onClick, enabled = friendsEnabled, modifier = Modifier.weight(1f, fill = false)) {
-                    Text(
-                        displayUsername.ifBlank { "On this device" },
-                        style = MaterialTheme.typography.labelLarge,
-                        fontWeight = FontWeight.SemiBold,
-                        color = MaterialTheme.colorScheme.onSurface,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
+            Row(
+                modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                Text(
+                    displayUsername.ifBlank { "—" },
+                    style = MaterialTheme.typography.labelLarge,
+                    fontWeight = FontWeight.SemiBold,
+                    color = if (isViewingFriend) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                )
+                if (isViewingFriend) {
+                    Spacer(Modifier.width(6.dp))
+                    Icon(
+                        Icons.Rounded.People,
+                        contentDescription = stringResource(R.string.home_switch_profile_cd),
+                        modifier = Modifier.size(15.dp),
+                        tint = MaterialTheme.colorScheme.onPrimaryContainer,
                     )
-                    if (isViewingFriend) {
-                        Spacer(Modifier.width(6.dp))
-                        Icon(Icons.Rounded.People, stringResource(R.string.home_switch_profile_cd), modifier = Modifier.size(16.dp))
-                    }
                 }
-                StatsSourceSelector(uiState.statsSources, uiState.statsSource, viewModel::selectStatsSource)
             }
         }
-        Spacer(Modifier.weight(0.01f))
+
         LiveListenTimer(viewModel)
     }
 }

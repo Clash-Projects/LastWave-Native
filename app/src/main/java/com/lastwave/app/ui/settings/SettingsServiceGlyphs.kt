@@ -1,22 +1,66 @@
 package com.lastwave.app.ui.settings
 
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.PathFillType
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.graphics.vector.PathParser
+import androidx.compose.ui.graphics.vector.path
 import androidx.compose.ui.unit.dp
 
 internal object SettingsServiceGlyphs {
-    // Discord brand path from Simple Icons (CC0):
-    // https://github.com/simple-icons/simple-icons/blob/develop/icons/discord.svg
+    // Discord brand mark (Clyde) built directly with PathBuilder rather than
+    // PathParser: Compose's PathParser misparses packed SVG arc flags (00-x).
     val Discord: ImageVector by lazy {
-        ImageVector.Builder("Discord", 24.dp, 24.dp, 24f, 24f)
-            .addPath(
-                pathData = PathParser().parsePathString(
-                    "M20.317 4.3698a19.7913 19.7913 0 00-4.8851-1.5152.0741.0741 0 00-.0785.0371c-.211.3753-.4447.8648-.6083 1.2495-1.8447-.2762-3.68-.2762-5.4868 0-.1636-.3933-.4058-.8742-.6177-1.2495a.077.077 0 00-.0785-.037 19.7363 19.7363 0 00-4.8852 1.515.0699.0699 0 00-.0321.0277C.5334 9.0458-.319 13.5799.0992 18.0578a.0824.0824 0 00.0312.0561c2.0528 1.5076 4.0413 2.4228 5.9929 3.0294a.0777.0777 0 00.0842-.0276c.4616-.6304.8731-1.2952 1.226-1.9942a.076.076 0 00-.0416-.1057c-.6528-.2476-1.2743-.5495-1.8722-.8923a.077.077 0 01-.0076-.1277c.1258-.0943.2517-.1923.3718-.2914a.0743.0743 0 01.0776-.0105c3.9278 1.7933 8.18 1.7933 12.0614 0a.0739.0739 0 01.0785.0095c.1202.099.246.1981.3728.2924a.077.077 0 01-.0066.1276 12.2986 12.2986 0 01-1.873.8914.0766.0766 0 00-.0407.1067c.3604.698.7719 1.3628 1.225 1.9932a.076.076 0 00.0842.0286c1.961-.6067 3.9495-1.5219 6.0023-3.0294a.077.077 0 00.0313-.0552c.5004-5.177-.8382-9.6739-3.5485-13.6604a.061.061 0 00-.0312-.0286zM8.02 15.3312c-1.1825 0-2.1569-1.0857-2.1569-2.419 0-1.3332.9555-2.4189 2.157-2.4189 1.2108 0 2.1757 1.0952 2.1568 2.419 0 1.3332-.9555 2.4189-2.1569 2.4189zm7.9748 0c-1.1825 0-2.1569-1.0857-2.1569-2.419 0-1.3332.9554-2.4189 2.1569-2.4189 1.2108 0 2.1757 1.0952 2.1568 2.419 0 1.3332-.946 2.4189-2.1568 2.4189Z",
-                ).toNodes(),
+        ImageVector.Builder("Discord", 24.dp, 24.dp, 24f, 24f).apply {
+            path(
                 fill = SolidColor(Color.Black),
-            )
-            .build()
+                pathFillType = PathFillType.EvenOdd,
+            ) {
+                moveTo(20.3170f, 4.3698f)
+                arcTo(19.7913f, 19.7913f, 0.0f, false, false, 15.4319f, 2.8546f)
+                arcTo(0.0741f, 0.0741f, 0.0f, false, false, 15.3534f, 2.8917f)
+                curveTo(15.1424f, 3.2670f, 14.9087f, 3.7565f, 14.7451f, 4.1412f)
+                curveTo(12.9004f, 3.8650f, 11.0651f, 3.8650f, 9.2583f, 4.1412f)
+                curveTo(9.0947f, 3.7479f, 8.8525f, 3.2670f, 8.6406f, 2.8917f)
+                arcTo(0.0770f, 0.0770f, 0.0f, false, false, 8.5621f, 2.8547f)
+                arcTo(19.7363f, 19.7363f, 0.0f, false, false, 3.6769f, 4.3697f)
+                arcTo(0.0699f, 0.0699f, 0.0f, false, false, 3.6448f, 4.3974f)
+                curveTo(0.5334f, 9.0458f, -0.3190f, 13.5799f, 0.0992f, 18.0578f)
+                arcTo(0.0824f, 0.0824f, 0.0f, false, false, 0.1304f, 18.1139f)
+                curveTo(2.1832f, 19.6215f, 4.1717f, 20.5367f, 6.1233f, 21.1433f)
+                arcTo(0.0777f, 0.0777f, 0.0f, false, false, 6.2075f, 21.1157f)
+                curveTo(6.6691f, 20.4853f, 7.0806f, 19.8205f, 7.4335f, 19.1215f)
+                arcTo(0.0760f, 0.0760f, 0.0f, false, false, 7.3919f, 19.0158f)
+                curveTo(6.7391f, 18.7682f, 6.1176f, 18.4663f, 5.5197f, 18.1235f)
+                arcTo(0.0770f, 0.0770f, 0.0f, false, true, 5.5121f, 17.9958f)
+                curveTo(5.6379f, 17.9015f, 5.7638f, 17.8035f, 5.8839f, 17.7044f)
+                arcTo(0.0743f, 0.0743f, 0.0f, false, true, 5.9615f, 17.6939f)
+                curveTo(9.8893f, 19.4872f, 14.1415f, 19.4872f, 18.0229f, 17.6939f)
+                arcTo(0.0739f, 0.0739f, 0.0f, false, true, 18.1014f, 17.7034f)
+                curveTo(18.2216f, 17.8024f, 18.3474f, 17.9015f, 18.4742f, 17.9958f)
+                arcTo(0.0770f, 0.0770f, 0.0f, false, true, 18.4676f, 18.1234f)
+                arcTo(12.2986f, 12.2986f, 0.0f, false, true, 16.5946f, 19.0148f)
+                arcTo(0.0766f, 0.0766f, 0.0f, false, false, 16.5539f, 19.1215f)
+                curveTo(16.9143f, 19.8195f, 17.3258f, 20.4843f, 17.7789f, 21.1147f)
+                arcTo(0.0760f, 0.0760f, 0.0f, false, false, 17.8631f, 21.1433f)
+                curveTo(19.8241f, 20.5366f, 21.8126f, 19.6214f, 23.8654f, 18.1139f)
+                arcTo(0.0770f, 0.0770f, 0.0f, false, false, 23.8967f, 18.0587f)
+                curveTo(24.3971f, 12.8817f, 23.0585f, 8.3848f, 20.3482f, 4.3983f)
+                arcTo(0.0610f, 0.0610f, 0.0f, false, false, 20.3170f, 4.3697f)
+                close()
+                moveTo(8.0200f, 15.3312f)
+                curveTo(6.8375f, 15.3312f, 5.8631f, 14.2455f, 5.8631f, 12.9122f)
+                curveTo(5.8631f, 11.5790f, 6.8186f, 10.4933f, 8.0201f, 10.4933f)
+                curveTo(9.2309f, 10.4933f, 10.1958f, 11.5885f, 10.1769f, 12.9123f)
+                curveTo(10.1769f, 14.2455f, 9.2214f, 15.3312f, 8.0200f, 15.3312f)
+                close()
+                moveTo(15.9948f, 15.3312f)
+                curveTo(14.8123f, 15.3312f, 13.8379f, 14.2455f, 13.8379f, 12.9122f)
+                curveTo(13.8379f, 11.5790f, 14.7933f, 10.4933f, 15.9948f, 10.4933f)
+                curveTo(17.2056f, 10.4933f, 18.1705f, 11.5885f, 18.1516f, 12.9123f)
+                curveTo(18.1516f, 14.2455f, 17.2056f, 15.3312f, 15.9948f, 15.3312f)
+                close()
+            }
+        }.build()
     }
 }

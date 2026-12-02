@@ -417,6 +417,68 @@ internal fun RecommendationSourceDialog(
 }
 
 @Composable
+internal fun StatsProviderDialog(
+    current: com.lastwave.app.ui.home.HomeStatsSource,
+    lastFmConnected: Boolean,
+    lastFmUsername: String,
+    listenBrainzConnected: Boolean,
+    listenBrainzUsername: String,
+    libreFmConnected: Boolean,
+    libreFmUsername: String,
+    onSelect: (com.lastwave.app.ui.home.HomeStatsSource) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Statistics provider") },
+        text = {
+            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                Text(
+                    "Choose which source powers the Statistics tab.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+                Spacer(Modifier.height(4.dp))
+                val options = listOf(
+                    Triple(
+                        com.lastwave.app.ui.home.HomeStatsSource.LOCAL,
+                        true,
+                        "Plays recorded on this device",
+                    ),
+                    Triple(
+                        com.lastwave.app.ui.home.HomeStatsSource.LAST_FM,
+                        lastFmConnected,
+                        if (lastFmConnected) "Connected as $lastFmUsername" else "Connect Last.fm below to use",
+                    ),
+                    Triple(
+                        com.lastwave.app.ui.home.HomeStatsSource.LISTENBRAINZ,
+                        listenBrainzConnected,
+                        if (listenBrainzConnected) "Connected as $listenBrainzUsername" else "Connect ListenBrainz below to use",
+                    ),
+                    Triple(
+                        com.lastwave.app.ui.home.HomeStatsSource.LIBREFM,
+                        libreFmConnected,
+                        if (libreFmConnected) "Connected as $libreFmUsername" else "Connect Libre.fm below to use",
+                    ),
+                )
+                options.forEach { (source, enabled, subtitle) ->
+                    SettingsRadioOption(
+                        label = source.label,
+                        selected = source == current,
+                        onClick = { if (enabled) onSelect(source) },
+                        enabled = enabled,
+                        subtitle = subtitle,
+                    )
+                }
+            }
+        },
+        confirmButton = {
+            TextButton(onClick = onDismiss) { Text(stringResource(R.string.common_done)) }
+        },
+    )
+}
+
+@Composable
 internal fun SettingsRadioOption(
     label: String,
     selected: Boolean,

@@ -6,6 +6,7 @@ import androidx.compose.material.icons.automirrored.rounded.VolumeOff
 import androidx.compose.material.icons.rounded.Album
 import androidx.compose.material.icons.rounded.Apps
 import androidx.compose.material.icons.rounded.AutoAwesome
+import androidx.compose.material.icons.rounded.BarChart
 import androidx.compose.material.icons.rounded.Key
 import androidx.compose.material.icons.rounded.Backup
 import androidx.compose.material.icons.rounded.Bolt
@@ -1231,6 +1232,22 @@ object SettingsSearchIndex {
             // ==========================================
             // TAB: SCROBBLERS
             // ==========================================
+            add(
+                SettingsEntry(
+                    id = "scrobblers.stats_provider",
+                    title = "Statistics provider",
+                    subtitle = "Choose whether Statistics shows Local, Last.fm, ListenBrainz or Libre.fm",
+                    keywords = listOf(
+                        "statistics", "stats", "provider", "source", "local", "lastfm", "listenbrainz", "librefm"
+                    ),
+                    icon = Icons.Rounded.BarChart,
+                    iconContainer = { MaterialTheme.colorScheme.secondaryContainer },
+                    iconTint = { MaterialTheme.colorScheme.onSecondaryContainer },
+                    parentTab = SettingsTab.SCROBBLERS,
+                    section = "Statistics",
+                    type = EntryType.ACTION,
+                )
+            )
             for ((id, name, description, terms) in listOf(
                 listOf("listenbrainz.connect", "ListenBrainz", "Connect with your user token; optional compatible server", "listenbrainz token maloja koito self-hosted"),
                 listOf("librefm.connect", "Libre.fm", "Connect with your username and password; optional GNU FM server", "librefm libre.fm gnu fm password self-hosted"),
