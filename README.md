@@ -203,7 +203,6 @@ LastWave is made possible thanks to these open-source projects:
 - **[NewPipe](https://github.com/TeamNewPipe/NewPipeExtractor)** — Stream extraction & media URL resolving
 - **[SponsorBlock](https://sponsor.ajay.app/)** — Video segment detection for music video intro skit synchronization
 - **[LRCLIB](https://lrclib.net/)** — Real-time millisecond-synchronized lyrics database
-- **[Kyant](https://github.com/kyant0)** — Jetpack Compose backdrop refraction & shape shaders
 
 ---
 
