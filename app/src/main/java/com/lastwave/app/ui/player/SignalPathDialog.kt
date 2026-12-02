@@ -241,7 +241,11 @@ fun SignalPathDialog(
                     isLast = true,
                 ) {
                     Text(
-                        report.dacName ?: if (report.internalDirectActive) "Internal Hi-Res DAC" else "Android Default Output",
+                        report.dacName ?: when {
+                            report.internalSession?.route == InternalRoute.ANDROID_AUTO -> stringResource(R.string.route_android_auto)
+                            report.internalDirectActive -> "Internal Hi-Res DAC"
+                            else -> "Android Default Output"
+                        },
                         style = MaterialTheme.typography.bodyMedium.copy(
                             textDecoration = TextDecoration.Underline,
                         ),
@@ -357,7 +361,10 @@ fun SignalPathDialog(
                 // Exclusive usbdevfs never uses AudioTrack. Gold is a stricter
                 // verdict (clock + unity/FU + DSP off); do not call exclusive
                 // output "Shared AudioTrack" just because a metadata check failed.
-                val routeTrack = if (report.internalDirectActive) {
+                // Android Auto's track is a plain shared one.
+                val routeTrack = if (report.internalSession?.route == InternalRoute.ANDROID_AUTO) {
+                    stringResource(R.string.signal_shared_track)
+                } else if (report.internalDirectActive) {
                     stringResource(R.string.signal_internal_track)
                 } else if (report.usbExclusiveActive || report.bitPerfect) {
                     stringResource(R.string.signal_direct_track)
@@ -423,6 +430,8 @@ fun SignalPathDialog(
                     HealthRow(
                         stringResource(R.string.signal_internal_status),
                         when {
+                            route == InternalRoute.ANDROID_AUTO && report.internalDirectActive ->
+                                stringResource(R.string.internal_reason_mixed)
                             report.internalDirectActive -> stringResource(R.string.internal_reason_active)
                             !internalEnabled -> stringResource(R.string.signal_internal_off)
                             internalAvailability != null -> stringResource(internalFailureDetail(internalAvailability.reason))
@@ -430,7 +439,8 @@ fun SignalPathDialog(
                         },
                     )
                     val probe = internalAvailability?.probe
-                    HealthRow(
+                    // Android Auto: a plain mixed track, no exclusive endpoint to show.
+                    if (route != InternalRoute.ANDROID_AUTO) HealthRow(
                         stringResource(R.string.signal_internal_endpoint),
                         when {
                             session != null -> stringResource(
@@ -524,6 +534,7 @@ fun SignalPathDialog(
 @Composable
 private fun verdictText(report: SignalPathReport): String {
     if (report.bitPerfect) return stringResource(R.string.signal_verdict_ok)
+    if (report.internalSession?.route == InternalRoute.ANDROID_AUTO) return stringResource(R.string.signal_verdict_android_auto)
     if (report.directToHal && report.parametricEqActive) return stringResource(R.string.signal_verdict_direct_eq)
     if (report.directToHal) return stringResource(R.string.signal_verdict_direct_hal)
     val failing = report.checks.firstOrNull { !it.passed } ?: return ""
@@ -602,6 +613,7 @@ private fun routeLabel(route: InternalRoute): String = stringResource(
         InternalRoute.WIRED -> R.string.route_wired
         InternalRoute.BLUETOOTH -> R.string.route_bluetooth
         InternalRoute.USB -> R.string.route_usb
+        InternalRoute.ANDROID_AUTO -> R.string.route_android_auto
         InternalRoute.OTHER -> R.string.route_other
         InternalRoute.UNKNOWN -> R.string.route_unknown
     },

@@ -166,6 +166,22 @@ class InternalDirectSignalPathTest {
     }
 
     @Test
+    fun androidAutoTrackReportsTheMixerAndTheConversion() {
+        val aa = session(sourceRate = 44_100, deviceRate = 48_000, resampled = true, formatConverted = true, formatLossless = false)
+            .copy(route = InternalRoute.ANDROID_AUTO, backend = InternalBackend.DIRECT_TRACK, directVerified = false, mmap = false)
+        val report = evaluateSignalPath(input(aa))
+        assertThat(report.directToHal).isFalse()
+        assertThat(report.bitPerfect).isFalse()
+        val mixer = report.checks.first { it.labelRes == com.lastwave.app.R.string.signal_label_mixer }
+        assertThat(mixer.passed).isFalse()
+        // A plain track Android Auto mixes: nothing may read as direct, AAudio or MMAP.
+        assertThat(mixer.detailRes).isEqualTo(com.lastwave.app.R.string.internal_reason_mixed)
+        assertThat(report.outputEngineName).isEqualTo("Android AudioTrack")
+        assertThat(report.outputFlags).doesNotContain("DIRECT_HAL")
+        assertThat(report.fidelityScore).isEqualTo(65)
+    }
+
+    @Test
     fun bluetoothBypassStillReportsTheCodec() {
         val report = evaluateSignalPath(input(trackSession(InternalRoute.BLUETOOTH, verified = true)))
         assertThat(report.internalDirectActive).isTrue()
