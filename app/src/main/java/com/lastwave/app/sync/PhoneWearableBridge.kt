@@ -95,8 +95,6 @@ class PhoneWearableBridge @Inject constructor(
         }
     }
 
-    override suspend fun isWatch(nodeId: String): Boolean = refreshConnectedWatches().any { it.id == nodeId }
-
     override suspend fun setVisible(nodeId: String, visible: Boolean) = withContext(Dispatchers.Main.immediate) {
         if (visible) {
             visibleNodes.add(nodeId)

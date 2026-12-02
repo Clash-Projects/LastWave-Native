@@ -27,21 +27,20 @@ class WearPhoneRequestsTest {
         assertTrue(phone.sent.isEmpty())
     }
 
-    @Test fun reconnectRequestsCompleteSnapshot() = runTest {
+    @Test fun deliveredStateRequestReturnsSnapshotToItsSource() = runTest {
         val phone = FakePhone()
-        WearPhoneRequests(phone).receive("watch", WearableProtocol.PATH_STATE_REQUEST, byteArrayOf())
-        assertEquals(listOf("snapshot:watch"), phone.events)
+        WearPhoneRequests(phone).receive("delivered-watch", WearableProtocol.PATH_STATE_REQUEST, byteArrayOf())
+        assertEquals(listOf("snapshot:delivered-watch"), phone.events)
     }
 
-    @Test fun rejectsUntrustedSourcesAndOversizedMessagesBeforeCommands() = runTest {
+    @Test fun rejectsUnrelatedPathsAndOversizedMessagesBeforeCommands() = runTest {
         val phone = FakePhone()
-        phone.trusted = false
         val request = json.encodeToString(PlaybackCommand(PlaybackCommand.Action.PLAY)).toByteArray()
-        WearPhoneRequests(phone).receive("other", WearableProtocol.PATH_COMMAND, request)
+        WearPhoneRequests(phone).receive("watch", "/other/command", request)
         assertTrue(phone.commands.isEmpty())
-        phone.trusted = true
         WearPhoneRequests(phone).receive("watch", WearableProtocol.PATH_COMMAND, ByteArray(90_001))
         assertTrue(phone.commands.isEmpty())
+        assertTrue(phone.events.isEmpty())
     }
 
     @Test fun playlistPageRequestAndResponsePreserveOffset() = runTest {
@@ -67,12 +66,10 @@ class WearPhoneRequestsTest {
     }
 
     private class FakePhone : WearPhoneEndpoint {
-        var trusted = true
         var lyricDelay = 0L
         val commands = mutableListOf<PlaybackCommand>()
         val events = mutableListOf<String>()
         val sent = mutableListOf<Triple<String, String, String>>()
-        override suspend fun isWatch(nodeId: String) = trusted
         override suspend fun setVisible(nodeId: String, visible: Boolean) { events += "visible:$nodeId:$visible" }
         override suspend fun sendSnapshot(nodeId: String) { events += "snapshot:$nodeId" }
         override suspend fun sendPlaybackState(nodeId: String) { events += "playback:$nodeId" }

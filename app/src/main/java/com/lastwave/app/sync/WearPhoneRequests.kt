@@ -8,7 +8,6 @@ import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 
 interface WearPhoneEndpoint {
-    suspend fun isWatch(nodeId: String): Boolean
     suspend fun setVisible(nodeId: String, visible: Boolean)
     suspend fun sendSnapshot(nodeId: String)
     suspend fun sendPlaybackState(nodeId: String)
@@ -23,7 +22,8 @@ internal class WearPhoneRequests(private val endpoint: WearPhoneEndpoint) {
     private val json = Json { ignoreUnknownKeys = true }
 
     suspend fun receive(nodeId: String, path: String, bytes: ByteArray) {
-        if (!path.startsWith("/lastwave/") || bytes.size > 90_000 || !endpoint.isWatch(nodeId)) return
+        // Data Layer authenticates the sender; reverse discovery can lag behind delivery.
+        if (!path.startsWith("/lastwave/") || bytes.size > 90_000) return
         val raw = bytes.toString(Charsets.UTF_8)
         when (path) {
             WearableProtocol.PATH_VISIBILITY -> endpoint.setVisible(nodeId, json.decodeFromString<WearVisibility>(raw).isVisible)
