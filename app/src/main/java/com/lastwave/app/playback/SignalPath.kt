@@ -679,6 +679,36 @@ private fun finishReport(
     )
 }
 
+/** Output mode shown in the signal path pill. */
+enum class SignalMode(val labelRes: Int) {
+    BIT_PERFECT(R.string.signal_bit_perfect),
+    DIRECT(R.string.signal_mode_direct),
+    DIRECT_EQ(R.string.signal_mode_direct_eq),
+    DIRECT_BLUETOOTH(R.string.signal_mode_direct_bt),
+    DAC_RESAMPLED(R.string.signal_resampled_dac),
+    MIXER(R.string.signal_mode_mixer),
+    MIXER_EQ(R.string.signal_mode_mixer_eq),
+}
+
+/**
+ * The pill names the path, not the purity verdict: a lossy source or a lowered
+ * volume still bypasses the mixer, so it says DIRECT instead of CHECK PATH.
+ */
+fun signalMode(report: SignalPathReport): SignalMode {
+    val internal = report.internalSession
+    val mixerBypassed = report.usbExclusiveActive || (internal != null &&
+        (internal.backend != InternalBackend.DIRECT_TRACK || internal.directVerified))
+    return when {
+        report.bitPerfect -> SignalMode.BIT_PERFECT
+        internal?.route == InternalRoute.BLUETOOTH && internal.directVerified -> SignalMode.DIRECT_BLUETOOTH
+        report.clockFallbackResampled && !report.internalDirectActive -> SignalMode.DAC_RESAMPLED
+        mixerBypassed && report.parametricEqActive -> SignalMode.DIRECT_EQ
+        mixerBypassed -> SignalMode.DIRECT
+        report.parametricEqActive -> SignalMode.MIXER_EQ
+        else -> SignalMode.MIXER
+    }
+}
+
 /** One sentence per refusal reason, shown as the "Internal direct output" row. */
 fun internalFailureDetail(reason: InternalDirectReason): Int = when (reason) {
     InternalDirectReason.BLUETOOTH -> R.string.internal_reason_bluetooth
