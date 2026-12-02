@@ -254,7 +254,7 @@ internal fun WideItemCard(
             com.lastwave.app.ui.feed.cards.ShelfWideCard(
                 title = track.title,
                 infoLine = ArtistHelper.primaryArtist(track.artist),
-                artworkUrl = track.artworkUrl,
+                artworkUrl = shelfItem.cardData?.largeArtworkUrl ?: track.artworkUrl,
                 onClick = { onPlayTrack(track, shelfTitle) },
                 onLongClick = { onTrackLongClick(trackTray(track, shelfTitle, onPlayTrack)) },
                 onPlayClick = { onPlayTrack(track, shelfTitle) },
@@ -266,7 +266,7 @@ internal fun WideItemCard(
             com.lastwave.app.ui.feed.cards.ShelfWideCard(
                 title = p.title,
                 infoLine = playlistInfoLine(p),
-                artworkUrl = p.artworkUrl,
+                artworkUrl = shelfItem.cardData?.largeArtworkUrl ?: p.artworkUrl,
                 fallbackIcon = Icons.AutoMirrored.Rounded.QueueMusic,
                 onClick = { openPlaylistOrAlbum(p, onOpenFeedPlaylist, onOpenAlbum) },
                 cardWidth = com.lastwave.app.ui.feed.cards.rememberWideCardWidth(),

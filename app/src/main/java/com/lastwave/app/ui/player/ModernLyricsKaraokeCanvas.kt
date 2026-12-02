@@ -197,7 +197,7 @@ internal fun KaraokeVocal(
                 themeSpec = themeSpec,
             )
         } else {
-            val enableLineGlow = glow && (themeSpec == null || (themeSpec.activeLineGlowRadiusPx > 0f && themeSpec.glowActiveWord))
+            val enableLineGlow = glow && (themeSpec == null || themeSpec.activeLineGlowRadiusPx > 0f)
             val drawStyle = remember(style, lit, enableLineGlow, themeSpec) {
                 var s = if (themeSpec != null) {
                     style.copy(
@@ -277,7 +277,7 @@ internal fun KaraokeFillText(
             } else false
         }
     }
-    val enableLineGlow = glow && (themeSpec == null || (themeSpec.activeLineGlowRadiusPx > 0f && themeSpec.glowActiveWord))
+    val enableLineGlow = glow && (themeSpec == null || themeSpec.activeLineGlowRadiusPx > 0f)
     val activeWeight = themeSpec?.activeFontWeight ?: style.fontWeight ?: FontWeight.Bold
     val activeFont = themeSpec?.fontFamily ?: style.fontFamily
 

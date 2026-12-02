@@ -91,6 +91,8 @@
     <string name="settings_downloads_sub_structured_custom">%1$d song(s) • %2$s • %3$s • %4$s</string>
     <string name="settings_downloads_empty">No offline songs downloaded</string>
 
+    <string name="settings_connectors">Connectors</string>
+    <string name="settings_connectors_sub">YouTube Music, Spotify &amp; Scrobblers</string>
     <string name="settings_modules_title">Provider Modules</string>
     <string name="settings_modules_sub">Extra sources queried alongside the addon</string>
     <string name="settings_modules_query_title">Query modules during playback</string>

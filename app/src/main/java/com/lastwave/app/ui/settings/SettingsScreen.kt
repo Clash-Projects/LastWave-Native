@@ -69,6 +69,7 @@ import androidx.compose.foundation.layout.ExperimentalLayoutApi
 import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
@@ -331,6 +332,13 @@ enum class SettingsTab(
         subtitle = "Remote playback and selected playlists",
         icon = Icons.Filled.Watch,
     ),
+    CONNECTORS(
+        titleRes = R.string.settings_connectors,
+        subtitleRes = R.string.settings_connectors_sub,
+        title = "Connectors",
+        subtitle = "YouTube Music, Spotify & Scrobblers",
+        icon = Icons.Rounded.CloudSync,
+    ),
     YOUTUBE(
         titleRes = R.string.set_cat_yt,
         subtitleRes = R.string.set_cat_yt_sub,
@@ -395,6 +403,8 @@ enum class SettingsTab(
         icon = Icons.Rounded.PlayCircle,
     ),
 }
+
+internal val connectorSettingsTabs = listOf(SettingsTab.YOUTUBE, SettingsTab.SPOTIFY, SettingsTab.SCROBBLERS)
 
 private enum class ScrobblerSettingsPage(val title: String, val service: ExtraService?) {
     LIBREFM("Libre.fm", ExtraService.LIBREFM),
@@ -580,6 +590,8 @@ fun SettingsScreen(
                 isSearchBarVisible = false
             } else if (activeScrobbler != null) {
                 activeScrobbler = null
+            } else if (activeTab in connectorSettingsTabs) {
+                activeTab = SettingsTab.CONNECTORS
             } else if (activeTab == SettingsTab.LYRICS || activeTab == SettingsTab.NOW_PLAYING) {
                 activeTab = SettingsTab.APPEARANCE
             } else if (activeTab != null) {
@@ -666,15 +678,23 @@ fun SettingsScreen(
                 modifier = Modifier.weight(1f).fillMaxWidth(),
             )
         } else {
+        BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
+        val connectorBlockMinHeight = maxOf(
+            148.dp,
+            (maxHeight - (16.dp + listTopInset) -
+                (32.dp + LocalMiniPlayerScrollClearance.current + safeDrawingBottomPadding()) - 14.dp * 2) / 3,
+        )
         AnimatedContent(
             targetState = activeTab to activeScrobbler,
             transitionSpec = {
                 val (initialTab, initialScrobbler) = initialState
                 val (targetTab, targetScrobbler) = targetState
                 val isForward = (initialTab == null && targetTab != null) ||
+                    (initialTab == SettingsTab.CONNECTORS && targetTab in connectorSettingsTabs) ||
                     (initialTab == SettingsTab.SCROBBLERS && targetTab == SettingsTab.SCROBBLERS && initialScrobbler == null && targetScrobbler != null) ||
                     (initialTab == SettingsTab.APPEARANCE && (targetTab == SettingsTab.LYRICS || targetTab == SettingsTab.NOW_PLAYING))
                 val isBack = (initialTab != null && targetTab == null) ||
+                    (initialTab in connectorSettingsTabs && targetTab == SettingsTab.CONNECTORS) ||
                     (initialTab == SettingsTab.SCROBBLERS && targetTab == SettingsTab.SCROBBLERS && initialScrobbler != null && targetScrobbler == null) ||
                     ((initialTab == SettingsTab.LYRICS || initialTab == SettingsTab.NOW_PLAYING) && targetTab == SettingsTab.APPEARANCE)
                 if (isForward) {
@@ -690,7 +710,7 @@ fun SettingsScreen(
                 }
             },
             label = "SettingsTabTransition",
-            modifier = Modifier.weight(1f).fillMaxWidth(),
+            modifier = Modifier.fillMaxSize(),
         ) { (tab, scrobblerPage) ->
             val listState = remember(tab, scrobblerPage) { LazyListState() }
 
@@ -744,7 +764,7 @@ fun SettingsScreen(
                         item {
                             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                                 SectionLabel("Services & Add-ons")
-                                SettingsGroup(rowCount = 6) { index, position ->
+                                SettingsGroup(rowCount = 4) { index, position ->
                                     when (index) {
                                         0 -> SettingsActionCard(
                                             icon = Icons.Rounded.Extension,
@@ -757,41 +777,15 @@ fun SettingsScreen(
                                             isHighlighted = (highlightedSettingId == "services.modules" || highlightedSettingId == "library.modules"),
                                         )
                                         1 -> SettingsActionCard(
-                                            icon = Icons.Rounded.Album,
+                                            icon = SettingsTab.CONNECTORS.icon,
                                             iconContainer = MaterialTheme.colorScheme.primaryContainer,
                                             iconTint = MaterialTheme.colorScheme.onPrimaryContainer,
-                                            title = stringResource(R.string.set_cat_scrobblers),
-                                            subtitle = stringResource(R.string.set_cat_scrobblers_sub),
-                                            onClick = { activeTab = SettingsTab.SCROBBLERS },
+                                            title = stringResource(R.string.settings_connectors),
+                                            subtitle = stringResource(R.string.settings_connectors_sub),
+                                            onClick = { activeTab = SettingsTab.CONNECTORS },
                                             position = position,
                                         )
                                         2 -> SettingsActionCard(
-                                            icon = Icons.Rounded.CloudSync,
-                                            iconContainer = MaterialTheme.colorScheme.secondaryContainer,
-                                            iconTint = MaterialTheme.colorScheme.onSecondaryContainer,
-                                            title = stringResource(R.string.set_cat_yt),
-                                            subtitle = if (ytConnection.isConnected) {
-                                                "Connected as ${ytConnection.accountName} • 24/7 library sync"
-                                            } else {
-                                                "YouTube Music account, channels, history & 24/7 sync"
-                                            },
-                                            onClick = { activeTab = SettingsTab.YOUTUBE },
-                                            position = position,
-                                        )
-                                        3 -> SettingsActionCard(
-                                            icon = QualityGlyphs.Spotify,
-                                            iconContainer = MaterialTheme.colorScheme.primaryContainer,
-                                            iconTint = MaterialTheme.colorScheme.onPrimaryContainer,
-                                            title = stringResource(R.string.set_cat_spotify),
-                                            subtitle = if (spotifyConnected) {
-                                                "Connected (sp_dc) • Canvas, playlist imports & Liked Songs sync"
-                                            } else {
-                                                "Account connection, Canvas, playlist imports & Liked Songs sync"
-                                            },
-                                            onClick = { activeTab = SettingsTab.SPOTIFY },
-                                            position = position,
-                                        )
-                                        4 -> SettingsActionCard(
                                             icon = Icons.Filled.Watch,
                                             iconContainer = MaterialTheme.colorScheme.primaryContainer,
                                             iconTint = MaterialTheme.colorScheme.onPrimaryContainer,
@@ -800,7 +794,7 @@ fun SettingsScreen(
                                             onClick = { activeTab = SettingsTab.WEAR_OS },
                                             position = position,
                                         )
-                                        5 -> SettingsActionCard(
+                                        3 -> SettingsActionCard(
                                             icon = SettingsServiceGlyphs.Discord,
                                             iconContainer = MaterialTheme.colorScheme.secondaryContainer,
                                             iconTint = MaterialTheme.colorScheme.onSecondaryContainer,
@@ -885,6 +879,30 @@ fun SettingsScreen(
                                     }
                                 }
                             }
+                        }
+                    }
+
+                    SettingsTab.CONNECTORS -> {
+                        items(connectorSettingsTabs) { connector ->
+                            SettingsConnectorBlock(
+                                title = if (connector == SettingsTab.YOUTUBE) {
+                                    stringResource(R.string.settings_section_youtube)
+                                } else stringResource(connector.titleRes),
+                                subtitle = stringResource(connector.subtitleRes),
+                                icon = connector.icon,
+                                containerColor = when (connector) {
+                                    SettingsTab.YOUTUBE -> MaterialTheme.colorScheme.secondaryContainer
+                                    SettingsTab.SPOTIFY -> MaterialTheme.colorScheme.primaryContainer
+                                    else -> MaterialTheme.colorScheme.tertiaryContainer
+                                },
+                                contentColor = when (connector) {
+                                    SettingsTab.YOUTUBE -> MaterialTheme.colorScheme.onSecondaryContainer
+                                    SettingsTab.SPOTIFY -> MaterialTheme.colorScheme.onPrimaryContainer
+                                    else -> MaterialTheme.colorScheme.onTertiaryContainer
+                                },
+                                onClick = { activeTab = connector },
+                                modifier = Modifier.heightIn(min = connectorBlockMinHeight),
+                            )
                         }
                     }
 
@@ -2679,6 +2697,7 @@ fun SettingsScreen(
                     }
                 }
             }
+        }
         }
         }
         }
