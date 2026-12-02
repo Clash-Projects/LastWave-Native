@@ -579,6 +579,7 @@ class SettingsPreferences @Inject constructor(
         val CANVAS_OVER_CELLULAR = booleanPreferencesKey("lw_canvas_over_cellular")
         val LIKED_SONGS_LOCAL_ONLY = stringPreferencesKey("lw_liked_songs_local_only")
         val PODCASTS_ENABLED = booleanPreferencesKey("lw_podcasts_enabled")
+        val WATCH_SYNCED_PLAYLIST_IDS = stringSetPreferencesKey("lw_watch_synced_playlist_ids")
         val STOP_PLAYBACK_ON_TASK_REMOVED = booleanPreferencesKey("lw_stop_playback_on_task_removed")
         val PAUSE_ON_ZERO_VOLUME = booleanPreferencesKey("lw_pause_on_zero_volume")
         val SUPPRESS_YOUTUBE_LOGIN_PROMPT = booleanPreferencesKey("lw_suppress_youtube_login_prompt")
@@ -1352,6 +1353,15 @@ class SettingsPreferences @Inject constructor(
 
     suspend fun setCanvasOverCellular(enabled: Boolean) {
         dataStore.edit { it[Keys.CANVAS_OVER_CELLULAR] = enabled }
+    }
+
+    val watchSyncedPlaylistIds: Flow<Set<String>> = dataStore.data
+        .recoverPreferences("SettingsPreferences")
+        .map { it.readSafely(Keys.WATCH_SYNCED_PLAYLIST_IDS) ?: emptySet() }
+        .distinctUntilChanged()
+
+    suspend fun setWatchSyncedPlaylistIds(ids: Set<String>) {
+        dataStore.edit { it[Keys.WATCH_SYNCED_PLAYLIST_IDS] = ids }
     }
 
     /** Likes kept by older builds while "Save to Liked Songs" was off; moved into Liked Songs once on start. */

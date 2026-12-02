@@ -12,6 +12,7 @@ import androidx.compose.material.icons.rounded.Bolt
 import androidx.compose.material.icons.rounded.BubbleChart
 import androidx.compose.material.icons.rounded.CloudDownload
 import androidx.compose.material.icons.rounded.CloudSync
+import androidx.compose.material.icons.rounded.Watch
 import androidx.compose.material.icons.rounded.Code
 import androidx.compose.material.icons.rounded.Contrast
 import androidx.compose.material.icons.rounded.Dashboard
@@ -1208,6 +1209,38 @@ object SettingsSearchIndex {
                     iconTint = { MaterialTheme.colorScheme.onTertiaryContainer },
                     parentTab = SettingsTab.SPOTIFY,
                     section = "Session Token",
+                    type = EntryType.ACTION,
+                )
+            )
+
+            // ==========================================
+            // TAB: WEAR OS
+            // ==========================================
+            add(
+                SettingsEntry(
+                    id = "wear.devices",
+                    title = "Connected watch",
+                    subtitle = "View paired Wear OS watch status and sync",
+                    keywords = listOf("wear", "wear os", "watch", "smartwatch", "galaxy watch", "pixel watch"),
+                    icon = Icons.Rounded.Watch,
+                    iconContainer = { MaterialTheme.colorScheme.primaryContainer },
+                    iconTint = { MaterialTheme.colorScheme.onPrimaryContainer },
+                    parentTab = SettingsTab.WEAR_OS,
+                    section = "Watch",
+                    type = EntryType.ACTION,
+                )
+            )
+            add(
+                SettingsEntry(
+                    id = "wear.sync",
+                    title = "Watch playlists",
+                    subtitle = "Choose which phone playlists appear on the watch",
+                    keywords = listOf("wear sync", "watch sync", "watch playlists"),
+                    icon = Icons.Rounded.CloudSync,
+                    iconContainer = { MaterialTheme.colorScheme.secondaryContainer },
+                    iconTint = { MaterialTheme.colorScheme.onSecondaryContainer },
+                    parentTab = SettingsTab.WEAR_OS,
+                    section = "Sync",
                     type = EntryType.ACTION,
                 )
             )

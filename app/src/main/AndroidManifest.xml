@@ -81,6 +81,9 @@
             android:name="com.google.android.gms.cast.framework.OPTIONS_PROVIDER_CLASS_NAME"
             android:value="com.lastwave.app.playback.cast.LastWaveCastOptionsProvider" />
         <meta-data
+            android:name="com.google.android.gms.wearable.WEARABLE_CAPABILITY_RESOURCE"
+            android:resource="@array/android_wear_capabilities" />
+        <meta-data
             android:name="com.google.android.gms.car.application"
             android:resource="@xml/automotive_app_desc" />
         <meta-data
@@ -309,6 +312,16 @@
             <!-- OriginOS (vivo / iQOO) music card: heart, loop mode and lists. -->
             <intent-filter>
                 <action android:name="com.vivo.musicwidgetmix.support.service" />
+            </intent-filter>
+        </service>
+
+        <!-- Wearable Data Layer Listener for Wear OS communication -->
+        <service
+            android:name=".sync.PhoneWearableListenerService"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="com.google.android.gms.wearable.MESSAGE_RECEIVED" />
+                <data android:scheme="wear" android:host="*" android:pathPrefix="/lastwave" />
             </intent-filter>
         </service>
 

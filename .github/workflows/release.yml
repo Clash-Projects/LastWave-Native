@@ -56,7 +56,7 @@ jobs:
           RELEASE_STORE_PASSWORD: ${{ secrets.KEY_STORE_PASSWORD || secrets.RELEASE_STORE_PASSWORD }}
           RELEASE_KEY_ALIAS: ${{ secrets.ALIAS || secrets.RELEASE_KEY_ALIAS || 'release_key' }}
           RELEASE_KEY_PASSWORD: ${{ secrets.KEY_PASSWORD || secrets.RELEASE_KEY_PASSWORD }}
-        run: ./gradlew assembleRelease assembleRawRelease --stacktrace
+        run: ./gradlew :app:assembleRelease :app:assembleRawRelease :wear:assembleRelease --stacktrace
 
         # NOTE: Gradle signs release + rawRelease in place via the
         # release_config signingConfig (v1+v2+v3), so no separate re-sign
@@ -79,6 +79,7 @@ jobs:
           else
             cp app/build/outputs/apk/rawRelease/app-rawRelease.apk final_apk/LastWave-v${TAG}-universal-uncompressed.apk
           fi
+          cp wear/build/outputs/apk/release/wear-release.apk "final_apk/LastWave-wear-v${TAG}.apk"
           rm -rf app/build/outputs/apk/release/*
 
       # vivo Origin Island / music widget build: same app under a package
@@ -92,7 +93,7 @@ jobs:
           RELEASE_STORE_PASSWORD: ${{ secrets.KEY_STORE_PASSWORD || secrets.RELEASE_STORE_PASSWORD }}
           RELEASE_KEY_ALIAS: ${{ secrets.ALIAS || secrets.RELEASE_KEY_ALIAS || 'release_key' }}
           RELEASE_KEY_PASSWORD: ${{ secrets.KEY_PASSWORD || secrets.RELEASE_KEY_PASSWORD }}
-        run: ./gradlew assembleRelease -PvivoOrigin=true --stacktrace
+        run: ./gradlew :app:assembleRelease :wear:assembleRelease -PvivoOrigin=true --stacktrace
 
       - name: Stage vivo Origin Island APK
         run: |
@@ -102,6 +103,7 @@ jobs:
           else
             cp app/build/outputs/apk/release/app-release.apk final_apk/LastWave-v${TAG}-vivo-origin.apk
           fi
+          cp wear/build/outputs/apk/release/wear-release.apk "final_apk/LastWave-wear-v${TAG}-vivo-origin.apk"
           rm -rf app/build/outputs/apk/release/*
 
       - name: Build Android 7.0 Legacy APK (compressed)
@@ -113,7 +115,7 @@ jobs:
           RELEASE_STORE_PASSWORD: ${{ secrets.KEY_STORE_PASSWORD || secrets.RELEASE_STORE_PASSWORD }}
           RELEASE_KEY_ALIAS: ${{ secrets.ALIAS || secrets.RELEASE_KEY_ALIAS || 'release_key' }}
           RELEASE_KEY_PASSWORD: ${{ secrets.KEY_PASSWORD || secrets.RELEASE_KEY_PASSWORD }}
-        run: ./gradlew assembleRelease -PminSdk=24 --stacktrace
+        run: ./gradlew :app:assembleRelease -PminSdk=24 --stacktrace
 
       - name: Sign Android 7 Legacy APK with Custom Key (Optional)
         if: env.SIGNING_KEY != ''
@@ -146,7 +148,7 @@ jobs:
           RELEASE_KEY_PASSWORD: ${{ secrets.KEY_PASSWORD || secrets.RELEASE_KEY_PASSWORD }}
         run: |
           rm -f app/build/outputs/apk/release/*.apk
-          ./gradlew assembleRelease -PandroidTv=true --stacktrace
+          ./gradlew :app:assembleRelease -PandroidTv=true --stacktrace
 
       - name: Stage Android TV APK
         env:
@@ -200,6 +202,8 @@ jobs:
           | **`LastWave-v__TAG__-universal.apk`** (~22 MB) | **Android 10+ (Android 10 – 16+)** | **Standard Recommended Release.** R8-optimized with uncompressed page-aligned native libraries for instant memory mapping. |
           | **`LastWave-v__TAG__-universal-uncompressed.apk`** (~89 MB) | **Android 10+ (Android 10 – 16+)** | **Raw Release.** Unminified debuggable variant with uncompressed native libraries. |
           | **`LastWave-v__TAG__-android7.apk`** (~17 MB) | **Android 7.0 – 9.0 (Legacy)** | **Legacy Android 7.0+ Variant.** Built with compressed native libraries for older package managers. |
+          | **`LastWave-wear-v__TAG__.apk`** | **Wear OS 3+** | **Watch companion.** Controls playback on the standard phone app; install it on the paired watch. |
+          | **`LastWave-wear-v__TAG__-vivo-origin.apk`** | **Wear OS 3+ with vivo phone variant** | **Watch companion for the vivo Origin build.** Matches its application ID and signing certificate. |
           | **`LastWave-tv-v__TAG__.apk`** | **Android TV / Google TV (Android 10+)** | **TV release.** Landscape layouts, remote navigation and the same native audio engine. |
           | **`LastWave-v__TAG__-vivo-origin.apk`** (~22 MB) | **vivo phones (OriginOS)** | **vivo Origin Island & music widget build.** Separate APK so vivo's Origin Island and music widget show LastWave. |
 

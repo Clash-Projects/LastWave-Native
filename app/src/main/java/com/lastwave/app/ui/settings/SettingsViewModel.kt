@@ -131,12 +131,40 @@ class SettingsViewModel @Inject constructor(
     val playlistImportManager: com.lastwave.app.data.playlist.PlaylistImportManager,
     val innerTube: com.lastwave.app.data.music.InnerTubeMusicApi,
     val appUpdateManager: com.lastwave.app.data.update.AppUpdateManager,
+    private val phoneWearableBridge: dagger.Lazy<com.lastwave.app.sync.PhoneWearableBridge>,
     private val spotifyPreferences: com.lastwave.app.data.spotify.SpotifyPreferences,
     private val autoMixPreferences: com.lastwave.app.playback.automix.api.AutoMixPreferences,
     @dagger.hilt.android.qualifiers.ApplicationContext private val context: android.content.Context,
 ) : ViewModel() {
 
     private val appContext: android.content.Context get() = context
+
+    val connectedWatches get() = phoneWearableBridge.get().connectedWatches
+    val watchSyncedPlaylistIds by lazy {
+        settingsPreferences.watchSyncedPlaylistIds.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptySet())
+    }
+    private val _availableWatchPlaylists = MutableStateFlow<List<com.lastwave.core.sync.WearPlaylistItem>>(emptyList())
+    val availableWatchPlaylists = _availableWatchPlaylists.asStateFlow()
+
+    fun setAllWatchPlaylistsSynced(ids: Set<String>) {
+        viewModelScope.launch(kotlinx.coroutines.NonCancellable) {
+            settingsPreferences.setWatchSyncedPlaylistIds(ids)
+            phoneWearableBridge.get().pushSyncedPlaylistsToWatch()
+            showToast("Watch playlist selection saved")
+        }
+    }
+
+    fun refreshWatches() {
+        viewModelScope.launch {
+            try {
+                phoneWearableBridge.get().refreshConnectedWatches()
+                _availableWatchPlaylists.value = phoneWearableBridge.get().getAvailableWatchPlaylists()
+            } catch (error: Exception) {
+                kotlinx.coroutines.currentCoroutineContext().ensureActive()
+                showToast("Could not refresh watch playlists")
+            }
+        }
+    }
 
     val authState: StateFlow<com.lastwave.app.data.model.AuthState> = authRepository.authState
     val updateInfo = appUpdateManager.updateInfo

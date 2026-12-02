@@ -45,6 +45,7 @@ import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.withStyle
+import androidx.compose.material.icons.filled.Watch
 import com.lastwave.app.ui.common.HeaderActionIcon
 import android.content.Intent
 import android.net.Uri
@@ -316,6 +317,13 @@ enum class SettingsTab(
         title = "Appearance",
         subtitle = "Themes, Colors, Artwork, Lyrics",
         icon = Icons.Rounded.Palette,
+    ),
+    WEAR_OS(
+        titleRes = R.string.set_cat_wear,
+        subtitleRes = R.string.set_cat_wear_sub,
+        title = "Wear OS Watch",
+        subtitle = "Remote playback and selected playlists",
+        icon = Icons.Filled.Watch,
     ),
     YOUTUBE(
         titleRes = R.string.set_cat_yt,
@@ -704,7 +712,7 @@ fun SettingsScreen(
                         item {
                             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                                 SectionLabel("Services & Add-ons")
-                                SettingsGroup(rowCount = 4) { index, position ->
+                                SettingsGroup(rowCount = 5) { index, position ->
                                     when (index) {
                                         0 -> SettingsActionCard(
                                             icon = Icons.Rounded.Extension,
@@ -738,7 +746,7 @@ fun SettingsScreen(
                                             onClick = { activeTab = SettingsTab.YOUTUBE },
                                             position = position,
                                         )
-                                        else -> SettingsActionCard(
+                                        3 -> SettingsActionCard(
                                             icon = QualityGlyphs.Spotify,
                                             iconContainer = MaterialTheme.colorScheme.primaryContainer,
                                             iconTint = MaterialTheme.colorScheme.onPrimaryContainer,
@@ -749,6 +757,15 @@ fun SettingsScreen(
                                                 "Account connection, Canvas, playlist imports & Liked Songs sync"
                                             },
                                             onClick = { activeTab = SettingsTab.SPOTIFY },
+                                            position = position,
+                                        )
+                                        4 -> SettingsActionCard(
+                                            icon = Icons.Filled.Watch,
+                                            iconContainer = MaterialTheme.colorScheme.primaryContainer,
+                                            iconTint = MaterialTheme.colorScheme.onPrimaryContainer,
+                                            title = stringResource(R.string.set_cat_wear),
+                                            subtitle = stringResource(R.string.set_cat_wear_sub),
+                                            onClick = { activeTab = SettingsTab.WEAR_OS },
                                             position = position,
                                         )
                                     }
@@ -1972,6 +1989,9 @@ fun SettingsScreen(
 
         }
 
+                    SettingsTab.WEAR_OS -> {
+                        item { WearOsSettingsPanel(viewModel) }
+                    }
                     SettingsTab.SPOTIFY -> {
                         item {
                             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {

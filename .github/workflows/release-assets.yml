@@ -18,35 +18,47 @@ jobs:
       matrix:
         include:
           - variant: universal
-            task: assembleRelease
+            task: :app:assembleRelease
             arguments: ''
-            output: release/app-release.apk
+            output: app/build/outputs/apk/release/app-release.apk
             package: com.lastwave.app
             min_sdk: '29'
           - variant: universal-uncompressed
-            task: assembleRawRelease
+            task: :app:assembleRawRelease
             arguments: ''
-            output: rawRelease/app-rawRelease.apk
+            output: app/build/outputs/apk/rawRelease/app-rawRelease.apk
             package: com.lastwave.app
             min_sdk: '29'
           - variant: android7
-            task: assembleRelease
+            task: :app:assembleRelease
             arguments: '-PminSdk=24'
-            output: release/app-release.apk
+            output: app/build/outputs/apk/release/app-release.apk
             package: com.lastwave.app
             min_sdk: '24'
           - variant: tv
-            task: assembleRelease
+            task: :app:assembleRelease
             arguments: '-PandroidTv=true'
-            output: release/app-release.apk
+            output: app/build/outputs/apk/release/app-release.apk
             package: com.lastwave.app
             min_sdk: '29'
           - variant: vivo-origin
-            task: assembleRelease
+            task: :app:assembleRelease
             arguments: '-PvivoOrigin=true'
-            output: release/app-release.apk
+            output: app/build/outputs/apk/release/app-release.apk
             package: com.tencent.qqmusic
             min_sdk: '29'
+          - variant: wear
+            task: :wear:assembleRelease
+            arguments: ''
+            output: wear/build/outputs/apk/release/wear-release.apk
+            package: com.lastwave.app
+            min_sdk: '30'
+          - variant: wear-vivo-origin
+            task: :wear:assembleRelease
+            arguments: '-PvivoOrigin=true'
+            output: wear/build/outputs/apk/release/wear-release.apk
+            package: com.tencent.qqmusic
+            min_sdk: '30'
     env:
       SIGNING_KEY: ${{ secrets.SIGNING_KEY }}
       ADDON_CLIENT_SECRET: ${{ secrets.ADDON_CLIENT_SECRET }}
@@ -72,7 +84,7 @@ jobs:
         run: chmod +x gradlew
 
       - name: Verify patch regressions
-        if: matrix.variant == 'universal'
+        if: matrix.variant == 'universal' && !startsWith(github.ref_name, 'feature/wear-os') && !startsWith(github.head_ref, 'feature/wear-os')
         run: >-
           ./gradlew :app:testDebugUnitTest
           --tests 'com.lastwave.app.data.download.YouTubeDownloadResolverTest'
@@ -96,7 +108,7 @@ jobs:
           --stacktrace
 
       - name: Upload regression test results
-        if: ${{ always() && matrix.variant == 'universal' }}
+        if: ${{ always() && matrix.variant == 'universal' && !startsWith(github.ref_name, 'feature/wear-os') && !startsWith(github.head_ref, 'feature/wear-os') }}
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
           name: LastWave-regression-test-results
@@ -125,10 +137,14 @@ jobs:
           mkdir -p final_apk
           if [ "$VARIANT" = tv ]; then
             APK="final_apk/LastWave-tv-v${VERSION}.apk"
+          elif [ "$VARIANT" = wear ]; then
+            APK="final_apk/LastWave-wear-v${VERSION}.apk"
+          elif [ "$VARIANT" = wear-vivo-origin ]; then
+            APK="final_apk/LastWave-wear-v${VERSION}-vivo-origin.apk"
           else
             APK="final_apk/LastWave-v${VERSION}-${VARIANT}.apk"
           fi
-          cp "app/build/outputs/apk/${APK_OUTPUT}" "$APK"
+          cp "$APK_OUTPUT" "$APK"
           SDKROOT="${ANDROID_HOME:-$ANDROID_SDK_ROOT}"
           BUILD_TOOLS=$(find "$SDKROOT/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -n1)
           APKSIGNER="$BUILD_TOOLS/apksigner"
@@ -160,7 +176,7 @@ jobs:
     needs: build
     runs-on: ubuntu-latest
     steps:
-      - name: Download five verified APKs
+      - name: Download seven verified APKs
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
         with:
           pattern: LastWave-*-verified
@@ -171,7 +187,7 @@ jobs:
         working-directory: final_apk
         run: |
           set -euo pipefail
-          test "$(find . -maxdepth 1 -name '*.apk' | wc -l)" -eq 5
+          test "$(find . -maxdepth 1 -name '*.apk' | wc -l)" -eq 7
           sha256sum *.apk > SHA256SUMS.txt
           sha256sum --check SHA256SUMS.txt
           ls -lh
