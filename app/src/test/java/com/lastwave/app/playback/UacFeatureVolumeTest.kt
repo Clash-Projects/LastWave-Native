@@ -265,4 +265,46 @@ class UacFeatureVolumeTest {
         assertThat(fu.attach()).isTrue()
         assertThat(mutes[0]).isEqualTo(0)
     }
+
+    @Test
+    fun uac1MinRaw32768WithNarrowRangeDoesNotThrowCoerceIn() {
+        val volumes = mutableMapOf(0 to -32512)
+        val conn = mockk<UsbDeviceConnection>()
+        every { conn.rawDescriptors } returns null
+        every { conn.controlTransfer(any(), any(), any(), any(), any(), any(), any()) } answers {
+            val reqType = arg<Int>(0)
+            val req = arg<Int>(1)
+            val wValue = arg<Int>(2)
+            val wIndex = arg<Int>(3)
+            val buf = arg<ByteArray>(4)
+            val unit = (wIndex shr 8) and 0xFF
+            val cs = (wValue shr 8) and 0xFF
+            val ch = wValue and 0xFF
+            if (unit != 0x02) return@answers -1
+            when {
+                reqType == 0xA1 && req == 0x82 && cs == 0x02 && ch == 0 -> {
+                    shortToLe(-32768).copyInto(buf); 2
+                }
+                reqType == 0xA1 && req == 0x83 && cs == 0x02 && ch == 0 -> {
+                    shortToLe(-32512).copyInto(buf); 2
+                }
+                reqType == 0xA1 && req == 0x84 && cs == 0x02 && ch == 0 -> {
+                    shortToLe(512).copyInto(buf); 2
+                }
+                reqType == 0xA1 && req == 0x81 && cs == 0x02 && ch == 0 -> {
+                    shortToLe(volumes.getValue(0)).copyInto(buf); 2
+                }
+                reqType == 0x21 && req == 0x01 && cs == 0x02 && ch == 0 -> {
+                    volumes[0] = ((buf[0].toInt() and 0xFF) or ((buf[1].toInt() and 0xFF) shl 8)).toShort().toInt()
+                    2
+                }
+                reqType == 0x21 && req == 0x01 && cs == 0x01 && ch == 0 -> 1
+                else -> -1
+            }
+        }
+
+        val fu = UacFeatureVolume(conn, controlInterfaceId = 0)
+        // Regression for CBHT Audio crash: must not throw IllegalArgumentException on coerceIn
+        fu.attach()
+    }
 }

@@ -166,9 +166,10 @@ class UacFeatureVolume(
             if (subRes > 0 && subRes < bestRes) bestRes = subRes
         }
         if (overallMin >= overallMax) return null
+        val clampedMin = overallMin.coerceIn(-32767, -256)
         return Triple(
-            overallMin.coerceIn(-32767, -256),
-            overallMax.coerceIn(overallMin + 256, 0),
+            clampedMin,
+            overallMax.coerceIn(clampedMin + 256, 0),
             bestRes.coerceIn(1, 1024),
         )
     }
@@ -181,9 +182,10 @@ class UacFeatureVolume(
         val maxVal = readControlShort(unitId, channel, 0x83) ?: return null
         if (minVal >= maxVal) return null
         val resVal = readControlShort(unitId, channel, 0x84)?.takeIf { it > 0 } ?: DEFAULT_RES_RAW
+        val clampedMin = minVal.coerceIn(-32767, -256)
         return Triple(
-            minVal.coerceIn(-32767, -256),
-            maxVal.coerceIn(minVal + 256, 0),
+            clampedMin,
+            maxVal.coerceIn(clampedMin + 256, 0),
             resVal.coerceIn(1, 1024),
         )
     }
@@ -209,11 +211,13 @@ class UacFeatureVolume(
     private fun verifyChannelWritable(unitId: Int, channel: Int): Boolean {
         val original = readVolume(unitId, channel)
         val step = resRaw.coerceAtLeast(256)
-        val testCandidate = (maxRaw - 12 * step).coerceIn(minRaw, maxRaw - step)
+        val safeMax = maxRaw.coerceAtLeast(minRaw)
+        val upper = (safeMax - step).coerceAtLeast(minRaw)
+        val testCandidate = (safeMax - 12 * step).coerceIn(minRaw, upper)
         val test = if (original != null && kotlin.math.abs(original - testCandidate) >= step) {
             testCandidate
         } else {
-            (minRaw + 2 * step).coerceIn(minRaw, maxRaw)
+            (minRaw + 2 * step).coerceIn(minRaw, safeMax)
         }
         if (!writeVolume(unitId, channel, test)) return false
         runCatching { Thread.sleep(VERIFY_SLEEP_MS) }
