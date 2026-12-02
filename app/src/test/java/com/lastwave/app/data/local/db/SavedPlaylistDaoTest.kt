@@ -39,7 +39,7 @@ class SavedPlaylistDaoTest {
         // with surrogate-pair emojis so code-point SUBSTR indexing is exercised directly.
         val bigTracksJson = buildString {
             append('[')
-            repeat(9_000) { index ->
+            repeat(12_000) { index ->
                 if (index > 0) append(',')
                 append("""{"name":"Song 🎵 $index","artist":"Artist 🎶","url":"https://music.youtube.com/watch?v=id$index","image":"https://lh3.googleusercontent.com/cover_$index=w544-h544-l90-rj","album":"Album","durationMs":210000}""")
             }
