@@ -116,7 +116,6 @@ fun providerForSource(source: String?): com.lastwave.app.data.local.LyricsProvid
         s.startsWith("qq karaoke") || s.startsWith("portato") -> com.lastwave.app.data.local.LyricsProvider.BETTER_LYRICS_PORTATO
         s.startsWith("kugou") -> com.lastwave.app.data.local.LyricsProvider.KUGOU
         s.startsWith("syllable-sync") || s.startsWith("bini") -> com.lastwave.app.data.local.LyricsProvider.BINI_LYRICS
-        s.startsWith("catalog") || s.startsWith("musixmatch") -> com.lastwave.app.data.local.LyricsProvider.MUSIXMATCH
         s.startsWith("lrclib") -> com.lastwave.app.data.local.LyricsProvider.LRCLIB
         s.startsWith("lyricsplus") -> com.lastwave.app.data.local.LyricsProvider.LYRICS_PLUS
         s.startsWith("unison") -> com.lastwave.app.data.local.LyricsProvider.UNISON
@@ -139,7 +138,6 @@ class LyricsRepository @Inject constructor(
     private val lastWaveLyricsApi: LastWaveLyricsApi,
     private val biniApi: BiniLyricsApi,
     private val lrcRedLyricsApi: LrcRedLyricsApi,
-    private val musixmatchApi: MusixmatchLyricsApi,
     private val lyricsPlusApi: LyricsPlusLyricsApi,
     private val unisonApi: UnisonLyricsApi,
     private val youtubeLyricsApi: YouTubeLyricsApi,
@@ -622,15 +620,6 @@ class LyricsRepository @Inject constructor(
                 cache[cacheKey] = settled
                 return@withContext settled
             }
-            // Extra line-sync catalogue: biggest database, tried after the
-            // word race so a timed hit from anywhere above still wins.
-            if (!excludedProviders.contains(com.lastwave.app.data.local.LyricsProvider.MUSIXMATCH)) {
-                fetchWordFromMusixmatch(title, artist, durationSeconds)?.let { mxm ->
-                    recordHitStatus(title, artist, effectiveVideoId, mxm)
-                    cache[cacheKey] = mxm
-                    return@withContext mxm
-                }
-            }
             if (!excludedProviders.contains(com.lastwave.app.data.local.LyricsProvider.SPOTIFY)) {
                 fetchWordFromSpotify(title, artist, durationSeconds)?.let { sp ->
                     recordHitStatus(title, artist, effectiveVideoId, sp)
@@ -781,8 +770,6 @@ class LyricsRepository @Inject constructor(
             fetchWordFromBetterLyrics(title, artist, album, durationSeconds)
         com.lastwave.app.data.local.LyricsProvider.KUGOU ->
             fetchWordFromKugou(title, artist, durationSeconds)
-        com.lastwave.app.data.local.LyricsProvider.MUSIXMATCH ->
-            fetchWordFromMusixmatch(title, artist, durationSeconds)
         com.lastwave.app.data.local.LyricsProvider.BINI_LYRICS ->
             fetchWordFromBini(title, artist, album, durationSeconds, isrc, biniHit, videoId)
         com.lastwave.app.data.local.LyricsProvider.BETTER_LYRICS_PORTATO ->
@@ -923,33 +910,6 @@ class LyricsRepository @Inject constructor(
                 isInstrumental = false,
                 source = if (hasWordTiming) "Syllable-Sync (Word-Sync)" else "Syllable-Sync (Line-Sync)",
             )
-        } catch (cancellation: kotlinx.coroutines.CancellationException) {
-            throw cancellation
-        } catch (_: Exception) {
-        }
-        return null
-    }
-
-    private suspend fun fetchWordFromMusixmatch(
-        title: String,
-        artist: String,
-        durationSeconds: Int?,
-    ): LyricsResult.Success? {
-        try {
-            val lines = musixmatchApi.fetchLyrics(title, artist, durationSeconds)
-            if (!lines.isNullOrEmpty()) {
-                // Server fuzzy-matches with no usable candidate identity:
-                // reject wrong-cut timelines before they poison line-sync.
-                if (!plausibleDuration(lines, durationSeconds)) return null
-                return LyricsResult.Success(
-                    lines = lines,
-                    isSynced = true,
-                    isWordSynced = lines.any { it.hasSyllables },
-                    plainLyrics = lines.joinToString("\n") { it.text },
-                    isInstrumental = false,
-                    source = "Catalog (Line-Sync)",
-                )
-            }
         } catch (cancellation: kotlinx.coroutines.CancellationException) {
             throw cancellation
         } catch (_: Exception) {

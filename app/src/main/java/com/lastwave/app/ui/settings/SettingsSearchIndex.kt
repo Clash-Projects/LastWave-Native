@@ -841,9 +841,9 @@ object SettingsSearchIndex {
                 SettingsEntry(
                     id = "appearance.lyrics_provider",
                     title = "Lyrics Provider",
-                    subtitle = "Choose preferred synced lyrics provider (LRCLIB, Musixmatch, etc.)",
+                    subtitle = "Choose preferred synced lyrics provider (LRCLIB, Apple Music, etc.)",
                     keywords = listOf(
-                        "lyrics provider", "lrclib", "musixmatch", "synced lyrics source",
+                        "lyrics provider", "lrclib", "apple music", "synced lyrics source",
                         "lyrics engine", "lyrics fetcher"
                     ),
                     icon = Icons.Rounded.Lyrics,

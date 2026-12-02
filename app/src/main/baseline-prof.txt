@@ -10088,7 +10088,7 @@ SPLcom/lastwave/app/data/lyrics/LyricsRepository$Companion;-><init>()V
 SPLcom/lastwave/app/data/lyrics/LyricsRepository$Companion;-><init>(Lkotlin/jvm/internal/DefaultConstructorMarker;)V
 SPLcom/lastwave/app/data/lyrics/LyricsRepository$isrcCache$1;-><init>()V
 SPLcom/lastwave/app/data/lyrics/LyricsRepository;-><clinit>()V
-SPLcom/lastwave/app/data/lyrics/LyricsRepository;-><init>(Landroid/content/Context;Lcom/lastwave/app/data/lyrics/BetterLyricsApi;Lcom/lastwave/app/data/lyrics/KugouLyricsApi;Lcom/lastwave/app/data/lyrics/LrclibLyricsApi;Lcom/lastwave/app/data/lyrics/AppleMusicLyricsApi;Lcom/lastwave/app/data/lyrics/LastWaveLyricsApi;Lcom/lastwave/app/data/lyrics/BiniLyricsApi;Lcom/lastwave/app/data/lyrics/LrcRedLyricsApi;Lcom/lastwave/app/data/lyrics/MusixmatchLyricsApi;Lcom/lastwave/app/data/lyrics/LyricsPlusLyricsApi;Lcom/lastwave/app/data/lyrics/UnisonLyricsApi;Lcom/lastwave/app/data/lyrics/YouTubeLyricsApi;Lcom/lastwave/app/data/lyrics/GeniusLyricsApi;Lcom/lastwave/app/data/lyrics/MegalobizLyricsApi;Lcom/lastwave/app/data/lyrics/SpotifyLyricsApi;Lcom/lastwave/app/data/local/SettingsPreferences;Ldagger/Lazy;)V
+SPLcom/lastwave/app/data/lyrics/LyricsRepository;-><init>(Landroid/content/Context;Lcom/lastwave/app/data/lyrics/BetterLyricsApi;Lcom/lastwave/app/data/lyrics/KugouLyricsApi;Lcom/lastwave/app/data/lyrics/LrclibLyricsApi;Lcom/lastwave/app/data/lyrics/AppleMusicLyricsApi;Lcom/lastwave/app/data/lyrics/LastWaveLyricsApi;Lcom/lastwave/app/data/lyrics/BiniLyricsApi;Lcom/lastwave/app/data/lyrics/LrcRedLyricsApi;Lcom/lastwave/app/data/lyrics/LyricsPlusLyricsApi;Lcom/lastwave/app/data/lyrics/UnisonLyricsApi;Lcom/lastwave/app/data/lyrics/YouTubeLyricsApi;Lcom/lastwave/app/data/lyrics/GeniusLyricsApi;Lcom/lastwave/app/data/lyrics/MegalobizLyricsApi;Lcom/lastwave/app/data/lyrics/SpotifyLyricsApi;Lcom/lastwave/app/data/local/SettingsPreferences;Ldagger/Lazy;)V
 SPLcom/lastwave/app/data/lyrics/LyricsRepository;->getKnownProviderStatuses(Ljava/lang/String;Ljava/lang/String;Ljava/lang/String;)Ljava/util/Map;
 SPLcom/lastwave/app/data/lyrics/LyricsTranslation$$ExternalSyntheticLambda0;-><init>()V
 SPLcom/lastwave/app/data/lyrics/LyricsTranslation$$ExternalSyntheticLambda0;->invoke(Ljava/lang/Object;)Ljava/lang/Object;
@@ -10102,11 +10102,6 @@ SPLcom/lastwave/app/data/lyrics/MegalobizLyricsApi$Companion;-><init>()V
 SPLcom/lastwave/app/data/lyrics/MegalobizLyricsApi$Companion;-><init>(Lkotlin/jvm/internal/DefaultConstructorMarker;)V
 SPLcom/lastwave/app/data/lyrics/MegalobizLyricsApi;-><clinit>()V
 SPLcom/lastwave/app/data/lyrics/MegalobizLyricsApi;-><init>(Lokhttp3/OkHttpClient;)V
-SPLcom/lastwave/app/data/lyrics/MusixmatchLyricsApi$$ExternalSyntheticLambda2;-><init>()V
-SPLcom/lastwave/app/data/lyrics/MusixmatchLyricsApi$$ExternalSyntheticLambda2;->invoke(Ljava/lang/Object;)Ljava/lang/Object;
-SPLcom/lastwave/app/data/lyrics/MusixmatchLyricsApi;-><clinit>()V
-SPLcom/lastwave/app/data/lyrics/MusixmatchLyricsApi;-><init>(Lokhttp3/OkHttpClient;)V
-SPLcom/lastwave/app/data/lyrics/MusixmatchLyricsApi;->codec$lambda$0(Lkotlinx/serialization/json/JsonBuilder;)Lkotlin/Unit;
 SPLcom/lastwave/app/data/lyrics/SpotifyLyricsApi$$ExternalSyntheticLambda0;-><init>()V
 SPLcom/lastwave/app/data/lyrics/SpotifyLyricsApi$$ExternalSyntheticLambda0;->invoke(Ljava/lang/Object;)Ljava/lang/Object;
 SPLcom/lastwave/app/data/lyrics/SpotifyLyricsApi;-><clinit>()V
@@ -21011,8 +21006,6 @@ Lcom/lastwave/app/data/lyrics/LyricsTranslation$recentTranslations$1;
 Lcom/lastwave/app/data/lyrics/LyricsTranslation;
 Lcom/lastwave/app/data/lyrics/MegalobizLyricsApi$Companion;
 Lcom/lastwave/app/data/lyrics/MegalobizLyricsApi;
-Lcom/lastwave/app/data/lyrics/MusixmatchLyricsApi$$ExternalSyntheticLambda2;
-Lcom/lastwave/app/data/lyrics/MusixmatchLyricsApi;
 Lcom/lastwave/app/data/lyrics/SpotifyLyricsApi$$ExternalSyntheticLambda0;
 Lcom/lastwave/app/data/lyrics/SpotifyLyricsApi;
 Lcom/lastwave/app/data/lyrics/UnisonLyricsApi$$ExternalSyntheticLambda0;
