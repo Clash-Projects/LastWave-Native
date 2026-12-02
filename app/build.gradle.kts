@@ -591,6 +591,7 @@ configurations.all {
 }
 
 tasks.withType<Test> {
+    systemProperty("robolectric.dependency.repo.url", "https://repo.maven.apache.org/maven2")
     maxHeapSize = "2048m"
     if (System.getenv("CI") != null) {
         javaLauncher.set(project.extensions.getByType<org.gradle.jvm.toolchain.JavaToolchainService>().launcherFor {

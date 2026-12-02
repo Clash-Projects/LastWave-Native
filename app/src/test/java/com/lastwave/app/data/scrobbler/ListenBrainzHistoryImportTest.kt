@@ -113,7 +113,10 @@ class ListenBrainzHistoryImportTest {
         importer.start(account)
         withTimeout(5_000) { importer.state.first { !it.running && it.message != null } }
         importer.start(account)
-        assertThat(importer.state.value.message).contains("rate limit resets")
+        assertThat(importer.state.value.message).contains("ListenBrainz asked us to wait")
+        val resumed = importer(client)
+        resumed.start(account)
+        assertThat(resumed.state.value.message).contains("rate limit resets")
         assertThat(checkpoints.getLong("${exportCheckpointKey(account)}.retry", 0L)).isGreaterThan(System.currentTimeMillis())
         coVerify(exactly = 1) { client.request(account) }
     }
