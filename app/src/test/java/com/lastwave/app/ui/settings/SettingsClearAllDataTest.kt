@@ -274,6 +274,7 @@ class SettingsClearAllDataTest {
             "exclusions",
             "podcast-progress",
             "playlists",
+            "listening-history",
             "session",
         ).inOrder()
         assertThat(completed).isEqualTo(1)
@@ -325,6 +326,7 @@ class SettingsClearAllDataTest {
             "exclusions",
             "podcast-progress",
             "playlists",
+            "listening-history",
             "session",
         ).inOrder()
         assertThat(completed).isEqualTo(1)
