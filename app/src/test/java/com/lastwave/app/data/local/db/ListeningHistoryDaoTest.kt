@@ -15,7 +15,7 @@ import org.robolectric.annotation.Config
 @RunWith(RobolectricTestRunner::class)
 @Config(sdk = [29], manifest = Config.NONE, application = Application::class)
 class ListeningHistoryDaoTest {
-    private val context get() = RuntimeEnvironment.getApplication<Application>()
+    private val context get() = RuntimeEnvironment.getApplication()
     private val databaseName = "listening-history-migration-test.db"
     private var database: AppDatabase? = null
     private fun event() = ListeningHistoryEntity("event-id", "song|artist", "Song", "Artist", "Album", 1_234_000L,

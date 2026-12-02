@@ -32,7 +32,7 @@ import org.robolectric.annotation.Config
 class ListenBrainzHistoryImportTest {
     private val account = ScrobblerAccount("test-token", "listener")
     private val scopes = mutableListOf<CoroutineScope>()
-    private val context get() = RuntimeEnvironment.getApplication<Application>()
+    private val context get() = RuntimeEnvironment.getApplication()
     private val checkpoints get() = context.getSharedPreferences("listening_history_import", Context.MODE_PRIVATE)
     private val dao = mockk<ListeningHistoryDao>(relaxed = true)
     private val legacy = mockk<SongPlayStatsDao>(relaxed = true)
