@@ -281,7 +281,24 @@ class HomeViewModel @Inject constructor(
     private val extraScrobblerPreferences: ExtraScrobblerPreferences,
     private val extraStatsRepository: ExtraStatsRepository,
     private val extraScrobblers: ExtraScrobblers,
+    private val recapTriggerManager: com.lastwave.app.data.recap.RecapTriggerManager,
 ) : ViewModel() {
+
+    /** True when a completed monthly recap exists and hasn't been viewed/dismissed yet. */
+    val recapBannerEligible: kotlinx.coroutines.flow.StateFlow<Boolean> =
+        recapTriggerManager.isBannerEligible().stateIn(
+            scope = viewModelScope,
+            started = kotlinx.coroutines.flow.SharingStarted.WhileSubscribed(5_000),
+            initialValue = false,
+        )
+
+    /** The latest fully-completed recap month ("YYYY-MM"). */
+    val latestRecapMonth: String = recapTriggerManager.latestCompletedMonth()
+
+    /** Marks the latest completed recap month as viewed so the banner stops appearing. */
+    fun markRecapViewed() {
+        viewModelScope.launch { recapTriggerManager.markViewed(latestRecapMonth) }
+    }
 
     companion object {
         private fun isLastFmUsername(username: String): Boolean =

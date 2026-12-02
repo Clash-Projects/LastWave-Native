@@ -121,6 +121,7 @@ class HomeExtraStatsTest {
         extraScrobblerPreferences = accounts,
         extraStatsRepository = extraStats,
         extraScrobblers = extras,
+        recapTriggerManager = mockk<com.lastwave.app.data.recap.RecapTriggerManager>(relaxed = true),
     ).also { store.put("home", it) }
 
     private suspend fun HomeViewModel.awaitState(predicate: (HomeUiState) -> Boolean): HomeUiState =

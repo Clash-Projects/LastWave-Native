@@ -48,7 +48,15 @@ class ListeningHistoryDaoTest {
             it.version = 15
         }
         val after = Room.databaseBuilder(context, AppDatabase::class.java, databaseName)
-            .addMigrations(LISTENING_HISTORY_MIGRATION).allowMainThreadQueries().build()
+            .addMigrations(LISTENING_HISTORY_MIGRATION, object : androidx.room.migration.Migration(16, 17) {
+                override fun migrate(database: androidx.sqlite.db.SupportSQLiteDatabase) {
+                    database.execSQL("""CREATE TABLE IF NOT EXISTS `monthly_recap_snapshots` (
+                        `yearMonth` TEXT NOT NULL, `payloadJson` TEXT NOT NULL,
+                        `generatedAtMillis` INTEGER NOT NULL, `eventCount` INTEGER NOT NULL,
+                        `newestEventAtMillis` INTEGER NOT NULL,
+                        PRIMARY KEY(`yearMonth`))""")
+                }
+            }).allowMainThreadQueries().build()
         database = after
         assertThat(after.songPlayStatsDao().find("song|artist")).isEqualTo(old)
         after.listeningHistoryDao().insert(listOf(event()))

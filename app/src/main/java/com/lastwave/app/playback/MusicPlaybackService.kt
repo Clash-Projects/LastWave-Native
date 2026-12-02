@@ -192,6 +192,8 @@ class MusicPlaybackService : MediaBrowserServiceCompat() {
     internal var lastPositionMs = 0L
     internal var startedAtEpochSec = 0L
     internal var submissionAttempted = false
+    /** One local recap event per playback start/replay; reset on new track or restart. */
+    internal var localEventRecorded = false
     internal var retryCount = 0
     internal var pendingPreviousTrack: PlayableTrack? = null
     internal var pendingPreviousStartedAt: Long = 0L

@@ -508,6 +508,28 @@ private fun RootNavHost(navController: NavHostController) {
             PredictiveBackScreen(onBack = { navController.safePopBackStack(backStackEntry) }) {
                 com.lastwave.app.ui.stats.ListeningStatsScreen(
                     onBack = { navController.safePopBackStack(backStackEntry) },
+                    onOpenMonthlyRecap = { navController.navigate(Screen.MonthlyRecap.createRoute()) },
+                )
+            }
+        }
+
+        composable(
+            route = Screen.MonthlyRecap.route,
+            arguments = listOf(
+                androidx.navigation.navArgument("yearMonth") {
+                    type = androidx.navigation.NavType.StringType
+                    nullable = true
+                    defaultValue = ""
+                },
+            ),
+        ) { backStackEntry ->
+            val yearMonth = backStackEntry.arguments?.getString("yearMonth")?.takeIf(String::isNotBlank)
+            val monthlyRecapViewModel: MonthlyRecapViewModel = hiltViewModel()
+            PredictiveBackScreen(onBack = { navController.safePopBackStack(backStackEntry) }) {
+                com.lastwave.app.ui.recap.MonthlyRecapScreen(
+                    yearMonth = yearMonth,
+                    onBack = { navController.safePopBackStack(backStackEntry) },
+                    viewModel = monthlyRecapViewModel,
                 )
             }
         }

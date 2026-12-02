@@ -13,10 +13,11 @@ import com.lastwave.app.data.podcast.PodcastProgressEntity
         DownloadedTrackEntity::class,
         SongPlayStatsEntity::class,
         ListeningHistoryEntity::class,
+        MonthlyRecapSnapshotEntity::class,
         RelatedGraphEdgeEntity::class,
         PodcastProgressEntity::class,
     ],
-    version = 16,
+    version = 17,
     exportSchema = false,
 )
 abstract class AppDatabase : RoomDatabase() {
@@ -26,6 +27,7 @@ abstract class AppDatabase : RoomDatabase() {
     abstract fun downloadedTrackDao(): DownloadedTrackDao
     abstract fun songPlayStatsDao(): SongPlayStatsDao
     abstract fun listeningHistoryDao(): ListeningHistoryDao
+    abstract fun monthlyRecapSnapshotDao(): MonthlyRecapSnapshotDao
     abstract fun relatedGraphDao(): RelatedGraphDao
     abstract fun podcastProgressDao(): PodcastProgressDao
 }

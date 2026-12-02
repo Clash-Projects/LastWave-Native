@@ -126,6 +126,7 @@ import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.text.font.FontWeight
 import com.lastwave.app.ui.shell.FloatingNavDefaults
+import com.lastwave.app.ui.recap.components.RecapBannerCard
 import coil.compose.SubcomposeAsyncImage
 import com.lastwave.app.data.repository.HomeAlbum
 import com.lastwave.app.data.repository.HomeArtistItem
@@ -168,11 +169,13 @@ fun HomeScreen(
     onOpenListeningStats: () -> Unit = {},
     onOpenFriends: () -> Unit,
     onOpenDownloads: () -> Unit = {},
+    onOpenMonthlyRecap: () -> Unit = {},
     avatarUrl: String? = null,
     viewModel: HomeViewModel = hiltViewModel(),
     artistAlbumNavigator: com.lastwave.app.ui.navigation.ArtistAlbumNavigator = hiltViewModel<ArtistAlbumNavBridgeHome>().navigator,
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
+    val bannerEligible by viewModel.recapBannerEligible.collectAsStateWithLifecycle()
     val jamViewModel: com.lastwave.app.ui.jam.LastWaveJamViewModel = hiltViewModel()
     var showJamSheet by remember { mutableStateOf(false) }
     val lifecycleOwner = LocalLifecycleOwner.current
@@ -295,6 +298,19 @@ fun HomeScreen(
                     },
                 )
                 Spacer(Modifier.height(12.dp))
+                if (bannerEligible && viewModel.latestRecapMonth.isNotBlank()) {
+                    RecapBannerCard(
+                        yearMonth = viewModel.latestRecapMonth,
+                        onViewRecap = {
+                            viewModel.markRecapViewed()
+                            onOpenMonthlyRecap()
+                        },
+                        onDismiss = {
+                            viewModel.markRecapViewed()
+                        },
+                        modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 8.dp, bottom = 8.dp),
+                    )
+                }
             }
 
 
