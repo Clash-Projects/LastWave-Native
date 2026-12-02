@@ -89,8 +89,7 @@ internal suspend fun InnerTubeMusicApi.fetchAccountInfoImpl(): YtAccountInfo? = 
             accountName = accountName,
             channelHandle = header.obj("channelHandle")?.array("runs")?.firstOrNull()
                 ?.asObject()?.string("text"),
-            photoUrl = header.obj("accountPhoto")?.obj("thumbnails")?.array("thumbnails")
-                ?.lastOrNull()?.asObject()?.string("url"),
+            photoUrl = header.obj("accountPhoto")?.let { extractThumbnailsUrl(it) },
         )
     }
 
@@ -137,8 +136,7 @@ internal suspend fun InnerTubeMusicApi.fetchAvailableChannelsImpl(): List<YtChan
                     accountName = name,
                     channelHandle = header.obj("channelHandle")?.array("runs")?.firstOrNull()
                         ?.asObject()?.string("text"),
-                    photoUrl = header.obj("accountPhoto")?.obj("thumbnails")?.array("thumbnails")
-                        ?.lastOrNull()?.asObject()?.string("url"),
+                    photoUrl = header.obj("accountPhoto")?.let { extractThumbnailsUrl(it) },
                     isActive = true,
                 )
             }
@@ -153,8 +151,7 @@ internal suspend fun InnerTubeMusicApi.fetchAvailableChannelsImpl(): List<YtChan
                 ?: continue
             if (name.isBlank()) continue
             val (channelId, authUser) = findChannelToken(item)
-            val photo = item.obj("accountPhoto")?.obj("thumbnails")?.array("thumbnails")
-                ?.lastOrNull()?.asObject()?.string("url")
+            val photo = item.obj("accountPhoto")?.let { extractThumbnailsUrl(it) }
                 ?: extractThumbnailsUrl(item)
             val handle = item.obj("channelHandle")?.array("runs")?.firstOrNull()
                 ?.asObject()?.string("text")
@@ -240,8 +237,7 @@ internal fun InnerTubeMusicApi.parseAccountSwitcherChannels(root: JsonObject): L
             // "Other accounts" rows without a channel are still useful as
             // multi-login targets, but nameless rows never are.
             val (pageId, authUser, isSelected) = findSwitcherToken(item)
-            val photo = item.obj("accountPhoto")?.obj("thumbnails")?.array("thumbnails")
-                ?.lastOrNull()?.asObject()?.string("url")
+            val photo = item.obj("accountPhoto")?.let { extractThumbnailsUrl(it) }
                 ?: extractThumbnailsUrl(item)
             val handle = item.obj("channelHandle")?.array("runs")?.firstOrNull()
                 ?.asObject()?.string("text")

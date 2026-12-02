@@ -98,7 +98,6 @@ class FeedViewModel @Inject constructor(
     private val innerTube: InnerTubeMusicApi,
     private val recommendationRepository: RecommendationRepository,
     private val ytAuth: YtMusicAuthManager,
-    private val homeRepository: com.lastwave.app.data.repository.HomeRepository,
     private val discoverRepository: com.lastwave.app.data.discover.DiscoverRepository,
     private val genresRepository: com.lastwave.app.data.generate.GenresRepository,
     private val songPlayStatsDao: SongPlayStatsDao,
@@ -206,7 +205,7 @@ class FeedViewModel @Inject constructor(
                 _uiState.update { current ->
                     current.copy(
                         isLoading = cached == null,
-                        avatarUrl = if (connection.isConnected) (ytPhoto ?: current.avatarUrl) else null,
+                        avatarUrl = ytPhoto,
                         feedData = cached ?: FeedData(
                             isYtConnected = connection.isConnected,
                             ytAccountName = connection.accountName.takeIf { connection.isConnected },
@@ -218,20 +217,12 @@ class FeedViewModel @Inject constructor(
                 if (connection.isConnected && connection.photoUrl.isNullOrBlank()) {
                     launch(Dispatchers.IO) {
                         val info = runCatching { innerTube.fetchAccountInfo() }.getOrNull()
-                        if (info != null && !info.photoUrl.isNullOrBlank()) {
+                        if (info != null && !info.photoUrl.isNullOrBlank() && ytAuth.connection.value == connection) {
                             ytAuth.updateAccountIdentity(info.accountName, info.channelHandle, info.photoUrl)
                         }
                     }
                 }
                 loadFeed()
-            }
-        }
-        viewModelScope.launch {
-            val stats = runCatching { homeRepository.fetchStats().getOrNull() }.getOrNull()
-            if (stats?.avatarUrl != null) {
-                _uiState.update { current ->
-                    if (current.avatarUrl.isNullOrBlank()) current.copy(avatarUrl = stats.avatarUrl) else current
-                }
             }
         }
     }
@@ -370,19 +361,6 @@ class FeedViewModel @Inject constructor(
                     )
                 }
                 lastLoadedMillis = System.currentTimeMillis()
-                val stats = runCatching { homeRepository.fetchStats().getOrNull() }.getOrNull()
-                ensureActive()
-                if (ytAuth.connection.value == connection &&
-                    sessionPreferences.session.value.username.takeIf(String::isNotBlank) == username
-                ) {
-                    _uiState.update { current ->
-                        if (current.avatarUrl.isNullOrBlank() && stats?.avatarUrl != null) {
-                            current.copy(avatarUrl = stats.avatarUrl)
-                        } else {
-                            current
-                        }
-                    }
-                }
             } catch (_: Exception) {
                 ensureActive()
                 _uiState.update {
