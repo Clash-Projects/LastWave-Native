@@ -560,11 +560,12 @@ class InnerTubeMusicApi @Inject constructor(
     }
 
     /**
-     * Plain lyrics from a video's YouTube Music "Lyrics" tab, when it has
-     * one: `next` names the tab's browse endpoint, `browse` answers with a
-     * description shelf holding the text.
+     * Lyrics from a video's YouTube Music "Lyrics" tab, when it has one:
+     * `next` names the tab's browse endpoint, an unauthenticated mobile
+     * (`ANDROID_MUSIC`) `browse` call yields timed cues when present, and a
+     * standard `WEB_REMIX` `browse` serves as fallback for plain descriptions.
      */
-    suspend fun fetchLyricsTabText(videoId: String): String? {
+    suspend fun fetchLyricsTabContent(videoId: String): YouTubeMusicTabLyrics? {
         val id = videoId.trim()
         if (!VIDEO_ID_PATTERN.matches(id)) return null
         val config = getWebConfig()
@@ -595,24 +596,61 @@ class InnerTubeMusicApi @Inject constructor(
             ?: tabs.drop(1).firstNotNullOfOrNull(::firstBrowseEndpoint)
             ?: return null
         val browseId = endpoint.string("browseId")?.takeIf { it.isNotBlank() } ?: return null
-        val params = endpoint.string("params")
-        val page = post(
+        val params = endpoint.string("params")?.takeIf { it.isNotBlank() }
+
+        // YouTube returns `timedLyricsData` only to mobile app clients and must
+        // stay unauthenticated so account headers do not reject the request.
+        val mobileClient = PLAYER_CLIENTS.firstOrNull { it.name == "ANDROID_MUSIC" }
+        val mobilePage = if (mobileClient != null) {
+            try {
+                post(
+                    url = "$MUSIC_API/browse?key=${mobileClient.apiKey}&prettyPrint=false",
+                    body = buildJsonObject {
+                        put("context", playerRequestContext(mobileClient, config.visitorData))
+                        put("browseId", browseId)
+                        params?.let { put("params", it) }
+                    },
+                    clientName = mobileClient.name,
+                    clientVersion = mobileClient.version,
+                    userAgent = mobileClient.userAgent,
+                    authenticated = false,
+                    visitorData = config.visitorData,
+                    callTimeoutMs = RELATED_REQUEST_TIMEOUT_MS,
+                )
+            } catch (cancellation: kotlinx.coroutines.CancellationException) {
+                throw cancellation
+            } catch (_: Exception) {
+                null
+            }
+        } else null
+
+        if (mobilePage != null) {
+            val timed = parseTimedLyricsPayload(mobilePage)
+            if (timed.isNotEmpty()) {
+                return YouTubeMusicTabLyrics(
+                    timedEntries = timed,
+                    untimedText = timed.joinToString("\n") { it.line },
+                )
+            }
+            parseDescriptionShelfLyrics(mobilePage, ::youtubeText)?.let { plain ->
+                return YouTubeMusicTabLyrics(untimedText = plain)
+            }
+        }
+
+        val webPage = post(
             url = "$MUSIC_API/browse?key=${config.apiKey}&prettyPrint=false",
             body = buildJsonObject {
                 put("context", context("WEB_REMIX", config.clientVersion, config.visitorData))
                 put("browseId", browseId)
-                params?.takeIf { it.isNotBlank() }?.let { put("params", it) }
+                params?.let { put("params", it) }
             },
             clientName = "WEB_REMIX",
             clientVersion = config.clientVersion,
             userAgent = WEB_USER_AGENT,
             callTimeoutMs = RELATED_REQUEST_TIMEOUT_MS,
         )
-        val shelves = mutableListOf<JsonObject>()
-        collectObjects(page, "musicDescriptionShelfRenderer", shelves)
-        return shelves.firstNotNullOfOrNull { shelf ->
-            youtubeText(shelf["description"])?.trim()?.takeIf { it.isNotBlank() }
-        }
+        val plainText = parseDescriptionShelfLyrics(webPage, ::youtubeText) ?: return null
+        return YouTubeMusicTabLyrics(untimedText = plainText)
     }
 
     /**

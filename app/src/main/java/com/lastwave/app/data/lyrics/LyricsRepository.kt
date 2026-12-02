@@ -562,6 +562,9 @@ class LyricsRepository @Inject constructor(
                     if (!excludedProviders.contains(com.lastwave.app.data.local.LyricsProvider.YOUTUBE_CAPTIONS)) {
                         requests.add(async<LyricsResult.Success?> { fetchWordFromYouTubeCaptions(effectiveVideoId, durationSeconds) })
                     }
+                    if (!excludedProviders.contains(com.lastwave.app.data.local.LyricsProvider.YOUTUBE_MUSIC)) {
+                        requests.add(async<LyricsResult.Success?> { fetchFromYouTubeMusic(effectiveVideoId, durationSeconds, allowPlain = false) })
+                    }
                     if (!excludedProviders.contains(com.lastwave.app.data.local.LyricsProvider.SPOTIFY)) {
                         requests.add(async<LyricsResult.Success?> { fetchWordFromSpotify(title, artist, durationSeconds) })
                     }
@@ -662,9 +665,16 @@ class LyricsRepository @Inject constructor(
             return@withContext it
         }
 
-        // 4. LAST RESORTS: community-scraped line-sync, then the video's own
-        // plain text (exact cut, no timing), then the web catalogue. Reached
-        // only when every timed source above found nothing.
+        // 4. LAST RESORTS: video's timed Lyrics tab, community-scraped
+        // line-sync, then the video's plain text (exact cut, no timing), then
+        // the web catalogue. Reached only when every source above missed.
+        if (!excludedProviders.contains(com.lastwave.app.data.local.LyricsProvider.YOUTUBE_MUSIC)) {
+            fetchFromYouTubeMusic(effectiveVideoId, durationSeconds, allowPlain = false)?.let { timedVideoLyrics ->
+                recordHitStatus(title, artist, effectiveVideoId, timedVideoLyrics)
+                cache[cacheKey] = timedVideoLyrics
+                return@withContext timedVideoLyrics
+            }
+        }
         if (!excludedProviders.contains(com.lastwave.app.data.local.LyricsProvider.MEGALOBIZ)) {
             fetchWordFromMegalobiz(title, artist, durationSeconds)?.let { scraped ->
                 recordHitStatus(title, artist, effectiveVideoId, scraped)
@@ -673,7 +683,7 @@ class LyricsRepository @Inject constructor(
             }
         }
         if (!excludedProviders.contains(com.lastwave.app.data.local.LyricsProvider.YOUTUBE_MUSIC)) {
-            fetchPlainFromYouTubeMusic(effectiveVideoId)?.let { videoLyrics ->
+            fetchFromYouTubeMusic(effectiveVideoId, durationSeconds, allowPlain = true)?.let { videoLyrics ->
                 recordHitStatus(title, artist, effectiveVideoId, videoLyrics)
                 cache[cacheKey] = videoLyrics
                 return@withContext videoLyrics
@@ -781,7 +791,7 @@ class LyricsRepository @Inject constructor(
         com.lastwave.app.data.local.LyricsProvider.YOUTUBE_CAPTIONS ->
             fetchWordFromYouTubeCaptions(videoId, durationSeconds)
         com.lastwave.app.data.local.LyricsProvider.YOUTUBE_MUSIC ->
-            fetchPlainFromYouTubeMusic(videoId)
+            fetchFromYouTubeMusic(videoId, durationSeconds, allowPlain = true)
         com.lastwave.app.data.local.LyricsProvider.MEGALOBIZ ->
             fetchWordFromMegalobiz(title, artist, durationSeconds)
         com.lastwave.app.data.local.LyricsProvider.SPOTIFY ->
@@ -1070,10 +1080,29 @@ class LyricsRepository @Inject constructor(
         return null
     }
 
-    /** Plain lyrics from the playing video's YouTube Music Lyrics tab. */
-    private suspend fun fetchPlainFromYouTubeMusic(videoId: String?): LyricsResult.Success? {
+    /** Synced or plain lyrics from the playing video's YouTube Music Lyrics tab. */
+    private suspend fun fetchFromYouTubeMusic(
+        videoId: String?,
+        durationSeconds: Int?,
+        allowPlain: Boolean = true,
+    ): LyricsResult.Success? {
         try {
-            val text = youtubeLyricsApi.fetchMusicTabLyrics(videoId) ?: return null
+            val tab = youtubeLyricsApi.fetchMusicTabLyrics(videoId) ?: return null
+            if (tab.syncedLines.isNotEmpty()) {
+                val normalized = normalizeLyricTiming(tab.syncedLines)
+                if (normalized.isNotEmpty() && plausibleDuration(normalized, durationSeconds)) {
+                    return LyricsResult.Success(
+                        lines = normalized,
+                        isSynced = true,
+                        isWordSynced = false,
+                        plainLyrics = tab.plainText ?: normalized.joinToString("\n") { it.text },
+                        isInstrumental = false,
+                        source = "YouTube Music (Line-Sync)",
+                    )
+                }
+            }
+            if (!allowPlain) return null
+            val text = tab.plainText ?: return null
             return LyricsResult.Success(
                 lines = emptyList(),
                 isSynced = false,

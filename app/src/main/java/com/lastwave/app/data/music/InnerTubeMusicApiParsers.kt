@@ -1042,3 +1042,51 @@ internal fun String.highResolutionArtwork(): String {
 
 internal fun InnerTubeMusicApi.normalize(value: String): String = TextMatch.normalize(value)
 
+data class YouTubeTimedLyricEntry(
+    val startMs: Long,
+    val durationMs: Long,
+    val line: String,
+)
+
+data class YouTubeMusicTabLyrics(
+    val timedEntries: List<YouTubeTimedLyricEntry> = emptyList(),
+    val untimedText: String? = null,
+)
+
+internal fun parseTimedLyricsPayload(page: JsonObject): List<YouTubeTimedLyricEntry> {
+    val buckets = mutableListOf<JsonArray>()
+    collectArrays(page, "timedLyricsData", buckets)
+    if (buckets.isEmpty()) return emptyList()
+    return buckets.asSequence()
+        .flatten()
+        .mapNotNull { node ->
+            val entry = node.asObject() ?: return@mapNotNull null
+            val cue = entry.obj("cueRange") ?: return@mapNotNull null
+            val startMs = cue.string("startTimeMilliseconds")?.toLongOrNull()
+                ?.takeIf { it >= 0L } ?: return@mapNotNull null
+            val endMs = cue.string("endTimeMilliseconds")?.toLongOrNull()
+            val text = entry.string("lyricLine")?.trim().orEmpty()
+            if (text.isEmpty()) return@mapNotNull null
+            val spanMs = if (endMs != null && endMs > startMs) endMs - startMs else 0L
+            YouTubeTimedLyricEntry(
+                startMs = startMs,
+                durationMs = spanMs,
+                line = text,
+            )
+        }
+        .sortedBy { it.startMs }
+        .toList()
+}
+
+internal fun parseDescriptionShelfLyrics(
+    page: JsonObject,
+    textExtractor: (JsonElement?) -> String?,
+): String? {
+    val shelves = mutableListOf<JsonObject>()
+    collectObjects(page, "musicDescriptionShelfRenderer", shelves)
+    return shelves.firstNotNullOfOrNull { shelf ->
+        textExtractor(shelf["description"])?.trim()?.takeIf { it.isNotBlank() }
+    }
+}
+
+

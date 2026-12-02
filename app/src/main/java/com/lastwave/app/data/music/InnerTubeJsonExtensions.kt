@@ -90,6 +90,17 @@ internal fun collectObjects(element: JsonElement, key: String, output: MutableLi
     }
 }
 
+internal fun collectArrays(element: JsonElement, key: String, output: MutableList<JsonArray>) {
+    when (element) {
+        is JsonObject -> element.forEach { (name, child) ->
+            if (name == key && child is JsonArray) output += child
+            collectArrays(child, key, output)
+        }
+        is JsonArray -> element.forEach { collectArrays(it, key, output) }
+        else -> Unit
+    }
+}
+
 internal fun isSuggestionItem(renderer: JsonObject): Boolean {
     val editEndpoints = mutableListOf<JsonObject>()
     collectObjects(renderer, "playlistEditEndpoint", editEndpoints)
