@@ -272,6 +272,16 @@ class SettingsViewModel @Inject constructor(
             discordPresencePreferences.setEnabled(enabled)
         }
     }
+
+    val discordShowWhenPaused: StateFlow<Boolean> = discordPresencePreferences.showWhenPaused
+        .withSettingsFallback("Discord paused card preference", false)
+        .stateIn(viewModelScope, SettingsSharing, false)
+
+    fun setDiscordShowWhenPaused(show: Boolean) {
+        launchSettingsAction("update Discord paused card") {
+            discordPresencePreferences.setShowWhenPaused(show)
+        }
+    }
     val ytAccountPlaylists = ytMusicLibraryManager.accountPlaylists
     val hiddenYtLibraryPlaylistIds: StateFlow<Set<String>> = ytMusicPreferences.hiddenLibraryPlaylistIds
         .withSettingsFallback("YouTube library visibility", emptySet())
