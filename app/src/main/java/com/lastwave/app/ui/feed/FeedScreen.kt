@@ -308,7 +308,7 @@ fun FeedScreen(
         }
     }
     LaunchedEffect(shouldLoadMore, state.pagedShelves.size, state.chipShelves.size, musicRecommendations.size, state.chipContinuationToken, state.selectedChip, state.isChipLoading, state.isLoading, state.isRefreshing) {
-        val prefetchMusic = state.isMusicChipActive && musicRecommendations.size < 120 && state.musicRequestCount < 12
+        val prefetchMusic = state.isMusicChipActive && musicRecommendations.size < 28 && state.musicRequestCount < 4
         if ((shouldLoadMore || prefetchMusic) && (!state.isLoading || state.isChipActive) && !state.isLoadingMore && !state.isRefreshing && !state.isChipLoading) {
             viewModel.loadMoreHomeShelves()
         }
@@ -822,10 +822,10 @@ fun FeedScreen(
                             item(key = "chip_loading_skeleton", contentType = "shelf") {
                                 if (state.isMusicChipActive) {
                                     Box(
-                                        modifier = Modifier.fillMaxWidth().height(168.dp).padding(24.dp),
+                                        modifier = Modifier.fillMaxWidth().height(128.dp).padding(16.dp),
                                         contentAlignment = Alignment.Center,
                                     ) {
-                                        ExpressiveInlineLoadingIndicator(size = 64.dp)
+                                        ExpressiveInlineLoadingIndicator(size = 52.dp)
                                     }
                                 } else HomeContainerSection(shape = RoundedCornerShape(28.dp)) {
                                     Column(verticalArrangement = Arrangement.spacedBy(CardTokens.sectionGap)) {
@@ -861,14 +861,15 @@ fun FeedScreen(
                                     position = groupPositionFor(index, musicRecommendations.size),
                                     onClick = { viewModel.playTracksQueue(musicRecommendations, index, "Music") },
                                     onLongClick = { miniTrayTrack = trackTray(track, "Music", viewModel::playTrack) },
-                                    modifier = Modifier.padding(horizontal = 12.dp, vertical = 2.dp),
+                                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
+                                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 1.5.dp),
                                     leading = {
                                         ArtworkImage(
                                             name = track.title,
                                             artist = track.artist,
                                             embeddedUrl = track.artworkUrl,
                                             fallbackIcon = Icons.Rounded.MusicNote,
-                                            modifier = Modifier.size(60.dp).clip(RoundedCornerShape(16.dp)),
+                                            modifier = Modifier.size(48.dp).clip(RoundedCornerShape(12.dp)),
                                         )
                                     },
                                 )

@@ -2220,7 +2220,7 @@ fun SettingsScreen(
                                                 ScrobblerSettingsPage.LIBREFM -> Icons.Rounded.Album
                                             },
                                             iconContainer = MaterialTheme.colorScheme.primaryContainer,
-                                            iconTint = if (page == ScrobblerSettingsPage.LISTENBRAINZ) Color.Unspecified else MaterialTheme.colorScheme.onPrimaryContainer,
+                                            iconTint = MaterialTheme.colorScheme.onPrimaryContainer,
                                             title = page.title,
                                             subtitle = when {
                                                 updating -> stringResource(R.string.set_scrobbler_connecting, page.title)

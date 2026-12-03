@@ -27,6 +27,7 @@ import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Bolt
 import androidx.compose.material.icons.rounded.CalendarMonth
 import androidx.compose.material.icons.rounded.History
+import androidx.compose.material.icons.rounded.MusicNote
 import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material.icons.rounded.Timer
 import androidx.compose.material.icons.rounded.TrendingUp
@@ -365,18 +366,17 @@ fun RankedCategoryRow(
                     )
                 }
                 Spacer(Modifier.width(14.dp))
-                if (!item.artworkUrl.isNullOrBlank()) {
-                    AsyncImage(
-                        model = item.artworkUrl,
-                        contentDescription = null,
-                        contentScale = ContentScale.Crop,
-                        modifier = Modifier
-                            .size(44.dp)
-                            .clip(RoundedCornerShape(10.dp))
-                            .background(MaterialTheme.colorScheme.surfaceVariant),
-                    )
-                    Spacer(Modifier.width(12.dp))
-                }
+                com.lastwave.app.ui.common.ArtworkImage(
+                    name = item.artworkName,
+                    artist = item.artworkArtist,
+                    embeddedUrl = item.artworkUrl,
+                    fallbackIcon = Icons.Rounded.MusicNote,
+                    modifier = Modifier
+                        .size(44.dp)
+                        .clip(RoundedCornerShape(10.dp))
+                        .background(MaterialTheme.colorScheme.surfaceVariant),
+                )
+                Spacer(Modifier.width(12.dp))
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
                         text = item.title,

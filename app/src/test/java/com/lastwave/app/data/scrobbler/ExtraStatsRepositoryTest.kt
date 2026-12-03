@@ -237,4 +237,29 @@ class ExtraStatsRepositoryTest {
         assertThat(requests.last().url.queryParameter("min_ts")).isNull()
         assertThat(second.totalPages).isEqualTo(2)
     }
+
+    @Test fun listenBrainzPreservesAlbumDurationCaaArtAndTopArtistsWithRange() = runBlocking {
+        val mbid = "11111111-1111-1111-1111-111111111111"
+        val caa = "22222222-2222-2222-2222-222222222222"
+        val repo = repository { request ->
+            200 to when (request.url.pathSegments.last()) {
+                "listens" -> """{"payload":{"listens":[{"listened_at":$now,"track_metadata":{"track_name":"Song","artist_name":"Artist","release_name":"Discovery","additional_info":{"duration_ms":245000},"mbid_mapping":{"caa_release_mbid":"$caa","artist_mbids":["$mbid"]}}}]}}"""
+                "artists" -> """{"payload":{"artists":[{"artist_name":"Artist","artist_mbids":["$mbid"],"listen_count":19}],"total_artist_count":1}}"""
+                "recordings" -> """{"payload":{"recordings":[{"track_name":"Song","artist_name":"Artist","release_name":"Discovery","caa_release_mbid":"$caa","listen_count":19}],"total_recording_count":1}}"""
+                "releases" -> """{"payload":{"releases":[{"release_name":"Discovery","artist_name":"Artist","caa_release_mbid":"$caa","listen_count":19}],"total_release_count":1}}"""
+                "listening-activity" -> """{"payload":{"listening_activity":[{"from_ts":1000,"to_ts":2000,"listen_count":19}]}}"""
+                "listen-count" -> """{"payload":{"count":19}}"""
+                "playing-now" -> """{"payload":{"listens":[]}}"""
+                else -> error("Unexpected endpoint")
+            }
+        }
+        val data = repo.fetch(ExtraService.LISTENBRAINZ, account).getOrThrow()
+        assertThat(data.recent.single().album).isEqualTo("Discovery")
+        assertThat(data.recent.single().durationMs).isEqualTo(245_000L)
+        assertThat(data.recent.single().artworkUrl).contains(caa)
+        assertThat(data.topAlbums.single().artworkUrl).contains(caa)
+        assertThat(data.topArtists.single().mbid).isEqualTo(mbid)
+        val rangedArtists = repo.fetchBrainzTopArtists(account, range = "week")
+        assertThat(rangedArtists.single().mbid).isEqualTo(mbid)
+    }
 }

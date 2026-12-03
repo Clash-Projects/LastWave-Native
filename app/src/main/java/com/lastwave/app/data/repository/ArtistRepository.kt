@@ -7,6 +7,7 @@ import com.lastwave.app.data.model.ArtistAlbumItem
 import com.lastwave.app.data.model.ArtistPageData
 import com.lastwave.app.data.model.ArtistSummaryItem
 import com.lastwave.app.data.music.InnerTubeMusicApi
+import com.lastwave.app.data.network.ITunesSearchClient
 import com.lastwave.app.data.network.LastFmApiService
 import com.lastwave.app.data.scrobbler.ExtraScrobblerPreferences
 import com.lastwave.app.data.scrobbler.ExtraService
@@ -32,6 +33,7 @@ class ArtistRepository @Inject constructor(
     private val sessionPreferences: SessionPreferences,
     private val extraScrobblerPreferences: ExtraScrobblerPreferences,
     private val listenBrainzClient: ListenBrainzClient,
+    private val iTunesSearchClient: ITunesSearchClient,
 ) {
     private val json = Json { ignoreUnknownKeys = true }
 
@@ -70,6 +72,13 @@ class ArtistRepository @Inject constructor(
 
             val lastFmDeferred = async {
                 runCatching { fetchLastFmArtistInfo(cleanName) }.getOrNull()
+            }
+
+            val brainzAccount = runCatching {
+                extraScrobblerPreferences.current(ExtraService.LISTENBRAINZ)
+            }.getOrNull() ?: com.lastwave.app.data.scrobbler.ScrobblerAccount()
+            val brainzTagsDeferred = async {
+                runCatching { listenBrainzClient.artistTags(cleanName, brainzAccount) }.getOrDefault(emptyList())
             }
 
             val ytData = innerTubeDeferred.await()
@@ -133,14 +142,20 @@ class ArtistRepository @Inject constructor(
             )
             if (topSongs.isNotEmpty()) onLoaded(pageData)
             val lfmData = lastFmDeferred.await()
-            val lbTags = if (lfmData?.tags.isNullOrEmpty()) {
-                runCatching {
-                    listenBrainzClient.artistTags(
-                        finalName,
-                        extraScrobblerPreferences.current(ExtraService.LISTENBRAINZ),
-                    )
+            var lbTags = brainzTagsDeferred.await()
+            if (lfmData?.tags.isNullOrEmpty() && lbTags.isEmpty()) {
+                val hintTrack = topSongs.firstOrNull()?.title
+                lbTags = runCatching {
+                    listenBrainzClient.artistTags(finalName, brainzAccount, trackName = hintTrack)
                 }.getOrDefault(emptyList())
-            } else emptyList()
+                if (lbTags.isEmpty()) {
+                    lbTags = runCatching {
+                        iTunesSearchClient.searchSongs(finalName, limit = 3)
+                            .mapNotNull { it.primaryGenreName?.takeIf { g -> g.isNotBlank() && !g.equals("Music", ignoreCase = true) } }
+                            .distinct()
+                    }.getOrDefault(emptyList())
+                }
+            }
             pageData.copy(
                 artworkUrl = pageData.artworkUrl ?: lfmData?.artworkUrl?.takeIf(ArtworkNormalizer::isRealImage),
                 bannerUrl = pageData.bannerUrl ?: lfmData?.artworkUrl?.takeIf(ArtworkNormalizer::isRealImage),

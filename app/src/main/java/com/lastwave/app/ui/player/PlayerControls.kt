@@ -587,10 +587,20 @@ internal fun PlayerUtilityControls(
             iconSize = if (isTranslucent) 19.dp else 20.dp,
             modifier = Modifier.weight(1f).height(if (isTranslucent) 44.dp else 48.dp),
         )
-        val isCustomAudio = state.speed != 1f || state.pitch != 1f
+        val eqEnabled by remember(player) { player.isEqualizerEnabled }
+            .collectAsStateWithLifecycle(initialValue = false)
+        val autoEqEnabled by player.isAutoEqEnabled.collectAsStateWithLifecycle()
+        val isCustomAudio = state.speed != 1f || state.pitch != 1f || eqEnabled || autoEqEnabled
+        val audioDescription = when {
+            eqEnabled && autoEqEnabled -> "Equalizer and Auto EQ active"
+            eqEnabled -> "Equalizer active"
+            autoEqEnabled -> "Auto EQ active"
+            isCustomAudio -> "Audio controls active"
+            else -> "Audio controls"
+        }
         PlayerModeButton(
             active = isCustomAudio,
-            description = "Audio controls",
+            description = audioDescription,
             icon = if (isCustomAudio) Icons.Rounded.Tune else Icons.Rounded.VolumeUp,
             onClick = onOpenAudioControls,
             background = edgeButtonBackground,

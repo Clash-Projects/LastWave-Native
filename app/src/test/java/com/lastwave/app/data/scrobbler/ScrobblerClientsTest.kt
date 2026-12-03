@@ -135,4 +135,21 @@ class ScrobblerClientsTest {
         verify(exactly = 1) { call.cancel() }
         coVerify(exactly = 0) { prefs.save(any(), any()) }
     }
+
+    @Test fun artistTagsBatchParsesListenBrainzJsonArrayResponseAndGenreArtists() = runBlocking {
+        val requests = mutableListOf<Request>()
+        val client = ListenBrainzClient(
+            http(
+                200,
+                """[{"artist_mbid":"11111111-1111-1111-1111-111111111111","name":"Daft Punk","tag":{"artist":[{"tag":"electronic","count":40},{"tag":"french house","count":25}]}}]""",
+            ) { requests += it },
+            prefs,
+        )
+        val tagsByArtist = client.artistTagsBatch(
+            listOf("Daft Punk" to "11111111-1111-1111-1111-111111111111"),
+            ScrobblerAccount("token", "listener"),
+        )
+        assertThat(tagsByArtist["daft punk"]).containsExactly("electronic", "french house").inOrder()
+        assertThat(requests.single().url.encodedPath).isEqualTo("/1/metadata/artist/")
+    }
 }

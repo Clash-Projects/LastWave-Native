@@ -296,7 +296,7 @@ internal fun CrossfadeDurationRow(
     Card(
         shape = shape,
         colors = CardDefaults.cardColors(
-            containerColor = if (isHighlighted) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.25f) else MaterialTheme.colorScheme.surfaceContainerHigh
+            containerColor = if (isHighlighted) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.25f) else MaterialTheme.colorScheme.surfaceContainer
         ),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
         modifier = Modifier
@@ -337,6 +337,7 @@ internal fun CrossfadeDurationRow(
                 },
                 valueRange = 1f..12f,
                 steps = 10,
+                colors = lastWaveSliderColors(),
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(top = 6.dp),
@@ -515,6 +516,7 @@ internal fun AutoMixControlsCard(
                         },
                         valueRange = 11f..30f,
                         steps = 18,
+                        colors = lastWaveSliderColors(),
                         modifier = Modifier.fillMaxWidth(),
                     )
 
@@ -567,6 +569,7 @@ internal fun AutoMixControlsCard(
                 Switch(
                     checked = settings.spectralFilterSweepsEnabled,
                     onCheckedChange = onSpectralSweepsChange,
+                    colors = lastWaveSwitchColors(),
                     thumbContent = {
                         Icon(
                             imageVector = if (settings.spectralFilterSweepsEnabled) Icons.Rounded.Check else Icons.Rounded.Close,
@@ -597,7 +600,7 @@ internal fun MusicHapticsControlsCard(
     Card(
         shape = shape,
         colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh
+            containerColor = MaterialTheme.colorScheme.surfaceContainer
         ),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
         modifier = Modifier.fillMaxWidth(),
@@ -771,6 +774,14 @@ internal fun MusicHapticsControlsCard(
                 Switch(
                     checked = config.pauseOnBatterySaver,
                     onCheckedChange = onBatterySaverChange,
+                    colors = lastWaveSwitchColors(),
+                    thumbContent = {
+                        Icon(
+                            imageVector = if (config.pauseOnBatterySaver) Icons.Rounded.Check else Icons.Rounded.Close,
+                            contentDescription = null,
+                            modifier = Modifier.size(SwitchDefaults.IconSize),
+                        )
+                    },
                 )
             }
         }

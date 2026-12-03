@@ -155,11 +155,30 @@ fun HomeUiState.visibleRows(): List<HomeRow> {
             val rows = mutableListOf<HomeRow>()
             nowPlaying?.let { rows += HomeRow.Track(it, badge = null) }
 
-            val dayGroups = dated.groupBy { dateKeyOf(it.timestampMillis ?: 0L) }
+            val cal = Calendar.getInstance()
+            val todayYear = cal.get(Calendar.YEAR)
+            val todayDay = cal.get(Calendar.DAY_OF_YEAR)
+            cal.add(Calendar.DAY_OF_YEAR, -1)
+            val yesterdayYear = cal.get(Calendar.YEAR)
+            val yesterdayDay = cal.get(Calendar.DAY_OF_YEAR)
+            val months = arrayOf("Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec")
+
+            val dayGroups = dated.groupBy {
+                cal.timeInMillis = it.timestampMillis ?: 0L
+                cal.get(Calendar.YEAR) * 400 + cal.get(Calendar.DAY_OF_YEAR)
+            }
             dayGroups.forEach { (_, tracksInDay) ->
                 val firstTrackInDay = tracksInDay.firstOrNull()
                 if (firstTrackInDay != null && firstTrackInDay.timestampMillis != null) {
-                    dateLabelOf(firstTrackInDay.timestampMillis)?.let { rows += HomeRow.DateHeader(it) }
+                    cal.timeInMillis = firstTrackInDay.timestampMillis
+                    val yr = cal.get(Calendar.YEAR)
+                    val dy = cal.get(Calendar.DAY_OF_YEAR)
+                    val header = when {
+                        yr == todayYear && dy == todayDay -> null
+                        yr == yesterdayYear && dy == yesterdayDay -> "Yesterday"
+                        else -> "${cal.get(Calendar.DAY_OF_MONTH)} ${months[cal.get(Calendar.MONTH)]} $yr"
+                    }
+                    header?.let { rows += HomeRow.DateHeader(it) }
                 }
                 val seenKeysInDay = mutableSetOf<String>()
                 val countMap = tracksInDay.groupingBy { it.key }.eachCount()
@@ -208,14 +227,14 @@ fun HomeUiState.visibleRows(): List<HomeRow> {
         HomeSortMode.TOP_ALBUMS -> {
             val rows = mutableListOf<HomeRow>()
             topAlbums.forEach { a ->
-                rows += HomeRow.Album(a, badge = null)
+                rows += HomeRow.Album(a, badge = playCountBadge(a.playCount.coerceAtMost(Int.MAX_VALUE.toLong()).toInt()))
             }
             rows
         }
         HomeSortMode.TOP_ARTISTS -> {
             val rows = mutableListOf<HomeRow>()
             topArtists.forEach { a ->
-                rows += HomeRow.Artist(a, badge = null)
+                rows += HomeRow.Artist(a, badge = playCountBadge(a.playCount.coerceAtMost(Int.MAX_VALUE.toLong()).toInt()))
             }
             rows
         }
@@ -226,28 +245,6 @@ private fun playCountBadge(count: Int): String? {
     if (count <= 0) return null
     return if (count >= 1000) "%.1fk".format(count / 1000.0) else count.toString()
 }
-
-private fun dateKeyOf(millis: Long): String {
-    val cal = Calendar.getInstance().apply { timeInMillis = millis }
-    return "${cal.get(Calendar.YEAR)}-${cal.get(Calendar.DAY_OF_YEAR)}"
-}
-
-private fun dateLabelOf(millis: Long): String? {
-    val target = Calendar.getInstance().apply { timeInMillis = millis }
-    val today = Calendar.getInstance()
-    val yesterday = Calendar.getInstance().apply { add(Calendar.DAY_OF_YEAR, -1) }
-    return when {
-        isSameDay(target, today) -> null
-        isSameDay(target, yesterday) -> "Yesterday"
-        else -> {
-            val months = arrayOf("Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec")
-            "${target.get(Calendar.DAY_OF_MONTH)} ${months[target.get(Calendar.MONTH)]} ${target.get(Calendar.YEAR)}"
-        }
-    }
-}
-
-private fun isSameDay(a: Calendar, b: Calendar): Boolean =
-    a.get(Calendar.YEAR) == b.get(Calendar.YEAR) && a.get(Calendar.DAY_OF_YEAR) == b.get(Calendar.DAY_OF_YEAR)
 
 private const val LISTEN_TICK_MS = 1_000L
 
@@ -616,6 +613,8 @@ class HomeViewModel @Inject constructor(
                 timestampMillis = event.listenedAtMillis,
                 playCount = meta?.playCount ?: 1,
                 videoId = meta?.videoId,
+                album = event.album,
+                durationMs = event.durationMs,
             )
         }
         val seenInHistory = local.history.mapTo(HashSet()) { it.trackKey }
@@ -634,6 +633,8 @@ class HomeViewModel @Inject constructor(
                         timestampMillis = first.listenedAtMillis,
                         playCount = events.size,
                         videoId = meta?.videoId,
+                        album = first.album,
+                        durationMs = events.firstOrNull { it.durationMs > 0L }?.durationMs ?: 0L,
                     )
                 }.sortedByDescending { it.playCount }
         val nowPlaying = if (includeNowPlaying) {
@@ -841,6 +842,7 @@ class HomeViewModel @Inject constructor(
                             notice = data.warning,
                         )
                     }
+                    enrichArtistArtworks(data.topArtists.take(10))
                 },
                 onFailure = {
                     _uiState.update {

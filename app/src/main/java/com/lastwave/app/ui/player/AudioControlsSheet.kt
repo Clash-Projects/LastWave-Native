@@ -357,6 +357,8 @@ internal fun AudioControlsSheet(
 ) {
     val autoEqViewModel: com.lastwave.app.ui.settings.autoeq.AutoEqViewModel = hiltViewModel()
     val autoEqEnabled by autoEqViewModel.enabled.collectAsStateWithLifecycle()
+    val equalizerEnabled by remember(player) { player.isEqualizerEnabled }
+        .collectAsStateWithLifecycle(initialValue = false)
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val haptics = LocalHapticFeedback.current
     var isLocked by remember { mutableStateOf(true) }
@@ -688,7 +690,10 @@ internal fun AudioControlsSheet(
                     com.lastwave.app.ui.common.ConnectedButtonItem("Equalizer", Icons.Rounded.GraphicEq),
                     com.lastwave.app.ui.common.ConnectedButtonItem("Auto EQ", Icons.Rounded.Headphones),
                 ),
-                selectedIndex = if (autoEqEnabled) 1 else -1,
+                selectedIndices = buildSet {
+                    if (equalizerEnabled) add(0)
+                    if (autoEqEnabled) add(1)
+                },
                 onSelect = { selected ->
                     onDismiss()
                     if (selected == 0) onOpenEqualizer() else onOpenAutoEq()

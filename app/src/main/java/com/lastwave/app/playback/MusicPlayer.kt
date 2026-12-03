@@ -125,6 +125,7 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.isActive
@@ -204,6 +205,12 @@ class MusicPlayer @Inject constructor(
 
     val hapticsController: com.lastwave.app.playback.haptics.MusicHapticsController
         get() = musicHapticsController
+
+    val isEqualizerEnabled: Flow<Boolean>
+        get() = equalizerPreferences.settings.map { it.enabled }.distinctUntilChanged()
+
+    val isAutoEqEnabled: StateFlow<Boolean>
+        get() = autoEqController.enabled
 
     internal val appContext = context.applicationContext
     private val powerManager = appContext.getSystemService(Context.POWER_SERVICE) as? PowerManager

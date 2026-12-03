@@ -3,8 +3,11 @@ package com.lastwave.app.data.scrobbler
 import android.content.Context
 import androidx.lifecycle.ViewModel
 import com.lastwave.app.data.local.db.ListeningHistoryDao
+import com.lastwave.app.data.local.db.ListeningHistoryEntity
 import com.lastwave.app.data.local.db.SongPlayStatsDao
 import com.lastwave.app.data.local.db.listeningEventId
+import com.lastwave.app.data.local.db.listeningTrackKey
+import com.lastwave.app.data.repository.HomeTrack
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import java.util.Locale
@@ -74,6 +77,30 @@ class ListenBrainzHistoryImport @Inject constructor(
         legacyStats.clearAll()
         checkpoints.edit().clear().commit()
         _state.value = HistoryImportState()
+    }
+
+    /** Quickly saves already-fetched dated ListenBrainz tracks to local device history without waiting for a ZIP export. */
+    suspend fun syncRecentTracks(account: ScrobblerAccount, tracks: List<HomeTrack>): Int {
+        if (!account.connected || account.user.isBlank() || tracks.isEmpty()) return 0
+        val sourceAccount = "${normalizeServer(account.server, ListenBrainzClient.DEFAULT_SERVER)}|${account.user.lowercase(Locale.ROOT)}"
+        val entities = tracks.mapNotNull { track ->
+            val timestamp = track.timestampMillis?.takeIf { it > 0L } ?: return@mapNotNull null
+            if (track.name.isBlank()) return@mapNotNull null
+            val key = listeningTrackKey(track.name, track.artist)
+            ListeningHistoryEntity(
+                eventId = listeningEventId("listenbrainz", sourceAccount, timestamp, key),
+                trackKey = key,
+                title = track.name,
+                artist = track.artist,
+                album = track.album,
+                listenedAtMillis = timestamp,
+                durationMs = track.durationMs.coerceAtLeast(0L),
+                source = "listenbrainz",
+                sourceAccount = sourceAccount,
+            )
+        }
+        if (entities.isEmpty()) return 0
+        return dao.insert(entities).count { it != -1L }
     }
 
     @Synchronized

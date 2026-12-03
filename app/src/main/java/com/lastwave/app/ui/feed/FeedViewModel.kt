@@ -11,6 +11,7 @@ import com.lastwave.app.data.feed.FeedRepository
 import com.lastwave.app.data.generate.GeneratedTrack
 import com.lastwave.app.data.generate.TasteProfileProvider
 import com.lastwave.app.data.generate.youtubeVideoIdOrNull
+import com.lastwave.app.util.normalizedDiscoveryKey
 import com.lastwave.app.data.local.SessionPreferences
 import com.lastwave.app.data.local.SettingsPreferences
 import com.lastwave.app.data.local.db.SongPlayStatsDao
@@ -420,6 +421,7 @@ class FeedViewModel @Inject constructor(
             MusicRecommendationSession(innerTube, chip, synchronized(recentlyShownMusicKeys) { recentlyShownMusicKeys.toSet() })
         } else null
         musicSession = session
+        cachedSessionHeardSignals = null
         _uiState.update {
             it.copy(
                 selectedChip = chip,
@@ -569,28 +571,39 @@ class FeedViewModel @Inject constructor(
         }
     }
 
+    private var cachedSessionHeardSignals: Pair<Set<String>, Set<String>>? = null
+
     private suspend fun nextMusicRecommendations(session: MusicRecommendationSession): HomePage {
-        val heard = songPlayStatsDao.getAll()
-        // Local play stats cover this install, while the cached taste profile
-        // carries imported/Last.fm and YouTube Music history. Combining both
-        // prevents the Music chip from presenting familiar tracks as discovery
-        // after a history import or account reconnect.
-        val profile = runCatching { tasteProfileProvider.get() }.getOrNull()
-        val profileTracks = profile?.let {
-            it.topTracksRaw + it.recentTracksRaw + it.ytMusicRecentRaw +
-                it.ytMusicLikedRaw + it.ytMusicFeedRaw
-        }.orEmpty()
-        return session.next(
-            heardKeys = buildSet {
+        val (keys, ids) = cachedSessionHeardSignals ?: run {
+            val heard = songPlayStatsDao.getAll()
+            val profile = runCatching { tasteProfileProvider.get() }.getOrNull()
+            val profileTracks = profile?.let {
+                it.topTracksRaw + it.recentTracksRaw + it.ytMusicRecentRaw +
+                    it.ytMusicLikedRaw + it.ytMusicFeedRaw
+            }.orEmpty()
+            val extraKeys = runCatching { discoverRepository.heardDiscoveryKeys() }.getOrDefault(emptySet())
+            val extraVideoIds = runCatching { discoverRepository.heardDiscoveryVideoIds() }.getOrDefault(emptySet())
+            val resolvedKeys = buildSet {
                 addAll(heard.map { GeneratedTrack(it.title, it.artist).key })
+                addAll(heard.map { normalizedDiscoveryKey(it.title, it.artist) })
                 addAll(profile?.topTrackKeys.orEmpty())
                 addAll(profile?.recentTrackKeys.orEmpty())
-                addAll(profileTracks.map(GeneratedTrack::key))
-            },
-            heardVideoIds = buildSet {
+                profileTracks.forEach {
+                    add(it.key)
+                    add(normalizedDiscoveryKey(it.name, it.artist))
+                }
+                addAll(extraKeys)
+            }
+            val resolvedIds = buildSet {
                 addAll(heard.mapNotNull { it.videoId })
                 addAll(profileTracks.mapNotNull { it.youtubeVideoIdOrNull() })
-            },
+                addAll(extraVideoIds)
+            }
+            (resolvedKeys to resolvedIds).also { cachedSessionHeardSignals = it }
+        }
+        return session.next(
+            heardKeys = keys,
+            heardVideoIds = ids,
             excludedKeys = recommendationExclusionKeys.replayCache.lastOrNull().orEmpty(),
         )
     }

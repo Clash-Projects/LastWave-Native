@@ -94,4 +94,26 @@ class MusicRecommendationSessionTest {
         assertThat(result.continuationToken).isNull()
         coVerify(exactly = 1) { api.fetchHomeContinuation("same") }
     }
+
+    @Test
+    fun familiarityShelvesAndNormalizedTitlesAreSkippedAndSeeded() = runBlocking<Unit> {
+        val familiar = YouTubeMusicTrack("fam1", "Comfort Song", "Comfort Artist")
+        val topicHeard = YouTubeMusicTrack("topic1", "Heard Song (Official Video)", "Artist - Topic")
+        val fresh = YouTubeMusicTrack("fresh2", "Real Discovery", "New Artist")
+        coEvery { api.fetchHomePage() } returns HomePage(
+            shelves = listOf(
+                HomeShelf("Listen again", items = listOf(HomeShelfItem.Track(familiar))),
+                HomeShelf("Recommended", items = listOf(HomeShelfItem.Track(topicHeard))),
+            ),
+        )
+        coEvery { api.fetchRelatedSongs(any(), limit = 40) } returns listOf(fresh)
+
+        val result = MusicRecommendationSession(api, HomeChip("Music"), emptySet()).next(
+            heardKeys = setOf(com.lastwave.app.util.normalizedDiscoveryKey("Heard Song", "Artist")),
+            heardVideoIds = emptySet(),
+            excludedKeys = emptySet(),
+        )
+
+        assertThat(result.tracks()).containsExactly(fresh)
+    }
 }

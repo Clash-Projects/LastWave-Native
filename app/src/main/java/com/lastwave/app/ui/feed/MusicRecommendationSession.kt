@@ -7,8 +7,24 @@ import com.lastwave.app.data.music.HomeShelf
 import com.lastwave.app.data.music.HomeShelfItem
 import com.lastwave.app.data.music.InnerTubeMusicApi
 import com.lastwave.app.data.music.YouTubeMusicTrack
+import com.lastwave.app.util.ArtistHelper
+import com.lastwave.app.util.cleanScrobbleMetadata
+import com.lastwave.app.util.normalizedDiscoveryKey
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
+
+private val FAMILIARITY_SHELF_KEYWORDS = listOf(
+    "listen again",
+    "forgotten favorite",
+    "from your library",
+    "replay",
+    "my supermix",
+    "your mix",
+    "mixed for you",
+    "favorites",
+)
+
+private const val MAX_TRACKS_PER_ARTIST_IN_SESSION = 2
 
 /** Keeps discovery moving when Home contains playlists rather than song rows. */
 internal class MusicRecommendationSession(
@@ -28,6 +44,7 @@ internal class MusicRecommendationSession(
     private val requestedTokens = mutableSetOf<String>()
     private val songKeys = mutableSetOf<String>()
     private val videoIds = mutableSetOf<String>()
+    private val artistCounts = mutableMapOf<String, Int>()
 
     private val continuation: String?
         get() = if (!exhausted && (homeContinuation != null || playlists.isNotEmpty() || seeds.isNotEmpty())) {
@@ -41,29 +58,50 @@ internal class MusicRecommendationSession(
     ): HomePage {
         if (exhausted) return HomePage()
         val tracks = mutableListOf<YouTubeMusicTrack>()
-        fun accept(track: YouTubeMusicTrack) {
+        fun queueSeed(videoId: String) {
+            if (videoId.isNotBlank() && seeds.size < 48 && queuedSeeds.add(videoId)) {
+                seeds.addLast(videoId)
+            }
+        }
+        fun accept(track: YouTubeMusicTrack, seedOnly: Boolean = false) {
             if (track.videoId.isBlank()) return
-            if (seeds.size < 48 && queuedSeeds.add(track.videoId)) seeds.addLast(track.videoId)
+            queueSeed(track.videoId)
+            if (seedOnly) return
             val key = GeneratedTrack(track.title, track.artist).key
-            if (key in heardKeys || track.videoId in heardVideoIds || key in excludedKeys ||
-                key in previouslyShown || key in songKeys || track.videoId in videoIds
+            val normKey = normalizedDiscoveryKey(track.title, track.artist)
+            if (key in heardKeys || normKey in heardKeys || track.videoId in heardVideoIds ||
+                key in excludedKeys || normKey in excludedKeys ||
+                key in previouslyShown || normKey in previouslyShown ||
+                key in songKeys || normKey in songKeys || track.videoId in videoIds
             ) return
+            val (_, cleanedArtist) = cleanScrobbleMetadata(track.title, track.artist)
+            val primaryArtist = ArtistHelper.primaryArtist(cleanedArtist)
+                .ifBlank { cleanedArtist }
+                .trim()
+                .lowercase()
+            if (primaryArtist.isNotEmpty() && (artistCounts[primaryArtist] ?: 0) >= MAX_TRACKS_PER_ARTIST_IN_SESSION) return
+            if (primaryArtist.isNotEmpty()) artistCounts[primaryArtist] = (artistCounts[primaryArtist] ?: 0) + 1
             songKeys += key
+            songKeys += normKey
             videoIds += track.videoId
             tracks += track
         }
         fun acceptPage(page: HomePage) {
             homeContinuation = page.continuationToken?.takeUnless { it in requestedTokens }
-            page.shelves.flatMap { it.items }.forEach { item ->
-                when (item) {
-                    is HomeShelfItem.Track -> accept(item.track)
-                    is HomeShelfItem.Playlist -> {
-                        if (item.playlist.id.isNotBlank() && queuedPlaylists.add(item.playlist.id)) {
-                            playlists.addLast(item.playlist.id)
+            page.shelves.forEach { shelf ->
+                val titleLower = shelf.title.trim().lowercase()
+                val isFamiliarityShelf = FAMILIARITY_SHELF_KEYWORDS.any { titleLower.contains(it) }
+                shelf.items.forEach { item ->
+                    when (item) {
+                        is HomeShelfItem.Track -> accept(item.track, seedOnly = isFamiliarityShelf)
+                        is HomeShelfItem.Playlist -> {
+                            if (!isFamiliarityShelf && item.playlist.id.isNotBlank() && queuedPlaylists.add(item.playlist.id)) {
+                                playlists.addLast(item.playlist.id)
+                            }
+                            item.previewSongs.forEach { accept(it, seedOnly = isFamiliarityShelf) }
                         }
-                        item.previewSongs.forEach(::accept)
+                        else -> Unit
                     }
-                    else -> Unit
                 }
             }
         }

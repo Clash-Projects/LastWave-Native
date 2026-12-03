@@ -134,6 +134,7 @@ class FeedViewModelDiscoveryTest {
             discoverRepository,
             genresRepository,
             songPlayStatsDao,
+            tasteProfileProvider,
             previewQueueRepository,
         )
 
