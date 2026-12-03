@@ -471,6 +471,7 @@ fun MainShell(
                             onOpenListeningStats = onOpenListeningStats,
                             onOpenFriends = onOpenFriends,
                             onOpenDownloads = onOpenDownloads,
+                            onOpenMonthlyRecap = { navController.navigate(Screen.MonthlyRecap.createRoute()) },
                             avatarUrl = ytConnection.photoUrl.takeIf { ytConnection.isConnected },
                         )
                         MainTab.PLAYLISTS -> PlaylistScreen(

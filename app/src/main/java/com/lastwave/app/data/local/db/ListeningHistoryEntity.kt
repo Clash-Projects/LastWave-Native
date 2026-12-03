@@ -51,6 +51,22 @@ interface ListeningHistoryDao {
     @Query("SELECT COUNT(*) FROM listening_history WHERE source = 'listenbrainz'")
     suspend fun importedCount(): Int
 
+    /** Dated plays within a half-open month range [startInclusive, endExclusive). */
+    @Query("""
+        SELECT * FROM listening_history
+        WHERE listenedAtMillis >= :startInclusiveMillis AND listenedAtMillis < :endExclusiveMillis
+        ORDER BY listenedAtMillis DESC
+    """)
+    suspend fun getInRange(startInclusiveMillis: Long, endExclusiveMillis: Long): List<ListeningHistoryEntity>
+
+    /** Months ("YYYY-MM", device-local time) that contain at least one dated listen. */
+    @Query("""
+        SELECT DISTINCT strftime('%Y-%m', listenedAtMillis / 1000, 'unixepoch', 'localtime') AS yearMonth
+        FROM listening_history
+        ORDER BY yearMonth DESC
+    """)
+    suspend fun getAvailableMonths(): List<String>
+
     @Query("DELETE FROM listening_history")
     suspend fun clearAll()
 }

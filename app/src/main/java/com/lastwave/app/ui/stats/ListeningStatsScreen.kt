@@ -56,6 +56,7 @@ import com.lastwave.app.ui.shell.FloatingNavDefaults
 @Composable
 fun ListeningStatsScreen(
     onBack: () -> Unit,
+    onOpenMonthlyRecap: () -> Unit = {},
     viewModel: ListeningStatsViewModel = hiltViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
@@ -73,6 +74,7 @@ fun ListeningStatsScreen(
                         if (state.isRefreshing) ExpressiveInlineLoadingIndicator(size = 24.dp)
                         else Icon(Icons.Rounded.Refresh, "Refresh statistics")
                     }
+                    TextButton(onClick = onOpenMonthlyRecap) { Text("Monthly Recap") }
                 }
             }
         },

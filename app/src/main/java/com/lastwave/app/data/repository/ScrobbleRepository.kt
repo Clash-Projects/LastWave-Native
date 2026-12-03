@@ -2,6 +2,9 @@ package com.lastwave.app.data.repository
 
 import com.lastwave.app.data.local.SessionPreferences
 import com.lastwave.app.data.local.awaitLoadedSession
+import com.lastwave.app.data.local.db.ListeningHistoryEntity
+import com.lastwave.app.data.local.db.listeningEventId
+import com.lastwave.app.data.local.db.listeningTrackKey
 import com.lastwave.app.data.network.LastFmApiService
 import com.lastwave.app.data.network.LastFmRateGuard
 import com.lastwave.app.data.network.LastFmSigner
@@ -111,22 +114,10 @@ class ScrobbleRepository @Inject constructor(
         if (artist.equals("Podcast", ignoreCase = true) || track.equals("Podcast", ignoreCase = true)) {
             return Result.Success
         }
-        if (track.isNotBlank() && artist.isNotBlank() && timestampSec > 0L) {
-            // The detector already qualified this play; retries must keep its original timestamp.
-            val key = com.lastwave.app.data.local.db.listeningTrackKey(track, artist)
-            val timestampMs = timestampSec * 1000L
-            try {
-                history.insert(listOf(com.lastwave.app.data.local.db.ListeningHistoryEntity(
-                    eventId = com.lastwave.app.data.local.db.listeningEventId("local", "", timestampMs, key),
-                    trackKey = key, title = track, artist = artist, album = album.orEmpty(),
-                    listenedAtMillis = timestampMs,
-                )))
-                _scrobbleEvents.tryEmit(Unit)
-            } catch (error: Exception) {
-                kotlinx.coroutines.currentCoroutineContext().ensureActive()
-                android.util.Log.w("ScrobbleRepository", "Couldn't save local listen (${error.javaClass.simpleName})")
-            }
-        }
+        // Local recap events are written separately by the playback detector via
+        // recordLocalListen() with the real accumulated duration; scrobble() no
+        // longer inserts a zero-duration row that OnConflictStrategy.IGNORE would
+        // freeze in place. Remote scrobble calls and retry semantics are unchanged.
         // ListenBrainz / Libre.fm get every listen whether or not Last.fm is set up.
         extras.submit(Listen(artist, track, album, timestampSec))
         // Try flushing any previously queued offline scrobbles first
@@ -151,6 +142,38 @@ class ScrobbleRepository @Inject constructor(
             while (offlineQueue.size > MAX_OFFLINE_QUEUE) offlineQueue.poll()
         }
         return result
+    }
+
+    /**
+     * Records a single qualified local listen for the monthly recap, independent
+     * of remote Last.fm/ListenBrainz scrobbling. The event id is derived from
+     * source, account, start timestamp and track key so a re-entry or retry can
+     * never create a duplicate local event (Room inserts with IGNORE).
+     */
+    suspend fun recordLocalListen(
+        title: String,
+        artist: String,
+        album: String?,
+        trackKey: String,
+        listenedAtMillis: Long,
+        durationMs: Long,
+    ): Boolean {
+        if (title.isBlank() || artist.isBlank() || listenedAtMillis <= 0L) return false
+        val eventId = listeningEventId("local", "", listenedAtMillis, trackKey)
+        return runCatching {
+            history.insert(listOf(ListeningHistoryEntity(
+                eventId = eventId,
+                trackKey = trackKey, title = title, artist = artist,
+                album = album.orEmpty(), listenedAtMillis = listenedAtMillis,
+                durationMs = durationMs.coerceAtLeast(0L),
+            )))
+            _scrobbleEvents.tryEmit(Unit)
+            true
+        }.onFailure { error ->
+            currentCoroutineContext().ensureActive()
+            android.util.Log.w("ScrobbleRepository", "Couldn't save local listen (${error.javaClass.simpleName})")
+            false
+        }.getOrDefault(false)
     }
 
     private suspend fun flushPendingScrobbles() {

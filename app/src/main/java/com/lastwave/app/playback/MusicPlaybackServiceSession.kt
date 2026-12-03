@@ -124,6 +124,7 @@ internal fun MusicPlaybackService.detectTransition(state: MusicPlayerState) {
         if (prev != null && !submissionAttempted && accumulatedMs >= 30_000L) {
             val (prevTitle, prevArtist) = cleanTrackMetadata(prev.title, prev.artist)
             val prevStartedAt = pendingPreviousStartedAt
+            val prevTrackKey = com.lastwave.app.data.local.db.listeningTrackKey(prevTitle, prevArtist)
             scope.launch(Dispatchers.IO) {
                 runCatching {
                     scrobbleRepository.scrobble(
@@ -131,6 +132,14 @@ internal fun MusicPlaybackService.detectTransition(state: MusicPlayerState) {
                         track = prevTitle,
                         album = prev.album,
                         timestampSec = prevStartedAt,
+                    )
+                    // Deferred path: the normal loop may not have ticked for the
+                    // previous track, so record its qualified local listen too.
+                    scrobbleRepository.recordLocalListen(
+                        title = prevTitle, artist = prevArtist, album = prev.album,
+                        trackKey = prevTrackKey,
+                        listenedAtMillis = prevStartedAt * 1000,
+                        durationMs = accumulatedMs,
                     )
                 }.onFailure { error ->
                     android.util.Log.e("MusicPlaybackService", "Deferred scrobble failed", error)
@@ -148,6 +157,7 @@ internal fun MusicPlaybackService.detectTransition(state: MusicPlayerState) {
         retryCount = 0
         startedAtEpochSec = System.currentTimeMillis() / 1000
         submissionAttempted = false
+        localEventRecorded = false
 
         if (state.isPlaying) {
             announceNowPlaying(state)
@@ -245,12 +255,41 @@ internal fun MusicPlaybackService.startDetector() {
                     submissionAttempted = false
                     retryCount = 0
                     nowPlayingAnnouncedKey = ""
+                    localEventRecorded = false
                     scrobbleRepository.resetNowPlaying()
                     announceNowPlaying(state)
                 }
                 lastPositionMs = state.positionMs
 
                 accumulatedMs += 1_000
+
+                // Local recap event: once per playback start/replay, independent of
+                // remote scrobbling. Threshold is min(30s, 50% of known duration)
+                // for known tracks, otherwise 30s; never below zero. Podcasts are
+                // excluded by the branch above (they never reach here).
+                if (!localEventRecorded) {
+                    val localThreshold = when {
+                        state.durationMs > 0L -> minOf(30_000L, state.durationMs / 2).coerceAtLeast(0L)
+                        else -> 30_000L
+                    }
+                    if (accumulatedMs >= localThreshold) {
+                        val trackKey = com.lastwave.app.data.local.db.listeningTrackKey(cleanTitle, cleanArtist)
+                        localEventRecorded = true
+                        val listenedAtMillis = startedAtEpochSec * 1000
+                        scope.launch(Dispatchers.IO) {
+                            runCatching {
+                                scrobbleRepository.recordLocalListen(
+                                    title = cleanTitle, artist = cleanArtist, album = track.album,
+                                    trackKey = trackKey,
+                                    listenedAtMillis = listenedAtMillis,
+                                    durationMs = accumulatedMs,
+                                )
+                            }.onFailure { error ->
+                                android.util.Log.e("MusicPlaybackService", "Local recap listen failed", error)
+                            }
+                        }
+                    }
+                }
 
                 if (submissionAttempted) continue
 

@@ -314,6 +314,26 @@ object DatabaseModule {
         }
     }
 
+    /** Creates the monthly_recap_snapshots table and its index, data-preserving. */
+    private val migration16To17 = object : Migration(16, 17) {
+        override fun migrate(database: androidx.sqlite.db.SupportSQLiteDatabase) {
+            database.execSQL(
+                """
+                CREATE TABLE IF NOT EXISTS `monthly_recap_snapshots` (
+                    `yearMonth` TEXT NOT NULL, `payloadJson` TEXT NOT NULL,
+                    `generatedAtMillis` INTEGER NOT NULL, `eventCount` INTEGER NOT NULL,
+                    `newestEventAtMillis` INTEGER NOT NULL,
+                    PRIMARY KEY(`yearMonth`)
+                )
+                """.trimIndent(),
+            )
+            database.execSQL(
+                "CREATE INDEX IF NOT EXISTS `index_monthly_recap_snapshots_yearMonth` " +
+                    "ON `monthly_recap_snapshots` (`yearMonth`)",
+            )
+        }
+    }
+
     @Provides
     @Singleton
     fun provideAppDatabase(@ApplicationContext context: Context): AppDatabase =
@@ -335,6 +355,7 @@ object DatabaseModule {
                 migration12To13,
                 migration13To14,
                 migration14To15,
+                migration16To17,
                 com.lastwave.app.data.local.db.LISTENING_HISTORY_MIGRATION,
             )
             .build()
@@ -366,6 +387,11 @@ object DatabaseModule {
     @Singleton
     fun provideListeningHistoryDao(database: AppDatabase): com.lastwave.app.data.local.db.ListeningHistoryDao =
         database.listeningHistoryDao()
+
+    @Provides
+    @Singleton
+    fun provideMonthlyRecapSnapshotDao(database: AppDatabase): com.lastwave.app.data.local.db.MonthlyRecapSnapshotDao =
+        database.monthlyRecapSnapshotDao()
 
     @Provides
     @Singleton
