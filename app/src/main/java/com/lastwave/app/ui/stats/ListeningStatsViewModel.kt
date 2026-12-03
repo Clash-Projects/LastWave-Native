@@ -202,7 +202,7 @@ class ListeningStatsViewModel @Inject constructor(
 
                             val artMap = buildTrackArtMap(data.topTracks + data.recent)
                             val knownSecondsFromLocal = mergedEvents.sumOf { it.durationMs.coerceAtLeast(0L) } / 1000L
-                            val mergedStats = if (data.stats.knownListeningSeconds <= 0L && knownSecondsFromLocal > 0L) {
+                            val mergedStats = if ((data.stats.knownListeningSeconds ?: 0L) <= 0L && knownSecondsFromLocal > 0L) {
                                 data.stats.copy(knownListeningSeconds = knownSecondsFromLocal)
                             } else data.stats
                             StatsSnapshot(
@@ -393,7 +393,7 @@ class ListeningStatsViewModel @Inject constructor(
         val max = rows.maxOfOrNull { it.plays }?.coerceAtLeast(1) ?: 1
         val eventDurationSum = events.sumOf { it.durationMs.coerceAtLeast(0L) }
         val knownMs = if (allTime) {
-            maxOf(local?.knownListeningMs ?: 0L, eventDurationSum, overall.knownListeningSeconds * 1000L)
+            maxOf(local?.knownListeningMs ?: 0L, eventDurationSum, (overall.knownListeningSeconds ?: 0L) * 1000L)
         } else {
             eventDurationSum
         }
