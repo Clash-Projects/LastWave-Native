@@ -38,14 +38,17 @@ val buildBranchName = System.getenv("GITHUB_HEAD_REF")?.takeIf { it.isNotBlank()
     }.getOrNull()?.takeIf { it.isNotBlank() }
     ?: "main"
 val branchPackageSlug = buildBranchName.lowercase()
-    .replace(Regex("[^a-z0-9]+"), ".").trim('.').take(42).ifBlank { "branch" }
+    .split(Regex("[^a-z0-9]+"))
+    .filter { it.isNotBlank() }
+    .map { segment -> if (segment.first().isDigit()) "b$segment" else segment }
+    .joinToString(".").take(42).ifBlank { "branch" }
 val branchPackageHash = MessageDigest.getInstance("SHA-256")
     .digest(buildBranchName.toByteArray(Charsets.UTF_8))
     .take(4).joinToString("") { "%02x".format(it) }
 val branchApplicationId = if (buildBranchName == "main") {
     "legendjunior.forkwave"
 } else {
-    "legendjunior.forkwave.dev.$branchPackageSlug.$branchPackageHash"
+    "legendjunior.forkwave.dev.$branchPackageSlug.h$branchPackageHash"
 }
 
 var nativeVaultCertPrefix = "PLACEHOLDER_REPLACE_WITH_YOUR_CERT_SHA256"
