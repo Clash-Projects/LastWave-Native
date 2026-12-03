@@ -268,7 +268,7 @@ class ListenBrainzClient @Inject constructor(
         mbids: List<String>,
         account: ScrobblerAccount = ScrobblerAccount(),
     ): Map<String, List<String>> {
-        val clean = mbids.map { it.trim() }.filter { it.isNotBlank() && it !in mbidTagsCache }.distinct()
+        val clean = mbids.map { it.trim() }.filter { it.isNotBlank() && !mbidTagsCache.containsKey(it) }.distinct()
         if (clean.isEmpty()) return emptyMap()
         val base = normalizeServer(account.server, DEFAULT_SERVER).toHttpUrlOrNull() ?: return emptyMap()
         val resolved = hashMapOf<String, List<String>>()

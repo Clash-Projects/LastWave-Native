@@ -164,7 +164,7 @@ class TasteProfileProvider @Inject constructor(
             val lbData = lbDeferred.await()
             if (lbData != null) {
                 lbTopTracks = lbData.topTracks.map {
-                    GeneratedTrack(name = it.name, artist = it.artist, artworkUrl = it.artworkUrl, album = it.album, playcount = it.playCount)
+                    GeneratedTrack(name = it.name, artist = it.artist, artworkUrl = it.artworkUrl, album = it.album, playcount = it.playCount.toLong())
                 }
                 lbRecentTracks = lbData.recent.map {
                     GeneratedTrack(name = it.name, artist = it.artist, artworkUrl = it.artworkUrl, album = it.album)
