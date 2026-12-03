@@ -56,6 +56,7 @@ import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.Download
 import androidx.compose.material.icons.outlined.Group
 import androidx.compose.material.icons.outlined.Info
+import androidx.compose.material.icons.outlined.Lightbulb
 import androidx.compose.material.icons.outlined.Language
 import androidx.compose.material.icons.outlined.Link
 import androidx.compose.material.icons.outlined.Person
@@ -484,6 +485,7 @@ fun TrackContextMenuSheet(
     val musicPlayer = LocalMusicPlayer.current
     val addToPlaylist = LocalAddToPlaylist.current
     var showDetailsSheet by remember { mutableStateOf(false) }
+    var showBehindSheet by remember { mutableStateOf(false) }
     var showJamSheet by remember { mutableStateOf(false) }
     var showSyncedVideoDialog by remember { mutableStateOf(false) }
     val musicVideoEnabled by downloadViewModel.musicVideoEnabled.collectAsStateWithLifecycle()
@@ -519,6 +521,16 @@ fun TrackContextMenuSheet(
     fun exploreGenre(genre: String) {
         if (onExploreGenre != null) onExploreGenre(genre)
         else exploreGenreViewModel.explore(genre)
+    }
+
+    if (showBehindSheet && target is TrackMenuTarget.Track) {
+        com.lastwave.app.ui.behind.BehindTheSongSheet(
+            track = playableTrack ?: PlayableTrack(title = target.name, artist = target.artist),
+            onDismiss = {
+                showBehindSheet = false
+                onDismiss()
+            },
+        )
     }
 
     if (showDetailsSheet && target is TrackMenuTarget.Track) {
@@ -691,6 +703,7 @@ fun TrackContextMenuSheet(
                 trackLinkViewModel = trackLinkViewModel,
                 exclusionViewModel = exclusionViewModel,
                 openDetails = { showDetailsSheet = true },
+                openBehind = { showBehindSheet = true },
                 openJam = { showJamSheet = true },
                 openSyncedVideo = { showSyncedVideoDialog = true },
                 openTimer = { showTimerDialog = true },
@@ -726,6 +739,7 @@ fun TrackContextMenuSheet(
                 trackLinkViewModel = trackLinkViewModel,
                 exclusionViewModel = exclusionViewModel,
                 openDetails = { showDetailsSheet = true },
+                openBehind = { showBehindSheet = true },
                 openJam = { showJamSheet = true },
                 openSyncedVideo = { showSyncedVideoDialog = true },
                 openTimer = { showTimerDialog = true },
@@ -766,6 +780,7 @@ private fun ColumnScope.RedesignedTrackMenuContent(
     trackLinkViewModel: TrackLinkViewModel,
     exclusionViewModel: RecommendationExclusionMenuViewModel,
     openDetails: () -> Unit,
+    openBehind: () -> Unit = {},
     openJam: () -> Unit,
     openSyncedVideo: () -> Unit,
     openTimer: () -> Unit,
@@ -962,6 +977,11 @@ private fun ColumnScope.RedesignedTrackMenuContent(
                             openDetails()
                         }
                     }
+                    if (isSong) add {
+                        MenuActionRow(Icons.Outlined.Lightbulb, "Behind the song", quiet = true, enabled = !dismissing) {
+                            openBehind()
+                        }
+                    }
                     if (capabilities.showRecommendationExclusion && !isLocalFile && isSong) add {
                         MenuActionRow(Icons.Outlined.ThumbDown, stringResource(R.string.menu_dont_recommend), quiet = true, enabled = !dismissing) {
                             exclusionViewModel.exclude(playable)
@@ -1053,6 +1073,7 @@ private fun ColumnScope.ClassicTrackMenuContent(
     trackLinkViewModel: TrackLinkViewModel,
     exclusionViewModel: RecommendationExclusionMenuViewModel,
     openDetails: () -> Unit,
+    openBehind: () -> Unit = {},
     openJam: () -> Unit,
     openSyncedVideo: () -> Unit,
     openTimer: () -> Unit,
@@ -1236,6 +1257,13 @@ private fun ColumnScope.ClassicTrackMenuContent(
                 add { pos ->
                     ClassicMenuActionRow(Icons.Outlined.Info, stringResource(R.string.menu_details_specs), position = pos, enabled = !dismissing) {
                         openDetails()
+                    }
+                }
+                if (isSong) {
+                    add { pos ->
+                        ClassicMenuActionRow(Icons.Outlined.Lightbulb, "Behind the song", position = pos, enabled = !dismissing) {
+                            openBehind()
+                        }
                     }
                 }
                 if (capabilities.showRecommendationExclusion && !isLocalFile && isSong) {

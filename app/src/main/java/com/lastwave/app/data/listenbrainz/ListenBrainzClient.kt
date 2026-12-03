@@ -1,6 +1,10 @@
 package com.lastwave.app.data.listenbrainz
 
 import android.content.Context
+import com.lastwave.app.data.scrobbler.ExtraScrobblerPreferences
+import com.lastwave.app.data.scrobbler.ExtraService
+import com.lastwave.app.data.scrobbler.ScrobblerAccount
+import com.lastwave.app.data.scrobbler.normalizeServer
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -32,20 +36,38 @@ import javax.inject.Singleton
 class ListenBrainzClient @Inject constructor(
     @ApplicationContext context: Context,
     private val http: OkHttpClient,
+    private val extra: ExtraScrobblerPreferences,
 ) {
     private val prefs = context.getSharedPreferences("jw_listenbrainz", Context.MODE_PRIVATE)
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val sendMutex = Mutex()
     private val queueLock = Any()
 
-    private val _user = MutableStateFlow(prefs.getString(KEY_USER, null))
-    /** The ListenBrainz username while connected, else null. */
+    private val _user = MutableStateFlow<String?>(null)
+    /** The ListenBrainz username while connected, else null. Shared with Settings > Scrobblers. */
     val user: StateFlow<String?> = _user
+    @Volatile private var acct = ScrobblerAccount()
+    private val API: String get() = normalizeServer(acct.server, "https://api.listenbrainz.org") + "/1"
+
+    init {
+        scope.launch {
+            // One-time move of a token saved by the old separate card into the shared Scrobblers account.
+            val old = prefs.getString(KEY_TOKEN, null)?.takeIf { it.isNotBlank() }
+            if (old != null && !extra.current(ExtraService.LISTENBRAINZ).connected) {
+                extra.save(ExtraService.LISTENBRAINZ, ScrobblerAccount(old, prefs.getString(KEY_USER, null).orEmpty(), ""))
+            }
+            prefs.edit().remove(KEY_TOKEN).remove(KEY_USER).apply()
+            extra.account(ExtraService.LISTENBRAINZ).collect {
+                acct = it
+                _user.value = if (it.connected) it.user.ifBlank { null } else null
+            }
+        }
+    }
 
     @Volatile private var lastNowPlayingKey: String? = null
     @Volatile private var lastListenKey: String? = null
 
-    private fun token(): String? = prefs.getString(KEY_TOKEN, null)?.takeIf { it.isNotBlank() }
+    private fun token(): String? = acct.credential.takeIf { it.isNotBlank() }
 
     /** Checks the token with ListenBrainz and saves it. Returns an error message, or null on success. */
     suspend fun connect(rawToken: String): String? = withContext(Dispatchers.IO) {
@@ -59,9 +81,7 @@ class ListenBrainzClient @Inject constructor(
                 val json = JSONObject(text)
                 if (!json.optBoolean("valid")) return@withContext "That token isn't valid"
                 val name = json.optString("user_name").ifBlank { "connected" }
-                prefs.edit().putString(KEY_TOKEN, token).putString(KEY_USER, name).apply()
-                _user.value = name
-                scope.launch { flush() }
+                extra.save(ExtraService.LISTENBRAINZ, ScrobblerAccount(token, name, ""))
                 null
             }
         } catch (e: IOException) {
@@ -70,12 +90,12 @@ class ListenBrainzClient @Inject constructor(
     }
 
     fun disconnect() {
-        prefs.edit().remove(KEY_TOKEN).remove(KEY_USER).remove(KEY_QUEUE).apply()
-        _user.value = null
+        scope.launch { extra.clear(ExtraService.LISTENBRAINZ) }
     }
 
     /** A song just started. Fire and forget. */
     fun nowPlaying(artist: String, track: String, album: String?) {
+        if (!SEND_OWN) return // Settings > Scrobblers sends listens
         val token = token() ?: return
         val key = "${artist.lowercase()}|${track.lowercase()}"
         if (key == lastNowPlayingKey) return
@@ -89,7 +109,7 @@ class ListenBrainzClient @Inject constructor(
 
     /** A song counted as played. Queued first, so it survives being offline. */
     fun scrobble(artist: String, track: String, album: String?, timestampSec: Long) {
-        if (token() == null) return
+        if (!SEND_OWN || token() == null) return
         val key = "$timestampSec|${artist.lowercase()}|${track.lowercase()}"
         if (key == lastListenKey) return // the caller retries on failure; never send the same listen twice
         lastListenKey = key
@@ -246,8 +266,66 @@ class ListenBrainzClient @Inject constructor(
         http.newCall(request).execute().use { it.code }
     }
 
+    private suspend fun getJson(path: String): JSONObject? = withContext(Dispatchers.IO) {
+        try {
+            val auth = token()?.let { "Token $it" }
+            val req = Request.Builder().url("$API$path").apply { auth?.let { header("Authorization", it) } }.get().build()
+            http.newCall(req).execute().use { r ->
+                if (r.code != 200) return@withContext null
+                JSONObject(r.body?.string().orEmpty())
+            }
+        } catch (e: kotlinx.coroutines.CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            null
+        }
+    }
+
+    /** Your all-time stats from ListenBrainz in the shape Home's Stats page shows. Null when not connected or unreachable. */
+    suspend fun stats(): com.lastwave.app.data.repository.LocalStatsRepository.LocalStats? {
+        val u = _user.value ?: return null
+        val enc = android.net.Uri.encode(u)
+        val count = getJson("/user/$enc/listen-count")?.optJSONObject("payload")?.optLong("count") ?: return null
+        fun cover(o: JSONObject): String? {
+            val rel = o.optString("caa_release_mbid"); val id = o.optLong("caa_id", 0L)
+            return if (rel.isNotBlank() && id > 0) "https://archive.org/download/mbid-$rel/mbid-$rel-$id.jpg"
+            else rel.takeIf { it.isNotBlank() }?.let { "https://coverartarchive.org/release/$it/front-250" }
+        }
+        val artistsP = getJson("/stats/user/$enc/artists?range=all_time&count=30")?.optJSONObject("payload")
+        val albumsP = getJson("/stats/user/$enc/releases?range=all_time&count=10")?.optJSONObject("payload")
+        val tracksP = getJson("/stats/user/$enc/recordings?range=all_time&count=50")?.optJSONObject("payload")
+        val artists = artistsP?.optJSONArray("artists")?.let { a ->
+            (0 until a.length()).map { a.getJSONObject(it) }.map {
+                com.lastwave.app.data.repository.HomeArtistItem(it.optString("artist_name"), it.optLong("listen_count"), null)
+            }
+        }.orEmpty()
+        val albums = albumsP?.optJSONArray("releases")?.let { a ->
+            (0 until a.length()).map { a.getJSONObject(it) }.map {
+                com.lastwave.app.data.repository.HomeAlbum(it.optString("release_name"), it.optString("artist_name"), cover(it), it.optLong("listen_count"))
+            }
+        }.orEmpty()
+        val tracks = tracksP?.optJSONArray("recordings")?.let { a ->
+            (0 until a.length()).map { a.getJSONObject(it) }.map {
+                com.lastwave.app.data.repository.HomeTrack(
+                    name = it.optString("track_name"), artist = it.optString("artist_name"), artworkUrl = cover(it),
+                    timestampMillis = null, playCount = it.optInt("listen_count"),
+                )
+            }
+        }.orEmpty()
+        return com.lastwave.app.data.repository.LocalStatsRepository.LocalStats(
+            stats = com.lastwave.app.data.repository.HomeStats(
+                scrobbles = count,
+                trackCount = tracksP?.optLong("total_recording_count") ?: 0L,
+                artistCount = artistsP?.optLong("total_artist_count") ?: 0L,
+                albumCount = albumsP?.optLong("total_release_count") ?: 0L,
+                avatarUrl = null,
+            ),
+            topTracks = tracks, topArtists = artists, topAlbums = albums, source = "ListenBrainz",
+        )
+    }
+
     private companion object {
-        const val API = "https://api.listenbrainz.org/1"
+        const val SEND_OWN = false
         const val KEY_TOKEN = "token"
         const val KEY_USER = "user"
         const val KEY_QUEUE = "queue"

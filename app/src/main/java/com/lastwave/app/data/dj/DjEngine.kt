@@ -1,0 +1,369 @@
+package com.lastwave.app.data.dj
+
+import android.content.Context
+import dagger.hilt.android.qualifiers.ApplicationContext
+import com.lastwave.app.data.jellyfin.JellyConnectivity
+import com.lastwave.app.data.jellyfin.JellyfinRepository
+import com.lastwave.app.data.jellyfin.jellyfinItemIdOrNull
+import com.lastwave.app.data.taste.TasteEngine
+import com.lastwave.app.playback.PlayableTrack
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
+import java.util.Calendar
+import javax.inject.Inject
+import javax.inject.Singleton
+import kotlin.random.Random
+
+/**
+ * Plans what the DJ plays. A request (or "pick for me") becomes a few categories, each pulling candidates from your
+ * library; candidates are scored with your learned taste for this time of day, and now and then a stretch pick
+ * (something unplayed) or a memory (what you played around now in earlier years) is mixed in.
+ */
+@Singleton
+class DjEngine @Inject constructor(
+    @ApplicationContext private val context: Context,
+    private val taste: TasteEngine,
+    private val repo: JellyfinRepository,
+    private val connectivity: JellyConnectivity,
+) {
+    private class Cand(val track: PlayableTrack, val genres: List<String>, val favourite: Boolean, val note: String? = null)
+
+    private class Seg(
+        val tag: String, val why: String, val entities: List<String>, val count: Int, val explore: Boolean,
+        val load: suspend () -> List<Cand>,
+    )
+
+    private val day = 86_400_000L
+
+    // ---- understanding a typed request --------------------------------------------------------------------
+
+    private val moods: Map<String, List<String>> = mapOf(
+        "chill" to listOf("ambient", "chill", "lo-fi", "lofi", "downtempo", "acoustic", "jazz", "folk", "bossa"),
+        "energetic" to listOf("rock", "metal", "punk", "electronic", "dance", "hip hop", "hip-hop", "drum and bass", "house", "edm"),
+        "happy" to listOf("pop", "funk", "disco", "dance", "reggae", "soul", "ska"),
+        "melancholy" to listOf("indie", "folk", "singer-songwriter", "blues", "emo", "shoegaze", "slowcore"),
+        "focus" to listOf("ambient", "classical", "instrumental", "post-rock", "electronic", "soundtrack"),
+        "party" to listOf("dance", "hip hop", "hip-hop", "pop", "house", "disco", "edm", "reggaeton"),
+        "sleep" to listOf("ambient", "classical", "drone", "new age", "piano"),
+    )
+    private val moodAliases = mapOf(
+        "relax" to "chill", "calm" to "chill", "mellow" to "chill", "cozy" to "chill", "workout" to "energetic", "gym" to "energetic",
+        "hype" to "energetic", "upbeat" to "happy", "sad" to "melancholy", "moody" to "melancholy", "study" to "focus", "work" to "focus",
+    )
+    val moodNames: List<String> get() = moods.keys.toList()
+
+    // ---- mood scoring ---------------------------------------------------------------------------------------
+    // A genre fits a mood when it matches the mood's list and doesn't match its "wrong for this mood" list (post-rock is
+    // not "energetic" just because it contains "rock"). What you thumb or skip while in a mood session adjusts it further.
+    private val notMood: Map<String, List<String>> = mapOf(
+        "chill" to listOf("metal", "punk", "hardcore", "drum and bass", "dubstep", "hard rock", "thrash", "grindcore", "trap", "edm", "hard"),
+        "energetic" to listOf("ambient", "acoustic", "folk", "lo fi", "lofi", "downtempo", "slowcore", "post rock", "soft rock", "ballad", "easy listening", "new age", "sleep", "singer songwriter", "classical", "bossa"),
+        "happy" to listOf("doom", "sad", "slowcore", "emo", "goth", "dark", "depress", "funeral"),
+        "melancholy" to listOf("party", "dance", "edm", "ska", "disco", "reggaeton", "happy", "hype"),
+        "focus" to listOf("metal", "punk", "hardcore", "party", "dance", "edm", "trap", "reggaeton", "pop"),
+        "party" to listOf("ambient", "classical", "drone", "slowcore", "folk", "acoustic", "sleep", "new age", "post rock", "shoegaze", "doom"),
+        "sleep" to listOf("metal", "punk", "hardcore", "dance", "edm", "hip hop", "rock", "party", "drum", "trap", "techno", "house", "funk"),
+    )
+    private val moodPrefs by lazy { context.getSharedPreferences("jw_mood", Context.MODE_PRIVATE) }
+    private fun gn(s: String) = s.lowercase().replace(Regex("[^a-z0-9]+"), " ").trim()
+
+    private fun moodScore(mood: String, genre: String): Double {
+        val g = gn(genre)
+        var s = 0.0
+        if (moods[mood].orEmpty().any { g.contains(gn(it)) }) s += 1.0
+        if (notMood[mood].orEmpty().any { g.contains(gn(it)) }) s -= 2.0
+        return s + moodPrefs.getFloat("$mood|$g", 0f)
+    }
+
+    /** Keeps songs whose genres fit the mood; if that leaves too few, just drops the ones that clearly don't. */
+    private fun moodFilter(mood: String, cands: List<Cand>): List<Cand> {
+        val fits = cands.filter { c -> val sc = c.genres.map { moodScore(mood, it) }; sc.isNotEmpty() && sc.none { it <= -1.0 } && sc.any { it > 0.0 } }
+        return if (fits.size >= 6) fits else cands.filter { c -> c.genres.none { moodScore(mood, it) <= -1.0 } }
+    }
+
+    /** Learns from a thumb or a quick skip during a mood session: this genre does (or doesn't) belong to this mood for you. */
+    fun learnMood(mood: String, genres: List<String>, delta: Float) {
+        val ed = moodPrefs.edit()
+        genres.map { gn(it) }.filter { it.isNotEmpty() }.forEach { g -> ed.putFloat("$mood|$g", (moodPrefs.getFloat("$mood|$g", 0f) + delta).coerceIn(-4f, 3f)) }
+        ed.apply()
+    }
+
+    /** Turns what was typed into a request: decade, year, mood, genre, tops, new, memory, an artist, or a song. */
+    suspend fun parse(text: String): DjRequest {
+        val t = text.trim()
+        val n = TasteEngine.norm(t)
+        if (n.isBlank()) return DjRequest.Auto
+        Regex("\\b(19|20)?(\\d)0s\\b").find(n)?.let { m ->
+            val d = m.groupValues[2].toInt()
+            val century = m.groupValues[1].ifBlank { if (d <= 2) "20" else "19" }
+            val from = (century + d + "0").toInt()
+            return DjRequest.Era(from, from + 9, "the ${from}s")
+        }
+        Regex("\\b(19[5-9]\\d|20[0-2]\\d)\\b").find(n)?.let { return DjRequest.Era(it.value.toInt(), it.value.toInt(), "the year ${it.value}") }
+        if (Regex("\\b(top|favou?rites?|best of me|most played)\\b").containsMatchIn(n)) return DjRequest.Tops
+        if (Regex("\\b(new|discover|surprise|something different|unplayed)\\b").containsMatchIn(n)) return DjRequest.Discover
+        if (Regex("\\b(throwback|back in time|nostalgia|last year|remember|used to)\\b").containsMatchIn(n)) return DjRequest.BackInTime
+        moods.keys.firstOrNull { it in n }?.let { return DjRequest.Mood(it) }
+        moodAliases.entries.firstOrNull { it.key in n }?.let { return DjRequest.Mood(it.value) }
+        val genres = runCatching { taste.genreNames() }.getOrDefault(emptyList())
+        genres.firstOrNull { TasteEngine.norm(it) == n }?.let { return DjRequest.Genre(it) }
+        genres.firstOrNull { val g = TasteEngine.norm(it); g.length > 2 && " $n ".contains(" $g ") }?.let { return DjRequest.Genre(it) }
+        // A song or an artist name.
+        val hits = runCatching { repo.searchSongs(t, 8) }.getOrDefault(emptyList())
+        val top = hits.firstOrNull()
+        if (top != null) {
+            val titleMatch = TasteEngine.norm(top.title).let { it.isNotBlank() && (n.contains(it) || it.contains(n)) }
+            if (titleMatch) return DjRequest.Song(top.title, top.artist, top.jellyfinItemIdOrNull())
+            val artistMatch = hits.firstOrNull { TasteEngine.norm(it.artist).let { a -> a.isNotBlank() && (n.contains(a) || a.contains(n)) } }
+            if (artistMatch != null) return DjRequest.Artist(artistMatch.artist)
+            return DjRequest.Song(top.title, top.artist, top.jellyfinItemIdOrNull())
+        }
+        return DjRequest.Auto
+    }
+
+    // ---- planning ------------------------------------------------------------------------------------------
+
+    /** A batch of picks for [request]. [queue] is what's already lined up (avoided), [avoidTags] categories skipped this session. */
+    suspend fun plan(request: DjRequest, queue: List<PlayableTrack>, avoidTags: Set<String>, size: Int = 6, intro: Boolean = true): DjSet {
+        var online = connectivity.online.value && serverReachable()
+        val have = queue.map { keyOf(it) }.toHashSet()
+        val profile = taste.profile()
+        suspend fun load(on: Boolean): List<Pair<Seg, List<Cand>>> {
+            val segs = segmentsFor(request, on, avoidTags, size).filter { it.tag !in avoidTags }
+            return coroutineScope {
+                segs.map { s -> async { s to (runCatching { kotlinx.coroutines.withTimeoutOrNull(8_000L) { s.load() } }.getOrNull() ?: emptyList()) } }
+            }.map { it.await() }
+        }
+        var loaded = load(online)
+        // The server answered slowly or not at all: use what's downloaded on the phone instead.
+        if (online && loaded.all { it.second.isEmpty() }) { online = false; loaded = load(false) }
+
+        val used = HashSet<String>(have)
+        val artistsUsed = HashMap<String, Int>()
+        val maxPerArtist = if (request is DjRequest.Artist || request is DjRequest.Song) 3 else 1
+        val picks = ArrayList<DjPick>()
+        // Interleave: take each category's share in turn so a set mixes safe picks with the stretch / memory ones.
+        val remaining = loaded.map { (s, c) -> Triple(s, c, s.count) }.toMutableList()
+        val sampled = HashMap<Seg, List<Cand>>()
+        for ((s, cands) in loaded) {
+            val scores = cands.map { c ->
+                profile.score(c.track, c.genres, c.favourite, explore = if (s.explore) 1.0 else 0.35) + (if (s.tag == "memory") 0.25 else 0.0)
+            }
+            sampled[s] = taste.weightedOrder(scores).map { cands[it] }
+        }
+        val cursor = HashMap<Seg, Int>()
+        var guard = 0
+        while (picks.size < size && remaining.any { it.third > 0 } && guard++ < size * 8) {
+            for (i in remaining.indices) {
+                val (s, _, left) = remaining[i]
+                if (left <= 0 || picks.size >= size) continue
+                val list = sampled[s].orEmpty()
+                var idx = cursor[s] ?: 0
+                var chosen: Cand? = null
+                while (idx < list.size) {
+                    val c = list[idx++]
+                    val k = keyOf(c.track)
+                    val a = TasteEngine.artistsOf(c.track.artist).firstOrNull().orEmpty()
+                    if (k in used || (artistsUsed[a] ?: 0) >= maxPerArtist) continue
+                    chosen = c; break
+                }
+                cursor[s] = idx
+                val got = chosen
+                if (got == null) { remaining[i] = Triple(s, remaining[i].second, 0); continue }
+                used += keyOf(got.track)
+                val a = TasteEngine.artistsOf(got.track.artist).firstOrNull().orEmpty()
+                artistsUsed[a] = (artistsUsed[a] ?: 0) + 1
+                val entities = s.entities.ifEmpty {
+                    got.genres.take(2).map { "g:$it" } + taste.artistEntity(got.track.artist)
+                }
+                picks += DjPick(
+                    track = got.track, tag = s.tag, why = s.why, entities = entities, explore = s.explore, genres = got.genres,
+                    line = DjScript.lineFor(s.tag, s.why, got.track, got.note, first = picks.isEmpty() && intro, request = request),
+                )
+                remaining[i] = Triple(s, remaining[i].second, left - 1)
+            }
+        }
+        // Keep the stretch pick off the very start; the first song should feel safe.
+        val ordered = if (picks.size > 2 && picks.first().explore) picks.drop(1).let { it.take(1) + picks.first() + it.drop(1) } else picks
+        return DjSet(theme = DjScript.theme(request, ordered), picks = ordered)
+    }
+
+    @Volatile private var reachAt = 0L
+    @Volatile private var reachOk = false
+
+    /** Internet being up doesn't mean the Jellyfin server is: ping it briefly and remember the answer for a minute. */
+    private suspend fun serverReachable(): Boolean {
+        val now = System.currentTimeMillis()
+        if (now - reachAt < 60_000L) return reachOk
+        reachOk = runCatching { kotlinx.coroutines.withTimeoutOrNull(3_000L) { repo.genreNames(); true } }.getOrNull() == true
+        reachAt = now
+        return reachOk
+    }
+
+    private fun keyOf(t: PlayableTrack) = t.internalTrackId ?: (TasteEngine.norm(t.artist) + "|" + TasteEngine.norm(t.title))
+
+    private fun hourNow() = Calendar.getInstance().get(Calendar.HOUR_OF_DAY)
+
+    private suspend fun segmentsFor(request: DjRequest, online: Boolean, avoid: Set<String>, size: Int): List<Seg> {
+        val genresNow = runCatching { taste.topGenresNow(4) }.getOrDefault(emptyList()).filter { "genre:$it" !in avoid }
+        val profile = taste.profile()
+        val artistsNow = profile.artistScores.filter { it.value > 0.3 }.entries.sortedByDescending { it.value }.take(4).map { it.key }
+        val hasHistory = taste.ready
+        val oldHistory = (taste.firstPlayTs() ?: Long.MAX_VALUE) < System.currentTimeMillis() - 45 * day
+
+        fun genreSeg(g: String, count: Int, why: String = "your usual $g around now") =
+            Seg("genre:$g", why, listOf(taste.genreEntity(g)), count, false) { byGenres(listOf(g), online) }
+        fun exploreSeg(count: Int, genres: List<String> = genresNow.take(3), why: String = "something from your library you haven't played") =
+            Seg("explore", why, emptyList(), count, true) { explore(genres, online) }
+        fun memorySeg(count: Int) = Seg("memory", "from your past listening", emptyList(), count, false) { memory(online) }
+        fun artistSeg(name: String, count: Int, similar: Boolean) =
+            Seg("artist:${TasteEngine.norm(name)}", "$name and artists like them", listOf(taste.artistEntity(name)), count, false) { byArtist(name, similar, online) }
+
+        return when (request) {
+            DjRequest.Auto -> buildList<Seg> {
+                if (!hasHistory) {
+                    add(Seg("favourites", "your favourites", emptyList(), 3, false) { favourites(online) })
+                    add(exploreSeg(3, emptyList()))
+                } else {
+                    genresNow.take(2).forEachIndexed { i, g -> add(genreSeg(g, if (i == 0) 2 else 1)) }
+                    artistsNow.randomOrNull()?.let { add(artistSeg(it.split(' ').joinToString(" ") { w -> w.replaceFirstChar { c -> c.uppercase() } }, 1, similar = false)) }
+                    if (oldHistory && Random.nextFloat() < 0.4f) add(memorySeg(1))
+                    if (Random.nextFloat() < 0.85f) add(exploreSeg(1))
+                    if (total() < 3) add(Seg("favourites", "your favourites", emptyList(), 2, false) { favourites(online) })
+                }
+            }
+            is DjRequest.Genre -> listOf(genreSeg(request.name, 4, "${request.name}, picked for you"), exploreSeg(1, listOf(request.name), "new to you in ${request.name}"), Seg("favourites", "a favourite", emptyList(), 1, false) { favourites(online, listOf(request.name)) })
+            is DjRequest.Era -> listOf(
+                Seg("era:${request.label}", request.label, emptyList(), 5, false) { byYears(request.fromYear..request.toYear, genresNow, online) },
+                Seg("explore", "unplayed from ${request.label}", emptyList(), 1, true) { byYears(request.fromYear..request.toYear, emptyList(), online, unplayed = true) },
+            )
+            DjRequest.Tops -> listOf(Seg("tops", "one of your most played", emptyList(), 5, false) { tops(online) }, Seg("favourites", "a favourite", emptyList(), 1, false) { favourites(online) })
+            is DjRequest.Mood -> {
+                val library = runCatching { taste.genreNames() }.getOrDefault(emptyList())
+                val matched = library.map { it to moodScore(request.name, it) }.filter { it.second > 0.0 }
+                    .sortedByDescending { it.second }.map { it.first }.take(6)
+                listOf(
+                    Seg("mood:${request.name}", "a ${request.name} pick", matched.take(3).map { taste.genreEntity(it) }, 5, false) { moodFilter(request.name, byGenres(matched, online)) },
+                    Seg("explore", "new to you, ${request.name}", emptyList(), 1, true) { moodFilter(request.name, explore(matched, online)) },
+                )
+            }
+            is DjRequest.Song -> listOf(
+                Seg("seed", "the song you asked for", emptyList(), 1, false) { seed(request, online) },
+                artistSeg(request.artist, 2, similar = false),
+                Seg("similar", "like ${request.title}", emptyList(), 3, false) { similarToSeed(request, online) },
+            )
+            is DjRequest.Artist -> listOf(artistSeg(request.name, 3, similar = false), artistSeg(request.name, 3, similar = true))
+            DjRequest.Discover -> listOf(exploreSeg(5, genresNow, "new to you, in genres you like"), exploreSeg(1, emptyList(), "a wildcard"))
+            DjRequest.BackInTime -> listOf(memorySeg(6), genresNow.firstOrNull()?.let { genreSeg(it, 1) } ?: memorySeg(1))
+        }.filterNotNull()
+    }
+
+    private fun MutableList<Seg>.total() = this.sumOf { it.count }
+    private fun <T> buildList(block: MutableList<T>.() -> Unit): List<T> = mutableListOf<T>().apply(block)
+
+    // ---- candidate sources --------------------------------------------------------------------------------
+
+    private suspend fun fromItems(items: List<com.lastwave.app.data.jellyfin.JfItem>, note: String? = null): List<Cand> =
+        runCatching { repo.playablePairs(items) }.getOrDefault(emptyList()).map { (item, t) ->
+            Cand(t, item.genres.map { TasteEngine.norm(it) }, item.isFavorite, note)
+        }
+
+    /** Songs you can play with no connection: finished downloads whose genre / artist fit. */
+    private fun offline(match: (PlayableTrack) -> Boolean): List<Cand> =
+        repo.downloadedTracks().filter(match).map { Cand(it, taste.cachedGenres(it), false) }
+
+    private suspend fun byGenres(genres: List<String>, online: Boolean): List<Cand> {
+        if (!online) {
+            val want = genres.map { TasteEngine.norm(it) }.toSet()
+            return offline { t -> taste.cachedGenres(t).any { it in want } }.ifEmpty { offline { true } }
+        }
+        return fromItems(repo.djSongs(genres = genres, limit = 40))
+    }
+
+    private suspend fun favourites(online: Boolean, genres: List<String> = emptyList()): List<Cand> =
+        if (!online) offline { true } else fromItems(repo.djSongs(genres = genres, favouritesOnly = true, limit = 30))
+
+    /** Library songs the server has never seen played and that aren't in your play log. */
+    private suspend fun explore(genres: List<String>, online: Boolean): List<Cand> {
+        if (!online) return offline { true }
+        val playedKeys = taste.plays(0L, System.currentTimeMillis()).map { it.key }.toHashSet()
+        val items = (if (genres.isEmpty()) repo.djSongs(unplayedOnly = true, limit = 50) else repo.djSongs(genres = genres, unplayedOnly = true, limit = 50))
+            .filter { "jf:${it.id}" !in playedKeys }
+        return fromItems(items)
+    }
+
+    private suspend fun byYears(years: IntRange, genres: List<String>, online: Boolean, unplayed: Boolean = false): List<Cand> {
+        if (!online) return offline { true }
+        val list = years.toList()
+        val items = if (genres.isNotEmpty()) repo.djSongs(genres = genres, years = list, unplayedOnly = unplayed, limit = 40) else emptyList()
+        return fromItems(items + repo.djSongs(years = list, unplayedOnly = unplayed, limit = 40)).distinctBy { it.track.internalTrackId }
+    }
+
+    private suspend fun byArtist(name: String, similar: Boolean, online: Boolean): List<Cand> {
+        val key = TasteEngine.norm(name)
+        if (!online) return offline { TasteEngine.artistsOf(it.artist).firstOrNull() == key }
+        val artist = repo.findArtist(name) ?: return emptyList()
+        val ids = if (similar) runCatching { repo.similarArtists(artist.id, 6) }.getOrDefault(emptyList()).map { it.id } else listOf(artist.id)
+        if (ids.isEmpty()) return emptyList()
+        return fromItems(repo.djSongs(artistIds = ids, limit = 40))
+    }
+
+    private suspend fun seed(r: DjRequest.Song, online: Boolean): List<Cand> {
+        val id = r.itemId ?: return runCatching { repo.findSong(r.title, r.artist) }.getOrNull()?.let { listOf(Cand(it, taste.cachedGenres(it), false)) }.orEmpty()
+        val pair = runCatching { repo.playableByItemId(id) }.getOrNull() ?: return emptyList()
+        return listOf(Cand(pair.second, pair.first.genres.map { TasteEngine.norm(it) }, pair.first.isFavorite))
+    }
+
+    private suspend fun similarToSeed(r: DjRequest.Song, online: Boolean): List<Cand> {
+        if (!online) return offline { true }
+        val pair = r.itemId?.let { runCatching { repo.playableByItemId(it) }.getOrNull() }
+        val genres = pair?.first?.genres.orEmpty().take(2)
+        val artistIds = runCatching { repo.findArtist(r.artist)?.id?.let { repo.similarArtists(it, 5) } }.getOrNull().orEmpty().map { it.id }
+        val a = if (genres.isNotEmpty()) repo.djSongs(genres = genres, limit = 30) else emptyList()
+        val b = if (artistIds.isNotEmpty()) repo.djSongs(artistIds = artistIds, limit = 30) else emptyList()
+        return fromItems(a + b).distinctBy { it.track.internalTrackId }
+    }
+
+    /** Your most played songs from the last three months. */
+    private suspend fun tops(online: Boolean): List<Cand> {
+        val now = System.currentTimeMillis()
+        val rows = taste.plays(now - 90 * day, now).filter { it.outcome == 2 }
+        val top = rows.groupBy { it.key }.entries.sortedByDescending { it.value.size }.take(25)
+        return resolve(top.map { it.key to it.value.first() }, online, "one of your most played")
+    }
+
+    /** Songs you played around now in earlier years, or a few months back: "same time last year" first. */
+    private suspend fun memory(online: Boolean): List<Cand> {
+        val now = System.currentTimeMillis()
+        val windows = listOf(
+            "around this time last year" to (now - 365 * day - 21 * day to now - 365 * day + 21 * day),
+            "around this time two years ago" to (now - 730 * day - 21 * day to now - 730 * day + 21 * day),
+            "a few months back" to (now - 150 * day to now - 60 * day),
+        )
+        for ((note, range) in windows) {
+            val rows = taste.plays(range.first, range.second).filter { it.outcome >= 1 }
+            if (rows.size < 5) continue
+            val top = rows.groupBy { it.key }.entries.sortedByDescending { it.value.size }.take(25)
+            val cands = resolve(top.map { it.key to it.value.first() }, online, note)
+            if (cands.size >= 3) return cands
+        }
+        return emptyList()
+    }
+
+    private suspend fun resolve(rows: List<Pair<String, com.lastwave.app.data.taste.PlayRow>>, online: Boolean, note: String): List<Cand> {
+        if (!online) {
+            val keys = rows.map { it.first }.toSet()
+            return offline { (it.internalTrackId ?: "") in keys || ("jf:" + (it.jellyfinItemIdOrNull() ?: "")) in keys }.map { Cand(it.track, it.genres, it.favourite, note) }
+        }
+        return coroutineScope {
+            rows.map { (key, row) ->
+                async {
+                    runCatching {
+                        if (key.startsWith("jf:")) repo.playableByItemId(key.removePrefix("jf:"))?.let { Cand(it.second, it.first.genres.map { g -> TasteEngine.norm(g) }, it.first.isFavorite, note) }
+                        else repo.findSong(row.title, row.artist)?.let { Cand(it, row.genres, false, note) }
+                    }.getOrNull()
+                }
+            }.mapNotNull { it.await() }
+        }
+    }
+}

@@ -1,5 +1,6 @@
 package com.lastwave.app.ui.feed
 
+import androidx.compose.material.icons.filled.Headset
 import com.lastwave.app.ui.library.LocalTopInset
 import com.lastwave.app.ui.library.LibrarySession
 import com.lastwave.app.ui.library.JellySearchResults
@@ -190,6 +191,8 @@ private fun FeedSections(feedViewModel: JellyfinFeedViewModel, libraryViewModel:
     val scope = rememberCoroutineScope()
     val session = state.session
     val feedContext = androidx.compose.ui.platform.LocalContext.current
+    var showDj by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
+    com.lastwave.app.ui.dj.DjLaunchHost(showDj) { showDj = false }
     var orderVersion by androidx.compose.runtime.remember { androidx.compose.runtime.mutableIntStateOf(0) }
     var rearranging by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
     // Not state on purpose: it's only read when the dialog opens, and writing state while the list builds would loop.
@@ -220,11 +223,12 @@ private fun FeedSections(feedViewModel: JellyfinFeedViewModel, libraryViewModel:
             item(key = "tiles") {
                 // Liked songs, then what you play most and most recently; falls back to new albums on a fresh install.
                 val candidates = (state.mostPlayed + state.recentlyPlayed + state.recentlyAdded).distinctBy { it.id }
-                val total = 1 + candidates.size.coerceAtMost(5)
+                val total = 2 + candidates.size.coerceAtMost(5)
                 val count = if (total >= 2) minOf(6, total - total % 2) else 1
                 val tiles = buildList {
                     add(FeedTile("Liked songs", null, heart = true, onClick = { libraryViewModel.open(LibraryDetail.LikedSongs()) }))
-                    candidates.take(count - 1).forEach { item ->
+                    add(FeedTile("DJ", null, icon = androidx.compose.material.icons.Icons.Filled.Headset, onClick = { showDj = true }))
+                    candidates.take(count - 2).forEach { item ->
                         val detail = detailOf(item, false)
                         add(
                             FeedTile(
@@ -333,6 +337,7 @@ private fun AlbumShelf(
                     subtitle = if (round) null else album.albumArtist,
                     coverUrl = feedViewModel.coverUrl(session, album),
                     round = round,
+                    artistName = album.name.takeIf { round },
                     onClick = { libraryViewModel.open(detailOf(album, round)) },
                     onLongClick = { libraryViewModel.showActions(detailOf(album, round)) },
                     modifier = Modifier.width(150.dp),

@@ -382,7 +382,7 @@ fun MainShell(
                     when (tabs[page]) {
                         MainTab.FEED -> com.lastwave.app.ui.feed.JellyfinFeedHome(
                             active = isCurrent,
-                            onOpenSettings = onOpenSettings,
+                            onOpenSettings = { showAccountMenu = true },
                             onOpenDownloads = openJellyDownloads,
                         )
                         MainTab.STATS -> HomeScreen(
@@ -400,7 +400,7 @@ fun MainShell(
                             onOpenPlaylist = onOpenPlaylist,
                             onOpenFeedPlaylist = onOpenFeedPlaylist,
                             onOpenGenerator = onOpenGenerator,
-                            onOpenSettings = onOpenSettings,
+                            onOpenSettings = { showAccountMenu = true },
                             onOpenDownloads = openJellyDownloads,
                         )
                     }

@@ -2,6 +2,7 @@
 
 package com.lastwave.app.ui.player
 
+import androidx.compose.material.icons.filled.Devices
 import androidx.compose.material.icons.outlined.AddCircleOutline
 import androidx.compose.material.icons.filled.CheckCircle
 import com.lastwave.app.data.playlist.isLikedIn
@@ -607,7 +608,7 @@ internal fun PlayerUtilityControls(
             modifier = Modifier.weight(1f).height(if (isTranslucent) 44.dp else 48.dp),
         )
         val isCustomAudio = state.speed != 1f || state.pitch != 1f
-        if (musicVideoEnabled && onToggleVideo != null) {
+        if (true) {
             DividedUtilityPill(
                 isTranslucent = isTranslucent,
                 background = edgeButtonBackground,
@@ -750,14 +751,16 @@ internal fun DividedUtilityPill(
                     .clickable(
                         interactionSource = videoInteraction,
                         indication = null,
-                        onClick = hapticClick(if (isVideoActive) HapticFeedbackType.ToggleOff else HapticFeedbackType.ToggleOn) { onToggleVideo?.invoke() },
+                        onClick = hapticClick(HapticFeedbackType.ContextClick) { com.lastwave.app.ui.connect.ConnectUi.open() },
                     ),
                 contentAlignment = Alignment.Center,
             ) {
+                // JellyWave: the video button became the Jelly Connect (devices) button.
+                val remoteOn by com.lastwave.app.data.connect.RemoteHook.active.collectAsStateWithLifecycle()
                 Icon(
-                    imageVector = Icons.Filled.SmartDisplay,
-                    contentDescription = if (isVideoActive) "Switch to album art" else "Watch music video",
-                    tint = if (isVideoActive) MaterialTheme.colorScheme.primary else foreground,
+                    imageVector = androidx.compose.material.icons.Icons.Filled.Devices,
+                    contentDescription = "Jelly Connect",
+                    tint = if (remoteOn) MaterialTheme.colorScheme.primary else foreground,
                     modifier = Modifier
                         .size(if (isTranslucent) 18.dp else 19.dp)
                         .graphicsLayer {
@@ -765,7 +768,7 @@ internal fun DividedUtilityPill(
                             scaleY = videoScale
                         },
                 )
-                if (isVideoActive) {
+                if (remoteOn) {
                     Box(
                         Modifier
                             .align(Alignment.BottomCenter)

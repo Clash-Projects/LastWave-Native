@@ -1155,13 +1155,7 @@ fun LocalMusicHub(
                                     detailRoute = LocalDetailRoute.Artist(artist.key, artist.name)
                                 },
                                 leading = {
-                                    ArtworkImage(
-                                        name = firstTrack?.name ?: artist.name,
-                                        artist = artist.name,
-                                        embeddedUrl = artist.artworkUrl,
-                                        fallbackIcon = Icons.Filled.Person,
-                                        modifier = Modifier.size(52.dp).clip(CircleShape),
-                                    )
+                                    com.lastwave.app.ui.common.ArtistImage(artist.name, Modifier.size(52.dp), CircleShape, fallbackUrl = artist.artworkUrl)
                                 },
                                 trailing = {
                                     Icon(
@@ -1795,6 +1789,9 @@ private fun LocalHeroHeader(
                         embeddedUrl = representativeTrack?.artworkUrl,
                         fallbackIcon = Icons.Filled.FolderOpen,
                         modifier = artModifier,
+                    )
+                    is LocalDetailRoute.Artist -> com.lastwave.app.ui.common.ArtistImage(
+                        title, artModifier, CircleShape, fallbackUrl = representativeTrack?.artworkUrl,
                     )
                     else -> ArtworkImage(
                         name = representativeTrack?.name ?: title,

@@ -505,8 +505,10 @@ fun SettingsScreen(
         if (uri != null) viewModel.exportBackup(uri, appVersionName(context))
     }
 
+    var jwPage by remember { mutableStateOf<JwPage?>(null) }
     CompositionLocalProvider(
         LocalToggleDetailViewer provides { activeToggleDetail = it },
+        LocalJwOpen provides { jwPage = it },
     ) {
         var activeTab by remember { mutableStateOf<SettingsTab?>(null) }
         var isSearchBarVisible by rememberSaveable { mutableStateOf(false) }
@@ -523,12 +525,14 @@ fun SettingsScreen(
             }
         }
 
-        BackHandler(enabled = searchQuery.isNotBlank() || isSearchBarVisible || activeTab != null) {
+        BackHandler(enabled = searchQuery.isNotBlank() || isSearchBarVisible || activeTab != null || jwPage != null) {
             if (searchQuery.isNotBlank() || isSearchBarVisible) {
                 viewModel.clearSearch()
                 isSearchBarVisible = false
             } else if (activeTab != null) {
                 activeTab = null
+            } else if (jwPage != null) {
+                jwPage = null
             }
         }
 
@@ -543,7 +547,7 @@ fun SettingsScreen(
             title = if (searchQuery.isNotBlank()) {
                 stringResource(R.string.settings_search_title)
             } else {
-                activeTab?.let { stringResource(it.titleRes) } ?: stringResource(R.string.settings)
+                activeTab?.let { stringResource(it.titleRes) } ?: jwPage?.title ?: stringResource(R.string.settings)
             },
             onBack = {
                 if (searchQuery.isNotBlank() || isSearchBarVisible) {
@@ -551,6 +555,8 @@ fun SettingsScreen(
                     isSearchBarVisible = false
                 } else if (activeTab != null) {
                     activeTab = null
+                } else if (jwPage != null) {
+                    jwPage = null
                 } else {
                     onBack()
                 }
@@ -612,7 +618,7 @@ fun SettingsScreen(
             )
         } else {
         AnimatedContent(
-            targetState = activeTab,
+            targetState = (activeTab ?: jwPage) as Any?,
             transitionSpec = {
                 if (targetState != null && initialState == null) {
                     (slideInHorizontally { width -> width / 4 } + fadeIn()).togetherWith(
@@ -628,8 +634,9 @@ fun SettingsScreen(
             },
             label = "SettingsTabTransition",
             modifier = Modifier.weight(1f).fillMaxWidth(),
-        ) { tab ->
-            val listState = remember(tab) { LazyListState() }
+        ) { nav ->
+            val tab = nav as? SettingsTab
+            val listState = remember(nav) { LazyListState() }
 
             LaunchedEffect(highlightedSettingId, tab) {
                 if (highlightedSettingId != null && tab != null) {
@@ -655,13 +662,20 @@ fun SettingsScreen(
                 verticalArrangement = Arrangement.spacedBy(14.dp),
                 modifier = Modifier.fillMaxSize().safeHorizontalContentPadding(),
             ) {
+                val jp = nav as? JwPage
+                if (jp != null) {
+                    jwPageContent(jp)
+                    return@LazyColumn
+                }
                 when (tab) {
                     null -> {
                         item { JellyfinSettingsSection() }
                         item { TasteSettingsSection() }
+                        item { DjVoiceEntry() }
+                        item { PlayerLookEntry() }
                         item { DroppedNeedleSettingsSection() }
                         item { DataUsageSettingsSection() }
-                        item { ListenBrainzSettingsSection() }
+                        item { GeniusSettingsSection() }
                         item { com.lastwave.app.ui.sync.SyncCenterSettingsEntry() }
                         item { CarLyricsSettingsSection() }
                         item {

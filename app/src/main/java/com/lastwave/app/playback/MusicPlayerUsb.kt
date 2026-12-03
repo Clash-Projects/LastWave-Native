@@ -370,7 +370,10 @@ internal fun MusicPlayer.applyDacRoutingFor(sourceRateHz: Int?, streamCodec: Str
         } else {
             null
         }
-        val device = if (!exclusiveWanted && (effectiveRateHz ?: 0) > 0) {
+        // An unknown source rate (the moment between tracks) must not un-route a DAC that is already routed:
+        // every route change makes Android rebuild the output, which swallowed the first seconds of the next track.
+        val alreadyRouted = dac != null && routedDacDeviceId != null && routedDacDeviceId == dac.deviceId
+        val device = if (!exclusiveWanted && ((effectiveRateHz ?: 0) > 0 || alreadyRouted)) {
             val dacId = dac?.deviceId ?: -1
             (if (dacId > 0) findOutputDevice(dacId) else null)
                 ?: audioManager?.getDevices(AudioManager.GET_DEVICES_OUTPUTS)?.firstOrNull { it.isUsbOutput() }
@@ -385,11 +388,17 @@ internal fun MusicPlayer.applyDacRoutingFor(sourceRateHz: Int?, streamCodec: Str
         } else {
             effectiveRateHz
         }
+        val previousRoutedId = routedDacDeviceId
         routedDacDeviceId = device?.id
         audioSinks.forEach { sink ->
-            runCatching { sink.setPreferredDevice(if (exclusive) null else device) }
+            // Only touch the route when it actually changes (new sinks are routed when created).
+            if (exclusive || device?.id != previousRoutedId) {
+                runCatching { sink.setPreferredDevice(if (exclusive) null else device) }
+            }
             runCatching { sink.setPreferredDeviceSupportedRates(routedRates) }
-            runCatching { sink.setOutputSampleRateOverride(androidRateOverride) }
+            if (!(effectiveRateHz == null && device != null)) {
+                runCatching { sink.setOutputSampleRateOverride(androidRateOverride) }
+            }
             runCatching { sink.setExclusiveFallbackRateHz(fallbackHz, effectiveRateHz) }
         }
         if (isSpatial && device == null && dac != null) {

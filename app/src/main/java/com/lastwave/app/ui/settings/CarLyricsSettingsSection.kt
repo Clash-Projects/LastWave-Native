@@ -30,7 +30,7 @@ fun CarLyricsSettingsSection() {
     val ctx = LocalContext.current
     CarLyrics.load(ctx)
     val mode by CarLyrics.modeState.collectAsStateWithLifecycle()
-    var pick by remember { mutableStateOf(false) }
+    val openPage = LocalJwOpen.current
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
         SectionLabel("Android Auto")
         SettingsGroup(rowCount = 1) { _, position ->
@@ -40,28 +40,8 @@ fun CarLyricsSettingsSection() {
                 iconTint = MaterialTheme.colorScheme.onPrimaryContainer,
                 title = "Lyrics in Android Auto",
                 subtitle = CAR_MODES.first { it.first == mode }.second,
-                onClick = { pick = true }, position = position,
+                onClick = { openPage(JwPage.CAR_LYRICS) }, position = position,
             )
         }
-    }
-    if (pick) {
-        AlertDialog(
-            onDismissRequest = { pick = false },
-            title = { Text("Lyrics in Android Auto") },
-            text = {
-                Column {
-                    Text(
-                        "Android Auto has no lyrics screen, so the current line replaces the artist or album text while the car is connected. Needs synced lyrics.",
-                        style = MaterialTheme.typography.bodySmall,
-                    )
-                    CAR_MODES.forEach { (value, label) ->
-                        TextButton(onClick = { CarLyrics.setMode(ctx, value); pick = false }) {
-                            Text(if (value == mode) "✓  $label" else label)
-                        }
-                    }
-                }
-            },
-            confirmButton = { TextButton(onClick = { pick = false }) { Text("Close") } },
-        )
     }
 }

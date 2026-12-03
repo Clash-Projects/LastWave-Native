@@ -376,6 +376,18 @@ class JellyfinRepository @Inject constructor(
     suspend fun randomSongs(genres: List<String>, limit: Int, favouritesOnly: Boolean = false): List<JfItem> =
         api.randomSongs(requireSession(), genres, limit, favouritesOnly).items
 
+    suspend fun djSongs(
+        genres: List<String> = emptyList(), years: List<Int> = emptyList(), artistIds: List<String> = emptyList(),
+        unplayedOnly: Boolean = false, favouritesOnly: Boolean = false, limit: Int = 40,
+    ): List<JfItem> = api.djSongs(requireSession(), genres, years, artistIds, unplayedOnly, favouritesOnly, limit).items
+
+    /** One library song by its server id, with its playable track; null if it no longer exists. */
+    suspend fun playableByItemId(id: String): Pair<JfItem, PlayableTrack>? {
+        val s = requireSession()
+        val item = runCatching { api.item(s, id) }.getOrNull() ?: return null
+        return item to toPlayable(s, item, effectiveKbps())
+    }
+
     /** Each item with its playable track (uses the downloaded file when there is one). */
     suspend fun playablePairs(items: List<JfItem>): List<Pair<JfItem, PlayableTrack>> {
         val s = requireSession()

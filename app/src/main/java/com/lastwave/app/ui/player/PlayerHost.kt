@@ -471,6 +471,11 @@ fun PlayerHost(
             currentTab = FullPlayerTab.NOW_PLAYING
         }
     }
+    // "Go to artist/album" that lands in the Library: close Now Playing so the page is actually visible.
+    val jellyNav = androidx.hilt.navigation.compose.hiltViewModel<com.lastwave.app.ui.shell.JellyNavHolder>().navigator
+    LaunchedEffect(Unit) {
+        jellyNav.pending.collect { if (it != null) { expanded = false; currentTab = FullPlayerTab.NOW_PLAYING } }
+    }
     LaunchedEffect(Unit) {
         viewModel.mixLauncher.requests.collect {
             expanded = false

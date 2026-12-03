@@ -105,3 +105,6 @@
 # (a.b.c) are what Huorong's static TrojanDropper/Android.Agent heuristic
 # matched: the unobfuscated rawRelease build of the same code scans clean.
 -dontobfuscate
+
+# sherpa-onnx is reached by JNI and reflection
+-keep class com.k2fsa.sherpa.onnx.** { *; }

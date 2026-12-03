@@ -30,8 +30,11 @@ class TasteSettingsViewModel @Inject constructor(val taste: TasteEngine) : ViewM
 @Composable
 fun TasteSettingsSection(vm: TasteSettingsViewModel = hiltViewModel()) {
     val context: Context = LocalContext.current
-    var source by remember { mutableStateOf(RadioSource.get(context)) }
+    val source = RadioSource.get(context)
     var plays by remember { mutableStateOf(vm.taste.eventCount()) }
+    androidx.compose.runtime.LaunchedEffect(Unit) { plays = vm.taste.eventCount() }
+    var confirm by remember { mutableStateOf(false) }
+    val openPage = LocalJwOpen.current
     val primary = MaterialTheme.colorScheme.primaryContainer
     val onPrimary = MaterialTheme.colorScheme.onPrimaryContainer
     Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -42,25 +45,31 @@ fun TasteSettingsSection(vm: TasteSettingsViewModel = hiltViewModel()) {
                     icon = Icons.Filled.AutoAwesome, iconContainer = primary, iconTint = onPrimary,
                     title = "What I've learned",
                     subtitle = if (plays < 20) "$plays plays so far. Suggestions and shuffle get smarter after about 20."
-                    else "$plays plays. Shuffle, shelves and radio follow what you play, skip and when.",
-                    onClick = { plays = vm.taste.eventCount() }, position = position,
+                    else "$plays plays. Tap to see what it learned and why.",
+                    onClick = { openPage(JwPage.LEARNED) }, position = position,
                 )
                 1 -> SettingsActionCard(
                     icon = Icons.Filled.Radio, iconContainer = primary, iconTint = onPrimary,
                     title = "Endless radio plays from",
-                    subtitle = "${source.label}. Tap to change. Downloads are used when you're offline.",
-                    onClick = {
-                        val next = RadioSource.entries[(source.ordinal + 1) % RadioSource.entries.size]
-                        RadioSource.set(context, next); source = next
-                    },
+                    subtitle = "${source.label}. Tap for options",
+                    onClick = { openPage(JwPage.RADIO) },
                     position = position,
                 )
                 else -> SettingsActionCard(
                     icon = Icons.Filled.DeleteSweep, iconContainer = primary, iconTint = onPrimary,
                     title = "Start learning again", subtitle = "Forget what suggestions learned. Your stats are kept",
-                    danger = true, onClick = { vm.taste.reset(); plays = 0 }, position = position,
+                    danger = true, onClick = { confirm = true }, position = position,
                 )
             }
         }
+    }
+    if (confirm) {
+        androidx.compose.material3.AlertDialog(
+            onDismissRequest = { confirm = false },
+            title = { androidx.compose.material3.Text("Start learning again?") },
+            text = { androidx.compose.material3.Text("Suggestions and shuffle forget what they learned about you. Your stats are kept.") },
+            confirmButton = { androidx.compose.material3.TextButton(onClick = { vm.taste.reset(); plays = 0; confirm = false }) { androidx.compose.material3.Text("Forget it") } },
+            dismissButton = { androidx.compose.material3.TextButton(onClick = { confirm = false }) { androidx.compose.material3.Text("Cancel") } },
+        )
     }
 }

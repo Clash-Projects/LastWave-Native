@@ -21,15 +21,20 @@ import javax.inject.Singleton
 class LocalStatsRepository @Inject constructor(
     private val playlistRepository: PlaylistRepository,
     private val downloadedTrackDao: DownloadedTrackDao,
+    private val listenBrainz: com.lastwave.app.data.listenbrainz.ListenBrainzClient,
 ) {
     data class LocalStats(
         val stats: HomeStats,
         val topTracks: List<HomeTrack>,
         val topArtists: List<HomeArtistItem>,
         val topAlbums: List<HomeAlbum>,
+        /** Where the numbers came from, shown in the Stats banner. */
+        val source: String = "local plays",
     )
 
     suspend fun load(): LocalStats {
+        // Last.fm's API now needs a paid Pro plan, so a connected ListenBrainz is the main source.
+        runCatching { listenBrainz.stats() }.getOrNull()?.let { return it }
         val playlists = runCatching { playlistRepository.getAll() }.getOrDefault(emptyList())
         val liked = runCatching { playlistRepository.getLikedSongs()?.tracks.orEmpty() }.getOrDefault(emptyList())
         val downloaded = runCatching { downloadedTrackDao.getAllList() }.getOrDefault(emptyList())

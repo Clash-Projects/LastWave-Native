@@ -354,9 +354,39 @@ class JellyfinApi @Inject constructor(
         }.build(),
     )
 
+    /** Songs for the DJ: any mix of genres, years, artists, unplayed-only and favourites-only, in random order. */
+    suspend fun djSongs(
+        session: JellyfinSession, genres: List<String>, years: List<Int>, artistIds: List<String>,
+        unplayedOnly: Boolean, favouritesOnly: Boolean, limit: Int,
+    ): JfPage = getItems(
+        session,
+        urlBuilder(session.serverUrl, "Items").apply {
+            addQueryParameter("userId", session.userId)
+            addQueryParameter("includeItemTypes", "Audio")
+            addQueryParameter("recursive", "true")
+            if (genres.isNotEmpty()) addQueryParameter("genres", genres.joinToString("|"))
+            if (years.isNotEmpty()) addQueryParameter("years", years.joinToString(","))
+            if (artistIds.isNotEmpty()) addQueryParameter("artistIds", artistIds.joinToString(","))
+            val filters = listOfNotNull("IsUnplayed".takeIf { unplayedOnly }, "IsFavorite".takeIf { favouritesOnly })
+            if (filters.isNotEmpty()) addQueryParameter("filters", filters.joinToString(","))
+            addQueryParameter("sortBy", "Random")
+            addQueryParameter("fields", "MediaSources,ProviderIds,Genres")
+            addQueryParameter("limit", limit.toString())
+        }.build(),
+    )
+
     suspend fun item(session: JellyfinSession, itemId: String): JfItem =
         JellyfinJson.decodeFromString(
             execute(authed(session, urlBuilder(session.serverUrl, "Users", session.userId, "Items", itemId).build()).get().build()),
+        )
+
+    /** Raw item JSON including its People (composer, lyricist, producer… as tagged in the file). */
+    suspend fun itemWithPeopleJson(session: JellyfinSession, itemId: String): String =
+        execute(
+            authed(
+                session,
+                urlBuilder(session.serverUrl, "Users", session.userId, "Items", itemId).apply { addQueryParameter("fields", "People") }.build(),
+            ).get().build(),
         )
 
     /** Raw JSON from `/Audio/{id}/Lyrics` (Jellyfin 10.9+). Throws on 404 when there are none. */

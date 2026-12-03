@@ -3478,6 +3478,12 @@ class MusicPlayer @Inject constructor(
         }
     }
 
+    /** Sets the player's output level directly (used for smooth fades around the DJ's voice); the saved app volume is untouched. */
+    fun setSpeechVolume(volume: Float) = onMain {
+        if (isCasting || !playerDelegate.isInitialized()) return@onMain
+        runCatching { player.volume = volume.coerceIn(0f, 1f) }
+    }
+
     fun setAppVolume(volume: Float) = onMain {
         val clamped = volume.coerceIn(0f, 1f)
         if (isCasting) {
@@ -3950,6 +3956,23 @@ class MusicPlayer @Inject constructor(
      * queue UI. Must be called on the main thread; falls back to logical
      * queue order when the engine isn't initialized yet.
      */
+    /**
+     * The queue index [previous] would go to, or null when it would just restart the song. Under shuffle that is the
+     * last song actually heard (the listening history), otherwise the item before the current one. Main thread.
+     */
+    fun peekPreviousIndex(): Int? {
+        val snapshot = _state.value
+        if (!snapshot.shuffleEnabled) return (snapshot.currentIndex - 1).takeIf { it >= 0 && it < snapshot.queue.size }
+        val currentKey = snapshot.current?.mediaIdKey()
+        val keys = synchronized(playHistory) { playHistory.toList() }
+        for (key in keys.asReversed()) {
+            if (key == currentKey) continue
+            val index = snapshot.queue.indexOfFirst { it.mediaIdKey() == key }
+            if (index >= 0) return index
+        }
+        return null
+    }
+
     fun peekUpcomingIndices(limit: Int = 3): List<Int> {
         val safeLimit = limit.coerceIn(1, 10)
         if (playerDelegate.isInitialized() && !player.currentTimeline.isEmpty) {

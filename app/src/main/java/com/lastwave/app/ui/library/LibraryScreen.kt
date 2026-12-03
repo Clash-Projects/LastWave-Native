@@ -1,5 +1,6 @@
 package com.lastwave.app.ui.library
 
+import androidx.compose.material.icons.filled.Headset
 import com.lastwave.app.data.jellyfin.download.COLLECTION_PLAYLIST
 import com.lastwave.app.data.jellyfin.download.COLLECTION_ALBUM
 import androidx.compose.material.icons.filled.KeyboardArrowUp
@@ -485,6 +486,7 @@ private fun PlaylistsGrid(session: JellyfinSession, state: ListState, viewModel:
         item(key = "liked-songs") {
             LikedSongsCard(onClick = { viewModel.open(LibraryDetail.LikedSongs()) })
         }
+        item(key = "dj-playlist") { DjPlaylistCard() }
         val ordered = state.items.sortedBy { if (it.id in pins) 0 else 1 }
         items(ordered, key = { it.id }) { item ->
             CoverCard(
@@ -509,6 +511,41 @@ private fun PlaylistsGrid(session: JellyfinSession, state: ListState, viewModel:
                 ErrorWithRetry(state.error, viewModel::refresh)
             }
         }
+    }
+}
+
+@Composable
+private fun DjPlaylistCard() {
+    var show by androidx.compose.runtime.remember { androidx.compose.runtime.mutableStateOf(false) }
+    com.lastwave.app.ui.dj.DjLaunchHost(show) { show = false }
+    Column(
+        Modifier
+            .clip(RoundedCornerShape(16.dp))
+            .clickable { show = true }
+            .padding(4.dp),
+    ) {
+        Box(
+            Modifier
+                .fillMaxWidth()
+                .aspectRatio(1f)
+                .clip(RoundedCornerShape(12.dp))
+                .background(MaterialTheme.colorScheme.tertiaryContainer),
+            contentAlignment = Alignment.Center,
+        ) {
+            Icon(
+                androidx.compose.material.icons.Icons.Filled.Headset,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onTertiaryContainer,
+                modifier = Modifier.size(48.dp),
+            )
+        }
+        Spacer(Modifier.height(6.dp))
+        Text("DJ", style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
+        Text(
+            "Made for you",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
     }
 }
 
@@ -593,6 +630,7 @@ internal fun CoverGrid(
                 onClick = { onClick(item) },
                 onLongClick = { viewModel.showActions(if (round) LibraryDetail.Artist(item) else LibraryDetail.Album(item)) },
                 pinned = item.id in pins,
+                artistName = item.name.takeIf { round },
             )
         }
         if (state.loading) {
@@ -649,6 +687,7 @@ internal fun CoverCard(
     modifier: Modifier = Modifier,
     onLongClick: (() -> Unit)? = null,
     pinned: Boolean = false,
+    artistName: String? = null,
 ) {
     val haptics = androidx.compose.ui.platform.LocalHapticFeedback.current
     Column(
@@ -666,7 +705,10 @@ internal fun CoverCard(
             .padding(4.dp),
     ) {
         Box {
-            CoverImage(
+            if (round && coverUrl == null && artistName != null) {
+                // No picture on your server: look one up (Deezer), saved after the first time.
+                com.lastwave.app.ui.common.ArtistImage(artistName, Modifier.fillMaxWidth().aspectRatio(1f), CircleShape)
+            } else CoverImage(
                 url = coverUrl,
                 shape = if (round) CircleShape else RoundedCornerShape(12.dp),
                 modifier = Modifier.fillMaxWidth().aspectRatio(1f),
@@ -1284,6 +1326,8 @@ private fun DetailHeader(
                     modifier = Modifier.size(if (hero) 80.dp else 48.dp),
                 )
             }
+        } else if (round && coverUrl == null) {
+            com.lastwave.app.ui.common.ArtistImage(title, Modifier.size(size), CircleShape)
         } else {
             CoverImage(
                 url = coverUrl,

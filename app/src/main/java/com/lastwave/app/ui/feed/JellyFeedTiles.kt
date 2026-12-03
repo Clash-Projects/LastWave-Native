@@ -34,6 +34,7 @@ class FeedTile(
     val title: String,
     val coverUrl: String?,
     val heart: Boolean = false,
+    val icon: androidx.compose.ui.graphics.vector.ImageVector? = null,
     val onClick: () -> Unit,
     val onLongClick: (() -> Unit)? = null,
 )
@@ -65,12 +66,12 @@ private fun FeedTileCard(tile: FeedTile, modifier: Modifier) {
             .combinedClickable(onClick = tile.onClick, onLongClick = tile.onLongClick),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        if (tile.heart) {
+        if (tile.heart || tile.icon != null) {
             Box(
                 Modifier.size(56.dp).background(MaterialTheme.colorScheme.primaryContainer),
                 contentAlignment = Alignment.Center,
             ) {
-                Icon(Icons.Filled.Favorite, null, tint = MaterialTheme.colorScheme.onPrimaryContainer, modifier = Modifier.size(24.dp))
+                Icon(tile.icon ?: Icons.Filled.Favorite, null, tint = MaterialTheme.colorScheme.onPrimaryContainer, modifier = Modifier.size(24.dp))
             }
         } else {
             CoverImage(tile.coverUrl, RoundedCornerShape(0.dp), Modifier.size(56.dp))

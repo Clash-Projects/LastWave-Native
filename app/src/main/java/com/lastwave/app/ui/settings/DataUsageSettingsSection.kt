@@ -57,7 +57,7 @@ fun DataUsageSettingsSection() {
     val mode by DataMeter.mode.collectAsStateWithLifecycle()
     val saving by DataMeter.saving.collectAsStateWithLifecycle()
     var showUsage by remember { mutableStateOf(false) }
-    var pickMode by remember { mutableStateOf(false) }
+    val openPage = LocalJwOpen.current
     val primary = MaterialTheme.colorScheme.primaryContainer
     val onPrimary = MaterialTheme.colorScheme.onPrimaryContainer
     var today by remember { mutableStateOf(0L to 0L) }
@@ -80,31 +80,10 @@ fun DataUsageSettingsSection() {
                     icon = Icons.Filled.Download, iconContainer = primary, iconTint = onPrimary,
                     title = "Data saver",
                     subtitle = MODES.first { it.first == mode }.second + if (saving) " • saving now" else "",
-                    onClick = { pickMode = true }, position = position,
+                    onClick = { openPage(JwPage.DATA_SAVER) }, position = position,
                 )
             }
         }
-    }
-    if (pickMode) {
-        AlertDialog(
-            onDismissRequest = { pickMode = false },
-            title = { Text("Data saver") },
-            text = {
-                Column {
-                    Text(
-                        "While it's on: streaming is capped at 128 kbps, canvas and music videos are off, and YouTube shelves aren't loaded.",
-                        style = MaterialTheme.typography.bodySmall,
-                    )
-                    MODES.forEach { (value, label) ->
-                        TextButton(onClick = { DataMeter.setMode(value); pickMode = false }) {
-                            Text(if (value == mode) "✓  $label" else label)
-                        }
-                    }
-                }
-            },
-            confirmButton = {},
-            dismissButton = { TextButton(onClick = { pickMode = false }) { Text("Cancel") } },
-        )
     }
     if (showUsage) DataUsagePage { showUsage = false }
 }

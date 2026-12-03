@@ -149,6 +149,8 @@ import kotlinx.coroutines.flow.map
 @Composable
 internal fun LocalStatsBanner(
     isOfflineFallback: Boolean = false,
+    reason: String? = null,
+    source: String? = null,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
@@ -163,8 +165,10 @@ internal fun LocalStatsBanner(
             verticalAlignment = Alignment.CenterVertically,
         ) {
             Text(
-                if (isOfflineFallback) {
-                    "Last.fm unreachable \u2014 showing local plays \u00b7 Tap to retry"
+                if (source == "ListenBrainz") {
+                    "Showing your ListenBrainz stats \u00b7 Last.fm's API now needs a Pro plan" + if (isOfflineFallback) " \u00b7 Tap to retry Last.fm" else ""
+                } else if (isOfflineFallback) {
+                    "Last.fm unreachable \u2014 showing ${source ?: "local plays"} \u00b7 Tap to retry" + (reason?.let { "\n$it" } ?: "")
                 } else {
                     "Connect Last.fm in Settings to sync global scrobbles"
                 },

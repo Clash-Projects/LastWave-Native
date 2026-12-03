@@ -4,6 +4,7 @@ package com.lastwave.app.ui.player
 
 import com.lastwave.app.data.local.SeekbarStyle
 import androidx.compose.material.icons.outlined.AddCircleOutline
+import androidx.compose.material.icons.outlined.Lightbulb
 import androidx.compose.material.icons.filled.CheckCircle
 import com.lastwave.app.data.playlist.isLikedIn
 import androidx.compose.foundation.BorderStroke
@@ -147,6 +148,7 @@ import androidx.compose.material.icons.filled.FormatQuote
 import androidx.compose.material.icons.filled.Favorite
 import androidx.compose.material.icons.filled.GraphicEq
 import androidx.compose.material.icons.filled.Headphones
+import androidx.compose.material.icons.filled.Headset
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.filled.Lock
 import androidx.compose.material.icons.filled.LockOpen
@@ -474,6 +476,14 @@ internal fun FullPlayer(
     var lyricsFullscreen by remember(currentTab) { mutableStateOf(false) }
     var lyricsControlsVisible by remember(currentTab) { mutableStateOf(true) }
     val view = LocalView.current
+    JwPlayerPrefs.init(androidx.compose.ui.platform.LocalContext.current)
+    // JellyWave: white status icons over the player's dark, colourful background; the theme's setting comes back on leaving.
+    DisposableEffect(view) {
+        val controller = (view.context as? android.app.Activity)?.window?.let { WindowCompat.getInsetsController(it, view) }
+        val previous = controller?.isAppearanceLightStatusBars
+        controller?.isAppearanceLightStatusBars = false
+        onDispose { if (previous != null) controller.isAppearanceLightStatusBars = previous }
+    }
     DisposableEffect(view, lyricsFullscreen) {
         val fullscreenActive = lyricsFullscreen
         val activity = generateSequence(view.context) { (it as? android.content.ContextWrapper)?.baseContext }
@@ -526,6 +536,8 @@ internal fun FullPlayer(
         }
     }
     var showAudioControls by remember { mutableStateOf(false) }
+    var showBehindSong by remember { mutableStateOf(false) }
+    var showDj by remember { mutableStateOf(false) }
     var showAutoEq by remember { mutableStateOf(false) }
     val signalPath by player.signalPath.collectAsStateWithLifecycle()
     val usbDac by player.usbDacState.collectAsStateWithLifecycle()
@@ -545,6 +557,8 @@ internal fun FullPlayer(
         animationSpec = if (isArtworkDragging) snap() else ExpressiveMotion.spatialDefault(),
         label = "fullPlayerArtworkX",
     )
+    val swipeFx = remember { SwipeFx() }
+    SwipeFxEffects(swipeFx, player, state, track)
     val shownDismissY by animateFloatAsState(
         targetValue = dismissDragY,
         animationSpec = if (isDismissDragging) snap() else ExpressiveMotion.spatialSpring(),
@@ -618,27 +632,23 @@ internal fun FullPlayer(
         }
     }
     val ambientColor by animateColorAsState(
-        targetValue = ambientPrimary ?: MaterialTheme.colorScheme.primary,
-        animationSpec = tween(700),
+        targetValue = swipeFx.mix(ambientPrimary ?: MaterialTheme.colorScheme.primary, 0, shownArtworkX, isArtworkDragging),
+        animationSpec = tween(if (isArtworkDragging) 150 else 700),
         label = "playerAmbientColor",
     )
     val ambientCompanion by animateColorAsState(
-        targetValue = ambientSecondary ?: androidx.compose.ui.graphics.lerp(MaterialTheme.colorScheme.tertiary, ambientColor, 0.42f),
-        animationSpec = tween(700),
+        targetValue = swipeFx.mix(ambientSecondary ?: androidx.compose.ui.graphics.lerp(MaterialTheme.colorScheme.tertiary, ambientColor, 0.42f), 1, shownArtworkX, isArtworkDragging),
+        animationSpec = tween(if (isArtworkDragging) 150 else 700),
         label = "playerAmbientCompanion",
     )
     val ambientDeep by animateColorAsState(
-        targetValue = ambientTertiary ?: androidx.compose.ui.graphics.lerp(MaterialTheme.colorScheme.secondary, ambientColor, 0.25f),
-        animationSpec = tween(700),
+        targetValue = swipeFx.mix(ambientTertiary ?: androidx.compose.ui.graphics.lerp(MaterialTheme.colorScheme.secondary, ambientColor, 0.25f), 2, shownArtworkX, isArtworkDragging),
+        animationSpec = tween(if (isArtworkDragging) 150 else 700),
         label = "playerAmbientDeep",
     )
 
-    val isThemeLight = remember(ambientColor, ambientCompanion, ambientDeep) {
-        val lumPrimary = ambientColor.luminance()
-        val lumDeep = ambientDeep.luminance()
-        val lumComp = ambientCompanion.luminance()
-        lumPrimary > 0.65f || (lumPrimary > 0.5f && lumDeep > 0.5f) || (lumPrimary > 0.55f && lumComp > 0.55f)
-    }
+    // JellyWave: the header icons are always white (on the dark scrim below) instead of flipping dark on light covers.
+    val isThemeLight = false
 
     fun Modifier.playerVerticalSwipe(enabled: Boolean): Modifier = if (!enabled) this else pointerInput(track.videoId, track.title, currentTab) {
         awaitEachGesture {
@@ -934,11 +944,25 @@ internal fun FullPlayer(
                     // over as the canvas's own alpha climbs to full.
                     val heroCover =
                         if (canvasCover >= 0.95f) 0f else (1f - canvasCover).coerceIn(0f, 1f)
+                    // JellyWave: the top of the full-screen cover fades out under the header, so the header sits on the fluid background.
+                    val headerFadePx = with(LocalDensity.current) { WindowInsets.statusBars.getTop(this) + 150.dp.toPx() }
                     Box(
                         modifier = Modifier
                             .align(Alignment.TopStart)
                             .fillMaxWidth()
-                            .height(heroHeight),
+                            .height(heroHeight)
+                            .graphicsLayer(compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.Offscreen)
+                            .drawWithContent {
+                                drawContent()
+                                if (!JwPlayerPrefs.fluidHeader) return@drawWithContent
+                                drawRect(
+                                    brush = Brush.verticalGradient(
+                                        *Array(9) { i -> (i / 8f) to Color.Black.copy(alpha = headerFadeCurve(i / 8f)) },
+                                        startY = 0f, endY = headerFadePx,
+                                    ),
+                                    blendMode = androidx.compose.ui.graphics.BlendMode.DstIn,
+                                )
+                            },
                     ) {
                         StaticArtworkHero(
                             name = track.title,
@@ -1095,20 +1119,38 @@ internal fun FullPlayer(
                     }
                 }
             }
-            // Status bar scrim: a soft tinted glass that fades out, so the clock and icons stay readable over any cover.
-            Box(
-                Modifier
-                    .align(Alignment.TopCenter)
-                    .fillMaxWidth()
-                    .height(WindowInsets.statusBars.asPaddingValues().calculateTopPadding() + 26.dp)
-                    .background(
-                        Brush.verticalGradient(
-                            0.00f to Color.Black.copy(alpha = 0.55f),
-                            0.55f to ambientDeep.copy(alpha = 0.28f),
-                            1.00f to Color.Transparent,
-                        )
-                    )
-            )
+            // JellyWave: a glass bar behind the header that also covers the status bar, so the clock and icons sit on it.
+            val headerBarVisible = !lyricsFullscreen && (currentTab != FullPlayerTab.LYRICS || lyricsControlsVisible || showLyricsOffsetDialog || showTrackMenu)
+            if (headerBarVisible) {
+                val barShape = RoundedCornerShape(bottomStart = 28.dp, bottomEnd = 28.dp)
+                Box(
+                    Modifier
+                        .align(Alignment.TopCenter)
+                        .fillMaxWidth()
+                        .height(WindowInsets.statusBars.asPaddingValues().calculateTopPadding() + 150.dp)
+                        // The track's fluid colours, solid behind the clock and title, fading out at the bottom.
+                        .graphicsLayer(compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.Offscreen)
+                        .drawWithContent {
+                            if (!JwPlayerPrefs.fluidHeader) return@drawWithContent
+                            drawRect(Brush.horizontalGradient(listOf(ambientColor, ambientCompanion, ambientDeep)).let { it })
+                            drawRect(
+                                brush = Brush.verticalGradient(*Array(9) { i -> (i / 8f) to Color.Black.copy(alpha = 1f - headerFadeCurve(i / 8f)) }),
+                                blendMode = androidx.compose.ui.graphics.BlendMode.DstIn,
+                            )
+                        }
+                )
+            }
+            if (headerBarVisible && JwPlayerPrefs.glassStatusBar) {
+                Box(
+                    Modifier
+                        .align(Alignment.TopCenter)
+                        .fillMaxWidth()
+                        .height(WindowInsets.statusBars.asPaddingValues().calculateTopPadding())
+                        .clip(androidx.compose.ui.graphics.RectangleShape)
+                        .background(liquidGlassContainerColor(Color.Black.copy(alpha = 0.30f)))
+                        .liquidGlassChrome(androidx.compose.ui.graphics.RectangleShape, LocalLiquidGlass.current, LiquidGlassPreset.PlayerControls)
+                )
+            }
             // Bottom inset is applied per tab below, so the queue can run under the gesture pill.
             val showError = state.error != null && !lyricsFullscreen
             val bottomInset = WindowInsets.safeDrawing.asPaddingValues().calculateBottomPadding()
@@ -1184,7 +1226,8 @@ internal fun FullPlayer(
                                 }
                             }
                             val headerLabelAlpha by animateFloatAsState(
-                                targetValue = if (headerLabelShown) 1f else 0f,
+                                targetValue = 1f, // JellyWave: the label stays so the header never looks empty
+                                
                                 animationSpec = tween(400),
                                 label = "headerLabelAlpha",
                             )
@@ -1192,7 +1235,16 @@ internal fun FullPlayer(
                                 Modifier
                                     .align(Alignment.Center)
                                     .padding(horizontal = 96.dp)
-                                    .graphicsLayer { alpha = headerLabelAlpha },
+                                    .graphicsLayer { alpha = headerLabelAlpha }
+                                    .then(
+                                        if (JwPlayerPrefs.glassNowPlaying) {
+                                            Modifier
+                                                .clip(RoundedCornerShape(22.dp))
+                                                .background(liquidGlassContainerColor(Color.Black.copy(alpha = 0.30f)))
+                                                .liquidGlassChrome(RoundedCornerShape(22.dp), LocalLiquidGlass.current, LiquidGlassPreset.PlayerControls)
+                                                .padding(horizontal = 18.dp, vertical = 4.dp)
+                                        } else Modifier,
+                                    ),
                                 horizontalAlignment = Alignment.CenterHorizontally,
                             ) {
                                 Text(
@@ -1268,7 +1320,7 @@ internal fun FullPlayer(
                                         )
                                     }
                                 }
-                                com.lastwave.app.ui.connect.ConnectNowPlayingButton(isThemeLight)
+                                // JellyWave: Connect moved to the utility pill, DJ to Playlists/Home, Behind the song to the queue.
                                 LiquidGlassSurface(
                                     onClick = hapticClick { showTrackMenu = true },
                                     shape = CircleShape,
@@ -1289,8 +1341,11 @@ internal fun FullPlayer(
                                 }
                             }
                         }
-                        Spacer(Modifier.height(6.dp))
+                        Spacer(Modifier.height(16.dp))
                     }
+                }
+                if (showHeader && currentTab == FullPlayerTab.NOW_PLAYING && JwPlayerPrefs.djBar == "top") {
+                    com.lastwave.app.ui.dj.DjStrip(player, onOpen = { showDj = true }, modifier = Modifier.padding(horizontal = 20.dp))
                 }
 
                 AnimatedContent(
@@ -1437,6 +1492,8 @@ internal fun FullPlayer(
                                         .fillMaxSize()
                                         .adaptiveContentWidth(maxWidth = if (isTabletLandscape) 960.dp else 720.dp)
                                         .padding(horizontal = 12.dp),
+                                    lyricsState = lyricsState,
+                                    progressState = progressState,
                                 )
                             }
                         }
@@ -1534,8 +1591,8 @@ internal fun FullPlayer(
                                                             if (isDrag) {
                                                                 isArtworkDragging = false
                                                                 when {
-                                                                    artworkDragX < -swipeThreshold -> player.next()
-                                                                    artworkDragX > swipeThreshold -> player.previous()
+                                                                    artworkDragX < -swipeThreshold -> { swipeFx.commit(artworkDragX); player.next() }
+                                                                    artworkDragX > swipeThreshold -> { swipeFx.commit(artworkDragX); player.previous() }
                                                                 }
                                                                 artworkDragX = 0f
                                                             } else {
@@ -1614,6 +1671,7 @@ internal fun FullPlayer(
                                                             }
                                                         } else {
                                                             change.consume()
+                                                            swipeFx.onTouch(change.position, heroTopPx, size.width.toFloat())
                                                             artworkDragX = dx
                                                         }
                                                     }
@@ -1683,7 +1741,7 @@ internal fun FullPlayer(
                                                 modifier = Modifier
                                                     .size(artworkSize + 28.dp)
                                                     .graphicsLayer {
-                                                        translationX = shownArtworkX * 0.7f
+                                                        translationX = swipeFx.slide(shownArtworkX) * 0.7f
                                                         alpha = glowAlpha * sleeveAlpha
                                                     }
                                                     .background(
@@ -1715,11 +1773,12 @@ internal fun FullPlayer(
                                                     .graphicsLayer {
                                                         scaleX = artworkPlayingScale
                                                         scaleY = artworkPlayingScale
-                                                        translationX = shownArtworkX
-                                                        rotationZ = shownArtworkX / 80f
+                                                        translationX = swipeFx.slide(shownArtworkX)
+                                                        rotationZ = swipeFx.slide(shownArtworkX) / 80f
                                                         alpha = sleeveAlpha
                                                     },
                                             ) {
+                                                SwipeRevealLayer(swipeFx, shownArtworkX, Modifier.fillMaxSize()) {
                                                 PlayerArtwork(
                                                     track = track,
                                                     modifier = Modifier.fillMaxSize(),
@@ -1729,6 +1788,7 @@ internal fun FullPlayer(
                                                     pausedForTransition = shownDismissY > 1f || currentTab != FullPlayerTab.NOW_PLAYING,
                                                     onAspectRatioChanged = { canvasAspect = it },
                                                 )
+                                                }
                                             }
                                             }
                                         }
@@ -2027,6 +2087,10 @@ internal fun FullPlayer(
                                         tertiaryColor = ambientDeep,
                                         telemetry = state.deckBlendTelemetry,
                                     )
+                                    if (JwPlayerPrefs.djBar == "seek") {
+                                        Spacer(Modifier.height(10.dp))
+                                        com.lastwave.app.ui.dj.DjStrip(player, onOpen = { showDj = true })
+                                    }
                                     Spacer(Modifier.height(0.dp))
                                     AppleMusicQualityBadge(
                                         state = state,
@@ -2039,7 +2103,11 @@ internal fun FullPlayer(
                                     )
                                     Spacer(Modifier.height(12.dp))
                                     MainControls(state, player, isTranslucent = LocalLiquidGlass.current || showFullBleed)
-                                    Spacer(Modifier.height(30.dp))
+                                    if (JwPlayerPrefs.djBar == "controls") {
+                                        Spacer(Modifier.height(14.dp))
+                                        com.lastwave.app.ui.dj.DjStrip(player, onOpen = { showDj = true })
+                                        Spacer(Modifier.height(14.dp))
+                                    } else Spacer(Modifier.height(30.dp))
                                     PlayerUtilityControls(
                                         state = state,
                                         player = player,
@@ -2147,6 +2215,13 @@ internal fun FullPlayer(
             usbDiagnostic = if (dac != null) player::usbDiagnosticReport else null,
         )
     }
+    if (showBehindSong) {
+        com.lastwave.app.ui.behind.BehindTheSongSheet(track = track, onDismiss = { showBehindSong = false })
+    }
+    if (showDj) {
+        com.lastwave.app.ui.dj.DjSheet(player = player, onDismiss = { showDj = false })
+    }
+
     if (showAudioControls) {
         AudioControlsSheet(
             player = player,
@@ -2181,4 +2256,10 @@ private fun lyricsAreaBlur(radius: Float, top: Float, bottom: Float, feather: Fl
     val sharp = android.graphics.RenderEffect.createOffsetEffect(0f, 0f)
     return android.graphics.RenderEffect.createBlendModeEffect(sharp, blurredBand, android.graphics.BlendMode.SRC_OVER)
         .asComposeRenderEffect()
+}
+
+/** How much of the full-screen cover shows at [t] (0 = top of the header zone, 1 = below it): an eased S-curve, so cover and fluid colours cross-fade without a visible edge. */
+internal fun headerFadeCurve(t: Float): Float {
+    val x = ((t - 0.2f) / 0.8f).coerceIn(0f, 1f)
+    return x * x * (3f - 2f * x)
 }

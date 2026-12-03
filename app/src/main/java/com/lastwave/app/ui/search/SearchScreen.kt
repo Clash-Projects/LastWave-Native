@@ -748,7 +748,9 @@ private fun TopResultCard(
                     .size(68.dp)
                     .clip(if (tab == SearchTab.ARTISTS) CircleShape else RoundedCornerShape(6.dp)),
             ) {
-                ArtworkImage(
+                if (tab == SearchTab.ARTISTS) {
+                    com.lastwave.app.ui.common.ArtistImage(item.name, Modifier.fillMaxSize(), CircleShape, fallbackUrl = item.artworkUrl)
+                } else ArtworkImage(
                     name = item.name,
                     artist = item.artist.orEmpty(),
                     embeddedUrl = item.artworkUrl,
@@ -1039,12 +1041,14 @@ private fun SearchResultRow(
             SearchTab.USERS -> Icons.Filled.Person
         }
         Box(modifier = Modifier.size(48.dp)) {
-            ArtworkImage(
+            if (tab == SearchTab.ARTISTS) {
+                com.lastwave.app.ui.common.ArtistImage(item.name, Modifier.fillMaxSize(), CircleShape, fallbackUrl = item.artworkUrl)
+            } else ArtworkImage(
                 name = item.name,
                 artist = item.artist.orEmpty(),
                 embeddedUrl = item.artworkUrl,
                 fallbackIcon = fallback,
-                modifier = Modifier.fillMaxSize().clip(if (tab == SearchTab.ARTISTS || tab == SearchTab.USERS) CircleShape else RoundedCornerShape(4.dp)),
+                modifier = Modifier.fillMaxSize().clip(if (tab == SearchTab.USERS) CircleShape else RoundedCornerShape(4.dp)),
             )
             if (isPlaying) {
                 com.lastwave.app.ui.player.PlayingWaveBars(

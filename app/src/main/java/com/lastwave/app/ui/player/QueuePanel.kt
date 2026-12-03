@@ -197,6 +197,7 @@ import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.material.icons.outlined.Lightbulb
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
@@ -334,7 +335,10 @@ internal fun QueuePanel(
     player: MusicPlayer,
     bottomPadding: androidx.compose.ui.unit.Dp = 0.dp,
     modifier: Modifier = Modifier,
+    lyricsState: LyricsUiState = LyricsUiState.Idle,
+    progressState: kotlinx.coroutines.flow.StateFlow<com.lastwave.app.playback.PlaybackProgressState>? = null,
 ) {
+    var expandedQueue by remember { mutableStateOf(false) }
     val isQueueLocked = isQueueLockedState
     val listState = rememberLazyListState()
     val haptics = LocalHapticFeedback.current
@@ -501,7 +505,7 @@ internal fun QueuePanel(
             }
 
         }
-        if (shuffleUpcoming.isNotEmpty()) {
+        if (expandedQueue && shuffleUpcoming.isNotEmpty()) {
             Column(
                 Modifier
                     .fillMaxWidth()
@@ -563,7 +567,24 @@ internal fun QueuePanel(
             }
             Spacer(Modifier.height(6.dp))
         }
-        LazyColumn(
+        if (!expandedQueue) {
+            val current = state.queue.getOrNull(state.currentIndex)
+            Column(
+                Modifier.weight(1f).fillMaxWidth().verticalScroll(androidx.compose.foundation.rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(12.dp),
+            ) {
+                UpNextCard(state, player, onMore = { expandedQueue = true })
+                if (current != null) BehindCards(current, lyricsState, progressState)
+                Spacer(Modifier.height(bottomPadding + 16.dp))
+            }
+        } else {
+            Text(
+                "Show less",
+                style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold, color = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.padding(bottom = 8.dp).clip(RoundedCornerShape(10.dp)).clickable { expandedQueue = false }.padding(horizontal = 6.dp, vertical = 6.dp),
+            )
+        }
+        if (expandedQueue) LazyColumn(
             state = listState,
             modifier = Modifier
                 .fillMaxSize()

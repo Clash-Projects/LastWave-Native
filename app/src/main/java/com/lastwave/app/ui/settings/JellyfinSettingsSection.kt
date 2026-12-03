@@ -73,8 +73,7 @@ fun JellyfinSettingsSection(viewModel: JellyfinSettingsViewModel = hiltViewModel
     val summary by viewModel.summary.collectAsStateWithLifecycle()
     val auto by viewModel.autoQuality.collectAsStateWithLifecycle()
     val downloadKbps by viewModel.downloadKbps.collectAsStateWithLifecycle()
-    var pickQuality by remember { mutableStateOf(false) }
-    var pickDownloadQuality by remember { mutableStateOf(false) }
+    val openPage = LocalJwOpen.current
     var confirmDelete by remember { mutableStateOf(false) }
     var confirmSignOut by remember { mutableStateOf(false) }
     val primary = MaterialTheme.colorScheme.primaryContainer
@@ -100,13 +99,13 @@ fun JellyfinSettingsSection(viewModel: JellyfinSettingsViewModel = hiltViewModel
                     icon = Icons.Filled.GraphicEq, iconContainer = primary, iconTint = onPrimary,
                     title = "Streaming quality",
                     subtitle = if (auto) "Chosen automatically" else qualityLabel(kbps),
-                    onClick = { if (!auto) pickQuality = true }, position = position,
+                    onClick = { if (!auto) openPage(JwPage.STREAM_QUALITY) }, position = position,
                 )
                 3 -> SettingsActionCard(
                     icon = Icons.Filled.Download, iconContainer = primary, iconTint = onPrimary,
                     title = "Download quality",
                     subtitle = if (downloadKbps == 0) "Original (highest)" else "MP3 at ${downloadKbps} kbps, new downloads only",
-                    onClick = { pickDownloadQuality = true }, position = position,
+                    onClick = { openPage(JwPage.DOWNLOAD_QUALITY) }, position = position,
                 )
                 4 -> SettingsToggleCard(
                     icon = Icons.Filled.Wifi, iconContainer = primary, iconTint = onPrimary,
@@ -128,48 +127,6 @@ fun JellyfinSettingsSection(viewModel: JellyfinSettingsViewModel = hiltViewModel
         }
     }
 
-    if (pickQuality) {
-        AlertDialog(
-            onDismissRequest = { pickQuality = false },
-            title = { Text("Streaming quality") },
-            text = {
-                Column {
-                    Text(
-                        "Applies to streaming on any network. Downloads always keep the original file.",
-                        style = MaterialTheme.typography.bodySmall,
-                    )
-                    QUALITIES.forEach { (value, label) ->
-                        TextButton(onClick = { viewModel.setStreamKbps(value); pickQuality = false }) {
-                            Text(if (value == kbps) "✓  $label" else label)
-                        }
-                    }
-                }
-            },
-            confirmButton = {},
-            dismissButton = { TextButton(onClick = { pickQuality = false }) { Text("Cancel") } },
-        )
-    }
-    if (pickDownloadQuality) {
-        AlertDialog(
-            onDismissRequest = { pickDownloadQuality = false },
-            title = { Text("Download quality") },
-            text = {
-                Column {
-                    Text(
-                        "Lower qualities are saved as MP3 to use less space. Songs already downloaded keep their quality.",
-                        style = MaterialTheme.typography.bodySmall,
-                    )
-                    QUALITIES.forEach { (value, label) ->
-                        TextButton(onClick = { viewModel.setDownloadKbps(value); pickDownloadQuality = false }) {
-                            Text(if (value == downloadKbps) "\u2713  $label" else label)
-                        }
-                    }
-                }
-            },
-            confirmButton = {},
-            dismissButton = { TextButton(onClick = { pickDownloadQuality = false }) { Text("Cancel") } },
-        )
-    }
     if (confirmDelete) {
         AlertDialog(
             onDismissRequest = { confirmDelete = false },

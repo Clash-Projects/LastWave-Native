@@ -480,6 +480,9 @@ dependencies {
     implementation(libs.okhttp.core)
     implementation(libs.okhttp.logging)
     implementation(libs.jsoup)
+    // DJ natural voice: unpacks downloaded voice models; the sherpa-onnx AAR is optional (drop it in app/libs/ to enable).
+    implementation("org.apache.commons:commons-compress:1.26.2")
+    implementation(fileTree(mapOf("dir" to "libs", "include" to listOf("*.aar"))))
 
     implementation(libs.room.runtime)
     implementation(libs.room.ktx)

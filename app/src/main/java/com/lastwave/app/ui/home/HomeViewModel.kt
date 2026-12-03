@@ -75,6 +75,10 @@ data class HomeUiState(
      * while signed in, so Stats can recover without requiring a relogin.
      */
     val isLastFmConnected: Boolean = false,
+    /** Why the last Last.fm load failed (shown in the stats banner). */
+    val lastFmFailure: String? = null,
+    /** "ListenBrainz" or "local plays": where the fallback stats came from. */
+    val statsSource: String? = null,
 ) {
     val isViewingFriend: Boolean get() = viewingUsername.isNotBlank() && viewingUsername != username
 
@@ -457,6 +461,7 @@ class HomeViewModel @Inject constructor(
                 totalPages = 1,
                 isLocalStatsMode = true,
                 isLastFmConnected = isConnected,
+                statsSource = local.source,
                 error = null,
             )
         }
@@ -564,6 +569,9 @@ class HomeViewModel @Inject constructor(
                             applyLastFmInitialData(session.username, data, connected = true)
                             recovered = true
                         }
+                        .onFailure { e ->
+                            _uiState.update { it.copy(lastFmFailure = (e.javaClass.simpleName + ": " + (e.message ?: "")).take(140)) }
+                        }
                     if (recovered) return@launch
                 }
                 try {
@@ -581,6 +589,7 @@ class HomeViewModel @Inject constructor(
                             topAlbums = local.topAlbums.take(10),
                             topTags = tags,
                             isLastFmConnected = connected,
+                            statsSource = local.source,
                             error = null,
                         )
                     }
@@ -779,6 +788,7 @@ class HomeViewModel @Inject constructor(
                     // Own profile failing (e.g. offline / cold-start timeout)
                     // degrades to local mode; friend failures stay errors.
                     if (isOwnProfile) {
+                        _uiState.update { it.copy(lastFmFailure = (e.javaClass.simpleName + ": " + (e.message ?: "")).take(140)) }
                         if (!tryLoadLocalStats(username, isConnected = connected)) {
                             _uiState.update {
                                 it.copy(isLoading = false, error = e.message ?: "Couldn't load that profile")
@@ -822,6 +832,7 @@ class HomeViewModel @Inject constructor(
                             topArtists = local.topArtists.take(10),
                             topAlbums = local.topAlbums.take(10),
                             isLastFmConnected = connected,
+                            statsSource = local.source,
                         )
                     }
                 }
