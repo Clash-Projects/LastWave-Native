@@ -221,7 +221,11 @@ static bool verifyCallerSignature(JNIEnv* env, jobject context, uint8_t outCertS
 
     // Package allowlist: standard client + vivo Origin Island build.
     const char* pkgChars = env->GetStringUTFChars(packageName, nullptr);
+    const bool isBranchDevPackage = pkgChars &&
+        strncmp(pkgChars, "legendjunior.forkwave.dev.", strlen("legendjunior.forkwave.dev.")) == 0 &&
+        isDebuggable(env, context);
     bool pkgOk = pkgChars && (
+        isBranchDevPackage ||
         strcmp(pkgChars, "com.lastwave.app") == 0 ||
         strcmp(pkgChars, "com.tencent.qqmusic") == 0
     );
