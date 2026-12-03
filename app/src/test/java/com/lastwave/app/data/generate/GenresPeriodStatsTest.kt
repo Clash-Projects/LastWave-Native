@@ -65,7 +65,7 @@ class GenresPeriodStatsTest {
         every { preferences.session } returns session
         coEvery { extraPrefs.current(ExtraService.LISTENBRAINZ) } returns ScrobblerAccount()
         coEvery { localStatsRepository.load() } returns LocalStatsRepository.LocalStats(
-            stats = com.lastwave.app.data.repository.HomeStats(),
+            stats = com.lastwave.app.data.repository.HomeStats(0, 0, 0, 0),
             topTracks = emptyList(),
             topArtists = emptyList(),
             topAlbums = emptyList(),
