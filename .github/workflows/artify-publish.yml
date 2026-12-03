@@ -1,0 +1,93 @@
+name: Build and publish Artify Android APK
+
+on:
+  push:
+    branches:
+      - codex/release-artify-5.3.1
+    paths:
+      - '.github/workflows/artify-publish.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-and-release:
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    env:
+      SIGNING_KEY: ${{ secrets.SIGNING_KEY }}
+      RELEASE_STORE_PASSWORD: ${{ secrets.KEY_STORE_PASSWORD || secrets.RELEASE_STORE_PASSWORD }}
+      RELEASE_KEY_ALIAS: ${{ secrets.ALIAS || secrets.RELEASE_KEY_ALIAS || 'release_key' }}
+      RELEASE_KEY_PASSWORD: ${{ secrets.KEY_PASSWORD || secrets.RELEASE_KEY_PASSWORD }}
+      ADDON_CLIENT_SECRET: ${{ secrets.ADDON_CLIENT_SECRET }}
+      LASTWAVE_LYRICS_TOKEN: ${{ secrets.LASTWAVE_LYRICS_TOKEN }}
+      LASTWAVE_LYRICS_URL: ${{ secrets.LASTWAVE_LYRICS_URL }}
+      EXPECTED_CERT_SHA256: ${{ secrets.EXPECTED_CERT_SHA256 }}
+    steps:
+      - name: Checkout release branch
+        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262
+        with:
+          ref: codex/release-artify-5.3.1
+
+      - name: Set up Java 17
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: gradle
+
+      - name: Build signed universal APK
+        run: |
+          set -euo pipefail
+          chmod +x gradlew
+          ./gradlew :app:assembleRelease --stacktrace
+
+      - name: Verify and stage APK
+        id: apk
+        run: |
+          set -euo pipefail
+          VERSION=$(grep 'versionName = ' app/build.gradle.kts | head -n1 | sed -E 's/.*"([^"]+)".*/\1/')
+          VERSION_CODE=$(grep 'versionCode = ' app/build.gradle.kts | head -n1 | sed -E 's/.*=[[:space:]]*([0-9]+).*/\1/')
+          mkdir -p final_apk
+          if [ -f app/build/outputs/apk/release/app-release-signed.apk ]; then
+            SOURCE=app/build/outputs/apk/release/app-release-signed.apk
+          else
+            SOURCE=app/build/outputs/apk/release/app-release.apk
+          fi
+          test -s "$SOURCE"
+          APK="final_apk/Artify-v${VERSION}-universal.apk"
+          cp "$SOURCE" "$APK"
+          SDKROOT="${ANDROID_HOME:-$ANDROID_SDK_ROOT}"
+          APKSIGNER=$(find "$SDKROOT/build-tools" -maxdepth 2 -name apksigner 2>/dev/null | sort -V | tail -n1)
+          test -x "$APKSIGNER"
+          "$APKSIGNER" verify --print-certs "$APK" > signer.txt
+          CERT_SHA=$("$APKSIGNER" verify --print-certs "$APK" 2>/dev/null | grep -i 'SHA-256 digest' | head -n1 | awk '{print $NF}' | tr 'A-F' 'a-f')
+          EXPECTED="${EXPECTED_CERT_SHA256:-ed79fe6f}"
+          case "$CERT_SHA" in
+            ${EXPECTED}*) echo "Release signing certificate verified." ;;
+            *) echo "::error::APK signing certificate did not match the repository's expected release certificate."; exit 1 ;;
+          esac
+          (cd final_apk && sha256sum *.apk > SHA256SUMS.txt)
+          echo "version=$VERSION" >> "$GITHUB_OUTPUT"
+          echo "version_code=$VERSION_CODE" >> "$GITHUB_OUTPUT"
+          echo "tag=artify-v${VERSION}-build${VERSION_CODE}" >> "$GITHUB_OUTPUT"
+
+      - name: Publish GitHub Release
+        uses: softprops/action-gh-release@8a0cd651e5b2365bd640854a3fa5dfc70e4875f3
+        with:
+          tag_name: ${{ steps.apk.outputs.tag }}
+          name: Artify v${{ steps.apk.outputs.version }} (Build ${{ steps.apk.outputs.version_code }})
+          body: |
+            ## Artify Android release
+
+            - Updated visible app and player branding to Artify.
+            - Updated the lyrics signature branding.
+            - Package ID remains unchanged to preserve app installation and user data compatibility.
+
+            Install the universal APK on Android 10 or newer. Verify the SHA-256 checksum using the accompanying file.
+          files: |
+            final_apk/*.apk
+            final_apk/SHA256SUMS.txt
+          draft: false
+          prerelease: false
