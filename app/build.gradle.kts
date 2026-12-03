@@ -26,7 +26,8 @@ plugins {
 
 // Resolve a stable, branch-specific install ID. Production main keeps its
 // existing application ID; each feature/fix branch installs side-by-side.
-val buildBranchName = System.getenv("GITHUB_REF_NAME")
+val buildBranchName = System.getenv("GITHUB_HEAD_REF")?.takeIf { it.isNotBlank() }
+    ?: System.getenv("GITHUB_REF_NAME")
     ?.takeIf { it.isNotBlank() }
     ?: (project.findProperty("branchName") as? String)?.takeIf { it.isNotBlank() }
     ?: runCatching {
