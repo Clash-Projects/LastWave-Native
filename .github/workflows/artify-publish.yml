@@ -63,9 +63,13 @@ jobs:
           test -x "$APKSIGNER"
           "$APKSIGNER" verify --print-certs "$APK" > signer.txt
           CERT_SHA=$("$APKSIGNER" verify --print-certs "$APK" 2>/dev/null | grep -i 'SHA-256 digest' | head -n1 | awk '{print $NF}' | tr 'A-F' 'a-f')
-          EXPECTED="${EXPECTED_CERT_SHA256:-ed79fe6f}"
-          case "$CERT_SHA" in
-            ${EXPECTED}*) echo "Release signing certificate verified." ;;
+          EXPECTED="$(printf '%s' "${EXPECTED_CERT_SHA256:-}" | tr 'A-F' 'a-f')"
+          if ! [[ "$EXPECTED" =~ ^[0-9a-f]{64}$ ]]; then
+            echo "::error::Set EXPECTED_CERT_SHA256 to the full 64-character SHA-256 fingerprint of the new signing certificate."
+            exit 1
+          fi
+          if [ "$CERT_SHA" = "$EXPECTED" ]; then
+            echo "Release signing certificate verified."
             *) echo "::error::APK signing certificate did not match the repository's expected release certificate."; exit 1 ;;
           esac
           (cd final_apk && sha256sum *.apk > SHA256SUMS.txt)
