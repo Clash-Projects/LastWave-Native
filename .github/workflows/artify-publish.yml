@@ -70,8 +70,10 @@ jobs:
           fi
           if [ "$CERT_SHA" = "$EXPECTED" ]; then
             echo "Release signing certificate verified."
-            *) echo "::error::APK signing certificate did not match the repository's expected release certificate."; exit 1 ;;
-          esac
+          else
+            echo "::error::APK signing certificate did not match EXPECTED_CERT_SHA256."
+            exit 1
+          fi
           (cd final_apk && sha256sum *.apk > SHA256SUMS.txt)
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"
           echo "version_code=$VERSION_CODE" >> "$GITHUB_OUTPUT"
