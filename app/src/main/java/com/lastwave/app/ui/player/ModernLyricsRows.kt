@@ -363,12 +363,16 @@ internal fun ModernSyncedLyricsList(
                     browsing = isDraggedState,
                 )
                 is LyricLineGroup -> {
+                    val waveSettleUntilMs = items.getOrNull(index + 1)?.let { next ->
+                        if (item.endKnown) maxOf(item.endMs, next.startMs) else next.startMs
+                    } ?: item.endMs
                     val subLine = subLines?.getOrNull(item.subLineIndex)
                         ?: if (displayMode == LyricsDisplayMode.Romanized) {
                             sourceLines.getOrNull(item.subLineIndex)?.transliteration
                         } else null
                     LyricGroupRow(
                         group = item,
+                        waveSettleUntilMs = waveSettleUntilMs,
                         index = index,
                         isStaged = stage.isStaged,
                         isOverallRtl = isOverallRtl,
@@ -425,6 +429,7 @@ internal fun lyricTrailOffsetDp(rel: Int, clock: Float): Float {
 @Composable
 internal fun LyricGroupRow(
     group: LyricLineGroup,
+    waveSettleUntilMs: Long,
     index: Int,
     isStaged: Boolean,
     isOverallRtl: Boolean,
@@ -499,7 +504,10 @@ internal fun LyricGroupRow(
                     transformOrigin = TransformOrigin(pivotX, 0.5f)
                     scaleX = scale
                     scaleY = scale
-                    translationY = lyricTrailOffsetDp(index - activeState.value, trail()) * density
+                    val waveLift = if (wordLit) {
+                        lyricsWordLineLiftDp(currentPositionMs(), group.startMs, waveSettleUntilMs)
+                    } else 0f
+                    translationY = (lyricTrailOffsetDp(index - activeState.value, trail()) - waveLift) * density
                 }
                 .clickable(
                     interactionSource = remember { MutableInteractionSource() },
@@ -520,6 +528,7 @@ internal fun LyricGroupRow(
                     emphasis = 1f,
                     glow = true,
                     modifier = Modifier.fillMaxWidth(widthFraction),
+                    waveSettleUntilMs = waveSettleUntilMs,
                 )
             }
             group.backgrounds.forEachIndexed { i, vocal ->
@@ -534,6 +543,7 @@ internal fun LyricGroupRow(
                     modifier = Modifier
                         .fillMaxWidth(widthFraction)
                         .padding(top = if (group.lead != null || i > 0) LYRIC_BACKING_SHIFT else 0.dp),
+                    waveSettleUntilMs = waveSettleUntilMs,
                 )
             }
             if (!subLine.isNullOrBlank() && subLineStyle != null) {
