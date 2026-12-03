@@ -19,11 +19,14 @@ export function cookieMap(req) {
 export function setCookie(res, name, value, maxAge, httpOnly = true) {
   const pieces = [`${name}=${encodeURIComponent(value)}`, "Path=/", "SameSite=Lax", "Secure", `Max-Age=${maxAge}`];
   if (httpOnly) pieces.push("HttpOnly");
-  res.setHeader("Set-Cookie", pieces.join("; "));
+  const existing = res.getHeader("Set-Cookie");
+  res.setHeader("Set-Cookie", [...(Array.isArray(existing) ? existing : existing ? [existing] : []), pieces.join("; ")]);
 }
 
 export function clearCookie(res, name) {
-  res.setHeader("Set-Cookie", `${name}=; Path=/; SameSite=Lax; Secure; HttpOnly; Max-Age=0`);
+  const existing = res.getHeader("Set-Cookie");
+  const expired = `${name}=; Path=/; SameSite=Lax; Secure; HttpOnly; Max-Age=0`;
+  res.setHeader("Set-Cookie", [...(Array.isArray(existing) ? existing : existing ? [existing] : []), expired]);
 }
 
 function secret() {
