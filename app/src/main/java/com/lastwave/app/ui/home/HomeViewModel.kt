@@ -686,7 +686,7 @@ class HomeViewModel @Inject constructor(
                 totalPages = 1,
                 isLocalStatsMode = true,
                 isLastFmConnected = isConnected,
-                notice = if (local.stats.countsAreLowerBounds) "Older aggregate plays may overlap imported history; local totals show a conservative minimum." else null,
+                notice = null,
                 error = null,
             )
         }

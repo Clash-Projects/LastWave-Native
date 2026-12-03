@@ -365,6 +365,18 @@ fun RankedCategoryRow(
                     )
                 }
                 Spacer(Modifier.width(14.dp))
+                if (!item.artworkUrl.isNullOrBlank()) {
+                    AsyncImage(
+                        model = item.artworkUrl,
+                        contentDescription = null,
+                        contentScale = ContentScale.Crop,
+                        modifier = Modifier
+                            .size(44.dp)
+                            .clip(RoundedCornerShape(10.dp))
+                            .background(MaterialTheme.colorScheme.surfaceVariant),
+                    )
+                    Spacer(Modifier.width(12.dp))
+                }
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
                         text = item.title,

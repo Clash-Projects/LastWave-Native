@@ -479,17 +479,17 @@ internal fun PinnedChipsBar(
     val haptics = LocalHapticFeedback.current
 
     Surface(
-        shape = RoundedCornerShape(20.dp),
-        color = MaterialTheme.colorScheme.surfaceContainerHigh,
+        shape = RoundedCornerShape(18.dp),
+        color = MaterialTheme.colorScheme.surfaceContainer,
         modifier = modifier
             .fillMaxWidth()
-            .padding(horizontal = 14.dp, vertical = 6.dp),
+            .padding(horizontal = 14.dp, vertical = 4.dp),
     ) {
         LazyRow(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(4.dp),
-            horizontalArrangement = Arrangement.spacedBy(4.dp),
+                .padding(3.dp),
+            horizontalArrangement = Arrangement.spacedBy(3.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             // 1. (All) button chip at index 0
@@ -509,19 +509,19 @@ internal fun PinnedChipsBar(
                         haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                         onChipClick(null)
                     },
-                    shape = RoundedCornerShape(16.dp),
+                    shape = RoundedCornerShape(15.dp),
                     color = bgColor,
-                    modifier = Modifier.height(38.dp),
+                    modifier = Modifier.height(34.dp),
                 ) {
                     Box(
                         contentAlignment = Alignment.Center,
                         modifier = Modifier
                             .fillMaxHeight()
-                            .padding(horizontal = 16.dp),
+                            .padding(horizontal = 12.dp),
                     ) {
                         Text(
                             text = "All",
-                            style = MaterialTheme.typography.labelLarge,
+                            style = MaterialTheme.typography.labelMedium,
                             fontWeight = if (isAllSelected) FontWeight.Bold else FontWeight.Medium,
                             color = textColor,
                             maxLines = 1,
@@ -547,19 +547,19 @@ internal fun PinnedChipsBar(
                         haptics.performHapticFeedback(HapticFeedbackType.TextHandleMove)
                         onChipClick(chip)
                     },
-                    shape = RoundedCornerShape(16.dp),
+                    shape = RoundedCornerShape(15.dp),
                     color = bgColor,
-                    modifier = Modifier.height(38.dp),
+                    modifier = Modifier.height(34.dp),
                 ) {
                     Box(
                         contentAlignment = Alignment.Center,
                         modifier = Modifier
                             .fillMaxHeight()
-                            .padding(horizontal = 14.dp),
+                            .padding(horizontal = 11.dp),
                     ) {
                         Text(
                             text = chip.title,
-                            style = MaterialTheme.typography.labelLarge,
+                            style = MaterialTheme.typography.labelMedium,
                             fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
                             color = textColor,
                             maxLines = 1,

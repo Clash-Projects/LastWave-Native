@@ -9,6 +9,7 @@ import com.lastwave.app.data.feed.FeedData
 import com.lastwave.app.data.feed.FeedQuickTile
 import com.lastwave.app.data.feed.FeedRepository
 import com.lastwave.app.data.generate.GeneratedTrack
+import com.lastwave.app.data.generate.TasteProfileProvider
 import com.lastwave.app.data.generate.youtubeVideoIdOrNull
 import com.lastwave.app.data.local.SessionPreferences
 import com.lastwave.app.data.local.SettingsPreferences
@@ -101,6 +102,7 @@ class FeedViewModel @Inject constructor(
     private val discoverRepository: com.lastwave.app.data.discover.DiscoverRepository,
     private val genresRepository: com.lastwave.app.data.generate.GenresRepository,
     private val songPlayStatsDao: SongPlayStatsDao,
+    private val tasteProfileProvider: TasteProfileProvider,
     private val previewQueueRepository: com.lastwave.app.data.queue.PreviewQueueRepository? = null,
 ) : ViewModel() {
 
@@ -569,9 +571,26 @@ class FeedViewModel @Inject constructor(
 
     private suspend fun nextMusicRecommendations(session: MusicRecommendationSession): HomePage {
         val heard = songPlayStatsDao.getAll()
+        // Local play stats cover this install, while the cached taste profile
+        // carries imported/Last.fm and YouTube Music history. Combining both
+        // prevents the Music chip from presenting familiar tracks as discovery
+        // after a history import or account reconnect.
+        val profile = runCatching { tasteProfileProvider.get() }.getOrNull()
+        val profileTracks = profile?.let {
+            it.topTracksRaw + it.recentTracksRaw + it.ytMusicRecentRaw +
+                it.ytMusicLikedRaw + it.ytMusicFeedRaw
+        }.orEmpty()
         return session.next(
-            heardKeys = heard.mapTo(mutableSetOf()) { GeneratedTrack(it.title, it.artist).key },
-            heardVideoIds = heard.mapNotNullTo(mutableSetOf()) { it.videoId },
+            heardKeys = buildSet {
+                addAll(heard.map { GeneratedTrack(it.title, it.artist).key })
+                addAll(profile?.topTrackKeys.orEmpty())
+                addAll(profile?.recentTrackKeys.orEmpty())
+                addAll(profileTracks.map(GeneratedTrack::key))
+            },
+            heardVideoIds = buildSet {
+                addAll(heard.mapNotNull { it.videoId })
+                addAll(profileTracks.mapNotNull { it.youtubeVideoIdOrNull() })
+            },
             excludedKeys = recommendationExclusionKeys.replayCache.lastOrNull().orEmpty(),
         )
     }

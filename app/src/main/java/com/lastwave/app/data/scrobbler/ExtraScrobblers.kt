@@ -146,6 +146,53 @@ class ListenBrainzClient @Inject constructor(
     override suspend fun nowPlaying(listen: Listen, account: ScrobblerAccount) = post("playing_now", listen, account)
     override suspend fun submit(listen: Listen, account: ScrobblerAccount) = post("single", listen, account)
 
+    /**
+     * Returns tags exposed by ListenBrainz metadata for an artist. Metadata is
+     * best effort: self-hosted servers differ in whether they wrap the result
+     * in `payload` and whether tags are strings or `{name}` objects, so callers
+     * should keep their existing provider as a fallback.
+     */
+    suspend fun artistTags(artist: String, account: ScrobblerAccount): List<String> =
+        serviceResult({ emptyList() }) {
+            if (!account.connected || artist.isBlank()) return@serviceResult emptyList()
+            val url = normalizeServer(account.server, DEFAULT_SERVER).toHttpUrl().newBuilder()
+                .addPathSegments("1/metadata/lookup")
+                .addQueryParameter("artist_name", artist.trim())
+                .build()
+            val response = call(Request.Builder().url(url)
+                .header("Authorization", "Token ${account.credential}")
+                .cacheControl(CacheControl.FORCE_NETWORK).build()) ?: return@serviceResult emptyList()
+            if (!response.successful) return@serviceResult emptyList()
+            val tags = mutableListOf<String>()
+            fun collectTag(element: kotlinx.serialization.json.JsonElement) {
+                when (element) {
+                    is JsonObject -> {
+                        element["name"]?.let { (it as? JsonPrimitive)?.contentOrNull?.let(tags::add) }
+                        element["tag"]?.let(::collectTag)
+                        element["tags"]?.let(::collectTag)
+                    }
+                    is kotlinx.serialization.json.JsonArray -> element.forEach(::collectTag)
+                    is JsonPrimitive -> element.contentOrNull?.let(tags::add)
+                    else -> Unit
+                }
+            }
+            fun findTags(element: kotlinx.serialization.json.JsonElement) {
+                when (element) {
+                    is JsonObject -> element.forEach { (key, value) ->
+                        if (key.equals("tag", true) || key.equals("tags", true) ||
+                            key.equals("genre", true) || key.equals("genres", true)) collectTag(value)
+                        else findTags(value)
+                    }
+                    is kotlinx.serialization.json.JsonArray -> element.forEach(::findTags)
+                    else -> Unit
+                }
+            }
+            response.body?.let(::findTags)
+            tags.asSequence().map(String::trim).filter(String::isNotBlank)
+                .filterNot { it.equals("seen live", ignoreCase = true) }
+                .distinctBy { it.lowercase(Locale.ROOT) }.take(8).toList()
+        }
+
     private suspend fun post(type: String, listen: Listen, account: ScrobblerAccount): Boolean = serviceResult({ false }) {
         if (!account.connected) return@serviceResult false
         val payload = buildJsonObject {

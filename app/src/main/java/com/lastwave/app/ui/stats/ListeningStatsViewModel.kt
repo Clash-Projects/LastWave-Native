@@ -107,7 +107,9 @@ class ListeningStatsViewModel @Inject constructor(
                         }
                         HomeStatsSource.LAST_FM -> {
                             val username = sessionPreferences.session.value.username
-                            val data = homeRepository.fetchInitialData(username, forceRefresh = true).getOrThrow()
+                            // The home repository already coalesces and caches this payload. A forced
+                            // refresh made opening stats wait for a second full Last.fm round trip.
+                            val data = homeRepository.fetchInitialData(username, forceRefresh = false).getOrThrow()
                             val albums = homeRepository.fetchTopAlbums(username = username).getOrDefault(emptyList())
                             val events = data.recent.tracks.mapNotNull { row ->
                                 val timestamp = row.date?.uts?.toLongOrNull()?.times(1000L) ?: return@mapNotNull null
@@ -172,17 +174,26 @@ class ListeningStatsViewModel @Inject constructor(
         val cutoff = statsRangeCutoff(state.selectedRange)
         val events = history.filter { context.ensureActive(); it.listenedAtMillis >= cutoff }
         val allTime = state.selectedRange == StatsTimeRange.ALL_TIME
+        val artworkByTrack = overallTracks.asSequence().filter { !it.artworkUrl.isNullOrBlank() }
+            .associate { it.key to it.artworkUrl }
         val ranked = if (allTime) overallTracks else events.groupBy { it.trackKey }.values.map { rows ->
-            HomeTrack(rows.first().title, rows.first().artist, null, rows.first().listenedAtMillis, rows.size)
+            val first = rows.first()
+            HomeTrack(first.title, first.artist, artworkByTrack[first.trackKey], first.listenedAtMillis, rows.size)
         }.sortedByDescending { it.playCount }
+        data class CategoryRow(val title: String, val subtitle: String, val plays: Int, val artworkUrl: String? = null)
         val rows = when (state.selectedCategory) {
-            CategoryFilter.SONG -> ranked.map { Triple(it.name, it.artist, it.playCount) }
-            CategoryFilter.ARTIST -> ranked.groupBy { it.artist }.map { (artist, tracks) -> Triple(artist, "${tracks.size} tracks", tracks.sumOf { it.playCount }) }.sortedByDescending { it.third }
-            CategoryFilter.ALBUM -> if (allTime) overallAlbums.map { Triple(it.name, it.artist, it.playCount.coerceAtMost(Int.MAX_VALUE.toLong()).toInt()) }
-                else events.filter { it.album.isNotBlank() }.groupBy { it.artist to it.album }.map { (key, listens) -> Triple(key.second, key.first, listens.size) }.sortedByDescending { it.third }
+            CategoryFilter.SONG -> ranked.map { CategoryRow(it.name, it.artist, it.playCount, it.artworkUrl) }
+            CategoryFilter.ARTIST -> ranked.groupBy { it.artist }.map { (artist, tracks) ->
+                CategoryRow(artist, "${tracks.size} tracks", tracks.sumOf { it.playCount }, tracks.firstNotNullOfOrNull { it.artworkUrl })
+            }.sortedByDescending { it.plays }
+            CategoryFilter.ALBUM -> if (allTime) overallAlbums.map {
+                CategoryRow(it.name, it.artist, it.playCount.coerceAtMost(Int.MAX_VALUE.toLong()).toInt(), it.artworkUrl)
+            } else events.filter { it.album.isNotBlank() }.groupBy { it.artist to it.album }.map { (key, listens) ->
+                CategoryRow(key.second, key.first, listens.size, listens.firstNotNullOfOrNull { artworkByTrack[it.trackKey] })
+            }.sortedByDescending { it.plays }
             CategoryFilter.GENRE -> emptyList()
         }
-        val max = rows.maxOfOrNull { it.third }?.coerceAtLeast(1) ?: 1
+        val max = rows.maxOfOrNull { it.plays }?.coerceAtLeast(1) ?: 1
         val knownMs = if (allTime) local?.knownListeningMs ?: events.sumOf { it.durationMs } else events.sumOf { it.durationMs }
         val dayFormat = SimpleDateFormat("yyyy-MM-dd", Locale.ROOT)
         val days = events.map { dayFormat.format(Date(it.listenedAtMillis)) }.distinct()
@@ -190,6 +201,7 @@ class ListeningStatsViewModel @Inject constructor(
             StatsTimeRange.ALL_TIME -> "yyyy"
             StatsTimeRange.YEAR_TO_DATE -> "MMM"
             StatsTimeRange.MONTH_TO_DATE -> "dd"
+            StatsTimeRange.TODAY -> "HH:00"
             StatsTimeRange.WEEK -> "EEE"
         }, Locale.getDefault())
         val groups = events.groupBy {
@@ -206,7 +218,7 @@ class ListeningStatsViewModel @Inject constructor(
         }
         val scope = when {
             state.selectedSource != HomeStatsSource.LOCAL -> "All-time totals and rankings come from ${state.selectedSource.label}. Dated charts and shorter ranges show the latest ${history.size} available listens."
-            local?.hasLegacyTotals == true -> "Older local plays have aggregate totals only. Overlapping imported history is merged conservatively, so ≥ marks a minimum total. Dated charts and shorter ranges use recorded and imported listen dates; unknown durations are left blank."
+            local?.hasLegacyTotals == true -> "Local plays and imported history, with their original dates. Listening time includes known durations only."
             else -> "Recorded local plays and imported history, with their original dates. Listening time includes known durations only."
         }
         context.ensureActive()
@@ -223,7 +235,7 @@ class ListeningStatsViewModel @Inject constructor(
             uniqueArtists = if (allTime) (overall?.artistCount ?: 0L).toInt() else ranked.map { track -> track.artist }.distinct().size,
             longestStreak = streak,
             timelineBars = bars,
-            categoryItems = rows.take(20).mapIndexed { index, row -> RankedCategoryItem(index + 1, row.first, row.second, "${row.third} plays", row.third.toFloat() / max) },
+            categoryItems = rows.take(20).mapIndexed { index, row -> RankedCategoryItem(index + 1, row.title, row.subtitle, "${row.plays} plays", row.plays.toFloat() / max, row.artworkUrl) },
             activityHeatmap = heatmap,
             scopeLabel = scope,
         )
@@ -234,6 +246,7 @@ internal fun statsRangeCutoff(range: StatsTimeRange): Long {
     if (range == StatsTimeRange.ALL_TIME) return 0L
     return Calendar.getInstance().apply {
         when (range) {
+            StatsTimeRange.TODAY -> set(Calendar.DAY_OF_YEAR, get(Calendar.DAY_OF_YEAR))
             StatsTimeRange.WEEK -> set(Calendar.DAY_OF_WEEK, firstDayOfWeek)
             StatsTimeRange.MONTH_TO_DATE -> set(Calendar.DAY_OF_MONTH, 1)
             StatsTimeRange.YEAR_TO_DATE -> set(Calendar.DAY_OF_YEAR, 1)

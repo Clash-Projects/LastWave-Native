@@ -5,6 +5,9 @@ import androidx.compose.runtime.Immutable
 import com.lastwave.app.data.local.SessionPreferences
 import com.lastwave.app.data.local.awaitLoadedSession
 import com.lastwave.app.data.network.LastFmApiService
+import com.lastwave.app.data.scrobbler.ExtraScrobblerPreferences
+import com.lastwave.app.data.scrobbler.ExtraService
+import com.lastwave.app.data.scrobbler.ListenBrainzClient
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
@@ -36,6 +39,9 @@ class GenresRepository @Inject constructor(
     private val generateRepository: GenerateRepository,
     private val tasteProfileProvider: TasteProfileProvider,
     private val viewingProfileState: com.lastwave.app.data.repository.ViewingProfileState,
+    private val extraScrobblerPreferences: ExtraScrobblerPreferences,
+    private val listenBrainzClient: ListenBrainzClient,
+    private val extraStatsRepository: com.lastwave.app.data.scrobbler.ExtraStatsRepository,
 ) {
     private val json = Json { ignoreUnknownKeys = true }
 
@@ -55,7 +61,8 @@ class GenresRepository @Inject constructor(
         val overall = period == "overall"
         val user = username()
         val guest = user.isBlank() || user.equals("Guest User", ignoreCase = true)
-        if (!overall && guest) return emptyList()
+        val brainzAccount = extraScrobblerPreferences.current(ExtraService.LISTENBRAINZ)
+        if (!overall && guest && !brainzAccount.connected) return emptyList()
 
         // user.gettoptags has no period parameter and cannot represent a week/month.
         if (overall && !guest) try {
@@ -89,6 +96,19 @@ class GenresRepository @Inject constructor(
                     name to playcount
                 }
 
+            // ListenBrainz remains usable when Last.fm is not configured. Its
+            // rankings are already authenticated and are also useful as a
+            // fallback when a Last.fm period endpoint is temporarily down.
+            val brainzArtists = if (brainzAccount.connected && (artists.isEmpty() || guest)) {
+                runCatching {
+                    extraStatsRepository.fetch(ExtraService.LISTENBRAINZ, brainzAccount)
+                        .getOrNull()?.topArtists.orEmpty()
+                        .map { it.name to it.playCount }
+                }.getOrDefault(emptyList())
+            } else emptyList()
+            val rankedArtists = (artists + brainzArtists)
+                .distinctBy { it.first.trim().lowercase() }
+
             val profileArtists = if (overall) {
                 val profile = runCatching { tasteProfileProvider.get() }.getOrNull()
                 currentCoroutineContext().ensureActive()
@@ -99,7 +119,7 @@ class GenresRepository @Inject constructor(
             } else emptyList()
             val weighted = mutableMapOf<String, Long>()
             coroutineScope {
-                val artistTagResults = (artists + profileArtists)
+                val artistTagResults = (rankedArtists + profileArtists)
                     .distinctBy { it.first.trim().lowercase() }
                     .take(14)
                     .map { (artistName, playcount) ->
@@ -114,7 +134,12 @@ class GenresRepository @Inject constructor(
                                 Log.d(TAG, "artist.gettoptags miss for $artistName", e)
                                 emptyList()
                             }
-                            playcount to tags
+                            val brainzTags = if (tags.isEmpty() && brainzAccount.connected) {
+                                runCatching {
+                                    listenBrainzClient.artistTags(artistName, brainzAccount)
+                                }.getOrDefault(emptyList())
+                            } else emptyList()
+                            playcount to (tags + brainzTags).distinctBy { it.lowercase() }
                         }
                     }.awaitAll()
                 for ((playcount, tags) in artistTagResults) {

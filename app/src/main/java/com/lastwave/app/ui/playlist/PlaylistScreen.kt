@@ -346,7 +346,7 @@ fun PlaylistScreen(
             // Material 3 Expressive connected toggle button group for playlist filters
             val filterEntries = PlaylistFilter.entries
             val filterColors = FilledTonalToggleButtonDefaults.filledTonalToggleButtonColors(
-                containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                containerColor = MaterialTheme.colorScheme.surfaceContainer,
                 contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
                 checkedContainerColor = MaterialTheme.colorScheme.primaryContainer,
                 checkedContentColor = MaterialTheme.colorScheme.onPrimaryContainer,
@@ -374,8 +374,8 @@ fun PlaylistScreen(
                         },
                         shapes = shapes,
                         colors = filterColors,
-                        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp),
-                        modifier = Modifier.height(38.dp),
+                        contentPadding = PaddingValues(horizontal = 11.dp, vertical = 4.dp),
+                        modifier = Modifier.height(34.dp),
                     ) {
                         Text(
                             text = filter.label,

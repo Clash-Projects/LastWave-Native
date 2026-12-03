@@ -174,6 +174,7 @@ import androidx.compose.material.icons.rounded.QueueMusic
 import androidx.compose.material.icons.rounded.FileDownload
 import androidx.compose.material.icons.rounded.FormatListBulleted
 import androidx.compose.material.icons.rounded.Extension
+import androidx.compose.material.icons.rounded.Hub
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -337,7 +338,7 @@ enum class SettingsTab(
         subtitleRes = R.string.settings_connectors_sub,
         title = "Connectors",
         subtitle = "YouTube Music, Spotify & Scrobblers",
-        icon = Icons.Rounded.CloudSync,
+        icon = Icons.Rounded.Hub,
     ),
     YOUTUBE(
         titleRes = R.string.set_cat_yt,
@@ -779,7 +780,11 @@ fun SettingsScreen(
                                         1 -> SettingsActionCard(
                                             icon = SettingsTab.CONNECTORS.icon,
                                             iconContainer = MaterialTheme.colorScheme.primaryContainer,
-                                            iconTint = MaterialTheme.colorScheme.onPrimaryContainer,
+                                            iconTint = if (page == ScrobblerSettingsPage.LISTENBRAINZ) {
+                                                androidx.compose.ui.graphics.Color.Unspecified
+                                            } else {
+                                                MaterialTheme.colorScheme.onPrimaryContainer
+                                            },
                                             title = stringResource(R.string.settings_connectors),
                                             subtitle = stringResource(R.string.settings_connectors_sub),
                                             onClick = { activeTab = SettingsTab.CONNECTORS },
@@ -2213,9 +2218,13 @@ fun SettingsScreen(
                                         val username = account?.user ?: session.username
                                         val updating = if (page.service != null) scrobblerConnections[page.service]?.busy == true else lastFmConnecting
                                         SettingsActionCard(
-                                            icon = if (page == ScrobblerSettingsPage.LASTFM) QualityGlyphs.LastFm else Icons.Rounded.Album,
+                                            icon = when (page) {
+                                                ScrobblerSettingsPage.LASTFM -> QualityGlyphs.LastFm
+                                                ScrobblerSettingsPage.LISTENBRAINZ -> SettingsServiceGlyphs.ListenBrainz
+                                                ScrobblerSettingsPage.LIBREFM -> Icons.Rounded.Album
+                                            },
                                             iconContainer = MaterialTheme.colorScheme.primaryContainer,
-                                            iconTint = MaterialTheme.colorScheme.onPrimaryContainer,
+                                            iconTint = if (page == ScrobblerSettingsPage.LISTENBRAINZ) Color.Unspecified else MaterialTheme.colorScheme.onPrimaryContainer,
                                             title = page.title,
                                             subtitle = when {
                                                 updating -> stringResource(R.string.set_scrobbler_connecting, page.title)

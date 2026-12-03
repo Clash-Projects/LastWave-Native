@@ -33,6 +33,7 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.lastwave.app.data.scrobbler.ListenBrainzImportViewModel
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.input.KeyboardType
@@ -85,9 +86,9 @@ internal fun ScrobblerIntegrationCard(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Icon(
-                    Icons.Rounded.Album,
+                    imageVector = if (service == ExtraService.LISTENBRAINZ) SettingsServiceGlyphs.ListenBrainz else Icons.Rounded.Album,
                     contentDescription = null,
-                    tint = MaterialTheme.colorScheme.primary,
+                    tint = if (service == ExtraService.LISTENBRAINZ) Color.Unspecified else MaterialTheme.colorScheme.primary,
                     modifier = Modifier.size(24.dp),
                 )
                 Column(Modifier.weight(1f)) {

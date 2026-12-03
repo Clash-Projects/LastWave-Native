@@ -6,6 +6,7 @@ import com.lastwave.app.data.feed.FeedData
 import com.lastwave.app.data.feed.FeedRepository
 import com.lastwave.app.data.generate.GeneratedTrack
 import com.lastwave.app.data.generate.GenresRepository
+import com.lastwave.app.data.generate.TasteProfileProvider
 import com.lastwave.app.data.local.db.RecommendationExclusionEntity
 import com.lastwave.app.data.local.db.SongPlayStatsDao
 import com.lastwave.app.data.local.SessionData
@@ -50,6 +51,7 @@ class FeedViewModelDiscoveryTest {
     private val discoverRepository: DiscoverRepository = mockk(relaxed = true)
     private val genresRepository: GenresRepository = mockk(relaxed = true)
     private val songPlayStatsDao: SongPlayStatsDao = mockk(relaxed = true)
+    private val tasteProfileProvider: TasteProfileProvider = mockk(relaxed = true)
     private val previewQueueRepository: com.lastwave.app.data.queue.PreviewQueueRepository = mockk(relaxed = true)
 
     @Before
@@ -76,7 +78,7 @@ class FeedViewModelDiscoveryTest {
         val vm = FeedViewModel(
             context, feedRepository, sessionPreferences, settingsPreferences, musicPlayer, innerTube,
             recommendationRepository, ytAuth, discoverRepository, genresRepository,
-            songPlayStatsDao,
+            songPlayStatsDao, tasteProfileProvider,
             previewQueueRepository,
         )
         fun waitForDiscovery() {
@@ -108,6 +110,7 @@ class FeedViewModelDiscoveryTest {
             discoverRepository,
             genresRepository,
             songPlayStatsDao,
+            tasteProfileProvider,
             previewQueueRepository,
         )
 

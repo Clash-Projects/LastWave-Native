@@ -7,6 +7,7 @@ import com.lastwave.app.data.feed.FeedMix
 import com.lastwave.app.data.feed.FeedRepository
 import com.lastwave.app.data.generate.GeneratedTrack
 import com.lastwave.app.data.generate.GenresRepository
+import com.lastwave.app.data.generate.TasteProfileProvider
 import com.lastwave.app.data.local.db.RecommendationExclusionEntity
 import com.lastwave.app.data.local.SessionData
 import com.lastwave.app.data.local.SessionPreferences
@@ -59,6 +60,7 @@ class FeedViewModelChipsAndPaginationTest {
     private val discoverRepository: DiscoverRepository = mockk(relaxed = true)
     private val genresRepository: GenresRepository = mockk(relaxed = true)
     private val songPlayStatsDao: SongPlayStatsDao = mockk(relaxed = true)
+    private val tasteProfileProvider: TasteProfileProvider = mockk(relaxed = true)
     private val previewQueueRepository: com.lastwave.app.data.queue.PreviewQueueRepository = mockk(relaxed = true)
 
     private fun createShelf(title: String, videoId: String): HomeShelf {
@@ -113,6 +115,7 @@ class FeedViewModelChipsAndPaginationTest {
             discoverRepository,
             genresRepository,
             songPlayStatsDao,
+            tasteProfileProvider,
             previewQueueRepository,
         )
     }
