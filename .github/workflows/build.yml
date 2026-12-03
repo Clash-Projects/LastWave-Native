@@ -13,6 +13,10 @@ on:
       - 'Screenshot/**'
   workflow_dispatch:
     inputs:
+      build_only:
+        description: Build the APK without running regression tests
+        type: boolean
+        default: false
       run_tv_smoke:
         description: Build the TV APK and run its emulator smoke test
         type: boolean
@@ -57,7 +61,7 @@ jobs:
         run: chmod +x gradlew
 
       - name: Verify download, playback and scrobbler regressions
-        if: github.ref_name != 'feature/android-tv' && github.head_ref != 'feature/android-tv' && !startsWith(github.ref_name, 'feature/wear-os') && !startsWith(github.head_ref, 'feature/wear-os')
+        if: ${{ !inputs.build_only && github.ref_name != 'feature/android-tv' && github.head_ref != 'feature/android-tv' && !startsWith(github.ref_name, 'feature/wear-os') && !startsWith(github.head_ref, 'feature/wear-os') }}
         run: >-
           ./gradlew :app:testDebugUnitTest
           --tests 'com.lastwave.app.data.download.YouTubeDownloadResolverTest'
