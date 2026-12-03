@@ -810,6 +810,7 @@ fun MainShell(
             onDismiss = { showJamSheet = false },
         )
     }
+}
 
 
 @Composable

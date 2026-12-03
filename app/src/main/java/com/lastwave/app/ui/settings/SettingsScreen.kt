@@ -780,11 +780,7 @@ fun SettingsScreen(
                                         1 -> SettingsActionCard(
                                             icon = SettingsTab.CONNECTORS.icon,
                                             iconContainer = MaterialTheme.colorScheme.primaryContainer,
-                                            iconTint = if (page == ScrobblerSettingsPage.LISTENBRAINZ) {
-                                                androidx.compose.ui.graphics.Color.Unspecified
-                                            } else {
-                                                MaterialTheme.colorScheme.onPrimaryContainer
-                                            },
+                                            iconTint = MaterialTheme.colorScheme.onPrimaryContainer,
                                             title = stringResource(R.string.settings_connectors),
                                             subtitle = stringResource(R.string.settings_connectors_sub),
                                             onClick = { activeTab = SettingsTab.CONNECTORS },

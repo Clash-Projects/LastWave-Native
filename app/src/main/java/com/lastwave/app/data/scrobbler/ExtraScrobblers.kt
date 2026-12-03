@@ -155,11 +155,12 @@ class ListenBrainzClient @Inject constructor(
     suspend fun artistTags(artist: String, account: ScrobblerAccount): List<String> =
         serviceResult({ emptyList() }) {
             if (!account.connected || artist.isBlank()) return@serviceResult emptyList()
-            val url = normalizeServer(account.server, DEFAULT_SERVER).toHttpUrl().newBuilder()
-                .addPathSegments("1/metadata/lookup")
+            val url = normalizeServer(account.server, DEFAULT_SERVER).toHttpUrlOrNull()?.newBuilder()
+                ?: return@serviceResult emptyList()
+            val lookupUrl = url.addPathSegments("1/metadata/lookup")
                 .addQueryParameter("artist_name", artist.trim())
                 .build()
-            val response = call(Request.Builder().url(url)
+            val response = call(Request.Builder().url(lookupUrl)
                 .header("Authorization", "Token ${account.credential}")
                 .cacheControl(CacheControl.FORCE_NETWORK).build()) ?: return@serviceResult emptyList()
             if (!response.successful) return@serviceResult emptyList()
