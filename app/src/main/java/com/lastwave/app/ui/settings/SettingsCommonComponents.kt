@@ -430,11 +430,10 @@ internal fun SettingsToggleCard(
             Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Icon(
+            IconBadge(
                 painter = painter,
-                contentDescription = null,
-                tint = if (enabled) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.primary.copy(alpha = 0.45f),
-                modifier = Modifier.size(24.dp),
+                container = if (enabled) iconContainer else iconContainer.copy(alpha = 0.5f),
+                tint = if (enabled) iconTint else iconTint.copy(alpha = 0.45f),
             )
             Spacer(Modifier.width(16.dp))
             Column(Modifier.weight(1f)) {
@@ -538,11 +537,10 @@ internal fun SettingsToggleCard(
             Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Icon(
-                imageVector = icon,
-                contentDescription = null,
-                tint = if (enabled) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.primary.copy(alpha = 0.45f),
-                modifier = Modifier.size(24.dp),
+            IconBadge(
+                icon = icon,
+                container = if (enabled) iconContainer else iconContainer.copy(alpha = 0.5f),
+                tint = if (enabled) iconTint else iconTint.copy(alpha = 0.45f),
             )
             Spacer(Modifier.width(16.dp))
             Column(Modifier.weight(1f)) {
@@ -645,11 +643,10 @@ internal fun SettingsActionCard(
             Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Icon(
-                imageVector = icon,
-                contentDescription = null,
-                tint = if (danger) MaterialTheme.colorScheme.error else iconTint,
-                modifier = Modifier.size(24.dp),
+            IconBadge(
+                icon = icon,
+                container = if (danger) MaterialTheme.colorScheme.errorContainer else iconContainer,
+                tint = if (danger) MaterialTheme.colorScheme.onErrorContainer else iconTint,
             )
             Spacer(Modifier.width(16.dp))
             Column(Modifier.weight(1f)) {
