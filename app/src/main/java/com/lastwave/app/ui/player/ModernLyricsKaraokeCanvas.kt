@@ -326,7 +326,14 @@ internal fun KaraokeFillText(
     }
     var layout by remember(fullText, activeWeight, activeFont) { mutableStateOf<TextLayoutResult?>(null) }
     val letterWave = remember(vocal, layout, themeSpec, waveSettleUntilMs) {
-        if (themeSpec == null) layout?.let { LyricsLetterWave(vocal, it, waveSettleUntilMs ?: vocal.endMs) } else null
+        layout?.let {
+            LyricsLetterWave(
+                vocal,
+                it,
+                waveSettleUntilMs ?: vocal.endMs,
+                continuousWave = themeSpec == null,
+            )
+        }
     }
     val maskPaint = remember {
         android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
