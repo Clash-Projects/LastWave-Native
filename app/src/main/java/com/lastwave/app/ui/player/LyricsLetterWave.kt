@@ -8,10 +8,14 @@ import androidx.compose.ui.graphics.drawscope.ContentDrawScope
 import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.text.TextLayoutResult
 import java.util.Locale
+import kotlin.math.exp
 import kotlin.math.roundToInt
-import kotlin.math.sin
 
-internal class LyricsLetterWave(vocal: StagedVocal, layout: TextLayoutResult) {
+internal class LyricsLetterWave(
+    vocal: StagedVocal,
+    layout: TextLayoutResult,
+    lineSettleUntilMs: Long? = vocal.endMs,
+) {
     private val starts = LongArray(vocal.units.size) { vocal.units[it].timeMs }
     private val durations = LongArray(vocal.units.size) { index ->
         val unit = vocal.units[index]
@@ -26,10 +30,21 @@ internal class LyricsLetterWave(vocal: StagedVocal, layout: TextLayoutResult) {
         }
     }
     private val glyphs = cacheGlyphs(vocal, layout)
+    private val firstGlyphByUnit = IntArray(vocal.units.size) { -1 }
+    private val lastGlyphByUnit = IntArray(vocal.units.size) { -1 }
     private val active = IntArray(glyphs.size)
     private val glowPaint = Paint()
+    private val settleUntilMs = lineSettleUntilMs
     private var lastPosition = Long.MIN_VALUE
     private var activeCount = 0
+
+    init {
+        for (index in glyphs.indices) {
+            val unit = glyphs[index].unit
+            if (firstGlyphByUnit[unit] < 0) firstGlyphByUnit[unit] = index
+            lastGlyphByUnit[unit] = index
+        }
+    }
 
     fun isAnimating(positionMs: Long): Boolean {
         update(positionMs)
@@ -61,11 +76,12 @@ internal class LyricsLetterWave(vocal: StagedVocal, layout: TextLayoutResult) {
             val glyph = glyphs[active[index]]
             val saved = canvas.save()
             val scale = 1f + 0.08f * glyph.envelope
-            canvas.translate(0f, -liftPx * glyph.envelope)
+            canvas.translate(0f, -liftPx * 0.36f * glyph.envelope)
             canvas.scale(scale, scale, glyph.pivotX, glyph.baseline)
             canvas.clipRect(glyph.clipLeft, glyph.clipTop, glyph.clipRight, glyph.clipBottom)
             if (glowOnly) {
-                glowPaint.alpha = (255f * glyph.envelope).roundToInt()
+                // The existing base glow stays visible underneath this wider, timed bloom.
+                glowPaint.alpha = (255f * (glyph.envelope * 1.25f).coerceIn(0f, 1f)).roundToInt()
                 canvas.saveLayer(glyph.clipLeft, glyph.clipTop, glyph.clipRight, glyph.clipBottom, glowPaint)
             }
             scope.drawContent()
@@ -77,25 +93,81 @@ internal class LyricsLetterWave(vocal: StagedVocal, layout: TextLayoutResult) {
         if (positionMs == lastPosition) return
         lastPosition = positionMs
         activeCount = 0
+
         var unit = -1
         for (index in starts.indices) {
             if (positionMs < starts[index]) break
-            if (positionMs - starts[index] < durations[index]) {
-                unit = index
-                break
+            unit = index
+        }
+        if (unit !in starts.indices) return
+
+        val firstGlyphIndex = firstGlyphByUnit[unit]
+        val lastGlyphIndex = lastGlyphByUnit[unit]
+        if (firstGlyphIndex < 0 || lastGlyphIndex < 0) return
+        val firstGlyph = glyphs[firstGlyphIndex]
+        val lastGlyph = glyphs[lastGlyphIndex]
+        val nextStart = starts.getOrNull(unit + 1)
+        val centerDuration = if (nextStart != null && nextStart > starts[unit]) {
+            minOf(durations[unit], nextStart - starts[unit])
+        } else durations[unit]
+        val progress = ((positionMs - starts[unit]).toFloat() / centerDuration.toFloat()).coerceIn(0f, 1f)
+        var previousGlyphIndex = unit - 1
+        while (previousGlyphIndex >= 0) {
+            val candidate = lastGlyphByUnit[previousGlyphIndex]
+            if (candidate >= 0 && glyphs[candidate].line == firstGlyph.line) break
+            previousGlyphIndex--
+        }
+        val startCenter = if (previousGlyphIndex >= 0) {
+            glyphs[lastGlyphByUnit[previousGlyphIndex]].waveIndex + 0.8f
+        } else {
+            firstGlyph.waveIndex - 0.8f
+        }
+        val endCenter = lastGlyph.waveIndex + 0.8f
+        // Adjacent words share a centre at their boundary, so fast words do not restart the wave.
+        val centerProgress = smoothStep((progress / 0.9f).coerceIn(0f, 1f))
+        val center = startCenter + (endCenter - startCenter) * centerProgress
+
+        var amplitude = 0f
+        for (index in starts.indices) {
+            val elapsed = positionMs - starts[index]
+            val duration = durations[index]
+            val shortWord = duration <= SHORT_WORD_MS
+            if (elapsed < 0L && (!shortWord || index == 0 || elapsed < -MIN_RISE_MS.toLong())) continue
+            val endMs = starts[index] + duration
+            if (positionMs - endMs > MIN_FALL_MS) continue
+            val attack = if (shortWord && index > 0) {
+                smoothStep((elapsed.toFloat() + MIN_RISE_MS) / MIN_RISE_MS)
+            } else smoothStep(elapsed.toFloat() / MIN_RISE_MS)
+            val release = if (positionMs <= endMs) 1f else {
+                1f - smoothStep((positionMs - endMs).toFloat() / MIN_FALL_MS)
+            }
+            val strength = if (shortWord) SHORT_WORD_STRENGTH else 1f
+            amplitude = maxOf(amplitude, strength * attack * release)
+        }
+
+        val lastUnit = starts.lastIndex
+        if (unit == lastUnit && settleUntilMs != null) {
+            val lastWordEnd = starts[lastUnit] + durations[lastUnit]
+            if (settleUntilMs > lastWordEnd && positionMs > lastWordEnd && positionMs < settleUntilMs) {
+                val remaining = (settleUntilMs - positionMs).toFloat() / (settleUntilMs - lastWordEnd).toFloat()
+                amplitude = maxOf(amplitude, SETTLE_STRENGTH * smoothStep(remaining))
             }
         }
-        if (unit < 0) return
-        val progress = (positionMs - starts[unit]).toDouble() / durations[unit]
-        val amplitude = (durations[unit] / 240.0).coerceIn(0.65, 1.0).toFloat()
+
+        if (amplitude <= MIN_VISIBLE_ENVELOPE) return
+        val sigma = if (durations[unit] <= SHORT_WORD_MS) SHORT_WORD_SIGMA else WAVE_SIGMA
+        val denominator = 2f * sigma * sigma
         for (index in glyphs.indices) {
             val glyph = glyphs[index]
-            if (glyph.unit != unit) continue
-            val phase = (progress - glyph.phaseStart) / glyph.phaseDuration
-            if (phase <= 0.0 || phase >= 1.0) continue
-            val pulse = sin(Math.PI * phase).toFloat()
-            glyph.envelope = pulse * pulse * amplitude
-            active[activeCount++] = index
+            if (glyph.line != firstGlyph.line) continue
+            val distance = glyph.waveIndex - center
+            var profile = exp(-(distance * distance / denominator).toDouble()).toFloat()
+            if (durations[unit] <= SHORT_WORD_MS && glyph.unit == unit) {
+                profile = maxOf(profile, SHORT_WORD_FLOOR)
+            }
+            val envelope = amplitude * profile
+            glyph.envelope = envelope
+            if (envelope > MIN_VISIBLE_ENVELOPE) active[activeCount++] = index
         }
     }
 
@@ -108,14 +180,13 @@ internal class LyricsLetterWave(vocal: StagedVocal, layout: TextLayoutResult) {
         var top: Float,
         var bottom: Float,
         val baseline: Float,
+        var waveIndex: Float = 0f,
     ) {
         val pivotX get() = (left + right) * 0.5f
         var clipLeft = left
         var clipRight = right
         var clipTop = top
         var clipBottom = bottom
-        var phaseStart = 0.0
-        var phaseDuration = 1.0
         var envelope = 0f
     }
 
@@ -171,16 +242,10 @@ internal class LyricsLetterWave(vocal: StagedVocal, layout: TextLayoutResult) {
             end = boundaries.next()
         }
         glyphs.removeAll { it.right <= it.left }
-        val counts = IntArray(vocal.units.size)
-        for (glyph in glyphs) counts[glyph.unit]++
-        val ordinals = IntArray(counts.size)
+        val linePositions = IntArray(layout.lineCount)
         for (glyph in glyphs) {
-            val count = counts[glyph.unit]
-            if (count > 1) {
-                glyph.phaseDuration = maxOf(0.4, 1.2 / count).coerceAtMost(1.0)
-                glyph.phaseStart = (1.0 - glyph.phaseDuration) * ordinals[glyph.unit] / (count - 1)
-            }
-            ordinals[glyph.unit]++
+            glyph.waveIndex = linePositions[glyph.line].toFloat()
+            linePositions[glyph.line]++
         }
         val visual = glyphs.sortedWith(compareBy<Glyph> { it.line }.thenBy { it.left })
         for (index in visual.indices) {
@@ -199,4 +264,28 @@ internal class LyricsLetterWave(vocal: StagedVocal, layout: TextLayoutResult) {
         }
         return glyphs.toTypedArray()
     }
+
+    private companion object {
+        const val MIN_RISE_MS = 260f
+        const val MIN_FALL_MS = 320L
+        const val SHORT_WORD_MS = 300L
+        const val SHORT_WORD_STRENGTH = 0.32f
+        const val SHORT_WORD_SIGMA = 2.4f
+        const val SHORT_WORD_FLOOR = 0.35f
+        const val WAVE_SIGMA = 1.8f
+        const val SETTLE_STRENGTH = 0.18f
+        const val MIN_VISIBLE_ENVELOPE = 0.003f
+    }
+}
+
+internal fun lyricsWordLineLiftDp(positionMs: Long, startMs: Long, endMs: Long): Float {
+    if (positionMs <= startMs || positionMs >= endMs || endMs <= startMs) return 0f
+    val rise = smoothStep((positionMs - startMs).toFloat() / 240f)
+    val fall = smoothStep((endMs - positionMs).toFloat() / 300f)
+    return 0.8f * rise * fall
+}
+
+private fun smoothStep(value: Float): Float {
+    val t = value.coerceIn(0f, 1f)
+    return t * t * (3f - 2f * t)
 }

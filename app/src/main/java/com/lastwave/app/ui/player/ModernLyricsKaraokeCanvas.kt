@@ -174,6 +174,7 @@ internal fun KaraokeVocal(
     modifier: Modifier = Modifier,
     textColorOverride: Color? = null,
     themeSpec: LyricsThemeSpec? = null,
+    waveSettleUntilMs: Long? = null,
 ) {
     // The bundled lyric font has no Hindi/CJK/Arabic glyphs, so those fall back to a
     // thin regular-weight system face; the system family honours the requested bold weight.
@@ -192,6 +193,7 @@ internal fun KaraokeVocal(
                 glow = glow,
                 modifier = modifier,
                 themeSpec = themeSpec,
+                waveSettleUntilMs = waveSettleUntilMs,
             )
         } else {
             val enableLineGlow = glow && (themeSpec == null || themeSpec.activeLineGlowRadiusPx > 0f)
@@ -254,6 +256,7 @@ internal fun KaraokeFillText(
     glow: Boolean,
     modifier: Modifier = Modifier,
     themeSpec: LyricsThemeSpec? = null,
+    waveSettleUntilMs: Long? = null,
 ) {
     val isRtl = vocal.isRtl
     val units = vocal.units
@@ -322,7 +325,9 @@ internal fun KaraokeFillText(
         s
     }
     var layout by remember(fullText, activeWeight, activeFont) { mutableStateOf<TextLayoutResult?>(null) }
-    val letterWave = remember(vocal, layout) { layout?.let { LyricsLetterWave(vocal, it) } }
+    val letterWave = remember(vocal, layout, themeSpec, waveSettleUntilMs) {
+        if (themeSpec == null) layout?.let { LyricsLetterWave(vocal, it, waveSettleUntilMs ?: vocal.endMs) } else null
+    }
     val maskPaint = remember {
         android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
             xfermode = android.graphics.PorterDuffXfermode(android.graphics.PorterDuff.Mode.DST_IN)
