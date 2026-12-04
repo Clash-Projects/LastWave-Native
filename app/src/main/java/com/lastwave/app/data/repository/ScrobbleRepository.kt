@@ -3,8 +3,10 @@ package com.lastwave.app.data.repository
 import com.lastwave.app.data.local.SessionPreferences
 import com.lastwave.app.data.local.awaitLoadedSession
 import com.lastwave.app.data.network.LastFmApiService
+import com.lastwave.app.data.network.LastFmException
 import com.lastwave.app.data.network.LastFmRateGuard
 import com.lastwave.app.data.network.LastFmSigner
+import com.lastwave.app.data.network.readLastFmBody
 import com.lastwave.app.data.scrobbler.ExtraScrobblers
 import com.lastwave.app.data.scrobbler.Listen
 import android.os.SystemClock
@@ -218,23 +220,25 @@ class ScrobbleRepository @Inject constructor(
                 lastWriteAtElapsed = SystemClock.elapsedRealtime()
 
                 if (response.code() == 429) {
+                    runCatching { response.errorBody()?.close() }
                     rateGuard.onRequestLimited()
                     return@withLock Result.Failed("Last.fm rate limited (429)", retryable = true)
                 }
 
-                val text = response.body()?.string() ?: return@withLock Result.Failed("Empty response from Last.fm")
-                val parsed = json.parseToJsonElement(text).jsonObject
-                val errorCode = (parsed["error"] as? kotlinx.serialization.json.JsonPrimitive)?.intOrNull
-                if (errorCode != null) {
-                    if (errorCode == 29) {
+                val text = response.readLastFmBody(json).getOrElse { err ->
+                    val lfmError = err as? LastFmException
+                    if (lfmError?.code == 29) {
                         rateGuard.onRequestLimited()
                         return@withLock Result.Failed("Last.fm rate limited (error 29)", retryable = true)
                     }
-                    Result.Failed("Last.fm error $errorCode")
-                } else {
-                    rateGuard.onRequestSucceeded()
-                    Result.Success
+                    return@withLock Result.Failed(
+                        message = err.message ?: "Last.fm HTTP ${response.code()}",
+                        retryable = response.code() >= 500,
+                    )
                 }
+                json.parseToJsonElement(text).jsonObject
+                rateGuard.onRequestSucceeded()
+                Result.Success
             } catch (cancellation: CancellationException) {
                 throw cancellation
             } catch (e: IOException) {
