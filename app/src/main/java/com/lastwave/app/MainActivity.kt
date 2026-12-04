@@ -368,6 +368,7 @@ open class MainShellActivity : androidx.fragment.app.FragmentActivity() {
         super.onNewIntent(intent)
         setIntent(intent)
         runCatching { lastFmAuthCallback.capture(intent) }
+        runCatching { artifyAuthCallback.capture(intent) }
         handlePlaybackIntent(intent)
         handleNavigationIntent(intent)
     }
