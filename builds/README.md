@@ -1,11 +1,10 @@
-# Builds
+# Artify Builds
 
-- **Release Artifact:** `LastWave-v5.0.0-release.apk`
-  - Variant: `release` (`:app:assembleRelease`)
-  - Optimizations: R8 code shrinking, dead-code elimination, resource shrinking (`isMinifyEnabled = true`, `isShrinkResources = true`)
-- **Debug Artifact:** `LastWave-v5.0.0-debug.apk`
-  - Variant: `debug` (`:app:assembleDebug`)
-  - Uncompressed full DEX with all debug symbols, no R8 shrinking
-- **Version:** `5.0.0` (versionCode `27`)
-- **Feature:** Full Screen Cover Art implementation (static & animated canvas full-bleed hero with dynamic bottom fade and scrim protection)
-- **Toolchain:** Gradle 9.3.1, OpenJDK 17, Android compileSdk 37, targetSdk 35, minSdk 29
+This repository builds Android packages only. The standard universal APK targets Android 10+; the Android 7 legacy APK targets Android 7.0+; Android TV and Wear OS are separate Android variants. There is no iOS or desktop application target in this repository.
+
+- Standard Android: `Artify-v5.3.1-universal.apk`
+- Android 7 legacy: `Artify-v5.3.1-android7.apk`
+- Android TV: `Artify-tv-v5.3.1.apk`
+- Wear OS: `Artify-wear-v5.3.1.apk`
+
+Build locally with `./gradlew :app:assembleRelease`. A configured release signing key is required for a distributable signed APK.

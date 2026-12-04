@@ -1,8 +1,8 @@
-name: Build LastWave APK
+name: Build Artify APK
 
 on:
   push:
-    branches: [ main, master, 'feat/**', 'feature/**' ]
+    branches: [ main, master, 'feat/**', 'feature/**', 'artify/**' ]
     paths-ignore:
       - '**.md'
       - 'Screenshot/**'
@@ -34,7 +34,7 @@ on:
         type: boolean
         default: false
       tv_apk_run_id:
-        description: Actions run ID containing the LastWave-tv-APK artifact (required for smoke-only runs)
+        description: Actions run ID containing the Artify-tv-APK artifact (required for smoke-only runs)
         type: string
         required: false
 
@@ -127,11 +127,11 @@ jobs:
           fi
           echo "version=$VERSION" >> $GITHUB_OUTPUT
           echo "APP_VERSION=$VERSION" >> $GITHUB_ENV
-          echo "Building APK for LastWave v$VERSION"
+          echo "Building APK for Artify v$VERSION"
           if [ -f "app/build/outputs/apk/release/app-release-signed.apk" ]; then
-            cp app/build/outputs/apk/release/app-release-signed.apk final_apk/LastWave-v${VERSION}-release.apk
+            cp app/build/outputs/apk/release/app-release-signed.apk final_apk/Artify-v${VERSION}-release.apk
           else
-            cp app/build/outputs/apk/release/app-release.apk final_apk/LastWave-v${VERSION}-release.apk
+            cp app/build/outputs/apk/release/app-release.apk final_apk/Artify-v${VERSION}-release.apk
           fi
           ls -lh final_apk/
 
@@ -152,7 +152,7 @@ jobs:
       - name: Upload Release APK
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
-          name: LastWave-v${{ steps.prep_apk.outputs.version }}-APK
+          name: Artify-v${{ steps.prep_apk.outputs.version }}-APK
           path: final_apk/*.apk
           if-no-files-found: error
 
@@ -187,7 +187,7 @@ jobs:
       - name: Download signed phone APK
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093
         with:
-          pattern: LastWave-v*-APK
+          pattern: Artify-v*-APK
           path: phone-apk
           merge-multiple: true
       - name: Enable KVM
@@ -209,7 +209,7 @@ jobs:
         if: always()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02
         with:
-          name: LastWave-ui-${{ matrix.profile }}
+          name: Artify-ui-${{ matrix.profile }}
           path: phone-ui-smoke/
           if-no-files-found: warn
           retention-days: 14
@@ -253,7 +253,7 @@ jobs:
         if: failure()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
-          name: LastWave-tv-test-results
+          name: Artify-tv-test-results
           path: |
             app/build/reports/tests/testDebugUnitTest/
             app/build/test-results/testDebugUnitTest/
@@ -269,7 +269,7 @@ jobs:
           VERSION=$(grep 'versionName = ' app/build.gradle.kts | head -n1 | sed -E 's/.*"([^"]+)".*/\1/')
           echo "version=$VERSION" >> "$GITHUB_OUTPUT"
           mkdir -p final_tv_apk
-          APK="final_tv_apk/LastWave-tv-v${VERSION}.apk"
+          APK="final_tv_apk/Artify-tv-v${VERSION}.apk"
           cp app/build/outputs/apk/release/app-release.apk "$APK"
           SDKROOT="${ANDROID_HOME:-$ANDROID_SDK_ROOT}"
           BUILD_TOOLS=$(find "$SDKROOT/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -n1)
@@ -284,7 +284,7 @@ jobs:
       - name: Upload Android TV APK
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
-          name: LastWave-tv-APK
+          name: Artify-tv-APK
           path: final_tv_apk/*
           if-no-files-found: error
           compression-level: 0
@@ -306,7 +306,7 @@ jobs:
       - name: Download signed TV APK
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
         with:
-          name: LastWave-tv-APK
+          name: Artify-tv-APK
           path: tv-apk
           run-id: ${{ inputs.tv_apk_run_id || github.run_id }}
           github-token: ${{ secrets.GITHUB_TOKEN }}
@@ -345,7 +345,7 @@ jobs:
         if: failure()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
-          name: LastWave-tv-smoke-diagnostics
+          name: Artify-tv-smoke-diagnostics
           path: |
             tv-logcat.txt
             tv-session-*.txt
@@ -390,7 +390,7 @@ jobs:
           set -euo pipefail
           VERSION=$(grep 'versionName = ' app/build.gradle.kts | head -n1 | sed -E 's/.*"([^"]+)".*/\1/')
           mkdir -p final_wear_apk
-          APK="final_wear_apk/LastWave-wear-v${VERSION}.apk"
+          APK="final_wear_apk/Artify-wear-v${VERSION}.apk"
           cp wear/build/outputs/apk/release/wear-release.apk "$APK"
           SDKROOT="${ANDROID_HOME:-$ANDROID_SDK_ROOT}"
           BUILD_TOOLS=$(find "$SDKROOT/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -n1)
@@ -402,14 +402,14 @@ jobs:
       - name: Upload signed Wear OS APK
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
-          name: LastWave-wear-APK
+          name: Artify-wear-APK
           path: final_wear_apk/*
           if-no-files-found: error
           compression-level: 0
       - name: Upload Wear OS emulator APKs
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
-          name: LastWave-wear-emulator-APKs
+          name: Artify-wear-emulator-APKs
           path: |
             wear/build/outputs/apk/debug/wear-debug.apk
             wear/build/outputs/apk/androidTest/debug/wear-debug-androidTest.apk
@@ -419,7 +419,7 @@ jobs:
         if: failure()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
-          name: LastWave-wear-test-results
+          name: Artify-wear-test-results
           path: |
             core/build/reports/tests/testDebugUnitTest/
             core/build/test-results/testDebugUnitTest/
@@ -447,7 +447,7 @@ jobs:
       - name: Download watch and instrumentation APKs
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
         with:
-          name: LastWave-wear-emulator-APKs
+          name: Artify-wear-emulator-APKs
           path: wear-emulator-apks
       - name: Enable KVM
         run: |
@@ -468,7 +468,7 @@ jobs:
         if: failure()
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
-          name: LastWave-wear-smoke-diagnostics
+          name: Artify-wear-smoke-diagnostics
           path: |
             wear-instrumentation.txt
             wear-logcat.txt

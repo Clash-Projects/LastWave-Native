@@ -28,6 +28,7 @@ import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 import com.lastwave.app.data.repository.LastFmAuthCallbackCoordinator
+import com.lastwave.app.data.auth.ArtifyAuthCallbackCoordinator
 import com.lastwave.app.ui.navigation.LastWaveNavHost
 import com.lastwave.app.ui.navigation.Screen
 import com.lastwave.app.ui.player.PlayerHost
@@ -42,6 +43,9 @@ open class MainShellActivity : androidx.fragment.app.FragmentActivity() {
 
     @Inject
     lateinit var lastFmAuthCallback: LastFmAuthCallbackCoordinator
+
+    @Inject
+    lateinit var artifyAuthCallback: ArtifyAuthCallbackCoordinator
 
     @Inject
     lateinit var linkPlaybackResolver: dagger.Lazy<com.lastwave.app.playback.LinkPlaybackResolver>
@@ -113,6 +117,7 @@ open class MainShellActivity : androidx.fragment.app.FragmentActivity() {
         // playback or re-navigate; subsequent intents arrive via onNewIntent.
         if (savedInstanceState == null) {
             runCatching { lastFmAuthCallback.capture(intent) }
+            runCatching { artifyAuthCallback.capture(intent) }
                 .onFailure { android.util.Log.e(STARTUP_TAG, "Auth callback ignored during startup", it) }
             handlePlaybackIntent(intent)
             handleNavigationIntent(intent)
@@ -363,6 +368,7 @@ open class MainShellActivity : androidx.fragment.app.FragmentActivity() {
         super.onNewIntent(intent)
         setIntent(intent)
         runCatching { lastFmAuthCallback.capture(intent) }
+        runCatching { artifyAuthCallback.capture(intent) }
         handlePlaybackIntent(intent)
         handleNavigationIntent(intent)
     }

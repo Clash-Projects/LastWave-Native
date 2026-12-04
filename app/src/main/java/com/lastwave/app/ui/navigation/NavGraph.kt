@@ -374,19 +374,29 @@ private fun RootNavHost(navController: NavHostController) {
                 }
             }
 
-            val restoreError = (webAuthState as? com.lastwave.app.ui.auth.WebAuthState.Error)?.message
-            val restoring = webAuthState == com.lastwave.app.ui.auth.WebAuthState.RestoringBackup
+            val loginError = (webAuthState as? com.lastwave.app.ui.auth.WebAuthState.Error)?.message
+            val artifyAccountViewModel: com.lastwave.app.ui.auth.ArtifyAccountViewModel = hiltViewModel()
+            val artifyAccountState by artifyAccountViewModel.state.collectAsState()
+            LaunchedEffect(artifyAccountState.signedIn) {
+                if (artifyAccountState.signedIn) {
+                    navController.navigate(Screen.MainShell.route) {
+                        popUpTo(Screen.Login.route) { inclusive = true }
+                    }
+                }
+            }
             LoginScreen(
                 onLoginWithYouTube = {
                     navController.navigate(Screen.YouTubeLogin.route)
                 },
-                onContinueAsGuest = {
-                    authViewModel.continueAsGuest()
-                },
-                onRestoreBackupAndSignIn = authViewModel::restoreBackupOnly,
+                onDiscordLogin = artifyAccountViewModel::beginDiscordLogin,
+                onEmailLogin = artifyAccountViewModel::login,
+                onEmailRegister = artifyAccountViewModel::register,
+                onEmailVerify = artifyAccountViewModel::verify,
+                accountState = artifyAccountState,
+                onDismissAccountMessage = artifyAccountViewModel::dismissMessage,
                 onDismissError = authViewModel::dismissError,
-                errorMessage = restoreError,
-                isBusy = restoring,
+                errorMessage = loginError,
+                isBusy = webAuthState == com.lastwave.app.ui.auth.WebAuthState.CompletingSignIn,
                 onOpenDownloads = {
                     navController.navigate(Screen.Downloads.route)
                 },
