@@ -24,6 +24,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
@@ -114,7 +115,12 @@ internal fun NowPlayingMiniLyrics(
     modifier: Modifier = Modifier,
     textColor: Color = LocalPlayerForeground.current.copy(alpha = 0.88f),
     textAlign: TextAlign = TextAlign.Start,
+    onVisibilityChange: (Boolean) -> Unit = {},
 ) {
+    val latestOnVisibilityChange by rememberUpdatedState(onVisibilityChange)
+    DisposableEffect(Unit) {
+        onDispose { latestOnVisibilityChange(false) }
+    }
     // Keying by track discards the outgoing track's exit state immediately so
     // stale lines from the previous song never flash over the next track.
     key(trackKey) {
@@ -160,9 +166,13 @@ internal fun NowPlayingMiniLyrics(
         }
         var shownLine by remember { mutableStateOf<MiniLyricsLine?>(null) }
         if (activeLine != null) shownLine = activeLine
+        val isVisible = activeLine != null
+        LaunchedEffect(isVisible) {
+            latestOnVisibilityChange(isVisible)
+        }
 
         AnimatedVisibility(
-            visible = activeLine != null,
+            visible = isVisible,
             enter = fadeIn(tween(220, easing = FastOutSlowInEasing)) +
                 expandVertically(tween(220, easing = FastOutSlowInEasing)),
             exit = fadeOut(tween(180, easing = FastOutSlowInEasing)) +
