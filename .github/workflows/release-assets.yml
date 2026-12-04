@@ -111,7 +111,7 @@ jobs:
         if: ${{ always() && matrix.variant == 'universal' && !startsWith(github.ref_name, 'feature/wear-os') && !startsWith(github.head_ref, 'feature/wear-os') }}
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
-          name: LastWave-regression-test-results
+          name: Artify-regression-test-results
           path: |
             app/build/reports/tests/testDebugUnitTest/
             app/build/test-results/testDebugUnitTest/
@@ -136,13 +136,13 @@ jobs:
           VERSION_CODE=$(grep 'versionCode = ' app/build.gradle.kts | head -n1 | sed -E 's/.*=[[:space:]]*([0-9]+).*/\1/')
           mkdir -p final_apk
           if [ "$VARIANT" = tv ]; then
-            APK="final_apk/LastWave-tv-v${VERSION}.apk"
+            APK="final_apk/Artify-tv-v${VERSION}.apk"
           elif [ "$VARIANT" = wear ]; then
-            APK="final_apk/LastWave-wear-v${VERSION}.apk"
+            APK="final_apk/Artify-wear-v${VERSION}.apk"
           elif [ "$VARIANT" = wear-vivo-origin ]; then
-            APK="final_apk/LastWave-wear-v${VERSION}-vivo-origin.apk"
+            APK="final_apk/Artify-wear-v${VERSION}-vivo-origin.apk"
           else
-            APK="final_apk/LastWave-v${VERSION}-${VARIANT}.apk"
+            APK="final_apk/Artify-v${VERSION}-${VARIANT}.apk"
           fi
           cp "$APK_OUTPUT" "$APK"
           SDKROOT="${ANDROID_HOME:-$ANDROID_SDK_ROOT}"
@@ -166,7 +166,7 @@ jobs:
       - name: Upload verified APK
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
-          name: LastWave-${{ matrix.variant }}-verified
+          name: Artify-${{ matrix.variant }}-verified
           path: final_apk/*.apk
           if-no-files-found: error
           compression-level: 0
@@ -179,7 +179,7 @@ jobs:
       - name: Download seven verified APKs
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
         with:
-          pattern: LastWave-*-verified
+          pattern: Artify-*-verified
           merge-multiple: true
           path: final_apk
 
@@ -195,7 +195,7 @@ jobs:
       - name: Upload complete release assets
         uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
         with:
-          name: LastWave-release-assets
+          name: Artify-release-assets
           path: final_apk/*
           if-no-files-found: error
           compression-level: 0
