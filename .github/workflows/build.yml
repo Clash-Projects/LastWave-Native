@@ -2,7 +2,7 @@ name: Build LastWave APK
 
 on:
   push:
-    branches: [ main, master, 'feat/**', 'feature/**' ]
+    branches: [ main, master, 'feat/**', 'feature/**', 'artify/**' ]
     paths-ignore:
       - '**.md'
       - 'Screenshot/**'
