@@ -61,7 +61,7 @@ class ListenBrainzGenerationTest {
         coEvery { stats.fetchBrainzTopTracks(account, "month", 20) } returns listOf(track)
         val result = repository().fetchTopTracks(10, "1month")
         assertThat(result.map { it.name }).containsExactly(track.name)
-        assertThat(result.single().youtubeVideoIdOrNull()).isEqualTo("abcdefghijk")
+        assertThat(result.single().url).isEqualTo("https://music.youtube.com/watch?v=abcdefghijk")
         coVerify(exactly = 1) { stats.fetchBrainzTopTracks(account, "month", 20) }
         coVerify(exactly = 0) { api.get(any()) }
     }

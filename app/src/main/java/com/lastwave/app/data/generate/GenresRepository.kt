@@ -254,24 +254,34 @@ class GenresRepository @Inject constructor(
                 .take(16)
             val weighted = mutableMapOf<String, Long>()
             coroutineScope {
-                val lastFmTagResults = if (lastFmKeyMissing || guest) {
+                val lastFmTagResults = if (lastFmKeyMissing || combinedArtists.isEmpty()) {
                     combinedArtists.map { (artistName, playcount) -> Triple(artistName, playcount, emptyList<String>()) }
                 } else {
-                    combinedArtists.map { (artistName, playcount) ->
-                        async(Dispatchers.IO) {
-                            val tags = try {
-                                val td = call(mapOf("method" to "artist.gettoptags", "artist" to artistName))
-                                GenerateJson.asObjectList(td["toptags"]?.jsonObject?.get("tag"))
-                                    .mapNotNull { (it["name"] as? kotlinx.serialization.json.JsonPrimitive)?.content }
-                                    .take(5)
-                            } catch (e: Exception) {
-                                currentCoroutineContext().ensureActive()
-                                Log.d(TAG, "artist.gettoptags miss for $artistName", e)
-                                emptyList()
-                            }
-                            Triple(artistName, playcount, tags)
+                    suspend fun fetchLastFmTags(artistName: String): List<String> = try {
+                        val td = call(mapOf("method" to "artist.gettoptags", "artist" to artistName))
+                        GenerateJson.asObjectList(td["toptags"]?.jsonObject?.get("tag"))
+                            .mapNotNull { (it["name"] as? kotlinx.serialization.json.JsonPrimitive)?.content }
+                            .take(5)
+                    } catch (e: Exception) {
+                        currentCoroutineContext().ensureActive()
+                        if (e.message?.contains("API key", ignoreCase = true) == true) lastFmKeyMissing = true
+                        Log.d(TAG, "artist.gettoptags miss for $artistName", e)
+                        emptyList()
+                    }
+                    // Probe the first artist so guest users with mocked/valid Last.fm still work,
+                    // while missing API keys fail once and skip the remaining fan-out.
+                    val (firstName, firstCount) = combinedArtists.first()
+                    val firstResult = Triple(firstName, firstCount, fetchLastFmTags(firstName))
+                    val restResults = if (lastFmKeyMissing) {
+                        combinedArtists.drop(1).map { (artistName, playcount) ->
+                            Triple(artistName, playcount, emptyList<String>())
                         }
-                    }.awaitAll()
+                    } else {
+                        combinedArtists.drop(1).map { (artistName, playcount) ->
+                            async(Dispatchers.IO) { Triple(artistName, playcount, fetchLastFmTags(artistName)) }
+                        }.awaitAll()
+                    }
+                    listOf(firstResult) + restResults
                 }
 
                 val missingTagArtists = lastFmTagResults

@@ -136,7 +136,7 @@ class ScrobblerClientsTest {
         coVerify(exactly = 0) { prefs.save(any(), any()) }
     }
 
-    @Test fun artistTagsBatchParsesListenBrainzJsonArrayResponseAndGenreArtists() = runBlocking {
+    @Test fun artistTagsBatchParsesListenBrainzJsonArrayResponseAndGenreArtists() = runBlocking<Unit> {
         val requests = mutableListOf<Request>()
         val client = ListenBrainzClient(
             http(
@@ -153,7 +153,7 @@ class ScrobblerClientsTest {
         assertThat(requests.single().url.encodedPath).isEqualTo("/1/metadata/artist/")
     }
 
-    @Test fun artistTagsBatchUsesTrackHintsWithoutMusicBrainzAndParsesCfRecommendations() = runBlocking {
+    @Test fun artistTagsBatchUsesTrackHintsWithoutMusicBrainzAndParsesCfRecommendations() = runBlocking<Unit> {
         val requests = mutableListOf<Request>()
         val client = ListenBrainzClient(
             mockk<OkHttpClient>(relaxed = true).apply {
