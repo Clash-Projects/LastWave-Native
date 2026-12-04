@@ -125,6 +125,7 @@
     <string name="settings_home_sections">Разделы главной</string>
     <string name="home_sections_visible">Видно %1$d из %2$d разделов</string>
     <string name="home_sections_show_all">Показать все</string>
+    <string name="home_sections_hide_all">Скрыть все</string>
     <string name="home_sections_desc">Скрытые разделы исчезнут с вкладки «Главная». Новые разделы из будущих обновлений останутся видимыми, пока вы их не скроете.</string>
     <string name="home_section_hero_title">Приветственный блок</string>
     <string name="home_section_hero_sub">Приветствие и бесконечное радио</string>

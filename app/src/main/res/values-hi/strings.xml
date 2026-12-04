@@ -127,6 +127,7 @@
     <string name="settings_home_sections">होम अनुभाग</string>
     <string name="home_sections_visible">%2$d में से %1$d अनुभाग दिख रहे</string>
     <string name="home_sections_show_all">सभी दिखाएँ</string>
+    <string name="home_sections_hide_all">सभी छिपाएँ</string>
     <string name="home_sections_desc">छिपे अनुभाग होम टैब से हट जाएँगे। भावी अपडेट के नए अनुभाग छिपाने तक दिखते रहेंगे।</string>
     <string name="home_section_hero_title">स्वागत हीरो</string>
     <string name="home_section_hero_sub">अभिवादन और अनंत रेडियो</string>

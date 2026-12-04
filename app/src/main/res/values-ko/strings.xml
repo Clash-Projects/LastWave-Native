@@ -125,6 +125,7 @@
     <string name="settings_home_sections">홈 섹션</string>
     <string name="home_sections_visible">%2$d개 중 %1$d개 표시됨</string>
     <string name="home_sections_show_all">모두 표시</string>
+    <string name="home_sections_hide_all">모두 숨기기</string>
     <string name="home_sections_desc">숨긴 섹션은 홈 탭에서 사라집니다. 향후 업데이트의 새 섹션은 숨기기 전까지 계속 표시됩니다.</string>
     <string name="home_section_hero_title">환영 히어로</string>
     <string name="home_section_hero_sub">인사말과 무한 라디오</string>

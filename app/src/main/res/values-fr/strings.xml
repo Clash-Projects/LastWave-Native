@@ -125,6 +125,7 @@
     <string name="settings_home_sections">Sections d\'accueil</string>
     <string name="home_sections_visible">%1$d sections visibles sur %2$d</string>
     <string name="home_sections_show_all">Tout afficher</string>
+    <string name="home_sections_hide_all">Tout masquer</string>
     <string name="home_sections_desc">Les sections masquées disparaissent de votre onglet d\'accueil. Les sections des futures mises à jour restent visibles jusqu\'à ce que vous les masquiez.</string>
     <string name="home_section_hero_title">Bannière d\'accueil</string>
     <string name="home_section_hero_sub">Salutation et radio infinie</string>

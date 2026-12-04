@@ -306,6 +306,7 @@
     <string name="settings_home_sections">Home sections</string>
     <string name="home_sections_visible">%1$d of %2$d sections visible</string>
     <string name="home_sections_show_all">Show all</string>
+    <string name="home_sections_hide_all">Hide all</string>
     <string name="home_sections_desc">Hidden sections disappear from your Home tab. New sections from future updates stay visible until you hide them.</string>
     <string name="home_section_hero_title">Welcome hero</string>
     <string name="home_section_hero_sub">Greeting and infinite radio</string>

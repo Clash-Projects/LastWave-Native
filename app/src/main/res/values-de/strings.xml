@@ -125,6 +125,7 @@
     <string name="settings_home_sections">Startbereiche</string>
     <string name="home_sections_visible">%1$d von %2$d Bereichen sichtbar</string>
     <string name="home_sections_show_all">Alle anzeigen</string>
+    <string name="home_sections_hide_all">Alle ausblenden</string>
     <string name="home_sections_desc">Ausgeblendete Bereiche verschwinden vom Start-Tab. Neue Bereiche aus künftigen Updates bleiben sichtbar, bis du sie ausblendest.</string>
     <string name="home_section_hero_title">Willkommens-Hero</string>
     <string name="home_section_hero_sub">Begrüßung und Endlos-Radio</string>

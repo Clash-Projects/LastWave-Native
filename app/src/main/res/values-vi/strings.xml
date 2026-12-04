@@ -277,6 +277,7 @@
     <string name="settings_home_sections">Mục trên trang chủ</string>
     <string name="home_sections_visible">%1$d trên %2$d mục đang hiển thị</string>
     <string name="home_sections_show_all">Hiện tất cả</string>
+    <string name="home_sections_hide_all">Ẩn tất cả</string>
     <string name="home_sections_desc">Các mục bị ẩn sẽ biến mất khỏi tab Trang chủ. Các mục mới từ bản cập nhật sau sẽ vẫn hiển thị cho đến khi bạn ẩn chúng.</string>
     <string name="home_section_hero_title">Chào mừng</string>
     <string name="home_section_hero_sub">Lời chào và radio vô tận</string>
