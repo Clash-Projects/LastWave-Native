@@ -4,6 +4,7 @@ import androidx.compose.foundation.background
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -13,6 +14,7 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.AccountCircle
 import androidx.compose.material.icons.rounded.PushPin
+import androidx.compose.material3.Button
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -23,8 +25,11 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
+import com.lastwave.app.R
 import com.lastwave.app.ui.common.ArtworkImage
 import com.lastwave.app.ui.common.adaptiveContentWidth
 import com.lastwave.app.ui.common.ExpressiveGroup
@@ -68,6 +73,7 @@ fun FriendsScreen(
     val friends = uiState.sortedFriends
     val pinnedFriends = uiState.pinnedFriends
     val isLoading = uiState.isLoadingFriends
+    val friendsError = uiState.friendsError
     val isViewingFriend = uiState.isViewingFriend
 
     Box(
@@ -130,6 +136,21 @@ fun FriendsScreen(
             when {
                 isLoading -> Box(Modifier.fillMaxWidth().padding(32.dp), contentAlignment = Alignment.Center) {
                     com.lastwave.app.ui.common.ExpressiveLoadingIndicator(message = "Loading friends")
+                }
+                friendsError != null && friends.isEmpty() -> Column(
+                    modifier = Modifier.fillMaxWidth().padding(24.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    Text(
+                        text = friendsError,
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.error,
+                        textAlign = TextAlign.Center,
+                    )
+                    Spacer(Modifier.height(12.dp))
+                    Button(onClick = viewModel::openFriendsSheet) {
+                        Text(stringResource(R.string.set_yt_retry))
+                    }
                 }
                 friends.isEmpty() -> Text(
                     "No friends found on this Last.fm account.",
