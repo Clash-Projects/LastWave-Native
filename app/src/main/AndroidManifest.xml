@@ -111,6 +111,14 @@
                 <category android:name="android.intent.category.DEFAULT" />
             </intent-filter>
 
+            <!-- Artify Discord OAuth callback -->
+            <intent-filter>
+                <action android:name="android.intent.action.VIEW" />
+                <category android:name="android.intent.category.DEFAULT" />
+                <category android:name="android.intent.category.BROWSABLE" />
+                <data android:scheme="artify" android:host="auth-callback" />
+            </intent-filter>
+
             <!-- Last.fm auth callback redirect -->
             <intent-filter>
                 <action android:name="android.intent.action.VIEW" />
