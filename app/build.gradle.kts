@@ -24,33 +24,6 @@ plugins {
     alias(libs.plugins.hilt)
 }
 
-// Resolve a stable, branch-specific install ID. Production main keeps its
-// existing application ID; each feature/fix branch installs side-by-side.
-val buildBranchName = System.getenv("GITHUB_HEAD_REF")?.takeIf { it.isNotBlank() }
-    ?: System.getenv("GITHUB_REF_NAME")
-    ?.takeIf { it.isNotBlank() }
-    ?: (project.findProperty("branchName") as? String)?.takeIf { it.isNotBlank() }
-    ?: runCatching {
-        ProcessBuilder("git", "branch", "--show-current")
-            .directory(rootProject.projectDir)
-            .start()
-            .inputStream.bufferedReader().readText().trim()
-    }.getOrNull()?.takeIf { it.isNotBlank() }
-    ?: "main"
-val branchPackageSlug = buildBranchName.lowercase()
-    .split(Regex("[^a-z0-9]+"))
-    .filter { it.isNotBlank() }
-    .map { segment -> if (segment.first().isDigit()) "b$segment" else segment }
-    .joinToString(".").take(42).ifBlank { "branch" }
-val branchPackageHash = MessageDigest.getInstance("SHA-256")
-    .digest(buildBranchName.toByteArray(Charsets.UTF_8))
-    .take(4).joinToString("") { "%02x".format(it) }
-val branchApplicationId = if (buildBranchName == "main") {
-    "legendjunior.forkwave"
-} else {
-    "legendjunior.forkwave.dev.$branchPackageSlug.h$branchPackageHash"
-}
-
 var nativeVaultCertPrefix = "PLACEHOLDER_REPLACE_WITH_YOUR_CERT_SHA256"
 var nativeVaultSecret = ""
 
@@ -270,7 +243,7 @@ android {
     val vivoOrigin = (project.findProperty("vivoOrigin") as? String)?.toBoolean() == true
 
     defaultConfig {
-        applicationId = if (vivoOrigin) "com.tencent.qqmusic" else branchApplicationId
+        applicationId = if (vivoOrigin) "com.tencent.qqmusic" else "com.lastwave.app"
         buildConfigField("boolean", "VIVO_ORIGIN", vivoOrigin.toString())
         minSdk = (project.findProperty("minSdk") as? String)?.toIntOrNull() ?: 29
         targetSdk = 35
