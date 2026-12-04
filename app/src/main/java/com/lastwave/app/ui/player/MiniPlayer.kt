@@ -616,7 +616,7 @@ internal fun MiniPlayer(
                 ) {
                     Row(
                         Modifier.fillMaxWidth().padding(horizontal = 10.dp)
-                            .collapseVerticalPadding(8.dp, 2.5.dp, compactProgress),
+                            .collapseVerticalPadding(6.dp, 2.5.dp, compactProgress),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Box(Modifier.collapseSquare(56.dp, 40.dp, compactProgress)) {
