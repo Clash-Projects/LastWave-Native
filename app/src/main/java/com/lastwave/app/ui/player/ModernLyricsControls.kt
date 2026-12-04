@@ -1,60 +1,34 @@
 package com.lastwave.app.ui.player
 
 import com.lastwave.app.data.local.SeekbarStyle
-import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
-import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.CubicBezierEasing
-import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Shadow
-import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
-import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.rounded.Share
-import com.lastwave.app.ui.player.lyricsshare.ShareLyricsDialog
-import com.lastwave.app.ui.player.lyricsshare.TrackInfo
-import com.lastwave.app.ui.player.lyricsshare.buildLyricsSnapshot
 import kotlin.math.roundToInt
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.gestures.detectTapGestures
-import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.foundation.interaction.DragInteraction
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.PressInteraction
-import androidx.compose.foundation.interaction.collectIsDraggedAsState
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyListState
-import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
@@ -68,99 +42,53 @@ import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material.icons.rounded.Palette
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Close
-import androidx.compose.material.icons.rounded.MusicNote
-import androidx.compose.material.icons.rounded.MusicOff
-import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.SkipNext
 import androidx.compose.material.icons.rounded.SkipPrevious
-import androidx.compose.material.icons.rounded.SyncDisabled
 import androidx.compose.material.icons.rounded.Timer
 import androidx.compose.material.icons.rounded.Translate
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
-import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.setValue
+import androidx.compose.runtime.getValue
 import androidx.compose.material3.Slider
-import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
-import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.getValue
-import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
-import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
-import androidx.compose.ui.draw.drawWithContent
-import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.graphics.drawscope.clipRect
-import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.TextLayoutResult
-import com.lastwave.app.R
 import com.lastwave.app.ui.theme.LocalLiquidGlass
 import com.lastwave.app.ui.theme.LiquidGlassPreset
-import com.lastwave.app.ui.theme.LiquidGlassSurface
 import com.lastwave.app.ui.theme.liquidGlassChrome
 import com.lastwave.app.ui.theme.liquidGlassContainerColor
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.blur
-import androidx.compose.ui.draw.BlurredEdgeTreatment
-import androidx.compose.ui.draw.clipToBounds
-import androidx.compose.ui.graphics.BlendMode
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.BlurEffect
-import androidx.compose.ui.graphics.TransformOrigin
-import androidx.compose.ui.graphics.drawscope.ContentDrawScope
-import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.layout
-import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalLayoutDirection
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.rememberTextMeasurer
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextMotion
-import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.lastwave.app.data.local.LyricsProvider
 import com.lastwave.app.data.lyrics.LyricLine
-import com.lastwave.app.data.lyrics.LyricSyllable
-import com.lastwave.app.data.lyrics.LyricsTranslation
-import com.lastwave.app.data.lyrics.VocalRole
-import com.lastwave.app.data.lyrics.isRtlText
-import com.lastwave.app.data.lyrics.providerForSource
-import com.lastwave.app.data.lyrics.translationLanguageName
-import com.lastwave.app.data.lyrics.translationWireTarget
 import com.lastwave.app.playback.MusicPlayer
 import com.lastwave.app.playback.MusicPlayerState
+import com.lastwave.app.playback.mediaIdKey
 import com.lastwave.app.playback.PlaybackProgressState
 import com.lastwave.app.ui.common.ExpressiveInlineLoadingIndicator
 import com.lastwave.app.ui.common.ExpressiveMotion
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.collectLatest
 import androidx.lifecycle.repeatOnLifecycle
-import java.util.Locale
 
 @Composable
 internal fun SyncedLyricsProgressHost(
@@ -169,7 +97,6 @@ internal fun SyncedLyricsProgressHost(
     normalStyle: TextStyle,
     accompanimentStyle: TextStyle,
     progressFlow: StateFlow<PlaybackProgressState>,
-    progressInitial: PlaybackProgressState,
     state: MusicPlayerState,
     player: MusicPlayer,
     lyricsOffsetMs: Long = 0L,
@@ -180,82 +107,40 @@ internal fun SyncedLyricsProgressHost(
     lyricsStyle: LyricsStyle = LocalLyricsStyleState.current.style,
     modifier: Modifier = Modifier,
 ) {
-    // The ~60ms playhead samples are kept in a state that is only read from
-    // the frame clock / snapshotFlow below, never during composition, so a
-    // progress tick no longer recomposes this host and re-runs the list.
-    val latestSample = remember { mutableLongStateOf(progressInitial.positionMs) }
-    val lifecycleOwner = androidx.lifecycle.compose.LocalLifecycleOwner.current
-    LaunchedEffect(progressFlow, lifecycleOwner) {
-        lifecycleOwner.repeatOnLifecycle(androidx.lifecycle.Lifecycle.State.STARTED) {
-            progressFlow.collect { latestSample.longValue = it.positionMs }
-        }
-    }
-    val offsetState by rememberUpdatedState(lyricsOffsetMs)
-    val framePositionMs = remember { mutableLongStateOf(progressInitial.positionMs) }
-    // Vsync clock (90/120Hz): advances by real frame time and is steered
-    // toward the ExoPlayer playhead (sampled every ~60ms). Never runs
-    // backwards on normal drift; snaps instantly on seeks/track changes.
-    // Line-synced lyrics only change focus at line starts, so they do not need
-    // a 90/120Hz frame loop (which kept the main thread and GPU awake for the
-    // whole song). They follow each playhead sample and additionally wake
-    // exactly on the next line boundary, so focus still moves on time.
-    // Word-synced lyrics keep the per-frame clock for the karaoke wipe.
     val stage = remember(lines) { buildLyricsStage(lines) }
-    val lineSyncedOnly = remember(stage) {
-        stage.items.none { it is LyricLineGroup && it.isWordSynced }
+    val clock = remember(progressFlow, stage, state.current?.mediaIdKey()) {
+        LyricsPlaybackClock(progressFlow.value.positionMs, System.nanoTime())
     }
-    // Under the shade or in the background nothing is seen: just follow the samples.
-    val clockActive = state.isPlaying && rememberPlayerWindowActive()
-    LaunchedEffect(clockActive, lineSyncedOnly, if (lineSyncedOnly) stage else null) {
+    val framePositionMs = remember(clock) { mutableLongStateOf(progressFlow.value.positionMs) }
+    val offsetState by rememberUpdatedState(lyricsOffsetMs)
+    val windowActive = rememberPlayerWindowActive()
+    val clockActive = state.isPlaying && !state.isBuffering && windowActive
+    val clockActiveState by rememberUpdatedState(clockActive)
+    val speedState by rememberUpdatedState(state.speed)
+    val lifecycleOwner = androidx.lifecycle.compose.LocalLifecycleOwner.current
+    LaunchedEffect(clock, progressFlow, lifecycleOwner) {
+        lifecycleOwner.repeatOnLifecycle(androidx.lifecycle.Lifecycle.State.STARTED) {
+            progressFlow.collect { sample ->
+                val receivedNanos = System.nanoTime()
+                clock.setPlayback(clockActiveState, speedState, receivedNanos)
+                clock.observe(sample.positionMs, receivedNanos)
+                if (!clockActiveState) framePositionMs.longValue = clock.frame(receivedNanos)
+            }
+        }
+    }
+    LaunchedEffect(clock, clockActive, state.speed) {
+        val nowNanos = System.nanoTime()
+        clock.setPlayback(clockActive, state.speed, nowNanos)
         if (!clockActive) {
-            snapshotFlow { latestSample.longValue }.collect { framePositionMs.longValue = it }
+            framePositionMs.longValue = clock.frame(nowNanos)
             return@LaunchedEffect
         }
-        if (lineSyncedOnly) {
-            snapshotFlow { latestSample.longValue }.collectLatest { sample ->
-                // Like the frame clock: never step back on small jitter
-                // (a boundary wake may run a few ms ahead of the next
-                // sample), but follow seeks immediately.
-                val shown = framePositionMs.longValue
-                framePositionMs.longValue = if (sample < shown && shown - sample <= 300L) shown else sample
-                val shifted = sample + offsetState
-                val nextStart = stage.nextStartAfter(shifted) ?: return@collectLatest
-                val waitMs = nextStart - shifted
-                if (waitMs in 1L..LINE_BOUNDARY_WAKE_WINDOW_MS) {
-                    delay(waitMs)
-                    framePositionMs.longValue = sample + waitMs
-                }
-            }
-            return@LaunchedEffect
-        }
-        var lastSample = latestSample.longValue
-        var sampleFrameNanos = -1L
-        var lastFrameNanos = -1L
-        var display = latestSample.longValue.toDouble()
+        // Draw and graphicsLayer readers share this value; no composition reads a frame tick.
         while (true) {
-            withFrameNanos { now ->
-                val sample = latestSample.longValue
-                if (sample != lastSample || sampleFrameNanos < 0L) {
-                    lastSample = sample
-                    sampleFrameNanos = now
-                }
-                val target = sample + ((now - sampleFrameNanos) / 1_000_000.0).coerceAtMost(250.0)
-                val frameDt = if (lastFrameNanos < 0L) 0.0 else (now - lastFrameNanos) / 1_000_000.0
-                lastFrameNanos = now
-                val predicted = display + frameDt
-                val err = target - predicted
-                display = if (kotlin.math.abs(err) > 300.0) {
-                    target
-                } else {
-                    maxOf(display, predicted + err * 0.2)
-                }
-                framePositionMs.longValue = display.toLong()
-            }
-            // Caps the wipe at ~60 Hz: on 90/120 Hz panels every vsync redrew the lyrics.
-            delay(12L)
+            withFrameNanos { now -> framePositionMs.longValue = clock.frame(now) }
         }
     }
-    val currentPosition: () -> Long = remember {
+    val currentPosition: () -> Long = remember(clock) {
         { framePositionMs.longValue + offsetState }
     }
     ModernSyncedLyricsList(
@@ -265,10 +150,13 @@ internal fun SyncedLyricsProgressHost(
         normalStyle = normalStyle,
         accompanimentStyle = accompanimentStyle,
         currentPositionMs = currentPosition,
-        isPlaying = state.isPlaying,
+        isPlaying = state.isPlaying && !state.isBuffering,
         onSeek = { lineTimeMs ->
             // Inverse of the highlight shift: tap targets audio time.
-            player.seekTo((lineTimeMs - lyricsOffsetMs).coerceAtLeast(0L))
+            val target = (lineTimeMs - lyricsOffsetMs).coerceAtLeast(0L)
+            clock.seek(target, System.nanoTime())
+            framePositionMs.longValue = target
+            player.seekTo(target)
         },
         subLines = subLines,
         subReveal = subReveal,

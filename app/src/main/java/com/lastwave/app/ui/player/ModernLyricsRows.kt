@@ -1,187 +1,59 @@
 package com.lastwave.app.ui.player
 
-import kotlinx.coroutines.Job
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
-import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.CubicBezierEasing
 import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Shadow
-import androidx.compose.ui.graphics.nativeCanvas
-import androidx.compose.ui.text.font.FontStyle
-import androidx.compose.animation.expandVertically
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.shrinkVertically
-import androidx.compose.animation.togetherWith
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.rounded.FormatSize
-import androidx.compose.material.icons.rounded.Share
-import com.lastwave.app.ui.player.lyricsshare.ShareLyricsDialog
-import com.lastwave.app.ui.player.lyricsshare.TrackInfo
-import com.lastwave.app.ui.player.lyricsshare.buildLyricsSnapshot
 import kotlin.math.roundToInt
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
-import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.scrollBy
-import androidx.compose.foundation.interaction.DragInteraction
 import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.PressInteraction
 import androidx.compose.foundation.interaction.collectIsDraggedAsState
-import androidx.compose.foundation.interaction.collectIsPressedAsState
-import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowForwardIos
-import androidx.compose.material.icons.rounded.Fullscreen
-import androidx.compose.material.icons.rounded.FullscreenExit
-import androidx.compose.material.icons.rounded.Language
-import androidx.compose.material.icons.rounded.Lyrics
-import androidx.compose.material.icons.rounded.MoreVert
-import androidx.compose.material.icons.rounded.MusicNote
-import androidx.compose.material.icons.rounded.MusicOff
-import androidx.compose.material.icons.rounded.Refresh
-import androidx.compose.material.icons.rounded.SkipNext
-import androidx.compose.material.icons.rounded.SkipPrevious
-import androidx.compose.material.icons.rounded.SyncDisabled
-import androidx.compose.material.icons.rounded.Timer
-import androidx.compose.material.icons.rounded.Translate
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.LocalTextStyle
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.material3.Slider
-import androidx.compose.runtime.derivedStateOf
-import androidx.compose.runtime.mutableFloatStateOf
-import androidx.compose.runtime.mutableLongStateOf
-import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.structuralEqualityPolicy
+import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
-import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.graphics.drawscope.clipRect
-import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.TextLayoutResult
-import com.lastwave.app.R
-import com.lastwave.app.ui.theme.LocalLiquidGlass
-import com.lastwave.app.ui.theme.LiquidGlassPreset
-import com.lastwave.app.ui.theme.LiquidGlassSurface
-import com.lastwave.app.ui.theme.liquidGlassChrome
-import com.lastwave.app.ui.theme.liquidGlassContainerColor
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.blur
-import androidx.compose.ui.draw.BlurredEdgeTreatment
-import androidx.compose.ui.draw.clipToBounds
-import androidx.compose.ui.graphics.BlendMode
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.BlurEffect
 import androidx.compose.ui.graphics.TransformOrigin
-import androidx.compose.ui.graphics.drawscope.ContentDrawScope
-import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.layout
-import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalLayoutDirection
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.buildAnnotatedString
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextMotion
-import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.isSpecified
-import androidx.compose.ui.unit.sp
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.lastwave.app.data.local.LyricsProvider
 import com.lastwave.app.data.lyrics.LyricLine
-import com.lastwave.app.data.lyrics.LyricSyllable
 import com.lastwave.app.data.lyrics.LyricsTranslation
 import com.lastwave.app.data.lyrics.VocalRole
-import com.lastwave.app.data.lyrics.isRtlText
-import com.lastwave.app.data.lyrics.providerForSource
-import com.lastwave.app.data.lyrics.translationLanguageName
-import com.lastwave.app.data.lyrics.translationWireTarget
-import com.lastwave.app.playback.MusicPlayer
-import com.lastwave.app.playback.MusicPlayerState
-import com.lastwave.app.playback.PlaybackProgressState
-import com.lastwave.app.ui.common.ExpressiveInlineLoadingIndicator
-import com.lastwave.app.ui.common.ExpressiveMotion
-import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.collectLatest
-import androidx.lifecycle.repeatOnLifecycle
-import java.util.Locale
 
-/**
- * Synced lyrics list, word-by-word and line-by-line alike.
- *
- * Sync contract:
- * - Every item starts at a provider timestamp ([buildLyricsStage] never
- *   re-times rows). The active item is the last one whose start is <= the
- *   effective position (binary search), so two items can never both hold
- *   focus because of a boundary.
- * - Word fill reads each unit's own `[timeMs, timeMs + durationMs)` window
- *   from the vsync clock in [SyncedLyricsProgressHost]; position is the
- *   interpolated playhead plus the manual offset, never quantized.
- *
- * Frame cost contract:
- * - Playback progress is read only inside draw / graphicsLayer / layout
- *   lambdas and `derivedStateOf` gates, never in composition. A row
- *   recomposes only when it flips between lit and unlit.
- * - Focus falloff, scale and the elastic trail come from two list-wide
- *   animations ([focus], [trail]) evaluated per row in `graphicsLayer`
- *   instead of five animators per row.
- * - No per-row blur. The karaoke wipe's offscreen layer is bounded to the
- *   visual row being sung, not the whole text block.
- */
+/** Rows and auto-follow share one playback-derived focus; karaoke timing stays unchanged. */
 @Composable
 internal fun ModernSyncedLyricsList(
     stage: LyricsStage,
@@ -209,99 +81,80 @@ internal fun ModernSyncedLyricsList(
     val activeState = remember(stage) {
         derivedStateOf { stage.activeIndex(currentPositionMsState()) }
     }
-    val activeIndex = activeState.value
-
     val themeSpec = remember(lyricsStyle) { lyricsStyle.toThemeSpec() }
-
-    // Scroll-lookahead active index: advances the scroll target by the
-    // theme's lookahead (e.g. 600ms) so the viewport anticipates the next
-    // line. The horizontal syllable sweep and row lit/dim state still use
-    // the real activeIndex (zero lookahead).
-    val scrollActiveState = remember(stage, themeSpec) {
-        if (themeSpec.scrollLookaheadMs > 0L) {
-            derivedStateOf { stage.activeIndex(currentPositionMsState() + themeSpec.scrollLookaheadMs) }
-        } else null
+    val focusState = remember(stage) {
+        derivedStateOf(structuralEqualityPolicy()) { lyricsTransitionFocus(stage.starts, currentPositionMsState()) }
     }
-    val scrollActiveIndex = scrollActiveState?.value ?: activeIndex
-
+    val focusValue: () -> Float = remember(focusState) { { focusState.value } }
+    val blurCache = remember(themeSpec, lyricsStyle) {
+        LyricsRowBlurCache(if (lyricsStyle == LyricsStyle.DEFAULT) 0f else
+            maxOf(9.5f, themeSpec.blurRadiusPx, themeSpec.futureBlurFalloffPx.maxOrNull() ?: 0f))
+    }
     val isDraggedState = listState.interactionSource.collectIsDraggedAsState()
-    // [0] = a user drag or the fling it started is still moving the list.
-    // Plain array, read only from effects, so it never recomposes. The old
-    // code stamped the time only while composing at drag *start*: a drag
-    // longer than the grace period, or the fling after it, was yanked back
-    // to the sung line mid-motion by the next line change (scroll jitter).
     val userScrollActive = remember { BooleanArray(1) }
     LaunchedEffect(listState) {
         snapshotFlow { isDraggedState.value to listState.isScrollInProgress }
             .collect { (dragged, scrolling) ->
                 if (dragged) userScrollActive[0] = true
-                if (userScrollActive[0]) userScrolledTime = System.currentTimeMillis()
+                if (userScrollActive[0]) userScrolledTime = android.os.SystemClock.uptimeMillis()
                 if (!dragged && !scrolling) userScrollActive[0] = false
             }
     }
-    val isPlayingState by rememberUpdatedState(isPlaying)
-
-    // One focus value for the whole list: rows derive alpha and scale from
-    // their distance to it, so a line change animates every row with a
-    // single animation instead of three animators per row.
-    val focus = remember(stage) { Animatable(activeState.value.toFloat()) }
-    // Elastic trail clock: 0 -> 1 after a forward line change; rows below
-    // the new line read their own staggered slice of it.
-    val trail = remember(stage) { Animatable(1f) }
-    val lastActive = remember(stage) { intArrayOf(activeState.value) }
-    LaunchedEffect(stage, activeIndex) {
-        val from = lastActive[0]
-        lastActive[0] = activeIndex
-        val target = activeIndex.toFloat()
-        launch {
-            if (kotlin.math.abs(target - focus.value) > 3f) {
-                focus.snapTo(target)
-            } else {
-                focus.animateTo(target, tween(LYRIC_FOCUS_MS, easing = LYRIC_EASE))
-            }
-        }
-        if (activeIndex == from + 1 && activeIndex > 0 && isPlayingState && !isDraggedState.value) {
-            trail.snapTo(0f)
-            trail.animateTo(1f, tween(LYRIC_TRAIL_TOTAL_MS, easing = LinearEasing))
-        } else if (trail.value != 1f) {
-            trail.snapTo(1f)
-        }
+    val seek: (Long) -> Unit = { timeMs ->
+        userScrollActive[0] = false
+        userScrolledTime = 0L
+        onSeek(timeMs)
     }
 
-    LaunchedEffect(scrollActiveIndex, isPlaying) {
-        // Auto-follow yields to the user for a short grace period after a
-        // manual scroll; a paused player has no urgency, so the grace is
-        // longer and the line only takes the focus back once the user is
-        // clearly done browsing.
-        val resumeDelayMs = if (isPlaying) 600L else 5000L
-        val timeSinceUserScroll = System.currentTimeMillis() - userScrolledTime
-        if (!userScrollActive[0] && timeSinceUserScroll > resumeDelayMs && scrollActiveIndex in items.indices) {
-            runCatching {
-                val layoutInfo = listState.layoutInfo
-                val viewportHeight = layoutInfo.viewportSize.height
-                if (viewportHeight > 0) {
-                    val anchorFraction = themeSpec.scrollAnchorFraction ?: LYRIC_ANCHOR_FRACTION
-                    val targetY = (viewportHeight * anchorFraction).toInt()
-                    val targetItem = layoutInfo.visibleItemsInfo.find { it.index == scrollActiveIndex }
-                    if (targetItem != null) {
-                        val delta = targetItem.offset - targetY
-                        val duration = themeSpec.scrollDurationMs ?: lyricScrollDurationMs(delta.toFloat())
-                        val easing = themeSpec.scrollEasing
-                        if (easing != null) {
-                            listState.animateScrollBy(delta.toFloat(), duration, easing)
-                        } else {
-                            listState.animateScrollBy(delta.toFloat(), duration)
+    LaunchedEffect(stage, themeSpec, isPlaying) {
+        var recovering = false
+        var lastUserScroll = 0L
+        var lastFrameNanos = 0L
+        snapshotFlow { Triple(focusValue(), userScrolledTime, listState.layoutInfo) }
+            .collectLatest { (_, userScroll, _) ->
+                if (userScroll != lastUserScroll) recovering = userScroll > 0L
+                lastUserScroll = userScroll
+                val graceMs = if (isPlaying) 600L else 5000L
+                val remaining = graceMs - (android.os.SystemClock.uptimeMillis() - userScroll)
+                if (userScroll > 0L && remaining > 0L) delay(remaining)
+                if (userScrollActive[0] || isDraggedState.value || items.isEmpty()) return@collectLatest
+                try {
+                    do {
+                        val now = withFrameNanos { it }
+                        val dt = if (lastFrameNanos == 0L) 16f else
+                            ((now - lastFrameNanos) / 1_000_000f).coerceIn(0f, 50f)
+                        lastFrameNanos = now
+                        val focus = focusValue().coerceIn(0f, items.lastIndex.toFloat())
+                        val lower = focus.toInt()
+                        val fraction = focus - lower
+                        val info = listState.layoutInfo
+                        if (info.viewportSize.height <= 0) break
+                        val anchor = info.viewportSize.height *
+                            (themeSpec.scrollAnchorFraction ?: LYRIC_ANCHOR_FRACTION)
+                        val first = info.visibleItemsInfo.find { it.index == lower }
+                        if (first == null) {
+                            // A seek can cross a whole verse; do not animate through unrelated lyrics.
+                            listState.scrollToItem(lower, -anchor.roundToInt())
+                            recovering = true
+                            continue
                         }
-                    } else {
-                        listState.animateScrollToItem(index = scrollActiveIndex, scrollOffset = -targetY)
-                    }
+                        val nextOffset = info.visibleItemsInfo.find { it.index == lower + 1 }?.offset
+                            ?: (first.offset + first.size)
+                        val delta = first.offset + (nextOffset - first.offset) * fraction - anchor
+                        if (kotlin.math.abs(delta) < 0.5f) {
+                            recovering = false
+                            break
+                        }
+                        val gain = if (recovering) 1f - kotlin.math.exp(-dt / 100f) else 1f
+                        val consumed = listState.scrollBy(delta * gain)
+                        if (kotlin.math.abs(consumed) < 0.01f) break
+                    } while (recovering)
+                } catch (_: kotlinx.coroutines.CancellationException) {
+                    // A drag may cancel the scroll mutation, but never swallow host cancellation.
+                    kotlinx.coroutines.currentCoroutineContext().ensureActive()
                 }
             }
-        }
     }
-
-    val focusValue: () -> Float = remember(focus) { { focus.value } }
-    val trailValue: () -> Float = remember(trail) { { trail.value } }
 
     LazyColumn(
         state = listState,
@@ -340,12 +193,14 @@ internal fun ModernSyncedLyricsList(
                             item = LyricInterlude(startMs = 0L, endMs = item.endMs, role = VocalRole.LEAD_LEFT),
                             index = index,
                             activeState = activeState,
+                            focus = focusValue,
+                            blurCache = blurCache,
                             isOverallRtl = isOverallRtl,
                             currentPositionMs = currentPositionMs,
                             isPlaying = isPlaying,
                             lyricsStyle = lyricsStyle,
                             themeSpec = themeSpec,
-                            onSeek = onSeek,
+                            onSeek = seek,
                             browsing = isDraggedState,
                         )
                     }
@@ -354,31 +209,30 @@ internal fun ModernSyncedLyricsList(
                     item = item,
                     index = index,
                     activeState = activeState,
+                    focus = focusValue,
+                    blurCache = blurCache,
                     isOverallRtl = isOverallRtl,
                     currentPositionMs = currentPositionMs,
                     isPlaying = isPlaying,
                     lyricsStyle = lyricsStyle,
                     themeSpec = themeSpec,
-                    onSeek = onSeek,
+                    onSeek = seek,
                     browsing = isDraggedState,
                 )
                 is LyricLineGroup -> {
-                    val waveSettleUntilMs = items.getOrNull(index + 1)?.let { next ->
-                        if (item.endKnown) maxOf(item.endMs, next.startMs) else next.startMs
-                    } ?: item.endMs
                     val subLine = subLines?.getOrNull(item.subLineIndex)
                         ?: if (displayMode == LyricsDisplayMode.Romanized) {
                             sourceLines.getOrNull(item.subLineIndex)?.transliteration
                         } else null
                     LyricGroupRow(
                         group = item,
-                        waveSettleUntilMs = waveSettleUntilMs,
+                        overlapsNext = item.endKnown && items.getOrNull(index + 1)?.let { it.startMs < item.endMs } == true,
                         index = index,
                         isStaged = stage.isStaged,
                         isOverallRtl = isOverallRtl,
                         activeState = activeState,
                         focus = focusValue,
-                        trail = trailValue,
+                        blurCache = blurCache,
                         browsing = isDraggedState,
                         currentPositionMs = currentPositionMs,
                         normalStyle = normalStyle,
@@ -386,7 +240,7 @@ internal fun ModernSyncedLyricsList(
                         subLine = subLine,
                         subLineStyle = subLineStyle,
                         subReveal = subReveal,
-                        onSeek = onSeek,
+                        onSeek = seek,
                         lyricsStyle = lyricsStyle,
                         themeSpec = themeSpec,
                     )
@@ -408,34 +262,30 @@ internal fun lyricFalloffAlpha(dist: Float): Float {
     return a + (b - a) * frac
 }
 
-/**
- * Elastic trail for the row [rel] items below the new active row: it starts
- * a little low and springs into place with a slight overshoot, staggered per
- * row, so the lines below follow the scroll like a sheet rather than a block.
- */
+internal class LyricsRowBlurCache(private val maximum: Float) {
+    private val effects = if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.S && maximum > 0f) {
+        Array(129) { step ->
+            if (step == 0) null else BlurEffect(maximum * step / 128f, maximum * step / 128f)
+        }
+    } else null
 
-internal fun lyricTrailOffsetDp(rel: Int, clock: Float): Float {
-    if (rel !in 0..6 || clock >= 1f) return 0f
-    val elapsed = clock * LYRIC_TRAIL_TOTAL_MS - rel * LYRIC_TRAIL_STAGGER_MS
-    val t = (elapsed / LYRIC_TRAIL_SETTLE_MS).coerceIn(0f, 1f)
-    val c1 = 1.4f
-    val c3 = c1 + 1f
-    val u = t - 1f
-    val eased = 1f + c3 * u * u * u + c1 * u * u
-    return (7f + rel * 3f) * (1f - eased)
+    fun effect(radius: Float): BlurEffect? =
+        if (maximum <= 0f) null else effects?.get((radius / maximum * 128f).roundToInt().coerceIn(0, 128))
+
+    fun fallbackAlpha(radius: Float): Float =
+        if (effects == null) 1f - (radius / 40f).coerceIn(0f, 0.4f) else 1f
 }
-
 
 @Composable
 internal fun LyricGroupRow(
     group: LyricLineGroup,
-    waveSettleUntilMs: Long,
+    overlapsNext: Boolean,
     index: Int,
     isStaged: Boolean,
     isOverallRtl: Boolean,
     activeState: androidx.compose.runtime.State<Int>,
     focus: () -> Float,
-    trail: () -> Float,
+    blurCache: LyricsRowBlurCache,
     browsing: androidx.compose.runtime.State<Boolean>,
     currentPositionMs: () -> Long,
     normalStyle: TextStyle,
@@ -489,226 +339,120 @@ internal fun LyricGroupRow(
         LyricSide.Start -> if ((if (isStaged) isOverallRtl else leadRtl)) 1f else 0f
         LyricSide.End -> if (isOverallRtl) 0f else 1f
     }
-    val wordLit = lit && group.isWordSynced
-
-    if (lyricsStyle == LyricsStyle.DEFAULT) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(bottom = if (group.stanzaGapAfter) LYRIC_STANZA_GAP else LYRIC_LINE_GAP)
-                .graphicsLayer {
-                    val dist = kotlin.math.abs(index - focus())
-                    val rowAlpha = if (wordLit) 1f else lyricFalloffAlpha(dist)
-                    alpha = if (browsing.value) maxOf(rowAlpha, 0.72f) else rowAlpha
-                    val scale = 1f - LYRIC_INACTIVE_SCALE_DROP * dist.coerceAtMost(1f)
-                    transformOrigin = TransformOrigin(pivotX, 0.5f)
-                    scaleX = scale
-                    scaleY = scale
-                    val waveLift = if (wordLit) {
-                        lyricsWordLineLiftDp(currentPositionMs(), group.startMs, waveSettleUntilMs)
-                    } else 0f
-                    translationY = (lyricTrailOffsetDp(index - activeState.value, trail()) - waveLift) * density
+    val overlapState = remember(group, overlapsNext) {
+        derivedStateOf(structuralEqualityPolicy()) {
+            if (overlapsNext && positionState() >= group.startMs) {
+                val remaining = ((group.endMs - positionState()) / 160f).coerceIn(0f, 1f)
+                remaining * remaining * (3f - 2f * remaining)
+            } else 0f
+        }
+    }
+    val activationState = remember(index, focus, overlapState) {
+        derivedStateOf(structuralEqualityPolicy()) {
+            maxOf(1f - kotlin.math.abs(index - focus()).coerceIn(0f, 1f), overlapState.value)
+        }
+    }
+    val activation: () -> Float = remember(activationState) { { activationState.value } }
+    val rowTheme = themeSpec.takeUnless { lyricsStyle == LyricsStyle.DEFAULT }
+    Column(
+        modifier = Modifier
+            .fillMaxWidth()
+            .padding(bottom = if (group.stanzaGapAfter) LYRIC_STANZA_GAP else LYRIC_LINE_GAP)
+            .graphicsLayer {
+                val currentFocus = focus()
+                val overlap = overlapState.value
+                val rowAlpha = run {
+                    lyricRowTransitionValue(index, currentFocus) { relative ->
+                        when {
+                            rowTheme == null -> lyricFalloffAlpha(kotlin.math.abs(relative).toFloat())
+                            relative == 0 -> rowTheme.activeLineAlpha
+                            relative < 0 -> rowTheme.previousLineAlpha
+                            else -> rowTheme.futureAlphaFalloff.getOrElse(relative - 1) {
+                                rowTheme.futureAlphaFalloff.lastOrNull() ?: rowTheme.futureLineAlpha
+                            }
+                        }
+                    }
                 }
-                .clickable(
-                    interactionSource = remember { MutableInteractionSource() },
-                    indication = null,
-                ) {
-                    onSeek(group.seekMs)
+                val scale = run {
+                    lyricRowTransitionValue(index, currentFocus) { relative ->
+                        if (relative == 0) themeSpec.activeLineScale else {
+                            themeSpec.inactiveScaleFalloff.getOrElse(kotlin.math.abs(relative) - 1) {
+                                themeSpec.inactiveScaleFalloff.lastOrNull() ?: 1f
+                            }
+                        }
+                    }
                 }
-                .padding(horizontal = 4.dp, vertical = 2.dp),
-            horizontalAlignment = horizontal,
-        ) {
-            group.lead?.let { vocal ->
-                KaraokeVocal(
-                    vocal = vocal,
-                    lit = lit,
-                    currentPositionMs = currentPositionMs,
-                    style = normalStyle,
+                val blur = if (browsing.value || rowTheme == null) 0f else {
+                    lyricRowTransitionValue(index, currentFocus) { relative ->
+                        when {
+                            relative < 0 && rowTheme.blurPreviousLines -> rowTheme.blurRadiusPx
+                            relative > 0 && rowTheme.blurFutureLines ->
+                                rowTheme.futureBlurFalloffPx.getOrElse(relative - 1) {
+                                    rowTheme.futureBlurFalloffPx.lastOrNull() ?: rowTheme.blurRadiusPx
+                                }
+                            else -> 0f
+                        }
+                    }
+                }
+                val effectiveAlpha = rowAlpha + (themeSpec.activeLineAlpha - rowAlpha) * overlap
+                alpha = if (browsing.value) maxOf(effectiveAlpha, 0.72f) else effectiveAlpha
+                val effectiveBlur = blur * (1f - overlap)
+                alpha *= blurCache.fallbackAlpha(effectiveBlur)
+                renderEffect = blurCache.effect(effectiveBlur)
+                val effectiveScale = scale + (themeSpec.activeLineScale - scale) * overlap
+                scaleX = effectiveScale
+                scaleY = effectiveScale
+                transformOrigin = TransformOrigin(pivotX, 0.5f)
+            }
+            .clickable(
+                interactionSource = remember { MutableInteractionSource() },
+                indication = null,
+            ) { onSeek(group.seekMs) }
+            .padding(horizontal = 4.dp, vertical = 2.dp),
+        horizontalAlignment = horizontal,
+    ) {
+        group.lead?.let { vocal ->
+            KaraokeVocal(
+                vocal = vocal,
+                lit = lit,
+                activation = activation,
+                currentPositionMs = currentPositionMs,
+                style = normalStyle,
+                textAlign = textAlign,
+                emphasis = 1f,
+                glow = true,
+                modifier = Modifier.fillMaxWidth(widthFraction),
+                themeSpec = rowTheme,
+            )
+        }
+        group.backgrounds.forEachIndexed { i, vocal ->
+            KaraokeVocal(
+                vocal = vocal,
+                lit = lit,
+                activation = activation,
+                currentPositionMs = currentPositionMs,
+                style = accompanimentStyle,
+                textAlign = textAlign,
+                emphasis = LYRIC_BACKING_EMPHASIS,
+                glow = false,
+                modifier = Modifier
+                    .fillMaxWidth(widthFraction)
+                    .padding(top = if (group.lead != null || i > 0) LYRIC_BACKING_SHIFT else 0.dp),
+                themeSpec = rowTheme,
+            )
+        }
+        if (!subLine.isNullOrBlank() && subLineStyle != null) {
+            Box(Modifier.fillMaxWidth(widthFraction)) {
+                LyricSubLine(
+                    text = subLine,
+                    style = subLineStyle,
+                    isActive = lit,
+                    activation = activation,
+                    reveal = subReveal,
                     textAlign = textAlign,
-                    emphasis = 1f,
-                    glow = true,
-                    modifier = Modifier.fillMaxWidth(widthFraction),
-                    waveSettleUntilMs = waveSettleUntilMs,
+                    themeSpec = rowTheme,
+                    parentStyle = normalStyle,
                 )
-            }
-            group.backgrounds.forEachIndexed { i, vocal ->
-                KaraokeVocal(
-                    vocal = vocal,
-                    lit = lit,
-                    currentPositionMs = currentPositionMs,
-                    style = accompanimentStyle,
-                    textAlign = textAlign,
-                    emphasis = LYRIC_BACKING_EMPHASIS,
-                    glow = false,
-                    modifier = Modifier
-                        .fillMaxWidth(widthFraction)
-                        .padding(top = if (group.lead != null || i > 0) LYRIC_BACKING_SHIFT else 0.dp),
-                    waveSettleUntilMs = waveSettleUntilMs,
-                )
-            }
-            if (!subLine.isNullOrBlank() && subLineStyle != null) {
-                Box(Modifier.fillMaxWidth(widthFraction)) {
-                    LyricSubLine(
-                        text = subLine,
-                        style = subLineStyle,
-                        isActive = lit,
-                        reveal = subReveal,
-                        textAlign = textAlign,
-                    )
-                }
-            }
-        }
-    } else {
-        val isPreviousLine = index < activeState.value
-        val isFutureLine = index > activeState.value
-        val isNextLine = index == activeState.value + 1
-
-        val targetScale = when {
-            lit -> themeSpec.activeLineScale
-            else -> {
-                val scaleDist = kotlin.math.abs(index - activeState.value).coerceAtLeast(1)
-                themeSpec.inactiveScaleFalloff.getOrElse(scaleDist - 1) {
-                    themeSpec.inactiveScaleFalloff.lastOrNull() ?: 1.0f
-                }
-            }
-        }
-        val animatedScale by animateFloatAsState(
-            targetValue = targetScale,
-            animationSpec = if (themeSpec.useSpringForScale) {
-                spring(dampingRatio = Spring.DampingRatioNoBouncy, stiffness = Spring.StiffnessLow)
-            } else {
-                tween(
-                    durationMillis = themeSpec.scaleDurationMs ?: themeSpec.transitionDurationMs,
-                    delayMillis = if (isPreviousLine) themeSpec.transitionDelayMs else 0,
-                    easing = themeSpec.scaleEasing ?: themeSpec.transitionEasing,
-                )
-            },
-            label = "lyricScale",
-        )
-
-        val targetAlpha = when {
-            lit -> themeSpec.activeLineAlpha
-            isPreviousLine -> themeSpec.previousLineAlpha
-            else -> {
-                val futureDist = index - activeState.value
-                themeSpec.futureAlphaFalloff.getOrElse(futureDist - 1) {
-                    themeSpec.futureAlphaFalloff.lastOrNull() ?: 0.15f
-                }
-            }
-        }
-        val animatedAlpha by animateFloatAsState(
-            targetValue = if (browsing.value) maxOf(targetAlpha, 0.72f) else targetAlpha,
-            animationSpec = tween(
-                durationMillis = if (isPreviousLine) (themeSpec.previousAlphaDurationMs ?: themeSpec.transitionDurationMs) else themeSpec.transitionDurationMs,
-                delayMillis = if (isPreviousLine) themeSpec.transitionDelayMs else 0,
-                easing = themeSpec.transitionEasing,
-            ),
-            label = "lyricAlpha",
-        )
-
-        val targetBlurRadius = when {
-            browsing.value -> 0f
-            lit -> 0f
-            isPreviousLine && themeSpec.blurPreviousLines -> themeSpec.blurRadiusPx
-            isFutureLine && themeSpec.blurFutureLines -> {
-                val distance = index - activeState.value
-                themeSpec.futureBlurFalloffPx.getOrElse(distance - 1) {
-                    themeSpec.futureBlurFalloffPx.lastOrNull() ?: themeSpec.blurRadiusPx
-                }
-            }
-            else -> 0f
-        }
-        val animatedBlurRadius by animateFloatAsState(
-            targetValue = targetBlurRadius,
-            animationSpec = tween(
-                durationMillis = if (isPreviousLine) (themeSpec.previousBlurDurationMs ?: themeSpec.transitionDurationMs) else themeSpec.transitionDurationMs,
-                delayMillis = if (isPreviousLine) themeSpec.transitionDelayMs else 0,
-                easing = themeSpec.transitionEasing,
-            ),
-            label = "lyricBlur",
-        )
-
-        val textColorOverride: Color? = when {
-            themeSpec.tintNextLineWithAccent && isNextLine && themeSpec.themeAccentColor != null ->
-                themeSpec.themeAccentColor.copy(alpha = 0.7f)
-            else -> null
-        }
-
-        val collapseModifier = if (themeSpec.collapseInactiveLineHeight) {
-            Modifier.layout { measurable, constraints ->
-                val placeable = measurable.measure(constraints)
-                val currentScale = animatedScale.coerceIn(0.1f, 2f)
-                val scaledHeight = (placeable.height * currentScale).roundToInt()
-                layout(placeable.width, scaledHeight) {
-                    val yOffset = (scaledHeight - placeable.height) / 2
-                    placeable.placeRelative(0, yOffset)
-                }
-            }
-        } else Modifier
-
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(bottom = if (group.stanzaGapAfter) LYRIC_STANZA_GAP else LYRIC_LINE_GAP)
-                .then(collapseModifier)
-                .lyricsBlurEffect(animatedBlurRadius)
-                .graphicsLayer {
-                    alpha = animatedAlpha
-                    scaleX = animatedScale
-                    scaleY = animatedScale
-                    transformOrigin = TransformOrigin(pivotX, 0.5f)
-                }
-                .clickable(
-                    interactionSource = remember { MutableInteractionSource() },
-                    indication = null,
-                ) {
-                    onSeek(group.seekMs)
-                }
-                .padding(horizontal = 4.dp, vertical = 2.dp),
-            horizontalAlignment = horizontal,
-        ) {
-            group.lead?.let { vocal ->
-                KaraokeVocal(
-                    vocal = vocal,
-                    lit = lit,
-                    currentPositionMs = currentPositionMs,
-                    style = normalStyle,
-                    textAlign = textAlign,
-                    emphasis = 1f,
-                    glow = true,
-                    modifier = Modifier.fillMaxWidth(widthFraction),
-                    textColorOverride = textColorOverride,
-                    themeSpec = themeSpec,
-                )
-            }
-            group.backgrounds.forEachIndexed { i, vocal ->
-                KaraokeVocal(
-                    vocal = vocal,
-                    lit = lit,
-                    currentPositionMs = currentPositionMs,
-                    style = accompanimentStyle,
-                    textAlign = textAlign,
-                    emphasis = LYRIC_BACKING_EMPHASIS,
-                    glow = false,
-                    modifier = Modifier
-                        .fillMaxWidth(widthFraction)
-                        .padding(top = if (group.lead != null || i > 0) LYRIC_BACKING_SHIFT else 0.dp),
-                    textColorOverride = textColorOverride,
-                    themeSpec = themeSpec,
-                )
-            }
-            if (!subLine.isNullOrBlank() && subLineStyle != null) {
-                Box(Modifier.fillMaxWidth(widthFraction)) {
-                    LyricSubLine(
-                        text = subLine,
-                        style = subLineStyle,
-                        isActive = lit,
-                        reveal = subReveal,
-                        textAlign = textAlign,
-                        themeSpec = themeSpec,
-                        parentStyle = normalStyle,
-                    )
-                }
             }
         }
     }
@@ -718,15 +462,15 @@ internal fun LyricGroupRow(
  * Instrumental break: three dots that fill one after another across the
  * break, breathe while waiting and fade out right as the next line arrives.
 
- * The row collapses to zero height when the break is not playing, so it
- * never adds space between stanzas. Everything moving is read in layout and
- * draw lambdas; the frame loop only runs while the break is active.
+ * Keep its slot measured while the dots fade so the next line's anchor does not move.
  */
 @Composable
 internal fun LyricInterludeRow(
     item: LyricInterlude,
     index: Int,
     activeState: androidx.compose.runtime.State<Int>,
+    focus: () -> Float,
+    blurCache: LyricsRowBlurCache,
     isOverallRtl: Boolean,
     currentPositionMs: () -> Long,
     isPlaying: Boolean,
@@ -737,18 +481,9 @@ internal fun LyricInterludeRow(
 ) {
     val playerForeground = LocalPlayerForeground.current
     if (lyricsStyle == LyricsStyle.DEFAULT) {
-        val active by remember(index) { derivedStateOf { activeState.value == index } }
-        val reveal = animateFloatAsState(
-            targetValue = if (active) 1f else 0f,
-            animationSpec = tween(if (active) 420 else 280, easing = FastOutSlowInEasing),
-            label = "lyricInterludeReveal",
-        )
-        val frameNanos = remember { mutableLongStateOf(0L) }
-        // Paused, the dots hold still: the breathe loop redrew every vsync.
-        LaunchedEffect(active && isPlaying) {
-            if (!active || !isPlaying) return@LaunchedEffect
-            while (true) {
-                withFrameNanos { frameNanos.longValue = it }
+        val reveal = remember(index, focus) {
+            derivedStateOf(structuralEqualityPolicy()) {
+                1f - kotlin.math.abs(index - focus()).coerceIn(0f, 1f)
             }
         }
         val side = if (LocalLyricsAlignment.current.centered) LyricSide.Center else when (item.role) {
@@ -756,15 +491,7 @@ internal fun LyricInterludeRow(
             VocalRole.UNISON_CENTER -> LyricSide.Center
             else -> LyricSide.Start
         }
-        Box(
-            modifier = Modifier
-                .fillMaxWidth()
-                .layout { measurable, constraints ->
-                    val placeable = measurable.measure(constraints)
-                    val height = (placeable.height * reveal.value).roundToInt().coerceIn(0, placeable.height)
-                    layout(placeable.width, height) { placeable.place(0, 0) }
-                },
-        ) {
+        Box(modifier = Modifier.fillMaxWidth()) {
             Spacer(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -775,11 +502,8 @@ internal fun LyricInterludeRow(
                         val pos = currentPositionMs()
                         val span = (item.endMs - item.startMs).coerceAtLeast(1L).toFloat()
                         val progress = ((pos - item.startMs) / span).coerceIn(0f, 1f)
-                        val seconds = frameNanos.longValue / 1_000_000_000.0
+                        val seconds = pos / 1000.0
                         val breathe = 1f + 0.07f * kotlin.math.sin(seconds * 2.0 * Math.PI / 1.8).toFloat()
-                        // Fade out over the last moments so the next line lands
-                        // on an empty stage.
-                        val exit = ((item.endMs - pos) / 450f).coerceIn(0f, 1f)
                         val radius = 4.5.dp.toPx()
                         val step = 17.dp.toPx()
                         val inset = 6.dp.toPx() + radius
@@ -794,8 +518,8 @@ internal fun LyricInterludeRow(
                             val order = if (isOverallRtl) 2 - i else i
                             val f = (progress * 3f - order).coerceIn(0f, 1f)
                             val e = f * f * (3f - 2f * f)
-                            val scale = (0.78f + 0.34f * e) * breathe * (0.55f + 0.45f * exit) * open
-                            val alpha = ((0.30f + 0.70f * e) * open * exit).coerceIn(0f, 1f)
+                            val scale = (0.78f + 0.34f * e) * breathe * open
+                            val alpha = ((0.30f + 0.70f * e) * open).coerceIn(0f, 1f)
                             drawCircle(
                                 color = playerForeground.copy(alpha = alpha),
                                 radius = radius * scale,
@@ -807,49 +531,6 @@ internal fun LyricInterludeRow(
         }
     } else {
         val active by remember(index) { derivedStateOf { activeState.value == index } }
-        val distanceFromActive = kotlin.math.abs(index - activeState.value)
-        val instrAlpha = when {
-            active -> 1f
-            distanceFromActive == 1 -> 0.52f
-            distanceFromActive == 2 -> 0.30f
-            distanceFromActive == 3 -> 0.18f
-            else -> themeSpec.previousLineAlpha
-        }
-        val animatedInstrAlpha by animateFloatAsState(
-            targetValue = instrAlpha,
-            animationSpec = tween(
-                durationMillis = if (active) 330 else 500,
-                easing = FastOutSlowInEasing,
-            ),
-            label = "v2InstrumentalAlpha",
-        )
-        val animatedInstrScale by animateFloatAsState(
-            targetValue = if (active) 1f else 0.95f,
-            animationSpec = tween(
-                durationMillis = 166,
-                easing = FastOutSlowInEasing,
-            ),
-            label = "v2InstrumentalScale",
-        )
-        val targetInstrBlur = when {
-            browsing?.value == true -> 0f
-            active -> 0f
-            distanceFromActive == 1 -> 2.0f
-            distanceFromActive == 2 -> 3.5f
-            distanceFromActive == 3 -> 5.0f
-            distanceFromActive == 4 -> 6.5f
-            distanceFromActive == 5 -> 8.0f
-            else -> 9.5f
-        }
-        val animatedInstrBlur by animateFloatAsState(
-            targetValue = targetInstrBlur,
-            animationSpec = tween(
-                durationMillis = 300,
-                easing = FastOutSlowInEasing,
-            ),
-            label = "v2InstrumentalBlur",
-        )
-
         val centered = LocalLyricsAlignment.current.centered
         val side = if (centered) LyricSide.Center else when (item.role) {
             VocalRole.DUET_RIGHT -> LyricSide.End
@@ -869,11 +550,29 @@ internal fun LyricInterludeRow(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(vertical = 12.dp)
-                .lyricsBlurEffect(animatedInstrBlur)
                 .graphicsLayer {
-                    scaleX = animatedInstrScale
-                    scaleY = animatedInstrScale
-                    alpha = animatedInstrAlpha
+                    val currentFocus = focus()
+                    val blur = if (browsing?.value == true) 0f else {
+                        lyricRowTransitionValue(index, currentFocus) { relative ->
+                            when (val distance = kotlin.math.abs(relative)) {
+                                0 -> 0f
+                                else -> (0.5f + distance * 1.5f).coerceAtMost(9.5f)
+                            }
+                        }
+                    }
+                    val scale = lyricRowTransitionValue(index, currentFocus) { if (it == 0) 1f else 0.95f }
+                    scaleX = scale
+                    scaleY = scale
+                    alpha = lyricRowTransitionValue(index, currentFocus) { relative ->
+                        when (kotlin.math.abs(relative)) {
+                            0 -> 1f
+                            1 -> 0.52f
+                            2 -> 0.30f
+                            3 -> 0.18f
+                            else -> themeSpec.previousLineAlpha
+                        }
+                    } * blurCache.fallbackAlpha(blur)
+                    renderEffect = blurCache.effect(blur)
                 }
                 .then(
                     if (onSeek != null && item.startMs >= 0) {
@@ -985,6 +684,7 @@ internal fun LyricSubLine(
     textAlign: TextAlign = TextAlign.Start,
     themeSpec: LyricsThemeSpec? = null,
     parentStyle: TextStyle? = null,
+    activation: () -> Float = { if (isActive) 1f else 0f },
 ) {
     val playerForeground = LocalPlayerForeground.current
     Box(
@@ -996,12 +696,10 @@ internal fun LyricSubLine(
                 layout(placeable.width, height) { placeable.place(0, 0) }
             },
     ) {
-        val targetAlpha = if (themeSpec != null) {
-            if (themeSpec.romanizedTextAlpha <= 0.25f) themeSpec.romanizedTextAlpha
-            else if (isActive) 0.82f else themeSpec.romanizedTextAlpha
-        } else {
-            if (isActive) 0.82f else 0.45f
-        }
+        val inactiveAlpha = themeSpec?.romanizedTextAlpha ?: 0.45f
+        val activeAlpha = if (themeSpec != null && themeSpec.romanizedTextAlpha <= 0.25f) {
+            themeSpec.romanizedTextAlpha
+        } else 0.82f
         val baseStyle = if (themeSpec?.romanizedFontStyle != null) {
             style.copy(fontStyle = themeSpec.romanizedFontStyle)
         } else style
@@ -1021,49 +719,16 @@ internal fun LyricSubLine(
         Text(
             text = text,
             style = resolvedStyle,
-            color = playerForeground.copy(alpha = targetAlpha),
+            color = playerForeground,
             textAlign = textAlign,
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(top = 4.dp)
                 .graphicsLayer {
                     val open = reveal()
-                    alpha = open * open
+                    alpha = open * open * (inactiveAlpha + (activeAlpha - inactiveAlpha) * activation())
                     translationY = -size.height * (1f - open) * 0.5f
                 },
         )
     }
 }
-
-/**
- * Animated pixel scroll for [LazyListState], which only ships instant
- * [LazyListState.scrollBy] and indexed [LazyListState.animateScrollToItem].
- * A cubic-bezier frame loop so the active-line follow glides rather than
- * jumping. Callers already guard with runCatching. Mirrors the classic
- * view's helper (same package, file-private there so duplicated here).
- */
-internal suspend fun LazyListState.animateScrollBy(
-    pixels: Float,
-    durationMs: Float = 560f,
-    easing: androidx.compose.animation.core.Easing = LYRIC_EASE,
-) {
-    if (pixels == 0f) return
-    var consumed = 0f
-    var startNanos = -1L
-    var done = false
-    while (!done) {
-        val target = withFrameNanos { now ->
-            if (startNanos < 0L) startNanos = now
-            val t = ((now - startNanos) / (durationMs * 1_000_000f)).coerceIn(0f, 1f)
-            done = t >= 1f
-            pixels * easing.transform(t)
-        }
-        val delta = target - consumed
-        val scrolled = scrollBy(delta)
-        consumed += scrolled
-        if (scrolled == 0f && delta != 0f) {
-            break
-        }
-    }
-}
-
