@@ -350,6 +350,7 @@ internal fun FullPlayerLandscape(
     canvas: com.lastwave.app.data.canvas.CanvasArtwork?,
     /** Off = framed sleeve in the left pane, like the single-column layout. */
     canvasFullBleed: Boolean = true,
+    hideArtwork: Boolean = false,
     ambientColor: Color,
     ambientCompanion: Color,
     ambientDeep: Color,
@@ -370,13 +371,16 @@ internal fun FullPlayerLandscape(
     onEnterFullscreen: () -> Unit = {},
     resolvedArtworkUrl: String? = null,
 ) {
+    val playerForeground = LocalPlayerForeground.current
     val windowActive = rememberPlayerWindowActive()
 
     Row(
         modifier = Modifier.fillMaxSize(),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        LandscapeArtworkPane(
+        if (hideArtwork) {
+            Spacer(Modifier.weight(1f))
+        } else LandscapeArtworkPane(
             track = track,
             state = state,
             player = player,
@@ -397,6 +401,7 @@ internal fun FullPlayerLandscape(
             modifier = Modifier
                 .weight(1.15f)
                 .fillMaxHeight()
+                .verticalScroll(rememberScrollState())
                 .padding(start = 12.dp, end = 32.dp, top = 12.dp, bottom = 12.dp),
             verticalArrangement = Arrangement.Center,
             horizontalAlignment = Alignment.CenterHorizontally,
@@ -414,7 +419,7 @@ internal fun FullPlayerLandscape(
                             letterSpacing = (-0.35).sp,
                             fontWeight = FontWeight.ExtraBold,
                         ),
-                        color = Color.White,
+                        color = playerForeground,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier
@@ -438,7 +443,7 @@ internal fun FullPlayerLandscape(
                                     fontSize = 17.sp,
                                     fontWeight = FontWeight.Medium,
                                 ),
-                                color = Color.White.copy(alpha = 0.72f),
+                                color = playerForeground.copy(alpha = 0.72f),
                                 maxLines = 1,
                                 modifier = Modifier
                                     .clickable(
@@ -454,7 +459,7 @@ internal fun FullPlayerLandscape(
                                         fontSize = 17.sp,
                                         fontWeight = FontWeight.Normal,
                                     ),
-                                    color = Color.White.copy(alpha = 0.50f),
+                                    color = playerForeground.copy(alpha = 0.50f),
                                     maxLines = 1,
                                 )
                             }
@@ -485,8 +490,8 @@ internal fun FullPlayerLandscape(
                         onClick = hapticClick { onTabChange(FullPlayerTab.LYRICS) },
                         interactionSource = lyricsInteraction,
                         shape = CircleShape,
-                        color = liquidGlassContainerColor(Color.White.copy(alpha = 0.14f)),
-                        contentColor = Color.White.copy(alpha = 0.90f),
+                        color = liquidGlassContainerColor(playerForeground.copy(alpha = 0.14f)),
+                        contentColor = playerForeground.copy(alpha = 0.90f),
                         tonalElevation = 0.dp,
                         shadowElevation = 0.dp,
                         modifier = Modifier

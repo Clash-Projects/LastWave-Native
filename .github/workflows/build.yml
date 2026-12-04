@@ -17,6 +17,10 @@ on:
         description: Build the APK without running regression tests
         type: boolean
         default: false
+      run_phone_smoke:
+        description: Run phone and tablet UI smoke checks, including all Now Playing designs
+        type: boolean
+        default: false
       run_tv_smoke:
         description: Build the TV APK and run its emulator smoke test
         type: boolean
@@ -74,12 +78,15 @@ jobs:
           --tests 'com.lastwave.app.data.repository.LocalStatsRepositoryTest'
           --tests 'com.lastwave.app.data.local.*'
           --tests 'com.lastwave.app.ui.stats.*'
-          --tests 'com.lastwave.app.data.generate.GenresPeriodStatsTest'
+          --tests 'com.lastwave.app.data.generate.*'
+          --tests 'com.lastwave.app.ui.genres.*'
+          --tests 'com.lastwave.app.ui.generate.*'
           --tests 'com.lastwave.app.data.download.ClearAllDownloadsTest'
           --tests 'com.lastwave.app.data.download.AudioRestoreScanTest'
           --tests 'com.lastwave.app.data.download.Mp4FlacRemuxerTest'
           --tests 'com.lastwave.app.data.download.Fmp4IndexBuilderTest'
           --tests 'com.lastwave.app.playback.ChunkedRangeDataSourceTest'
+          --tests 'com.lastwave.app.playback.QualifiedListenTest'
           --tests 'com.lastwave.app.data.music.PlaybackCandidateRaceTest'
           --tests 'com.lastwave.app.playback.automix.*'
           --tests 'com.lastwave.app.data.scrobbler.*'
@@ -153,7 +160,7 @@ jobs:
   phone-ui-smoke:
     name: UI smoke (${{ matrix.profile }})
     needs: build
-    if: ${{ github.ref_name == 'feature/music-recommendations-chip' && needs.build.result == 'success' }}
+    if: ${{ needs.build.result == 'success' && (github.ref_name == 'feature/music-recommendations-chip' || (github.event_name == 'workflow_dispatch' && inputs.run_phone_smoke)) }}
     runs-on: ubuntu-latest
     timeout-minutes: 25
     permissions:

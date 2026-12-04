@@ -21,6 +21,7 @@ import kotlinx.coroutines.ensureActive
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonObject
+import java.util.concurrent.ConcurrentHashMap
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -50,6 +51,7 @@ class GenresRepository @Inject constructor(
     private val innerTube: InnerTubeMusicApi,
 ) {
     private val json = Json { ignoreUnknownKeys = true }
+    private val statsCache = ConcurrentHashMap<String, Pair<List<GenreStat>, Long>>()
 
     /** Whichever profile is currently being viewed on Home (a friend's, via
      *  the friend-switcher, or your own by default) — same ViewingProfileState
@@ -110,6 +112,20 @@ class GenresRepository @Inject constructor(
     /** Periods use dated listening (Last.fm, ListenBrainz, or on-device history);
      *  missing period history stays empty. Overall retains personal tags and fallbacks. */
     suspend fun fetchGenreStats(period: String): List<GenreStat> {
+        val session = sessionPreferences.awaitLoadedSession()
+        val account = extraScrobblerPreferences.current(ExtraService.LISTENBRAINZ)
+        val key = "$period|${username()}|${session.apiKey.hashCode()}|${account.user}|${account.server}|${account.credential.hashCode()}|${com.lastwave.app.data.scrobbler.ExtraScrobbleStamp.version.get()}"
+        val now = System.currentTimeMillis()
+        statsCache[key]?.takeIf { now - it.second < 60_000L }?.let { return it.first }
+        val stats = deriveGenreStats(period)
+        if (stats.isNotEmpty()) {
+            statsCache.entries.removeAll { now - it.value.second >= 60_000L }
+            statsCache[key] = stats to now
+        }
+        return stats
+    }
+
+    private suspend fun deriveGenreStats(period: String): List<GenreStat> {
         val overall = period == "overall"
         val user = username()
         val guest = user.isBlank() || user.equals("Guest User", ignoreCase = true)
@@ -199,7 +215,7 @@ class GenresRepository @Inject constructor(
                 .distinctBy { it.name.trim().lowercase() }
                 .map { it.name to it.playCount }
 
-            val profileArtists = if (overall) {
+            val profileArtists = if (overall && rankedArtists.isEmpty()) {
                 val profile = runCatching { tasteProfileProvider.get() }.getOrNull()
                 currentCoroutineContext().ensureActive()
                 (profile?.topArtistsRaw.orEmpty() + profile?.ytMusicFeedRaw.orEmpty().map { it.artist })
@@ -317,7 +333,8 @@ class GenresRepository @Inject constructor(
      * own scrobbles and top tracks matching this genre with top tracks from
      * their favorite artists in this genre, complemented by genre top tracks.
      */
-    suspend fun fetchGenreTracks(genre: String, page: Int): List<GeneratedTrack> {
+    suspend fun fetchGenreTracks(genre: String, page: Int): List<GeneratedTrack> = coroutineScope {
+        val publicTracks = async(Dispatchers.IO) { fetchPublicGenreTracks(genre, page) }
         val profile = try { tasteProfileProvider.get() } catch (_: Exception) { null }
         val brainzAccount = runCatching { extraScrobblerPreferences.current(ExtraService.LISTENBRAINZ) }.getOrNull()
             ?: com.lastwave.app.data.scrobbler.ScrobblerAccount()
@@ -389,35 +406,9 @@ class GenresRepository @Inject constructor(
             }
         }
 
-        // 2. Fetch tag's top tracks for the requested page (Last.fm -> MusicBrainz + YouTube Music fallback)
-        val tagTopTracks = try {
-            val d = call(mapOf("method" to "tag.gettoptracks", "tag" to genre, "limit" to "40", "page" to page.toString()))
-            GenerateJson.normalise(d["tracks"]?.jsonObject?.get("track"))
-        } catch (_: Exception) {
-            emptyList()
-        }
-        if (tagTopTracks.isNotEmpty()) {
-            pool += tagTopTracks
-        } else {
-            val mbArtists = runCatching { listenBrainzClient.genreArtists(genre, 12) }.getOrDefault(emptyList())
-            val sliceOffset = ((page - 1).coerceAtLeast(0) * 3) % mbArtists.size.coerceAtLeast(1)
-            val pageArtists = if (mbArtists.isEmpty()) emptyList() else {
-                (mbArtists.drop(sliceOffset) + mbArtists.take(sliceOffset)).take(4)
-            }
-            val fallbackTracks = coroutineScope {
-                val ytGenreDeferred = async(Dispatchers.IO) {
-                    val query = if (page == 1) genre else "$genre top hits $page"
-                    searchYouTubeGenreTracks(query, 24)
-                }
-                val artistDeferreds = pageArtists.map { artist ->
-                    async(Dispatchers.IO) { searchArtistTopTracksYouTube(artist, 6) }
-                }
-                ytGenreDeferred.await() + artistDeferreds.awaitAll().flatten()
-            }
-            pool += fallbackTracks
-        }
+        pool += publicTracks.await()
 
-        if (pool.isEmpty()) return emptyList()
+        if (pool.isEmpty()) return@coroutineScope emptyList()
 
         val deduped = generateRepository.deduplicate(pool)
         val userTopArtistSet = profile?.topArtistNames ?: emptySet()
@@ -450,7 +441,38 @@ class GenresRepository @Inject constructor(
             .flatMap { it.value.shuffled() }
             .map { it.first }
         val allowed = generateRepository.filterRecommendationExclusions(sorted)
-        return generateRepository.filterPlayable(allowed).take(30)
+        generateRepository.filterPlayable(allowed).take(30)
+    }
+
+    private suspend fun fetchPublicGenreTracks(genre: String, page: Int): List<GeneratedTrack> {
+        // 2. Fetch tag's top tracks for the requested page (Last.fm -> MusicBrainz + YouTube Music fallback)
+        val tagTopTracks = try {
+            val d = call(mapOf("method" to "tag.gettoptracks", "tag" to genre, "limit" to "40", "page" to page.toString()))
+            GenerateJson.normalise(d["tracks"]?.jsonObject?.get("track"))
+        } catch (_: Exception) {
+            emptyList()
+        }
+        if (tagTopTracks.isNotEmpty()) {
+            return tagTopTracks
+        } else {
+            val mbArtists = runCatching { listenBrainzClient.genreArtists(genre, 12) }.getOrDefault(emptyList())
+            val sliceOffset = ((page - 1).coerceAtLeast(0) * 3) % mbArtists.size.coerceAtLeast(1)
+            val pageArtists = if (mbArtists.isEmpty()) emptyList() else {
+                (mbArtists.drop(sliceOffset) + mbArtists.take(sliceOffset)).take(4)
+            }
+            val fallbackTracks = coroutineScope {
+                val ytGenreDeferred = async(Dispatchers.IO) {
+                    val query = if (page == 1) genre else "$genre top hits $page"
+                    searchYouTubeGenreTracks(query, 24)
+                }
+                val artistDeferreds = pageArtists.map { artist ->
+                    async(Dispatchers.IO) { searchArtistTopTracksYouTube(artist, 6) }
+                }
+                ytGenreDeferred.await() + artistDeferreds.awaitAll().flatten()
+            }
+            return fallbackTracks
+        }
+
     }
 
     /** Port of §5.5 Discover More: tag.gettoptracks (fresh random page) +

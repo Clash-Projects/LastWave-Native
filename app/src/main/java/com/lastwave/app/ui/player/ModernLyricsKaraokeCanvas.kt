@@ -176,6 +176,7 @@ internal fun KaraokeVocal(
     themeSpec: LyricsThemeSpec? = null,
     waveSettleUntilMs: Long? = null,
 ) {
+    val playerForeground = LocalPlayerForeground.current
     // The bundled lyric font has no Hindi/CJK/Arabic glyphs, so those fall back to a
     // thin regular-weight system face; the system family honours the requested bold weight.
     val style = remember(style, vocal.text, themeSpec) {
@@ -228,7 +229,7 @@ internal fun KaraokeVocal(
             } else {
                 if (lit) 1f else LYRIC_IDLE_TEXT_ALPHA
             }
-            val textColor = textColorOverride ?: Color.White.copy(alpha = lineAlpha * emphasis)
+            val textColor = textColorOverride ?: playerForeground.copy(alpha = lineAlpha * emphasis)
             Box(modifier) {
                 if (lit && enableLineGlow) {
                     LyricGlowText(text = vocal.text, style = style, textAlign = textAlign)
@@ -258,6 +259,7 @@ internal fun KaraokeFillText(
     themeSpec: LyricsThemeSpec? = null,
     waveSettleUntilMs: Long? = null,
 ) {
+    val playerForeground = LocalPlayerForeground.current
     val isRtl = vocal.isRtl
     val units = vocal.units
     val charRanges = vocal.charRanges
@@ -281,7 +283,7 @@ internal fun KaraokeFillText(
     val activeWeight = themeSpec?.activeFontWeight ?: style.fontWeight ?: FontWeight.Bold
     val activeFont = themeSpec?.fontFamily ?: style.fontFamily
 
-    val fillStyle = remember(style, glow, themeSpec, currentWordIsLong, enableLineGlow, activeWeight, activeFont) {
+    val fillStyle = remember(playerForeground, style, glow, themeSpec, currentWordIsLong, enableLineGlow, activeWeight, activeFont) {
         var s = style.copy(
             fontWeight = activeWeight,
             fontFamily = activeFont,
@@ -290,7 +292,7 @@ internal fun KaraokeFillText(
             val glowAlpha = if (currentWordIsLong) 0.90f else 0.10f
             s = s.copy(
                 shadow = Shadow(
-                    color = Color.White.copy(alpha = glowAlpha),
+                    color = playerForeground.copy(alpha = glowAlpha),
                     offset = Offset.Zero,
                     blurRadius = 14f,
                 )
@@ -298,7 +300,7 @@ internal fun KaraokeFillText(
         } else if (themeSpec?.glowActiveWord == true) {
             s = s.copy(
                 shadow = Shadow(
-                    color = if (themeSpec.useAccentForWordGlow) themeSpec.themeAccentColor ?: Color.White else Color.White.copy(alpha = themeSpec.activeWordGlowAlpha),
+                    color = if (themeSpec.useAccentForWordGlow) themeSpec.themeAccentColor ?: playerForeground else playerForeground.copy(alpha = themeSpec.activeWordGlowAlpha),
                     offset = Offset.Zero,
                     blurRadius = themeSpec.wordGlowRadiusPx,
                 )
@@ -308,7 +310,7 @@ internal fun KaraokeFillText(
         }
         s
     }
-    val baseStyle = remember(style, themeSpec, activeWeight, activeFont) {
+    val baseStyle = remember(playerForeground, style, themeSpec, activeWeight, activeFont) {
         var s = style.copy(
             fontWeight = activeWeight,
             fontFamily = activeFont,
@@ -362,7 +364,7 @@ internal fun KaraokeFillText(
                 text = fullText,
                 style = waveGlowStyle,
                 color = if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.S) {
-                    Color.White.copy(alpha = LYRIC_GLOW_ALPHA)
+                    playerForeground.copy(alpha = LYRIC_GLOW_ALPHA)
                 } else Color.Transparent,
                 textAlign = textAlign,
                 modifier = Modifier
@@ -378,9 +380,9 @@ internal fun KaraokeFillText(
             themeSpec?.activeLineProgressFill == true ->
                 (themeSpec.themeAccentColor ?: Color(0xFFD49E9B)).copy(alpha = 0.6f * emphasis)
             themeSpec != null ->
-                Color.White.copy(alpha = themeSpec.futureWordAlpha * emphasis)
+                playerForeground.copy(alpha = themeSpec.futureWordAlpha * emphasis)
             else ->
-                Color.White.copy(alpha = LYRIC_LIT_BASE_ALPHA * emphasis)
+                playerForeground.copy(alpha = LYRIC_LIT_BASE_ALPHA * emphasis)
         }
         Text(
             text = fullText,
@@ -400,7 +402,7 @@ internal fun KaraokeFillText(
         Text(
             text = fullText,
             style = fillStyle,
-            color = Color.White.copy(alpha = emphasis),
+            color = playerForeground.copy(alpha = emphasis),
             textAlign = textAlign,
             modifier = Modifier
                 .fillMaxWidth()
@@ -597,11 +599,12 @@ internal class KaraokeMaskGradients {
  */
 @Composable
 internal fun LyricGlowText(text: String, style: TextStyle, textAlign: TextAlign = TextAlign.Start) {
+    val playerForeground = LocalPlayerForeground.current
     if (android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.S) return
     Text(
         text = text,
         style = style,
-        color = Color.White.copy(alpha = LYRIC_GLOW_ALPHA),
+        color = playerForeground.copy(alpha = LYRIC_GLOW_ALPHA),
         textAlign = textAlign,
         modifier = Modifier
             .fillMaxWidth()

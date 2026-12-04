@@ -820,7 +820,9 @@ fun FeedScreen(
                     if (state.isChipActive) {
                         if (state.isChipLoading) {
                             item(key = "chip_loading_skeleton", contentType = "shelf") {
-                                if (state.isMusicChipActive) {
+                                if (state.isMusicChipActive && state.isRefreshIndicatorVisible) {
+                                    Spacer(Modifier.height(128.dp))
+                                } else if (state.isMusicChipActive) {
                                     Box(
                                         modifier = Modifier.fillMaxWidth().height(128.dp).padding(16.dp),
                                         contentAlignment = Alignment.Center,

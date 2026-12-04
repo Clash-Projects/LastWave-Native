@@ -91,6 +91,7 @@ import com.lastwave.app.data.canvas.CanvasRepository
 import com.lastwave.app.data.canvas.displayName
 import com.lastwave.app.data.plugin.ModulePlaybackResolver
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.Dispatchers
 
 import kotlinx.coroutines.async
@@ -220,6 +221,7 @@ class TrackDetailsViewModel @Inject constructor(
     private val genreResolver: GenreResolver,
     private val iTunesSearchClient: ITunesSearchClient,
     private val canvasRepository: CanvasRepository,
+    private val listeningStats: com.lastwave.app.data.scrobbler.TrackListeningStatsRepository,
 ) : ViewModel() {
 
     private val json = Json { ignoreUnknownKeys = true }
@@ -310,6 +312,17 @@ class TrackDetailsViewModel @Inject constructor(
                         )
                     }.getOrNull()
                 }
+
+                val listening = runCatching { listeningStats.load(title, artist) }.getOrNull()
+                kotlinx.coroutines.currentCoroutineContext().ensureActive()
+                _specs.value = _specs.value?.copy(
+                    userPlayCount = listening?.plays ?: 0L,
+                    lastPlayedText = listening?.lastPlayedMs?.let(::formatRelativeTime)
+                        ?: appContext.getString(R.string.details_never),
+                    globalPlayCount = listening?.globalPlays ?: 0L,
+                    listenersCount = listening?.listeners ?: 0L,
+                    isScrobbleStatsLoaded = listening != null,
+                )
 
                 // 1. Fetch Last.fm Scrobble Stats & History
                 val session = runCatching { sessionPreferences.awaitLoadedSession() }.getOrNull()
@@ -415,13 +428,13 @@ class TrackDetailsViewModel @Inject constructor(
                         lastPlayed != null -> lastPlayed
                         recentFallback != null -> recentFallback
                         userPlays > 0 -> appContext.getString(R.string.details_in_library)
-                        else -> appContext.getString(R.string.details_never)
+                        else -> _specs.value?.lastPlayedText ?: appContext.getString(R.string.details_never)
                     }
 
                     _specs.value = _specs.value?.copy(
-                        userPlayCount = userPlays,
-                        globalPlayCount = globalPlays,
-                        listenersCount = listeners,
+                        userPlayCount = maxOf(userPlays, listening?.plays ?: 0L),
+                        globalPlayCount = globalPlays.takeIf { it > 0L } ?: (listening?.globalPlays ?: 0L),
+                        listenersCount = listeners.takeIf { it > 0L } ?: (listening?.listeners ?: 0L),
                         isLoved = loved,
                         lastPlayedText = lastPlayedDisplay,
                         isScrobbleStatsLoaded = true,

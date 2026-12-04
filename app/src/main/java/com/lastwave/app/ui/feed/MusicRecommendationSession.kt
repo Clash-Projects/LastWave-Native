@@ -6,12 +6,19 @@ import com.lastwave.app.data.music.HomePage
 import com.lastwave.app.data.music.HomeShelf
 import com.lastwave.app.data.music.HomeShelfItem
 import com.lastwave.app.data.music.InnerTubeMusicApi
+import com.lastwave.app.data.music.TextMatch
 import com.lastwave.app.data.music.YouTubeMusicTrack
 import com.lastwave.app.util.ArtistHelper
 import com.lastwave.app.util.cleanScrobbleMetadata
 import com.lastwave.app.util.normalizedDiscoveryKey
+import kotlinx.coroutines.async
+import kotlinx.coroutines.awaitAll
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.sync.Semaphore
+import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.ensureActive
+import java.util.concurrent.ConcurrentHashMap
 
 private val FAMILIARITY_SHELF_KEYWORDS = listOf(
     "listen again",
@@ -45,6 +52,29 @@ internal class MusicRecommendationSession(
     private val songKeys = mutableSetOf<String>()
     private val videoIds = mutableSetOf<String>()
     private val artistCounts = mutableMapOf<String, Int>()
+    private val metadataGate = Semaphore(4)
+    private val verifiedMetadata = ConcurrentHashMap<String, Boolean>()
+
+    private suspend fun hasMatchingMetadata(track: YouTubeMusicTrack): Boolean {
+        val (title, artist) = cleanScrobbleMetadata(track.title, track.artist)
+        val identity = "${track.videoId}|$title|$artist"
+        verifiedMetadata[identity]?.let { return it }
+        if (title.isBlank() || artist.isBlank() || artist.equals("Unknown Artist", true) ||
+            artist.equals("Various Artists", true) || title.equals("Unknown", true)
+        ) return false
+        val match = try {
+            metadataGate.withPermit {
+                api.findBestMatchOrNull(title, artist, prefetchStreams = false,
+                    expectedDurationMs = track.durationSeconds?.toLong()?.times(1_000L))
+            }
+        } catch (_: Exception) {
+            currentCoroutineContext().ensureActive()
+            null
+        }
+        val valid = match != null && metadataAgrees(track, match)
+        verifiedMetadata[identity] = valid
+        return valid
+    }
 
     private val continuation: String?
         get() = if (!exhausted && (homeContinuation != null || playlists.isNotEmpty() || seeds.isNotEmpty())) {
@@ -58,12 +88,15 @@ internal class MusicRecommendationSession(
     ): HomePage {
         if (exhausted) return HomePage()
         val tracks = mutableListOf<YouTubeMusicTrack>()
+        val candidates = mutableListOf<Pair<YouTubeMusicTrack, Boolean>>()
         fun queueSeed(videoId: String) {
             if (videoId.isNotBlank() && seeds.size < 48 && queuedSeeds.add(videoId)) {
                 seeds.addLast(videoId)
             }
         }
-        fun accept(track: YouTubeMusicTrack, seedOnly: Boolean = false) {
+        fun accept(rawTrack: YouTubeMusicTrack, seedOnly: Boolean = false) {
+            val (title, artist) = cleanScrobbleMetadata(rawTrack.title, rawTrack.artist)
+            val track = rawTrack.copy(title = title, artist = artist)
             if (track.videoId.isBlank()) return
             queueSeed(track.videoId)
             if (seedOnly) return
@@ -93,12 +126,12 @@ internal class MusicRecommendationSession(
                 val isFamiliarityShelf = FAMILIARITY_SHELF_KEYWORDS.any { titleLower.contains(it) }
                 shelf.items.forEach { item ->
                     when (item) {
-                        is HomeShelfItem.Track -> accept(item.track, seedOnly = isFamiliarityShelf)
+                        is HomeShelfItem.Track -> candidates += item.track to isFamiliarityShelf
                         is HomeShelfItem.Playlist -> {
                             if (!isFamiliarityShelf && item.playlist.id.isNotBlank() && queuedPlaylists.add(item.playlist.id)) {
                                 playlists.addLast(item.playlist.id)
                             }
-                            item.previewSongs.forEach { accept(it, seedOnly = isFamiliarityShelf) }
+                            item.previewSongs.forEach { candidates += it to isFamiliarityShelf }
                         }
                         else -> Unit
                     }
@@ -125,7 +158,7 @@ internal class MusicRecommendationSession(
                         currentCoroutineContext().ensureActive()
                         emptyList()
                     }
-                    songs.forEach(::accept)
+                    songs.forEach { candidates += it to false }
                 }
                 homeContinuation != null -> {
                     val token = homeContinuation!!
@@ -141,10 +174,17 @@ internal class MusicRecommendationSession(
                         currentCoroutineContext().ensureActive()
                         emptyList()
                     }
-                    songs.forEach(::accept)
+                    songs.forEach { candidates += it to false }
                 }
                 else -> return HomePage()
             }
+            val checked = coroutineScope {
+                candidates.distinctBy { it.first.videoId }.take(32).map { (track, seedOnly) ->
+                    async { Triple(track, seedOnly, hasMatchingMetadata(track)) }
+                }.awaitAll()
+            }
+            candidates.clear()
+            checked.filter { it.third }.forEach { (track, seedOnly, _) -> accept(track, seedOnly) }
             if (tracks.isNotEmpty()) {
                 return HomePage(
                     shelves = listOf(HomeShelf("Music", items = tracks.map { HomeShelfItem.Track(it) })),
@@ -155,4 +195,17 @@ internal class MusicRecommendationSession(
         exhausted = true
         return HomePage()
     }
+}
+
+/** Search ranking alone can prefer a popular upload with unrelated metadata. */
+internal fun metadataAgrees(track: YouTubeMusicTrack, catalog: YouTubeMusicTrack): Boolean {
+    val (title, artist) = cleanScrobbleMetadata(track.title, track.artist)
+    val (catalogTitle, catalogArtist) = cleanScrobbleMetadata(catalog.title, catalog.artist)
+    val primary = ArtistHelper.primaryArtist(artist).ifBlank { artist }
+    val catalogPrimary = ArtistHelper.primaryArtist(catalogArtist).ifBlank { catalogArtist }
+    return TextMatch.normalize(TextMatch.baseTitle(title)).isNotBlank() &&
+        TextMatch.normalize(TextMatch.baseTitle(title)) == TextMatch.normalize(TextMatch.baseTitle(catalogTitle)) &&
+        TextMatch.normalize(primary).isNotBlank() && TextMatch.normalize(primary) == TextMatch.normalize(catalogPrimary) &&
+        TextMatch.isSameTake(title, catalogTitle, artist, catalogArtist) &&
+        !TextMatch.isSevereDurationMismatch(track.durationSeconds?.toLong()?.times(1_000L), catalog.durationSeconds)
 }

@@ -35,8 +35,10 @@ class SongPlayStatsRepository @Inject constructor(
                 videoId = videoId ?: existing?.videoId,
                 artworkUrl = artworkUrl ?: existing?.artworkUrl,
                 totalPlayTimeMs = (existing?.totalPlayTimeMs ?: 0L) + listenedMs,
-                playCount = (existing?.playCount ?: 0) + if (completed) 1 else 0,
-                lastPlayedAtMillis = System.currentTimeMillis(),
+                playCount = (existing?.playCount ?: 0) + if (completed && listenedMs >= com.lastwave.app.playback.QUALIFIED_LISTEN_MS) 1 else 0,
+                lastPlayedAtMillis = if (listenedMs >= com.lastwave.app.playback.QUALIFIED_LISTEN_MS) {
+                    System.currentTimeMillis()
+                } else existing?.lastPlayedAtMillis ?: 0L,
             ),
         )
     }
@@ -50,7 +52,6 @@ class SongPlayStatsRepository @Inject constructor(
             (existing ?: SongPlayStatsEntity(trackKey = key, title = title, artist = artist)).copy(
                 videoId = videoId ?: existing?.videoId,
                 skipCount = (existing?.skipCount ?: 0) + 1,
-                lastPlayedAtMillis = System.currentTimeMillis(),
             ),
         )
     }

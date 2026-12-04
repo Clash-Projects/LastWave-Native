@@ -121,7 +121,7 @@ internal fun MusicPlaybackService.detectTransition(state: MusicPlayerState) {
 
         // If previous track reached threshold before transition but wasn't submitted yet, submit now
         val prev = pendingPreviousTrack
-        if (prev != null && !submissionAttempted && accumulatedMs >= 30_000L) {
+        if (prev != null && !submissionAttempted && accumulatedMs >= QUALIFIED_LISTEN_MS) {
             val (prevTitle, prevArtist) = cleanTrackMetadata(prev.title, prev.artist)
             val prevStartedAt = pendingPreviousStartedAt
             scope.launch(Dispatchers.IO) {
@@ -248,18 +248,12 @@ internal fun MusicPlaybackService.startDetector() {
                     scrobbleRepository.resetNowPlaying()
                     announceNowPlaying(state)
                 }
+                accumulatedMs += listeningProgressIncrement(lastPositionMs, state.positionMs)
                 lastPositionMs = state.positionMs
-
-                accumulatedMs += 1_000
 
                 if (submissionAttempted) continue
 
-                // Calculate threshold with fallback for streaming tracks where duration is not yet reported
-                val effectiveDuration = if (state.durationMs > 0) state.durationMs else 180_000L
-                val percent = if (settings.scrobblePercent in 25..90) settings.scrobblePercent else 50
-                val threshold = minOf(effectiveDuration * percent / 100, 4 * 60_000L).coerceAtLeast(30_000L)
-
-                if (accumulatedMs < threshold) continue
+                if (accumulatedMs < QUALIFIED_LISTEN_MS) continue
 
                 submissionAttempted = true
                 val submittedStartedAt = startedAtEpochSec

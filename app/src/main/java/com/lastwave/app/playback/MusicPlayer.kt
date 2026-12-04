@@ -201,6 +201,11 @@ class MusicPlayer @Inject constructor(
     internal val previewQueueRepository: dagger.Lazy<com.lastwave.app.data.queue.PreviewQueueRepository>,
 ) {
 
+    private var localListenTrack: String? = null
+    private var localListenedMs = 0L
+    private var localListenPositionMs = 0L
+    private var localListenTickMs = 0L
+
     private class VpnYoutubeLoginRequiredException(message: String) : java.io.IOException(message)
 
     val hapticsController: com.lastwave.app.playback.haptics.MusicHapticsController
@@ -984,6 +989,11 @@ class MusicPlayer @Inject constructor(
     private fun recordLocalListenSignal(reason: Int) {
         val previousTrack = _state.value.current ?: return
         val previousPositionMs = _state.value.positionMs
+        val listenedMs = localListenedMs
+        localListenTrack = null
+        localListenedMs = 0L
+        localListenPositionMs = 0L
+        localListenTickMs = 0L
         val previousDurationMs = _state.value.durationMs
         if (previousTrack.mediaType == MediaType.PODCAST_EPISODE ||
             !previousTrack.showId.isNullOrBlank() ||
@@ -1016,7 +1026,7 @@ class MusicPlayer @Inject constructor(
                 artist = previousTrack.artist,
                 videoId = previousTrack.videoId,
                 artworkUrl = previousTrack.artworkUrl,
-                listenedMs = previousPositionMs,
+                listenedMs = listenedMs,
                 completed = completedNaturally,
             )
             if (wasSkip) {
@@ -2460,6 +2470,15 @@ class MusicPlayer @Inject constructor(
                     }
 
                     val previous = _state.value
+                    val listenKey = previous.current?.mediaIdKey()
+                    if (listenKey != localListenTrack) {
+                        localListenTrack = listenKey
+                        localListenedMs = 0L
+                    } else if (previous.isPlaying && localListenTickMs > 0L) {
+                        localListenedMs += listeningProgressIncrement(localListenPositionMs, pos, tickerNow - localListenTickMs)
+                    }
+                    localListenPositionMs = pos
+                    localListenTickMs = tickerNow
                     val unchanged = !_state.value.isPlaying &&
                         previous.positionMs == pos &&
                         previous.bufferedPositionMs == buf &&

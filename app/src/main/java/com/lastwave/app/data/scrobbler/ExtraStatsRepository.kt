@@ -152,6 +152,42 @@ class ExtraStatsRepository @Inject constructor(
         return artists
     }
 
+    suspend fun fetchBrainzTopTracks(
+        account: ScrobblerAccount,
+        range: String = "all_time",
+        count: Int = 50,
+    ): List<HomeTrack> {
+        if (!account.connected) return emptyList()
+        return result(ExtraService.LISTENBRAINZ) {
+            val resolved = resolveBrainzUser(account)
+            val payload = try {
+                brainz(
+                    resolved,
+                    "1/stats/user/${userPath(resolved)}/recordings",
+                    mapOf("range" to range, "count" to count.coerceIn(1, 1000).toString()),
+                    stats = true,
+                )
+            } catch (error: Exception) {
+                currentCoroutineContext().ensureActive()
+                null
+            }
+            val ranked = payload?.items("recordings").orEmpty().mapNotNull { item ->
+                brainzTrack(item, item.number("listen_count")?.toInt() ?: 0)
+            }
+            if (ranked.isNotEmpty()) return@result ranked
+            val recent = brainzRecent(resolved, 1, null).tracks
+            val days = when (range) {
+                "week" -> 7
+                "month" -> 30
+                "quarter" -> 90
+                "half_yearly" -> 180
+                "year" -> 365
+                else -> null
+            }
+            rankTracks(if (days == null) recent else within(recent, days)).take(count)
+        }.getOrDefault(emptyList())
+    }
+
     suspend fun fetchRecent(
         service: ExtraService,
         account: ScrobblerAccount,

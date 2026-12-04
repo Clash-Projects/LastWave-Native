@@ -355,18 +355,19 @@ internal fun PlayerProgressSlider(
     isPlaying: Boolean = false,
     secondaryColor: Color = MaterialTheme.colorScheme.secondary,
 ) {
+    val playerForeground = LocalPlayerForeground.current
     val effectiveStyle = if (seekbarStyle != SeekbarStyle.DEFAULT) seekbarStyle else if (wavy) SeekbarStyle.WAVY else SeekbarStyle.DEFAULT
     val dragged by interactionSource.collectIsDraggedAsState()
-    val primary = remember(primaryColor) {
+    val primary = if (playerForeground.luminance() < 0.5f) MaterialTheme.colorScheme.primary else remember(primaryColor) {
         primaryColor.ensureLuminousForDarkBackground(0.38f)
     }
     val tertiary = remember(tertiaryColor) {
         tertiaryColor.ensureLuminousForDarkBackground(0.28f)
     }
-    val inactive = Color.White.copy(alpha = if (enabled) 0.24f else 0.14f)
+    val inactive = playerForeground.copy(alpha = if (enabled) 0.24f else 0.14f)
     val range = (valueRange.endInclusive - valueRange.start).coerceAtLeast(0.0001f)
     val fraction = ((value - valueRange.start) / range).coerceIn(0f, 1f)
-    val thumbColor = if (enabled) primary else Color.White.copy(alpha = 0.34f)
+    val thumbColor = if (enabled) primary else playerForeground.copy(alpha = 0.34f)
 
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
         Box(
@@ -611,6 +612,7 @@ internal fun SeekBar(
     tertiaryColor: Color = MaterialTheme.colorScheme.tertiary,
     telemetry: com.lastwave.app.playback.automix.api.DeckBlendTelemetry = com.lastwave.app.playback.automix.api.DeckBlendTelemetry(),
 ) {
+    val playerForeground = LocalPlayerForeground.current
     val effectiveStyle = if (seekbarStyle != SeekbarStyle.DEFAULT) seekbarStyle else if (wavyEnabled) SeekbarStyle.WAVY else SeekbarStyle.DEFAULT
     // The 60 ms ticker is read in the draw phase (bar) and at 1 s (labels +
     // invisible slider semantics). Collecting it from composition recomposed
@@ -708,19 +710,20 @@ internal fun SeekBar(
         isLiquidGlassBackdropSupported() &&
         LocalLiquidGlassBackdrop.current != null
     val effectivePrimary = when {
-        isGlassActive -> Color.White.copy(alpha = 0.95f)
-        isTranslucent -> Color.White
+        isGlassActive -> playerForeground.copy(alpha = 0.95f)
+        isTranslucent -> playerForeground
+        playerForeground.luminance() < 0.5f -> MaterialTheme.colorScheme.primary
         else -> primaryColor.ensureLuminousForDarkBackground(0.38f)
     }
     val inactiveColor = when {
-        isGlassActive -> Color.White.copy(alpha = 0.20f)
-        isTranslucent -> Color.White.copy(alpha = 0.24f)
-        else -> Color.White.copy(alpha = 0.24f)
+        isGlassActive -> playerForeground.copy(alpha = 0.20f)
+        isTranslucent -> playerForeground.copy(alpha = 0.24f)
+        else -> playerForeground.copy(alpha = 0.24f)
     }
     val textColor = when {
-        isGlassActive -> Color.White.copy(alpha = 0.90f)
-        isTranslucent -> Color.White.copy(alpha = 0.85f)
-        else -> Color.White.copy(alpha = 0.82f)
+        isGlassActive -> playerForeground.copy(alpha = 0.90f)
+        isTranslucent -> playerForeground.copy(alpha = 0.85f)
+        else -> playerForeground.copy(alpha = 0.82f)
     }
 
     // Same RTL pin as above: custom Canvas draws LTR, invisible Slider must match it.

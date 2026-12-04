@@ -389,6 +389,7 @@ internal fun ModernLyricsControls(
     onLyricsStyleChange: (LyricsStyle) -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
+    val playerForeground = LocalPlayerForeground.current
     var sliderPosition by remember(lyricsFontScale) { mutableFloatStateOf(lyricsFontScale) }
     var isDragging by remember { mutableStateOf(false) }
     val currentDisplayScale = if (isDragging) sliderPosition else lyricsFontScale
@@ -429,7 +430,7 @@ internal fun ModernLyricsControls(
                             text = "Lyrics size: ${(currentDisplayScale * 100).roundToInt()}%",
                             style = MaterialTheme.typography.labelMedium,
                             fontWeight = FontWeight.SemiBold,
-                            color = Color.White.copy(alpha = 0.90f),
+                            color = playerForeground.copy(alpha = 0.90f),
                         )
                         if (currentDisplayScale != 1.0f) {
                             TextButton(
@@ -459,7 +460,7 @@ internal fun ModernLyricsControls(
                             text = "A",
                             fontSize = 13.sp,
                             fontWeight = FontWeight.Medium,
-                            color = Color.White.copy(alpha = 0.70f),
+                            color = playerForeground.copy(alpha = 0.70f),
                         )
                         Slider(
                             value = currentDisplayScale,
@@ -479,7 +480,7 @@ internal fun ModernLyricsControls(
                             text = "A",
                             fontSize = 22.sp,
                             fontWeight = FontWeight.Bold,
-                            color = Color.White.copy(alpha = 0.95f),
+                            color = playerForeground.copy(alpha = 0.95f),
                         )
                     }
                 }
@@ -517,14 +518,14 @@ internal fun ModernLyricsControls(
                         .clip(CircleShape)
                         .liquidGlassChrome(CircleShape, LocalLiquidGlass.current, LiquidGlassPreset.FloatingControls, interactionSource = playerInteraction)
                         .background(
-                            liquidGlassContainerColor(Color.White.copy(alpha = 0.14f)),
+                            liquidGlassContainerColor(playerForeground.copy(alpha = 0.14f)),
                         ),
                 ) {
                     Icon(
                         if (isFullscreen) Icons.Rounded.FullscreenExit else Icons.Rounded.Fullscreen,
                         contentDescription = if (isFullscreen) "Exit fullscreen lyrics" else "Fullscreen lyrics",
                         modifier = Modifier.size(24.dp),
-                        tint = Color.White.copy(alpha = 0.90f),
+                        tint = playerForeground.copy(alpha = 0.90f),
                     )
                 }
 
@@ -552,14 +553,14 @@ internal fun ModernLyricsControls(
                     .clip(CircleShape)
                     .liquidGlassChrome(CircleShape, LocalLiquidGlass.current, LiquidGlassPreset.FloatingControls, interactionSource = moreInteraction)
                     .background(
-                        liquidGlassContainerColor(Color.White.copy(alpha = 0.14f)),
+                        liquidGlassContainerColor(playerForeground.copy(alpha = 0.14f)),
                     ),
             ) {
                 Icon(
                     Icons.Rounded.MoreVert,
                     contentDescription = "Lyrics options",
                     modifier = Modifier.size(24.dp),
-                    tint = Color.White.copy(alpha = 0.90f),
+                    tint = playerForeground.copy(alpha = 0.90f),
                 )
             }
         }
@@ -671,7 +672,7 @@ internal fun ModernLyricsControls(
             Text(
                 formattedElapsed,
                 style = MaterialTheme.typography.labelSmall,
-                color = Color.White.copy(alpha = 0.85f),
+                color = playerForeground.copy(alpha = 0.85f),
             )
 
             Row(
@@ -686,13 +687,13 @@ internal fun ModernLyricsControls(
                         .size(46.dp)
                         .clip(CircleShape)
                         .liquidGlassChrome(CircleShape, LocalLiquidGlass.current, LiquidGlassPreset.FloatingControls, interactionSource = prevInteraction)
-                        .background(liquidGlassContainerColor(Color.White.copy(alpha = 0.14f))),
+                        .background(liquidGlassContainerColor(playerForeground.copy(alpha = 0.14f))),
                 ) {
                     Icon(
                         Icons.Rounded.SkipPrevious,
                         "Previous",
                         Modifier.size(24.dp),
-                        tint = Color.White.copy(alpha = 0.94f),
+                        tint = playerForeground.copy(alpha = 0.94f),
                     )
                 }
 
@@ -704,12 +705,12 @@ internal fun ModernLyricsControls(
                         .size(56.dp)
                         .clip(CircleShape)
                         .liquidGlassChrome(CircleShape, LocalLiquidGlass.current, LiquidGlassPreset.FloatingControls, interactionSource = playInteraction)
-                        .background(liquidGlassContainerColor(Color.White.copy(alpha = 0.18f))),
+                        .background(liquidGlassContainerColor(playerForeground.copy(alpha = 0.18f))),
                 ) {
                     if (state.isBuffering) {
                         ExpressiveInlineLoadingIndicator(
                             size = 24.dp,
-                            color = Color.White,
+                            color = playerForeground,
                             strokeWidth = 2.5.dp,
                         )
                     } else {
@@ -725,13 +726,13 @@ internal fun ModernLyricsControls(
                         .size(46.dp)
                         .clip(CircleShape)
                         .liquidGlassChrome(CircleShape, LocalLiquidGlass.current, LiquidGlassPreset.FloatingControls, interactionSource = nextInteraction)
-                        .background(liquidGlassContainerColor(Color.White.copy(alpha = 0.14f))),
+                        .background(liquidGlassContainerColor(playerForeground.copy(alpha = 0.14f))),
                 ) {
                     Icon(
                         Icons.Rounded.SkipNext,
                         "Next",
                         Modifier.size(24.dp),
-                        tint = Color.White.copy(alpha = 0.94f),
+                        tint = playerForeground.copy(alpha = 0.94f),
                     )
                 }
             }
@@ -739,7 +740,7 @@ internal fun ModernLyricsControls(
             Text(
                 formattedRemaining,
                 style = MaterialTheme.typography.labelSmall,
-                color = Color.White.copy(alpha = 0.85f),
+                color = playerForeground.copy(alpha = 0.85f),
             )
         }
     }

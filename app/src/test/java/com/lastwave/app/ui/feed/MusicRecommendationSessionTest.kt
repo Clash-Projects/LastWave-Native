@@ -14,10 +14,18 @@ import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.mockk
 import kotlinx.coroutines.runBlocking
+import org.junit.Before
 import org.junit.Test
 
 class MusicRecommendationSessionTest {
     private val api = mockk<InnerTubeMusicApi>(relaxed = true)
+
+    @Before
+    fun catalogMatchesSuppliedMetadata() {
+        coEvery { api.findBestMatchOrNull(any(), any(), false, any()) } coAnswers {
+            YouTubeMusicTrack("catalog", firstArg(), secondArg(), durationSeconds = arg<Long?>(3)?.div(1_000L)?.toInt())
+        }
+    }
     private fun page(vararg songs: YouTubeMusicTrack, next: String? = null) = HomePage(
         shelves = listOf(HomeShelf("For you", items = songs.map { HomeShelfItem.Track(it) })),
         continuationToken = next,
@@ -116,4 +124,30 @@ class MusicRecommendationSessionTest {
 
         assertThat(result.tracks()).containsExactly(fresh)
     }
+    @Test
+    fun rejectsUnmatchedAndPlaceholderMetadata() = runBlocking<Unit> {
+        val wrong = YouTubeMusicTrack("wrong", "Song", "Wrong Artist")
+        val unknown = YouTubeMusicTrack("unknown", "Unknown", "Unknown Artist")
+        val correct = YouTubeMusicTrack("correct", "Correct Song", "Correct Artist")
+        coEvery { api.fetchHomePage() } returns page(wrong, unknown, correct)
+        coEvery { api.findBestMatchOrNull("Song", "Wrong Artist", false, any()) } returns
+            wrong.copy(artist = "Actual Artist")
+
+        val result = MusicRecommendationSession(api, HomeChip("Music"), emptySet())
+            .next(emptySet(), emptySet(), emptySet())
+
+        assertThat(result.tracks()).containsExactly(correct)
+        coVerify(exactly = 0) { api.findBestMatchOrNull("Unknown", "Unknown Artist", any(), any()) }
+    }
+
+    @Test
+    fun metadataRequiresSameTitleArtistTakeAndDuration() {
+        val song = YouTubeMusicTrack("a", "Night Song", "Artist", durationSeconds = 200)
+        assertThat(metadataAgrees(song, song.copy(videoId = "b"))).isTrue()
+        assertThat(metadataAgrees(song, song.copy(title = "Night Song 2"))).isFalse()
+        assertThat(metadataAgrees(song, song.copy(artist = "Other Artist"))).isFalse()
+        assertThat(metadataAgrees(song, song.copy(title = "Night Song (Live)"))).isFalse()
+        assertThat(metadataAgrees(song, song.copy(durationSeconds = 300))).isFalse()
+    }
+
 }

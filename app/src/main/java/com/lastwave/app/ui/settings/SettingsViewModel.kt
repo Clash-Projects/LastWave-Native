@@ -695,6 +695,14 @@ class SettingsViewModel @Inject constructor(
         settingsPreferences.setShowAutoEqInVolumePanel(enabled)
     }
 
+    fun setMusicVideoFullBleed(enabled: Boolean) = launchSettingsAction("update music video layout") {
+        settingsPreferences.setMusicVideoFullBleed(enabled)
+    }
+
+    fun setNowPlayingDesign(design: com.lastwave.app.data.local.NowPlayingDesign) = launchSettingsAction("update player design") {
+        settingsPreferences.setNowPlayingDesign(design)
+    }
+
     fun setButtonNowPlayingEnabled(enabled: Boolean) = launchSettingsAction("update button now playing setting") {
         settingsPreferences.setButtonNowPlayingEnabled(enabled)
     }

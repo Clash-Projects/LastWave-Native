@@ -234,6 +234,7 @@ private fun KeptShell(
     stateHolder: SaveableStateHolder,
     visibleEntries: State<List<NavBackStackEntry>>,
 ) {
+    val currentEntry = navController.currentBackStackEntryAsState()
     Box(
         // Still measured while covered, so coming back only re-places it; the read sits in
         // placement so a flip never recomposes Home.
@@ -246,7 +247,7 @@ private fun KeptShell(
     ) {
         entry.LocalOwnersProvider(stateHolder) {
             MainShell(
-                isCurrent = { visibleEntries.value.singleOrNull()?.id == entry.id },
+                isCurrent = { currentEntry.value?.id == entry.id },
                 onOpenSettings = {
                     navController.navigate(Screen.Settings.route) { launchSingleTop = true }
                 },

@@ -1,6 +1,9 @@
 package com.lastwave.app.ui.shell
 
 import android.os.Build
+import android.content.Intent
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Animatable
@@ -42,6 +45,8 @@ import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.selection.selectableGroup
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
@@ -297,6 +302,19 @@ fun MainShell(
     var promptDismissedThisSession by rememberSaveable { mutableStateOf(false) }
     var joinSupportDismissedThisSession by rememberSaveable { mutableStateOf(false) }
 
+    val profileImageViewModel: com.lastwave.app.ui.home.ProfileImageViewModel = hiltViewModel()
+    val customProfileImage by profileImageViewModel.image.collectAsStateWithLifecycle()
+    val profileImagePicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) {
+            try {
+                context.contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
+                profileImageViewModel.setImage(uri.toString())
+            } catch (_: SecurityException) {
+                android.widget.Toast.makeText(context, "Unable to keep access to this image", android.widget.Toast.LENGTH_SHORT).show()
+            }
+        }
+    }
+
     val currentSettings = settings
     val shouldShowJoinSupport = currentSettings != null &&
         !currentSettings.hasDismissedJoinSupportPrompt &&
@@ -410,18 +428,21 @@ fun MainShell(
 
     Box(Modifier.fillMaxSize()) {
         val feedIndex = tabs.indexOf(MainTab.FEED)
-        // Composing Stats and Playlists on the launch frame (plus their own
-        // loads recomposing them) froze the Feed's first load for seconds on
-        // slower phones. Add them once the user leaves the Feed, then keep every
-        // tab: tab handlers set selectedTabIndex before scrolling, so the jump
-        // frame already composes all of them and a dock jump back to Feed never
-        // disposes and rebuilds it.
-        var composeAllTabs by remember { mutableStateOf(false) }
-        val allTabs = composeAllTabs || selectedTabIndex != feedIndex || pagerState.isScrollInProgress
-        if (allTabs) LaunchedEffect(Unit) { composeAllTabs = true }
+        // Warm adjacent tabs after the launch frame, then retain them. Waiting for
+        // the first tap to compose both made the dock's selection visibly stall.
+        var warmedTabCount by remember { mutableIntStateOf(0) }
+        LaunchedEffect(Unit) {
+            delay(500)
+            warmedTabCount = 1
+            delay(500)
+            warmedTabCount = tabs.size - 1
+        }
+        val retainedTabCount = if (selectedTabIndex != feedIndex || pagerState.isScrollInProgress) {
+            tabs.size - 1
+        } else warmedTabCount
         HorizontalPager(
             state = pagerState,
-            beyondViewportPageCount = if (allTabs) tabs.size - 1 else 0,
+            beyondViewportPageCount = retainedTabCount,
             modifier = Modifier.fillMaxSize()
                 .then(if (chromeCollapse != null) Modifier.nestedScroll(chromeCollapse.connection) else Modifier)
                 .then(
@@ -510,7 +531,7 @@ fun MainShell(
                 feedTapEvents.tryEmit(Unit)
             } else {
                 if (index != selectedTabIndex) selectedTabIndex = index
-                scope.launch { pagerState.animateScrollToPage(index) }
+                scope.launch { pagerState.scrollToPage(index) }
             }
             Unit
         }
@@ -533,8 +554,7 @@ fun MainShell(
             selectedTabIndex = index
             liquidNavigationJob = scope.launch {
                 try {
-                    if (returnedFromDetail) pagerState.scrollToPage(index)
-                    else pagerState.animateScrollToPage(index)
+                    pagerState.scrollToPage(index)
                 } finally {
                     // A previous canceled request must not reset a newer target.
                     // Also reconcile when a content swipe interrupts this request.
@@ -555,8 +575,8 @@ fun MainShell(
         androidx.compose.runtime.DisposableEffect(navigationBackdrop, navigationLiquidState, tabs, hideNavTabs) {
             if (!hideNavTabs) {
                 bottomNavSlot.value = { material3NavigationEnabled ->
-                    // Placed only once Home has settled: during the back slide the bar and its
-                    // liquid source doubled the GPU work of every frame.
+                    // Placement follows the current destination so the dock returns
+                    // immediately when a detail screen starts closing.
                     Box(
                         Modifier.fillMaxSize().layout { measurable, constraints ->
                             val placeable = measurable.measure(constraints)
@@ -620,6 +640,7 @@ fun MainShell(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
+                    .verticalScroll(rememberScrollState())
                     .padding(horizontal = 20.dp)
                     .padding(bottom = 32.dp),
                 verticalArrangement = Arrangement.spacedBy(com.lastwave.app.ui.common.GroupGap),
@@ -638,6 +659,27 @@ fun MainShell(
                     )
                     IconButton(onClick = { showAccountMenu = false }) {
                         Icon(Icons.Rounded.Close, contentDescription = "Close")
+                    }
+                }
+
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(12.dp),
+                ) {
+                    com.lastwave.app.ui.home.ProfileAvatar(
+                        avatarUrl = ytConnection.photoUrl.takeIf { ytConnection.isConnected },
+                        modifier = Modifier.size(64.dp),
+                    )
+                    Column(Modifier.weight(1f)) {
+                        TextButton(onClick = { profileImagePicker.launch(arrayOf("image/*")) }) {
+                            Text("Choose profile image")
+                        }
+                        if (customProfileImage != null) {
+                            TextButton(onClick = { profileImageViewModel.setImage(null) }) {
+                                Text("Reset to YouTube Music image")
+                            }
+                        }
                     }
                 }
 
@@ -839,7 +881,7 @@ private fun FloatingNavBar(
                     val selected = selectedIndex == index
                     NavigationBarItem(
                         selected = selected,
-                        onClick = remember(index) { { onSelect(index) } },
+                        onClick = { onSelect(index) },
                         icon = { Icon(tab.icon(selected), contentDescription = null) },
                         label = {
                             Text(
@@ -899,7 +941,7 @@ private fun FloatingNavBar(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     tabs.forEachIndexed { index, tab ->
-                        val onClick = remember(index) { { onSelect(index) } }
+                        val onClick = { onSelect(index) }
                         val selected = selectedIndex == index
                         val indicatorColor by animateColorAsState(
                             targetValue = if (selected) MaterialTheme.colorScheme.secondaryContainer.copy(
@@ -1026,7 +1068,7 @@ private fun FloatingNavBar(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     tabs.forEachIndexed { index, tab ->
-                        val onClick = remember(index) { { onSelect(index) } }
+                        val onClick = { onSelect(index) }
                         FloatingNavItem(
                             label = androidx.compose.ui.res.stringResource(tab.labelRes),
                             icon = tab.icon(),

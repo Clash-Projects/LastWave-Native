@@ -233,9 +233,9 @@ def main():
             raise RuntimeError("The local WAV fixture did not reach PLAYING; see media-session.txt")
         shell("am", "start", "-W", "-n", launcher_component,
               "-a", "com.lastwave.app.action.OPEN_NOW_PLAYING")
-        wait_for("Audio controls")
+        wait_for("Minimize player")
         capture("now-playing")
-        tap(wait_for("Audio controls"))
+        tap(scroll_to("Audio controls", attempts=5))
         wait_for("In-App Volume")
         capture("audio-controls")
         tap(scroll_to("Equalizer"))
@@ -257,6 +257,70 @@ def main():
         shell("input", "keyevent", "KEYCODE_MEDIA_PAUSE")
         healthy()
         report["checks"].append({"profile": profile, "local_audio_playback": "passed", "eq_navigation": "passed"})
+
+    def assert_bold_font_removed():
+        for _ in range(12):
+            _, root = hierarchy()
+            if any("use bold font" in node.get("text", "").casefold() for node in root.iter("node")):
+                raise RuntimeError("Removed Use Bold Font option is still present in Appearance")
+            if find(root, "Navigation & menus") is not None:
+                report["checks"].append({"profile": profile, "bold_font_option_removed": True})
+                return
+            shell("input", "swipe", str(width // 2), str(int(height * 0.80)),
+                  str(width // 2), str(int(height * 0.35)), "350")
+            time.sleep(0.4)
+        raise RuntimeError("Could not inspect Appearance through the end of its typography options")
+
+    def inspect_player_designs():
+        # Each design is selected through its production setting while a real
+        # local stream plays. No network video or external account is required.
+        launch()
+        open_settings()
+        tap(scroll_to("Appearance & Visuals"))
+        tap(scroll_to("Now Playing"))
+        tap(scroll_to("Now Playing Background"))
+        background = "Solid Surface" if dark == "no" else "Fluid Artwork"
+        tap(wait_for(background))
+        report["checks"].append({"profile": profile, "player_background": background})
+        selector = "Now Playing Design (Experimental)"
+        scroll_to(selector)
+        capture("player-design-settings")
+        for design in ("Classic", "Orbit", "Mosaic", "Focus", "Gallery"):
+            tap(scroll_to(selector))
+            wait_for("Now Playing Design")
+            capture("player-design-selector-" + design.lower())
+            tap(scroll_to(design, attempts=4))
+            wait_for(selector)
+            _, selected = hierarchy()
+            if not any(design + " •" in node.get("text", "")
+                       for node in selected.iter("node")):
+                raise RuntimeError(f"Now Playing Design setting did not update to {design}")
+            shell("am", "start", "-W", "-n", launcher_component, "-a", "android.intent.action.VIEW",
+                  "-d", "file:///sdcard/Music/lastwave-ui-smoke.wav", "-t", "audio/wav",
+                  "--grant-read-uri-permission")
+            shell("am", "start", "-W", "-n", launcher_component,
+                  "-a", "com.lastwave.app.action.OPEN_NOW_PLAYING")
+            wait_for("Minimize player")
+            capture("player-" + design.lower())
+            scroll_to("Next", attempts=5)
+            controls = capture("player-" + design.lower() + "-controls")
+            if find(controls, "Previous") is None:
+                raise RuntimeError(f"{design} player lost its previous-track control")
+            # Exercise the player action instead of just proving its icon renders.
+            tap(scroll_to("Audio controls", attempts=5))
+            wait_for("In-App Volume")
+            capture("player-" + design.lower() + "-audio")
+            back()
+            tap(wait_for("Minimize player"))
+            wait_for(selector)
+            report["checks"].append({"profile": profile, "player_design": design,
+                                     "transport_visible": True, "audio_sheet": "passed"})
+        # Restore Classic for subsequent profiles when running all geometries.
+        tap(scroll_to(selector))
+        tap(scroll_to("Classic", attempts=4))
+        wait_for(selector)
+        shell("input", "keyevent", "KEYCODE_MEDIA_PAUSE")
+        healthy()
 
     try:
         command("wait-for-device", timeout=120)
@@ -293,7 +357,7 @@ def main():
             back()
             tap(scroll_to("Appearance & Visuals"))
             capture("appearance")
-            scroll_to("Navigation & menus")
+            assert_bold_font_removed()
             appearance = capture("appearance-menus")
             if find(appearance, "Song menu blur") is not None:
                 raise RuntimeError("Removed Song menu blur row is still present")
@@ -317,6 +381,7 @@ def main():
             capture("search-restored")
             back()
             inspect_local_audio_controls()
+            inspect_player_designs()
             report["checks"].append({"profile": profile, "guest_navigation": "passed", "search_focus": "passed"})
         healthy()
         report["status"] = "passed"

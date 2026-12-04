@@ -246,6 +246,9 @@ internal fun formatTimer(totalSeconds: Long): String {
 
 @Composable
 fun ProfileAvatar(avatarUrl: String?, modifier: Modifier = Modifier) {
+    val profileImageViewModel: ProfileImageViewModel = androidx.hilt.navigation.compose.hiltViewModel()
+    val customImage by profileImageViewModel.image.collectAsStateWithLifecycle()
+    val image = customImage ?: avatarUrl
     Box(
         modifier = modifier
             .border(1.dp, MaterialTheme.colorScheme.primary, CircleShape)
@@ -257,9 +260,9 @@ fun ProfileAvatar(avatarUrl: String?, modifier: Modifier = Modifier) {
             color = MaterialTheme.colorScheme.primaryContainer,
             modifier = Modifier.fillMaxSize(),
         ) {
-            if (!avatarUrl.isNullOrBlank()) {
+            if (!image.isNullOrBlank()) {
                 SubcomposeAsyncImage(
-                    model = avatarUrl,
+                    model = image,
                     contentDescription = null,
                     modifier = Modifier
                         .fillMaxSize()

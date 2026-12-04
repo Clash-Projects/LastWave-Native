@@ -393,6 +393,7 @@ internal fun PlayerLyricsActions(
 
 @Composable
 private fun LyricsGlassButton(icon: ImageVector, contentDescription: String, onClick: () -> Unit) {
+    val playerForeground = LocalPlayerForeground.current
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
     val scale by animateFloatAsState(
@@ -411,8 +412,8 @@ private fun LyricsGlassButton(icon: ImageVector, contentDescription: String, onC
             }
             .clip(CircleShape)
             .liquidGlassChrome(CircleShape, LocalLiquidGlass.current, LiquidGlassPreset.FloatingControls, interactionSource = interaction)
-            .background(liquidGlassContainerColor(Color.White.copy(alpha = 0.14f))),
+            .background(liquidGlassContainerColor(playerForeground.copy(alpha = 0.14f))),
     ) {
-        Icon(icon, contentDescription = contentDescription, modifier = Modifier.size(24.dp), tint = Color.White.copy(alpha = 0.90f))
+        Icon(icon, contentDescription = contentDescription, modifier = Modifier.size(24.dp), tint = playerForeground.copy(alpha = 0.90f))
     }
 }

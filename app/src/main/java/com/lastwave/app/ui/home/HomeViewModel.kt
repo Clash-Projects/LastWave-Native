@@ -794,6 +794,7 @@ class HomeViewModel @Inject constructor(
         initial: Boolean = false,
         silent: Boolean = false,
     ) {
+        if (silent && profileLoadJob?.isActive == true) return
         profileLoadJob?.cancel()
         if (initial) {
             cachedTopTracks = emptyList()
@@ -813,7 +814,7 @@ class HomeViewModel @Inject constructor(
             }
         } else if (!silent) _uiState.update { it.copy(isRefreshing = true, error = null) }
         profileLoadJob = statsScope.launch(Dispatchers.IO) {
-            val result = extraStatsRepository.fetch(service, account)
+            val result = if (initial) extraStatsRepository.fetch(service, account) else extraStatsRepository.fetchFresh(service, account)
             currentCoroutineContext().ensureActive()
             if (activeExtra != (service to account)) return@launch
             result.fold(
@@ -861,6 +862,7 @@ class HomeViewModel @Inject constructor(
     }
 
     private fun loadLocalStats(refresh: Boolean = false, silent: Boolean = false) {
+        if (silent && profileLoadJob?.isActive == true) return
         profileLoadJob?.cancel()
         if (refresh && !silent) _uiState.update { it.copy(isRefreshing = true, error = null) }
         profileLoadJob = statsScope.launch(Dispatchers.IO) {
@@ -1251,6 +1253,12 @@ class HomeViewModel @Inject constructor(
                 (current.isLocalStatsMode && current.statsSource == HomeStatsSource.LAST_FM))
         ) {
             refreshSilently()
+        }
+        launch {
+            while (true) {
+                delay(30_000L)
+                if (!_uiState.value.isLoading && !_uiState.value.isRefreshing) refreshSilently()
+            }
         }
         // Counts your own listening on top of the lifetime estimate. Keyed on the
         // stale Last.fm nowPlaying (no longer polled) it kept counting after playback stopped.

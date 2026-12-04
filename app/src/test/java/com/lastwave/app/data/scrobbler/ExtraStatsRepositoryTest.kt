@@ -262,4 +262,25 @@ class ExtraStatsRepositoryTest {
         val rangedArtists = repo.fetchBrainzTopArtists(account, range = "week")
         assertThat(rangedArtists.single().mbid).isEqualTo(mbid)
     }
+    @Test fun generatorReadsListenBrainzPeriodRecordings() = runBlocking {
+        val repo = repository { request ->
+            assertThat(request.url.encodedPath).isEqualTo("/1/stats/user/listener/recordings")
+            assertThat(request.url.queryParameter("range")).isEqualTo("quarter")
+            assertThat(request.url.queryParameter("count")).isEqualTo("35")
+            brainzResponse(request)
+        }
+        val tracks = repo.fetchBrainzTopTracks(account, "quarter", 35)
+        assertThat(tracks.single().name).isEqualTo("Song")
+        assertThat(tracks.single().playCount).isEqualTo(12)
+    }
+
+    @Test fun generatorFallsBackToDatedListensWhenRankingsAreNotReady() = runBlocking {
+        val old = now - 40 * 86_400
+        val repo = repository { request ->
+            if (request.url.pathSegments.last() == "recordings") 204 to ""
+            else 200 to """{"payload":{"listens":[{"listened_at":$now,"track_metadata":{"track_name":"Recent","artist_name":"Artist"}},{"listened_at":$old,"track_metadata":{"track_name":"Old","artist_name":"Artist"}}]}}"""
+        }
+        assertThat(repo.fetchBrainzTopTracks(account, "month", 35).map { it.name }).containsExactly("Recent")
+    }
+
 }

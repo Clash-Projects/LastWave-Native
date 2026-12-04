@@ -1036,3 +1036,31 @@ internal fun NowPlayingMonetDialog(
         },
     )
 }
+
+@Composable
+internal fun NowPlayingDesignDialog(
+    current: com.lastwave.app.data.local.NowPlayingDesign,
+    onSelect: (com.lastwave.app.data.local.NowPlayingDesign) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    AlertDialog(
+        onDismissRequest = onDismiss,
+        title = { Text("Now Playing Design") },
+        text = {
+            Column(
+                Modifier.verticalScroll(rememberScrollState()),
+                verticalArrangement = Arrangement.spacedBy(6.dp),
+            ) {
+                com.lastwave.app.data.local.NowPlayingDesign.entries.forEach { design ->
+                    SettingsRadioOption(
+                        label = design.title,
+                        subtitle = design.subtitle,
+                        selected = current == design,
+                        onClick = { onSelect(design) },
+                    )
+                }
+            }
+        },
+        confirmButton = { TextButton(onClick = onDismiss) { Text(stringResource(R.string.common_done)) } },
+    )
+}

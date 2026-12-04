@@ -177,8 +177,9 @@ fun HomeScreen(
     var showJamSheet by remember { mutableStateOf(false) }
     val lifecycleOwner = LocalLifecycleOwner.current
 
-    LaunchedEffect(viewModel) {
-        lifecycleOwner.lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
+    val visible = com.lastwave.app.ui.common.LocalAmbientAnimationsActive.current
+    LaunchedEffect(viewModel, lifecycleOwner, visible) {
+        if (visible) lifecycleOwner.lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) {
             viewModel.pollWhileActive()
         }
     }

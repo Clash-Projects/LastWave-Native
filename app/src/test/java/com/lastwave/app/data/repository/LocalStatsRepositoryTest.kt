@@ -88,4 +88,11 @@ class LocalStatsRepositoryTest {
         assertThat(result.knownListeningMs).isEqualTo(123_000L)
         assertThat(result.topAlbums.single().playCount).isEqualTo(1L)
     }
+    @Test fun partialPlaybackAndSkipsDoNotAppearAsQualifiedListens() {
+        val partial = SongPlayStatsEntity(key, "Song", "Artist", totalPlayTimeMs = 45_000, playCount = 0, skipCount = 1)
+        val result = aggregateLocalStats(listOf(partial), emptyList())
+        assertThat(result.topTracks).isEmpty()
+        assertThat(result.stats.scrobbles).isEqualTo(0L)
+    }
+
 }

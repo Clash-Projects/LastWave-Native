@@ -166,7 +166,7 @@ internal fun aggregateLocalStats(
         val (title, artist, _) = cleanMemoized(cleanMemo, rawTitle, rawArtist)
         // Old aggregates have no event identity: never add the same plays again after import.
         val plays = maxOf(old?.playCount ?: 0, listens.size)
-        if (plays <= 0 && (old?.totalPlayTimeMs ?: 0L) <= 0L) continue
+        if (plays <= 0) continue
         val albumName = listens.firstOrNull { it.album.isNotBlank() }?.album.orEmpty()
         val durationMs = listens.firstOrNull { it.durationMs > 0L }?.durationMs ?: 0L
         val art = old?.artworkUrl

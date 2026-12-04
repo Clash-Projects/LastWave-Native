@@ -783,6 +783,34 @@ object SettingsSearchIndex {
             )
             add(
                 SettingsEntry(
+                    id = "appearance.now_playing_design",
+                    title = "Now Playing Design",
+                    subtitle = "Classic, Orbit, Mosaic, Focus and Gallery experimental players",
+                    keywords = listOf("design", "player screen", "layout", "orbit", "mosaic", "focus", "gallery", "material you"),
+                    icon = Icons.Rounded.AutoAwesome,
+                    iconContainer = { MaterialTheme.colorScheme.primaryContainer },
+                    iconTint = { MaterialTheme.colorScheme.onPrimaryContainer },
+                    parentTab = SettingsTab.NOW_PLAYING,
+                    section = "Controls & Layout",
+                    type = EntryType.ACTION,
+                )
+            )
+            add(
+                SettingsEntry(
+                    id = "appearance.music_video_full_bleed",
+                    title = "Full Screen Music Video",
+                    subtitle = "Crop synced videos to fill Now Playing with a soft lower blur",
+                    keywords = listOf("video", "full screen", "crop", "canvas", "music video"),
+                    icon = Icons.Rounded.AutoAwesome,
+                    iconContainer = { MaterialTheme.colorScheme.primaryContainer },
+                    iconTint = { MaterialTheme.colorScheme.onPrimaryContainer },
+                    parentTab = SettingsTab.NOW_PLAYING,
+                    section = "Controls & Layout",
+                    type = EntryType.ACTION,
+                )
+            )
+            add(
+                SettingsEntry(
                     id = "appearance.rotating_background",
                     title = "Rotating Background",
                     subtitle = "Animate fluid rotating artwork in player and lyrics view (disable for static background)",
@@ -802,8 +830,8 @@ object SettingsSearchIndex {
             add(
                 SettingsEntry(
                     id = "appearance.lyrics_rotating_background",
-                    title = "Lyrics Background Motion",
-                    subtitle = "Animate fluid rotating artwork in lyrics view (disable for static background)",
+                    title = "Lyrics Background",
+                    subtitle = "Uses the same background selected for Now Playing",
                     keywords = listOf(
                         "lyrics background motion", "lyrics rotating background", "lyrics fluid background",
                         "lyrics motion", "lyrics background"
@@ -813,7 +841,7 @@ object SettingsSearchIndex {
                     iconTint = { MaterialTheme.colorScheme.onPrimaryContainer },
                     parentTab = SettingsTab.LYRICS,
                     section = "Behavior & Display",
-                    type = EntryType.TOGGLE,
+                    type = EntryType.ACTION,
                 )
             )
             add(

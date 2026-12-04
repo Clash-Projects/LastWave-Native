@@ -141,4 +141,20 @@ class GenresPeriodStatsTest {
         coEvery { profiles.get(any()) } returns profile.copy(topArtistsRaw = emptyList(), ytMusicFeedRaw = emptyList())
         assertThat(repository.fetchGenreStats("overall")).containsExactly(GenreStat("global pop", 50, 1f))
     }
+    @Test
+    fun reopeningPeriodReusesGenreSnapshotWithoutRepeatingNetwork() = runTest {
+        repository.fetchGenreStats("7day")
+        repository.fetchGenreStats("7day")
+        coVerify(exactly = 1) { generator.call(match { it["method"] == "user.gettopartists" }) }
+        coVerify(exactly = 1) { generator.call(match { it["method"] == "artist.gettoptags" }) }
+    }
+
+    @Test
+    fun rankedOverallArtistsDoNotWaitForFullTasteProfile() = runTest {
+        coEvery { generator.call(match { it["method"] == "user.gettoptags" }) } returns
+            json("""{"toptags":{"tag":[]}}""")
+        repository.fetchGenreStats("overall")
+        coVerify(exactly = 0) { profiles.get(any()) }
+    }
+
 }

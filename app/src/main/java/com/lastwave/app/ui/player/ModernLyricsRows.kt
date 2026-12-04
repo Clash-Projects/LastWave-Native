@@ -735,6 +735,7 @@ internal fun LyricInterludeRow(
     onSeek: ((Long) -> Unit)? = null,
     browsing: androidx.compose.runtime.State<Boolean>? = null,
 ) {
+    val playerForeground = LocalPlayerForeground.current
     if (lyricsStyle == LyricsStyle.DEFAULT) {
         val active by remember(index) { derivedStateOf { activeState.value == index } }
         val reveal = animateFloatAsState(
@@ -796,7 +797,7 @@ internal fun LyricInterludeRow(
                             val scale = (0.78f + 0.34f * e) * breathe * (0.55f + 0.45f * exit) * open
                             val alpha = ((0.30f + 0.70f * e) * open * exit).coerceIn(0f, 1f)
                             drawCircle(
-                                color = Color.White.copy(alpha = alpha),
+                                color = playerForeground.copy(alpha = alpha),
                                 radius = radius * scale,
                                 center = Offset(firstX + step * i, cy),
                             )
@@ -862,7 +863,7 @@ internal fun LyricInterludeRow(
         }
 
         val inactiveAlpha = if (themeSpec.previousLineAlpha < 0.1f) 0.3f else themeSpec.previousLineAlpha
-        val noteColor = themeSpec.themeAccentColor ?: Color.White
+        val noteColor = themeSpec.themeAccentColor ?: playerForeground
 
         Box(
             modifier = Modifier
@@ -985,6 +986,7 @@ internal fun LyricSubLine(
     themeSpec: LyricsThemeSpec? = null,
     parentStyle: TextStyle? = null,
 ) {
+    val playerForeground = LocalPlayerForeground.current
     Box(
         modifier = Modifier
             .fillMaxWidth()
@@ -1019,7 +1021,7 @@ internal fun LyricSubLine(
         Text(
             text = text,
             style = resolvedStyle,
-            color = Color.White.copy(alpha = targetAlpha),
+            color = playerForeground.copy(alpha = targetAlpha),
             textAlign = textAlign,
             modifier = Modifier
                 .fillMaxWidth()
