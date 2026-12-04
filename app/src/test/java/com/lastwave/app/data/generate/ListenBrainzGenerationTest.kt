@@ -13,6 +13,7 @@ import com.lastwave.app.data.scrobbler.ExtraScrobblerPreferences
 import com.lastwave.app.data.scrobbler.ExtraService
 import com.lastwave.app.data.scrobbler.ExtraStatsPage
 import com.lastwave.app.data.scrobbler.ExtraStatsRepository
+import com.lastwave.app.data.scrobbler.ListenBrainzClient
 import com.lastwave.app.data.scrobbler.ScrobblerAccount
 import io.mockk.coEvery
 import io.mockk.coVerify
@@ -33,6 +34,7 @@ class ListenBrainzGenerationTest {
     }
     private val extraPrefs = mockk<ExtraScrobblerPreferences>()
     private val stats = mockk<ExtraStatsRepository>()
+    private val listenBrainzClient = mockk<ListenBrainzClient>(relaxed = true)
     private val innerTube = mockk<InnerTubeMusicApi>()
     private val account = ScrobblerAccount(credential = "token", user = "brainz-user")
     private val track = HomeTrack("Personal song", "Personal artist", null, 1000L, 12)
@@ -50,6 +52,7 @@ class ListenBrainzGenerationTest {
             innerTube = innerTube, recommendationRepository = mockk(relaxed = true),
             songPlayStatsDao = mockk(relaxed = true), downloadedTrackDao = mockk(relaxed = true),
             extraScrobblerPreferences = extraPrefs, extraStatsRepository = stats,
+            listenBrainzClient = listenBrainzClient,
         )
     }
 
@@ -70,6 +73,31 @@ class ListenBrainzGenerationTest {
         val result = repository().fetchRecentTracks(10)
         assertThat(result.map { it.name }).containsExactly(track.name)
         coVerify(exactly = 0) { innerTube.fetchCharts() }
+        coVerify(exactly = 0) { api.get(any()) }
+    }
+
+    @Test
+    fun mixUsesListenBrainzRecommendationsWithoutLastFmKey() = runTest {
+        val cfTitle = "Recommended Gem"
+        val cfArtist = "Indie Act"
+        coEvery { stats.fetch(ExtraService.LISTENBRAINZ, account) } returns Result.success(
+            com.lastwave.app.data.scrobbler.ExtraStatsData(
+                stats = com.lastwave.app.data.repository.HomeStats(5, 1, 1, 0),
+                recent = listOf(track),
+                nowPlaying = null,
+                topTracks = listOf(track),
+                topTracks7Days = emptyList(),
+                topTracks30Days = emptyList(),
+                topArtists = emptyList(),
+                topAlbums = emptyList(),
+            ),
+        )
+        coEvery { listenBrainzClient.userRecommendations(account, any()) } returns listOf(cfTitle to cfArtist)
+        coEvery { innerTube.fetchHomeMixes() } returns emptyList()
+        coEvery { innerTube.fetchHomeSongs() } returns emptyList()
+        coEvery { innerTube.fetchCharts() } returns emptyList()
+        val result = repository().fetchMix(10)
+        assertThat(result.map { it.name }).contains(cfTitle)
         coVerify(exactly = 0) { api.get(any()) }
     }
 }

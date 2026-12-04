@@ -122,7 +122,7 @@ internal fun PlayerLikeButton(
                 Icon(
                     imageVector = Icons.Rounded.FavoriteBorder,
                     contentDescription = null,
-                    tint = UnlikedColor,
+                    tint = playerForeground.copy(alpha = 0.85f),
                     modifier = Modifier
                         .size(iconSize)
                         .graphicsLayer {

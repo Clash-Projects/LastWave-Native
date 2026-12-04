@@ -917,14 +917,15 @@ internal fun DeckWaveform(
 @Composable
 internal fun YouTubeLikeButton(liked: Boolean?, onClick: () -> Unit, size: androidx.compose.ui.unit.Dp) {
     if (liked == null) return
+    val playerForeground = LocalPlayerForeground.current
     val interaction = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
     LiquidGlassSurface(
         glassModifier = Modifier.liquidGlassChrome(CircleShape, LocalLiquidGlass.current, LiquidGlassPreset.PlayerControls, interactionSource = interaction),
         onClick = onClick,
         interactionSource = interaction,
         shape = CircleShape,
-        color = liquidGlassContainerColor(Color.White.copy(alpha = 0.14f)),
-        contentColor = Color.White.copy(alpha = if (liked) 1f else 0.85f),
+        color = liquidGlassContainerColor(playerForeground.copy(alpha = 0.14f)),
+        contentColor = playerForeground.copy(alpha = if (liked) 1f else 0.85f),
         tonalElevation = 0.dp,
         shadowElevation = 0.dp,
         modifier = Modifier.size(size),

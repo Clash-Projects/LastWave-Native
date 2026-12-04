@@ -100,6 +100,7 @@ class HomeExtraStatsTest {
         coEvery { home.fetchTopTracksForPeriod(any(), any(), any()) } returns Result.success(emptyList())
         coEvery { home.fetchTopArtistsForPeriod(any(), any(), any()) } returns Result.success(emptyList())
         coEvery { home.fetchTopAlbums(any(), any(), any()) } returns Result.success(emptyList())
+        coEvery { extraStats.fetchFresh(any(), any()) } coAnswers { extraStats.fetch(firstArg(), secondArg()) }
     }
 
     @After fun tearDown() {
@@ -249,6 +250,28 @@ class HomeExtraStatsTest {
         vm.awaitState { it.stats?.scrobbles == 8L }
         coVerify(exactly = 2) { extraStats.fetch(ExtraService.LISTENBRAINZ, account) }
         coVerify(exactly = 0) { home.fetchInitialData(any(), any()) }
+    }
+
+    @Test fun queuedSilentRefreshRunsAfterInFlightExtraLoadCompletes(): Unit = runBlocking {
+        val account = ScrobblerAccount("token", "brainz-user")
+        val firstGate = CompletableDeferred<Unit>()
+        var calls = 0
+        listenBrainz.value = account
+        coEvery { extraStats.fetch(ExtraService.LISTENBRAINZ, account) } coAnswers {
+            calls++
+            if (calls == 1) {
+                firstGate.await()
+                Result.success(data(7))
+            } else {
+                Result.success(data(9))
+            }
+        }
+        val vm = create()
+        vm.refreshSilently()
+        firstGate.complete(Unit)
+        val refreshed = vm.awaitState { !it.isLoading && it.stats?.scrobbles == 9L }
+        assertThat(refreshed.stats?.scrobbles).isEqualTo(9L)
+        coVerify(atLeast = 2) { extraStats.fetch(ExtraService.LISTENBRAINZ, account) }
     }
 
     @Test fun unloadedLastFmDefaultsDoNotSelectAProviderBeforeDataStoreLoads(): Unit = runBlocking {

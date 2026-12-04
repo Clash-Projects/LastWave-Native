@@ -114,16 +114,17 @@ internal fun ExpressiveNowPlaying(
                 val deckShape = when (design) {
                     NowPlayingDesign.MOSAIC -> RoundedCornerShape(topStart = 48.dp, topEnd = 12.dp, bottomEnd = 48.dp, bottomStart = 12.dp)
                     NowPlayingDesign.FOCUS -> RoundedCornerShape(36.dp)
+                    NowPlayingDesign.GALLERY -> RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp, bottomStart = 20.dp, bottomEnd = 20.dp)
                     else -> RoundedCornerShape(28.dp)
                 }
                 val deckColor = when (design) {
-                    NowPlayingDesign.FOCUS -> scheme.surfaceContainerHigh.copy(alpha = if (isFullBleedVideo) 0.88f else 1f)
-                    NowPlayingDesign.MOSAIC -> scheme.secondaryContainer.copy(alpha = 0.82f)
-                    else -> Color.Transparent
+                    NowPlayingDesign.FOCUS -> scheme.surfaceContainerHigh.copy(alpha = if (isFullBleedVideo) 0.82f else 1f)
+                    NowPlayingDesign.MOSAIC -> scheme.secondaryContainer.copy(alpha = if (isFullBleedVideo) 0.78f else 0.82f)
+                    else -> if (isFullBleedVideo) scheme.surfaceContainerLowest.copy(alpha = 0.62f) else Color.Transparent
                 }
                 Surface(shape = deckShape, color = deckColor) {
                     Column(
-                        Modifier.fillMaxWidth().padding(if (design == NowPlayingDesign.FOCUS || design == NowPlayingDesign.MOSAIC) 20.dp else 4.dp),
+                        Modifier.fillMaxWidth().padding(if (design == NowPlayingDesign.FOCUS || design == NowPlayingDesign.MOSAIC || isFullBleedVideo) 20.dp else 4.dp),
                         horizontalAlignment = if (design == NowPlayingDesign.ORBIT) Alignment.CenterHorizontally else Alignment.Start,
                         verticalArrangement = Arrangement.spacedBy(12.dp),
                     ) {
@@ -145,7 +146,9 @@ internal fun ExpressiveNowPlaying(
                             isPlaying = state.isPlaying,
                             trackKey = track.videoId ?: "${track.artist}|${track.title}",
                             seekbarStyle = seekbarStyle,
+                            wavyEnabled = seekbarStyle == SeekbarStyle.WAVY,
                             onSeek = player::seekTo,
+                            isTranslucent = isFullBleedVideo,
                             fallbackDurationMs = track.durationMs ?: state.durationMs,
                             primaryColor = scheme.primary,
                             secondaryColor = scheme.secondary,
@@ -153,7 +156,12 @@ internal fun ExpressiveNowPlaying(
                             telemetry = state.deckBlendTelemetry,
                         )
                         DesignTransport(design, state, player)
-                        PlayerUtilityControls(state, player, onOpenAudioControls = onOpenAudioControls)
+                        PlayerUtilityControls(
+                            state = state,
+                            player = player,
+                            isTranslucent = isFullBleedVideo,
+                            onOpenAudioControls = onOpenAudioControls,
+                        )
                     }
                 }
             }

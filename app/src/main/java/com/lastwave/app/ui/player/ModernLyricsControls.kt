@@ -412,7 +412,11 @@ internal fun ModernLyricsControls(
         ) {
             Surface(
                 shape = RoundedCornerShape(16.dp),
-                color = Color.Black.copy(alpha = 0.35f),
+                color = if (com.lastwave.app.ui.theme.LocalIsDarkTheme.current) {
+                    Color.Black.copy(alpha = 0.35f)
+                } else {
+                    MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.92f)
+                },
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(vertical = 4.dp),

@@ -313,6 +313,7 @@ class HomeViewModel @Inject constructor(
     private var extraCursor: Long? = null
     private var cachedTopTracks: List<HomeTrack> = emptyList()
     private var profileLoadJob: Job? = null
+    @Volatile private var pendingSilentRefresh: Boolean = false
     private var fallbackForcedMostPlayed: Boolean = false
 
     private val _rows = MutableStateFlow<List<HomeRow>>(emptyList())
@@ -381,6 +382,7 @@ class HomeViewModel @Inject constructor(
                 statsScope.cancel()
                 statsScope = newStatsScope()
                 profileLoadJob = null
+                pendingSilentRefresh = false
                 pageLoadInFlight = false
                 cachedTopTracks = emptyList()
                 extraCursor = null
@@ -788,13 +790,24 @@ class HomeViewModel @Inject constructor(
         }
     }
 
+    private fun flushQueuedSilentRefresh(finishedJob: Job?) {
+        if (profileLoadJob === finishedJob && pendingSilentRefresh) {
+            pendingSilentRefresh = false
+            refreshSilently()
+        }
+    }
+
     private fun loadExtraStats(
         service: ExtraService,
         account: ScrobblerAccount,
         initial: Boolean = false,
         silent: Boolean = false,
     ) {
-        if (silent && profileLoadJob?.isActive == true) return
+        if (silent && profileLoadJob?.isActive == true) {
+            pendingSilentRefresh = true
+            return
+        }
+        pendingSilentRefresh = false
         profileLoadJob?.cancel()
         if (initial) {
             cachedTopTracks = emptyList()
@@ -813,46 +826,59 @@ class HomeViewModel @Inject constructor(
                 )
             }
         } else if (!silent) _uiState.update { it.copy(isRefreshing = true, error = null) }
-        profileLoadJob = statsScope.launch(Dispatchers.IO) {
-            val result = if (initial) extraStatsRepository.fetch(service, account) else extraStatsRepository.fetchFresh(service, account)
-            currentCoroutineContext().ensureActive()
-            if (activeExtra != (service to account)) return@launch
-            result.fold(
-                onSuccess = { data ->
-                    currentCoroutineContext().ensureActive()
-                    cachedTopTracks = data.topTracks
-                    extraCursor = data.cursor
-                    notifyNowPlayingArtwork(data.nowPlaying)
-                    _uiState.update {
-                        if (activeExtra != (service to account)) it else it.copy(
-                            isLoading = false,
-                            isRefreshing = false,
-                            stats = data.stats,
-                            username = data.username ?: it.username,
-                            viewingUsername = data.username ?: it.viewingUsername,
-                            nowPlaying = data.nowPlaying,
-                            allTracks = data.recent,
-                            topTracksOverall = data.topTracks,
-                            topTracks7Days = data.topTracks7Days,
-                            topTracks30Days = data.topTracks30Days,
-                            topArtists = data.topArtists,
-                            topAlbums = data.topAlbums,
-                            page = data.page,
-                            totalPages = data.totalPages,
-                            error = null,
-                            notice = data.warning,
-                        )
-                    }
-                    enrichArtistArtworks(data.topArtists.take(10))
-                },
-                onFailure = {
-                    _uiState.update {
-                        if (activeExtra != (service to account)) it else it.copy(isLoading = false, isRefreshing = false,
-                            error = "Couldn't load ${service.displayName} stats. Pull down to retry.")
-                    }
-                },
-            )
+        val job = statsScope.launch(Dispatchers.IO, start = CoroutineStart.LAZY) {
+            val self = currentCoroutineContext()[Job]
+            try {
+                val result = if (initial) extraStatsRepository.fetch(service, account) else extraStatsRepository.fetchFresh(service, account)
+                currentCoroutineContext().ensureActive()
+                if (activeExtra != (service to account)) return@launch
+                result.fold(
+                    onSuccess = { data ->
+                        currentCoroutineContext().ensureActive()
+                        cachedTopTracks = data.topTracks
+                        extraCursor = data.cursor
+                        notifyNowPlayingArtwork(data.nowPlaying)
+                        _uiState.update {
+                            if (activeExtra != (service to account)) it else it.copy(
+                                isLoading = false,
+                                isRefreshing = false,
+                                stats = data.stats,
+                                username = data.username ?: it.username,
+                                viewingUsername = data.username ?: it.viewingUsername,
+                                nowPlaying = data.nowPlaying,
+                                allTracks = data.recent,
+                                topTracksOverall = data.topTracks,
+                                topTracks7Days = data.topTracks7Days,
+                                topTracks30Days = data.topTracks30Days,
+                                topArtists = data.topArtists,
+                                topAlbums = data.topAlbums,
+                                page = data.page,
+                                totalPages = data.totalPages,
+                                error = null,
+                                notice = data.warning,
+                            )
+                        }
+                        enrichArtistArtworks(data.topArtists.take(10))
+                    },
+                    onFailure = {
+                        _uiState.update {
+                            if (activeExtra != (service to account)) it else it.copy(
+                                isLoading = false,
+                                isRefreshing = false,
+                                error = "Couldn't load ${service.displayName} stats. Pull down to retry.",
+                            )
+                        }
+                    },
+                )
+            } finally {
+                if (profileLoadJob === self && _uiState.value.isRefreshing) {
+                    _uiState.update { it.copy(isRefreshing = false) }
+                }
+            }
         }
+        profileLoadJob = job
+        job.invokeOnCompletion { flushQueuedSilentRefresh(job) }
+        job.start()
     }
 
     fun selectStatsSource(source: HomeStatsSource) {
@@ -862,14 +888,28 @@ class HomeViewModel @Inject constructor(
     }
 
     private fun loadLocalStats(refresh: Boolean = false, silent: Boolean = false) {
-        if (silent && profileLoadJob?.isActive == true) return
+        if (silent && profileLoadJob?.isActive == true) {
+            pendingSilentRefresh = true
+            return
+        }
+        pendingSilentRefresh = false
         profileLoadJob?.cancel()
         if (refresh && !silent) _uiState.update { it.copy(isRefreshing = true, error = null) }
-        profileLoadJob = statsScope.launch(Dispatchers.IO) {
-            if (!tryLoadLocalStats("", _uiState.value.isLastFmConnected)) {
-                _uiState.update { it.copy(isLoading = false, isRefreshing = false, error = "Couldn't load local stats") }
+        val job = statsScope.launch(Dispatchers.IO, start = CoroutineStart.LAZY) {
+            val self = currentCoroutineContext()[Job]
+            try {
+                if (!tryLoadLocalStats("", _uiState.value.isLastFmConnected)) {
+                    _uiState.update { it.copy(isLoading = false, isRefreshing = false, error = "Couldn't load local stats") }
+                }
+            } finally {
+                if (profileLoadJob === self && _uiState.value.isRefreshing) {
+                    _uiState.update { it.copy(isRefreshing = false) }
+                }
             }
         }
+        profileLoadJob = job
+        job.invokeOnCompletion { flushQueuedSilentRefresh(job) }
+        job.start()
     }
 
     fun refresh() {
@@ -906,7 +946,10 @@ class HomeViewModel @Inject constructor(
             return
         }
         val target = _uiState.value.viewingUsername
-        statsScope.launch(Dispatchers.IO) {
+        pendingSilentRefresh = false
+        profileLoadJob?.cancel()
+        val job = statsScope.launch(Dispatchers.IO, start = CoroutineStart.LAZY) {
+            val self = currentCoroutineContext()[Job]
             _uiState.update { it.copy(isRefreshing = true) }
             try {
                 val recent = homeRepository.fetchRecentTracks(username = target, forceRefresh = true)
@@ -942,9 +985,12 @@ class HomeViewModel @Inject constructor(
                 currentCoroutineContext().ensureActive()
                 _uiState.update { it.copy(isRefreshing = false, error = e.message) }
             } finally {
-                if (currentCoroutineContext()[Job]?.isActive == true) _uiState.update { it.copy(isRefreshing = false) }
+                if (profileLoadJob === self && _uiState.value.isRefreshing) _uiState.update { it.copy(isRefreshing = false) }
             }
         }
+        profileLoadJob = job
+        job.invokeOnCompletion { flushQueuedSilentRefresh(job) }
+        job.start()
     }
 
     private var pageLoadInFlight = false

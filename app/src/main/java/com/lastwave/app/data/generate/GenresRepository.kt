@@ -135,6 +135,7 @@ class GenresRepository @Inject constructor(
         } else emptyList()
         if (!overall && guest && !brainzAccount.connected && localArtistFallback.isEmpty()) return emptyList()
 
+        var lastFmKeyMissing = false
         // user.gettoptags has no period parameter and cannot represent a week/month.
         if (overall && !guest) try {
             val d = call(mapOf("method" to "user.gettoptags", "user" to user, "limit" to "18"))
@@ -148,21 +149,36 @@ class GenresRepository @Inject constructor(
             if (tags.size >= 3) return normalizeStats(tags)
         } catch (e: Exception) {
             currentCoroutineContext().ensureActive()
+            if (e.message?.contains("API key", ignoreCase = true) == true) lastFmKeyMissing = true
             Log.d(TAG, "user.gettoptags miss", e)
         }
 
         return try {
-            val artistsD = if (guest) null else try {
-                call(mapOf("method" to "user.gettopartists", "user" to user, "period" to period, "limit" to "30"))
-            } catch (e: Exception) {
-                currentCoroutineContext().ensureActive()
-                if (!overall && !brainzAccount.connected) {
-                    val local = localPeriodArtists(period)
-                    if (local.isEmpty()) throw e else null
-                } else {
-                    Log.d(TAG, "user.gettopartists miss", e)
-                    null
+            val (artistsD, lbDataSnapshot, localSnapshot) = coroutineScope {
+                val lfmDeferred = async(Dispatchers.IO) {
+                    if (guest || lastFmKeyMissing) null else try {
+                        call(mapOf("method" to "user.gettopartists", "user" to user, "period" to period, "limit" to "30"))
+                    } catch (e: Exception) {
+                        currentCoroutineContext().ensureActive()
+                        if (e.message?.contains("API key", ignoreCase = true) == true) lastFmKeyMissing = true
+                        if (!overall && !brainzAccount.connected) {
+                            val local = localPeriodArtists(period)
+                            if (local.isEmpty()) throw e else null
+                        } else {
+                            Log.d(TAG, "user.gettopartists miss", e)
+                            null
+                        }
+                    }
                 }
+                val lbDeferred = async(Dispatchers.IO) {
+                    if (brainzAccount.connected) {
+                        runCatching { extraStatsRepository.fetch(ExtraService.LISTENBRAINZ, brainzAccount).getOrNull() }.getOrNull()
+                    } else null
+                }
+                val localDeferred = async(Dispatchers.IO) {
+                    runCatching { localStatsRepository.load() }.getOrNull()
+                }
+                Triple(lfmDeferred.await(), lbDeferred.await(), localDeferred.await())
             }
             val artists = GenerateJson.asObjectList(artistsD?.get("topartists")?.jsonObject?.get("artist"))
                 .mapNotNull { obj ->
@@ -179,9 +195,7 @@ class GenresRepository @Inject constructor(
                 if (ranged.isNotEmpty()) {
                     ranged
                 } else {
-                    val lbData = runCatching {
-                        extraStatsRepository.fetch(ExtraService.LISTENBRAINZ, brainzAccount).getOrNull()
-                    }.getOrNull()
+                    val lbData = lbDataSnapshot
                     val cutoff = periodCutoffMillis(period)
                     if (cutoff == null) {
                         lbData?.topArtists.orEmpty()
@@ -206,9 +220,20 @@ class GenresRepository @Inject constructor(
             } else emptyList()
 
             val mbidsByArtist = hashMapOf<String, String>()
-            (brainzArtists + localRanked).forEach { artist ->
+            val trackHints = hashMapOf<String, String>()
+            (brainzArtists + lbDataSnapshot?.topArtists.orEmpty() + localRanked).forEach { artist ->
                 val mbid = artist.mbid
                 if (!mbid.isNullOrBlank()) mbidsByArtist.putIfAbsent(artist.name.trim().lowercase(), mbid)
+            }
+            (lbDataSnapshot?.recent.orEmpty() + lbDataSnapshot?.topTracks.orEmpty()).forEach { t ->
+                val ak = ArtistHelper.primaryArtist(t.artist).ifBlank { t.artist }.trim().lowercase()
+                if (ak.isNotBlank() && t.name.isNotBlank()) trackHints.putIfAbsent(ak, t.name)
+                val mbid = t.artistMbid
+                if (!mbid.isNullOrBlank() && ak.isNotBlank()) mbidsByArtist.putIfAbsent(ak, mbid)
+            }
+            localSnapshot?.history.orEmpty().forEach { h ->
+                val ak = ArtistHelper.primaryArtist(h.artist).ifBlank { h.artist }.trim().lowercase()
+                if (ak.isNotBlank() && h.title.isNotBlank()) trackHints.putIfAbsent(ak, h.title)
             }
 
             val rankedArtists = (artists + brainzArtists + localRanked)
@@ -229,27 +254,31 @@ class GenresRepository @Inject constructor(
                 .take(16)
             val weighted = mutableMapOf<String, Long>()
             coroutineScope {
-                val lastFmTagResults = combinedArtists.map { (artistName, playcount) ->
-                    async(Dispatchers.IO) {
-                        val tags = try {
-                            val td = call(mapOf("method" to "artist.gettoptags", "artist" to artistName))
-                            GenerateJson.asObjectList(td["toptags"]?.jsonObject?.get("tag"))
-                                .mapNotNull { (it["name"] as? kotlinx.serialization.json.JsonPrimitive)?.content }
-                                .take(5)
-                        } catch (e: Exception) {
-                            currentCoroutineContext().ensureActive()
-                            Log.d(TAG, "artist.gettoptags miss for $artistName", e)
-                            emptyList()
+                val lastFmTagResults = if (lastFmKeyMissing || guest) {
+                    combinedArtists.map { (artistName, playcount) -> Triple(artistName, playcount, emptyList<String>()) }
+                } else {
+                    combinedArtists.map { (artistName, playcount) ->
+                        async(Dispatchers.IO) {
+                            val tags = try {
+                                val td = call(mapOf("method" to "artist.gettoptags", "artist" to artistName))
+                                GenerateJson.asObjectList(td["toptags"]?.jsonObject?.get("tag"))
+                                    .mapNotNull { (it["name"] as? kotlinx.serialization.json.JsonPrimitive)?.content }
+                                    .take(5)
+                            } catch (e: Exception) {
+                                currentCoroutineContext().ensureActive()
+                                Log.d(TAG, "artist.gettoptags miss for $artistName", e)
+                                emptyList()
+                            }
+                            Triple(artistName, playcount, tags)
                         }
-                        Triple(artistName, playcount, tags)
-                    }
-                }.awaitAll()
+                    }.awaitAll()
+                }
 
                 val missingTagArtists = lastFmTagResults
                     .filter { it.third.isEmpty() }
                     .map { it.first to mbidsByArtist[it.first.trim().lowercase()] }
                 val batchTags = if (missingTagArtists.isNotEmpty()) {
-                    runCatching { listenBrainzClient.artistTagsBatch(missingTagArtists, brainzAccount) }
+                    runCatching { listenBrainzClient.artistTagsBatch(missingTagArtists, brainzAccount, trackHints) }
                         .getOrDefault(emptyMap())
                 } else emptyMap()
 
@@ -353,6 +382,11 @@ class GenresRepository @Inject constructor(
                 .filter(String::isNotBlank)
                 .distinctBy { it.trim().lowercase() }
                 .take(14)
+            val trackHints = hashMapOf<String, String>()
+            userTracks.forEach { t ->
+                val ak = ArtistHelper.primaryArtist(t.artist).ifBlank { t.artist }.trim().lowercase()
+                if (ak.isNotBlank() && t.name.isNotBlank()) trackHints.putIfAbsent(ak, t.name)
+            }
             val lfmMatched = coroutineScope {
                 candidateArtists.map { artistName ->
                     async(Dispatchers.IO) {
@@ -369,7 +403,7 @@ class GenresRepository @Inject constructor(
             }
             val needsLbLookup = lfmMatched.filterNot { it.second }.map { it.first to null }
             val lbTagMap = if (needsLbLookup.isNotEmpty()) {
-                runCatching { listenBrainzClient.artistTagsBatch(needsLbLookup, brainzAccount) }.getOrDefault(emptyMap())
+                runCatching { listenBrainzClient.artistTagsBatch(needsLbLookup, brainzAccount, trackHints) }.getOrDefault(emptyMap())
             } else emptyMap()
             val genreMatchedArtists = lfmMatched.mapNotNull { (artistName, hadLfm, matched) ->
                 val isMatch = if (hadLfm) {

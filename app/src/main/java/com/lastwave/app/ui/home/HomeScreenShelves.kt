@@ -157,14 +157,7 @@ internal fun TrackRow(
         if (isNowPlaying) MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.8f)
         else MaterialTheme.colorScheme.onSurfaceVariant
     val cardModifier = if (isNowPlaying) {
-        val scale by com.lastwave.app.ui.common.rememberAmbientFloat(
-            initialValue = 0.985f,
-            targetValue = 1f,
-            animationSpec = infiniteRepeatable(tween(1800, easing = FastOutSlowInEasing), RepeatMode.Reverse),
-            label = "nowPlayingScale",
-        )
         Modifier
-            .graphicsLayer { scaleX = scale; scaleY = scale }
             .fillMaxWidth()
             .padding(vertical = 4.dp)
             .clip(NowPlayingCardShape)
@@ -238,11 +231,33 @@ internal fun TrackRow(
             }
             Spacer(Modifier.width(8.dp))
             if (isNowPlaying) {
+                val pulseScale by com.lastwave.app.ui.common.rememberAmbientFloat(
+                    initialValue = 1f,
+                    targetValue = 1.06f,
+                    animationSpec = infiniteRepeatable(
+                        animation = tween(1200, easing = FastOutSlowInEasing),
+                        repeatMode = RepeatMode.Reverse,
+                    ),
+                    label = "nowPlayingPulse",
+                )
+                val dotAlpha by com.lastwave.app.ui.common.rememberAmbientFloat(
+                    initialValue = 0.45f,
+                    targetValue = 1f,
+                    animationSpec = infiniteRepeatable(
+                        animation = tween(800, easing = FastOutSlowInEasing),
+                        repeatMode = RepeatMode.Reverse,
+                    ),
+                    label = "nowPlayingDot",
+                )
                 Surface(
                     shape = BadgePillShape,
                     color = MaterialTheme.colorScheme.primary,
                     tonalElevation = 4.dp,
                     shadowElevation = 2.dp,
+                    modifier = Modifier.graphicsLayer {
+                        scaleX = pulseScale
+                        scaleY = pulseScale
+                    },
                 ) {
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
@@ -251,6 +266,7 @@ internal fun TrackRow(
                         Box(
                             modifier = Modifier
                                 .size(6.dp)
+                                .graphicsLayer { alpha = dotAlpha }
                                 .background(MaterialTheme.colorScheme.onPrimary, CircleShape),
                         )
                         Spacer(Modifier.width(6.dp))

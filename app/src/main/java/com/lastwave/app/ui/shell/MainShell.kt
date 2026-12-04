@@ -306,11 +306,11 @@ fun MainShell(
     val customProfileImage by profileImageViewModel.image.collectAsStateWithLifecycle()
     val profileImagePicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) {
-            try {
+            runCatching {
                 context.contentResolver.takePersistableUriPermission(uri, Intent.FLAG_GRANT_READ_URI_PERMISSION)
-                profileImageViewModel.setImage(uri.toString())
-            } catch (_: SecurityException) {
-                android.widget.Toast.makeText(context, "Unable to keep access to this image", android.widget.Toast.LENGTH_SHORT).show()
+            }
+            profileImageViewModel.savePickedImage(context, uri) {
+                android.widget.Toast.makeText(context, "Unable to read this image", android.widget.Toast.LENGTH_SHORT).show()
             }
         }
     }
@@ -432,9 +432,7 @@ fun MainShell(
         // the first tap to compose both made the dock's selection visibly stall.
         var warmedTabCount by remember { mutableIntStateOf(0) }
         LaunchedEffect(Unit) {
-            delay(500)
-            warmedTabCount = 1
-            delay(500)
+            delay(100)
             warmedTabCount = tabs.size - 1
         }
         val retainedTabCount = if (selectedTabIndex != feedIndex || pagerState.isScrollInProgress) {
@@ -447,9 +445,9 @@ fun MainShell(
                 .then(if (chromeCollapse != null) Modifier.nestedScroll(chromeCollapse.connection) else Modifier)
                 .then(
                 if (navigationLiquidState != null) {
-                    // The liquid source re-renders the whole pager offscreen each frame for the
-                    // bar to refract; skip it while the bar is hidden.
-                    (if (isCurrent()) Modifier.liquefiable(navigationLiquidState) else Modifier).background(backgroundColor)
+                    // Kept attached while KeptShell is offscreen to avoid tearing down and
+                    // recomposing the entire pager whenever Settings or a sub-route pushes/pops.
+                    Modifier.liquefiable(navigationLiquidState).background(backgroundColor)
                 } else {
                     Modifier.liquidGlassSource(if (navGlass) navigationBackdrop else null)
                 },
@@ -571,8 +569,17 @@ fun MainShell(
             selectLiquidTab(index, refreshIfSelected = false)
         }
 
+        val tabLabels = tabs.map { androidx.compose.ui.res.stringResource(it.labelRes) }
+        val liquidItems = remember(tabs, tabLabels) {
+            tabs.mapIndexed { idx, tab ->
+                LiquidNavigationItem(
+                    label = tabLabels[idx],
+                    icon = tab.icon(),
+                )
+            }
+        }
         val currentIsCurrent by androidx.compose.runtime.rememberUpdatedState(isCurrent)
-        androidx.compose.runtime.DisposableEffect(navigationBackdrop, navigationLiquidState, tabs, hideNavTabs) {
+        androidx.compose.runtime.DisposableEffect(navigationBackdrop, navigationLiquidState, tabs, hideNavTabs, liquidItems) {
             if (!hideNavTabs) {
                 bottomNavSlot.value = { material3NavigationEnabled ->
                     // Placement follows the current destination so the dock returns
@@ -591,15 +598,9 @@ fun MainShell(
                         val pillModifier = Modifier.align(Alignment.BottomStart).collapsedNavPill(collapseProgress)
                         val expand = { collapse?.expand(); Unit }
                         if (navigationLiquidState != null) {
-                            val items = tabs.map { tab ->
-                                LiquidNavigationItem(
-                                    label = androidx.compose.ui.res.stringResource(tab.labelRes),
-                                    icon = tab.icon(),
-                                )
-                            }
                             LiquidNavigationBar(
                                 liquidState = navigationLiquidState,
-                                items = items,
+                                items = liquidItems,
                                 selectedIndex = currentSelectedIndex,
                                 onSelect = currentOnLiquidSelect,
                                 onScrubSelect = currentOnScrubSelect,
@@ -610,7 +611,7 @@ fun MainShell(
                                     LiquidNavigationStyle.Tabs
                                 },
                             )
-                            LiquidNavigationPill(navigationLiquidState, items[currentSelectedIndex], expand, pillModifier)
+                            LiquidNavigationPill(navigationLiquidState, liquidItems[currentSelectedIndex], expand, pillModifier)
                         } else {
                             FloatingNavBar(
                                 backdrop = navigationBackdrop,
@@ -676,7 +677,7 @@ fun MainShell(
                             Text("Choose profile image")
                         }
                         if (customProfileImage != null) {
-                            TextButton(onClick = { profileImageViewModel.setImage(null) }) {
+                            TextButton(onClick = { profileImageViewModel.resetImage(context) }) {
                                 Text("Reset to YouTube Music image")
                             }
                         }

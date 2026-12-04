@@ -528,7 +528,7 @@ fun SyncedCoverVideoPlayer(
         modifier = modifier
             .then(if (fullBleed) Modifier.fillMaxSize() else Modifier.aspectRatio(16f / 9f))
             .clipToBounds()
-            .background(Color.Black)
+            .background(if (fullBleed && uiState !is SyncedVideoUiState.Ready) Color.Black.copy(alpha = 0.35f) else Color.Black)
             .videoTapGestures(
                 onTap = { if (!fullBleed) controlsVisible = !controlsVisible },
                 onDoubleTap = { offset, width ->
@@ -555,7 +555,9 @@ fun SyncedCoverVideoPlayer(
                 CircularProgressIndicator(
                     color = MaterialTheme.colorScheme.primary,
                     strokeWidth = 2.5.dp,
-                    modifier = Modifier.size(36.dp),
+                    modifier = Modifier
+                        .size(36.dp)
+                        .then(if (fullBleed) Modifier.align(Alignment.TopCenter).padding(top = 180.dp) else Modifier),
                 )
             }
 
@@ -606,10 +608,11 @@ fun SyncedCoverVideoPlayer(
                     Box(
                         Modifier.fillMaxSize().background(
                             Brush.verticalGradient(
-                                0f to Color.Black.copy(alpha = 0.30f),
-                                0.30f to Color.Transparent,
-                                0.50f to Color.Transparent,
-                                0.78f to Color.Black.copy(alpha = 0.50f),
+                                0f to Color.Black.copy(alpha = 0.32f),
+                                0.32f to Color.Transparent,
+                                0.44f to Color.Transparent,
+                                0.62f to Color.Black.copy(alpha = 0.40f),
+                                0.80f to Color.Black.copy(alpha = 0.68f),
                                 1f to Color.Black.copy(alpha = 0.90f),
                             )
                         )

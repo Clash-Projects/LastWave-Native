@@ -54,10 +54,11 @@ internal fun WavyProgressTrack(
     tertiaryColor: Color,
     modifier: Modifier = Modifier,
 ) {
+    val playerForeground = LocalPlayerForeground.current
     val primary = remember(primaryColor) { primaryColor.ensureLuminousForDarkBackground(0.38f) }
     val secondary = remember(secondaryColor) { secondaryColor.ensureLuminousForDarkBackground(0.32f) }
     val tertiary = remember(tertiaryColor) { tertiaryColor.ensureLuminousForDarkBackground(0.28f) }
-    val inactiveColor = Color.White.copy(alpha = if (isTranslucent) 0.24f else 0.22f)
+    val inactiveColor = playerForeground.copy(alpha = if (isTranslucent) 0.24f else 0.22f)
     val layer1 = remember(tertiary, isTranslucent) {
         listOf(
             tertiary.shiftTonal(+0.18f, 0.85f).copy(alpha = if (isTranslucent) 0.44f else 0.40f),
@@ -163,7 +164,7 @@ internal fun WavyProgressTrack(
         val center = Offset(thumbX, centerY)
         drawCircle(thumbColor.copy(alpha = 0.35f), thumbRadius + 3.5.dp.toPx(), center)
         drawCircle(thumbColor, thumbRadius, center)
-        drawCircle(Color.White.copy(alpha = 0.55f), thumbRadius, center, style = Stroke(1.2.dp.toPx()))
+        drawCircle(playerForeground.copy(alpha = 0.55f), thumbRadius, center, style = Stroke(1.2.dp.toPx()))
     }
 }
 

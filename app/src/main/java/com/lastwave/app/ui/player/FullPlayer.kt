@@ -719,13 +719,13 @@ internal fun FullPlayer(
     CompositionLocalProvider(
         LocalLiquidGlassBackdrop provides if (fullGlass) playerBackdrop else null,
         LocalLiquidGlassOverlayBackdrop provides if (fullGlass) playerBackdrop else null,
-        LocalIsDarkTheme provides true,
+        LocalIsDarkTheme provides !isThemeLight,
         LocalPlayerForeground provides playerForeground,
         LocalLyricsAlignment provides LyricsAlignment(lyricsCentered, onSetLyricsCentered),
         LocalLyricsStyleState provides LyricsStyleState(lyricsStyle, onSetLyricsStyle),
     ) {
     Surface(
-        color = MaterialTheme.colorScheme.surface,
+        color = if (isSolidBg) MaterialTheme.colorScheme.surfaceContainerLowest else MaterialTheme.colorScheme.surface,
         modifier = Modifier
             .fillMaxSize()
             .graphicsLayer {
@@ -1078,6 +1078,7 @@ internal fun FullPlayer(
                 val playerLyricsScrim = animateFloatAsState(
                     targetValue = when {
                         !playerLyricsActive || currentTab != FullPlayerTab.NOW_PLAYING -> 0f
+                        solidBackgroundVisible && isThemeLight -> 0f
                         // A moving canvas behind text needs a little more than a still cover.
                         showFullBleed -> if (activeCanvas != null) 0.58f else 0.5f
                         else -> 0.2f
