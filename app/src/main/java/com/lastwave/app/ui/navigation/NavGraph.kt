@@ -373,8 +373,7 @@ private fun RootNavHost(navController: NavHostController) {
                 }
             }
 
-            val restoreError = (webAuthState as? com.lastwave.app.ui.auth.WebAuthState.Error)?.message
-            val restoring = webAuthState == com.lastwave.app.ui.auth.WebAuthState.RestoringBackup
+            val loginError = (webAuthState as? com.lastwave.app.ui.auth.WebAuthState.Error)?.message
             LoginScreen(
                 onLoginWithYouTube = {
                     navController.navigate(Screen.YouTubeLogin.route)
@@ -382,10 +381,9 @@ private fun RootNavHost(navController: NavHostController) {
                 onContinueAsGuest = {
                     authViewModel.continueAsGuest()
                 },
-                onRestoreBackupAndSignIn = authViewModel::restoreBackupOnly,
                 onDismissError = authViewModel::dismissError,
-                errorMessage = restoreError,
-                isBusy = restoring,
+                errorMessage = loginError,
+                isBusy = webAuthState == com.lastwave.app.ui.auth.WebAuthState.CompletingSignIn,
                 onOpenDownloads = {
                     navController.navigate(Screen.Downloads.route)
                 },
