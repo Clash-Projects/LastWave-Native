@@ -117,7 +117,6 @@ open class MainShellActivity : androidx.fragment.app.FragmentActivity() {
         // playback or re-navigate; subsequent intents arrive via onNewIntent.
         if (savedInstanceState == null) {
             runCatching { lastFmAuthCallback.capture(intent) }
-        runCatching { artifyAuthCallback.capture(intent) }
             runCatching { artifyAuthCallback.capture(intent) }
                 .onFailure { android.util.Log.e(STARTUP_TAG, "Auth callback ignored during startup", it) }
             handlePlaybackIntent(intent)
