@@ -1,167 +1,33 @@
 package com.lastwave.app.ui.player
 
-import kotlinx.coroutines.Job
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.launch
-import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.Animatable
-import androidx.compose.animation.core.CubicBezierEasing
-import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.spring
-import androidx.compose.animation.core.tween
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Shadow
-import androidx.compose.ui.graphics.nativeCanvas
-import androidx.compose.animation.expandVertically
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.shrinkVertically
-import androidx.compose.animation.togetherWith
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.rounded.FormatSize
-import androidx.compose.material.icons.rounded.Share
-import com.lastwave.app.ui.player.lyricsshare.ShareLyricsDialog
-import com.lastwave.app.ui.player.lyricsshare.TrackInfo
-import com.lastwave.app.ui.player.lyricsshare.buildLyricsSnapshot
-import kotlin.math.roundToInt
-import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.gestures.detectTapGestures
-import androidx.compose.foundation.gestures.scrollBy
-import androidx.compose.foundation.interaction.DragInteraction
-import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.PressInteraction
-import androidx.compose.foundation.interaction.collectIsDraggedAsState
-import androidx.compose.foundation.interaction.collectIsPressedAsState
-import androidx.compose.foundation.layout.Arrangement
+import android.os.Build
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyListState
-import androidx.compose.foundation.lazy.itemsIndexed
-import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowForwardIos
-import androidx.compose.material.icons.rounded.Fullscreen
-import androidx.compose.material.icons.rounded.FullscreenExit
-import androidx.compose.material.icons.rounded.Language
-import androidx.compose.material.icons.rounded.Lyrics
-import androidx.compose.material.icons.rounded.MoreVert
-import androidx.compose.material.icons.rounded.MusicNote
-import androidx.compose.material.icons.rounded.MusicOff
-import androidx.compose.material.icons.rounded.Refresh
-import androidx.compose.material.icons.rounded.SkipNext
-import androidx.compose.material.icons.rounded.SkipPrevious
-import androidx.compose.material.icons.rounded.SyncDisabled
-import androidx.compose.material.icons.rounded.Timer
-import androidx.compose.material.icons.rounded.Translate
-import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.LocalTextStyle
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
-import androidx.compose.material3.Slider
-import androidx.compose.runtime.derivedStateOf
-import androidx.compose.runtime.mutableFloatStateOf
-import androidx.compose.runtime.mutableLongStateOf
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.runtime.setValue
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.key
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
-import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.withFrameNanos
-import androidx.compose.runtime.snapshotFlow
-import androidx.compose.ui.Alignment
-import androidx.compose.ui.draw.drawWithContent
-import androidx.compose.ui.draw.drawBehind
-import androidx.compose.ui.graphics.drawscope.clipRect
-import androidx.compose.ui.res.stringResource
-import androidx.compose.ui.text.TextLayoutResult
-import com.lastwave.app.R
-import com.lastwave.app.ui.theme.LocalLiquidGlass
-import com.lastwave.app.ui.theme.LiquidGlassPreset
-import com.lastwave.app.ui.theme.LiquidGlassSurface
-import com.lastwave.app.ui.theme.liquidGlassChrome
-import com.lastwave.app.ui.theme.liquidGlassContainerColor
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.BlurredEdgeTreatment
-import androidx.compose.ui.draw.clipToBounds
-import androidx.compose.ui.graphics.BlendMode
-import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.draw.blur
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.BlurEffect
-import androidx.compose.ui.graphics.TransformOrigin
-import androidx.compose.ui.input.pointer.pointerInput
-import androidx.compose.ui.layout.layout
-import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.text.SpanStyle
+import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.clearAndSetSemantics
+import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextStyle
-import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextMotion
 import androidx.compose.ui.unit.LayoutDirection
-import androidx.compose.ui.unit.sp
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import com.lastwave.app.data.local.LyricsProvider
-import com.lastwave.app.data.lyrics.LyricLine
-import com.lastwave.app.data.lyrics.LyricsTranslation
-import com.lastwave.app.data.lyrics.VocalRole
-import com.lastwave.app.data.lyrics.isRtlText
-import com.lastwave.app.data.lyrics.providerForSource
-import com.lastwave.app.data.lyrics.translationLanguageName
-import com.lastwave.app.data.lyrics.translationWireTarget
-import com.lastwave.app.playback.MusicPlayer
-import com.lastwave.app.playback.MusicPlayerState
-import com.lastwave.app.playback.PlaybackProgressState
-import com.lastwave.app.ui.common.ExpressiveInlineLoadingIndicator
-import com.lastwave.app.ui.common.ExpressiveMotion
-import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.collectLatest
-import androidx.lifecycle.repeatOnLifecycle
-import java.util.Locale
 
-/**
- * One vocal run (lead or backing). Unlit rows and line-synced rows are a
- * single Text; a lit word-synced row is a dim base plus a bright copy wiped
- * by the karaoke mask.
- */
 @Composable
 internal fun KaraokeVocal(
     vocal: StagedVocal,
@@ -174,78 +40,37 @@ internal fun KaraokeVocal(
     modifier: Modifier = Modifier,
     textColorOverride: Color? = null,
     themeSpec: LyricsThemeSpec? = null,
-    waveSettleUntilMs: Long? = null,
+    activation: () -> Float = { if (lit) 1f else 0f },
 ) {
     val playerForeground = LocalPlayerForeground.current
-    // The bundled lyric font has no Hindi/CJK/Arabic glyphs, so those fall back to a
-    // thin regular-weight system face; the system family honours the requested bold weight.
-    val style = remember(style, vocal.text, themeSpec) {
+    // The bundled Latin font's fallback does not honour bold in Hindi/CJK/Arabic.
+    val resolvedStyle = remember(style, vocal.text, themeSpec) {
         if (themeSpec?.fontFamily == null && vocal.text.hasNonLatinScript()) style.copy(fontFamily = FontFamily.Default) else style
     }
     val direction = if (vocal.isRtl) LayoutDirection.Rtl else LayoutDirection.Ltr
     CompositionLocalProvider(LocalLayoutDirection provides direction) {
-        if (lit && vocal.isWordSynced) {
-            KaraokeFillText(
-                vocal = vocal,
-                currentPositionMs = currentPositionMs,
-                style = style,
-                textAlign = textAlign,
-                emphasis = emphasis,
-                glow = glow,
-                modifier = modifier,
-                themeSpec = themeSpec,
-                waveSettleUntilMs = waveSettleUntilMs,
-            )
+        if (vocal.isWordSynced) {
+            // Keep the same shaped text before, during and after focus changes.
+            KaraokeFillText(vocal, currentPositionMs, resolvedStyle, textAlign, emphasis, glow, modifier, themeSpec, activation)
         } else {
-            val enableLineGlow = glow && (themeSpec == null || themeSpec.activeLineGlowRadiusPx > 0f)
-            val drawStyle = remember(style, lit, enableLineGlow, themeSpec) {
-                var s = if (themeSpec != null) {
-                    style.copy(
-                        fontFamily = themeSpec.fontFamily ?: style.fontFamily,
-                        fontWeight = if (lit) themeSpec.activeFontWeight else themeSpec.inactiveFontWeight,
-                    )
-                } else style
-                // On S+ the glow is a blurred copy of the same Text (see
-                // LyricGlowText); the shadow is only the pre-S fallback.
-                if (lit && enableLineGlow && android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.S) {
-                    s.copy(shadow = LYRIC_FALLBACK_SHADOW)
-                } else if (!lit && themeSpec?.inactiveTextDropShadow == true) {
-                    s.copy(
-                        shadow = Shadow(
-                            color = Color.Black.copy(alpha = 0.15f),
-                            offset = Offset(0f, 3f),
-                            blurRadius = 5f,
-                        )
-                    )
-                } else s
-            }
-            val lineAlpha = if (themeSpec?.wordGlideEffect == true) {
-                val animatedAlpha by animateFloatAsState(
-                    targetValue = if (lit) 1.0f else themeSpec.futureWordAlpha,
-                    animationSpec = tween(durationMillis = 1200, easing = FastOutSlowInEasing),
-                    label = "haloLineAlpha",
-                )
-                animatedAlpha
-            } else {
-                if (lit) 1f else LYRIC_IDLE_TEXT_ALPHA
-            }
-            val textColor = textColorOverride ?: playerForeground.copy(alpha = lineAlpha * emphasis)
-            Box(modifier) {
-                if (lit && enableLineGlow) {
-                    LyricGlowText(text = vocal.text, style = style, textAlign = textAlign)
-                }
-                Text(
-                    text = vocal.text,
-                    style = drawStyle,
-                    color = textColor,
-                    textAlign = textAlign,
-                    modifier = Modifier.fillMaxWidth(),
+            val drawStyle = remember(resolvedStyle, themeSpec) {
+                resolvedStyle.copy(
+                    fontFamily = themeSpec?.fontFamily ?: resolvedStyle.fontFamily,
+                    fontWeight = themeSpec?.activeFontWeight ?: resolvedStyle.fontWeight,
                 )
             }
+            Text(
+                text = vocal.text,
+                style = drawStyle,
+                color = textColorOverride ?: playerForeground.copy(alpha = emphasis),
+                textAlign = textAlign,
+                modifier = modifier.fillMaxWidth().graphicsLayer {
+                    alpha = LYRIC_IDLE_TEXT_ALPHA + (1f - LYRIC_IDLE_TEXT_ALPHA) * activation()
+                },
+            )
         }
     }
 }
-
 
 @Composable
 internal fun KaraokeFillText(
@@ -257,358 +82,101 @@ internal fun KaraokeFillText(
     glow: Boolean,
     modifier: Modifier = Modifier,
     themeSpec: LyricsThemeSpec? = null,
-    waveSettleUntilMs: Long? = null,
+    activation: () -> Float = { 1f },
 ) {
-    val playerForeground = LocalPlayerForeground.current
-    val isRtl = vocal.isRtl
-    val units = vocal.units
-    val charRanges = vocal.charRanges
-    val fullText = vocal.text
-    val currentWordIsLong by remember(units) {
-        derivedStateOf {
-            val p = currentPositionMs()
-            var idx = -1
-            for (i in units.indices) {
-                if (p >= units[i].timeMs) {
-                    idx = i
-                } else break
-            }
-            if (idx in units.indices) {
-                val text = vocal.parts.getOrNull(idx)?.trim() ?: ""
-                text.length >= 5
-            } else false
-        }
-    }
-    val enableLineGlow = glow && (themeSpec == null || themeSpec.activeLineGlowRadiusPx > 0f)
-    val activeWeight = themeSpec?.activeFontWeight ?: style.fontWeight ?: FontWeight.Bold
-    val activeFont = themeSpec?.fontFamily ?: style.fontFamily
-
-    val fillStyle = remember(playerForeground, style, glow, themeSpec, currentWordIsLong, enableLineGlow, activeWeight, activeFont) {
-        var s = style.copy(
-            fontWeight = activeWeight,
-            fontFamily = activeFont,
+    val foreground = LocalPlayerForeground.current
+    val fillStyle = remember(style, themeSpec) {
+        style.copy(
+            fontWeight = themeSpec?.activeFontWeight ?: style.fontWeight ?: FontWeight.Bold,
+            fontFamily = themeSpec?.fontFamily ?: style.fontFamily,
+            shadow = null,
         )
-        if (themeSpec?.selectiveLongWordGlow == true) {
-            val glowAlpha = if (currentWordIsLong) 0.90f else 0.10f
-            s = s.copy(
-                shadow = Shadow(
-                    color = playerForeground.copy(alpha = glowAlpha),
-                    offset = Offset.Zero,
-                    blurRadius = 14f,
-                )
-            )
-        } else if (themeSpec?.glowActiveWord == true) {
-            s = s.copy(
-                shadow = Shadow(
-                    color = if (themeSpec.useAccentForWordGlow) themeSpec.themeAccentColor ?: playerForeground else playerForeground.copy(alpha = themeSpec.activeWordGlowAlpha),
-                    offset = Offset.Zero,
-                    blurRadius = themeSpec.wordGlowRadiusPx,
-                )
-            )
-        } else if (enableLineGlow && android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.S) {
-            s = s.copy(shadow = LYRIC_FALLBACK_SHADOW)
-        }
-        s
     }
-    val baseStyle = remember(playerForeground, style, themeSpec, activeWeight, activeFont) {
-        var s = style.copy(
-            fontWeight = activeWeight,
-            fontFamily = activeFont,
-        )
+    val baseStyle = remember(fillStyle, themeSpec) {
         if (themeSpec?.inactiveTextDropShadow == true) {
-            s = s.copy(
-                shadow = Shadow(
-                    color = Color.Black.copy(alpha = 0.15f),
-                    offset = Offset(0f, 3f),
-                    blurRadius = 5f,
-                )
-            )
-        }
-        s
+            fillStyle.copy(shadow = Shadow(Color.Black.copy(alpha = 0.15f), Offset(0f, 3f), 5f))
+        } else fillStyle
     }
-    var layout by remember(fullText, activeWeight, activeFont) { mutableStateOf<TextLayoutResult?>(null) }
-    val letterWave = remember(vocal, layout, themeSpec, waveSettleUntilMs) {
-        layout?.let {
-            LyricsLetterWave(
-                vocal,
-                it,
-                waveSettleUntilMs ?: vocal.endMs,
-                continuousWave = themeSpec == null,
-            )
-        }
-    }
-    val maskPaint = remember {
-        android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
-            xfermode = android.graphics.PorterDuffXfermode(android.graphics.PorterDuff.Mode.DST_IN)
-        }
-    }
-    val clearPaint = remember {
-        android.graphics.Paint(android.graphics.Paint.ANTI_ALIAS_FLAG).apply {
-            xfermode = android.graphics.PorterDuffXfermode(android.graphics.PorterDuff.Mode.CLEAR)
-        }
-    }
-    val gradientBounds = remember { FloatArray(2) { -1f } }
-    val maskGradients = remember { KaraokeMaskGradients() }
-    val gradientIsRtl = remember { BooleanArray(2) } // [0] = bound, [1] = rtl
+    var layout by remember(vocal, fillStyle) { mutableStateOf<TextLayoutResult?>(null) }
+    val wave = remember(vocal, layout) { layout?.let { LyricsLetterWave(vocal, it) } }
+    val baseAlpha = themeSpec?.futureWordAlpha ?: LYRIC_LIT_BASE_ALPHA
+    val baseColor = if (themeSpec?.activeLineProgressFill == true) themeSpec.themeAccentColor ?: foreground else foreground
+    val outerGlow = glow && (themeSpec == null || themeSpec.activeLineGlowRadiusPx > 0f)
+    val innerGlow = glow && (themeSpec == null || themeSpec.glowActiveWord || themeSpec.selectiveLongWordGlow)
+    val density = LocalDensity.current
+    val outerRadius = with(density) { themeSpec?.activeLineGlowRadiusPx?.toDp() ?: LYRIC_GLOW_RADIUS }
+    val glowColor = if (themeSpec?.useAccentForWordGlow == true) themeSpec.themeAccentColor ?: foreground else foreground
 
-    Box(modifier = modifier) {
-        if (enableLineGlow) {
-            LyricGlowText(text = fullText, style = style, textAlign = textAlign)
-            val waveGlowStyle = remember(style) {
-                if (android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.S) {
-                    style.copy(shadow = LYRIC_FALLBACK_SHADOW.copy(blurRadius = LYRIC_FALLBACK_SHADOW.blurRadius * 1.5f))
-                } else style
+    Box(modifier) {
+        if (outerGlow || innerGlow) {
+            // Both halos select the same transformed clusters before blurring; no line-wide halo survives.
+            if (outerGlow) {
+                LyricLetterGlow(vocal, wave, currentPositionMs, fillStyle, textAlign, glowColor,
+                    outerRadius, LYRIC_GLOW_ALPHA * emphasis, activation)
             }
-            // The original bloom stays intact; this wider copy disappears completely at rest.
-            Text(
-                text = fullText,
-                style = waveGlowStyle,
-                color = if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.S) {
-                    playerForeground.copy(alpha = LYRIC_GLOW_ALPHA)
-                } else Color.Transparent,
-                textAlign = textAlign,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clearAndSetSemantics { }
-                    .blur(LYRIC_GLOW_RADIUS * 1.5f, BlurredEdgeTreatment.Unbounded)
-                    .drawWithContent {
-                        letterWave?.draw(this, currentPositionMs(), LYRIC_LIFT.toPx(), glowOnly = true)
-                    },
-            )
-        }
-        val baseColor = when {
-            themeSpec?.activeLineProgressFill == true ->
-                (themeSpec.themeAccentColor ?: Color(0xFFD49E9B)).copy(alpha = 0.6f * emphasis)
-            themeSpec != null ->
-                playerForeground.copy(alpha = themeSpec.futureWordAlpha * emphasis)
-            else ->
-                playerForeground.copy(alpha = LYRIC_LIT_BASE_ALPHA * emphasis)
+            if (innerGlow) {
+                val radius = with(density) { ((themeSpec?.wordGlowRadiusPx ?: 12f) * 0.28f).toDp() }
+                LyricLetterGlow(vocal, wave, currentPositionMs, fillStyle, textAlign, glowColor,
+                    radius, (themeSpec?.activeWordGlowAlpha ?: 0.65f) * emphasis, activation)
+            }
         }
         Text(
-            text = fullText,
+            text = vocal.text,
             style = baseStyle,
-            color = baseColor,
+            color = baseColor.copy(alpha = emphasis),
             textAlign = textAlign,
-            onTextLayout = { layout = it },
-            modifier = Modifier
-                .fillMaxWidth()
-                .drawWithContent {
-                    val wave = letterWave
-                    if (wave == null) drawContent()
-                    else wave.draw(this, currentPositionMs(), LYRIC_LIFT.toPx())
-                },
+            onTextLayout = { if (layout != it) layout = it },
+            modifier = Modifier.fillMaxWidth().graphicsLayer {
+                alpha = LYRIC_IDLE_TEXT_ALPHA + (baseAlpha - LYRIC_IDLE_TEXT_ALPHA) * activation()
+            }.drawWithContent {
+                val strength = activation()
+                if (strength <= 0f) drawContent()
+                else wave?.draw(this, currentPositionMs(), LYRIC_LIFT.toPx(), strength = strength) ?: drawContent()
+            },
         )
-        // Bright copy, revealed up to the sung extent with a feathered edge.
         Text(
-            text = fullText,
+            text = vocal.text,
             style = fillStyle,
-            color = playerForeground.copy(alpha = emphasis),
+            color = foreground.copy(alpha = emphasis),
             textAlign = textAlign,
-            modifier = Modifier
-                .fillMaxWidth()
-                .drawWithContent {
-                    val l = layout ?: return@drawWithContent
-                    val textLength = fullText.length
-                    if (textLength == 0) return@drawWithContent
-                    val pos = currentPositionMs()
-                    var fill = 0f
-                    var sylIdx = -1
-                    var sylP = 0f
-                    for (i in units.indices) {
-                        val syl = units[i]
-                        if (pos < syl.timeMs) break
-                        val (cs, ce) = charRanges[i]
-                        val effectiveDur = if (syl.durationMs > 0L) syl.durationMs else {
-                            val nextTime = units.getOrNull(i + 1)?.timeMs
-                            if (nextTime != null && nextTime > syl.timeMs) {
-                                (nextTime - syl.timeMs).coerceIn(120L, 1500L)
-                            } else if (vocal.endMs != null && vocal.endMs > syl.timeMs) {
-                                (vocal.endMs - syl.timeMs).coerceIn(150L, 1000L)
-                            } else {
-                                350L
-                            }
-                        }
-                        val linear = ((pos - syl.timeMs).toFloat() / effectiveDur.toFloat()).coerceIn(0f, 1f)
-                        // Mild ease-out: a sung syllable attacks fast and
-                        // sustains, so a linear wipe reads as lagging.
-                        val p = 1f - Math.pow((1f - linear).toDouble(), 1.4).toFloat()
-                        fill = cs + (ce - cs) * p
-                        sylIdx = i
-                        sylP = p
-                        if (p < 1f) break
-                    }
-                    if (fill <= 0f || sylIdx < 0) return@drawWithContent
-                    val liftPx = LYRIC_LIFT.toPx()
-                    val wavePadding = if (letterWave?.isAnimating(pos) == true) {
-                        liftPx + (l.getLineBottom(0) - l.getLineTop(0)) * 0.08f
-                    } else 0f
-                    if (fill >= textLength) {
-                        letterWave?.draw(this, pos, liftPx) ?: drawContent()
-                        return@drawWithContent
-                    }
-                    // Interpolate across the syllable's pixel extent, not
-                    // per char: in Indic/complex scripts offsets inside a
-                    // grapheme cluster (matras, conjuncts) report stalled
-                    // or backward x, which froze/jumped the wipe.
-                    val (sCs, sCe) = charRanges[sylIdx]
-                    val startIdx = sCs.coerceIn(0, textLength - 1)
-                    val lastIdx = (sCe - 1).coerceIn(startIdx, textLength - 1)
-                    val sameLine = l.getLineForOffset(startIdx) == l.getLineForOffset(lastIdx)
-                    val lineIdx: Int
-                    val x: Float
-                    var feather = 12f
-                    if (sameLine) {
-                        lineIdx = l.getLineForOffset(startIdx)
-                        // Skip the separator space so the wipe starts on the glyphs.
-                        var glyphStart = startIdx
-                        while (glyphStart < lastIdx && fullText[glyphStart] == ' ') glyphStart++
-                        val xs = l.getHorizontalPosition(glyphStart, true)
-                        val xe = if (sCe < textLength && l.getLineForOffset(sCe) == lineIdx) {
-                            l.getHorizontalPosition(sCe, true)
-                        } else if (isRtl) l.getLineLeft(lineIdx) else l.getLineRight(lineIdx)
-                        x = xs + (xe - xs) * sylP
-                        // Soft edge proportional to the syllable: short
-                        // syllables stay crisp, long held notes glide.
-                        feather = (kotlin.math.abs(xe - xs) * 0.35f).coerceIn(8f, 22f)
-                    } else {
-                        val charIdx = fill.toInt().coerceIn(0, textLength - 1)
-                        val frac = fill - charIdx
-                        lineIdx = l.getLineForOffset(charIdx)
-                        val x0 = l.getHorizontalPosition(charIdx, true)
-                        val x1 = if (charIdx + 1 < textLength && l.getLineForOffset(charIdx + 1) == lineIdx) {
-                            l.getHorizontalPosition(charIdx + 1, true)
-                        } else if (isRtl) l.getLineLeft(lineIdx) else l.getLineRight(lineIdx)
-                        x = x0 + (x1 - x0) * frac
-                    }
-                    val canvas = drawContext.canvas.nativeCanvas
-                    if (l.lineCount <= 1) {
-                        // Unrestricted vertical bounds for single-line rows
-                        val top = -size.height
-                        val bottom = size.height * 2f
-                        val checkpoint = canvas.saveLayer(-wavePadding, top, size.width + wavePadding, bottom, null)
-                        letterWave?.draw(this, pos, liftPx) ?: drawContent()
-                        val xStart = (x - feather).coerceAtLeast(0f)
-                        val xEnd = (x + feather).coerceAtMost(size.width)
-                        if (isRtl) {
-                            if (xStart > 0f) canvas.drawRect(-wavePadding, top, xStart, bottom, clearPaint)
-                        } else {
-                            if (xEnd < size.width) canvas.drawRect(xEnd, top, size.width + wavePadding, bottom, clearPaint)
-                        }
-                        if (xEnd > xStart) {
-                            if (gradientBounds[0] != xStart || gradientBounds[1] != xEnd ||
-                                !gradientIsRtl[0] || gradientIsRtl[1] != isRtl
-                            ) {
-                                gradientBounds[0] = xStart
-                                gradientBounds[1] = xEnd
-                                gradientIsRtl[0] = true
-                                gradientIsRtl[1] = isRtl
-                                maskPaint.shader = null
-                                maskPaint.shader = maskGradients.place(rtl = isRtl, xStart, xEnd)
-                            }
-                            canvas.drawRect(xStart, top, xEnd, bottom, maskPaint)
-                        }
-                        canvas.restoreToCount(checkpoint)
-                    } else {
-                        // For wrapped multi-line rows, split strictly in the middle of line spacing
-                        val splitTop = if (lineIdx > 0) {
-                            (l.getLineBottom(lineIdx - 1) + l.getLineTop(lineIdx)) / 2f
-                        } else {
-                            -size.height
-                        }
-                        val splitBottom = if (lineIdx + 1 < l.lineCount) {
-                            (l.getLineBottom(lineIdx) + l.getLineTop(lineIdx + 1)) / 2f
-                        } else {
-                            size.height * 2f
-                        }
-
-                        // Visual rows above the one being sung are fully sung:
-                        // draw them straight without touching or clipping their bottom descenders.
-                        if (lineIdx > 0) {
-                            val saved = canvas.save()
-                            canvas.clipRect(-size.width, -size.height, size.width * 2f, splitTop)
-                            letterWave?.draw(this, pos, liftPx) ?: drawContent()
-                            canvas.restoreToCount(saved)
-                        }
-
-                        // Offscreen layer bounded between splitTop and splitBottom for the active row.
-                        val checkpoint = canvas.saveLayer(-wavePadding, splitTop, size.width + wavePadding, splitBottom, null)
-                        letterWave?.draw(this, pos, liftPx) ?: drawContent()
-                        val xStart = (x - feather).coerceAtLeast(0f)
-                        val xEnd = (x + feather).coerceAtMost(size.width)
-                        if (isRtl) {
-                            if (xStart > 0f) canvas.drawRect(-wavePadding, splitTop, xStart, splitBottom, clearPaint)
-                        } else {
-                            if (xEnd < size.width) canvas.drawRect(xEnd, splitTop, size.width + wavePadding, splitBottom, clearPaint)
-                        }
-                        if (xEnd > xStart) {
-                            if (gradientBounds[0] != xStart || gradientBounds[1] != xEnd ||
-                                !gradientIsRtl[0] || gradientIsRtl[1] != isRtl
-                            ) {
-                                gradientBounds[0] = xStart
-                                gradientBounds[1] = xEnd
-                                gradientIsRtl[0] = true
-                                gradientIsRtl[1] = isRtl
-                                maskPaint.shader = null
-                                maskPaint.shader = maskGradients.place(rtl = isRtl, xStart, xEnd)
-                            }
-                            canvas.drawRect(xStart, splitTop, xEnd, splitBottom, maskPaint)
-                        }
-                        canvas.restoreToCount(checkpoint)
-                    }
-                },
+            modifier = Modifier.fillMaxWidth().clearAndSetSemantics { }.graphicsLayer {
+                alpha = activation()
+            }.drawWithContent {
+                val strength = activation()
+                if (strength > 0f) wave?.draw(this, currentPositionMs(), LYRIC_LIFT.toPx(), highlightOnly = true, strength = strength)
+            },
         )
     }
 }
 
-/**
- * Feather gradients for the karaoke wipe. The edge moves every frame, and a
- * fresh LinearGradient per frame churned the GC during word-synced lyrics.
- * Instead one unit-width gradient per direction is created once and only its
- * local matrix is moved/stretched to [xStart, xEnd]; CLAMP tiling makes it
- * render identically to a gradient built at those coordinates.
- */
-
-internal class KaraokeMaskGradients {
-    private val ltr = android.graphics.LinearGradient(
-        0f, 0f, 1f, 0f,
-        android.graphics.Color.WHITE,
-        android.graphics.Color.TRANSPARENT,
-        android.graphics.Shader.TileMode.CLAMP,
-    )
-    private val rtl = android.graphics.LinearGradient(
-        0f, 0f, 1f, 0f,
-        android.graphics.Color.TRANSPARENT,
-        android.graphics.Color.WHITE,
-        android.graphics.Shader.TileMode.CLAMP,
-    )
-    private val matrix = android.graphics.Matrix()
-
-    fun place(rtl: Boolean, xStart: Float, xEnd: Float): android.graphics.Shader {
-        val shader = if (rtl) this.rtl else ltr
-        matrix.setScale((xEnd - xStart).coerceAtLeast(0.001f), 1f)
-        matrix.postTranslate(xStart, 0f)
-        shader.setLocalMatrix(matrix)
-        return shader
-    }
-}
-
-/**
- * Below API 31 Modifier.blur is a no-op, so the caller keeps the shadow there
- * and this draws nothing. An unbounded edge treatment keeps the halo from
- * being cut off at the Text's own bounds.
- */
 @Composable
-internal fun LyricGlowText(text: String, style: TextStyle, textAlign: TextAlign = TextAlign.Start) {
-    val playerForeground = LocalPlayerForeground.current
-    if (android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.S) return
+private fun LyricLetterGlow(
+    vocal: StagedVocal,
+    wave: LyricsLetterWave?,
+    currentPositionMs: () -> Long,
+    style: TextStyle,
+    textAlign: TextAlign,
+    color: Color,
+    radius: androidx.compose.ui.unit.Dp,
+    alpha: Float,
+    activation: () -> Float,
+) {
+    val supportsBlur = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
+    val shadowRadius = with(LocalDensity.current) { radius.toPx() }
+    val glowStyle = remember(style, supportsBlur, color, shadowRadius, alpha) {
+        if (supportsBlur) style else style.copy(shadow = Shadow(color.copy(alpha = alpha), Offset.Zero, shadowRadius))
+    }
     Text(
-        text = text,
-        style = style,
-        color = playerForeground.copy(alpha = LYRIC_GLOW_ALPHA),
+        text = vocal.text,
+        style = glowStyle,
+        color = if (supportsBlur) color.copy(alpha = alpha) else Color.Transparent,
         textAlign = textAlign,
-        modifier = Modifier
-            .fillMaxWidth()
-            .blur(LYRIC_GLOW_RADIUS, BlurredEdgeTreatment.Unbounded),
+        modifier = Modifier.fillMaxWidth().clearAndSetSemantics { }
+            .blur(radius, BlurredEdgeTreatment.Unbounded)
+            .drawWithContent {
+                val strength = activation()
+                if (strength > 0f) wave?.draw(this, currentPositionMs(), LYRIC_LIFT.toPx(), glowOnly = true, strength = strength)
+            },
     )
 }
 

@@ -528,7 +528,6 @@ fun ModernLyricsPanel(
                                         subReveal = { subReveal.value },
                                         displayMode = displayMode,
                                         progressFlow = progressFlow,
-                                        progressInitial = progressInitial,
                                         state = state,
                                         player = player,
                                         lyricsOffsetMs = lyricsOffsetMs,
