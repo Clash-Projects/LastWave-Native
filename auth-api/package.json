@@ -1,0 +1,21 @@
+{
+  "name": "artify-auth-api",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "typecheck": "tsc --noEmit"
+  },
+  "dependencies": {
+    "@neondatabase/serverless": "^1.0.2",
+    "@vercel/node": "^5.3.0",
+    "bcryptjs": "^3.0.2",
+    "jose": "^6.1.0",
+    "resend": "^6.0.2"
+  },
+  "devDependencies": {
+    "@types/bcryptjs": "^2.4.6",
+    "@types/node": "^22.15.30",
+    "typescript": "^5.8.3"
+  }
+}
