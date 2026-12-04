@@ -716,6 +716,7 @@ internal fun FullPlayer(
         )
         return
     }
+    val isSolidBg = nowPlayingBackgroundStyle == NowPlayingBackgroundStyle.SOLID
     CompositionLocalProvider(
         LocalLiquidGlassBackdrop provides if (fullGlass) playerBackdrop else null,
         LocalLiquidGlassOverlayBackdrop provides if (fullGlass) playerBackdrop else null,
@@ -746,7 +747,6 @@ internal fun FullPlayer(
 
             val isLyricsTab = currentTab == FullPlayerTab.LYRICS
             val isMonetBg = nowPlayingBackgroundStyle == NowPlayingBackgroundStyle.MONET_DYNAMIC
-            val isSolidBg = nowPlayingBackgroundStyle == NowPlayingBackgroundStyle.SOLID
             val isStaticBlurBg = nowPlayingBackgroundStyle == NowPlayingBackgroundStyle.STATIC_BLUR
             val showLyricsFluid = !isMonetBg && !isSolidBg && !isStaticBlurBg && rotatingBackgroundEnabled
             if (!isMonetBg && !isSolidBg) {
@@ -1338,7 +1338,8 @@ internal fun FullPlayer(
                                 // Tablet fullscreen lyrics span a wide screen; side-staged rows
                                 // read as ragged, so they are always centred there.
                                 val tabletFullscreen = isTablet && lyricsFullscreen
-                                CompositionLocalProvider(
+                                val isSolidBg = nowPlayingBackgroundStyle == NowPlayingBackgroundStyle.SOLID
+    CompositionLocalProvider(
                                     LocalLyricsAlignment provides if (tabletFullscreen) LyricsAlignment(centered = true) else LocalLyricsAlignment.current,
                                 ) {
                                 Row(Modifier.fillMaxSize()) {
