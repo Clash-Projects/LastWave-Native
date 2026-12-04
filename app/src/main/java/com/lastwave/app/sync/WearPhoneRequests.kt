@@ -13,6 +13,7 @@ interface WearPhoneEndpoint {
     suspend fun sendPlaybackState(nodeId: String)
     suspend fun getSyncedWatchPlaylists(): List<WearPlaylistItem>
     suspend fun playlistPage(request: WearPlaylistTracksRequest): WearPlaylistTracksResponse
+    suspend fun cachePlaylistPage(page: WearPlaylistTracksResponse)
     suspend fun lyrics(request: WearLyricsRequest): WearLyricsPayload
     suspend fun command(command: PlaybackCommand)
     suspend fun send(nodeId: String, path: String, payload: String)
@@ -34,8 +35,11 @@ internal class WearPhoneRequests(private val endpoint: WearPhoneEndpoint) {
             }
             WearableProtocol.PATH_PLAYLISTS_REQUEST -> endpoint.send(nodeId, WearableProtocol.PATH_PLAYLISTS_RESPONSE,
                 json.encodeToString(WearPlaylistsPayload(endpoint.getSyncedWatchPlaylists()).forWearTransport()))
-            WearableProtocol.PATH_PLAYLIST_TRACKS_REQUEST -> endpoint.send(nodeId, WearableProtocol.PATH_PLAYLIST_TRACKS_RESPONSE,
-                json.encodeToString(endpoint.playlistPage(json.decodeFromString(raw))))
+            WearableProtocol.PATH_PLAYLIST_TRACKS_REQUEST -> {
+                val page = endpoint.playlistPage(json.decodeFromString(raw))
+                endpoint.cachePlaylistPage(page)
+                endpoint.send(nodeId, WearableProtocol.PATH_PLAYLIST_TRACKS_RESPONSE, json.encodeToString(page))
+            }
             WearableProtocol.PATH_LYRICS_REQUEST -> {
                 val request = json.decodeFromString<WearLyricsRequest>(raw)
                 val payload = try {

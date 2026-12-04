@@ -5,6 +5,7 @@ import android.net.Uri
 import com.google.android.gms.wearable.DataMap
 import com.google.android.gms.wearable.Wearable
 import com.lastwave.core.sync.WearPlaybackState
+import com.lastwave.core.sync.WearPlaylistTracksResponse
 import com.lastwave.core.sync.WearPlaylistsPayload
 import com.lastwave.core.sync.WearableProtocol
 import com.lastwave.wear.data.WearRepository
@@ -38,7 +39,12 @@ internal class WearArtworkCache(context: Context, private val repository: WearRe
             }
             WearableProtocol.PATH_SYNCED_PLAYLISTS -> json.decodeFromString<WearPlaylistsPayload>(payload)
                 .playlists.mapIndexedNotNull { index, item -> item.artworkUrl?.let { "art_$index" to it } }
-            else -> emptyList()
+            WearableProtocol.PATH_PLAYLIST_TRACKS_RESPONSE -> json.decodeFromString<WearPlaylistTracksResponse>(payload)
+                .tracks.mapIndexedNotNull { index, track -> track.artworkUrl?.let { "art_$index" to it } }
+            else -> if (path.startsWith(WearableProtocol.PATH_PLAYLIST_SNAPSHOT_PREFIX)) {
+                json.decodeFromString<WearPlaylistTracksResponse>(payload).tracks
+                    .mapIndexedNotNull { index, track -> track.artworkUrl?.let { "art_$index" to it } }
+            } else emptyList()
         }
         mutex.withLock {
             for ((key, uri) in artwork) {

@@ -51,6 +51,7 @@ class WearPhoneRequestsTest {
         assertEquals("watch", node)
         assertEquals(WearableProtocol.PATH_PLAYLIST_TRACKS_RESPONSE, path)
         assertEquals(40, json.decodeFromString<WearPlaylistTracksResponse>(encoded).offset)
+        assertEquals(40, phone.cachedPages.single().offset)
     }
 
     @Test fun lyricTimeoutCompletesWithEmptyPayloadForRequestedTrack() = runTest {
@@ -70,12 +71,14 @@ class WearPhoneRequestsTest {
         val commands = mutableListOf<PlaybackCommand>()
         val events = mutableListOf<String>()
         val sent = mutableListOf<Triple<String, String, String>>()
+        val cachedPages = mutableListOf<WearPlaylistTracksResponse>()
         override suspend fun setVisible(nodeId: String, visible: Boolean) { events += "visible:$nodeId:$visible" }
         override suspend fun sendSnapshot(nodeId: String) { events += "snapshot:$nodeId" }
         override suspend fun sendPlaybackState(nodeId: String) { events += "playback:$nodeId" }
         override suspend fun getSyncedWatchPlaylists() = emptyList<WearPlaylistItem>()
         override suspend fun playlistPage(request: WearPlaylistTracksRequest) = WearPlaylistTracksResponse(
             playlistId = request.playlistId, playlistTitle = "Playlist", offset = request.offset, totalCount = 100)
+        override suspend fun cachePlaylistPage(page: WearPlaylistTracksResponse) { cachedPages += page }
         override suspend fun lyrics(request: WearLyricsRequest): WearLyricsPayload {
             delay(lyricDelay)
             return WearLyricsPayload(request.songId)

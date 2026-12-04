@@ -13,6 +13,7 @@ import com.google.android.gms.wearable.Wearable
 import com.lastwave.core.sync.PlaybackCommand
 import com.lastwave.core.sync.WearLyricsRequest
 import com.lastwave.core.sync.WearPlaylistTracksRequest
+import com.lastwave.core.sync.WearPlaylistTracksResponse
 import com.lastwave.core.sync.WearVisibility
 import com.lastwave.core.sync.WearableProtocol
 import com.lastwave.wear.data.WearRepository
@@ -89,14 +90,25 @@ class WearSyncClient(context: Context, private val repository: WearRepository) {
             attempt {
                 val items = dataClient.getDataItems(Uri.parse("wear://*$path"), DataClient.FILTER_PREFIX).await()
                 items.use { buffer ->
+                    val snapshots = mutableListOf<Triple<Int, String, DataMap>>()
                     for (item in buffer) {
-                        receiveData(item.uri.path.orEmpty(), DataMapItem.fromDataItem(item).dataMap)
+                        val itemPath = item.uri.path.orEmpty()
+                        val map = DataMapItem.fromDataItem(item).dataMap
+                        if (path == WearableProtocol.PATH_PLAYLIST_SNAPSHOT_PREFIX) {
+                            val offset = map.getString("payload")?.let {
+                                runCatching { json.decodeFromString<WearPlaylistTracksResponse>(it).offset }
+                                    .getOrDefault(Int.MAX_VALUE)
+                            } ?: Int.MAX_VALUE
+                            snapshots += Triple(offset, itemPath, map)
+                        } else {
+                            receiveData(itemPath, map)
+                        }
                     }
+                    snapshots.sortedBy { it.first }.forEach { (_, itemPath, map) -> receiveData(itemPath, map) }
                 }
             }
         }
     }
-
     internal fun receiveDataEvent(path: String, map: DataMap) {
         val payload = map.getString("payload") ?: return
         // Apply metadata before the listener callback returns; assets can finish independently.

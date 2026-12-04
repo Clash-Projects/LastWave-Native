@@ -75,6 +75,10 @@ kotlin {
 }
 
 dependencies {
+    implementation("androidx.media3:media3-exoplayer:1.2.1")
+    implementation("androidx.media3:media3-session:1.2.1")
+    implementation("androidx.media3:media3-datasource:1.2.1")
+    implementation(libs.okhttp.core)
     implementation(project(":core"))
 
     implementation(platform(libs.androidx.compose.bom))
