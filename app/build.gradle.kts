@@ -503,6 +503,7 @@ dependencies {
     ksp(libs.room.compiler)
 
     implementation(libs.datastore.preferences)
+    implementation("androidx.security:security-crypto:1.1.0-alpha06")
     implementation(libs.coil.compose)
     // Lyrics sync uses the in-house reference implementation
     // (mirrors Metrolist/SimpMusic start-based active-index + per-frame
