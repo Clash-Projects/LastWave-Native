@@ -44,6 +44,7 @@ fun QueueScreen(
     connected: Boolean = true,
     onRetry: () -> Unit = {},
     onSelectIndex: (Int) -> Unit,
+    standalone: Boolean = false,
 ) {
     val context = LocalContext.current
     val listState = rememberTransformingLazyColumnState()
@@ -74,7 +75,7 @@ fun QueueScreen(
                 }
             }
 
-            if (!connected) item { WatchAction("Phone not connected", "Retry connection", onRetry) }
+            if (!connected && !standalone) item { WatchAction("Phone not connected", "Retry connection", onRetry) }
             if (queue.tracks.isEmpty()) {
                 item {
                     Text(
@@ -92,7 +93,7 @@ fun QueueScreen(
                     val isCurrent = index == queue.currentIndex
                     Button(
                         onClick = { onSelectIndex(index) },
-                        enabled = connected,
+                        enabled = connected || standalone,
                         transformation = SurfaceTransformation(transformationSpec),
                         modifier = Modifier
                             .fillMaxWidth()

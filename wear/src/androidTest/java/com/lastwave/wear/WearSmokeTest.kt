@@ -1,6 +1,14 @@
 package com.lastwave.wear
 
+import android.content.ComponentName
+import android.net.Uri
+import androidx.media3.common.MediaItem
+import androidx.media3.session.MediaController
+import androidx.media3.session.SessionToken
+import com.lastwave.wear.playback.WearPlaybackService
 import java.io.File
+import java.io.FileOutputStream
+import java.util.concurrent.TimeUnit
 import androidx.test.uiautomator.By
 import androidx.test.uiautomator.UiDevice
 import androidx.test.uiautomator.Until
@@ -24,6 +32,64 @@ import org.junit.runner.RunWith
 class WearSmokeTest {
     @get:Rule val compose = createAndroidComposeRule<MainActivity>()
 
+    @Test fun standaloneMediaSessionPlaysLocalAudioWithoutPhone() {
+        val app = compose.activity.application as WearApp
+        val context = compose.activity
+        app.repository.setPhoneConnected(false)
+        app.repository.setOutputOnWatch(true)
+        val audio = File(context.cacheDir, "wear-standalone-smoke.wav")
+        writeSilentWav(audio)
+        lateinit var future: com.google.common.util.concurrent.ListenableFuture<MediaController>
+        InstrumentationRegistry.getInstrumentation().runOnMainSync {
+            future = MediaController.Builder(
+                context,
+                SessionToken(context, ComponentName(context, WearPlaybackService::class.java)),
+            ).buildAsync()
+        }
+        val controller = future.get(15, TimeUnit.SECONDS)
+        try {
+            InstrumentationRegistry.getInstrumentation().runOnMainSync {
+                controller.setMediaItem(MediaItem.fromUri(Uri.fromFile(audio)))
+                controller.prepare()
+                controller.play()
+            }
+            compose.waitUntil(10_000) {
+                app.repository.activePlaybackState.value.isPlaying && app.repository.activePlaybackState.value.title.isBlank()
+            }
+            check(!app.repository.isPhoneConnected.value)
+            check(app.repository.isOutputOnWatch.value)
+        } finally {
+            InstrumentationRegistry.getInstrumentation().runOnMainSync {
+                controller.pause()
+                controller.release()
+                app.repository.setOutputOnWatch(false)
+            }
+            MediaController.releaseFuture(future)
+            audio.delete()
+        }
+    }
+
+    private fun writeSilentWav(file: File) {
+        val sampleRate = 22_050
+        val dataSize = sampleRate * 2 * 8
+        FileOutputStream(file).use { output ->
+            fun int(value: Int) = output.write(byteArrayOf(value.toByte(), (value shr 8).toByte(), (value shr 16).toByte(), (value shr 24).toByte()))
+            fun short(value: Int) = output.write(byteArrayOf(value.toByte(), (value shr 8).toByte()))
+            output.write("RIFF".toByteArray())
+            int(36 + dataSize)
+            output.write("WAVEfmt ".toByteArray())
+            int(16)
+            short(1)
+            short(1)
+            int(sampleRate)
+            int(sampleRate * 2)
+            short(2)
+            short(16)
+            output.write("data".toByteArray())
+            int(dataSize)
+            output.write(ByteArray(dataSize))
+        }
+    }
     @Test fun fakePhoneNavigationLyricsQueueAndRotaryDoNotCrash() {
         val app = compose.activity.application as WearApp
         val device = UiDevice.getInstance(InstrumentationRegistry.getInstrumentation())

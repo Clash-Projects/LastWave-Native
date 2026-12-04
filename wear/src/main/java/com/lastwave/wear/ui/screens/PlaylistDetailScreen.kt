@@ -53,6 +53,7 @@ fun PlaylistDetailScreen(
     connected: Boolean = true,
     onRetry: () -> Unit = {},
     contentVersion: Int = 0,
+    standalone: Boolean = false,
 ) {
     val context = LocalContext.current
     val listState = rememberTransformingLazyColumnState()
@@ -65,7 +66,7 @@ fun PlaylistDetailScreen(
     ScreenScaffold(
         scrollState = listState,
         edgeButton = {
-            if (connected && !tracks.isNullOrEmpty()) {
+            if ((connected || standalone) && !tracks.isNullOrEmpty()) {
                 EdgeButton(
                     onClick = onPlayAll,
                     buttonSize = EdgeButtonSize.Small,
@@ -98,7 +99,8 @@ fun PlaylistDetailScreen(
             }
 
             when {
-                !connected -> item { WatchAction("Phone not connected", "Retry connection", onRetry) }
+                !connected && !standalone -> item { WatchAction("Phone not connected", "Retry connection", onRetry) }
+                tracks == null && standalone -> item { WatchMessage("Tracks are not synced to this watch yet") }
                 tracks == null -> {
                     item {
                         Box(

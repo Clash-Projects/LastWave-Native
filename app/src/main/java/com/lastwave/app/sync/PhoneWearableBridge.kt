@@ -232,6 +232,17 @@ class PhoneWearableBridge @Inject constructor(
                 .map { it.toWearTrackItem() }).forWearTransport().tracks)
     }
 
+    override suspend fun cachePlaylistPage(page: WearPlaylistTracksResponse) {
+        val artworkItems = page.tracks.mapIndexedNotNull { index, track ->
+            track.artworkUrl?.takeIf { it.startsWith("http://") || it.startsWith("https://") }
+                ?.let { "art_$index" to it }
+        }.toMap()
+        publish(
+            "${WearableProtocol.PATH_PLAYLIST_SNAPSHOT_PREFIX}${page.playlistId}/${page.offset}",
+            json.encodeToString(page),
+            artworkItems = artworkItems,
+        )
+    }
     override suspend fun lyrics(request: WearLyricsRequest): WearLyricsPayload = withContext(Dispatchers.IO) {
         val current = player.state.value.current
         if (current == null || current.wearId() != request.songId) return@withContext WearLyricsPayload(request.songId)
