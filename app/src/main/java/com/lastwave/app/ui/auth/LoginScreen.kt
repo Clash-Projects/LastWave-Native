@@ -1,7 +1,5 @@
 package com.lastwave.app.ui.auth
 
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -17,7 +15,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.rounded.CloudDownload
 import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.Headphones
 import androidx.compose.material.icons.rounded.PersonOutline
@@ -48,15 +45,13 @@ import com.lastwave.app.R
 import com.lastwave.app.ui.common.adaptiveContentWidth
 
 /**
- * Artify-branded onboarding. Guest access and backup restore deliberately
- * remain available; YouTube Music authentication continues to use the
- * existing cookie-capture flow.
+ * Artify-branded onboarding. YouTube Music authentication continues to use
+ * the existing cookie-capture flow; backup restore is intentionally removed.
  */
 @Composable
 fun LoginScreen(
     onLoginWithYouTube: () -> Unit,
     onContinueAsGuest: () -> Unit,
-    onRestoreBackupAndSignIn: ((String) -> Unit)? = null,
     onDismissError: (() -> Unit)? = null,
     errorMessage: String? = null,
     isBusy: Boolean = false,
@@ -67,22 +62,6 @@ fun LoginScreen(
         mutableStateOf(
             if (com.lastwave.app.di.DataStoreModule.consumePrefsReset()) context.getString(R.string.login_prefs_reset) else null,
         )
-    }
-    val restoreBackupLauncher = rememberLauncherForActivityResult(
-        contract = ActivityResultContracts.OpenDocument(),
-    ) { uri ->
-        if (uri != null && onRestoreBackupAndSignIn != null) {
-            val content = runCatching {
-                context.contentResolver.openInputStream(uri)?.bufferedReader()?.use { it.readText() }
-                    ?: error("Could not read this backup")
-            }
-            content.onSuccess {
-                restoreReadError = null
-                onRestoreBackupAndSignIn(it)
-            }.onFailure {
-                restoreReadError = it.message ?: "Could not read this backup"
-            }
-        }
     }
 
     Scaffold(containerColor = MaterialTheme.colorScheme.background) { padding ->
@@ -186,24 +165,6 @@ fun LoginScreen(
                             textAlign = TextAlign.Center,
                         )
 
-                        if (onRestoreBackupAndSignIn != null) {
-                            Spacer(Modifier.height(16.dp))
-                            OutlinedButton(
-                                onClick = {
-                                    restoreBackupLauncher.launch(arrayOf("application/json", "text/plain", "*/*"))
-                                },
-                                enabled = !isBusy,
-                                shapes = ButtonDefaults.shapes(),
-                                modifier = Modifier.fillMaxWidth().height(48.dp),
-                            ) {
-                                Icon(
-                                    Icons.Rounded.CloudDownload,
-                                    contentDescription = null,
-                                    modifier = Modifier.padding(end = 8.dp),
-                                )
-                                Text("Restore backup")
-                            }
-                        }
                     }
                 }
 
