@@ -225,6 +225,23 @@ object DiscordPresence {
         state.isPlaying || state.isBuffering
 
     /**
+     * How long an opted-in "Paused" card stays up. Discord keeps a card after
+     * the app dies, so a paused card must expire on its own rather than wait
+     * for a resume that may never come.
+     */
+    const val PAUSED_CARD_TTL_MS = 10 * 60_000L
+
+    /**
+     * Whether the card is shown at all. A playing track always is. A paused one
+     * only when the user opted in, the pause followed real playback in this
+     * process ([pausedForMs] is null otherwise, so a restored session never
+     * publishes), and it is younger than [PAUSED_CARD_TTL_MS].
+     */
+    fun shouldShow(state: MusicPlayerState, showWhenPaused: Boolean, pausedForMs: Long?): Boolean =
+        isPlayingForPresence(state) ||
+            (showWhenPaused && pausedForMs != null && pausedForMs < PAUSED_CARD_TTL_MS)
+
+    /**
      * Everything the card renders that is not a position tick. Two states with
      * the same signature are visually identical, so a repush would be pure
      * cost — this is the dedupe that keeps a 16 Hz position stream off the
