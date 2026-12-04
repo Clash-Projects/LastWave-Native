@@ -64,6 +64,7 @@ class DjController @Inject constructor(
     @Volatile private var planning = false
 
     private var duckGen = 0
+    private var lastOnline = true
     private var curVol = -1f
 
     private suspend fun ramp(player: MusicPlayer, to: Float, ms: Long) {
@@ -112,6 +113,7 @@ class DjController @Inject constructor(
         base = request; avoid.clear(); quickSkips.clear(); picks.clear(); lastKey = null
         _ui.update { it.copy(active = true, request = request.label, planning = true, nowPick = null, thumb = 0, message = null) }
         planning = true
+        scope.launch(kotlinx.coroutines.Dispatchers.Default) { runCatching { engine.analyzeEnergy() } }
         scope.launch {
             val set = runCatching { engine.plan(request, emptyList(), avoid) }.getOrNull()
             planning = false
@@ -210,7 +212,7 @@ class DjController @Inject constructor(
         if (key != lastKey) {
             val prev = lastKey?.let { picks[it] }
             val now = System.currentTimeMillis()
-            if (prev != null && lastStart > 0L) {
+            if (prev != null && lastStart > 0L && !player.wasErrorSkipped(lastKey)) {
                 if (now - lastStart < 20_000L && prev.tag != "explore") {
                     (base as? DjRequest.Mood)?.let { engine.learnMood(it.name, prev.genres, -0.4f) }
                     val n = (quickSkips[prev.tag] ?: 0) + 1
@@ -249,6 +251,20 @@ class DjController @Inject constructor(
                 scope.launch { runCatching { voice.prepare(line) } }
             }
         }
+        // Connection lost mid-set: swap what's lined up for downloaded copies (and drop what can't be played offline),
+        // so the music carries on with no gap; the top-up below then fills the rest from your downloads.
+        val onlineNow = engine.hasConnection()
+        if (!onlineNow && lastOnline) {
+            for (i in st.queue.indices.reversed()) {
+                if (i <= st.currentIndex) break
+                val t = st.queue[i]
+                if (picks[keyOf(t)] == null || t.playbackUrl?.startsWith("file://") == true) continue // only the DJ's own streamed picks
+                val local = engine.localCopy(t)
+                player.removeQueueItem(i)
+                if (local !== t) player.addToQueue(local)
+            }
+        }
+        lastOnline = onlineNow
         val left = st.queue.size - st.currentIndex - 1
         if (left <= 2 && !planning) {
             planning = true

@@ -484,6 +484,11 @@ internal fun FullPlayer(
         controller?.isAppearanceLightStatusBars = false
         onDispose { if (previous != null) controller.isAppearanceLightStatusBars = previous }
     }
+    // The theme re-applies dark icons whenever it recomposes (light theme); keep them white while the player is up,
+    // whichever of the glass / fluid options are on.
+    androidx.compose.runtime.SideEffect {
+        (view.context as? android.app.Activity)?.window?.let { WindowCompat.getInsetsController(it, view) }?.isAppearanceLightStatusBars = false
+    }
     DisposableEffect(view, lyricsFullscreen) {
         val fullscreenActive = lyricsFullscreen
         val activity = generateSequence(view.context) { (it as? android.content.ContextWrapper)?.baseContext }
@@ -537,6 +542,23 @@ internal fun FullPlayer(
     }
     var showAudioControls by remember { mutableStateOf(false) }
     var showBehindSong by remember { mutableStateOf(false) }
+    // JellyWave: voice commands that act inside the player.
+    val voiceControl = androidx.hilt.navigation.compose.hiltViewModel<com.lastwave.app.ui.voice.VoiceHolder>().control
+    LaunchedEffect(Unit) {
+        voiceControl.ui.collect { cmd ->
+            when (cmd) {
+                com.lastwave.app.ui.voice.VoiceUi.BEHIND -> showBehindSong = true
+                else -> Unit
+            }
+        }
+    }
+    val fullLyricsPending by voiceControl.fullLyricsPending.collectAsStateWithLifecycle()
+    LaunchedEffect(fullLyricsPending, currentTab) {
+        if (fullLyricsPending && currentTab == FullPlayerTab.LYRICS) {
+            lyricsFullscreen = true
+            voiceControl.fullLyricsPending.value = false
+        }
+    }
     var showDj by remember { mutableStateOf(false) }
     var showAutoEq by remember { mutableStateOf(false) }
     val signalPath by player.signalPath.collectAsStateWithLifecycle()
@@ -1141,11 +1163,21 @@ internal fun FullPlayer(
                 )
             }
             if (headerBarVisible && JwPlayerPrefs.glassStatusBar) {
+                val statusTop = WindowInsets.statusBars.asPaddingValues().calculateTopPadding()
+                val longPull = JwPlayerPrefs.glassStatusLong
                 Box(
                     Modifier
                         .align(Alignment.TopCenter)
                         .fillMaxWidth()
-                        .height(WindowInsets.statusBars.asPaddingValues().calculateTopPadding())
+                        .height(if (longPull) statusTop + 72.dp else statusTop)
+                        .graphicsLayer { compositingStrategy = androidx.compose.ui.graphics.CompositingStrategy.Offscreen }
+                        .drawWithContent {
+                            drawContent()
+                            if (longPull) drawRect(
+                                brush = Brush.verticalGradient(*Array(9) { i -> (i / 8f) to Color.Black.copy(alpha = 1f - headerFadeCurve(i / 8f)) }),
+                                blendMode = androidx.compose.ui.graphics.BlendMode.DstIn,
+                            )
+                        }
                         .clip(androidx.compose.ui.graphics.RectangleShape)
                         .background(liquidGlassContainerColor(Color.Black.copy(alpha = 0.30f)))
                         .liquidGlassChrome(androidx.compose.ui.graphics.RectangleShape, LocalLiquidGlass.current, LiquidGlassPreset.PlayerControls)

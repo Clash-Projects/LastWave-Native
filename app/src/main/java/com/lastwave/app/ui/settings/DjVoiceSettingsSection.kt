@@ -113,7 +113,8 @@ fun DjVoiceSettingsSection() {
                 }
             }
         }
-        if ((selected == VoiceKind.KOKORO || selected == VoiceKind.SUPERTONIC) && voices.models.installed(selected)) {
+        if (selected == VoiceKind.POCKET && voices.models.installed(selected)) CloneVoicesSection(voices)
+        if ((selected == VoiceKind.KOKORO || selected == VoiceKind.SUPERTONIC || selected == VoiceKind.POCKET) && voices.models.installed(selected)) {
             val pron by voices.pronunciations.collectAsStateWithLifecycle()
             Text("Say names differently", style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(horizontal = 4.dp))
             androidx.compose.material3.OutlinedTextField(

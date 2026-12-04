@@ -212,7 +212,19 @@ internal fun MusicPlaybackService.playCarSearch(query: String) {
         scope.launch {
             val played = runCatching {
                 withContext(Dispatchers.IO) {
-                    if (query.isBlank()) {
+                    // JellyWave: moods, decades, genres, "my tops", "something new" go to the DJ; songs and artists to the normal search.
+                    val djReq = if (query.isBlank()) null else runCatching {
+                        val dj = com.lastwave.app.data.dj.DjController.get(applicationContext)
+                        dj.engine.parse(query.lowercase().removePrefix("dj ").trim()).takeIf {
+                            it is com.lastwave.app.data.dj.DjRequest.Mood || it is com.lastwave.app.data.dj.DjRequest.Era ||
+                                it is com.lastwave.app.data.dj.DjRequest.Genre || it is com.lastwave.app.data.dj.DjRequest.Tops ||
+                                it is com.lastwave.app.data.dj.DjRequest.Discover || it is com.lastwave.app.data.dj.DjRequest.BackInTime
+                        }?.let { dj to it }
+                    }.getOrNull()
+                    if (djReq != null) {
+                        withContext(Dispatchers.Main) { djReq.first.start(musicPlayer, djReq.second) }
+                        true
+                    } else if (query.isBlank()) {
                         // "Hey Google, play music on LastWave": no title given.
                         androidAutoLibrary.playAnything(musicPlayer)
                     } else {

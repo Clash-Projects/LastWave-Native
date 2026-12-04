@@ -208,6 +208,9 @@ private fun PlayerLookPage() {
                 SwitchRow("Fluid colours behind the header", "The track's colours behind the clock and title; the full-screen cover fades into them", p.fluidHeader) { p.saveFluidHeader(it) }
                 SwitchRow("Glass behind \"Now playing\"", "A glass pill around the label, like the DJ bar", p.glassNowPlaying) { p.saveGlassNowPlaying(it) }
                 SwitchRow("Glass behind the status bar", "A glass strip behind the clock and phone icons", p.glassStatusBar) { p.saveGlassStatusBar(it) }
+                if (p.glassStatusBar) SwitchRow("Long, fading glass", "A tall soft pull that fades out downwards instead of a thin strip", p.glassStatusLong) { p.saveGlassStatusLong(it) }
+                SwitchRow("Voice control mic", "A small mic on the right edge: say pause, next, lyrics, search, play something chill", p.voiceButton) { p.saveVoiceButton(it) }
+                SwitchRow("Tap a song to read its lyrics", "Library songs open full-screen lyrics instead of playing (works offline for downloads). Long-press > View lyrics works either way", p.lyricsOnlyTap) { p.saveLyricsOnlyTap(it) }
             }
         }
         Text("DJ bar position (when the DJ is on)", style = MaterialTheme.typography.labelLarge, modifier = Modifier.padding(horizontal = 4.dp))

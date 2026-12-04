@@ -25,6 +25,7 @@ class DjEngine @Inject constructor(
     private val taste: TasteEngine,
     private val repo: JellyfinRepository,
     private val connectivity: JellyConnectivity,
+    private val energy: TrackEnergy,
 ) {
     private class Cand(val track: PlayableTrack, val genres: List<String>, val favourite: Boolean, val note: String? = null)
 
@@ -64,6 +65,9 @@ class DjEngine @Inject constructor(
         "party" to listOf("ambient", "classical", "drone", "slowcore", "folk", "acoustic", "sleep", "new age", "post rock", "shoegaze", "doom"),
         "sleep" to listOf("metal", "punk", "hardcore", "dance", "edm", "hip hop", "rock", "party", "drum", "trap", "techno", "house", "funk"),
     )
+    /** Measures a batch of downloaded songs in the background (no data used). */
+    suspend fun analyzeEnergy() = energy.analyzePending(40)
+
     private val moodPrefs by lazy { context.getSharedPreferences("jw_mood", Context.MODE_PRIVATE) }
     private fun gn(s: String) = s.lowercase().replace(Regex("[^a-z0-9]+"), " ").trim()
 
@@ -76,9 +80,28 @@ class DjEngine @Inject constructor(
     }
 
     /** Keeps songs whose genres fit the mood; if that leaves too few, just drops the ones that clearly don't. */
+    /** Where in your own library's energy ranking (0 calmest .. 1 liveliest) a mood lives. */
+    private val energyBand: Map<String, ClosedFloatingPointRange<Float>> = mapOf(
+        "chill" to 0f..0.42f, "sleep" to 0f..0.22f, "melancholy" to 0f..0.55f, "focus" to 0.1f..0.6f,
+        "happy" to 0.4f..0.9f, "energetic" to 0.62f..1f, "party" to 0.55f..1f,
+    )
+
+    /**
+     * Songs whose energy has been measured on the phone are judged by how they sound, relative to your own library;
+     * songs not measured yet fall back to genre tags. If that leaves too few, the genre-only rule is used.
+     */
     private fun moodFilter(mood: String, cands: List<Cand>): List<Cand> {
-        val fits = cands.filter { c -> val sc = c.genres.map { moodScore(mood, it) }; sc.isNotEmpty() && sc.none { it <= -1.0 } && sc.any { it > 0.0 } }
-        return if (fits.size >= 6) fits else cands.filter { c -> c.genres.none { moodScore(mood, it) <= -1.0 } }
+        val band = energyBand[mood]
+        val useEnergy = band != null && energy.usable()
+        fun genreFit(c: Cand): Boolean { val sc = c.genres.map { moodScore(mood, it) }; return sc.isNotEmpty() && sc.none { it <= -1.0 } && sc.any { it > 0.0 } }
+        fun sounds(c: Cand): Boolean? {
+            if (!useEnergy) return null
+            val e = energy.get(c.track.internalTrackId)?.energy?.takeIf { it >= 0f } ?: return null
+            return energy.rank(e) in band!!
+        }
+        val fits = cands.filter { c -> sounds(c) ?: genreFit(c) }
+        if (fits.size >= 6) return fits
+        return cands.filter { c -> sounds(c) ?: c.genres.none { moodScore(mood, it) <= -1.0 } }
     }
 
     /** Learns from a thumb or a quick skip during a mood session: this genre does (or doesn't) belong to this mood for you. */
@@ -137,6 +160,12 @@ class DjEngine @Inject constructor(
         var loaded = load(online)
         // The server answered slowly or not at all: use what's downloaded on the phone instead.
         if (online && loaded.all { it.second.isEmpty() }) { online = false; loaded = load(false) }
+        else if (online && loaded.any { it.second.isEmpty() }) {
+            // Only some categories came back empty (a slow query, nothing in the library for that genre): fill just those
+            // from your downloads, so the set carries on instead of getting shorter.
+            val local = runCatching { load(false) }.getOrDefault(emptyList()).associate { it.first.tag to it.second }
+            loaded = loaded.map { (sg, c) -> if (c.isEmpty()) sg to (local[sg.tag] ?: emptyList()) else sg to c }
+        }
 
         val used = HashSet<String>(have)
         val artistsUsed = HashMap<String, Int>()
@@ -177,7 +206,7 @@ class DjEngine @Inject constructor(
                     got.genres.take(2).map { "g:$it" } + taste.artistEntity(got.track.artist)
                 }
                 picks += DjPick(
-                    track = got.track, tag = s.tag, why = s.why, entities = entities, explore = s.explore, genres = got.genres,
+                    track = localCopy(got.track), tag = s.tag, why = s.why, entities = entities, explore = s.explore, genres = got.genres,
                     line = DjScript.lineFor(s.tag, s.why, got.track, got.note, first = picks.isEmpty() && intro, request = request),
                 )
                 remaining[i] = Triple(s, remaining[i].second, left - 1)
@@ -187,6 +216,22 @@ class DjEngine @Inject constructor(
         val ordered = if (picks.size > 2 && picks.first().explore) picks.drop(1).let { it.take(1) + picks.first() + it.drop(1) } else picks
         return DjSet(theme = DjScript.theme(request, ordered), picks = ordered)
     }
+
+    private var dlAt = 0L
+    private var dlMap: Map<String, PlayableTrack> = emptyMap()
+
+    /** The downloaded copy of [t] if there is one (plays with no data and no network dependence), else [t] itself. */
+    fun localCopy(t: PlayableTrack): PlayableTrack {
+        if (t.playbackUrl?.startsWith("file://") == true) return t
+        val now = System.currentTimeMillis()
+        if (now - dlAt > 30_000L) {
+            dlMap = runCatching { repo.downloadedTracks().mapNotNull { d -> d.internalTrackId?.let { it to d } }.toMap() }.getOrDefault(emptyMap())
+            dlAt = now
+        }
+        return t.internalTrackId?.let { dlMap[it] } ?: t
+    }
+
+    fun hasConnection(): Boolean = connectivity.online.value
 
     @Volatile private var reachAt = 0L
     @Volatile private var reachOk = false

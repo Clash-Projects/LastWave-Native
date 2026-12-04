@@ -57,6 +57,7 @@ import androidx.compose.material.icons.outlined.Download
 import androidx.compose.material.icons.outlined.Group
 import androidx.compose.material.icons.outlined.Info
 import androidx.compose.material.icons.outlined.Lightbulb
+import androidx.compose.material.icons.outlined.Share
 import androidx.compose.material.icons.outlined.Language
 import androidx.compose.material.icons.outlined.Link
 import androidx.compose.material.icons.outlined.Person
@@ -982,6 +983,16 @@ private fun ColumnScope.RedesignedTrackMenuContent(
                             openBehind()
                         }
                     }
+                    if (isSong) add {
+                        MenuActionRow(Icons.Outlined.Lightbulb, "View lyrics", quiet = true, enabled = !dismissing) {
+                            com.lastwave.app.ui.lyricsonly.JwLyricsOnly.open(playable); dismissMenu()
+                        }
+                    }
+                    if (isSong) add {
+                        MenuActionRow(Icons.Outlined.Share, "Share song link", quiet = true, enabled = !dismissing) {
+                            ShareSongLink.share(context, playable.title, playable.artist); dismissMenu()
+                        }
+                    }
                     if (capabilities.showRecommendationExclusion && !isLocalFile && isSong) add {
                         MenuActionRow(Icons.Outlined.ThumbDown, stringResource(R.string.menu_dont_recommend), quiet = true, enabled = !dismissing) {
                             exclusionViewModel.exclude(playable)
@@ -1263,6 +1274,20 @@ private fun ColumnScope.ClassicTrackMenuContent(
                     add { pos ->
                         ClassicMenuActionRow(Icons.Outlined.Lightbulb, "Behind the song", position = pos, enabled = !dismissing) {
                             openBehind()
+                        }
+                    }
+                }
+                if (isSong) {
+                    add { pos ->
+                        ClassicMenuActionRow(Icons.Outlined.Lightbulb, "View lyrics", position = pos, enabled = !dismissing) {
+                            com.lastwave.app.ui.lyricsonly.JwLyricsOnly.open(playable); dismissMenu()
+                        }
+                    }
+                }
+                if (isSong) {
+                    add { pos ->
+                        ClassicMenuActionRow(Icons.Outlined.Share, "Share song link", position = pos, enabled = !dismissing) {
+                            ShareSongLink.share(context, playable.title, playable.artist); dismissMenu()
                         }
                     }
                 }

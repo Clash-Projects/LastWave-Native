@@ -379,6 +379,9 @@ class MusicPlayer @Inject constructor(
     private var currentRadioAutomixPlaylistId: String? = null
     internal var unavailableSkipJob: Job? = null
     internal val unavailableMediaIds = mutableSetOf<String>()
+    private val errorSkippedKeys = java.util.Collections.synchronizedSet(HashSet<String>())
+    /** True when this song was passed over automatically because it couldn't be played (not a user skip). */
+    fun wasErrorSkipped(key: String?): Boolean = key != null && errorSkippedKeys.contains(key)
     /**
      * Consecutive failure count per mediaId for auto-skip gating. First
      * transient failure (timeout, throttled OPUS URL, slow first resolve)
@@ -937,6 +940,8 @@ class MusicPlayer @Inject constructor(
         val previousTrack = _state.value.current ?: return
         val previousPositionMs = _state.value.positionMs
         val previousDurationMs = _state.value.durationMs
+        // A song that failed to load and was passed over automatically is not a skip and says nothing about taste.
+        if (wasErrorSkipped(previousTrack.mediaIdKey()) || wasErrorSkipped(previousTrack.internalTrackId)) return
         if (previousTrack.mediaType == MediaType.PODCAST_EPISODE ||
             !previousTrack.showId.isNullOrBlank() ||
             previousTrack.artist.equals("Podcast", ignoreCase = true)
@@ -2690,6 +2695,7 @@ class MusicPlayer @Inject constructor(
         queueEnrichmentJob?.cancel()
         unavailableSkipJob?.cancel()
         unavailableMediaIds.clear()
+        errorSkippedKeys.clear()
         unavailableAttemptCounts.clear()
         playHistory.clear()
         latePreloadKey = null
@@ -2754,6 +2760,7 @@ class MusicPlayer @Inject constructor(
         queueEnrichmentJob?.cancel()
         unavailableSkipJob?.cancel()
         unavailableMediaIds.clear()
+        errorSkippedKeys.clear()
         unavailableAttemptCounts.clear()
         playHistory.clear()
         latePreloadKey = null
@@ -2800,6 +2807,7 @@ class MusicPlayer @Inject constructor(
         queueEnrichmentJob?.cancel()
         unavailableSkipJob?.cancel()
         unavailableMediaIds.clear()
+        errorSkippedKeys.clear()
         unavailableAttemptCounts.clear()
         // Fresh queue context: previous-queue history no longer applies.
         // (Same-queue navigations via startResolvedQueuePlayback keep it.)
@@ -3481,6 +3489,9 @@ class MusicPlayer @Inject constructor(
     /** Sets the player's output level directly (used for smooth fades around the DJ's voice); the saved app volume is untouched. */
     fun setSpeechVolume(volume: Float) = onMain {
         if (isCasting || !playerDelegate.isInitialized()) return@onMain
+        // AutoMix sets both decks from its base volume at the start/end of every blend; keep that in step so a song
+        // that starts under the DJ's voice isn't snapped back to full volume by the blend.
+        runCatching { autoMixCoordinator.get().setBaseVolume(volume) }
         runCatching { player.volume = volume.coerceIn(0f, 1f) }
     }
 
@@ -4276,6 +4287,7 @@ class MusicPlayer @Inject constructor(
         val currentTrack = snapshot.current ?: return@onMain
         val queue = snapshot.queue.ifEmpty { listOf(currentTrack) }
         unavailableMediaIds.clear()
+        errorSkippedKeys.clear()
         errorRetryCount = 0
         resolutionRequests.clear()
         startResolvedQueuePlayback(
@@ -5825,7 +5837,11 @@ class MusicPlayer @Inject constructor(
         // tap-to-retry; only proven-dead or repeatedly failing items
         // auto-advance. Player-error retries already exhausted
         // MAX_PLAYBACK_RETRIES before reaching here, so they skip at once.
-        val provenDead = isExplicitlyUnplayableFailure(failure) || isUnsupportedMediaFailure(failure)
+        // Jellyfin songs: one automatic retry already happened, so a source error moves on to the next song
+        // instead of stopping on "Source error" and waiting for a tap.
+        val failedTrack = _state.value.queue.getOrNull(failedIndex)
+        val jellyFailure = failedTrack?.internalTrackId?.startsWith("jf:") == true
+        val provenDead = jellyFailure || isExplicitlyUnplayableFailure(failure) || isUnsupportedMediaFailure(failure)
         val attempts = (unavailableAttemptCounts[failedMediaId] ?: 0) + 1
         unavailableAttemptCounts[failedMediaId] = attempts
         val alreadyRetriedExhaustively = errorRetryCount >= MAX_PLAYBACK_RETRIES
@@ -5862,6 +5878,8 @@ class MusicPlayer @Inject constructor(
             // A resolver or Media3 load has completed with a failure; advance
             // only while the same failed item is still selected.
             unavailableMediaIds += failedMediaId
+            errorSkippedKeys += failedMediaId
+            snapshot.queue.getOrNull(failedIndex)?.internalTrackId?.let { errorSkippedKeys += it }
             if (!hasTimeline) {
                 unavailableSkipJob = null
                 val nextIndex = nextQueueIndex(snapshot, wrap = snapshot.repeatMode == Player.REPEAT_MODE_ALL)

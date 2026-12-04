@@ -13,6 +13,12 @@ import javax.inject.Singleton
 @Singleton
 class DjVoiceManager @Inject constructor(@ApplicationContext private val context: Context, http: OkHttpClient) {
     val models = VoiceModels(context, http)
+    val clones = CloneVoices(context)
+    private val _clone = MutableStateFlow(prefs0().getString("clone_id", null))
+    /** Which cloned voice the Pocket voice copies. */
+    val cloneId: StateFlow<String?> = _clone.asStateFlow()
+    fun setClone(id: String?) { prefs0().edit().putString("clone_id", id).apply(); _clone.value = id }
+    private fun prefs0() = context.getSharedPreferences("jw_dj", Context.MODE_PRIVATE)
     private val prefs = context.getSharedPreferences("jw_dj", Context.MODE_PRIVATE)
     private val _sid = MutableStateFlow(prefs.getInt("kokoro_sid", 3))
     /** Which Kokoro voice speaks. */
@@ -71,6 +77,12 @@ class DjVoiceManager @Inject constructor(@ApplicationContext private val context
         if (sherpa == null || sherpaKind != kind) {
             sherpa?.release()
             sherpa = SherpaDjVoice(context, kind, models.dir(kind)); sherpaKind = kind; resilient = null
+        }
+        if (kind == VoiceKind.POCKET) sherpa?.let { v ->
+            val id = _clone.value ?: clones.list().firstOrNull()?.id
+            val c = clones.get(id)
+            val tag = (id ?: "") + ":" + (c?.samples?.joinToString { it.name } ?: "")
+            if (v.referenceId != tag) { v.reference = clones.reference(id); v.referenceId = tag }
         }
         sherpa?.let { it.sid = if (kind == VoiceKind.SUPERTONIC) _superSid.value else _sid.value; it.speed = _speed.value; it.level = _level.value }
         return resilient!!

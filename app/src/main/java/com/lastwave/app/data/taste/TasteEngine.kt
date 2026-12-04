@@ -43,13 +43,13 @@ enum class RadioSource(val label: String) {
 /** [returned]: it was skipped, then you came back to it soon after, so it was the wrong moment rather than a bad song. */
 private class Ev(
     val ts: Long, val key: String, val artists: List<String>, val genres: List<String>, val outcome: Int, val ratio: Float,
-    val listenedMs: Long = 0L, var returned: Boolean = false,
+    val listenedMs: Long = 0L, var returned: Boolean = false, val activity: String? = null,
 )
 
 /** A thumb or category skip. [entities] are "a:artist" / "g:genre" keys; kind is up, down or cat. */
 private class Fb(val ts: Long, val kind: String, val entities: List<String>)
 
-private class TasteDb(context: Context) : SQLiteOpenHelper(context, "jw_taste.db", null, 4) {
+private class TasteDb(context: Context) : SQLiteOpenHelper(context, "jw_taste.db", null, 5) {
     override fun onCreate(db: SQLiteDatabase) {
         db.execSQL(
             "CREATE TABLE plays(id INTEGER PRIMARY KEY AUTOINCREMENT, ts INTEGER NOT NULL, key TEXT, title TEXT, artist TEXT, album TEXT, " +
@@ -57,6 +57,7 @@ private class TasteDb(context: Context) : SQLiteOpenHelper(context, "jw_taste.db
         )
         db.execSQL("CREATE INDEX plays_ts ON plays(ts)")
         db.execSQL("ALTER TABLE plays ADD COLUMN returned INTEGER DEFAULT 0")
+        db.execSQL("ALTER TABLE plays ADD COLUMN activity TEXT")
         createFeedback(db)
     }
     private fun createFeedback(db: SQLiteDatabase) {
@@ -69,6 +70,7 @@ private class TasteDb(context: Context) : SQLiteOpenHelper(context, "jw_taste.db
             db.execSQL("ALTER TABLE plays ADD COLUMN returned INTEGER DEFAULT 0")
             createFeedback(db)
         }
+        if (oldVersion < 5) db.execSQL("ALTER TABLE plays ADD COLUMN activity TEXT")
     }
 }
 
@@ -103,14 +105,14 @@ class TasteEngine @Inject constructor(
     private fun load() {
         runCatching {
             db.readableDatabase.rawQuery(
-                "SELECT ts, key, artist, genres, outcome, listened, duration, returned FROM plays WHERE ts >= ? ORDER BY ts DESC LIMIT $MAX_EVENTS",
+                "SELECT ts, key, artist, genres, outcome, listened, duration, returned, activity FROM plays WHERE ts >= ? ORDER BY ts DESC LIMIT $MAX_EVENTS",
                 arrayOf(context.getSharedPreferences("jw_taste", Context.MODE_PRIVATE).getLong("learnFrom", 0L).toString()),
             ).use { c ->
                 val list = ArrayList<Ev>()
                 while (c.moveToNext()) {
                     val genres = c.getString(3).orEmpty().split('|').filter { it.isNotBlank() }
                     val dur = c.getLong(6).coerceAtLeast(1L)
-                    list += Ev(c.getLong(0), c.getString(1).orEmpty(), artistsOf(c.getString(2).orEmpty()), genres, c.getInt(4), (c.getLong(5).toFloat() / dur).coerceIn(0f, 1f), c.getLong(5), c.getInt(7) == 1)
+                    list += Ev(c.getLong(0), c.getString(1).orEmpty(), artistsOf(c.getString(2).orEmpty()), genres, c.getInt(4), (c.getLong(5).toFloat() / dur).coerceIn(0f, 1f), c.getLong(5), c.getInt(7) == 1, c.getString(8))
                     if (genres.isNotEmpty()) genresByKey[c.getString(1).orEmpty()] = genres
                 }
                 list.reverse()
@@ -142,12 +144,13 @@ class TasteEngine @Inject constructor(
             val key = keyOf(track)
             val genres = genresOf(track)
             val now = System.currentTimeMillis()
+            val act = JwActivity.current(context)
             var returnedTs: Long? = null
             synchronized(events) {
                 // Skipped this exact song in the last 20 minutes and now it's back: that skip was about the moment, not the song.
                 val earlier = events.lastOrNull { it.key == key && it.outcome == 0 && !it.returned && now - it.ts < 20 * 60_000L }
                 if (earlier != null && outcome >= 1) { earlier.returned = true; returnedTs = earlier.ts }
-                events.add(Ev(now, key, artistsOf(track.artist), genres, outcome, ratio, positionMs))
+                events.add(Ev(now, key, artistsOf(track.artist), genres, outcome, ratio, positionMs, activity = act))
                 if (events.size > MAX_EVENTS) events.removeAt(0)
             }
             returnedTs?.let { ts ->
@@ -158,7 +161,7 @@ class TasteEngine @Inject constructor(
                     put("ts", now); put("key", key); put("title", track.title); put("artist", track.artist); put("album", track.album)
                     put("genres", genres.joinToString("|")); put("listened", positionMs); put("duration", durationMs)
                     put("outcome", outcome); put("source", if (key.startsWith("jf:")) "jellyfin" else "other")
-                    put("tz", java.util.TimeZone.getDefault().getOffset(now) / 60_000); put("artwork", track.artworkUrl)
+                    put("tz", java.util.TimeZone.getDefault().getOffset(now) / 60_000); put("artwork", track.artworkUrl); put("activity", act)
                 })
             }
         }
@@ -273,6 +276,26 @@ class TasteEngine @Inject constructor(
             DayLearned(part, partPlays[part] ?: 0, top("g:"), top("a:"))
         }
 
+        val actTallies = JwActivity.labels.keys.associateWith { HashMap<String, Tally>() }
+        val actPlays = HashMap<String, Int>()
+        for (e in evs) {
+            val a = e.activity ?: continue
+            val map = actTallies[a] ?: continue
+            actPlays[a] = (actPlays[a] ?: 0) + 1
+            for (k in e.artists.take(1).map { "a:$it" } + e.genres.map { "g:$it" }) {
+                if (k in forgotten) continue
+                val t = map.getOrPut(k) { Tally() }
+                t.plays++
+                if (e.outcome == 2) { t.full++; t.weight += 1.0 } else if (e.outcome == 1) t.weight += 0.35 else if (!e.returned) t.skips++
+            }
+        }
+        val activities = JwActivity.labels.map { (id, name) ->
+            val map = actTallies.getValue(id)
+            fun top(prefix: String) = map.filter { it.key.startsWith(prefix) && it.value.weight > 0.5 }.entries
+                .sortedByDescending { it.value.weight }.take(3).map { LearnedItem(label(it.key), "${it.value.full} full plays", it.key) }
+            ActivityLearned(id, name, actPlays[id] ?: 0, top("g:"), top("a:"))
+        }
+
         val loved = overall.keys.filter { overall.getValue(it).plays >= 3 }
             .map { it to (if (it.startsWith("a:")) profile.artistScore(it.substring(2)) else profile.genreScore(it.substring(2))) }
             .filter { it.second > 0.4 }.sortedByDescending { it.second }.take(8)
@@ -300,7 +323,7 @@ class TasteEngine @Inject constructor(
         val firstTs = evs.firstOrNull()?.ts ?: System.currentTimeMillis()
         return Learned(
             plays = evs.size, days = ((System.currentTimeMillis() - firstTs) / 86_400_000L).toInt() + 1, ready = ready,
-            dayParts = dayParts, loved = loved, avoided = avoided, returned = returned, categorySkips = categorySkips,
+            dayParts = dayParts, activities = activities, loved = loved, avoided = avoided, returned = returned, categorySkips = categorySkips,
             thumbsUp = fbs.count { it.kind == "up" }, thumbsDown = fbs.count { it.kind == "down" }, forgotten = forgotten.toList(),
         )
     }
@@ -365,13 +388,16 @@ class TasteEngine @Inject constructor(
                 }
             }
             val c = Calendar.getInstance()
+            // What you're doing now: plays from the same activity (driving, walking...) count for more, other activities for less.
+            val nowAct = JwActivity.current(context)
             for (e in evs) {
                 val ageDays = (now - e.ts) / 86_400_000.0
                 c.timeInMillis = e.ts
                 val h = c.get(Calendar.HOUR_OF_DAY) + c.get(Calendar.MINUTE) / 60.0
                 val d = Math.abs(h - nowHour).let { min(it, 24 - it) }
                 val weekend = c.get(Calendar.DAY_OF_WEEK).let { it == Calendar.SATURDAY || it == Calendar.SUNDAY }
-                val cw = (0.35 + 0.65 * exp(-(d * d) / (2 * 2.5 * 2.5))) * (if (weekend == nowWeekend) 1.0 else 0.8)
+                val actW = if (nowAct == null || e.activity == null) 1.0 else if (e.activity == nowAct) 1.3 else 0.65
+                val cw = (0.35 + 0.65 * exp(-(d * d) / (2 * 2.5 * 2.5))) * (if (weekend == nowWeekend) 1.0 else 0.8) * actW
                 for (k in entities(e)) {
                     if (k in forgotten) continue
                     val acc = (if (k.startsWith("a:")) artist else genre).getOrPut(k.substring(2)) { Acc() }
@@ -575,6 +601,7 @@ object TasteHook {
     }.getOrNull()?.also { engine = it }
 
     fun record(context: Context, t: PlayableTrack, positionMs: Long, durationMs: Long, completed: Boolean) {
+        JwActivity.ensure(context)
         get(context)?.record(t, positionMs, durationMs, completed)
     }
 

@@ -473,6 +473,25 @@ fun PlayerHost(
     }
     // "Go to artist/album" that lands in the Library: close Now Playing so the page is actually visible.
     val jellyNav = androidx.hilt.navigation.compose.hiltViewModel<com.lastwave.app.ui.shell.JellyNavHolder>().navigator
+    // JellyWave: voice commands that open screens.
+    val voiceControl = androidx.hilt.navigation.compose.hiltViewModel<com.lastwave.app.ui.voice.VoiceHolder>().control
+    LaunchedEffect(Unit) {
+        voiceControl.ui.collect { cmd ->
+            when (cmd) {
+                com.lastwave.app.ui.voice.VoiceUi.CLOSE -> expanded = false
+                else -> {
+                    if (state.current == null) return@collect
+                    playerLyrics = cmd == com.lastwave.app.ui.voice.VoiceUi.LYRICS_HALF
+                    currentTab = when (cmd) {
+                        com.lastwave.app.ui.voice.VoiceUi.LYRICS, com.lastwave.app.ui.voice.VoiceUi.LYRICS_FULL -> FullPlayerTab.LYRICS
+                        com.lastwave.app.ui.voice.VoiceUi.QUEUE -> FullPlayerTab.QUEUE
+                        else -> FullPlayerTab.NOW_PLAYING
+                    }
+                    expandPlayer()
+                }
+            }
+        }
+    }
     LaunchedEffect(Unit) {
         jellyNav.pending.collect { if (it != null) { expanded = false; currentTab = FullPlayerTab.NOW_PLAYING } }
     }
@@ -676,6 +695,10 @@ fun PlayerHost(
                     onCycleTimer = { viewModel.player.cycleSleepTimer() },
                     onCloseTimer = { viewModel.player.setSleepTimerMinutes(0) },
                 )
+            }
+            com.lastwave.app.ui.lyricsonly.LyricsOnlyHost()
+            if (!expanded && com.lastwave.app.ui.player.JwPlayerPrefs.voiceButton) {
+                com.lastwave.app.ui.voice.VoiceMicButton(Modifier.align(Alignment.CenterEnd).padding(end = 6.dp).zIndex(3f))
             }
             val currentTrack = state.current
             if (currentTrack != null && !expanded && settings.buttonNowPlayingEnabled) {

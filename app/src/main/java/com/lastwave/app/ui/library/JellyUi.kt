@@ -168,7 +168,7 @@ internal fun JellyTrackRow(
                 Modifier
                     .fillMaxWidth()
                     .combinedClickable(
-                        onClick = onClick,
+                        onClick = { if (com.lastwave.app.ui.player.JwPlayerPrefs.lyricsOnlyTap) com.lastwave.app.ui.lyricsonly.JwLyricsOnly.open(track) else onClick() },
                         onLongClick = {
                             if (actions.isNotEmpty()) {
                                 haptics.performHapticFeedback(HapticFeedbackType.LongPress)

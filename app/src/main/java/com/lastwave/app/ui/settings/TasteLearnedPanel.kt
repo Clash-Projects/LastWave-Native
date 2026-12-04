@@ -56,6 +56,7 @@ fun TasteLearnedPanel(taste: TasteEngine) {
                     }
                 }
             }
+            ActivityGroup(l.activities) { refresh++ }
             Items("Things you clearly like", l.loved, "Not enough plays yet", taste) { refresh++ }
             Items("Things it avoids", l.avoided, "Nothing skipped often enough yet", taste) { refresh++ }
             Items("Category skips", l.categorySkips, "None. Appears when you skip a whole DJ category", taste) { refresh++ }
@@ -94,6 +95,45 @@ private fun Items(title: String, items: List<LearnedItem>, empty: String, taste:
                     Text(item.detail, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
                 item.entity?.let { e -> TextButton(onClick = { taste.forget(e); onChanged() }) { Text("Forget") } }
+            }
+        }
+    }
+}
+
+/** Switch for learning from what you're doing (driving, walking, running, sitting) and what was learned for each. */
+@androidx.compose.runtime.Composable
+private fun ActivityGroup(activities: List<com.lastwave.app.data.taste.ActivityLearned>, onChange: () -> Unit) {
+    val context = androidx.compose.ui.platform.LocalContext.current
+    var on by remember { androidx.compose.runtime.mutableStateOf(com.lastwave.app.data.taste.JwActivity.enabled(context) && com.lastwave.app.data.taste.JwActivity.granted(context)) }
+    val ask = androidx.activity.compose.rememberLauncherForActivityResult(androidx.activity.result.contract.ActivityResultContracts.RequestPermission()) { ok ->
+        on = ok; com.lastwave.app.data.taste.JwActivity.setEnabled(context, ok); onChange()
+    }
+    Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        androidx.compose.foundation.layout.Row(verticalAlignment = androidx.compose.ui.Alignment.CenterVertically) {
+            Column(Modifier.weight(1f)) {
+                Text("What you play, by activity", fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.titleSmall)
+                Text(
+                    "Notices if you're driving, cycling, walking, running or sitting still, using the phone's motion sensors (nothing leaves the phone), " +
+                        "and remembers what you pick for each.",
+                    style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
+            }
+            androidx.compose.material3.Switch(checked = on, onCheckedChange = { want ->
+                if (!want) { on = false; com.lastwave.app.data.taste.JwActivity.setEnabled(context, false); onChange() }
+                else if (com.lastwave.app.data.taste.JwActivity.granted(context)) { on = true; com.lastwave.app.data.taste.JwActivity.setEnabled(context, true); onChange() }
+                else ask.launch(com.lastwave.app.data.taste.JwActivity.PERMISSION)
+            })
+        }
+        if (on) {
+            val seen = activities.filter { it.plays > 0 }
+            if (seen.isEmpty()) Text("Nothing yet. Plays are tagged from now on.", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            seen.forEach { d ->
+                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                    Text("${d.label} · ${d.plays} plays", fontWeight = FontWeight.SemiBold, style = MaterialTheme.typography.bodyMedium)
+                    val g = d.genres.joinToString(", ") { it.name }; val a = d.artists.joinToString(", ") { it.name }
+                    if (g.isNotBlank()) Text("Genres: $g", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    if (a.isNotBlank()) Text("Artists: $a", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                }
             }
         }
     }

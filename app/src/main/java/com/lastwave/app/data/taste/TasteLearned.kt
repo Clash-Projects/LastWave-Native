@@ -5,12 +5,15 @@ data class LearnedItem(val name: String, val detail: String, val entity: String?
 
 data class DayLearned(val part: DayPart, val plays: Int, val genres: List<LearnedItem>, val artists: List<LearnedItem>)
 
+data class ActivityLearned(val id: String, val label: String, val plays: Int, val genres: List<LearnedItem>, val artists: List<LearnedItem>)
+
 /** Everything shown under Settings > Smart suggestions > What I've learned. */
 data class Learned(
     val plays: Int,
     val days: Int,
     val ready: Boolean,
     val dayParts: List<DayLearned>,
+    val activities: List<ActivityLearned>,
     val loved: List<LearnedItem>,
     val avoided: List<LearnedItem>,
     val returned: List<LearnedItem>,

@@ -43,6 +43,11 @@ enum class VoiceKind(val id: String, val label: String, val note: String, val ur
         "supertonic", "Natural voice (Supertonic)", "Handles any word and name. A few hundred MB to download",
         "https://github.com/k2-fsa/sherpa-onnx/releases/download/tts-models/sherpa-onnx-supertonic-3-tts-int8-2026-05-11.tar.bz2",
     ),
+    // Zero-shot voice cloning from a short recording. English only.
+    POCKET(
+        "pocket", "Cloned voices (Pocket)", "Speaks in a voice copied from your own recordings. English only. A few hundred MB",
+        "https://github.com/k2-fsa/sherpa-onnx/releases/download/tts-models/sherpa-onnx-pocket-tts-int8-2026-01-26.tar.bz2",
+    ),
     PIPER(
         "piper", "Natural voice, light (Piper)", "Good quality. About 65 MB download, quick",
         "https://github.com/k2-fsa/sherpa-onnx/releases/download/tts-models/vits-piper-en_US-lessac-medium.tar.bz2",
@@ -119,6 +124,7 @@ class VoiceModels(private val context: Context, private val http: OkHttpClient) 
     fun problem(kind: VoiceKind): String? {
         val d = dir(kind)
         val need = if (kind == VoiceKind.SUPERTONIC) listOf("duration_predictor.int8.onnx", "text_encoder.int8.onnx", "vector_estimator.int8.onnx", "vocoder.int8.onnx", "tts.json", "unicode_indexer.bin", "voice.bin")
+        else if (kind == VoiceKind.POCKET) listOf("lm_flow.int8.onnx", "lm_main.int8.onnx", "encoder.onnx", "decoder.int8.onnx", "text_conditioner.onnx", "vocab.json", "token_scores.json")
         else if (kind == VoiceKind.KOKORO) listOf("model.int8.onnx", "voices.bin", "tokens.txt", "lexicon-us-en.txt")
         else listOf("tokens.txt", d.listFiles { f -> f.name.endsWith(".onnx") }?.firstOrNull()?.name ?: "model.onnx")
         return need.firstOrNull { File(d, it).let { f -> !f.exists() || f.length() == 0L } }?.let { "voice file missing or empty: $it" }
@@ -133,6 +139,9 @@ class SherpaDjVoice(private val context: Context, private val kind: VoiceKind, p
     /** Which of the model's voices speaks (Kokoro v1.0: 3 = af_heart) and how fast. */
     @Volatile var sid: Int = if (kind == VoiceKind.KOKORO || kind == VoiceKind.SUPERTONIC) initialSid else 0
     @Volatile var speed: Float = 1.0f
+    /** Pocket only: the recording the voice copies, and which clone it belongs to. */
+    @Volatile var reference: FloatArray? = null
+    @Volatile var referenceId: String = ""
     /** 0 = quiet, 1 = normal, 2 = loud. */
     @Volatile var level: Int = 1
     override val name = kind.label
@@ -151,10 +160,20 @@ class SherpaDjVoice(private val context: Context, private val kind: VoiceKind, p
     private fun create(): Any {
         System.loadLibrary("sherpa-onnx-jni")
         val tokens = File(dir, "tokens.txt").path
-        if (kind != VoiceKind.SUPERTONIC && !File(tokens).exists()) error("tokens.txt missing in ${dir.path}: ${dir.list()?.joinToString()}")
+        if (kind != VoiceKind.SUPERTONIC && kind != VoiceKind.POCKET && !File(tokens).exists()) error("tokens.txt missing in ${dir.path}: ${dir.list()?.joinToString()}")
         val data = File(dir, "espeak-ng-data").path
         val modelCfg = SherpaLib.make("OfflineTtsModelConfig")
-        if (kind == VoiceKind.SUPERTONIC) {
+        if (kind == VoiceKind.POCKET) {
+            val pc = runCatching { SherpaLib.cls("OfflineTtsPocketModelConfig") }.getOrNull()
+                ?: error("this version of the sherpa-onnx library has no Pocket support: use a newer sherpa-onnx AAR in app/libs")
+            fun f(n: String) = File(dir, n).path
+            val o = pc.getDeclaredConstructor().newInstance()
+            SherpaLib.set(o, "lmFlow", f("lm_flow.int8.onnx")); SherpaLib.set(o, "lmMain", f("lm_main.int8.onnx"))
+            SherpaLib.set(o, "encoder", f("encoder.onnx")); SherpaLib.set(o, "decoder", f("decoder.int8.onnx"))
+            SherpaLib.set(o, "textConditioner", f("text_conditioner.onnx")); SherpaLib.set(o, "vocabJson", f("vocab.json"))
+            SherpaLib.set(o, "tokenScoresJson", f("token_scores.json")); SherpaLib.set(o, "voiceEmbeddingCacheCapacity", 8)
+            SherpaLib.set(modelCfg, "pocket", o)
+        } else if (kind == VoiceKind.SUPERTONIC) {
             val cfgClass = runCatching { SherpaLib.cls("OfflineTtsSupertonicModelConfig") }.getOrNull()
                 ?: error("this version of the sherpa-onnx library has no Supertonic support: use a newer sherpa-onnx AAR in app/libs")
             fun f(n: String) = File(dir, n).path
@@ -185,21 +204,44 @@ class SherpaDjVoice(private val context: Context, private val kind: VoiceKind, p
         return c.newInstance(null, cfg)
     }
 
+    private fun generate(e: Any, text: String, gc: Any): FloatArray? {
+        val m = e.javaClass.methods.firstOrNull { it.name == "generateWithConfig" && it.parameterTypes.size >= 2 }
+            ?: error("this sherpa-onnx library can't take generation settings: use a newer AAR")
+        val args = arrayOfNulls<Any>(m.parameterTypes.size).also { it[0] = text; it[1] = gc }
+        val a = m.invoke(e, *args) ?: return null
+        sampleRate = a.javaClass.getMethod("getSampleRate").invoke(a) as Int
+        return a.javaClass.getMethod("getSamples").invoke(a) as FloatArray
+    }
+
     private fun samplesFor(text: String): FloatArray? {
-        val key = "$sid|$speed|$text"
+        val key = "$sid|$speed|$referenceId|$text"
         cache[key]?.let { return it }
         val e = engine ?: create().also { engine = it }
-        if (kind == VoiceKind.SUPERTONIC) {
-            val spokenS = SpeechText.userRespell(text)
-            val gc = SherpaLib.make("GenerationConfig", "sid" to sid.coerceIn(0, 9), "speed" to speed, "numSteps" to 8, "extra" to mapOf("lang" to "en"))
-            val m = e.javaClass.methods.firstOrNull { it.name == "generateWithConfig" && it.parameterTypes.size >= 2 }
-                ?: error("this sherpa-onnx library can't take generation settings: use a newer AAR")
-            val args = arrayOfNulls<Any>(m.parameterTypes.size).also { it[0] = spokenS; it[1] = gc }
-            val a = m.invoke(e, *args) ?: return null
-            val s = a.javaClass.getMethod("getSamples").invoke(a) as FloatArray
-            sampleRate = a.javaClass.getMethod("getSampleRate").invoke(a) as Int
+        if (kind == VoiceKind.POCKET) {
+            val ref = reference ?: error("no voice sample yet: add a recording in Settings > DJ voice > Cloned voices")
+            val gc = SherpaLib.make(
+                "GenerationConfig", "speed" to speed, "referenceAudio" to ref, "referenceSampleRate" to CloneVoices.RATE, "numSteps" to 5,
+                "extra" to mapOf("max_reference_audio_len" to "12"),
+            )
+            // Pocket speaks English only, so Russian names are written out in Latin letters.
+            val s = generate(e, VoiceLang.translit(SpeechText.userRespell(text)), gc) ?: return null
             if (s.isNotEmpty()) cache[key] = s
             return s
+        }
+        if (kind == VoiceKind.SUPERTONIC) {
+            // Russian names and titles are spoken in Russian, the rest in English, then joined.
+            val parts = ArrayList<FloatArray>()
+            for ((lang, chunk) in VoiceLang.runs(text)) {
+                val spoken = if (lang == "en") SpeechText.userRespell(chunk) else chunk
+                val gc = SherpaLib.make("GenerationConfig", "sid" to sid.coerceIn(0, 9), "speed" to speed, "numSteps" to 8, "extra" to mapOf("lang" to lang))
+                val s = generate(e, spoken, gc) ?: continue
+                if (s.isEmpty()) continue
+                if (parts.isNotEmpty()) parts += FloatArray((sampleRate * 0.08f).toInt())
+                parts += s
+            }
+            val all = FloatArray(parts.sumOf { it.size }).also { out -> var p = 0; for (x in parts) { x.copyInto(out, p); p += x.size } }
+            if (all.isNotEmpty()) cache[key] = all
+            return all
         }
         val gen = e.javaClass.getMethod("generate", String::class.java, Int::class.javaPrimitiveType, Float::class.javaPrimitiveType)
         val spoken = if (kind == VoiceKind.KOKORO) SpeechText.fix(text, File(dir, "lexicon-us-en.txt")) else text
