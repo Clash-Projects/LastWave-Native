@@ -1027,6 +1027,12 @@
     <string name="mod_test_cd">Test connection</string>
     <string name="mod_edit_cd">Edit Addon URL</string>
     <string name="mod_remove_cd">Remove Addon</string>
+    <string name="mod_move_up_cd">Move up</string>
+    <string name="mod_move_down_cd">Move down</string>
+    <string name="mod_addon_race">Race</string>
+    <string name="mod_addon_race_desc">Every addon is asked at once; the first one that has the track plays it</string>
+    <string name="mod_addon_order">Order</string>
+    <string name="mod_addon_order_desc">Addons are asked one after another, in the order above</string>
 
     <!-- External playlist import -->
     <string name="imp_clear_cd">Clear</string>

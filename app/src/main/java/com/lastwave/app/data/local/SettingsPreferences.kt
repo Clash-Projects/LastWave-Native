@@ -337,6 +337,8 @@ data class MiscSettings(
     val addonEnabled: Boolean = true,
     /** Configured HTTP addons supporting multiple concurrent servers. */
     val httpAddons: List<HttpAddonConfig> = emptyList(),
+    /** Several addons: ask them all at once (race) or one after another in list order. */
+    val addonRace: Boolean = true,
     /** Ids of Home tab sections the user hid ([HomeSection.id]).
      *  Empty = everything visible. Unknown ids are dropped on read. */
     val hiddenHomeSections: Set<String> = emptySet(),
@@ -595,6 +597,7 @@ class SettingsPreferences @Inject constructor(
         val ADDON_NAME = stringPreferencesKey("lw_addon_name")
         val ADDON_ENABLED = booleanPreferencesKey("lw_addon_enabled")
         val HTTP_ADDONS_JSON = stringPreferencesKey("lw_http_addons_json")
+        val ADDON_RACE = booleanPreferencesKey("lw_addon_race")
         val CANVAS_ENABLED = booleanPreferencesKey("lw_canvas_enabled")
         val CANVAS_FULL_BLEED = booleanPreferencesKey("lw_canvas_full_bleed")
         val CANVAS_GRADIENT_BLUR_ENABLED = booleanPreferencesKey("lw_canvas_gradient_blur_enabled")
@@ -727,6 +730,7 @@ class SettingsPreferences @Inject constructor(
                 addonName = primaryAddon?.name ?: legacyName,
                 addonEnabled = primaryAddon?.enabled ?: legacyEnabled,
                 httpAddons = resolvedAddons,
+                addonRace = p.readSafely(Keys.ADDON_RACE) ?: true,
                 canvasEnabled = p.readSafely(Keys.CANVAS_ENABLED) ?: true,
                 canvasFullBleed = p.readSafely(Keys.CANVAS_FULL_BLEED) ?: true,
                 canvasGradientBlurEnabled = p.readSafely(Keys.CANVAS_GRADIENT_BLUR_ENABLED) ?: false,
@@ -804,6 +808,26 @@ class SettingsPreferences @Inject constructor(
     val httpAddons: StateFlow<List<HttpAddonConfig>> = settings
         .map { it.httpAddons }
         .stateIn(CoroutineScope(Dispatchers.IO + SupervisorJob()), SharingStarted.Eagerly, emptyList())
+
+    val addonRace: StateFlow<Boolean> = settings
+        .map { it.addonRace }
+        .stateIn(CoroutineScope(Dispatchers.IO + SupervisorJob()), SharingStarted.Eagerly, true)
+
+    suspend fun setAddonRace(enabled: Boolean) {
+        dataStore.edit { it[Keys.ADDON_RACE] = enabled }
+    }
+
+    suspend fun moveHttpAddon(id: String, offset: Int) {
+        dataStore.edit { prefs ->
+            val current = getCurrentAddons(prefs)
+            val from = current.indexOfFirst { it.id == id }
+            val to = from + offset
+            if (from < 0 || to !in current.indices) return@edit
+            val updated = current.toMutableList().apply { add(to, removeAt(from)) }
+            prefs[Keys.HTTP_ADDONS_JSON] = Json.encodeToString(updated)
+            syncLegacyAddonKeys(prefs, updated)
+        }
+    }
 
     suspend fun addHttpAddon(url: String, name: String): HttpAddonConfig {
         val trimmedUrl = url.trim()

@@ -760,6 +760,12 @@
     <string name="mod_test_cd">Tester la connexion</string>
     <string name="mod_edit_cd">Modifier l\'URL du module complémentaire</string>
     <string name="mod_remove_cd">Supprimer le module complémentaire</string>
+    <string name="mod_move_up_cd">Monter</string>
+    <string name="mod_move_down_cd">Descendre</string>
+    <string name="mod_addon_race">Course</string>
+    <string name="mod_addon_race_desc">Tous les addons sont interrogés en même temps ; le premier qui a le titre le joue</string>
+    <string name="mod_addon_order">Ordre</string>
+    <string name="mod_addon_order_desc">Les addons sont interrogés l\'un après l\'autre, dans l\'ordre ci-dessus</string>
     <string name="imp_clear_cd">Effacer</string>
     <string name="imp_paste_cd">Coller</string>
     <string name="imp_reading">Lecture de la liste de lecture…</string>
