@@ -717,6 +717,10 @@ class SettingsViewModel @Inject constructor(
         settingsPreferences.setButtonNowPlayingEnabled(enabled)
     }
 
+    fun setNowPlayingMiniLyricsEnabled(enabled: Boolean) = launchSettingsAction("update mini lyrics setting") {
+        settingsPreferences.setNowPlayingMiniLyricsEnabled(enabled)
+    }
+
     // ── Music Haptics (Apple Music-style rhythm synchronization) ──
 
     val isHardwareHapticGeneratorAvailable: Boolean

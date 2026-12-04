@@ -74,6 +74,9 @@ internal fun ExpressiveNowPlaying(
     state: MusicPlayerState,
     player: MusicPlayer,
     progressState: StateFlow<PlaybackProgressState>,
+    lyricsState: LyricsUiState = LyricsUiState.Idle,
+    lyricsOffsetMs: Long = 0L,
+    nowPlayingMiniLyricsEnabled: Boolean = false,
     seekbarStyle: SeekbarStyle,
     canvas: CanvasArtwork?,
     isFullBleedVideo: Boolean,
@@ -149,20 +152,36 @@ internal fun ExpressiveNowPlaying(
                                 Icon(Icons.Rounded.QueueMusic, "Open queue", tint = scheme.onSurface)
                             }
                         }
-                        SeekBar(
-                            progressState = progressState,
-                            isPlaying = state.isPlaying,
-                            trackKey = track.videoId ?: "${track.artist}|${track.title}",
-                            seekbarStyle = seekbarStyle,
-                            wavyEnabled = seekbarStyle == SeekbarStyle.WAVY,
-                            onSeek = player::seekTo,
-                            isTranslucent = isFullBleedVideo,
-                            fallbackDurationMs = track.durationMs ?: state.durationMs,
-                            primaryColor = scheme.primary,
-                            secondaryColor = scheme.secondary,
-                            tertiaryColor = scheme.tertiary,
-                            telemetry = state.deckBlendTelemetry,
-                        )
+                        Column(Modifier.fillMaxWidth()) {
+                            NowPlayingMiniLyrics(
+                                enabled = nowPlayingMiniLyricsEnabled,
+                                trackKey = lyricsTrackKey(track),
+                                lyricsState = lyricsState,
+                                progressState = progressState,
+                                isPlaying = state.isPlaying,
+                                lyricsOffsetMs = lyricsOffsetMs,
+                                onOpenFullLyrics = onOpenLyrics,
+                                textColor = scheme.onSurface.copy(alpha = 0.88f),
+                                textAlign = if (design == NowPlayingDesign.ORBIT) TextAlign.Center else TextAlign.Start,
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 4.dp),
+                            )
+                            SeekBar(
+                                progressState = progressState,
+                                isPlaying = state.isPlaying,
+                                trackKey = track.videoId ?: "${track.artist}|${track.title}",
+                                seekbarStyle = seekbarStyle,
+                                wavyEnabled = seekbarStyle == SeekbarStyle.WAVY,
+                                onSeek = player::seekTo,
+                                isTranslucent = isFullBleedVideo,
+                                fallbackDurationMs = track.durationMs ?: state.durationMs,
+                                primaryColor = scheme.primary,
+                                secondaryColor = scheme.secondary,
+                                tertiaryColor = scheme.tertiary,
+                                telemetry = state.deckBlendTelemetry,
+                            )
+                        }
                         DesignTransport(design, state, player)
                         PlayerUtilityControls(
                             state = state,

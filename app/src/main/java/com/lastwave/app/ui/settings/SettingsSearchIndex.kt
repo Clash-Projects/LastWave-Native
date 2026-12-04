@@ -812,6 +812,23 @@ object SettingsSearchIndex {
             )
             add(
                 SettingsEntry(
+                    id = "appearance.now_playing_mini_lyrics",
+                    title = "Mini lyrics",
+                    subtitle = "Show the current synced lyric line above the progress bar",
+                    keywords = listOf(
+                        "mini lyrics", "now playing lyrics", "synced lyric", "current line",
+                        "lyrics above progress", "player lyrics"
+                    ),
+                    icon = Icons.Rounded.Lyrics,
+                    iconContainer = { MaterialTheme.colorScheme.tertiaryContainer },
+                    iconTint = { MaterialTheme.colorScheme.onTertiaryContainer },
+                    parentTab = SettingsTab.NOW_PLAYING,
+                    section = "Controls & Layout",
+                    type = EntryType.TOGGLE,
+                )
+            )
+            add(
+                SettingsEntry(
                     id = "appearance.rotating_background",
                     title = "Rotating Background",
                     subtitle = "Animate fluid rotating artwork in player and lyrics view (disable for static background)",

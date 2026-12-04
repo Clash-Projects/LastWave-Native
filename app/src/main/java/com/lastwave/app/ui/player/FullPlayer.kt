@@ -378,6 +378,7 @@ internal fun FullPlayer(
     lyricsButtonsAutoHideSeconds: Int = 5,
     /** Language the lyric translate button targets; blank = app language. */
     translationLanguage: String = "",
+    nowPlayingMiniLyricsEnabled: Boolean = false,
     canvas: com.lastwave.app.data.canvas.CanvasArtwork? = null,
     canvasEnabled: Boolean = true,
     canvasFullBleedEnabled: Boolean = true,
@@ -1449,6 +1450,9 @@ internal fun FullPlayer(
                                     state = state,
                                     player = player,
                                     progressState = progressState,
+                                    lyricsState = lyricsState,
+                                    lyricsOffsetMs = lyricsOffsetMs,
+                                    nowPlayingMiniLyricsEnabled = nowPlayingMiniLyricsEnabled,
                                     seekbarStyle = seekbarStyle,
                                     canvas = if (showSleeveCanvas) activeCanvas else null,
                                     isFullBleedVideo = isFullBleedVideo,
@@ -1472,6 +1476,9 @@ internal fun FullPlayer(
                                     state = state,
                                     player = player,
                                     progressState = progressState,
+                                    lyricsState = lyricsState,
+                                    lyricsOffsetMs = lyricsOffsetMs,
+                                    nowPlayingMiniLyricsEnabled = nowPlayingMiniLyricsEnabled,
                                     seekbarStyle = seekbarStyle,
                                     wavySeekbarEnabled = wavySeekbarEnabled,
                                     showSleeveCanvas = showSleeveCanvas,
@@ -2026,6 +2033,18 @@ internal fun FullPlayer(
                                         }
                                     }
                                     Spacer(Modifier.height(10.dp))
+                                    NowPlayingMiniLyrics(
+                                        enabled = nowPlayingMiniLyricsEnabled && !playerLyricsActive,
+                                        trackKey = lyricsTrackKey(track),
+                                        lyricsState = lyricsState,
+                                        progressState = progressState,
+                                        isPlaying = state.isPlaying,
+                                        lyricsOffsetMs = lyricsOffsetMs,
+                                        onOpenFullLyrics = { onTabChange(FullPlayerTab.LYRICS) },
+                                        modifier = Modifier
+                                            .fillMaxWidth()
+                                            .padding(horizontal = 4.dp),
+                                    )
                                     SeekBar(
                                         progressState = progressState,
                                         isPlaying = state.isPlaying,
