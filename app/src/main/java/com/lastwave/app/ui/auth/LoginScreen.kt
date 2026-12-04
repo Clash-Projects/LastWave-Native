@@ -19,10 +19,12 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.CloudDownload
 import androidx.compose.material.icons.rounded.Download
+import androidx.compose.material.icons.rounded.Headphones
 import androidx.compose.material.icons.rounded.PersonOutline
-import androidx.compose.material.icons.rounded.PlayCircle
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
@@ -39,25 +41,16 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
-import com.lastwave.app.R
 import androidx.compose.ui.unit.dp
+import com.lastwave.app.R
 import com.lastwave.app.ui.common.adaptiveContentWidth
-import com.lastwave.app.ui.theme.ExpressivePillShape
 
 /**
- * YouTube Music-first onboarding.
- *
- * First launch shows exactly two primary options:
- *  1. "Login with YouTube Music" — launches the existing YouTube Music web
- *     login flow (YouTubeLoginScreen / YtMusicAuthManager) to capture
- *     authentication cookies. Upon success the caller navigates to MainShell.
- *  2. "Continue as Guest" — persists guest mode (account-free) and enters
- *     MainShell immediately with local-first recommendations.
- *
- * Last.fm is intentionally NOT part of this path anymore. It lives in
- * Settings → Integrations / Scrobbling and is fully optional.
+ * Artify-branded onboarding. Guest access and backup restore deliberately
+ * remain available; YouTube Music authentication continues to use the
+ * existing cookie-capture flow.
  */
 @Composable
 fun LoginScreen(
@@ -92,7 +85,7 @@ fun LoginScreen(
         }
     }
 
-    Scaffold { padding ->
+    Scaffold(containerColor = MaterialTheme.colorScheme.background) { padding ->
         Box(
             modifier = Modifier.fillMaxSize(),
             contentAlignment = Alignment.Center,
@@ -103,105 +96,143 @@ fun LoginScreen(
                     .adaptiveContentWidth(maxWidth = 480.dp)
                     .windowInsetsPadding(WindowInsets.safeDrawing)
                     .padding(padding)
-                    .padding(horizontal = 24.dp),
+                    .padding(horizontal = 24.dp, vertical = 20.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.Center,
             ) {
-                Box(Modifier.padding(bottom = 12.dp), contentAlignment = Alignment.Center) {
-                    Surface(shape = RoundedCornerShape(24.dp), color = MaterialTheme.colorScheme.primaryContainer) {
-                        Image(
-                            painter = painterResource(R.drawable.ic_launcher_logo),
-                            contentDescription = stringResource(R.string.app_name),
-                            modifier = Modifier.padding(10.dp).size(44.dp),
-                        )
-                    }
+                Surface(
+                    shape = RoundedCornerShape(30.dp),
+                    color = MaterialTheme.colorScheme.primaryContainer,
+                    tonalElevation = 5.dp,
+                ) {
+                    Image(
+                        painter = painterResource(R.drawable.ic_launcher_logo),
+                        contentDescription = "Artify",
+                        modifier = Modifier.padding(16.dp).size(64.dp),
+                    )
                 }
-                Text(stringResource(R.string.set_about_title), style = MaterialTheme.typography.headlineMedium)
+                Spacer(Modifier.height(22.dp))
                 Text(
-                    stringResource(R.string.login_tagline),
-                    style = MaterialTheme.typography.bodyMedium,
+                    "Welcome to Artify",
+                    style = MaterialTheme.typography.headlineLarge,
+                    fontWeight = FontWeight.Bold,
+                    textAlign = TextAlign.Center,
+                )
+                Spacer(Modifier.height(8.dp))
+                Text(
+                    "Your music. Your mood. Your world.",
+                    style = MaterialTheme.typography.bodyLarge,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     textAlign = TextAlign.Center,
                 )
-                Spacer(Modifier.height(32.dp))
+                Spacer(Modifier.height(28.dp))
 
-                // 1. Primary: YouTube Music login.
-                Button(
-                    onClick = onLoginWithYouTube,
-                    enabled = !isBusy,
-                    shapes = ButtonDefaults.shapes(),
-                    modifier = Modifier.fillMaxWidth().height(52.dp),
+                Card(
+                    modifier = Modifier.fillMaxWidth(),
+                    shape = RoundedCornerShape(28.dp),
+                    colors = CardDefaults.cardColors(
+                        containerColor = MaterialTheme.colorScheme.surfaceContainer,
+                    ),
                 ) {
-                    Icon(
-                        Icons.Rounded.PlayCircle,
-                        contentDescription = null,
-                        modifier = Modifier.padding(end = 8.dp),
-                    )
-                    Text(stringResource(R.string.login_yt))
-                }
-                Spacer(Modifier.height(12.dp))
-
-                // 2. Primary: Guest mode (account-free, local-first).
-                OutlinedButton(
-                    onClick = onContinueAsGuest,
-                    enabled = !isBusy,
-                    shapes = ButtonDefaults.shapes(),
-                    modifier = Modifier.fillMaxWidth().height(52.dp),
-                ) {
-                    Icon(
-                        Icons.Rounded.PersonOutline,
-                        contentDescription = null,
-                        modifier = Modifier.padding(end = 8.dp),
-                    )
-                    Text(stringResource(R.string.login_guest))
-                }
-                Spacer(Modifier.height(12.dp))
-                Text(
-                    stringResource(R.string.login_guest_desc),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    textAlign = TextAlign.Center,
-                )
-
-                if (onRestoreBackupAndSignIn != null) {
-                    Spacer(Modifier.height(16.dp))
-                    OutlinedButton(
-                        onClick = { restoreBackupLauncher.launch(arrayOf("application/json", "text/plain", "*/*")) },
-                        enabled = !isBusy,
-                        shapes = ButtonDefaults.shapes(),
-                        modifier = Modifier.fillMaxWidth().height(48.dp),
+                    Column(
+                        modifier = Modifier.fillMaxWidth().padding(18.dp),
+                        horizontalAlignment = Alignment.CenterHorizontally,
                     ) {
-                        Icon(
-                            Icons.Rounded.CloudDownload,
-                            contentDescription = null,
-                            modifier = Modifier.padding(end = 8.dp),
+                        Text(
+                            "Start listening",
+                            style = MaterialTheme.typography.titleLarge,
+                            fontWeight = FontWeight.SemiBold,
                         )
-                        Text(stringResource(R.string.login_restore))
+                        Spacer(Modifier.height(6.dp))
+                        Text(
+                            "Connect your music account or explore Artify as a guest.",
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            textAlign = TextAlign.Center,
+                        )
+                        Spacer(Modifier.height(20.dp))
+                        Button(
+                            onClick = onLoginWithYouTube,
+                            enabled = !isBusy,
+                            shapes = ButtonDefaults.shapes(),
+                            modifier = Modifier.fillMaxWidth().height(54.dp),
+                        ) {
+                            Icon(
+                                Icons.Rounded.Headphones,
+                                contentDescription = null,
+                                modifier = Modifier.padding(end = 9.dp),
+                            )
+                            Text("Connect YouTube Music")
+                        }
+                        Spacer(Modifier.height(12.dp))
+                        OutlinedButton(
+                            onClick = onContinueAsGuest,
+                            enabled = !isBusy,
+                            shapes = ButtonDefaults.shapes(),
+                            modifier = Modifier.fillMaxWidth().height(54.dp),
+                        ) {
+                            Icon(
+                                Icons.Rounded.PersonOutline,
+                                contentDescription = null,
+                                modifier = Modifier.padding(end = 9.dp),
+                            )
+                            Text("Continue as Guest")
+                        }
+                        Spacer(Modifier.height(8.dp))
+                        Text(
+                            "No account required. Your local listening experience stays available.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            textAlign = TextAlign.Center,
+                        )
+
+                        if (onRestoreBackupAndSignIn != null) {
+                            Spacer(Modifier.height(16.dp))
+                            OutlinedButton(
+                                onClick = {
+                                    restoreBackupLauncher.launch(arrayOf("application/json", "text/plain", "*/*"))
+                                },
+                                enabled = !isBusy,
+                                shapes = ButtonDefaults.shapes(),
+                                modifier = Modifier.fillMaxWidth().height(48.dp),
+                            ) {
+                                Icon(
+                                    Icons.Rounded.CloudDownload,
+                                    contentDescription = null,
+                                    modifier = Modifier.padding(end = 8.dp),
+                                )
+                                Text("Restore backup")
+                            }
+                        }
                     }
                 }
 
                 if (onOpenDownloads != null) {
-                    Spacer(Modifier.height(8.dp))
+                    Spacer(Modifier.height(10.dp))
                     TextButton(onClick = onOpenDownloads) {
                         Icon(
                             imageVector = Icons.Rounded.Download,
                             contentDescription = null,
                             modifier = Modifier.padding(end = 6.dp),
                         )
-                        Text(stringResource(R.string.login_downloads))
+                        Text("Download Artify")
                     }
                 }
 
                 val visibleError = errorMessage ?: restoreReadError
                 if (visibleError != null) {
-                    Spacer(Modifier.height(16.dp))
-                    Text(visibleError, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
-                    Spacer(Modifier.height(4.dp))
+                    Spacer(Modifier.height(14.dp))
+                    Text(
+                        visibleError,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.error,
+                        textAlign = TextAlign.Center,
+                    )
                     if (onDismissError != null) {
                         TextButton(onClick = {
                             restoreReadError = null
                             onDismissError()
-                        }) { Text(stringResource(R.string.gen_dismiss)) }
+                        }) { Text("Dismiss") }
                     }
                 }
             }
