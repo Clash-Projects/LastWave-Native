@@ -84,6 +84,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.material3.Slider
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -196,6 +197,7 @@ fun ModernLyricsPanel(
     val track = state.current ?: return
 
     var showShareDialog by rememberSaveable { mutableStateOf(false) }
+    var shareLineIndex by rememberSaveable { mutableIntStateOf(-1) }
     val canShareLyrics = lyricsState is LyricsUiState.Success &&
         !lyricsState.isInstrumental &&
         (lyricsState.lines.any { it.text.isNotBlank() } || !lyricsState.plainLyrics.isNullOrBlank())
@@ -532,6 +534,12 @@ fun ModernLyricsPanel(
                                         player = player,
                                         lyricsOffsetMs = lyricsOffsetMs,
                                         lyricsStyle = lyricsStyle,
+                                        onLongClickLine = if (canShareLyrics) {
+                                            { lineIndex ->
+                                                shareLineIndex = lineIndex
+                                                showShareDialog = true
+                                            }
+                                        } else null,
                                         modifier = Modifier
                                             .weight(1f)
                                             .fillMaxWidth(),
@@ -542,6 +550,12 @@ fun ModernLyricsPanel(
                             ModernPlainLyricsView(
                                 plainLyrics = targetState.plainLyrics,
                                 lyricsFontScale = effectiveFontScale,
+                                onLongClick = if (canShareLyrics) {
+                                    {
+                                        shareLineIndex = -1
+                                        showShareDialog = true
+                                    }
+                                } else null,
                                 modifier = Modifier.fillMaxSize(),
                             )
                         } else {
@@ -602,7 +616,10 @@ fun ModernLyricsPanel(
             secondaryColor = secondaryColor,
             tertiaryColor = tertiaryColor,
             canShareLyrics = canShareLyrics,
-            onShareLyrics = { showShareDialog = true },
+            onShareLyrics = {
+                shareLineIndex = -1
+                showShareDialog = true
+            },
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = 16.dp)
@@ -643,17 +660,20 @@ fun ModernLyricsPanel(
                 resolvedArtworkUrl = resolvedArtworkUrl,
             )
             val lines = (lyricsState as? LyricsUiState.Success)?.lines.orEmpty()
-            val activeIndex = if (lines.isNotEmpty()) {
-                activeLineIndex(lines, progressFlow.value.positionMs + lyricsOffsetMs)
-            } else {
-                -1
+            val activeIndex = when {
+                shareLineIndex >= 0 -> shareLineIndex
+                lines.isNotEmpty() -> activeLineIndex(lines, progressFlow.value.positionMs + lyricsOffsetMs)
+                else -> -1
             }
             buildLyricsSnapshot(lyricsState, trackInfo, activeIndex)
         }
         if (snapshot != null) {
             ShareLyricsDialog(
                 snapshot = snapshot,
-                onDismiss = { showShareDialog = false },
+                onDismiss = {
+                    showShareDialog = false
+                    shareLineIndex = -1
+                },
                 primaryColor = primaryColor,
             )
         }
