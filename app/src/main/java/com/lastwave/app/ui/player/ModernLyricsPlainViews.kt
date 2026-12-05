@@ -168,6 +168,10 @@ internal fun ModernPlainLyricsView(
     onLongClick: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
 ) {
+    if (LocalLyricsStyleState.current.style == LyricsStyle.OLD) {
+        com.lastwave.app.ui.player.oldlyrics.OldPlainLyricsView(plainLyrics, lyricsFontScale, modifier)
+        return
+    }
     val playerForeground = LocalPlayerForeground.current
     val haptic = LocalHapticFeedback.current
     val isRtl = remember(plainLyrics) { isRtlText(plainLyrics) }
@@ -239,6 +243,10 @@ internal fun ModernEmptyLyricsView(
     onRetry: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    if (LocalLyricsStyleState.current.style == LyricsStyle.OLD) {
+        com.lastwave.app.ui.player.oldlyrics.OldEmptyLyricsView(isInstrumental, onRetry, modifier)
+        return
+    }
     val playerForeground = LocalPlayerForeground.current
     Box(
         modifier = modifier.fillMaxSize(),
