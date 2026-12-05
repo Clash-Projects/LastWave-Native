@@ -123,6 +123,7 @@ internal fun SyncedLyricsProgressHost(
             subLineStyle = subLineStyle,
             displayMode = displayMode,
             modifier = modifier,
+            onLongClickLine = onLongClickLine,
         )
         return
     }

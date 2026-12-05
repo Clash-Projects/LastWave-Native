@@ -19,6 +19,7 @@ import androidx.compose.animation.core.tween
 import androidx.compose.ui.geometry.Offset
 import kotlin.math.roundToInt
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsDraggedAsState
@@ -51,6 +52,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.style.TextAlign
@@ -100,6 +103,7 @@ internal fun ModernSyncedLyricsList(
     subLineStyle: TextStyle? = null,
     displayMode: LyricsDisplayMode = LyricsDisplayMode.Original,
     lyricsStyle: LyricsStyle = LyricsStyle.DEFAULT,
+    onLongClickLine: ((Int) -> Unit)? = null,
 ) {
     val items = stage.items
     val listState = rememberLazyListState()
@@ -283,6 +287,7 @@ internal fun ModernSyncedLyricsList(
                         subLineStyle = subLineStyle,
                         subReveal = subReveal,
                         onSeek = onSeek,
+                        onLongClick = onLongClickLine?.let { callback -> { callback(item.subLineIndex) } },
                         lyricsStyle = lyricsStyle,
                         themeSpec = themeSpec,
                     )
@@ -341,6 +346,7 @@ internal fun LyricGroupRow(
     onSeek: (Long) -> Unit,
     lyricsStyle: LyricsStyle = LyricsStyle.DEFAULT,
     themeSpec: LyricsThemeSpec = remember(lyricsStyle) { lyricsStyle.toThemeSpec() },
+    onLongClick: (() -> Unit)? = null,
 ) {
     // Lit = the focused row, or a duet row still being sung while the other
     // voice has already started. Flips only at those moments, so the row
@@ -385,6 +391,18 @@ internal fun LyricGroupRow(
         LyricSide.End -> if (isOverallRtl) 0f else 1f
     }
     val wordLit = lit && group.isWordSynced
+    val haptic = LocalHapticFeedback.current
+    val gestures = Modifier.combinedClickable(
+        interactionSource = remember { MutableInteractionSource() },
+        indication = null,
+        onClick = { onSeek(group.seekMs) },
+        onLongClick = onLongClick?.let { callback ->
+            {
+                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                callback()
+            }
+        },
+    )
 
     if (lyricsStyle == LyricsStyle.DEFAULT) {
         Column(
@@ -401,12 +419,7 @@ internal fun LyricGroupRow(
                     scaleY = scale
                     translationY = lyricTrailOffsetDp(index - activeState.value, trail()) * density
                 }
-                .clickable(
-                    interactionSource = remember { MutableInteractionSource() },
-                    indication = null,
-                ) {
-                    onSeek(group.seekMs)
-                }
+                .then(gestures)
                 .padding(horizontal = 4.dp, vertical = 2.dp),
             horizontalAlignment = horizontal,
         ) {
@@ -548,12 +561,7 @@ internal fun LyricGroupRow(
                     scaleY = animatedScale
                     transformOrigin = TransformOrigin(pivotX, 0.5f)
                 }
-                .clickable(
-                    interactionSource = remember { MutableInteractionSource() },
-                    indication = null,
-                ) {
-                    onSeek(group.seekMs)
-                }
+                .then(gestures)
                 .padding(horizontal = 4.dp, vertical = 2.dp),
             horizontalAlignment = horizontal,
         ) {

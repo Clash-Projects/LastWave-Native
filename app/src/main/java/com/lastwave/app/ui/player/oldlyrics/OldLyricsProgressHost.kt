@@ -40,6 +40,7 @@ internal fun OldSyncedLyricsProgressHost(
     subLineStyle: TextStyle? = null,
     displayMode: LyricsDisplayMode = LyricsDisplayMode.Original,
     modifier: Modifier = Modifier,
+    onLongClickLine: ((Int) -> Unit)? = null,
 ) {
     val progressInitial = PlaybackProgressState(positionMs = state.positionMs, durationMs = state.durationMs)
     // The ~60ms playhead samples are kept in a state that is only read from
@@ -138,5 +139,6 @@ internal fun OldSyncedLyricsProgressHost(
         displayMode = displayMode,
         lyricsStyle = LyricsStyle.DEFAULT,
         modifier = modifier,
+        onLongClickLine = onLongClickLine,
     )
 }
