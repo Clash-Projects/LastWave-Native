@@ -378,6 +378,7 @@ internal fun FullPlayer(
     lyricsButtonsAutoHideSeconds: Int = 5,
     /** Language the lyric translate button targets; blank = app language. */
     translationLanguage: String = "",
+    nowPlayingMiniLyricsEnabled: Boolean = false,
     canvas: com.lastwave.app.data.canvas.CanvasArtwork? = null,
     canvasEnabled: Boolean = true,
     canvasFullBleedEnabled: Boolean = true,
@@ -1448,6 +1449,9 @@ internal fun FullPlayer(
                                     state = state,
                                     player = player,
                                     progressState = progressState,
+                                    lyricsState = lyricsState,
+                                    lyricsOffsetMs = lyricsOffsetMs,
+                                    nowPlayingMiniLyricsEnabled = nowPlayingMiniLyricsEnabled,
                                     seekbarStyle = seekbarStyle,
                                     nowPlayingDesign = nowPlayingDesign,
                                     wavySeekbarEnabled = wavySeekbarEnabled,
@@ -1862,12 +1866,35 @@ internal fun FullPlayer(
                                         }
                                     }
                                     }
-                                    Spacer(Modifier.height(4.dp))
+                                    var miniLyricsVisible by remember { mutableStateOf(false) }
+                                    val miniLyricsShowing = nowPlayingMiniLyricsEnabled && !playerLyricsActive && miniLyricsVisible
+                                    val miniLyricsLayoutDuration = if (miniLyricsShowing) 220 else 180
+                                    val artworkBottomGap by animateDpAsState(
+                                        targetValue = if (miniLyricsShowing) 12.dp else 4.dp,
+                                        animationSpec = tween(miniLyricsLayoutDuration, easing = FastOutSlowInEasing),
+                                        label = "miniLyricsArtworkGap",
+                                    )
+                                    val controlsTranslationY by animateDpAsState(
+                                        targetValue = if (miniLyricsShowing) 0.dp else (-14).dp,
+                                        animationSpec = tween(miniLyricsLayoutDuration, easing = FastOutSlowInEasing),
+                                        label = "miniLyricsControlsTranslationY",
+                                    )
+                                    val miniLyricsTopGap by animateDpAsState(
+                                        targetValue = if (miniLyricsShowing) 6.dp else 10.dp,
+                                        animationSpec = tween(miniLyricsLayoutDuration, easing = FastOutSlowInEasing),
+                                        label = "miniLyricsTopGap",
+                                    )
+                                    val utilityControlsGap by animateDpAsState(
+                                        targetValue = if (miniLyricsShowing) 18.dp else 30.dp,
+                                        animationSpec = tween(miniLyricsLayoutDuration, easing = FastOutSlowInEasing),
+                                        label = "miniLyricsUtilityGap",
+                                    )
+                                    Spacer(Modifier.height(artworkBottomGap))
                                     Column(
                                         modifier = Modifier
                                             .fillMaxWidth()
                                             .padding(horizontal = if (isVideoActive) 20.dp else 0.dp)
-                                            .graphicsLayer { translationY = -14.dp.toPx() },
+                                            .graphicsLayer { translationY = controlsTranslationY.toPx() },
                                         horizontalAlignment = Alignment.CenterHorizontally,
                                     ) {
                                     Row(
@@ -2003,7 +2030,18 @@ internal fun FullPlayer(
                                             }
                                         }
                                     }
-                                    Spacer(Modifier.height(10.dp))
+                                    Spacer(Modifier.height(miniLyricsTopGap))
+                                    NowPlayingMiniLyrics(
+                                        enabled = nowPlayingMiniLyricsEnabled && !playerLyricsActive,
+                                        trackKey = lyricsTrackKey(track),
+                                        lyricsState = lyricsState,
+                                        progressState = progressState,
+                                        isPlaying = state.isPlaying,
+                                        lyricsOffsetMs = lyricsOffsetMs,
+                                        onOpenFullLyrics = { onTabChange(FullPlayerTab.LYRICS) },
+                                        onVisibilityChange = { miniLyricsVisible = it },
+                                        modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp),
+                                    )
                                     SeekBar(
                                         progressState = progressState,
                                         isPlaying = state.isPlaying,
@@ -2030,7 +2068,7 @@ internal fun FullPlayer(
                                     )
                                     Spacer(Modifier.height(12.dp))
                                     MainControls(state, player, isTranslucent = LocalLiquidGlass.current || showFullBleed, design = nowPlayingDesign)
-                                    Spacer(Modifier.height(30.dp))
+                                    Spacer(Modifier.height(utilityControlsGap))
                                     PlayerUtilityControls(
                                         state = state,
                                         player = player,

@@ -345,6 +345,9 @@ internal fun FullPlayerLandscape(
     state: MusicPlayerState,
     player: MusicPlayer,
     progressState: StateFlow<PlaybackProgressState>?,
+    lyricsState: LyricsUiState = LyricsUiState.Idle,
+    lyricsOffsetMs: Long = 0L,
+    nowPlayingMiniLyricsEnabled: Boolean = false,
     seekbarStyle: SeekbarStyle = SeekbarStyle.DEFAULT,
     nowPlayingDesign: com.lastwave.app.data.local.NowPlayingDesign = com.lastwave.app.data.local.NowPlayingDesign.CLASSIC,
     wavySeekbarEnabled: Boolean = (seekbarStyle == SeekbarStyle.WAVY),
@@ -516,10 +519,26 @@ internal fun FullPlayerLandscape(
                 }
             }
 
-            Spacer(Modifier.height(20.dp))
+            val resolvedProgressState = progressState ?: player.progressState
+            val miniLyricsCandidate = nowPlayingMiniLyricsEnabled &&
+                eligibleSyncedLines(lyricsState, lyricsTrackKey(track)) != null
+            Spacer(Modifier.height(if (miniLyricsCandidate) 8.dp else 20.dp))
+
+            NowPlayingMiniLyrics(
+                enabled = nowPlayingMiniLyricsEnabled,
+                trackKey = lyricsTrackKey(track),
+                lyricsState = lyricsState,
+                progressState = resolvedProgressState,
+                isPlaying = state.isPlaying,
+                lyricsOffsetMs = lyricsOffsetMs,
+                onOpenFullLyrics = { onTabChange(FullPlayerTab.LYRICS) },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 4.dp),
+            )
 
             SeekBar(
-                progressState = progressState ?: player.progressState,
+                progressState = resolvedProgressState,
                 isPlaying = state.isPlaying,
                 trackKey = track.videoId ?: "${track.artist}|${track.title}",
                 seekbarStyle = seekbarStyle,
@@ -545,11 +564,11 @@ internal fun FullPlayerLandscape(
                 onClick = onOpenSignalPath,
                 modifier = Modifier.offset(y = (-2).dp),
             )
-            Spacer(Modifier.height(14.dp))
+            Spacer(Modifier.height(if (miniLyricsCandidate) 10.dp else 14.dp))
 
             MainControls(state, player, isTranslucent = LocalLiquidGlass.current, design = nowPlayingDesign)
 
-            Spacer(Modifier.height(30.dp))
+            Spacer(Modifier.height(if (miniLyricsCandidate) 16.dp else 30.dp))
 
             PlayerUtilityControls(
                 state = state,

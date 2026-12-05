@@ -172,6 +172,8 @@
     <string name="settings_lyrics_settings_sub">Provider, style, sync offset, text size and display</string>
     <string name="settings_now_playing_title">Now Playing</string>
     <string name="settings_now_playing_player_sub">Background, Monet colors, seekbar and canvas</string>
+    <string name="settings_now_playing_mini_lyrics">Mini lyrics</string>
+    <string name="settings_now_playing_mini_lyrics_sub">Show the current synced lyric line above the progress bar</string>
     <string name="settings_lyrics_provider_desc">Tried first for every song. If it returns nothing, the app automatically falls through to the other providers.</string>
     <string name="settings_equalizer">Equalizer</string>
     <string name="settings_equalizer_sub">Shape your sound across 15 frequencies</string>
@@ -987,6 +989,7 @@
     <string name="player_seek_back_cd">Seek rewind</string>
     <string name="player_seek_fwd_cd">Seek forward</string>
     <string name="player_show_lyrics_cd">Show lyrics</string>
+    <string name="player_mini_lyrics_open_cd">Open full lyrics</string>
     <string name="player_delete_cd">Delete</string>
     <string name="player_menu_cd">Menu</string>
 

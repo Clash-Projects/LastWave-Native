@@ -285,7 +285,7 @@ internal fun getTargetSectionIndex(settingId: String?): Int {
             else -> 0
         }
         SettingsTab.NOW_PLAYING -> when (entry.section) {
-            "Seekbar" -> 1
+            "Seekbar", "Controls & Layout" -> 1
             "Canvas" -> 2
             else -> 0
         }
