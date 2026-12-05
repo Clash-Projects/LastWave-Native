@@ -53,7 +53,7 @@ import com.lastwave.app.ui.common.ExpressiveHeader
 import com.lastwave.app.ui.common.ExpressiveInlineLoadingIndicator
 import com.lastwave.app.ui.common.ExpressiveLoadingIndicator
 import com.lastwave.app.ui.common.GlassHeaderLayout
-import com.lastwave.app.ui.common.LocalMiniPlayerScrollClearance
+import com.lastwave.app.ui.player.LocalMiniPlayerScrollClearance
 import com.lastwave.app.ui.common.adaptiveContentWidth
 import com.lastwave.app.ui.common.safeDrawingBottomPadding
 import com.lastwave.app.ui.common.safeHorizontalContentPadding
@@ -154,7 +154,7 @@ fun ListeningStatsScreen(
                 item {
                     LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         items(StatsTimeRange.entries) { range ->
-                            StatsFilterChip(range.label, state.selectedRange == range) { viewModel.setTimeRange(range) }
+                            StatsFilterChip(range.label, state.selectedRange == range, onClick = { viewModel.setTimeRange(range) })
                         }
                     }
                 }
@@ -252,9 +252,9 @@ fun ListeningStatsScreen(
                             Text("Listening timeline", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
                             LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                 items(listOf(TimelineMetric.PLAY_COUNT, TimelineMetric.LISTENING_TIME)) { metric ->
-                                    StatsFilterChip(metric.label, state.selectedTimelineMetric == metric) {
+                                    StatsFilterChip(metric.label, state.selectedTimelineMetric == metric, onClick = {
                                         viewModel.setTimelineMetric(metric)
-                                    }
+                                    })
                                 }
                             }
                             Surface(shape = RoundedCornerShape(28.dp), color = MaterialTheme.colorScheme.surfaceContainer) {
@@ -336,9 +336,9 @@ fun ListeningStatsScreen(
                         Text("On repeat", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
                         LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             items(listOf(CategoryFilter.SONG, CategoryFilter.ARTIST, CategoryFilter.ALBUM)) { category ->
-                                StatsFilterChip(category.label, state.selectedCategory == category) {
+                                StatsFilterChip(category.label, state.selectedCategory == category, onClick = {
                                     viewModel.setCategory(category)
-                                }
+                                })
                             }
                         }
                     }

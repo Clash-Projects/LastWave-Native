@@ -486,7 +486,7 @@ class TrackDetailsViewModel @Inject constructor(
                         current?.copy(
                             userPlayCount = maxOf(current.userPlayCount, remotePersonal?.first ?: 0L),
                             lastPlayedText = combinedLastMs?.let(::formatRelativeTime)
-                                ?: current.lastPlayedText.takeIf { it.isNotBlank() }
+                                ?: current.lastPlayedText.orEmpty().takeIf { it.isNotBlank() }
                                 ?: appContext.getString(R.string.details_never),
                             isScrobbleStatsLoaded = true,
                         )
