@@ -17,6 +17,7 @@ import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.SwapHoriz
 import androidx.compose.material.icons.rounded.Vibration
 import com.lastwave.app.data.local.CELLULAR_QUALITY_AUTO
 import com.lastwave.app.data.local.DOWNLOAD_QUALITY_SELECT_AT_DOWNLOAD_TIME
@@ -419,6 +420,7 @@ private enum class ScrobblerSettingsPage(val title: String, val service: ExtraSe
     LIBREFM("Libre.fm", ExtraService.LIBREFM),
     LISTENBRAINZ("ListenBrainz", ExtraService.LISTENBRAINZ),
     LASTFM("Last.fm", null),
+    TRANSFER("Transfer", null),
 }
 
 private fun streamingQualityLabel(quality: Int): String = when (quality) {
@@ -2235,7 +2237,7 @@ fun SettingsScreen(
                                         val account = when (page) {
                                             ScrobblerSettingsPage.LIBREFM -> libreFmAccount
                                             ScrobblerSettingsPage.LISTENBRAINZ -> listenBrainzAccount
-                                            ScrobblerSettingsPage.LASTFM -> null
+                                            ScrobblerSettingsPage.LASTFM, ScrobblerSettingsPage.TRANSFER -> null
                                         }
                                         val connected = account?.connected ?: isLastFmConnected
                                         val username = account?.user ?: session.username
@@ -2245,11 +2247,13 @@ fun SettingsScreen(
                                                 ScrobblerSettingsPage.LASTFM -> QualityGlyphs.LastFm
                                                 ScrobblerSettingsPage.LISTENBRAINZ -> SettingsServiceGlyphs.ListenBrainz
                                                 ScrobblerSettingsPage.LIBREFM -> Icons.Rounded.Album
+                                                ScrobblerSettingsPage.TRANSFER -> Icons.Rounded.SwapHoriz
                                             },
                                             iconContainer = MaterialTheme.colorScheme.primaryContainer,
                                             iconTint = MaterialTheme.colorScheme.onPrimaryContainer,
                                             title = page.title,
                                             subtitle = when {
+                                                page == ScrobblerSettingsPage.TRANSFER -> "Import Last.fm scrobbles into ListenBrainz"
                                                 updating -> stringResource(R.string.set_scrobbler_connecting, page.title)
                                                 connected && username.isNotBlank() -> stringResource(R.string.set_scrobbler_connected, username)
                                                 connected -> stringResource(R.string.pl_yt_connected)
@@ -2290,6 +2294,12 @@ fun SettingsScreen(
                                                     viewModel.showToast(context.getString(R.string.set_scrobbler_browser_error))
                                                 }
                                             },
+                                        )
+                                    }
+                                    ScrobblerSettingsPage.TRANSFER -> {
+                                        LastFmTransferCard(
+                                            listenBrainz = listenBrainzAccount,
+                                            onConnectListenBrainz = { activeScrobbler = ScrobblerSettingsPage.LISTENBRAINZ },
                                         )
                                     }
                                     ScrobblerSettingsPage.LASTFM -> {
