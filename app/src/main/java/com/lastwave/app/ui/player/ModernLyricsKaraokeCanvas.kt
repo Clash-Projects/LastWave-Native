@@ -41,6 +41,7 @@ internal fun KaraokeVocal(
     textColorOverride: Color? = null,
     themeSpec: LyricsThemeSpec? = null,
     activation: () -> Float = { if (lit) 1f else 0f },
+    completionMs: Long? = null,
 ) {
     val playerForeground = LocalPlayerForeground.current
     // The bundled Latin font's fallback does not honour bold in Hindi/CJK/Arabic.
@@ -51,7 +52,7 @@ internal fun KaraokeVocal(
     CompositionLocalProvider(LocalLayoutDirection provides direction) {
         if (vocal.isWordSynced) {
             // Keep the same shaped text before, during and after focus changes.
-            KaraokeFillText(vocal, currentPositionMs, resolvedStyle, textAlign, emphasis, glow, modifier, themeSpec, activation)
+            KaraokeFillText(vocal, currentPositionMs, resolvedStyle, textAlign, emphasis, glow, modifier, themeSpec, activation, completionMs)
         } else {
             val drawStyle = remember(resolvedStyle, themeSpec) {
                 resolvedStyle.copy(
@@ -103,6 +104,7 @@ internal fun KaraokeFillText(
     modifier: Modifier = Modifier,
     themeSpec: LyricsThemeSpec? = null,
     activation: () -> Float = { 1f },
+    completionMs: Long? = null,
 ) {
     val foreground = LocalPlayerForeground.current
     val fillStyle = remember(style, themeSpec) {
@@ -118,7 +120,14 @@ internal fun KaraokeFillText(
         } else fillStyle
     }
     var layout by remember(vocal, fillStyle) { mutableStateOf<TextLayoutResult?>(null) }
-    val wave = remember(vocal, layout) { layout?.let { LyricsLetterWave(vocal, it) } }
+    val wave = remember(vocal, layout, themeSpec, completionMs) {
+        layout?.let { LyricsLetterWave(vocal, it, smoothMotion = themeSpec == null, endMs = completionMs) }
+    }
+    val drawActivation = remember(wave, themeSpec, activation, currentPositionMs) {
+        if (themeSpec == null) {
+            { wave?.activation(currentPositionMs(), activation()) ?: activation() }
+        } else activation
+    }
     val persistentGlow = themeSpec == null
     val baseAlpha = themeSpec?.futureWordAlpha ?: LYRIC_LIT_BASE_ALPHA
     val baseColor = if (themeSpec?.activeLineProgressFill == true) themeSpec.themeAccentColor ?: foreground else foreground
@@ -133,12 +142,12 @@ internal fun KaraokeFillText(
             // Wave halos share the highlight fill so every sung letter stays lit until the line fades.
             if (outerGlow) {
                 LyricLetterGlow(vocal, wave, currentPositionMs, fillStyle, textAlign, glowColor,
-                    outerRadius, (if (persistentGlow) 0.58f else LYRIC_GLOW_ALPHA) * emphasis, activation, persistentGlow)
+                    outerRadius, (if (persistentGlow) 0.58f else LYRIC_GLOW_ALPHA) * emphasis, drawActivation, persistentGlow)
             }
             if (innerGlow) {
                 val radius = with(density) { ((themeSpec?.wordGlowRadiusPx ?: (12f * 1.1f)) * 0.28f).toDp() }
                 LyricLetterGlow(vocal, wave, currentPositionMs, fillStyle, textAlign, glowColor,
-                    radius, (themeSpec?.activeWordGlowAlpha ?: 0.74f) * emphasis, activation, persistentGlow)
+                    radius, (themeSpec?.activeWordGlowAlpha ?: 0.74f) * emphasis, drawActivation, persistentGlow)
             }
         }
         Text(
@@ -148,9 +157,9 @@ internal fun KaraokeFillText(
             textAlign = textAlign,
             onTextLayout = { if (layout != it) layout = it },
             modifier = Modifier.fillMaxWidth().graphicsLayer {
-                alpha = LYRIC_IDLE_TEXT_ALPHA + (baseAlpha - LYRIC_IDLE_TEXT_ALPHA) * activation()
+                alpha = LYRIC_IDLE_TEXT_ALPHA + (baseAlpha - LYRIC_IDLE_TEXT_ALPHA) * drawActivation()
             }.drawWithContent {
-                val strength = activation()
+                val strength = drawActivation()
                 if (strength <= 0f) drawContent()
                 else wave?.draw(this, currentPositionMs(), LYRIC_LIFT.toPx(), strength = strength) ?: drawContent()
             },
@@ -161,9 +170,9 @@ internal fun KaraokeFillText(
             color = foreground.copy(alpha = emphasis),
             textAlign = textAlign,
             modifier = Modifier.fillMaxWidth().clearAndSetSemantics { }.graphicsLayer {
-                alpha = activation()
+                alpha = drawActivation()
             }.drawWithContent {
-                val strength = activation()
+                val strength = drawActivation()
                 if (strength > 0f) wave?.draw(this, currentPositionMs(), LYRIC_LIFT.toPx(), highlightOnly = true, strength = strength)
             },
         )

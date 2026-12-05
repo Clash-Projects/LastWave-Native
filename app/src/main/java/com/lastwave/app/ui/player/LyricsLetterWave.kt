@@ -12,9 +12,22 @@ import java.util.Locale
 import kotlin.math.roundToInt
 
 /** Shaped clusters and clips are cached once; frames change only canvas transforms. */
-internal class LyricsLetterWave(vocal: StagedVocal, layout: TextLayoutResult) {
+internal class LyricsLetterWave(
+    vocal: StagedVocal,
+    layout: TextLayoutResult,
+    smoothMotion: Boolean = false,
+    endMs: Long? = null,
+) {
     private val timing = LyricsWordTiming(vocal.units, vocal.endMs)
     private val glyphs = cacheGlyphs(vocal, layout)
+    private val waveTiming = if (smoothMotion) WaveLyricsTiming(
+        vocal.units,
+        endMs,
+        IntArray(glyphs.size) { glyphs[it].unit },
+        FloatArray(glyphs.size) { glyphs[it].progressStart },
+        FloatArray(glyphs.size) { glyphs[it].progressEnd },
+    ) else null
+    private val vocalStartMs = vocal.units.firstOrNull()?.timeMs ?: vocal.startMs
     private val firstByUnit = IntArray(vocal.units.size) { -1 }
     private val lastByUnit = IntArray(vocal.units.size) { -1 }
     private val active = IntArray(3)
@@ -30,6 +43,10 @@ internal class LyricsLetterWave(vocal: StagedVocal, layout: TextLayoutResult) {
             lastByUnit[unit] = i
         }
     }
+
+    fun activation(positionMs: Long, focusActivation: Float): Float =
+        waveTiming?.let { waveLyricsActivation(positionMs, vocalStartMs, it.completionMs, focusActivation) }
+            ?: focusActivation
 
     fun draw(
         scope: ContentDrawScope,
@@ -98,6 +115,17 @@ internal class LyricsLetterWave(vocal: StagedVocal, layout: TextLayoutResult) {
         if (positionMs == lastPosition) return
         lastPosition = positionMs
         activeCount = 0
+        waveTiming?.let { motion ->
+            val center = motion.center(positionMs)
+            val amplitude = motion.amplitude(positionMs)
+            for (i in glyphs.indices) {
+                val glyph = glyphs[i]
+                glyph.fill = motion.fill(glyph.unit, glyph.progressStart, glyph.progressEnd, positionMs)
+                glyph.envelope = waveLetterEnvelope(i - center, amplitude)
+                if (glyph.envelope > 0f && activeCount < active.size) active[activeCount++] = i
+            }
+            return
+        }
         for (glyph in glyphs) {
             glyph.envelope = 0f
             glyph.fill = 0f

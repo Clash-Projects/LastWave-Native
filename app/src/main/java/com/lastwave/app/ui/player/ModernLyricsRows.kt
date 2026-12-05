@@ -231,9 +231,20 @@ internal fun ModernSyncedLyricsList(
                         ?: if (displayMode == LyricsDisplayMode.Romanized) {
                             sourceLines.getOrNull(item.subLineIndex)?.transliteration
                         } else null
+                    val waveEnds = remember(stage, sourceLines, index, lyricsStyle) {
+                        if (lyricsStyle == LyricsStyle.WAVE) {
+                            listOf(item.lead?.let { waveLyricsEndMs(stage, sourceLines, index, it, false) }) +
+                                item.backgrounds.map { waveLyricsEndMs(stage, sourceLines, index, it, true) }
+                        } else emptyList()
+                    }
+                    val overlapEndMs = if (lyricsStyle == LyricsStyle.WAVE) {
+                        minOf(item.endMs, waveEnds.filterNotNull().maxOrNull() ?: item.endMs)
+                    } else item.endMs
                     LyricGroupRow(
                         group = item,
-                        overlapsNext = item.endKnown && items.getOrNull(index + 1)?.let { it.startMs < item.endMs } == true,
+                        waveEndMs = waveEnds,
+                        overlapEndMs = overlapEndMs,
+                        overlapsNext = item.endKnown && items.getOrNull(index + 1)?.let { it.startMs < overlapEndMs } == true,
                         index = index,
                         isStaged = stage.isStaged,
                         isOverallRtl = isOverallRtl,
@@ -276,6 +287,8 @@ internal class LyricsRowBlurCache(private val maximum: Float) {
 @Composable
 internal fun LyricGroupRow(
     group: LyricLineGroup,
+    waveEndMs: List<Long?>,
+    overlapEndMs: Long,
     overlapsNext: Boolean,
     index: Int,
     isStaged: Boolean,
@@ -337,10 +350,10 @@ internal fun LyricGroupRow(
         LyricSide.Start -> if ((if (isStaged) isOverallRtl else leadRtl)) 1f else 0f
         LyricSide.End -> if (isOverallRtl) 0f else 1f
     }
-    val overlapState = remember(group, overlapsNext) {
+    val overlapState = remember(group, overlapsNext, overlapEndMs) {
         derivedStateOf(structuralEqualityPolicy()) {
             if (overlapsNext && positionState() >= group.startMs) {
-                val remaining = ((group.endMs - positionState()) / 160f).coerceIn(0f, 1f)
+                val remaining = ((overlapEndMs - positionState()) / 160f).coerceIn(0f, 1f)
                 remaining * remaining * (3f - 2f * remaining)
             } else 0f
         }
@@ -419,6 +432,7 @@ internal fun LyricGroupRow(
                 glow = true,
                 modifier = Modifier.fillMaxWidth(widthFraction),
                 themeSpec = rowTheme,
+                completionMs = waveEndMs.firstOrNull(),
             )
         }
         group.backgrounds.forEachIndexed { i, vocal ->
@@ -435,6 +449,7 @@ internal fun LyricGroupRow(
                     .fillMaxWidth(widthFraction)
                     .padding(top = if (group.lead != null || i > 0) LYRIC_BACKING_SHIFT else 0.dp),
                 themeSpec = rowTheme,
+                completionMs = waveEndMs.getOrNull(i + 1),
             )
         }
         if (!subLine.isNullOrBlank() && subLineStyle != null) {
