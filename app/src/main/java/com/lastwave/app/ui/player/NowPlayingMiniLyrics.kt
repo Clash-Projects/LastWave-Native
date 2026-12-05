@@ -38,9 +38,12 @@ import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalLayoutDirection
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
@@ -55,7 +58,6 @@ import com.lastwave.app.R
 import com.lastwave.app.data.lyrics.LyricLine
 import com.lastwave.app.playback.PlaybackProgressState
 import com.lastwave.app.ui.common.ExpressiveMotion
-import com.lastwave.app.ui.theme.LocalUseBoldFont
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.collectLatest
@@ -187,14 +189,15 @@ internal fun NowPlayingMiniLyrics(
                 animationSpec = ExpressiveMotion.spatialSpring(),
                 label = "miniLyricsPressScale",
             )
-            val boldFont = LocalUseBoldFont.current
             val baseStyle = MaterialTheme.typography.bodyMedium
-            val textStyle = remember(baseStyle, boldFont) {
+            val glowRadius = with(LocalDensity.current) { 12.dp.toPx() }
+            val textStyle = remember(baseStyle, glowRadius, textColor) {
                 baseStyle.copy(
                     fontSize = 15.sp,
                     lineHeight = 20.sp,
-                    fontWeight = if (boldFont) FontWeight.Bold else FontWeight.Medium,
+                    fontWeight = FontWeight.Bold,
                     letterSpacing = (-0.1).sp,
+                    shadow = Shadow(textColor.copy(alpha = 0.55f), Offset.Zero, glowRadius),
                 )
             }
 
