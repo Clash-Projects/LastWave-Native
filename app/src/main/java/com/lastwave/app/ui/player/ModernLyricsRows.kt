@@ -3,10 +3,12 @@ package com.lastwave.app.ui.player
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.delay
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.ui.geometry.Offset
 import kotlin.math.roundToInt
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -90,10 +92,16 @@ internal fun ModernSyncedLyricsList(
     }
     val focusValue: () -> Float = remember(focusState) { { focusState.value } }
     val blurCache = remember(themeSpec, lyricsStyle) {
-        LyricsRowBlurCache(if (lyricsStyle == LyricsStyle.DEFAULT) 0f else
-            maxOf(9.5f, themeSpec.blurRadiusPx, themeSpec.futureBlurFalloffPx.maxOrNull() ?: 0f))
+        LyricsRowBlurCache(maxOf(9.5f, themeSpec.blurRadiusPx, themeSpec.futureBlurFalloffPx.maxOrNull() ?: 0f))
     }
     val isDraggedState = listState.interactionSource.collectIsDraggedAsState()
+    val waveBrowsingReveal = if (lyricsStyle == LyricsStyle.WAVE) {
+        animateFloatAsState(
+            targetValue = if (isDraggedState.value) 1f else 0f,
+            animationSpec = tween(200, easing = FastOutSlowInEasing),
+            label = "waveLyricsBrowsing",
+        )
+    } else null
     val userScrollActive = remember { BooleanArray(1) }
     LaunchedEffect(listState) {
         snapshotFlow { isDraggedState.value to listState.isScrollInProgress }
@@ -184,7 +192,7 @@ internal fun ModernSyncedLyricsList(
         ) { index, item ->
             when (item) {
                 is LyricIntro -> {
-                    if (lyricsStyle == LyricsStyle.DEFAULT) {
+                    if (lyricsStyle == LyricsStyle.WAVE) {
                         LyricIntroRow(
                             item = item,
                             index = index,
@@ -227,9 +235,20 @@ internal fun ModernSyncedLyricsList(
                         ?: if (displayMode == LyricsDisplayMode.Romanized) {
                             sourceLines.getOrNull(item.subLineIndex)?.transliteration
                         } else null
+                    val waveEnds = remember(stage, sourceLines, index, lyricsStyle) {
+                        if (lyricsStyle == LyricsStyle.WAVE) {
+                            listOf(item.lead?.let { waveLyricsEndMs(stage, sourceLines, index, it, false) }) +
+                                item.backgrounds.map { waveLyricsEndMs(stage, sourceLines, index, it, true) }
+                        } else emptyList()
+                    }
+                    val overlapEndMs = if (lyricsStyle == LyricsStyle.WAVE) {
+                        minOf(item.endMs, waveEnds.filterNotNull().maxOrNull() ?: item.endMs)
+                    } else item.endMs
                     LyricGroupRow(
                         group = item,
-                        overlapsNext = item.endKnown && items.getOrNull(index + 1)?.let { it.startMs < item.endMs } == true,
+                        waveEndMs = waveEnds,
+                        overlapEndMs = overlapEndMs,
+                        overlapsNext = item.endKnown && items.getOrNull(index + 1)?.let { it.startMs < overlapEndMs } == true,
                         index = index,
                         isStaged = stage.isStaged,
                         isOverallRtl = isOverallRtl,
@@ -237,6 +256,7 @@ internal fun ModernSyncedLyricsList(
                         focus = focusValue,
                         blurCache = blurCache,
                         browsing = isDraggedState,
+                        waveBrowsingReveal = waveBrowsingReveal,
                         currentPositionMs = currentPositionMs,
                         normalStyle = normalStyle,
                         accompanimentStyle = accompanimentStyle,
@@ -255,17 +275,6 @@ internal fun ModernSyncedLyricsList(
 }
 
 
-/** Alpha for a row [dist] items away from the focus, interpolated. */
-internal fun lyricFalloffAlpha(dist: Float): Float {
-    val last = LINE_FALLOFF_ALPHA.lastIndex
-    val d = dist.coerceIn(0f, last.toFloat())
-    val i = d.toInt()
-    val frac = d - i
-    val a = LINE_FALLOFF_ALPHA[i]
-    val b = LINE_FALLOFF_ALPHA[(i + 1).coerceAtMost(last)]
-    return a + (b - a) * frac
-}
-
 internal class LyricsRowBlurCache(private val maximum: Float) {
     private val effects = if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.S && maximum > 0f) {
         Array(129) { step ->
@@ -283,6 +292,8 @@ internal class LyricsRowBlurCache(private val maximum: Float) {
 @Composable
 internal fun LyricGroupRow(
     group: LyricLineGroup,
+    waveEndMs: List<Long?>,
+    overlapEndMs: Long,
     overlapsNext: Boolean,
     index: Int,
     isStaged: Boolean,
@@ -291,6 +302,7 @@ internal fun LyricGroupRow(
     focus: () -> Float,
     blurCache: LyricsRowBlurCache,
     browsing: androidx.compose.runtime.State<Boolean>,
+    waveBrowsingReveal: androidx.compose.runtime.State<Float>?,
     currentPositionMs: () -> Long,
     normalStyle: TextStyle,
     accompanimentStyle: TextStyle,
@@ -299,7 +311,7 @@ internal fun LyricGroupRow(
     subReveal: () -> Float,
     onSeek: (Long) -> Unit,
     onLongClick: (() -> Unit)? = null,
-    lyricsStyle: LyricsStyle = LyricsStyle.DEFAULT,
+    lyricsStyle: LyricsStyle = LyricsStyle.WAVE,
     themeSpec: LyricsThemeSpec = remember(lyricsStyle) { lyricsStyle.toThemeSpec() },
 ) {
     // Lit = the focused row, or a duet row still being sung while the other
@@ -344,10 +356,10 @@ internal fun LyricGroupRow(
         LyricSide.Start -> if ((if (isStaged) isOverallRtl else leadRtl)) 1f else 0f
         LyricSide.End -> if (isOverallRtl) 0f else 1f
     }
-    val overlapState = remember(group, overlapsNext) {
+    val overlapState = remember(group, overlapsNext, overlapEndMs) {
         derivedStateOf(structuralEqualityPolicy()) {
             if (overlapsNext && positionState() >= group.startMs) {
-                val remaining = ((group.endMs - positionState()) / 160f).coerceIn(0f, 1f)
+                val remaining = ((overlapEndMs - positionState()) / 160f).coerceIn(0f, 1f)
                 remaining * remaining * (3f - 2f * remaining)
             } else 0f
         }
@@ -358,7 +370,7 @@ internal fun LyricGroupRow(
         }
     }
     val activation: () -> Float = remember(activationState) { { activationState.value } }
-    val rowTheme = themeSpec.takeUnless { lyricsStyle == LyricsStyle.DEFAULT }
+    val rowTheme = themeSpec.takeUnless { lyricsStyle == LyricsStyle.WAVE }
     val haptic = LocalHapticFeedback.current
     Column(
         modifier = Modifier
@@ -370,11 +382,10 @@ internal fun LyricGroupRow(
                 val rowAlpha = run {
                     lyricRowTransitionValue(index, currentFocus) { relative ->
                         when {
-                            rowTheme == null -> lyricFalloffAlpha(kotlin.math.abs(relative).toFloat())
-                            relative == 0 -> rowTheme.activeLineAlpha
-                            relative < 0 -> rowTheme.previousLineAlpha
-                            else -> rowTheme.futureAlphaFalloff.getOrElse(relative - 1) {
-                                rowTheme.futureAlphaFalloff.lastOrNull() ?: rowTheme.futureLineAlpha
+                            relative == 0 -> themeSpec.activeLineAlpha
+                            relative < 0 -> themeSpec.previousLineAlpha
+                            else -> themeSpec.futureAlphaFalloff.getOrElse(relative - 1) {
+                                themeSpec.futureAlphaFalloff.lastOrNull() ?: themeSpec.futureLineAlpha
                             }
                         }
                     }
@@ -388,20 +399,19 @@ internal fun LyricGroupRow(
                         }
                     }
                 }
-                val blur = if (browsing.value || rowTheme == null) 0f else {
-                    lyricRowTransitionValue(index, currentFocus) { relative ->
-                        when {
-                            relative < 0 && rowTheme.blurPreviousLines -> rowTheme.blurRadiusPx
-                            relative > 0 && rowTheme.blurFutureLines ->
-                                rowTheme.futureBlurFalloffPx.getOrElse(relative - 1) {
-                                    rowTheme.futureBlurFalloffPx.lastOrNull() ?: rowTheme.blurRadiusPx
-                                }
-                            else -> 0f
-                        }
+                val browseReveal = waveBrowsingReveal?.value ?: if (browsing.value) 1f else 0f
+                val blur = lyricRowTransitionValue(index, currentFocus) { relative ->
+                    when {
+                        relative < 0 && themeSpec.blurPreviousLines -> themeSpec.blurRadiusPx
+                        relative > 0 && themeSpec.blurFutureLines ->
+                            themeSpec.futureBlurFalloffPx.getOrElse(relative - 1) {
+                                themeSpec.futureBlurFalloffPx.lastOrNull() ?: themeSpec.blurRadiusPx
+                            }
+                        else -> 0f
                     }
-                }
+                } * (1f - browseReveal)
                 val effectiveAlpha = rowAlpha + (themeSpec.activeLineAlpha - rowAlpha) * overlap
-                alpha = if (browsing.value) maxOf(effectiveAlpha, 0.72f) else effectiveAlpha
+                alpha = effectiveAlpha + (maxOf(effectiveAlpha, 0.72f) - effectiveAlpha) * browseReveal
                 val effectiveBlur = blur * (1f - overlap)
                 alpha *= blurCache.fallbackAlpha(effectiveBlur)
                 renderEffect = blurCache.effect(effectiveBlur)
@@ -436,6 +446,7 @@ internal fun LyricGroupRow(
                 glow = true,
                 modifier = Modifier.fillMaxWidth(widthFraction),
                 themeSpec = rowTheme,
+                completionMs = waveEndMs.firstOrNull(),
             )
         }
         group.backgrounds.forEachIndexed { i, vocal ->
@@ -452,6 +463,7 @@ internal fun LyricGroupRow(
                     .fillMaxWidth(widthFraction)
                     .padding(top = if (group.lead != null || i > 0) LYRIC_BACKING_SHIFT else 0.dp),
                 themeSpec = rowTheme,
+                completionMs = waveEndMs.getOrNull(i + 1),
             )
         }
         if (!subLine.isNullOrBlank() && subLineStyle != null) {
@@ -487,13 +499,13 @@ internal fun LyricInterludeRow(
     isOverallRtl: Boolean,
     currentPositionMs: () -> Long,
     isPlaying: Boolean,
-    lyricsStyle: LyricsStyle = LyricsStyle.DEFAULT,
+    lyricsStyle: LyricsStyle = LyricsStyle.WAVE,
     themeSpec: LyricsThemeSpec = remember(lyricsStyle) { lyricsStyle.toThemeSpec() },
     onSeek: ((Long) -> Unit)? = null,
     browsing: androidx.compose.runtime.State<Boolean>? = null,
 ) {
     val playerForeground = LocalPlayerForeground.current
-    if (lyricsStyle == LyricsStyle.DEFAULT) {
+    if (lyricsStyle == LyricsStyle.WAVE) {
         val reveal = remember(index, focus) {
             derivedStateOf(structuralEqualityPolicy()) {
                 1f - kotlin.math.abs(index - focus()).coerceIn(0f, 1f)

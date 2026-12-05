@@ -108,6 +108,25 @@ internal fun SyncedLyricsProgressHost(
     onLongClickLine: ((Int) -> Unit)? = null,
     modifier: Modifier = Modifier,
 ) {
+    if (lyricsStyle == LyricsStyle.OLD) {
+        com.lastwave.app.ui.player.oldlyrics.OldSyncedLyricsProgressHost(
+            lines = lines,
+            isOverallRtl = isOverallRtl,
+            normalStyle = normalStyle,
+            accompanimentStyle = accompanimentStyle,
+            progressFlow = progressFlow,
+            state = state,
+            player = player,
+            lyricsOffsetMs = lyricsOffsetMs,
+            subLines = subLines,
+            subReveal = subReveal,
+            subLineStyle = subLineStyle,
+            displayMode = displayMode,
+            modifier = modifier,
+            onLongClickLine = onLongClickLine,
+        )
+        return
+    }
     val stage = remember(lines) { buildLyricsStage(lines) }
     val clock = remember(progressFlow, stage, state.current?.mediaIdKey()) {
         LyricsPlaybackClock(progressFlow.value.positionMs, System.nanoTime())

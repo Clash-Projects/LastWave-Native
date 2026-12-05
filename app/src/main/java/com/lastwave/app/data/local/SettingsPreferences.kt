@@ -282,7 +282,7 @@ data class MiscSettings(
     /** Crossfade length in seconds; kept within the native settings slider range. */
     val crossfadeSeconds: Int = 5,
     /** Player seekbar visual style (Default, Wavy, Waveform). */
-    val lyricsStyle: LyricsStyle = LyricsStyle.DEFAULT,
+    val lyricsStyle: LyricsStyle = LyricsStyle.WAVE,
     val seekbarStyle: SeekbarStyle = SeekbarStyle.DEFAULT,
     /** Animated wavy seekbar in the player (kept for backward compatibility). */
     val wavySeekbarEnabled: Boolean = (seekbarStyle == SeekbarStyle.WAVY),
