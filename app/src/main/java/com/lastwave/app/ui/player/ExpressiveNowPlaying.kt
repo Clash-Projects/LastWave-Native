@@ -63,6 +63,7 @@ import com.lastwave.app.playback.MusicPlayerState
 import com.lastwave.app.playback.PlayableTrack
 import com.lastwave.app.playback.PlaybackProgressState
 import com.lastwave.app.ui.common.ExpressiveMotion
+import com.lastwave.app.ui.support.SupportPromptArtwork
 import com.lastwave.app.ui.theme.Md3SchemeBuilder
 import kotlinx.coroutines.flow.StateFlow
 
@@ -102,12 +103,19 @@ internal fun ExpressiveNowPlaying(
             val wide = maxWidth >= 600.dp
             val heroHeight = (maxHeight * if (wide) 0.85f else 0.44f).coerceIn(160.dp, 420.dp)
             val artwork: @Composable () -> Unit = {
+                SupportPromptArtwork(
+                    modifier = Modifier.fillMaxWidth().then(
+                        if (isInlineVideo) Modifier.aspectRatio(16f / 9f) else Modifier.height(heroHeight),
+                    ),
+                    accent = ambientColor,
+                ) {
                 if (isFullBleedVideo) {
                     Spacer(Modifier.height(heroHeight))
                 } else if (isInlineVideo) {
                     SyncedCoverVideoPlayer(track, player, onCloseVideo, onEnterFullscreen, Modifier.fillMaxWidth())
                 } else {
                     DesignArtwork(design, track, canvas, state.isPlaying, heroHeight)
+                }
                 }
             }
             val controls: @Composable () -> Unit = {
