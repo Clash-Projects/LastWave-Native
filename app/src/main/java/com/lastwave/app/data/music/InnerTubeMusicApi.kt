@@ -2709,7 +2709,7 @@ class InnerTubeMusicApi @Inject constructor(
         )
     }
 
-    private suspend fun fetchFreshVisitorData(): String? = withContext(Dispatchers.IO) {
+    internal suspend fun fetchFreshVisitorData(): String? = withContext(Dispatchers.IO) {
         val consentCookie = "CONSENT=YES+cb.20210328-17-p0.en+FX+100; SOCS=CAISEwgDEgk0ODE3Nzk3MjQaAmVuIAEaBgiA_LyaBg"
         // 1. Try /youtubei/v1/visitor_id
         try {

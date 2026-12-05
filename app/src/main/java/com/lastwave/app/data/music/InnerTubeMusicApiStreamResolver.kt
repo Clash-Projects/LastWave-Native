@@ -439,7 +439,7 @@ internal suspend fun InnerTubeMusicApi.resolveDirectUrlFastPath(
                     ?: visitorData
                 if (isValidVisitorData(visitorData)) {
                     val currentCfg = webConfig
-                    webConfig = WebConfig(
+                    webConfig = InnerTubeMusicApi.WebConfig(
                         apiKey = currentCfg?.apiKey ?: FALLBACK_WEB_KEY,
                         clientVersion = currentCfg?.clientVersion ?: FALLBACK_WEB_VERSION,
                         visitorData = visitorData,
