@@ -30,7 +30,7 @@ import org.robolectric.annotation.Config
 
 @OptIn(ExperimentalCoroutinesApi::class)
 @RunWith(RobolectricTestRunner::class)
-@Config(manifest = Config.NONE)
+@Config(sdk = [29], application = android.app.Application::class, qualifiers = "en")
 class GenresDetailRequestsTest {
     private val dispatcher = StandardTestDispatcher()
     private val viewModels = mutableListOf<GenresViewModel>()
@@ -129,3 +129,4 @@ class GenresDetailRequestsTest {
         assertThat(vm.uiState.value.detailPage).isEqualTo(3)
     }
 }
+
