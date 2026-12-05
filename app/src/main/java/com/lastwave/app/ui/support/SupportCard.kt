@@ -13,6 +13,7 @@ import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
@@ -26,6 +27,7 @@ import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
@@ -41,6 +43,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -69,6 +72,8 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableIntStateOf
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -78,6 +83,11 @@ import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.rotate
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.StrokeCap
@@ -102,6 +112,7 @@ import com.lastwave.app.R
 import com.lastwave.app.data.support.SupportPromptAction
 import com.lastwave.app.data.support.SupportPromptLimits
 import com.lastwave.app.ui.common.ExpressiveMotion
+import com.lastwave.app.ui.common.expressivePressScale
 import com.lastwave.app.ui.settings.startActivitySafely
 import kotlinx.coroutines.delay
 import kotlin.math.ceil
@@ -127,8 +138,8 @@ internal fun SupportCard(
         }
     }
     Surface(modifier, shape = RoundedCornerShape(32.dp), color = scheme.surfaceContainerHigh) {
-        BoxWithConstraints(Modifier.background(Brush.verticalGradient(listOf(lerp(scheme.surfaceContainerHigh, accent, 0.12f), scheme.surfaceContainerHigh)))) {
-            val compact = maxHeight < 380.dp
+        BoxWithConstraints(Modifier.background(Brush.linearGradient(listOf(lerp(scheme.surfaceContainerHigh, accent, 0.18f), scheme.surfaceContainerHigh, lerp(scheme.surfaceContainerHigh, scheme.tertiary, 0.08f))))) {
+            val compact = maxHeight < 360.dp || LocalDensity.current.fontScale > 1.2f
             val stackButtons = maxWidth < 320.dp || LocalDensity.current.fontScale > 1.2f
             SupportBackdrop(accent, motion)
             Column(Modifier.fillMaxSize()) {
@@ -150,33 +161,45 @@ internal fun SupportCard(
                     },
                     label = "supportOptions",
                 ) { showDonationOptions ->
-                    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 24.dp, vertical = 8.dp), verticalArrangement = Arrangement.spacedBy(if (compact) 8.dp else 12.dp)) {
+                    Column(Modifier.fillMaxSize().verticalScroll(rememberScrollState()).padding(horizontal = 24.dp, vertical = 8.dp), horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterVertically)) {
                         if (showDonationOptions) {
                             Text(stringResource(R.string.support_donate_title), style = MaterialTheme.typography.headlineMedium)
                             Text(stringResource(R.string.support_donate_body), style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant)
                             DonationOptions(openLink)
                         } else {
-                            if (!compact) StaggeredSupportItem(0, motion) { SupportHero(motion) }
+                            if (!compact) StaggeredSupportItem(0, motion) { SupportHero(motion, accent = accent) }
                             StaggeredSupportItem(1, motion) {
-                                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(16.dp)) {
-                                    if (compact) SupportHero(motion)
-                                    Text(stringResource(R.string.support_headline), style = (if (compact) MaterialTheme.typography.headlineSmall else MaterialTheme.typography.headlineMedium).copy(fontWeight = FontWeight.Bold))
+                                Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(12.dp)) {
+                                    if (compact) SupportHero(motion, Modifier.size(64.dp), accent)
+                                    Text(
+                                        stringResource(R.string.support_headline),
+                                        modifier = Modifier.weight(1f),
+                                        style = MaterialTheme.typography.displaySmall.copy(
+                                            fontSize = if (compact) 28.sp else 32.sp,
+                                            lineHeight = if (compact) 30.sp else 35.sp,
+                                            letterSpacing = (-0.8).sp,
+                                            fontWeight = FontWeight.ExtraBold,
+                                            brush = Brush.linearGradient(listOf(scheme.onSurface, scheme.primary)),
+                                        ),
+                                    )
                                 }
                             }
                             StaggeredSupportItem(2, motion) {
-                                Text(stringResource(R.string.support_body), style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant)
+                                Text(stringResource(R.string.support_body), style = MaterialTheme.typography.bodyMedium.copy(lineHeight = 20.sp), color = scheme.onSurfaceVariant)
                             }
                         }
                     }
                 }
                 if (!donating) StaggeredSupportItem(3, motion) {
                     FlowRow(Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 8.dp), horizontalArrangement = Arrangement.spacedBy(8.dp), verticalArrangement = Arrangement.spacedBy(8.dp), maxItemsInEachRow = if (stackButtons) 1 else 2) {
-                        Button(onClick = { onAction(SupportPromptAction.DONATE); donating = true }, modifier = Modifier.weight(1f), contentPadding = PaddingValues(horizontal = 12.dp, vertical = 12.dp)) {
+                        val donateInteraction = remember { MutableInteractionSource() }
+                        val starInteraction = remember { MutableInteractionSource() }
+                        Button(onClick = { onAction(SupportPromptAction.DONATE); donating = true }, modifier = Modifier.weight(1f).heightIn(min = 48.dp).expressivePressScale(donateInteraction), interactionSource = donateInteraction, contentPadding = PaddingValues(horizontal = 12.dp, vertical = 12.dp)) {
                             Icon(Icons.Rounded.FavoriteBorder, null, Modifier.size(18.dp))
                             Spacer(Modifier.width(8.dp))
                             Text(stringResource(R.string.support_donate))
                         }
-                        FilledTonalButton(onClick = { onAction(SupportPromptAction.STAR); openLink(SupportLinks.GITHUB_REPO_URL) }, modifier = Modifier.weight(1f), contentPadding = PaddingValues(horizontal = 12.dp, vertical = 12.dp)) {
+                        FilledTonalButton(onClick = { onAction(SupportPromptAction.STAR); openLink(SupportLinks.GITHUB_REPO_URL) }, modifier = Modifier.weight(1f).heightIn(min = 48.dp).expressivePressScale(starInteraction), interactionSource = starInteraction, contentPadding = PaddingValues(horizontal = 12.dp, vertical = 12.dp)) {
                             Icon(Icons.Rounded.StarOutline, null, Modifier.size(18.dp))
                             Spacer(Modifier.width(8.dp))
                             Text(stringResource(R.string.support_star))
@@ -199,41 +222,68 @@ internal fun SupportCompactCard(
     onOptOut: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    Surface(onClick = onExpand, modifier = modifier, shape = RoundedCornerShape(24.dp), color = MaterialTheme.colorScheme.surfaceContainerHigh, tonalElevation = 6.dp) {
-        Column(Modifier.padding(start = 16.dp, end = 8.dp, top = 8.dp)) {
+    val scheme = MaterialTheme.colorScheme
+    val motion = rememberSupportMotionEnabled()
+    Surface(onClick = onExpand, modifier = modifier, shape = RoundedCornerShape(28.dp), color = scheme.surfaceContainerHigh, tonalElevation = 6.dp) {
+        Column(Modifier.background(Brush.linearGradient(listOf(scheme.primaryContainer.copy(alpha = 0.5f), scheme.surfaceContainerHigh))).padding(start = 16.dp, end = 8.dp, top = 8.dp)) {
             Row(verticalAlignment = Alignment.CenterVertically) {
-                Icon(painterResource(R.drawable.ic_lastwave_logo_mono), null, Modifier.size(32.dp), tint = MaterialTheme.colorScheme.primary)
-                Spacer(Modifier.width(12.dp))
+                SupportHero(motion, Modifier.size(48.dp))
+                Spacer(Modifier.width(8.dp))
                 Column(Modifier.weight(1f)) {
-                    Text(stringResource(R.string.support_title), style = MaterialTheme.typography.titleSmall)
-                    Text(stringResource(R.string.support_eyebrow), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    Text(stringResource(R.string.support_title), style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.Bold))
+                    Text(stringResource(R.string.support_eyebrow), style = MaterialTheme.typography.bodySmall, color = scheme.onSurfaceVariant)
                 }
                 SupportCloseButton(shownAtElapsedMs, onDismiss)
             }
-            TextButton(onClick = onExpand, contentPadding = PaddingValues(horizontal = 0.dp)) {
-                Text(stringResource(R.string.support_expand), Modifier.weight(1f), style = MaterialTheme.typography.bodySmall)
-                Icon(Icons.AutoMirrored.Rounded.ArrowForward, null, Modifier.size(18.dp))
-            }
-            TextButton(onClick = onOptOut, modifier = Modifier.align(Alignment.End), contentPadding = PaddingValues(horizontal = 8.dp)) {
-                Text(stringResource(R.string.support_opt_out), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f))
+            FlowRow(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                TextButton(onClick = onExpand, contentPadding = PaddingValues(horizontal = 0.dp)) {
+                    Text(stringResource(R.string.support_expand_short), style = MaterialTheme.typography.labelLarge)
+                    Spacer(Modifier.width(8.dp))
+                    Icon(Icons.AutoMirrored.Rounded.ArrowForward, null, Modifier.size(16.dp))
+                }
+                TextButton(onClick = onOptOut, contentPadding = PaddingValues(horizontal = 8.dp)) {
+                    Text(stringResource(R.string.support_opt_out), style = MaterialTheme.typography.labelSmall, color = scheme.onSurfaceVariant.copy(alpha = 0.7f))
+                }
             }
         }
     }
 }
 
 @Composable
-private fun SupportHero(motion: Boolean) {
+private fun SupportHero(
+    motion: Boolean,
+    modifier: Modifier = Modifier.size(88.dp),
+    accent: Color = MaterialTheme.colorScheme.primary,
+) {
     val breath = if (motion) {
         val transition = rememberInfiniteTransition(label = "supportLogo")
-        val value by transition.animateFloat(-1f, 1f, infiniteRepeatable(tween(4_800, easing = LinearEasing), RepeatMode.Reverse), label = "supportBreath")
-        value
-    } else 0f
-    Box(
-        Modifier.size(64.dp).graphicsLayer { rotationZ = breath * 4f; scaleX = 1f + breath * 0.035f; scaleY = scaleX }
-            .clip(RoundedCornerShape(24.dp)).background(MaterialTheme.colorScheme.primaryContainer),
-        contentAlignment = Alignment.Center,
-    ) {
-        Icon(painterResource(R.drawable.ic_lastwave_logo_mono), null, Modifier.size(44.dp), tint = MaterialTheme.colorScheme.onPrimaryContainer)
+        transition.animateFloat(-1f, 1f, infiniteRepeatable(tween(3_600, easing = FastOutSlowInEasing), RepeatMode.Reverse), label = "supportBreath")
+    } else rememberUpdatedState(0f)
+    val orbit = if (motion) {
+        val transition = rememberInfiniteTransition(label = "supportOrbit")
+        transition.animateFloat(0f, 360f, infiniteRepeatable(tween(24_000, easing = LinearEasing)), label = "supportOrbitAngle")
+    } else rememberUpdatedState(0f)
+    val primary = MaterialTheme.colorScheme.primary
+    val companion = MaterialTheme.colorScheme.tertiary
+    Box(modifier, contentAlignment = Alignment.Center) {
+        Canvas(Modifier.fillMaxSize().clearAndSetSemantics {}) {
+            val radius = size.minDimension / 2f
+            drawCircle(Brush.radialGradient(listOf(accent.copy(alpha = 0.28f), accent.copy(alpha = 0f)), radius = radius), radius * (0.94f + breath.value * 0.06f))
+            rotate(orbit.value) {
+                val inset = radius * 0.12f
+                drawArc(primary.copy(alpha = 0.35f), 15f, 235f, false, Offset(inset, inset), Size(size.width - inset * 2, size.height - inset * 2), style = Stroke(1.dp.toPx(), cap = StrokeCap.Round))
+                drawCircle(companion, 2.5.dp.toPx(), Offset(center.x, inset))
+            }
+        }
+        Icon(
+            painterResource(R.drawable.ic_lastwave_logo_mono), null,
+            Modifier.fillMaxSize(0.60f).graphicsLayer {
+                rotationZ = breath.value * 5f
+                scaleX = 1f + breath.value * 0.045f
+                scaleY = scaleX
+            },
+            tint = primary,
+        )
     }
 }
 
@@ -241,19 +291,29 @@ private fun SupportHero(motion: Boolean) {
 private fun SupportBackdrop(accent: Color, motion: Boolean) {
     val drift = if (motion) {
         val transition = rememberInfiniteTransition(label = "supportBackdrop")
-        val value by transition.animateFloat(-1f, 1f, infiniteRepeatable(tween(24_000, easing = LinearEasing), RepeatMode.Reverse), label = "supportDrift")
-        value
-    } else 0f
+        transition.animateFloat(0f, 1f, infiniteRepeatable(tween(48_000, easing = LinearEasing)), label = "supportDrift")
+    } else rememberUpdatedState(0f)
+    val rtl = LocalLayoutDirection.current == LayoutDirection.Rtl
     Box(Modifier.fillMaxSize().clip(RoundedCornerShape(32.dp)).clearAndSetSemantics {}) {
         Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.SpaceEvenly) {
             repeat(3) { row ->
-                Text(
-                    stringResource(R.string.support_background_word),
-                    Modifier.wrapContentWidth(unbounded = true).graphicsLayer { translationX = (drift * 64.dp.toPx() - 48.dp.toPx()) * if (row % 2 == 0) 1 else -1; rotationZ = -8f },
-                    color = accent.copy(alpha = 0.045f),
-                    style = MaterialTheme.typography.displayLarge.copy(fontSize = 88.sp, fontWeight = FontWeight.Black),
-                    maxLines = 1,
-                )
+                var wordWidth by remember { mutableIntStateOf(0) }
+                Box(Modifier.fillMaxWidth().graphicsLayer { rotationZ = -10f }) {
+                    Row(Modifier.wrapContentWidth(Alignment.Start, unbounded = true).graphicsLayer {
+                        val phase = if (row % 2 == 0) drift.value else 1f - drift.value
+                        translationX = wordWidth * phase * if (rtl) 1f else -1f
+                    }) {
+                        repeat(2) {
+                            Text(
+                                stringResource(R.string.support_background_word),
+                                Modifier.onSizeChanged { wordWidth = it.width }.padding(end = 24.dp),
+                                color = accent.copy(alpha = 0.075f),
+                                style = MaterialTheme.typography.displayLarge.copy(fontSize = 92.sp, fontWeight = FontWeight.Black, letterSpacing = (-3).sp),
+                                maxLines = 1, softWrap = false,
+                            )
+                        }
+                    }
+                }
             }
         }
     }
@@ -263,11 +323,11 @@ private fun SupportBackdrop(accent: Color, motion: Boolean) {
 private fun StaggeredSupportItem(index: Int, motion: Boolean, content: @Composable () -> Unit) {
     var visible by remember { mutableStateOf(!motion) }
     LaunchedEffect(motion) {
-        if (motion) delay(index * 60L)
+        if (motion) delay(index * 80L)
         visible = true
     }
-    val entrance by animateFloatAsState(if (visible) 1f else 0f, ExpressiveMotion.spatialDefault(), label = "supportEntrance")
-    Box(Modifier.graphicsLayer { alpha = entrance.coerceIn(0f, 1f); translationY = (1f - entrance) * 12.dp.toPx() }) { content() }
+    val entrance = animateFloatAsState(if (visible) 1f else 0f, ExpressiveMotion.spatialSlow(), label = "supportEntrance")
+    Box(Modifier.graphicsLayer { alpha = entrance.value.coerceIn(0f, 1f); translationY = (1f - entrance.value) * 20.dp.toPx(); scaleX = 0.97f + entrance.value * 0.03f; scaleY = scaleX }) { content() }
 }
 
 @Composable

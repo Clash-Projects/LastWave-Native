@@ -17,6 +17,7 @@ import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
@@ -119,7 +120,10 @@ internal fun SupportPromptHost(
                     if (displayed != null) {
                         AnimatedContent(
                             targetState = expanded,
-                            transitionSpec = { fadeIn(ExpressiveMotion.effectsDefault()) togetherWith fadeOut(ExpressiveMotion.effectsFast()) },
+                            transitionSpec = {
+                                (fadeIn(ExpressiveMotion.effectsDefault()) + scaleIn(ExpressiveMotion.spatialDefault(), initialScale = 0.94f)) togetherWith
+                                    (fadeOut(ExpressiveMotion.effectsFast()) + scaleOut(ExpressiveMotion.spatialDefault(), targetScale = 0.94f))
+                            },
                             label = "supportExpand",
                         ) { showContent ->
                             if (showContent) {
@@ -128,7 +132,8 @@ internal fun SupportPromptHost(
                                     onDismiss = displayed.onDismiss,
                                     onOptOut = displayed.onOptOut,
                                     onAction = displayed.onAction,
-                                    modifier = Modifier.widthIn(max = 440.dp).fillMaxWidth().heightIn(max = maxHeight),
+                                    modifier = Modifier.widthIn(max = 400.dp).fillMaxWidth()
+                                        .heightIn(max = minOf(maxHeight, 420.dp)).fillMaxHeight(),
                                 )
                             } else {
                                 SupportCompactCard(
@@ -168,14 +173,17 @@ internal fun SupportPromptArtwork(
         if (displayed == null) {
             content()
         } else {
-            SupportCard(
-                shownAtElapsedMs = displayed.session.shownAtElapsedMs,
-                onDismiss = displayed.onDismiss,
-                onOptOut = displayed.onOptOut,
-                onAction = displayed.onAction,
-                accent = accent,
-                modifier = Modifier.fillMaxSize(),
-            )
+            Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+                SupportCard(
+                    shownAtElapsedMs = displayed.session.shownAtElapsedMs,
+                    onDismiss = displayed.onDismiss,
+                    onOptOut = displayed.onOptOut,
+                    onAction = displayed.onAction,
+                    accent = accent,
+                    modifier = Modifier.widthIn(max = 400.dp).fillMaxWidth()
+                        .heightIn(max = 400.dp).fillMaxHeight(),
+                )
+            }
         }
     }
 }
