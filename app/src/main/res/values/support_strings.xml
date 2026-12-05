@@ -13,7 +13,7 @@
         <item quantity="one">Close available in %1$d second</item>
         <item quantity="other">Close available in %1$d seconds</item>
     </plurals>
-    <string name="support_expand">A little support goes a long way. Tap to open.</string>
+    <string name="support_expand_short">Take a look</string>
     <string name="support_donate_title">Keep the waves coming</string>
     <string name="support_donate_body">Choose a way to support LastWave. Every little bit means a lot.</string>
     <string name="support_back">Back to support options</string>

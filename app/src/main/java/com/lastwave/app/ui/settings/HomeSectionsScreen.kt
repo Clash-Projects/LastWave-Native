@@ -369,7 +369,8 @@ fun HomeSectionsScreen(
                     uiState.sections.size,
                 ) else null,
                 onBack = onBack,
-                actions = {
+                bottomContent = {
+            Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), horizontalArrangement = Arrangement.End) {
                     TextButton(onClick = {
                         viewModel.showAll()
                     }, enabled = uiState.isLoaded && uiState.hiddenSections.isNotEmpty()) {
@@ -384,6 +385,7 @@ fun HomeSectionsScreen(
                         Spacer(Modifier.width(4.dp))
                         Text("Reset")
                     }
+            }
                 },
             )
             },

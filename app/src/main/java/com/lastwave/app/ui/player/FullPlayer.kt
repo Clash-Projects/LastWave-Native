@@ -357,7 +357,7 @@ internal fun FullPlayer(
     progressState: StateFlow<PlaybackProgressState>,
     player: MusicPlayer,
     lyricsState: LyricsUiState,
-    lyricsStyle: LyricsStyle = LyricsStyle.DEFAULT,
+    lyricsStyle: LyricsStyle = LyricsStyle.WAVE,
     onSetLyricsStyle: ((LyricsStyle) -> Unit)? = null,
     seekbarStyle: SeekbarStyle = SeekbarStyle.DEFAULT,
     wavySeekbarEnabled: Boolean = (seekbarStyle == SeekbarStyle.WAVY),
@@ -448,7 +448,7 @@ internal fun FullPlayer(
     // landscape layout draws its own full-bleed art pane on the left
     // (LandscapeArtworkPane), so the portrait hero must not paint behind it.
     val fullBleedBlocked = isTabletLandscape
-    val showFullBleed = canvasFullBleedEnabled && !showSyncedVideo && !fullBleedBlocked && nowPlayingDesign == NowPlayingDesign.CLASSIC
+    val showFullBleed = canvasFullBleedEnabled && !showSyncedVideo && !fullBleedBlocked
     val showSleeveCanvas = isCanvasActive && !showFullBleed && !showSyncedVideo
     // activeCanvas is the single gate every render branch below keys off, so it also
     // carries the Animated Album Canvas toggle. The ViewModel nulls canvasState
@@ -1443,34 +1443,7 @@ internal fun FullPlayer(
                         }
 
                         FullPlayerTab.NOW_PLAYING -> {
-                            if (nowPlayingDesign != NowPlayingDesign.CLASSIC && !playerLyricsActive) {
-                                ExpressiveNowPlaying(
-                                    design = nowPlayingDesign,
-                                    track = track,
-                                    state = state,
-                                    player = player,
-                                    progressState = progressState,
-                                    lyricsState = lyricsState,
-                                    lyricsOffsetMs = lyricsOffsetMs,
-                                    nowPlayingMiniLyricsEnabled = nowPlayingMiniLyricsEnabled,
-                                    seekbarStyle = seekbarStyle,
-                                    canvas = if (showSleeveCanvas) activeCanvas else null,
-                                    isFullBleedVideo = isFullBleedVideo,
-                                    isInlineVideo = isVideoActive,
-                                    onCloseVideo = { syncedVideoVm.setVideoActive(false) },
-                                    onEnterFullscreen = { isVideoFullscreen = true },
-                                    ambientColor = ambientColor,
-                                    backgroundColorScheme = if (nowPlayingBackgroundStyle == NowPlayingBackgroundStyle.SOLID && !isFullBleedVideo) MaterialTheme.colorScheme else null,
-                                    isLiked = isLiked,
-                                    onToggleLiked = onToggleLiked,
-                                    onOpenArtist = onOpenArtist,
-                                    onOpenLyrics = { onTabChange(FullPlayerTab.LYRICS) },
-                                    onOpenQueue = { onTabChange(FullPlayerTab.QUEUE) },
-                                    onOpenAudioControls = { showAudioControls = true },
-                                    onOpenSignalPath = openBadge,
-                                    modifier = Modifier.fillMaxSize(),
-                                )
-                            } else if (isTabletLandscape) {
+                            if (isTabletLandscape) {
                                 FullPlayerLandscape(
                                     track = track,
                                     state = state,
@@ -1480,6 +1453,7 @@ internal fun FullPlayer(
                                     lyricsOffsetMs = lyricsOffsetMs,
                                     nowPlayingMiniLyricsEnabled = nowPlayingMiniLyricsEnabled,
                                     seekbarStyle = seekbarStyle,
+                                    nowPlayingDesign = nowPlayingDesign,
                                     wavySeekbarEnabled = wavySeekbarEnabled,
                                     showSleeveCanvas = showSleeveCanvas,
                                     canvas = activeCanvas ?: canvas,
@@ -1797,6 +1771,7 @@ internal fun FullPlayer(
                                                 onRetry = onRetryLyrics,
                                                 modifier = Modifier.fillMaxSize(),
                                                 accentColor = ambientColor,
+                                                onLongClickShare = { playerLyricsUi.shareRequestLineIndex = it },
                                             )
                                         }
 
@@ -1891,9 +1866,6 @@ internal fun FullPlayer(
                                         }
                                     }
                                     }
-                                    // When mini lyrics are visible, the controls column grows and shrinks
-                                    // the weighted artwork box above it. Dropping the -14 dp upward pull
-                                    // keeps the track title clear of the main cover art.
                                     var miniLyricsVisible by remember { mutableStateOf(false) }
                                     val miniLyricsShowing = nowPlayingMiniLyricsEnabled && !playerLyricsActive && miniLyricsVisible
                                     val miniLyricsLayoutDuration = if (miniLyricsShowing) 220 else 180
@@ -2068,9 +2040,7 @@ internal fun FullPlayer(
                                         lyricsOffsetMs = lyricsOffsetMs,
                                         onOpenFullLyrics = { onTabChange(FullPlayerTab.LYRICS) },
                                         onVisibilityChange = { miniLyricsVisible = it },
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .padding(horizontal = 4.dp),
+                                        modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp),
                                     )
                                     SeekBar(
                                         progressState = progressState,
@@ -2097,7 +2067,7 @@ internal fun FullPlayer(
                                         modifier = Modifier.offset(y = (-2).dp),
                                     )
                                     Spacer(Modifier.height(12.dp))
-                                    MainControls(state, player, isTranslucent = LocalLiquidGlass.current || showFullBleed)
+                                    MainControls(state, player, isTranslucent = LocalLiquidGlass.current || showFullBleed, design = nowPlayingDesign)
                                     Spacer(Modifier.height(utilityControlsGap))
                                     PlayerUtilityControls(
                                         state = state,

@@ -581,8 +581,8 @@ class FeedViewModel @Inject constructor(
                 it.topTracksRaw + it.recentTracksRaw + it.ytMusicRecentRaw +
                     it.ytMusicLikedRaw + it.ytMusicFeedRaw
             }.orEmpty()
-            val extraKeys = runCatching { discoverRepository.heardDiscoveryKeys() }.getOrDefault(emptySet())
-            val extraVideoIds = runCatching { discoverRepository.heardDiscoveryVideoIds() }.getOrDefault(emptySet())
+            val (extraKeys, extraVideoIds) = runCatching { discoverRepository.heardDiscoverySignals() }
+                .getOrDefault(emptySet<String>() to emptySet())
             val resolvedKeys = buildSet {
                 addAll(heard.map { GeneratedTrack(it.title, it.artist).key })
                 addAll(heard.map { normalizedDiscoveryKey(it.title, it.artist) })

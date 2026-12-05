@@ -621,9 +621,7 @@ internal fun MiniPlayer(
                     ) {
                         Box(Modifier.collapseSquare(56.dp, 40.dp, compactProgress)) {
                             Surface(
-                                // Capsule bar: a circle with the same 10dp gap on every side is
-                                // concentric with the bar's end cap.
-                                shape = if (edgeToEdge && !isTablet) RoundedCornerShape(18.dp) else CircleShape,
+                                shape = CircleShape,
                                 color = MaterialTheme.colorScheme.surfaceContainerHighest,
                                 tonalElevation = 2.dp,
                                 modifier = Modifier.fillMaxSize(),

@@ -63,6 +63,7 @@ class FeedViewModelDiscoveryTest {
         coEvery { sessionPreferences.session } returns MutableStateFlow(SessionData(username = "test_user"))
         coEvery { settingsPreferences.settings } returns MutableStateFlow(mockk(relaxed = true))
         coEvery { songPlayStatsDao.getAll() } returns emptyList()
+        coEvery { discoverRepository.heardDiscoverySignals() } returns (emptySet<String>() to emptySet())
     }
 
     @After

@@ -74,7 +74,7 @@ internal class SupportPromptController @Inject constructor(
                     wasPlaying = observation.playing && !observation.buffering
                     if (observation.track?.sameTrack(previousTrack) != true) {
                         pendingTrack = observation.track.takeIf {
-                            previousTrack != null && canDisplay() && (observation.playing || observation.buffering)
+                            canDisplay() && (observation.playing || observation.buffering)
                         }
                     }
                     previousTrack = observation.track

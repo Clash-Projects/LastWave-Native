@@ -25,6 +25,7 @@ enum class AppLanguage(val tag: String) {
     SPANISH("es"),
     INDONESIAN("id"),
     HINDI("hi"),
+    BENGALI("bn"),
     // Wave 2: audiophile/Hi-Res markets + MENA (Arabic is RTL).
     GERMAN("de"),
     FRENCH("fr"),
@@ -87,6 +88,7 @@ fun AppLanguage.nativeDisplayName(): String = when (this) {
     AppLanguage.SPANISH -> "Español"
     AppLanguage.INDONESIAN -> "Bahasa Indonesia"
     AppLanguage.HINDI -> "हिन्दी"
+    AppLanguage.BENGALI -> "বাংলা"
     AppLanguage.GERMAN -> "Deutsch"
     AppLanguage.FRENCH -> "Français"
     AppLanguage.ITALIAN -> "Italiano"
@@ -107,6 +109,7 @@ fun AppLanguage.selectorSubtitle(): String = when (this) {
     AppLanguage.SPANISH -> "Español"
     AppLanguage.INDONESIAN -> "Bahasa Indonesia"
     AppLanguage.HINDI -> "हिन्दी"
+    AppLanguage.BENGALI -> "বাংলা"
     AppLanguage.GERMAN -> "Deutsch"
     AppLanguage.FRENCH -> "Français"
     AppLanguage.ITALIAN -> "Italiano"

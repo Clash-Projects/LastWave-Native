@@ -178,6 +178,12 @@ internal fun LyricsStateContent(
     modifier: Modifier = Modifier,
     content: @Composable (LyricsUiState) -> Unit,
 ) {
+    if (LocalLyricsStyleState.current.style == LyricsStyle.OLD) {
+        com.lastwave.app.ui.player.oldlyrics.OldLyricsStateContent(
+            lyricsState, signature, transitionSpec, label, modifier, content,
+        )
+        return
+    }
     SharedTransitionLayout(modifier) {
         AnimatedContent(
             targetState = lyricsState,
@@ -197,6 +203,10 @@ internal fun LyricsStateContent(
 /** The card centred in the lyrics area: while lyrics load, or when none were found. */
 @Composable
 internal fun LyricsSignatureStatus(mode: SignatureMode, onRetry: () -> Unit = {}) {
+    if (LocalLyricsStyleState.current.style == LyricsStyle.OLD) {
+        com.lastwave.app.ui.player.oldlyrics.OldLyricsSignatureStatus(mode, onRetry)
+        return
+    }
     Box(
         modifier = Modifier.fillMaxSize().padding(horizontal = 28.dp),
         contentAlignment = Alignment.Center,

@@ -138,6 +138,8 @@ class DiscoverRepository @Inject constructor(
 
     suspend fun heardDiscoveryVideoIds(): Set<String> = collectHeardSignals().second
 
+    suspend fun heardDiscoverySignals(): Pair<Set<String>, Set<String>> = collectHeardSignals()
+
     private suspend fun refillQueue() = coroutineScope {
         val profile = runCatching { tasteProfileProvider.get() }.getOrNull()
         val jobs = mutableListOf<kotlinx.coroutines.Deferred<SourceBatch>>()

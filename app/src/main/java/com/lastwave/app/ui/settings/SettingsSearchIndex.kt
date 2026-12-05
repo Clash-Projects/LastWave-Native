@@ -785,7 +785,7 @@ object SettingsSearchIndex {
             add(
                 SettingsEntry(
                     id = "appearance.now_playing_design",
-                    title = "Now Playing Design",
+                    title = "Playback Button Style",
                     subtitle = "Classic, Orbit, Mosaic, Focus and Gallery experimental players",
                     keywords = listOf("design", "player screen", "layout", "orbit", "mosaic", "focus", "gallery", "material you"),
                     icon = Icons.Rounded.AutoAwesome,

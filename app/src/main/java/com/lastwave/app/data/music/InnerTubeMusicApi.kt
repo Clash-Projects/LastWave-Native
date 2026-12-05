@@ -2949,7 +2949,7 @@ class InnerTubeMusicApi @Inject constructor(
                 AppLanguage.PORTUGUESE_BRAZIL -> "BR"
                 AppLanguage.SPANISH -> if (sysCountry in LATIN_AMERICA_OR_SPAIN) sysCountry else "ES"
                 AppLanguage.INDONESIAN -> "ID"
-                AppLanguage.HINDI -> "IN"
+                AppLanguage.HINDI, AppLanguage.BENGALI -> "IN"
                 AppLanguage.GERMAN -> if (sysCountry in setOf("AT", "CH", "DE")) sysCountry else "DE"
                 AppLanguage.FRENCH -> if (sysCountry in setOf("BE", "CA", "CH", "FR")) sysCountry else "FR"
                 AppLanguage.ITALIAN -> if (sysCountry == "CH") sysCountry else "IT"

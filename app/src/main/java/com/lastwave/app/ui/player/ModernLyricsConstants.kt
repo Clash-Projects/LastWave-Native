@@ -33,16 +33,11 @@ internal data class LyricsAlignment(
 internal val LocalLyricsAlignment = androidx.compose.runtime.compositionLocalOf { LyricsAlignment() }
 
 internal data class LyricsStyleState(
-    val style: LyricsStyle = LyricsStyle.DEFAULT,
+    val style: LyricsStyle = LyricsStyle.WAVE,
     val onStyleChange: ((LyricsStyle) -> Unit)? = null,
 )
 
 internal val LocalLyricsStyleState = androidx.compose.runtime.compositionLocalOf { LyricsStyleState() }
-
-/** Alpha falloff by distance from the active row.
- *  Past the end of the array the last value holds, so distance never needs a
- *  branch. The active line's own scale (1.0) lives with the row code. */
-internal val LINE_FALLOFF_ALPHA = floatArrayOf(1f, 0.50f, 0.40f, 0.30f, 0.22f)
 
 /** The sung row is anchored this far from the top of the viewport. */
 internal const val LYRIC_ANCHOR_FRACTION = 0.18f
@@ -62,8 +57,8 @@ internal const val LYRIC_UNISON_WIDTH = 0.85f
 /** Text alpha of rows that are not being sung (row alpha falls off on top). */
 internal const val LYRIC_IDLE_TEXT_ALPHA = 0.85f
 
-/** Unsung part of a lit word-synced row; matches an idle row one step away. */
-internal const val LYRIC_LIT_BASE_ALPHA = 0.42f
+/** Keep unsung Wave ink below the highlight so its forward sweep stays visible. */
+internal const val LYRIC_LIT_BASE_ALPHA = 0.30f
 
 /** Maximum letter lift; small enough to keep neighbouring visual rows clear. */
 internal val LYRIC_LIFT = 2.5.dp
@@ -114,8 +109,8 @@ internal fun Modifier.lyricsFadingEdge(
 internal enum class LyricSide { Start, End, Center }
 
 
-/** Radius/alpha for the localized letter halo. */
-internal val LYRIC_GLOW_RADIUS = 8.dp
+/** Wave halo radius and the unchanged opacity for themed letter halos. */
+internal val LYRIC_GLOW_RADIUS = 9.dp
 internal const val LYRIC_GLOW_ALPHA = 0.5f
 
 

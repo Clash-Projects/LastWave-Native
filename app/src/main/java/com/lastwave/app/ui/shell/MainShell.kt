@@ -672,13 +672,13 @@ fun MainShell(
                         avatarUrl = ytConnection.photoUrl.takeIf { ytConnection.isConnected },
                         modifier = Modifier.size(64.dp),
                     )
-                    Column(Modifier.weight(1f)) {
-                        TextButton(onClick = { profileImagePicker.launch(arrayOf("image/*")) }) {
-                            Text("Choose profile image")
+                    Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
+                        TextButton(onClick = { profileImagePicker.launch(arrayOf("image/*")) }, modifier = Modifier.weight(1f)) {
+                            Text("Change profile picture")
                         }
                         if (customProfileImage != null) {
                             TextButton(onClick = { profileImageViewModel.resetImage(context) }) {
-                                Text("Reset to YouTube Music image")
+                                Text("Reset")
                             }
                         }
                     }
