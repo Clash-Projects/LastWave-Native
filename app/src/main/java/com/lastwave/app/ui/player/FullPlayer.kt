@@ -1767,6 +1767,7 @@ internal fun FullPlayer(
                                                 onRetry = onRetryLyrics,
                                                 modifier = Modifier.fillMaxSize(),
                                                 accentColor = ambientColor,
+                                                onLongClickShare = { playerLyricsUi.shareRequestLineIndex = it },
                                             )
                                         }
 

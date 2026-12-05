@@ -105,6 +105,7 @@ internal fun SyncedLyricsProgressHost(
     subLineStyle: TextStyle? = null,
     displayMode: LyricsDisplayMode = LyricsDisplayMode.Original,
     lyricsStyle: LyricsStyle = LocalLyricsStyleState.current.style,
+    onLongClickLine: ((Int) -> Unit)? = null,
     modifier: Modifier = Modifier,
 ) {
     val stage = remember(lines) { buildLyricsStage(lines) }
@@ -163,6 +164,7 @@ internal fun SyncedLyricsProgressHost(
         subLineStyle = subLineStyle,
         displayMode = displayMode,
         lyricsStyle = lyricsStyle,
+        onLongClickLine = onLongClickLine,
         modifier = modifier,
     )
 }
