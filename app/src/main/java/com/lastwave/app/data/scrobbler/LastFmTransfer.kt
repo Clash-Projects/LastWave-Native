@@ -6,7 +6,6 @@ import androidx.core.content.ContextCompat
 import androidx.lifecycle.ViewModel
 import com.lastwave.app.BuildConfig
 import com.lastwave.app.data.local.SessionPreferences
-import com.lastwave.app.data.local.awaitLoadedSession
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import java.io.File
@@ -40,7 +39,6 @@ import kotlinx.serialization.json.put
 import okhttp3.CacheControl
 import okhttp3.Call
 import okhttp3.Callback
-import okhttp3.HttpUrl
 import okhttp3.HttpUrl.Companion.toHttpUrl
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
@@ -134,9 +132,10 @@ internal fun importPayload(listens: List<String>): String =
 private class TransferStopped(message: String) : Exception(message)
 
 /**
- * Last.fm → ListenBrainz transfer. The export sites build their CSV in the browser from
- * Last.fm's user.getRecentTracks, so this does the same on the device: the direct API with
- * the user's own key, else mainstream.ghan.nl's relay. Re-running is safe because
+ * Last.fm → ListenBrainz transfer. lastfm.ghan.nl and mainstream.ghan.nl build their CSV in
+ * the browser from Last.fm's user.getRecentTracks; only mainstream.ghan.nl serves it through
+ * its own keyless relay, so pages come from there and Last.fm API keys stay out of the app
+ * (Last.fm no longer hands them to free accounts). Re-running is safe because
  * ListenBrainz drops listens whose user, listened_at and metadata already exist
  * (listenstore insert: "rows absent from the result were duplicates").
  */
@@ -146,7 +145,6 @@ class LastFmTransfer @Inject constructor(
     http: OkHttpClient,
     private val listenBrainz: ListenBrainzClient,
     private val accounts: ExtraScrobblerPreferences,
-    private val session: SessionPreferences,
     private val applicationScope: CoroutineScope,
 ) {
     private val http = http.newBuilder().callTimeout(60, TimeUnit.SECONDS).build()
@@ -211,23 +209,15 @@ class LastFmTransfer @Inject constructor(
 
     /** Writes every dated scrobble to the private export file and returns how many were written. */
     private suspend fun download(user: String, onPage: (Int, Int) -> Unit): Int {
-        val apiKey = session.awaitLoadedSession().apiKey
         // Freezing the upper bound keeps pages stable while new scrobbles arrive.
         val until = System.currentTimeMillis() / 1000L
-        var viaRelay = apiKey.isBlank()
         var pages = 1
         var page = 1
         var rows = 0
         exportFile.bufferedWriter().use { out ->
             out.write(csvLine(LASTFM_EXPORT_COLUMNS))
             while (page <= pages) {
-                val recent = try {
-                    recentTracks(user, apiKey, page, until, viaRelay)
-                } catch (primaryFailed: IOException) {
-                    if (viaRelay) throw primaryFailed
-                    viaRelay = true
-                    recentTracks(user, apiKey, page, until, viaRelay = true)
-                }
+                val recent = recentTracks(user, page, until)
                 if (page == 1) pages = (recent["@attr"] as? JsonObject)?.get("totalPages").text()?.toIntOrNull() ?: 0
                 val tracks = when (val track = recent["track"]) {
                     is JsonArray -> track
@@ -254,29 +244,26 @@ class LastFmTransfer @Inject constructor(
         return rows
     }
 
-    private suspend fun recentTracks(user: String, apiKey: String, page: Int, until: Long, viaRelay: Boolean): JsonObject {
-        fun lastFm(base: String): HttpUrl.Builder = base.toHttpUrl().newBuilder()
+    private suspend fun recentTracks(user: String, page: Int, until: Long): JsonObject {
+        val lastFm = "http://ws.audioscrobbler.com/2.0/".toHttpUrl().newBuilder()
             .addQueryParameter("method", "user.getRecentTracks").addQueryParameter("user", user)
             .addQueryParameter("limit", "200").addQueryParameter("page", page.toString())
             .addQueryParameter("to", until.toString()).addQueryParameter("extended", "0")
-            .addQueryParameter("format", "json")
-        // The relay is mainstream.ghan.nl's own proxy; it adds its API key and wraps the reply in "contents".
-        val request = if (viaRelay) {
-            Request.Builder().url("https://mainstream.ghan.nl/proxy.php".toHttpUrl().newBuilder()
-                .addQueryParameter("mode", "json")
-                .addQueryParameter("url", lastFm("http://ws.audioscrobbler.com/2.0/").build().toString()).build())
-                .header("X-Requested-With", "XMLHttpRequest")
-        } else {
-            Request.Builder().url(lastFm("https://ws.audioscrobbler.com/2.0/").addQueryParameter("api_key", apiKey).build())
-        }.header("User-Agent", "LastWave/${BuildConfig.VERSION_NAME}").build()
+            .addQueryParameter("format", "json").build()
+        // The relay adds its own API key and wraps Last.fm's reply in "contents". Without
+        // X-Requested-With (sent by the site's jQuery) it prefixes the JSON with PHP warnings.
+        val request = Request.Builder().url("https://mainstream.ghan.nl/proxy.php".toHttpUrl().newBuilder()
+            .addQueryParameter("mode", "json").addQueryParameter("url", lastFm.toString()).build())
+            .header("X-Requested-With", "XMLHttpRequest")
+            .header("User-Agent", "LastWave/${BuildConfig.VERSION_NAME}").build()
         var failure: IOException? = null
-        repeat(3) { attempt ->
+        repeat(5) { attempt ->
             if (attempt > 0) delay(2_000L shl attempt)
             try {
                 val (code, text) = fetch(request)
                 val parsed = runCatching { json.parseToJsonElement(text.substring(text.indexOf('{').coerceAtLeast(0))) }
                     .getOrNull() as? JsonObject ?: throw IOException("Last.fm HTTP $code")
-                val body = if (viaRelay) parsed["contents"] as? JsonObject ?: throw IOException("Relay HTTP $code") else parsed
+                val body = parsed["contents"] as? JsonObject ?: throw IOException("Relay HTTP $code")
                 when ((body["error"] as? JsonPrimitive)?.intOrNull) {
                     null -> return body["recenttracks"] as? JsonObject ?: throw IOException("Last.fm HTTP $code")
                     6 -> throw TransferStopped("Last.fm user \"$user\" was not found.")
