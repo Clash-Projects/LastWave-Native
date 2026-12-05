@@ -359,9 +359,8 @@ fun HomeSectionsScreen(
                 .adaptiveContentWidth(maxWidth = 860.dp)
                 .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal)),
             header = { headerModifier, headerBackdrop ->
-            Column(headerModifier) {
             ExpressiveHeader(
-                modifier = Modifier.fillMaxWidth(),
+                modifier = headerModifier,
                 backdrop = headerBackdrop,
                 title = stringResource(R.string.settings_home_sections),
                 subtitle = if (uiState.isLoaded) stringResource(
@@ -370,7 +369,7 @@ fun HomeSectionsScreen(
                     uiState.sections.size,
                 ) else null,
                 onBack = onBack,
-            )
+                bottomContent = {
             Row(Modifier.fillMaxWidth().padding(horizontal = 16.dp), horizontalArrangement = Arrangement.End) {
                     TextButton(onClick = {
                         viewModel.showAll()
@@ -387,7 +386,8 @@ fun HomeSectionsScreen(
                         Text("Reset")
                     }
             }
-            }
+                },
+            )
             },
         ) { headerInset ->
         Column(Modifier.fillMaxSize().padding(top = headerInset)) {

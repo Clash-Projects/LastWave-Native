@@ -62,7 +62,7 @@ class ExtraStatsRepository @Inject constructor(
     private val listenBrainz: ListenBrainzClient,
     private val libreFm: LibreFmClient,
 ) {
-    private data class CachedStats(val data: ExtraStatsData, val cachedAtMs: Long)
+    private data class CachedStats(val data: ExtraStatsData, val cachedAtMs: Long, val stamp: Long)
     private val statsCache = ConcurrentHashMap<String, CachedStats>()
     private val inFlight = ConcurrentHashMap<String, Deferred<Result<ExtraStatsData>>>()
     private val requestScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
@@ -71,8 +71,6 @@ class ExtraStatsRepository @Inject constructor(
 
     private fun accountCacheKey(service: ExtraService, account: ScrobblerAccount): String =
         "${service.name}|${account.user}|${account.server}|${account.credential.hashCode()}"
-
-    private var lastCacheStamp = 0L
 
     fun invalidate(service: ExtraService? = null) {
         if (service == null) {
@@ -93,10 +91,9 @@ class ExtraStatsRepository @Inject constructor(
             return Result.failure(IOException("Connect ${service.displayName} to load stats."))
         }
         val stamp = ExtraScrobbleStamp.version.get()
-        val changed = stamp != lastCacheStamp
         val key = accountCacheKey(service, account)
         val nowMs = System.currentTimeMillis()
-        statsCache[key]?.takeIf { !forceRefresh && !changed && nowMs - it.cachedAtMs < STATS_CACHE_TTL_MS }?.let {
+        statsCache[key]?.takeIf { !forceRefresh && it.stamp == stamp && nowMs - it.cachedAtMs < STATS_CACHE_TTL_MS }?.let {
             return Result.success(it.data)
         }
         val deferred = requestMutex.withLock {
@@ -109,8 +106,7 @@ class ExtraStatsRepository @Inject constructor(
                     }
                 }.also { res ->
                     res.getOrNull()?.let { data ->
-                        statsCache[key] = CachedStats(data, System.currentTimeMillis())
-                        lastCacheStamp = stamp
+                        statsCache[key] = CachedStats(data, System.currentTimeMillis(), stamp)
                     }
                 }.recoverCatching { error ->
                     statsCache[key]?.data?.copy(warning = "Showing saved ${service.displayName} stats. Refresh to try again.")
