@@ -21,12 +21,12 @@ class FuzzyMatcherTest {
 
     @Test
     fun exactTitleMatchScoresHighest() {
-        val results = FuzzyMatcher.search("Equalizer", allEntries)
+        val results = FuzzyMatcher.search("Crossfade", allEntries)
         assertThat(results).isNotEmpty()
         val top = results.first()
-        assertThat(top.entry.id).isEqualTo("audio.equalizer")
+        assertThat(top.entry.id).isEqualTo("audio.crossfade")
         assertThat(top.score).isAtLeast(150)
-        assertThat(top.titleMatchedRanges).containsExactly(0 until "Equalizer".length)
+        assertThat(top.titleMatchedRanges).containsExactly(0 until "Crossfade".length)
     }
 
     @Test
@@ -65,10 +65,10 @@ class FuzzyMatcherTest {
 
     @Test
     fun fuzzySubsequenceMatchHandlesTyposAndAbbreviations() {
-        // "eq" matches "Equalizer"
-        val eqResults = FuzzyMatcher.search("eq", allEntries)
+        // "crsf" matches "Crossfade"
+        val eqResults = FuzzyMatcher.search("crsf", allEntries)
         assertThat(eqResults).isNotEmpty()
-        assertThat(eqResults.any { it.entry.id == "audio.equalizer" }).isTrue()
+        assertThat(eqResults.any { it.entry.id == "audio.crossfade" }).isTrue()
 
         // "bkup" matches "Backup Settings & Playlists"
         val bkupResults = FuzzyMatcher.search("bkup", allEntries)
@@ -133,3 +133,4 @@ class FuzzyMatcherTest {
         assertThat(allEntries.size).isAtLeast(40)
     }
 }
+
