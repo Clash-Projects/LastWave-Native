@@ -50,21 +50,32 @@ class Ipv4FirstDnsResolver(
     private class CachedAnswer(val addresses: List<InetAddress>, val vpn: Boolean, val atMs: Long)
 
     private val answers = java.util.concurrent.ConcurrentHashMap<String, CachedAnswer>()
+    private val hostLocks = java.util.concurrent.ConcurrentHashMap<String, Any>()
     @Volatile private var vpnCheckedAtMs = 0L
     @Volatile private var vpnCached = false
 
     override fun lookup(hostname: String): List<InetAddress> {
         val vpnActive = isVpnActiveCached()
-        val now = android.os.SystemClock.elapsedRealtime()
-        answers[hostname]?.let { cached ->
-            // A VPN toggle changes routing: never reuse an answer across it.
-            if (cached.vpn == vpnActive && now - cached.atMs < ANSWER_TTL_MS) return cached.addresses
+        // One lookup per host at a time: parallel requests used to each run the
+        // whole system + DoH chain, piling up blocked threads on a bad network.
+        synchronized(hostLocks.computeIfAbsent(hostname) { Any() }) {
+            answers[hostname]?.let { cached ->
+                val ttl = if (cached.addresses.isEmpty()) FAILURE_TTL_MS else ANSWER_TTL_MS
+                // A VPN toggle changes routing: never reuse an answer across it.
+                if (cached.vpn == vpnActive && android.os.SystemClock.elapsedRealtime() - cached.atMs < ttl) {
+                    return cached.addresses.ifEmpty { throw unresolved(hostname) }
+                }
+            }
+            val resolved = resolveUncached(hostname, vpnActive)
+            if (answers.size > MAX_CACHED_HOSTS) answers.clear()
+            // Timed after resolving: a slow failure must not be born expired.
+            answers[hostname] = CachedAnswer(resolved, vpnActive, android.os.SystemClock.elapsedRealtime())
+            return resolved.ifEmpty { throw unresolved(hostname) }
         }
-        val resolved = resolveUncached(hostname, vpnActive)
-        if (answers.size > MAX_CACHED_HOSTS) answers.clear()
-        answers[hostname] = CachedAnswer(resolved, vpnActive, now)
-        return resolved
     }
+
+    private fun unresolved(hostname: String) =
+        UnknownHostException("Unable to resolve host '$hostname' via system DNS or DoH fallback")
 
     private fun resolveUncached(hostname: String, vpnActive: Boolean): List<InetAddress> {
         try {
@@ -78,11 +89,7 @@ class Ipv4FirstDnsResolver(
         }
 
         val dohResults = resolveDoh(hostname, wantIpv6First = vpnActive)
-        if (dohResults.isNotEmpty()) {
-            return if (vpnActive) dohResults else sortIpv4First(dohResults)
-        }
-
-        throw UnknownHostException("Unable to resolve host '$hostname' via system DNS or DoH fallback")
+        return if (vpnActive) dohResults else sortIpv4First(dohResults)
     }
 
     private fun isVpnActiveCached(): Boolean {
@@ -185,6 +192,7 @@ class Ipv4FirstDnsResolver(
     private companion object {
         const val TAG = "Ipv4FirstDns"
         const val ANSWER_TTL_MS = 60_000L
+        const val FAILURE_TTL_MS = 5_000L
         const val VPN_CHECK_TTL_MS = 10_000L
         const val MAX_CACHED_HOSTS = 256
         val DOH_ENDPOINTS = listOf("https://1.1.1.1/dns-query", "https://8.8.8.8/resolve")
