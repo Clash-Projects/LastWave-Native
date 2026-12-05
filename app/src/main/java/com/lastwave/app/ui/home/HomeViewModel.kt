@@ -23,6 +23,7 @@ import com.lastwave.app.playback.MediaType
 import com.lastwave.app.playback.MusicPlayerState
 import com.lastwave.app.util.cleanScrobbleMetadata
 import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.async
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -655,7 +656,7 @@ class HomeViewModel @Inject constructor(
      * Last.fm is disconnected or temporarily unreachable.
      */
     private suspend fun tryLoadLocalStats(username: String, isConnected: Boolean): Boolean {
-        val local = runCatching { localStatsRepository.load() }.getOrNull()
+        val local = runCatching { localStatsRepository.loadFast(historyLimit = 80) }.getOrNull()
         currentCoroutineContext().ensureActive()
         if (activeExtra != null || local == null) return false
         val lists = withContext(Dispatchers.Default) {
@@ -695,6 +696,21 @@ class HomeViewModel @Inject constructor(
         }
         preloadLocalTags()
         enrichArtistArtworks(local.topArtists.take(10))
+        statsScope.launch(Dispatchers.IO) {
+            val now = System.currentTimeMillis()
+            val (week, month) = coroutineScope {
+                val w = async { runCatching { localStatsRepository.loadPeriodTracks(now - 7L * 86_400_000L) }.getOrNull() }
+                val m = async { runCatching { localStatsRepository.loadPeriodTracks(now - 30L * 86_400_000L) }.getOrNull() }
+                w.await() to m.await()
+            }
+            currentCoroutineContext().ensureActive()
+            _uiState.update { state ->
+                if (!state.isLocalStatsMode) state else state.copy(
+                    topTracks7Days = week ?: state.topTracks7Days,
+                    topTracks30Days = month ?: state.topTracks30Days,
+                )
+            }
+        }
         return true
     }
 
@@ -829,12 +845,21 @@ class HomeViewModel @Inject constructor(
         val job = statsScope.launch(Dispatchers.IO, start = CoroutineStart.LAZY) {
             val self = currentCoroutineContext()[Job]
             try {
-                val result = if (initial) extraStatsRepository.fetch(service, account) else extraStatsRepository.fetchFresh(service, account)
+                val (result, localBrainz) = coroutineScope {
+                    val remoteDef = async {
+                        if (initial) extraStatsRepository.fetch(service, account) else extraStatsRepository.fetchFresh(service, account)
+                    }
+                    val localDef = if (service == ExtraService.LISTENBRAINZ) {
+                        async { runCatching { localStatsRepository.loadSourceSummary("listenbrainz", historyLimit = 80) }.getOrNull() }
+                    } else null
+                    remoteDef.await() to localDef?.await()
+                }
                 currentCoroutineContext().ensureActive()
                 if (activeExtra != (service to account)) return@launch
                 result.fold(
-                    onSuccess = { data ->
+                    onSuccess = { rawData ->
                         currentCoroutineContext().ensureActive()
+                        val data = mergeListenBrainzWithLocal(rawData, localBrainz)
                         cachedTopTracks = data.topTracks
                         extraCursor = data.cursor
                         notifyNowPlayingArtwork(data.nowPlaying)
@@ -1319,4 +1344,36 @@ class HomeViewModel @Inject constructor(
     }
 
     fun dismissError() = _uiState.update { it.copy(error = null) }
+
+    private fun mergeListenBrainzWithLocal(
+        remote: com.lastwave.app.data.scrobbler.ExtraStatsData,
+        localBrainz: com.lastwave.app.data.repository.LocalStatsRepository.LocalStats?,
+    ): com.lastwave.app.data.scrobbler.ExtraStatsData {
+        if (localBrainz == null || (localBrainz.topTracks.isEmpty() && localBrainz.stats.scrobbles <= 0L)) return remote
+        val mergedTopTracks = if (localBrainz.stats.trackCount > remote.stats.trackCount || localBrainz.topTracks.size > remote.topTracks.size) {
+            localBrainz.topTracks
+        } else remote.topTracks
+        val mergedTopArtists = if (localBrainz.stats.artistCount > remote.stats.artistCount || localBrainz.topArtists.size > remote.topArtists.size) {
+            localBrainz.topArtists
+        } else remote.topArtists
+        val mergedTopAlbums = if (localBrainz.stats.albumCount > remote.stats.albumCount || localBrainz.topAlbums.size > remote.topAlbums.size) {
+            localBrainz.topAlbums
+        } else remote.topAlbums
+        val mergedStats = remote.stats.copy(
+            scrobbles = maxOf(remote.stats.scrobbles, localBrainz.stats.scrobbles),
+            trackCount = maxOf(remote.stats.trackCount, localBrainz.stats.trackCount),
+            artistCount = maxOf(remote.stats.artistCount, localBrainz.stats.artistCount),
+            albumCount = maxOf(remote.stats.albumCount, localBrainz.stats.albumCount),
+            knownListeningSeconds = maxOf(
+                remote.stats.knownListeningSeconds ?: 0L,
+                localBrainz.stats.knownListeningSeconds ?: 0L,
+            ).takeIf { it > 0L },
+        )
+        return remote.copy(
+            stats = mergedStats,
+            topTracks = mergedTopTracks,
+            topArtists = mergedTopArtists,
+            topAlbums = mergedTopAlbums,
+        )
+    }
 }

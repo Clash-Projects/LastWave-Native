@@ -110,18 +110,13 @@ enum class RecommendationSource(val id: String, val titleRes: Int, val subtitleR
 enum class SeekbarStyle(val id: String) {
     DEFAULT("default"),
     WAVY("wavy"),
-    WAVEFORM("waveform"),
-    SCALLOP("scallop"),
-    SEGMENTS("segments"),
-    PEBBLES("pebbles");
+    WAVEFORM("waveform");
 
     companion object {
         fun fromId(id: String?, legacyWavyEnabled: Boolean?): SeekbarStyle {
             if (id != null) {
-                return when (entries.firstOrNull { it.id == id }) {
-                    SCALLOP, SEGMENTS, PEBBLES, null -> if (legacyWavyEnabled == true) WAVY else DEFAULT
-                    else -> entries.first { it.id == id }
-                }
+                return entries.firstOrNull { it.id == id }
+                    ?: if (legacyWavyEnabled == true) WAVY else DEFAULT
             }
             return if (legacyWavyEnabled == true) WAVY else DEFAULT
         }

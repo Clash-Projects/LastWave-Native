@@ -98,6 +98,7 @@ import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
@@ -313,21 +314,29 @@ class TrackDetailsViewModel @Inject constructor(
                     }.getOrNull()
                 }
 
-                val listeningDeferred = async {
-                    runCatching { listeningStats.load(title, artist) }.getOrNull()
+                // Publish fast local + cached personal stats immediately (<5ms) without
+                // blocking behind ListenBrainz/MusicBrainz global popularity requests.
+                val fastPersonalDeferred = async {
+                    runCatching { listeningStats.loadFastPersonal(title, artist) }.getOrNull()
                 }
-                val publishListeningStats = async {
-                    val listening = listeningDeferred.await()
-                    kotlinx.coroutines.currentCoroutineContext().ensureActive()
-                    _specs.value = _specs.value?.copy(
-                        userPlayCount = listening?.plays ?: 0L,
-                        lastPlayedText = listening?.lastPlayedMs?.let(::formatRelativeTime)
-                            ?: appContext.getString(R.string.details_never),
-                        globalPlayCount = listening?.globalPlays ?: 0L,
-                        listenersCount = listening?.listeners ?: 0L,
-                        isScrobbleStatsLoaded = true,
-                    )
-                    listening
+                val remotePersonalDeferred = async {
+                    runCatching { listeningStats.loadPersonalRemote(title, artist) }.getOrNull()
+                }
+                val popularityDeferred = async {
+                    runCatching { listeningStats.loadGlobalPopularity(title, artist) }.getOrNull()
+                }
+                val fastStats = fastPersonalDeferred.await()
+                kotlinx.coroutines.currentCoroutineContext().ensureActive()
+                if (fastStats != null) {
+                    _specs.update { current ->
+                        current?.copy(
+                            userPlayCount = maxOf(current.userPlayCount, fastStats.first),
+                            lastPlayedText = fastStats.second?.let(::formatRelativeTime)
+                                ?: current.lastPlayedText.takeIf { it != appContext.getString(R.string.details_never) }
+                                ?: appContext.getString(R.string.details_never),
+                            isScrobbleStatsLoaded = true,
+                        )
+                    }
                 }
                 val session = runCatching { sessionPreferences.awaitLoadedSession() }.getOrNull()
                 var wikiSummary: String? = null
@@ -373,6 +382,39 @@ class TrackDetailsViewModel @Inject constructor(
                         }
                     }
 
+                    val lastPlayedDeferred = async {
+                        runCatching {
+                            val trackScrobblesResp = lastFmApi.get(
+                                mapOf(
+                                    "method" to "user.gettrackscrobbles",
+                                    "user" to session.username,
+                                    "artist" to primaryArtist,
+                                    "track" to cleanTitle,
+                                    "limit" to "1",
+                                    "api_key" to session.apiKey,
+                                    "format" to "json",
+                                ),
+                            )
+                            if (trackScrobblesResp.isSuccessful) {
+                                val body = trackScrobblesResp.body()?.string().orEmpty()
+                                val root = json.parseToJsonElement(body).jsonObject["trackscrobbles"]?.jsonObject
+                                val trackElem = root?.get("track")
+                                val trackObj = when (trackElem) {
+                                    is JsonArray -> trackElem.firstOrNull()?.jsonObject
+                                    is JsonObject -> trackElem
+                                    else -> null
+                                }
+                                val isNowPlaying = trackObj?.get("@attr")?.jsonObject?.get("nowplaying")?.jsonPrimitive?.contentOrNull == "true"
+                                if (isNowPlaying) {
+                                    "Playing now"
+                                } else {
+                                    val uts = trackObj?.get("date")?.jsonObject?.get("uts")?.jsonPrimitive?.contentOrNull?.toLongOrNull()
+                                    uts?.let { formatRelativeTime(it * 1000L) }
+                                }
+                            } else null
+                        }.getOrNull()
+                    }
+
                     queryLastFmTrackInfo(title, artist)
                     if ((userPlays == 0L || globalPlays == 0L) &&
                         (!cleanTitle.equals(title, ignoreCase = true) || !primaryArtist.equals(artist, ignoreCase = true))
@@ -380,37 +422,7 @@ class TrackDetailsViewModel @Inject constructor(
                         queryLastFmTrackInfo(cleanTitle, primaryArtist)
                     }
 
-                    // 2. Fetch Last Played timestamp specifically for this track
-                    val lastPlayed = runCatching {
-                        val trackScrobblesResp = lastFmApi.get(
-                            mapOf(
-                                "method" to "user.gettrackscrobbles",
-                                "user" to session.username,
-                                "artist" to primaryArtist,
-                                "track" to cleanTitle,
-                                "limit" to "1",
-                                "api_key" to session.apiKey,
-                                "format" to "json",
-                            ),
-                        )
-                        if (trackScrobblesResp.isSuccessful) {
-                            val body = trackScrobblesResp.body()?.string().orEmpty()
-                            val root = json.parseToJsonElement(body).jsonObject["trackscrobbles"]?.jsonObject
-                            val trackElem = root?.get("track")
-                            val trackObj = when (trackElem) {
-                                is JsonArray -> trackElem.firstOrNull()?.jsonObject
-                                is JsonObject -> trackElem
-                                else -> null
-                            }
-                            val isNowPlaying = trackObj?.get("@attr")?.jsonObject?.get("nowplaying")?.jsonPrimitive?.contentOrNull == "true"
-                            if (isNowPlaying) {
-                                "Playing now"
-                            } else {
-                                val uts = trackObj?.get("date")?.jsonObject?.get("uts")?.jsonPrimitive?.contentOrNull?.toLongOrNull()
-                                uts?.let { formatRelativeTime(it * 1000L) }
-                            }
-                        } else null
-                    }.getOrNull()
+                    val lastPlayed = lastPlayedDeferred.await()
 
                     // Fallback to recent tracks if gettrackscrobbles had no match
                     val targetLooseKey = com.lastwave.app.data.local.db.listeningTrackKey(cleanTitle, primaryArtist)
@@ -443,9 +455,10 @@ class TrackDetailsViewModel @Inject constructor(
                         }.getOrNull()
                     } else null
 
-                    val listening = publishListeningStats.await()
+                    val remotePersonal = remotePersonalDeferred.await()
                     kotlinx.coroutines.currentCoroutineContext().ensureActive()
-                    val remoteLastPlayed = listening?.lastPlayedMs?.let(::formatRelativeTime)
+                    val combinedLastMs = maxOf(fastStats?.second ?: 0L, remotePersonal?.second ?: 0L).takeIf { it > 0L }
+                    val remoteLastPlayed = combinedLastMs?.let(::formatRelativeTime)
                     val lastPlayedDisplay = when {
                         lastPlayed != null -> lastPlayed
                         recentFallback != null -> recentFallback
@@ -454,26 +467,43 @@ class TrackDetailsViewModel @Inject constructor(
                         else -> _specs.value?.lastPlayedText ?: appContext.getString(R.string.details_never)
                     }
 
-                    _specs.value = _specs.value?.copy(
-                        userPlayCount = maxOf(userPlays, listening?.plays ?: 0L),
-                        globalPlayCount = globalPlays.takeIf { it > 0L } ?: (listening?.globalPlays ?: 0L),
-                        listenersCount = listeners.takeIf { it > 0L } ?: (listening?.listeners ?: 0L),
-                        isLoved = loved,
-                        lastPlayedText = lastPlayedDisplay,
-                        isScrobbleStatsLoaded = true,
-                        wikiSummary = wikiSummary,
-                    )
+                    _specs.update { current ->
+                        current?.copy(
+                            userPlayCount = maxOf(current.userPlayCount, userPlays, remotePersonal?.first ?: 0L),
+                            globalPlayCount = globalPlays.takeIf { it > 0L } ?: current.globalPlayCount,
+                            listenersCount = listeners.takeIf { it > 0L } ?: current.listenersCount,
+                            isLoved = loved,
+                            lastPlayedText = lastPlayedDisplay,
+                            isScrobbleStatsLoaded = true,
+                            wikiSummary = wikiSummary,
+                        )
+                    }
                 } else {
-                    val listening = publishListeningStats.await()
+                    val remotePersonal = remotePersonalDeferred.await()
                     kotlinx.coroutines.currentCoroutineContext().ensureActive()
-                    _specs.value = _specs.value?.copy(
-                        userPlayCount = listening?.plays ?: 0L,
-                        lastPlayedText = listening?.lastPlayedMs?.let(::formatRelativeTime)
-                            ?: appContext.getString(R.string.details_never),
-                        globalPlayCount = listening?.globalPlays ?: 0L,
-                        listenersCount = listening?.listeners ?: 0L,
-                        isScrobbleStatsLoaded = true,
-                    )
+                    val combinedLastMs = maxOf(fastStats?.second ?: 0L, remotePersonal?.second ?: 0L).takeIf { it > 0L }
+                    _specs.update { current ->
+                        current?.copy(
+                            userPlayCount = maxOf(current.userPlayCount, remotePersonal?.first ?: 0L),
+                            lastPlayedText = combinedLastMs?.let(::formatRelativeTime)
+                                ?: current.lastPlayedText.takeIf { it.isNotBlank() }
+                                ?: appContext.getString(R.string.details_never),
+                            isScrobbleStatsLoaded = true,
+                        )
+                    }
+                }
+
+                // Merge MusicBrainz global popularity asynchronously once it resolves
+                launch {
+                    val (gPlays, gListeners) = popularityDeferred.await() ?: return@launch
+                    if (gPlays > 0L || gListeners > 0L) {
+                        _specs.update { current ->
+                            current?.copy(
+                                globalPlayCount = current.globalPlayCount.takeIf { it > 0L } ?: gPlays,
+                                listenersCount = current.listenersCount.takeIf { it > 0L } ?: gListeners,
+                            )
+                        }
+                    }
                 }
 
                 // 3. Independent resolution is only a fallback for tracks that

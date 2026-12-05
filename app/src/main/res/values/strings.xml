@@ -138,6 +138,7 @@
     <string name="settings_collapsing_nav_bar">Collapsing Navigation Bar</string>
     <string name="settings_collapsing_nav_bar_sub">Shrink the bar to a tab icon and dock the mini player beside it while scrolling</string>
     <string name="settings_section_accent">Accent</string>
+    <string name="settings_section_customization">Customization</string>
 
     <string name="settings_section_experimental">Experimental</string>
     <string name="settings_section_navigation_menus">Navigation &amp; menus</string>

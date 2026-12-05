@@ -12,12 +12,15 @@ import com.lastwave.app.data.scrobbler.ExtraScrobblerPreferences
 import com.lastwave.app.data.scrobbler.ExtraService
 import com.lastwave.app.data.scrobbler.ListenBrainzClient
 import com.lastwave.app.util.ArtistHelper
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
@@ -53,6 +56,8 @@ class GenresRepository @Inject constructor(
 ) {
     private val json = Json { ignoreUnknownKeys = true }
     private val statsCache = ConcurrentHashMap<String, Pair<List<GenreStat>, Long>>()
+    private val inFlightStats = ConcurrentHashMap<String, CompletableDeferred<List<GenreStat>>>()
+    private val inFlightMutex = Mutex()
     private val artistTagsCache = ConcurrentHashMap<String, List<String>>()
 
     /** Whichever profile is currently being viewed on Home (a friend's, via
@@ -79,12 +84,33 @@ class GenresRepository @Inject constructor(
         else -> null
     }
 
-    private suspend fun localPeriodArtists(period: String): List<HomeArtistItem> {
-        val local = runCatching { localStatsRepository.load() }.getOrNull() ?: return emptyList()
+    private suspend fun localPeriodArtists(
+        period: String,
+        preloadedLocal: LocalStatsRepository.LocalStats? = null,
+    ): List<HomeArtistItem> {
         val cutoff = periodCutoffMillis(period)
         if (cutoff == null) {
+            val local = preloadedLocal ?: runCatching { localStatsRepository.loadFast(historyLimit = 80) }.getOrNull()
+                ?: return emptyList()
             return local.topArtists.filter { it.name.isNotBlank() && it.playCount > 0L }.take(30)
         }
+        val periodTracks = runCatching { localStatsRepository.loadPeriodTracks(cutoff) }.getOrNull().orEmpty()
+        if (periodTracks.isNotEmpty()) {
+            val counts = HashMap<String, Pair<String, Long>>()
+            for (track in periodTracks) {
+                val artist = ArtistHelper.primaryArtist(track.artist).ifBlank { track.artist }.trim()
+                if (artist.isBlank()) continue
+                val key = artist.lowercase()
+                val prev = counts[key]
+                counts[key] = (prev?.first ?: artist) to ((prev?.second ?: 0L) + track.playCount.toLong())
+            }
+            if (counts.isNotEmpty()) {
+                return counts.values.map { HomeArtistItem(it.first, it.second) }
+                    .sortedByDescending { it.playCount }
+                    .take(30)
+            }
+        }
+        val local = preloadedLocal ?: runCatching { localStatsRepository.loadFast() }.getOrNull() ?: return emptyList()
         val counts = HashMap<String, Pair<String, Long>>()
         for (event in local.history) {
             if (event.listenedAtMillis < cutoff) continue
@@ -119,12 +145,29 @@ class GenresRepository @Inject constructor(
         val key = "$period|${username()}|${session.apiKey.hashCode()}|${account.user}|${account.server}|${account.credential.hashCode()}|${com.lastwave.app.data.scrobbler.ExtraScrobbleStamp.version.get()}"
         val now = System.currentTimeMillis()
         statsCache[key]?.takeIf { now - it.second < 300_000L }?.let { return it.first }
-        val stats = deriveGenreStats(period)
-        if (stats.isNotEmpty()) {
-            statsCache.entries.removeAll { now - it.value.second >= 300_000L }
-            statsCache[key] = stats to now
+        var created = false
+        val deferred = inFlightMutex.withLock {
+            inFlightStats[key] ?: CompletableDeferred<List<GenreStat>>().also {
+                inFlightStats[key] = it
+                created = true
+            }
         }
-        return stats
+        if (!created) return deferred.await()
+        return try {
+            val stats = deriveGenreStats(period)
+            if (stats.isNotEmpty()) {
+                val finishedAt = System.currentTimeMillis()
+                statsCache.entries.removeAll { finishedAt - it.value.second >= 300_000L }
+                statsCache[key] = stats to finishedAt
+            }
+            deferred.complete(stats)
+            stats
+        } catch (t: Throwable) {
+            deferred.completeExceptionally(t)
+            throw t
+        } finally {
+            inFlightStats.remove(key, deferred)
+        }
     }
 
     private suspend fun deriveGenreStats(period: String): List<GenreStat> {
@@ -178,7 +221,7 @@ class GenresRepository @Inject constructor(
                     } else null
                 }
                 val localDeferred = async(Dispatchers.IO) {
-                    runCatching { localStatsRepository.load() }.getOrNull()
+                    runCatching { localStatsRepository.loadFast(historyLimit = 80) }.getOrNull()
                 }
                 Triple(lfmDeferred.await(), lbDeferred.await(), localDeferred.await())
             }
@@ -218,7 +261,7 @@ class GenresRepository @Inject constructor(
             } else emptyList()
 
             val localRanked = if (artists.isEmpty() && brainzArtists.isEmpty()) {
-                if (localArtistFallback.isNotEmpty()) localArtistFallback else localPeriodArtists(period)
+                if (localArtistFallback.isNotEmpty()) localArtistFallback else localPeriodArtists(period, localSnapshot)
             } else emptyList()
 
             val mbidsByArtist = hashMapOf<String, String>()
@@ -291,9 +334,10 @@ class GenresRepository @Inject constructor(
 
                 val missingTagArtists = lastFmTagResults
                     .filter { it.third.isEmpty() }
+                    .take(10)
                     .map { it.first to mbidsByArtist[it.first.trim().lowercase()] }
                 val batchTags = if (missingTagArtists.isNotEmpty()) {
-                    withTimeoutOrNull(8_000L) {
+                    withTimeoutOrNull(3_500L) {
                         listenBrainzClient.artistTagsBatch(missingTagArtists, brainzAccount, trackHints)
                     }.orEmpty()
                 } else emptyMap()

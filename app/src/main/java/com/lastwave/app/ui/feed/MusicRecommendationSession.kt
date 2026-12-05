@@ -38,6 +38,8 @@ internal class MusicRecommendationSession(
     private val api: InnerTubeMusicApi,
     private val chip: HomeChip,
     private val previouslyShown: Set<String>,
+    private val batchSize: Int = 12,
+    personalSeeds: List<String> = emptyList(),
 ) {
     private var firstPage = true
     var requestCount = 0
@@ -52,9 +54,21 @@ internal class MusicRecommendationSession(
     private val songKeys = mutableSetOf<String>()
     private val videoIds = mutableSetOf<String>()
     private val artistCounts = mutableMapOf<String, Int>()
-    private val metadataGate = Semaphore(8)
+    private val metadataGate = Semaphore(16)
     private val verifiedMetadata = ConcurrentHashMap<String, Boolean>()
     private val candidates = ArrayDeque<Pair<YouTubeMusicTrack, Boolean>>()
+
+    init {
+        enqueueSeeds(personalSeeds)
+    }
+
+    fun enqueueSeeds(seedIds: Collection<String>) {
+        seedIds.forEach { id ->
+            if (id.isNotBlank() && seeds.size < 48 && queuedSeeds.add(id)) {
+                seeds.addLast(id)
+            }
+        }
+    }
 
     private suspend fun hasMatchingMetadata(track: YouTubeMusicTrack): Boolean {
         val (title, artist) = cleanScrobbleMetadata(track.title, track.artist)
@@ -121,25 +135,39 @@ internal class MusicRecommendationSession(
         }
         fun acceptPage(page: HomePage) {
             homeContinuation = page.continuationToken?.takeUnless { it in requestedTokens }
-            page.shelves.forEach { shelf ->
+            val perShelf = page.shelves.map { shelf ->
                 val titleLower = shelf.title.trim().lowercase()
                 val isFamiliarityShelf = FAMILIARITY_SHELF_KEYWORDS.any { titleLower.contains(it) }
+                val tracksForShelf = mutableListOf<Pair<YouTubeMusicTrack, Boolean>>()
                 shelf.items.forEach { item ->
                     when (item) {
-                        is HomeShelfItem.Track -> candidates += item.track to isFamiliarityShelf
+                        is HomeShelfItem.Track -> tracksForShelf += item.track to isFamiliarityShelf
                         is HomeShelfItem.Playlist -> {
                             if (!isFamiliarityShelf && item.playlist.id.isNotBlank() && queuedPlaylists.add(item.playlist.id)) {
                                 playlists.addLast(item.playlist.id)
                             }
-                            item.previewSongs.forEach { candidates += it to isFamiliarityShelf }
+                            item.previewSongs.forEach { tracksForShelf += it to isFamiliarityShelf }
                         }
                         else -> Unit
+                    }
+                }
+                tracksForShelf
+            }
+            // Interleave round-robin across shelves so every batch blends diverse moods and charts
+            // rather than emptying one shelf before reaching the next.
+            val maxItems = perShelf.maxOfOrNull { it.size } ?: 0
+            for (index in 0 until maxItems) {
+                for (shelfItems in perShelf) {
+                    if (index < shelfItems.size) {
+                        candidates += shelfItems[index]
                     }
                 }
             }
         }
 
         // Skip empty/fully-heard pages automatically, with bounded work per batch.
+        val targetBatchSize = batchSize.coerceAtLeast(1)
+        val maxChecks = maxOf(36, targetBatchSize * 3)
         repeat(6) {
             currentCoroutineContext().ensureActive()
             requestCount++
@@ -152,14 +180,27 @@ internal class MusicRecommendationSession(
                     } else api.fetchHomePage())
                 }
                 playlists.isNotEmpty() -> {
-                    val id = playlists.removeFirst()
-                    val songs = try {
-                        api.fetchPlaylist(id, maxTracks = 80)?.tracks.orEmpty()
-                    } catch (_: Exception) {
-                        currentCoroutineContext().ensureActive()
-                        emptyList()
+                    val playlistBatch = buildList {
+                        while (playlists.isNotEmpty() && size < 2) add(playlists.removeFirst())
                     }
-                    songs.forEach { candidates += it to false }
+                    val expanded = coroutineScope {
+                        playlistBatch.map { id ->
+                            async {
+                                try {
+                                    api.fetchPlaylist(id, maxTracks = 80)?.tracks.orEmpty()
+                                } catch (_: Exception) {
+                                    currentCoroutineContext().ensureActive()
+                                    emptyList()
+                                }
+                            }
+                        }.awaitAll()
+                    }
+                    val maxSongs = expanded.maxOfOrNull { it.size } ?: 0
+                    for (idx in 0 until maxSongs) {
+                        for (list in expanded) {
+                            if (idx < list.size) candidates += list[idx] to false
+                        }
+                    }
                 }
                 homeContinuation != null -> {
                     val token = homeContinuation!!
@@ -180,9 +221,11 @@ internal class MusicRecommendationSession(
                 else -> return HomePage()
             }
             var checkedCount = 0
-            while (candidates.isNotEmpty() && tracks.size < 12 && checkedCount < 36) {
+            while (candidates.isNotEmpty() && tracks.size < targetBatchSize && checkedCount < maxChecks) {
                 val batch = mutableListOf<YouTubeMusicTrack>()
-                while (candidates.isNotEmpty() && batch.size < 8) {
+                val remaining = targetBatchSize - tracks.size
+                val chunkCap = minOf(16, remaining)
+                while (candidates.isNotEmpty() && batch.size < chunkCap) {
                     val (rawTrack, seedOnly) = candidates.removeFirst()
                     if (seedOnly) {
                         queueSeed(rawTrack.videoId)

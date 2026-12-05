@@ -1,7 +1,14 @@
 package com.lastwave.app.ui.player
 
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Arrangement
@@ -26,6 +33,7 @@ import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Shape
@@ -35,6 +43,7 @@ import com.lastwave.app.data.local.NowPlayingDesign
 import com.lastwave.app.playback.MusicPlayer
 import com.lastwave.app.playback.MusicPlayerState
 import com.lastwave.app.ui.common.ExpressiveMotion
+import kotlinx.coroutines.launch
 
 @Composable
 internal fun ExpressiveTransportControls(design: NowPlayingDesign, state: MusicPlayerState, player: MusicPlayer) {
@@ -44,26 +53,47 @@ internal fun ExpressiveTransportControls(design: NowPlayingDesign, state: MusicP
         NowPlayingDesign.FOCUS -> RoundedCornerShape(50)
         else -> RoundedCornerShape(24.dp)
     }
+    val scope = rememberCoroutineScope()
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
     val scale by animateFloatAsState(if (pressed) 0.90f else 1f, ExpressiveMotion.spatialSpring(), label = "transportPress")
+    val playPulse = remember { Animatable(1f) }
     val previousInteraction = remember { MutableInteractionSource() }
     val previousPressed by previousInteraction.collectIsPressedAsState()
     val previousScale by animateFloatAsState(if (previousPressed) 0.88f else 1f, ExpressiveMotion.spatialSpring(), label = "previousPress")
+    val prevNudge = remember { Animatable(0f) }
     val nextInteraction = remember { MutableInteractionSource() }
     val nextPressed by nextInteraction.collectIsPressedAsState()
     val nextScale by animateFloatAsState(if (nextPressed) 0.88f else 1f, ExpressiveMotion.spatialSpring(), label = "nextPress")
+    val nextNudge = remember { Animatable(0f) }
     val scheme = MaterialTheme.colorScheme
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterHorizontally), verticalAlignment = Alignment.CenterVertically) {
-        Surface(onClick = hapticClick(action = player::previous), shape = shape, color = scheme.secondaryContainer,
-            contentColor = scheme.onSecondaryContainer, interactionSource = previousInteraction,
-            modifier = Modifier.size(52.dp).graphicsLayer { scaleX = previousScale; scaleY = previousScale }) {
+        Surface(
+            onClick = hapticClick {
+                scope.launch {
+                    prevNudge.snapTo(-10f)
+                    prevNudge.animateTo(0f, ExpressiveMotion.spatialFast())
+                }
+                player.previous()
+            },
+            shape = shape,
+            color = scheme.secondaryContainer,
+            contentColor = scheme.onSecondaryContainer,
+            interactionSource = previousInteraction,
+            modifier = Modifier.size(52.dp).graphicsLayer { scaleX = previousScale; scaleY = previousScale },
+        ) {
             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                Icon(Icons.Rounded.SkipPrevious, "Previous", Modifier.size(28.dp))
+                Icon(Icons.Rounded.SkipPrevious, "Previous", Modifier.size(28.dp).graphicsLayer { translationX = prevNudge.value })
             }
         }
         Surface(
-            onClick = hapticClick(action = player::togglePlayPause),
+            onClick = hapticClick {
+                scope.launch {
+                    playPulse.snapTo(0.93f)
+                    playPulse.animateTo(1f, spring(dampingRatio = 0.55f, stiffness = 480f))
+                }
+                player.togglePlayPause()
+            },
             interactionSource = interaction,
             shape = shape,
             color = scheme.primary,
@@ -71,11 +101,19 @@ internal fun ExpressiveTransportControls(design: NowPlayingDesign, state: MusicP
             modifier = Modifier.weight(1f, fill = false)
                 .widthIn(min = 64.dp, max = if (design == NowPlayingDesign.ORBIT) 80.dp else if (design == NowPlayingDesign.FOCUS) 112.dp else 160.dp)
                 .height(if (design == NowPlayingDesign.FOCUS) 64.dp else 72.dp)
-                .graphicsLayer { scaleX = scale; scaleY = scale },
+                .graphicsLayer {
+                    val s = scale * playPulse.value
+                    scaleX = s
+                    scaleY = s
+                },
         ) {
             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                 if (state.isBuffering) CircularProgressIndicator(Modifier.size(28.dp), color = scheme.onPrimary)
-                else AnimatedContent(state.isPlaying, label = "playPauseIcon") { isPlaying ->
+                else AnimatedContent(
+                    targetState = state.isPlaying,
+                    transitionSpec = { (fadeIn() + scaleIn(initialScale = 0.82f)) togetherWith (fadeOut() + scaleOut(targetScale = 0.82f)) },
+                    label = "playPauseIcon",
+                ) { isPlaying ->
                     Icon(
                         if (isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
                         if (isPlaying) "Pause" else "Play",
@@ -84,11 +122,22 @@ internal fun ExpressiveTransportControls(design: NowPlayingDesign, state: MusicP
                 }
             }
         }
-        Surface(onClick = hapticClick(action = player::next), shape = shape, color = scheme.secondaryContainer,
-            contentColor = scheme.onSecondaryContainer, interactionSource = nextInteraction,
-            modifier = Modifier.size(52.dp).graphicsLayer { scaleX = nextScale; scaleY = nextScale }) {
+        Surface(
+            onClick = hapticClick {
+                scope.launch {
+                    nextNudge.snapTo(10f)
+                    nextNudge.animateTo(0f, ExpressiveMotion.spatialFast())
+                }
+                player.next()
+            },
+            shape = shape,
+            color = scheme.secondaryContainer,
+            contentColor = scheme.onSecondaryContainer,
+            interactionSource = nextInteraction,
+            modifier = Modifier.size(52.dp).graphicsLayer { scaleX = nextScale; scaleY = nextScale },
+        ) {
             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                Icon(Icons.Rounded.SkipNext, "Next", Modifier.size(28.dp))
+                Icon(Icons.Rounded.SkipNext, "Next", Modifier.size(28.dp).graphicsLayer { translationX = nextNudge.value })
             }
         }
     }

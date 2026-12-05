@@ -3,8 +3,12 @@ package com.lastwave.app.ui.player
 import com.lastwave.app.data.local.SeekbarStyle
 import kotlinx.coroutines.delay
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
+import kotlinx.coroutines.launch
 import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -62,6 +66,7 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
@@ -592,12 +597,23 @@ internal fun ModernLyricsControls(
                 horizontalArrangement = Arrangement.spacedBy(16.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
+                val transportScope = rememberCoroutineScope()
                 val prevInteraction = remember { MutableInteractionSource() }
+                val prevPressed by prevInteraction.collectIsPressedAsState()
+                val prevScale by animateFloatAsState(if (prevPressed) 0.86f else 1f, ExpressiveMotion.spatialSpring(), label = "lyricsPrevScale")
+                val prevNudge = remember { Animatable(0f) }
                 IconButton(
-                    onClick = hapticClick(action = player::previous),
+                    onClick = hapticClick {
+                        transportScope.launch {
+                            prevNudge.snapTo(-10f)
+                            prevNudge.animateTo(0f, ExpressiveMotion.spatialFast())
+                        }
+                        player.previous()
+                    },
                     interactionSource = prevInteraction,
                     modifier = Modifier
                         .size(46.dp)
+                        .graphicsLayer { scaleX = prevScale; scaleY = prevScale }
                         .clip(CircleShape)
                         .liquidGlassChrome(CircleShape, LocalLiquidGlass.current, LiquidGlassPreset.FloatingControls, interactionSource = prevInteraction)
                         .background(liquidGlassContainerColor(playerForeground.copy(alpha = 0.14f))),
@@ -605,17 +621,35 @@ internal fun ModernLyricsControls(
                     Icon(
                         Icons.Rounded.SkipPrevious,
                         "Previous",
-                        Modifier.size(24.dp),
+                        Modifier.size(24.dp).graphicsLayer { translationX = prevNudge.value },
                         tint = playerForeground.copy(alpha = 0.94f),
                     )
                 }
 
                 val playInteraction = remember { MutableInteractionSource() }
+                val playPressed by playInteraction.collectIsPressedAsState()
+                val playScale by animateFloatAsState(
+                    if (playPressed) 0.88f else 1f,
+                    spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessMediumLow),
+                    label = "lyricsPlayScale",
+                )
+                val playPulse = remember { Animatable(1f) }
                 IconButton(
-                    onClick = hapticClick(if (state.isPlaying) HapticFeedbackType.ToggleOff else HapticFeedbackType.ToggleOn, player::togglePlayPause),
+                    onClick = hapticClick(if (state.isPlaying) HapticFeedbackType.ToggleOff else HapticFeedbackType.ToggleOn) {
+                        transportScope.launch {
+                            playPulse.snapTo(0.92f)
+                            playPulse.animateTo(1f, spring(dampingRatio = 0.55f, stiffness = 480f))
+                        }
+                        player.togglePlayPause()
+                    },
                     interactionSource = playInteraction,
                     modifier = Modifier
                         .size(56.dp)
+                        .graphicsLayer {
+                            val s = playScale * playPulse.value
+                            scaleX = s
+                            scaleY = s
+                        }
                         .clip(CircleShape)
                         .liquidGlassChrome(CircleShape, LocalLiquidGlass.current, LiquidGlassPreset.FloatingControls, interactionSource = playInteraction)
                         .background(liquidGlassContainerColor(playerForeground.copy(alpha = 0.18f))),
@@ -632,11 +666,21 @@ internal fun ModernLyricsControls(
                 }
 
                 val nextInteraction = remember { MutableInteractionSource() }
+                val nextPressed by nextInteraction.collectIsPressedAsState()
+                val nextScale by animateFloatAsState(if (nextPressed) 0.86f else 1f, ExpressiveMotion.spatialSpring(), label = "lyricsNextScale")
+                val nextNudge = remember { Animatable(0f) }
                 IconButton(
-                    onClick = hapticClick(action = player::next),
+                    onClick = hapticClick {
+                        transportScope.launch {
+                            nextNudge.snapTo(10f)
+                            nextNudge.animateTo(0f, ExpressiveMotion.spatialFast())
+                        }
+                        player.next()
+                    },
                     interactionSource = nextInteraction,
                     modifier = Modifier
                         .size(46.dp)
+                        .graphicsLayer { scaleX = nextScale; scaleY = nextScale }
                         .clip(CircleShape)
                         .liquidGlassChrome(CircleShape, LocalLiquidGlass.current, LiquidGlassPreset.FloatingControls, interactionSource = nextInteraction)
                         .background(liquidGlassContainerColor(playerForeground.copy(alpha = 0.14f))),
@@ -644,7 +688,7 @@ internal fun ModernLyricsControls(
                     Icon(
                         Icons.Rounded.SkipNext,
                         "Next",
-                        Modifier.size(24.dp),
+                        Modifier.size(24.dp).graphicsLayer { translationX = nextNudge.value },
                         tint = playerForeground.copy(alpha = 0.94f),
                     )
                 }

@@ -368,7 +368,7 @@ enum class SettingsTab(
         subtitleRes = R.string.set_cat_scrobblers_sub,
         title = "Scrobblers",
         subtitle = "ListenBrainz, Libre.fm & Last.fm",
-        icon = Icons.Rounded.Headphones,
+        icon = SettingsServiceGlyphs.Scrobblers,
     ),
     DISCORD(
         titleRes = R.string.set_discord_title,
@@ -1486,7 +1486,7 @@ fun SettingsScreen(
 
                         item {
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    SectionLabel("Visuals")
+                    SectionLabel(stringResource(R.string.settings_section_customization))
                     SettingsGroup(rowCount = 2) { index, position ->
                         when (index) {
                             0 -> SettingsActionCard(
@@ -1812,9 +1812,6 @@ fun SettingsScreen(
                                     SeekbarStyle.DEFAULT -> stringResource(R.string.settings_seekbar_style_default)
                                     SeekbarStyle.WAVY -> stringResource(R.string.settings_seekbar_style_wavy)
                                     SeekbarStyle.WAVEFORM -> stringResource(R.string.settings_seekbar_style_waveform)
-                                    SeekbarStyle.SCALLOP -> "Scallop"
-                                    SeekbarStyle.SEGMENTS -> "Segments"
-                                    SeekbarStyle.PEBBLES -> "Pebbles"
                                 },
                                 onClick = { showSeekbarStyleDialog = true },
                                 position = position,

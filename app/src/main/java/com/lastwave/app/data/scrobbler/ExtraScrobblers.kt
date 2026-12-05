@@ -58,6 +58,7 @@ data class Listen(
     val track: String,
     val album: String? = null,
     val startedAtSec: Long = 0L,
+    val durationMs: Long = 0L,
 ) {
     internal val trackKey get() = listOf(artist, track).map { it.trim().lowercase(Locale.ROOT) }
     internal val submissionKey get() = trackKey to startedAtSec
@@ -629,6 +630,7 @@ class ListenBrainzClient @Inject constructor(
                             put("media_player", "LastWave")
                             put("submission_client", "LastWave Android")
                             put("submission_client_version", BuildConfig.VERSION_NAME)
+                            if (listen.durationMs > 0L) put("duration_ms", listen.durationMs)
                         })
                     })
                 })

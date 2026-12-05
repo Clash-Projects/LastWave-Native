@@ -749,15 +749,6 @@ private fun SeekbarStyleLiveCard(
                         modifier = Modifier.fillMaxWidth().height(48.dp),
                     )
                 }
-                SeekbarStyle.SCALLOP, SeekbarStyle.SEGMENTS, SeekbarStyle.PEBBLES -> {
-                    com.lastwave.app.ui.player.ExpressiveProgressTrack(
-                        style = style,
-                        fraction = { 0.56f },
-                        primaryColor = primaryColor,
-                        secondaryColor = secondaryColor,
-                        modifier = Modifier.fillMaxWidth().height(48.dp),
-                    )
-                }
             }
         }
         Spacer(Modifier.height(8.dp))

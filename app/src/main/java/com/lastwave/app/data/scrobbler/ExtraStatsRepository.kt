@@ -83,6 +83,9 @@ class ExtraStatsRepository @Inject constructor(
         }
     }
 
+    fun cachedStats(service: ExtraService, account: ScrobblerAccount): ExtraStatsData? =
+        if (!account.connected) null else statsCache[accountCacheKey(service, account)]?.data
+
     suspend fun fetchFresh(service: ExtraService, account: ScrobblerAccount): Result<ExtraStatsData> {
         return fetch(service, account, forceRefresh = true)
     }
@@ -345,7 +348,7 @@ class ExtraStatsRepository @Inject constructor(
         suspend fun optional(endpointPath: String, stats: Boolean = false): JsonObject? = try {
             val payload = withTimeout(6_000L) { brainz(account, endpointPath, if (stats) buildMap {
                 put("range", "all_time")
-                if (!endpointPath.endsWith("listening-activity")) put("count", "100")
+                if (!endpointPath.endsWith("listening-activity")) put("count", "1000")
             } else emptyMap(), stats) }
             if (payload != null) {
                 val key = when (val endpoint = endpointPath.substringAfterLast('/')) {
@@ -366,7 +369,7 @@ class ExtraStatsRepository @Inject constructor(
             null
         }
         val recentDeferred = async {
-            withTimeoutOrNull(15_000L) { brainzRecent(account, 1, null, count = 200) }
+            withTimeoutOrNull(15_000L) { brainzRecent(account, 1, null, count = 1000) }
                 ?: throw IOException("ListenBrainz listens timed out")
         }
         val recordingsDeferred = async { optional("1/stats/user/$path/recordings", true) }
@@ -383,6 +386,9 @@ class ExtraStatsRepository @Inject constructor(
         val activity = activityDeferred.await()
         val count = countDeferred.await()
         val now = nowDeferred.await()
+
+        val activityCount = activity?.items("listening_activity")?.sumOf { it.number("listen_count") ?: 0L } ?: 0L
+        val totalScrobbles = maxOf(count ?: 0L, activityCount, recent.tracks.size.toLong())
 
         val releaseArtworkByName = HashMap<String, String>()
         recent.albums.forEach { album ->
@@ -407,8 +413,7 @@ class ExtraStatsRepository @Inject constructor(
             val art = t.artworkUrl ?: t.album.takeIf(String::isNotBlank)?.let { releaseArtworkByName["${t.artist}|$it".lowercase()] }
             if (art != null) t.copy(artworkUrl = art) else t
         }
-        val top = topRaw ?: rankTracks(recent.tracks)
-        val topArtists = artists?.items("artists")?.mapNotNull { item ->
+        val topArtistsRaw = artists?.items("artists")?.mapNotNull { item ->
             item.text("artist_name")?.takeIf(String::isNotBlank)?.let {
                 HomeArtistItem(
                     name = it,
@@ -416,15 +421,61 @@ class ExtraStatsRepository @Inject constructor(
                     mbid = item.firstMbid("artist_mbids", "artist_mbid"),
                 )
             }
-        } ?: rankArtists(recent.tracks)
-        val topAlbums = releasesList ?: recent.albums
+        }
+
+        // After Last.fm -> ListenBrainz imports, listen-count updates immediately while Spark batch
+        // stats can lag for hours/days. When stats are missing or severely behind, page deeper
+        // through /listens (up to 4,000) so track/artist/album rankings aren't artificially truncated.
+        val sparkPlaySum = topRaw?.sumOf { it.playCount.toLong() } ?: 0L
+        val reportedRecCount = recordings?.number("total_recording_count") ?: 0L
+        val sparkLagging = topRaw == null || topArtistsRaw == null || releasesList == null ||
+            (totalScrobbles > recent.tracks.size && sparkPlaySum < (totalScrobbles * 7L) / 10L &&
+                reportedRecCount <= topRaw.size.toLong())
+        val sampledTracks = ArrayList(recent.tracks)
+        val sampledAlbums = ArrayList(recent.albums)
+        if (sparkLagging && recent.tracks.size >= 1000 && recent.cursor != null) {
+            var nextCursor = recent.cursor
+            for (extraPage in 2..4) {
+                val cursorTs = nextCursor ?: break
+                val page = withTimeoutOrNull(8_000L) {
+                    runCatching { brainzRecent(account, extraPage, cursorTs, count = 1000) }.getOrNull()
+                } ?: break
+                if (page.tracks.isEmpty()) break
+                sampledTracks += page.tracks
+                if (page.cursor == null || page.cursor >= cursorTs) break
+                nextCursor = page.cursor
+                if (page.tracks.size < 1000) break
+            }
+        }
+
+        val fallbackTracks = rankTracks(sampledTracks)
+        val fallbackArtists = rankArtists(sampledTracks)
+        val fallbackAlbums = if (sampledTracks.size == recent.tracks.size) recent.albums else rankAlbums(
+            sampledTracks.mapNotNull { t -> t.album.takeIf(String::isNotBlank)?.let { Triple(it, t.artist, t.artworkUrl) } },
+        )
+
+        val top = if (topRaw == null || (topRaw.sumOf { it.playCount.toLong() } < sampledTracks.size.toLong() && fallbackTracks.size > topRaw.size)) {
+            fallbackTracks
+        } else topRaw
+        val topArtists = if (topArtistsRaw == null || (topArtistsRaw.sumOf { it.playCount } < sampledTracks.size.toLong() && fallbackArtists.size > topArtistsRaw.size)) {
+            fallbackArtists
+        } else topArtistsRaw
+        val topAlbums = if (releasesList == null || (releasesList.sumOf { it.playCount } < sampledAlbums.sumOf { it.playCount } && fallbackAlbums.size > releasesList.size)) {
+            fallbackAlbums
+        } else releasesList
+
+        val finalTotalScrobbles = maxOf(totalScrobbles, sampledTracks.size.toLong())
+        val knownDurationSec = sampledTracks.sumOf { it.durationMs.coerceAtLeast(0L) } / 1_000L
         // ListenBrainz calendar weeks/months are not rolling 7/30-day windows.
         ExtraStatsData(
-            HomeStats(maxOf(count ?: 0L, activity?.items("listening_activity")?.sumOf { it.number("listen_count") ?: 0L } ?: 0L, recent.tracks.size.toLong()),
-                recordings?.number("total_recording_count") ?: top.size.toLong(),
-                artists?.number("total_artist_count") ?: topArtists.size.toLong(),
-                releases?.number("total_release_count") ?: topAlbums.size.toLong()),
-            recent.tracks, now, top, rankTracks(within(recent.tracks, 7)), rankTracks(within(recent.tracks, 30)),
+            HomeStats(
+                scrobbles = finalTotalScrobbles,
+                trackCount = maxOf(recordings?.number("total_recording_count") ?: 0L, top.size.toLong()),
+                artistCount = maxOf(artists?.number("total_artist_count") ?: 0L, topArtists.size.toLong()),
+                albumCount = maxOf(releases?.number("total_release_count") ?: 0L, topAlbums.size.toLong()),
+                knownListeningSeconds = knownDurationSec.takeIf { it > 0L },
+            ),
+            recent.tracks, now, top, rankTracks(within(sampledTracks, 7)), rankTracks(within(sampledTracks, 30)),
             topArtists, topAlbums, warnings.joinToString(" ").ifBlank { null }, username = account.user, totalPages = recent.totalPages, cursor = recent.cursor,
         )
     }

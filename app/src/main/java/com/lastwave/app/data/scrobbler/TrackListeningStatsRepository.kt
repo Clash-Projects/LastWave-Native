@@ -13,6 +13,7 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.JsonPrimitive
@@ -67,6 +68,65 @@ class TrackListeningStatsRepository @Inject constructor(
         return plays to lastMs
     }
 
+    /** Fast local + in-memory scrobbler cache lookup (<5ms) so Details opens with personal counts immediately. */
+    suspend fun loadFastPersonal(title: String, artist: String): Pair<Long, Long?> = coroutineScope {
+        val exactKey = listeningTrackKey(title, artist)
+        val looseKey = primaryKey(title, artist)
+        val (localPlays, localLastMs) = runCatching { local.loadTrackStats(title, artist) }.getOrDefault(0 to null)
+        val brainzAccount = runCatching { preferences.account(ExtraService.LISTENBRAINZ).first() }.getOrDefault(ScrobblerAccount())
+        val libreAccount = runCatching { preferences.account(ExtraService.LIBREFM).first() }.getOrNull()
+        val cachedBrainz = extraStats.cachedStats(ExtraService.LISTENBRAINZ, brainzAccount)
+        val cachedLibre = if (libreAccount?.connected == true) extraStats.cachedStats(ExtraService.LIBREFM, libreAccount) else null
+        val (bPlays, bLastMs) = cachedBrainz?.let { aggregateTrackMatch(it.topTracks, it.recent, exactKey, looseKey) } ?: (0L to null)
+        val (lPlays, lLastMs) = cachedLibre?.let { aggregateTrackMatch(it.topTracks, it.recent, exactKey, looseKey) } ?: (0L to null)
+        maxOf(localPlays.toLong(), bPlays, lPlays) to maxOf(localLastMs ?: 0L, bLastMs ?: 0L, lLastMs ?: 0L).takeIf { it > 0L }
+    }
+
+    /** Remote ListenBrainz/Libre.fm personal counts without waiting for MusicBrainz popularity. */
+    suspend fun loadPersonalRemote(title: String, artist: String): Pair<Long, Long?> = coroutineScope {
+        val exactKey = listeningTrackKey(title, artist)
+        val looseKey = primaryKey(title, artist)
+        val brainzAccount = runCatching { preferences.account(ExtraService.LISTENBRAINZ).first() }.getOrDefault(ScrobblerAccount())
+        val libreAccount = runCatching { preferences.account(ExtraService.LIBREFM).first() }.getOrNull()
+        val brainzRemote = async {
+            withTimeoutOrNull(4_000L) {
+                try {
+                    if (brainzAccount.connected) extraStats.fetch(ExtraService.LISTENBRAINZ, brainzAccount).getOrNull() else null
+                } catch (_: Exception) {
+                    currentCoroutineContext().ensureActive()
+                    null
+                }
+            }
+        }
+        val libreRemote = async {
+            withTimeoutOrNull(4_000L) {
+                try {
+                    if (libreAccount?.connected == true) extraStats.fetch(ExtraService.LIBREFM, libreAccount).getOrNull() else null
+                } catch (_: Exception) {
+                    currentCoroutineContext().ensureActive()
+                    null
+                }
+            }
+        }
+        val (bPlays, bLastMs) = brainzRemote.await()?.let { aggregateTrackMatch(it.topTracks, it.recent, exactKey, looseKey) } ?: (0L to null)
+        val (lPlays, lLastMs) = libreRemote.await()?.let { aggregateTrackMatch(it.topTracks, it.recent, exactKey, looseKey) } ?: (0L to null)
+        maxOf(bPlays, lPlays) to maxOf(bLastMs ?: 0L, lLastMs ?: 0L).takeIf { it > 0L }
+    }
+
+    /** Public ListenBrainz/MusicBrainz global popularity with tight timeout so UI never stalls. */
+    suspend fun loadGlobalPopularity(title: String, artist: String): Pair<Long, Long> {
+        val brainzAccount = runCatching { preferences.account(ExtraService.LISTENBRAINZ).first() }.getOrDefault(ScrobblerAccount())
+        val global = withTimeoutOrNull(4_000L) {
+            try {
+                popularity(title, artist, brainzAccount)
+            } catch (_: Exception) {
+                currentCoroutineContext().ensureActive()
+                null
+            }
+        }
+        return (global?.number("total_listen_count") ?: 0L) to (global?.number("total_user_count") ?: 0L)
+    }
+
     suspend fun load(title: String, artist: String): TrackListeningStats = coroutineScope {
         val exactKey = listeningTrackKey(title, artist)
         val looseKey = primaryKey(title, artist)
@@ -91,11 +151,13 @@ class TrackListeningStatsRepository @Inject constructor(
             }
         }
         val popularity = async {
-            try {
-                popularity(title, artist, brainzAccount)
-            } catch (_: Exception) {
-                currentCoroutineContext().ensureActive()
-                null
+            withTimeoutOrNull(4_000L) {
+                try {
+                    popularity(title, artist, brainzAccount)
+                } catch (_: Exception) {
+                    currentCoroutineContext().ensureActive()
+                    null
+                }
             }
         }
 

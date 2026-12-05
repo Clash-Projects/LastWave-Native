@@ -30,16 +30,23 @@ import android.view.ViewGroup
 import android.widget.FrameLayout
 import androidx.activity.compose.BackHandler
 import androidx.annotation.OptIn
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.RepeatMode
 import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleOut
+import androidx.compose.animation.togetherWith
+import androidx.compose.foundation.interaction.collectIsPressedAsState
+import kotlinx.coroutines.launch
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -1354,6 +1361,22 @@ fun FullscreenLandscapeVideoStage(
             exit = fadeOut(),
             modifier = Modifier.align(Alignment.Center),
         ) {
+            val transportScope = rememberCoroutineScope()
+            val rewindInteraction = remember { MutableInteractionSource() }
+            val rewindPressed by rewindInteraction.collectIsPressedAsState()
+            val rewindScale by animateFloatAsState(if (rewindPressed) 0.86f else 1f, ExpressiveMotion.spatialSpring(), label = "fsRewScale")
+            val rewindNudge = remember { Animatable(0f) }
+
+            val playInteraction = remember { MutableInteractionSource() }
+            val playPressed by playInteraction.collectIsPressedAsState()
+            val playScale by animateFloatAsState(if (playPressed) 0.88f else 1f, ExpressiveMotion.spatialSpring(), label = "fsPlayScale")
+            val playPulse = remember { Animatable(1f) }
+
+            val forwardInteraction = remember { MutableInteractionSource() }
+            val forwardPressed by forwardInteraction.collectIsPressedAsState()
+            val forwardScale by animateFloatAsState(if (forwardPressed) 0.86f else 1f, ExpressiveMotion.spatialSpring(), label = "fsFwdScale")
+            val forwardNudge = remember { Animatable(0f) }
+
             Row(
                 verticalAlignment = Alignment.CenterVertically,
                 horizontalArrangement = Arrangement.spacedBy(36.dp),
@@ -1361,61 +1384,88 @@ fun FullscreenLandscapeVideoStage(
                 // Replay 10s
                 Surface(
                     onClick = {
+                        transportScope.launch {
+                            rewindNudge.snapTo(-8f)
+                            rewindNudge.animateTo(0f, ExpressiveMotion.spatialFast())
+                        }
                         val newPos = (musicPlayer.currentPositionMs() - 10_000L).coerceAtLeast(0L)
                         musicPlayer.seekTo(newPos)
                         videoPlayer.seekTo(newPos)
                     },
+                    interactionSource = rewindInteraction,
                     shape = CircleShape,
                     color = Color.Black.copy(alpha = 0.55f),
                     border = BorderStroke(0.8.dp, Color.White.copy(alpha = 0.20f)),
-                    modifier = Modifier.size(52.dp),
+                    modifier = Modifier.size(52.dp).graphicsLayer { scaleX = rewindScale; scaleY = rewindScale },
                 ) {
                     Box(contentAlignment = Alignment.Center) {
                         Icon(
                             Icons.Rounded.Replay10,
                             contentDescription = "-10s",
                             tint = Color.White,
-                            modifier = Modifier.size(30.dp),
+                            modifier = Modifier.size(30.dp).graphicsLayer { translationX = rewindNudge.value },
                         )
                     }
                 }
 
                 // Master Play / Pause Button
                 Surface(
-                    onClick = { musicPlayer.togglePlayPause() },
+                    onClick = {
+                        transportScope.launch {
+                            playPulse.snapTo(0.92f)
+                            playPulse.animateTo(1f, spring(dampingRatio = 0.55f, stiffness = 480f))
+                        }
+                        musicPlayer.togglePlayPause()
+                    },
+                    interactionSource = playInteraction,
                     shape = CircleShape,
                     color = MaterialTheme.colorScheme.primary,
                     shadowElevation = 8.dp,
-                    modifier = Modifier.size(68.dp),
+                    modifier = Modifier.size(68.dp).graphicsLayer {
+                        val s = playScale * playPulse.value
+                        scaleX = s
+                        scaleY = s
+                    },
                 ) {
                     Box(contentAlignment = Alignment.Center) {
-                        Icon(
-                            imageVector = if (playerState.isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
-                            contentDescription = if (playerState.isPlaying) "Pause" else "Play",
-                            tint = MaterialTheme.colorScheme.onPrimary,
-                            modifier = Modifier.size(38.dp),
-                        )
+                        AnimatedContent(
+                            targetState = playerState.isPlaying,
+                            transitionSpec = { (fadeIn() + scaleIn(initialScale = 0.82f)) togetherWith (fadeOut() + scaleOut(targetScale = 0.82f)) },
+                            label = "fsPlayPauseIcon",
+                        ) { isPlaying ->
+                            Icon(
+                                imageVector = if (isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
+                                contentDescription = if (isPlaying) "Pause" else "Play",
+                                tint = MaterialTheme.colorScheme.onPrimary,
+                                modifier = Modifier.size(38.dp),
+                            )
+                        }
                     }
                 }
 
                 // Forward 10s
                 Surface(
                     onClick = {
+                        transportScope.launch {
+                            forwardNudge.snapTo(8f)
+                            forwardNudge.animateTo(0f, ExpressiveMotion.spatialFast())
+                        }
                         val newPos = (musicPlayer.currentPositionMs() + 10_000L).coerceAtMost(durationSafe)
                         musicPlayer.seekTo(newPos)
                         videoPlayer.seekTo(newPos)
                     },
+                    interactionSource = forwardInteraction,
                     shape = CircleShape,
                     color = Color.Black.copy(alpha = 0.55f),
                     border = BorderStroke(0.8.dp, Color.White.copy(alpha = 0.20f)),
-                    modifier = Modifier.size(52.dp),
+                    modifier = Modifier.size(52.dp).graphicsLayer { scaleX = forwardScale; scaleY = forwardScale },
                 ) {
                     Box(contentAlignment = Alignment.Center) {
                         Icon(
                             Icons.Rounded.Forward10,
                             contentDescription = "+10s",
                             tint = Color.White,
-                            modifier = Modifier.size(30.dp),
+                            modifier = Modifier.size(30.dp).graphicsLayer { translationX = forwardNudge.value },
                         )
                     }
                 }

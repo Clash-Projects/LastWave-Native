@@ -103,7 +103,7 @@ class LocalStatsRepositoryTest {
         assertThat(result.stats.scrobbles).isEqualTo(0L)
     }
 
-    @Test fun fastLoadKeepsLifetimeTotalsAndCapsRankings() = runBlocking {
+    @Test fun fastLoadKeepsLifetimeTotalsAndCapsRankings(): Unit = runBlocking {
         val legacy = (1..25).map { index ->
             SongPlayStatsSummary(
                 trackKey = "track$index",
@@ -141,6 +141,21 @@ class LocalStatsRepositoryTest {
         assertThat(result.knownListeningMs).isEqualTo(1_140_000L)
         assertThat(result.topTracks).hasSize(20)
         assertThat(result.history).containsExactly(history)
+    }
+
+    @Test fun loadTrackStatsUsesIndexedTrackKeys(): Unit = runBlocking {
+        val songDao = mockk<SongPlayStatsDao>()
+        val historyDao = mockk<ListeningHistoryDao>()
+        val event = listen(55_000L, "local")
+        coEvery { songDao.findByTrackKeys(listOf(key)) } returns listOf(
+            SongPlayStatsEntity(key, "Song", "Artist", playCount = 4, lastPlayedAtMillis = 50_000L),
+        )
+        coEvery { historyDao.findByTrackKeys(listOf(key)) } returns listOf(event)
+
+        val (plays, lastPlayed) = LocalStatsRepository(songDao, historyDao).loadTrackStats("Song", "Artist")
+
+        assertThat(plays).isEqualTo(4)
+        assertThat(lastPlayed).isEqualTo(55_000L)
     }
 
 }

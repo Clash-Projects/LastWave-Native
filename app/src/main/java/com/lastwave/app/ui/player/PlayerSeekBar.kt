@@ -390,13 +390,7 @@ internal fun PlayerProgressSlider(
                     modifier = Modifier.fillMaxSize(),
                 )
             } else {
-                if (effectiveStyle in setOf(SeekbarStyle.SCALLOP, SeekbarStyle.SEGMENTS, SeekbarStyle.PEBBLES)) ExpressiveProgressTrack(
-                    style = effectiveStyle,
-                    fraction = { fraction },
-                    primaryColor = primaryColor,
-                    secondaryColor = secondaryColor,
-                    modifier = Modifier.fillMaxSize(),
-                ) else if (effectiveStyle == SeekbarStyle.WAVY) WavyProgressTrack(
+                if (effectiveStyle == SeekbarStyle.WAVY) WavyProgressTrack(
                     fraction = { fraction },
                     isPlaying = isPlaying,
                     dragging = dragged,
@@ -774,13 +768,7 @@ internal fun SeekBar(
                     modifier = Modifier.fillMaxWidth().height(44.dp),
                 )
             } else {
-                if (effectiveStyle in setOf(SeekbarStyle.SCALLOP, SeekbarStyle.SEGMENTS, SeekbarStyle.PEBBLES)) ExpressiveProgressTrack(
-                    style = effectiveStyle,
-                    fraction = { dragFraction ?: progressFraction.floatValue },
-                    primaryColor = primaryColor,
-                    secondaryColor = secondaryColor,
-                    modifier = Modifier.fillMaxWidth().height(44.dp),
-                ) else if (effectiveStyle == SeekbarStyle.WAVY) WavyProgressTrack(
+                if (effectiveStyle == SeekbarStyle.WAVY) WavyProgressTrack(
                     fraction = { dragFraction ?: progressFraction.floatValue },
                     isPlaying = isPlaying,
                     dragging = isInteracting || dragFraction != null,

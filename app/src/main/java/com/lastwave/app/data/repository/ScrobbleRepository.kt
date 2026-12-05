@@ -107,10 +107,17 @@ class ScrobbleRepository @Inject constructor(
         return result
     }
 
-    suspend fun scrobble(artist: String, track: String, album: String?, timestampSec: Long): Result {
+    suspend fun scrobble(
+        artist: String,
+        track: String,
+        album: String?,
+        timestampSec: Long,
+        durationMs: Long = 0L,
+    ): Result {
         if (artist.equals("Podcast", ignoreCase = true) || track.equals("Podcast", ignoreCase = true)) {
             return Result.Success
         }
+        val cleanDurationMs = durationMs.coerceAtLeast(0L)
         if (track.isNotBlank() && artist.isNotBlank() && timestampSec > 0L) {
             // The detector already qualified this play; retries must keep its original timestamp.
             val key = com.lastwave.app.data.local.db.listeningTrackKey(track, artist)
@@ -120,6 +127,7 @@ class ScrobbleRepository @Inject constructor(
                     eventId = com.lastwave.app.data.local.db.listeningEventId("local", "", timestampMs, key),
                     trackKey = key, title = track, artist = artist, album = album.orEmpty(),
                     listenedAtMillis = timestampMs,
+                    durationMs = cleanDurationMs,
                 )))
                 _scrobbleEvents.tryEmit(Unit)
             } catch (error: Exception) {
@@ -128,7 +136,7 @@ class ScrobbleRepository @Inject constructor(
             }
         }
         // ListenBrainz / Libre.fm get every listen whether or not Last.fm is set up.
-        extras.submit(Listen(artist, track, album, timestampSec))
+        extras.submit(Listen(artist, track, album, timestampSec, cleanDurationMs))
         // Try flushing any previously queued offline scrobbles first
         flushPendingScrobbles()
 

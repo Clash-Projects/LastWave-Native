@@ -42,6 +42,7 @@ import androidx.compose.animation.scaleOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
+import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearOutSlowInEasing
 import androidx.compose.animation.core.RepeatMode
@@ -354,9 +355,11 @@ internal fun MainControls(state: MusicPlayerState, player: MusicPlayer, isTransl
         return
     }
     val playerForeground = LocalPlayerForeground.current
+    val scope = rememberCoroutineScope()
     val prevInteraction = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
     val isPrevPressed by prevInteraction.collectIsPressedAsState()
     val prevScale by animateFloatAsState(if (isPrevPressed) 0.85f else 1.0f, ExpressiveMotion.spatialSpring(), label = "prevScale")
+    val prevNudge = remember { Animatable(0f) }
 
     val playInteraction = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
     val isPlayPressed by playInteraction.collectIsPressedAsState()
@@ -368,10 +371,12 @@ internal fun MainControls(state: MusicPlayerState, player: MusicPlayer, isTransl
         ),
         label = "playScale",
     )
+    val playPulse = remember { Animatable(1f) }
 
     val nextInteraction = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
     val isNextPressed by nextInteraction.collectIsPressedAsState()
     val nextScale by animateFloatAsState(if (isNextPressed) 0.85f else 1.0f, ExpressiveMotion.spatialSpring(), label = "nextScale")
+    val nextNudge = remember { Animatable(0f) }
 
     // Adaptive transport row: fixed 58+188+58dp used to overflow narrow
     // screens (320dp class + parent padding), clipping the side buttons so
@@ -392,7 +397,13 @@ internal fun MainControls(state: MusicPlayerState, player: MusicPlayer, isTransl
         ) {
         LiquidGlassSurface(
             glassModifier = Modifier.liquidGlassChrome(CircleShape, LocalLiquidGlass.current, LiquidGlassPreset.PlayerControls, interactionSource = prevInteraction),
-            onClick = hapticClick(action = player::previous),
+            onClick = hapticClick {
+                scope.launch {
+                    prevNudge.snapTo(-10f)
+                    prevNudge.animateTo(0f, ExpressiveMotion.spatialFast())
+                }
+                player.previous()
+            },
             interactionSource = prevInteraction,
             shape = CircleShape,
             color = liquidGlassContainerColor(if (isTranslucent) playerForeground.copy(alpha = 0.14f) else MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.40f)),
@@ -407,7 +418,11 @@ internal fun MainControls(state: MusicPlayerState, player: MusicPlayer, isTransl
                 },
         ) {
             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                Icon(Icons.Rounded.SkipPrevious, "Previous", Modifier.size(if (isTranslucent) 28.dp else 31.dp))
+                Icon(
+                    Icons.Rounded.SkipPrevious,
+                    "Previous",
+                    Modifier.size(if (isTranslucent) 28.dp else 31.dp).graphicsLayer { translationX = prevNudge.value },
+                )
             }
         }
         val pillShape = RoundedCornerShape(100)
@@ -423,7 +438,13 @@ internal fun MainControls(state: MusicPlayerState, player: MusicPlayer, isTransl
             LocalLiquidGlassBackdrop.current != null
         LiquidGlassSurface(
             glassModifier = Modifier.liquidGlassChrome(pillShape, LocalLiquidGlass.current, LiquidGlassPreset.FloatingControls, interactionSource = playInteraction),
-            onClick = hapticClick(if (state.isPlaying) HapticFeedbackType.ToggleOff else HapticFeedbackType.ToggleOn, player::togglePlayPause),
+            onClick = hapticClick(if (state.isPlaying) HapticFeedbackType.ToggleOff else HapticFeedbackType.ToggleOn) {
+                scope.launch {
+                    playPulse.snapTo(0.93f)
+                    playPulse.animateTo(1f, spring(dampingRatio = 0.55f, stiffness = 480f))
+                }
+                player.togglePlayPause()
+            },
             interactionSource = playInteraction,
             shape = pillShape,
             // Fallback matches the sibling prev/next buttons (14% white veil,
@@ -439,8 +460,9 @@ internal fun MainControls(state: MusicPlayerState, player: MusicPlayer, isTransl
                 .width(pillWidth)
                 .height(if (isTranslucent) 56.dp else 60.dp)
                 .graphicsLayer {
-                    scaleX = playScale
-                    scaleY = playScale
+                    val s = playScale * playPulse.value
+                    scaleX = s
+                    scaleY = s
                 },
         ) {
             Row(
@@ -457,18 +479,30 @@ internal fun MainControls(state: MusicPlayerState, player: MusicPlayer, isTransl
                 } else {
                     AnimatedPlayPauseIcon(state.isPlaying, Modifier.size(if (isTranslucent) 28.dp else 30.dp))
                     Spacer(Modifier.width(8.dp))
-                    Text(
-                        text = if (state.isPlaying) "Pause" else "Play",
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold,
-                        color = androidx.compose.material3.LocalContentColor.current
-                    )
+                    AnimatedContent(
+                        targetState = state.isPlaying,
+                        transitionSpec = { (fadeIn(tween(140)) + scaleIn(initialScale = 0.90f)) togetherWith (fadeOut(tween(110)) + scaleOut(targetScale = 0.90f)) },
+                        label = "classicPlayLabel",
+                    ) { isPlaying ->
+                        Text(
+                            text = if (isPlaying) "Pause" else "Play",
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.Bold,
+                            color = androidx.compose.material3.LocalContentColor.current,
+                        )
+                    }
                 }
             }
         }
         LiquidGlassSurface(
             glassModifier = Modifier.liquidGlassChrome(CircleShape, LocalLiquidGlass.current, LiquidGlassPreset.PlayerControls, interactionSource = nextInteraction),
-            onClick = hapticClick(action = player::next),
+            onClick = hapticClick {
+                scope.launch {
+                    nextNudge.snapTo(10f)
+                    nextNudge.animateTo(0f, ExpressiveMotion.spatialFast())
+                }
+                player.next()
+            },
             interactionSource = nextInteraction,
             shape = CircleShape,
             color = liquidGlassContainerColor(if (isTranslucent) playerForeground.copy(alpha = 0.14f) else MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.40f)),
@@ -483,7 +517,11 @@ internal fun MainControls(state: MusicPlayerState, player: MusicPlayer, isTransl
                 },
         ) {
             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                Icon(Icons.Rounded.SkipNext, "Next", Modifier.size(if (isTranslucent) 28.dp else 31.dp))
+                Icon(
+                    Icons.Rounded.SkipNext,
+                    "Next",
+                    Modifier.size(if (isTranslucent) 28.dp else 31.dp).graphicsLayer { translationX = nextNudge.value },
+                )
             }
         }
         }

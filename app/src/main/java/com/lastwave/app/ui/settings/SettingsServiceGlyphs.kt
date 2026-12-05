@@ -74,4 +74,42 @@ internal object SettingsServiceGlyphs {
         }.build()
     }
 
+    /** Custom scrobbler pulse-and-disc mark used for Connectors -> Scrobblers. */
+    val Scrobblers: ImageVector by lazy {
+        ImageVector.Builder("Scrobblers", 24.dp, 24.dp, 24f, 24f).apply {
+            path(
+                fill = SolidColor(Color.Black),
+                pathFillType = PathFillType.EvenOdd,
+            ) {
+                // Outer vinyl ring (center 11,12 r=8.5, cutout r=3.2)
+                moveTo(11f, 3.5f)
+                arcTo(8.5f, 8.5f, 0f, true, false, 11f, 20.5f)
+                arcTo(8.5f, 8.5f, 0f, true, false, 11f, 3.5f)
+                close()
+                moveTo(11f, 8.8f)
+                arcTo(3.2f, 3.2f, 0f, true, true, 11f, 15.2f)
+                arcTo(3.2f, 3.2f, 0f, true, true, 11f, 8.8f)
+                close()
+            }
+            // Center spindle dot
+            path(fill = SolidColor(Color.Black)) {
+                moveTo(11f, 10.6f)
+                arcTo(1.4f, 1.4f, 0f, true, false, 11f, 13.4f)
+                arcTo(1.4f, 1.4f, 0f, true, false, 11f, 10.6f)
+                close()
+            }
+            // Broadcast / scrobble sync bolt accent on top-right
+            path(fill = SolidColor(Color.Black)) {
+                moveTo(18.5f, 3.5f)
+                lineTo(22f, 3.5f)
+                lineTo(20.2f, 7.5f)
+                lineTo(22.5f, 7.5f)
+                lineTo(18f, 13.5f)
+                lineTo(19.2f, 9f)
+                lineTo(17.2f, 9f)
+                close()
+            }
+        }.build()
+    }
+
 }
