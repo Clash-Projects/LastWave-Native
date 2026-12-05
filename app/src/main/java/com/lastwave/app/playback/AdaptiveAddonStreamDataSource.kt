@@ -12,14 +12,15 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.cancel
-import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
-import kotlinx.coroutines.job
 import kotlinx.coroutines.launch
 import java.io.IOException
 import java.util.concurrent.ConcurrentHashMap
 import java.util.concurrent.ConcurrentSkipListMap
+import java.util.concurrent.TimeUnit
+import java.util.concurrent.locks.ReentrantLock
+import kotlin.concurrent.withLock
 import java.util.concurrent.atomic.AtomicBoolean
 import java.util.concurrent.atomic.AtomicInteger
 import java.util.concurrent.atomic.AtomicLong
@@ -65,7 +66,8 @@ class AdaptiveAddonStreamDataSource(
         var offset: Int = 0
     }
 
-    private val lock = Any()
+    private val lock = ReentrantLock()
+    private val signal = lock.newCondition()
     private val readyChunks = ConcurrentSkipListMap<Long, Chunk>()
     private val openConnections = ConcurrentHashMap<Long, DataSource>()
 
@@ -217,7 +219,7 @@ class AdaptiveAddonStreamDataSource(
         try {
             val start = windowBase + index * config.chunkSize
             if (totalLength != C.LENGTH_UNSET.toLong() && start >= totalLength) {
-                synchronized(lock) { lastFetchIndex = index - 1L; lock.notifyAll() }
+                lock.withLock { lastFetchIndex = index - 1L; signal.signalAll() }
                 return
             }
             val chunkSpec = spec.buildUpon()
@@ -228,7 +230,6 @@ class AdaptiveAddonStreamDataSource(
             val source = connectionFactory.createDataSource()
             connection = source
             openConnections[index] = source
-            currentCoroutineContext().job.invokeOnCancellation { runCatching { source.close() } }
             if (!scope.isActive || closed) return
             source.open(chunkSpec)
             if (index == 0L) {
@@ -251,17 +252,17 @@ class AdaptiveAddonStreamDataSource(
             }
             if (!scope.isActive || closed) return
             val data = if (written == 0) EMPTY_BYTES else bytes.copyOf(written)
-            synchronized(lock) {
+            lock.withLock {
                 if (data.size < config.chunkSize.toInt()) lastFetchIndex = index
                 readyChunks[index] = Chunk(data)
-                lock.notifyAll()
+                signal.signalAll()
             }
         } catch (error: HttpDataSource.InvalidResponseCodeException) {
             when (error.responseCode) {
                 416 -> {
                     // A 416 is a valid ranged answer: the stream simply ended.
                     if (index == 0L) rangeVerified = true
-                    synchronized(lock) { lastFetchIndex = index - 1L; lock.notifyAll() }
+                    lock.withLock { lastFetchIndex = index - 1L; signal.signalAll() }
                 }
                 429, 503 -> onBackpressure()
                 else -> fail(error)
@@ -277,7 +278,7 @@ class AdaptiveAddonStreamDataSource(
             runCatching { connection?.close() }
             openConnections.remove(index)
             inFlight.decrementAndGet()
-            synchronized(lock) { lock.notifyAll() }
+            lock.withLock { signal.signalAll() }
             // The probe died before it could establish range support; don't
             // leave the dispatcher waiting forever for a verification flag.
             if (index == 0L && !rangeVerified && !closed && scope.isActive && failure == null) {
@@ -294,7 +295,7 @@ class AdaptiveAddonStreamDataSource(
             // stream while the reader was parked; keep delivering from there.
             if (mode == Mode.SINGLE) return readSingle(buffer, offset, length)
             if (mode != Mode.PARALLEL) throw IOException("Addon stream accelerator stopped")
-            synchronized(lock) {
+            lock.withLock {
                 val chunk = readyChunks[nextReadyIndex]
                 if (chunk != null) {
                     val available = chunk.bytes.size - chunk.offset
@@ -313,12 +314,12 @@ class AdaptiveAddonStreamDataSource(
                     // Zero-length chunk: the worker marked the stream's end here.
                     readyChunks.remove(nextReadyIndex)
                     nextReadyIndex++
-                    lock.notifyAll()
+                    signal.signalAll()
                 } else if (nextReadyIndex > lastFetchIndex) {
                     return C.RESULT_END_OF_INPUT
                 } else {
                     try {
-                        lock.wait(WAIT_MS)
+                        signal.await(WAIT_MS, TimeUnit.MILLISECONDS)
                     } catch (error: InterruptedException) {
                         Thread.currentThread().interrupt()
                         throw IOException(error)
@@ -388,7 +389,7 @@ class AdaptiveAddonStreamDataSource(
         } catch (error: Exception) {
             fail(error)
         }
-        synchronized(lock) { lock.notifyAll() }
+        lock.withLock { signal.signalAll() }
     }
 
     private fun fail(error: Throwable) {
@@ -397,7 +398,7 @@ class AdaptiveAddonStreamDataSource(
         activeScope?.cancel()
         activeScope = null
         mode = Mode.FAILED
-        synchronized(lock) { lock.notifyAll() }
+        lock.withLock { signal.signalAll() }
     }
 
     override fun getUri(): Uri? = if (mode == Mode.PARALLEL) uri else singleStream.uri
@@ -411,7 +412,7 @@ class AdaptiveAddonStreamDataSource(
         activeScope = null
         dispatcher?.cancel()
         dispatcher = null
-        synchronized(lock) { lock.notifyAll() }
+        lock.withLock { signal.signalAll() }
         openConnections.values.forEach { runCatching { it.close() } }
         openConnections.clear()
         readyChunks.clear()
