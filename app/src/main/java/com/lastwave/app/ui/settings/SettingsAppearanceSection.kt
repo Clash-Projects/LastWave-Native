@@ -105,7 +105,6 @@ import androidx.compose.material.icons.rounded.Code
 import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material.icons.rounded.CloudDownload
 import androidx.compose.material.icons.rounded.CloudSync
-import androidx.compose.material.icons.rounded.Colorize
 import androidx.compose.material.icons.rounded.Contrast
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.Download
@@ -153,14 +152,10 @@ import androidx.compose.material.icons.rounded.QueueMusic
 import androidx.compose.material.icons.rounded.FileDownload
 import androidx.compose.material.icons.rounded.FormatListBulleted
 import androidx.compose.material.icons.rounded.Extension
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CircularProgressIndicator
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.widthIn
@@ -177,16 +172,12 @@ import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Slider
 import androidx.compose.material3.Surface
 import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -256,7 +247,6 @@ import com.lastwave.app.ui.common.ExpressiveHeader
 import com.lastwave.app.ui.common.safeDrawingBottomPadding
 import com.lastwave.app.ui.common.safeHorizontalContentPadding
 import com.lastwave.app.ui.common.adaptiveContentWidth
-import com.lastwave.app.ui.theme.ExpressivePillShape
 import androidx.compose.material.icons.rounded.BrightnessAuto
 import androidx.compose.material.icons.rounded.LightMode
 import androidx.compose.material.icons.rounded.DarkMode
@@ -272,6 +262,7 @@ internal val ACCENT_PRESETS = listOf(
     AccentPreset("Sage", "#6B9E6B"),
     AccentPreset("Amber", "#E0A030"),
     AccentPreset("Rose", "#E0507A"),
+    AccentPreset("Vanilla Gold", "#D9BD82"),
 )
 
 @Composable
@@ -280,87 +271,49 @@ internal fun AccentPresetGrid(
     selectedHex: String?,
     onPickPreset: (String) -> Unit,
     onPickMono: () -> Unit,
-    onPickCustom: () -> Unit,
 ) {
     // A preset only reads as "selected" while the user is actually in
     // manual mode — Dynamic/Monochrome shouldn't light up whichever preset
     // happens to hex-match by coincidence.
     fun isPresetSelected(hex: String) =
         currentMode == AccentMode.MANUAL && selectedHex?.equals(hex, ignoreCase = true) == true
-    val customSelected = currentMode == AccentMode.MANUAL &&
-        selectedHex != null &&
-        ACCENT_PRESETS.none { it.hex.equals(selectedHex, ignoreCase = true) }
     val monoSelected = currentMode == AccentMode.MONOCHROME
 
-    // One unified 4-column tile grid — six color presets plus Mono and
-    // Custom as tiles of their own, not a separate row of pill buttons.
-    Row(horizontalArrangement = Arrangement.spacedBy(14.dp), modifier = Modifier.fillMaxWidth()) {
-        ACCENT_PRESETS.take(4).forEach { preset ->
-            ColorTile(
-                label = preset.name,
-                selected = isPresetSelected(preset.hex),
-                modifier = Modifier.weight(1f),
-                onClick = { onPickPreset(preset.hex) },
-            ) {
-                PaletteTilePreview(preset.hex)
+    val tiles = ACCENT_PRESETS + listOf(null)
+    tiles.chunked(3).forEach { row ->
+        Row(horizontalArrangement = Arrangement.spacedBy(14.dp), modifier = Modifier.fillMaxWidth()) {
+            row.forEach { preset ->
+                if (preset == null) {
+                    ColorTile(
+                        label = "Mono",
+                        selected = monoSelected,
+                        modifier = Modifier.weight(1f),
+                        onClick = onPickMono,
+                    ) {
+                        Box(
+                            Modifier.fillMaxSize().background(MaterialTheme.colorScheme.surfaceContainerHighest),
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            Icon(
+                                Icons.Rounded.Contrast,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.onSurface,
+                                modifier = Modifier.size(22.dp),
+                            )
+                        }
+                    }
+                } else {
+                    ColorTile(
+                        label = preset.name,
+                        selected = isPresetSelected(preset.hex),
+                        modifier = Modifier.weight(1f),
+                        onClick = { onPickPreset(preset.hex) },
+                    ) {
+                        PaletteTilePreview(preset.hex)
+                    }
+                }
             }
-        }
-    }
-    Spacer(Modifier.height(14.dp))
-    Row(horizontalArrangement = Arrangement.spacedBy(14.dp), modifier = Modifier.fillMaxWidth()) {
-        ACCENT_PRESETS.drop(4).forEach { preset ->
-            ColorTile(
-                label = preset.name,
-                selected = isPresetSelected(preset.hex),
-                modifier = Modifier.weight(1f),
-                onClick = { onPickPreset(preset.hex) },
-            ) {
-                PaletteTilePreview(preset.hex)
-            }
-        }
-        ColorTile(
-            label = "Mono",
-            selected = monoSelected,
-            modifier = Modifier.weight(1f),
-            onClick = onPickMono,
-        ) {
-            Box(
-                Modifier
-                    .fillMaxSize()
-                    .background(MaterialTheme.colorScheme.surfaceContainerHighest),
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(
-                    Icons.Rounded.Contrast,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onSurface,
-                    modifier = Modifier.size(22.dp),
-                )
-            }
-        }
-        ColorTile(
-            label = stringResource(R.string.set_eq_custom),
-            selected = customSelected,
-            modifier = Modifier.weight(1f),
-            onClick = onPickCustom,
-        ) {
-            Box(
-                Modifier
-                    .fillMaxSize()
-                    .background(
-                        androidx.compose.ui.graphics.Brush.sweepGradient(
-                            listOf(Color(0xFFE03030), Color(0xFFE0A030), Color(0xFF6B9E6B), Color(0xFF2196C6), Color(0xFF7C4DFF), Color(0xFFE03030)),
-                        ),
-                    ),
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(
-                    Icons.Rounded.Colorize,
-                    contentDescription = null,
-                    tint = Color.White,
-                    modifier = Modifier.size(22.dp),
-                )
-            }
+            repeat(3 - row.size) { Spacer(Modifier.weight(1f)) }
         }
     }
 }
@@ -495,48 +448,5 @@ internal fun ColorTile(
             color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = TextAlign.Center,
         )
-    }
-}
-
-@OptIn(ExperimentalMaterial3Api::class)
-@Composable
-internal fun ColorWheelSheet(onDismiss: () -> Unit, onApply: (Color) -> Unit) {
-    val sheetState = rememberModalBottomSheetState()
-    var hue by remember { mutableStateOf(4f) }
-    var saturation by remember { mutableStateOf(0.75f) }
-    var lightness by remember { mutableStateOf(0.5f) }
-    val previewColor = Color.hsl(hue, saturation, lightness)
-
-    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .adaptiveContentWidth(maxWidth = 560.dp)
-                .align(Alignment.CenterHorizontally)
-                .padding(20.dp),
-        ) {
-            Text(stringResource(R.string.set_color_title), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-            Spacer(Modifier.height(16.dp))
-            Box(
-                Modifier
-                    .fillMaxWidth()
-                    .height(80.dp)
-                    .clip(RoundedCornerShape(20.dp))
-                    .background(previewColor),
-            )
-            Spacer(Modifier.height(20.dp))
-            Text(stringResource(R.string.set_hue), style = MaterialTheme.typography.labelLarge)
-            Slider(value = hue, onValueChange = { hue = it }, valueRange = 0f..360f)
-            Text(stringResource(R.string.set_sat), style = MaterialTheme.typography.labelLarge)
-            Slider(value = saturation, onValueChange = { saturation = it }, valueRange = 0f..1f)
-            Text(stringResource(R.string.set_light), style = MaterialTheme.typography.labelLarge)
-            Slider(value = lightness, onValueChange = { lightness = it }, valueRange = 0.15f..0.85f)
-            Spacer(Modifier.height(12.dp))
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                OutlinedButton(onClick = onDismiss, shape = ExpressivePillShape, modifier = Modifier.weight(1f).height(48.dp)) { Text(stringResource(R.string.common_cancel)) }
-                Button(onClick = { onApply(previewColor) }, shape = ExpressivePillShape, modifier = Modifier.weight(1f).height(48.dp)) { Text(stringResource(R.string.common_apply)) }
-            }
-            Spacer(Modifier.height(8.dp))
-        }
     }
 }

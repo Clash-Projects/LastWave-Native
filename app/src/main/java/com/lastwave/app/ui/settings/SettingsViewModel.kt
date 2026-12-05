@@ -82,7 +82,6 @@ data class SettingsScreenState(
     val misc: MiscSettings = MiscSettings(),
     val recommendationExclusionCount: Int = 0,
     val toastMessage: String? = null,
-    val showColorWheel: Boolean = false,
     val showClearAllConfirm: Boolean = false,
     val showRestoreConfirm: Boolean = false,
     val pendingRestoreContent: String? = null,
@@ -648,13 +647,6 @@ class SettingsViewModel @Inject constructor(
     fun deleteAccentPreset(name: String) = launchSettingsAction("delete accent preset") {
         themeRepository.deleteAccentPreset(name)
     }
-    fun openColorWheel() = _uiState.update { it.copy(showColorWheel = true) }
-    fun dismissColorWheel() = _uiState.update { it.copy(showColorWheel = false) }
-    fun applyCustomColor(color: Color) {
-        setManualAccent(color)
-        dismissColorWheel()
-    }
-
     fun setDynamicNowPlaying(enabled: Boolean) = launchSettingsAction("update dynamic theme") { themeRepository.setDynamicNowPlaying(enabled) }
     fun setUseCustomFont(enabled: Boolean) = launchSettingsAction("update the app font") { settingsPreferences.setUseCustomFont(enabled) }
     fun setUseBoldFont(enabled: Boolean) = launchSettingsAction("update font weight") { settingsPreferences.setUseBoldFont(enabled) }
