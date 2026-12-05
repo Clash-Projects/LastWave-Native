@@ -3,6 +3,7 @@ package com.lastwave.app.ui.player
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.delay
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.ui.geometry.Offset
@@ -90,10 +91,16 @@ internal fun ModernSyncedLyricsList(
     }
     val focusValue: () -> Float = remember(focusState) { { focusState.value } }
     val blurCache = remember(themeSpec, lyricsStyle) {
-        LyricsRowBlurCache(if (lyricsStyle == LyricsStyle.WAVE) 0f else
-            maxOf(9.5f, themeSpec.blurRadiusPx, themeSpec.futureBlurFalloffPx.maxOrNull() ?: 0f))
+        LyricsRowBlurCache(maxOf(9.5f, themeSpec.blurRadiusPx, themeSpec.futureBlurFalloffPx.maxOrNull() ?: 0f))
     }
     val isDraggedState = listState.interactionSource.collectIsDraggedAsState()
+    val waveBrowsingReveal = if (lyricsStyle == LyricsStyle.WAVE) {
+        animateFloatAsState(
+            targetValue = if (isDraggedState.value) 1f else 0f,
+            animationSpec = tween(200, easing = FastOutSlowInEasing),
+            label = "waveLyricsBrowsing",
+        )
+    } else null
     val userScrollActive = remember { BooleanArray(1) }
     LaunchedEffect(listState) {
         snapshotFlow { isDraggedState.value to listState.isScrollInProgress }
@@ -237,6 +244,7 @@ internal fun ModernSyncedLyricsList(
                         focus = focusValue,
                         blurCache = blurCache,
                         browsing = isDraggedState,
+                        waveBrowsingReveal = waveBrowsingReveal,
                         currentPositionMs = currentPositionMs,
                         normalStyle = normalStyle,
                         accompanimentStyle = accompanimentStyle,
@@ -254,17 +262,6 @@ internal fun ModernSyncedLyricsList(
     }
 }
 
-
-/** Alpha for a row [dist] items away from the focus, interpolated. */
-internal fun lyricFalloffAlpha(dist: Float): Float {
-    val last = LINE_FALLOFF_ALPHA.lastIndex
-    val d = dist.coerceIn(0f, last.toFloat())
-    val i = d.toInt()
-    val frac = d - i
-    val a = LINE_FALLOFF_ALPHA[i]
-    val b = LINE_FALLOFF_ALPHA[(i + 1).coerceAtMost(last)]
-    return a + (b - a) * frac
-}
 
 internal class LyricsRowBlurCache(private val maximum: Float) {
     private val effects = if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.S && maximum > 0f) {
@@ -291,6 +288,7 @@ internal fun LyricGroupRow(
     focus: () -> Float,
     blurCache: LyricsRowBlurCache,
     browsing: androidx.compose.runtime.State<Boolean>,
+    waveBrowsingReveal: androidx.compose.runtime.State<Float>?,
     currentPositionMs: () -> Long,
     normalStyle: TextStyle,
     accompanimentStyle: TextStyle,
@@ -370,11 +368,10 @@ internal fun LyricGroupRow(
                 val rowAlpha = run {
                     lyricRowTransitionValue(index, currentFocus) { relative ->
                         when {
-                            rowTheme == null -> lyricFalloffAlpha(kotlin.math.abs(relative).toFloat())
-                            relative == 0 -> rowTheme.activeLineAlpha
-                            relative < 0 -> rowTheme.previousLineAlpha
-                            else -> rowTheme.futureAlphaFalloff.getOrElse(relative - 1) {
-                                rowTheme.futureAlphaFalloff.lastOrNull() ?: rowTheme.futureLineAlpha
+                            relative == 0 -> themeSpec.activeLineAlpha
+                            relative < 0 -> themeSpec.previousLineAlpha
+                            else -> themeSpec.futureAlphaFalloff.getOrElse(relative - 1) {
+                                themeSpec.futureAlphaFalloff.lastOrNull() ?: themeSpec.futureLineAlpha
                             }
                         }
                     }
@@ -388,20 +385,19 @@ internal fun LyricGroupRow(
                         }
                     }
                 }
-                val blur = if (browsing.value || rowTheme == null) 0f else {
-                    lyricRowTransitionValue(index, currentFocus) { relative ->
-                        when {
-                            relative < 0 && rowTheme.blurPreviousLines -> rowTheme.blurRadiusPx
-                            relative > 0 && rowTheme.blurFutureLines ->
-                                rowTheme.futureBlurFalloffPx.getOrElse(relative - 1) {
-                                    rowTheme.futureBlurFalloffPx.lastOrNull() ?: rowTheme.blurRadiusPx
-                                }
-                            else -> 0f
-                        }
+                val browseReveal = waveBrowsingReveal?.value ?: if (browsing.value) 1f else 0f
+                val blur = lyricRowTransitionValue(index, currentFocus) { relative ->
+                    when {
+                        relative < 0 && themeSpec.blurPreviousLines -> themeSpec.blurRadiusPx
+                        relative > 0 && themeSpec.blurFutureLines ->
+                            themeSpec.futureBlurFalloffPx.getOrElse(relative - 1) {
+                                themeSpec.futureBlurFalloffPx.lastOrNull() ?: themeSpec.blurRadiusPx
+                            }
+                        else -> 0f
                     }
-                }
+                } * (1f - browseReveal)
                 val effectiveAlpha = rowAlpha + (themeSpec.activeLineAlpha - rowAlpha) * overlap
-                alpha = if (browsing.value) maxOf(effectiveAlpha, 0.72f) else effectiveAlpha
+                alpha = effectiveAlpha + (maxOf(effectiveAlpha, 0.72f) - effectiveAlpha) * browseReveal
                 val effectiveBlur = blur * (1f - overlap)
                 alpha *= blurCache.fallbackAlpha(effectiveBlur)
                 renderEffect = blurCache.effect(effectiveBlur)
