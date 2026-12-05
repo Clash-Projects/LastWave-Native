@@ -1690,7 +1690,7 @@ fun SettingsScreen(
                                 iconContainer = MaterialTheme.colorScheme.primaryContainer,
                                 iconTint = MaterialTheme.colorScheme.onPrimaryContainer,
                                 title = localizationContext.getString(com.lastwave.app.R.string.ui_lyrics_background),
-                                subtitle = localizationContext.getString(com.lastwave.app.R.string.ui_follows_now_playing_1_s, (misc.nowPlayingBackgroundStyle.title).toString()),
+                                subtitle = localizationContext.getString(com.lastwave.app.R.string.ui_follows_now_playing_1_s, (localizationContext.getString(misc.nowPlayingBackgroundStyle.titleRes)).toString()),
                                 onClick = { showNowPlayingBackgroundDialog = true },
                                 position = position,
                                 isHighlighted = (highlightedSettingId == "appearance.lyrics_rotating_background"),
@@ -1738,7 +1738,7 @@ fun SettingsScreen(
                                 iconContainer = MaterialTheme.colorScheme.primaryContainer,
                                 iconTint = MaterialTheme.colorScheme.onPrimaryContainer,
                                 title = localizationContext.getString(com.lastwave.app.R.string.ui_latest_69f370bcacff),
-                                subtitle = localizationContext.getString(com.lastwave.app.R.string.set_clarity_row, (misc.nowPlayingBackgroundStyle.title).toString(), (misc.nowPlayingBackgroundStyle.subtitle).toString()),
+                                subtitle = localizationContext.getString(com.lastwave.app.R.string.set_clarity_row, (localizationContext.getString(misc.nowPlayingBackgroundStyle.titleRes)).toString(), (localizationContext.getString(misc.nowPlayingBackgroundStyle.subtitleRes)).toString()),
                                 onClick = { showNowPlayingBackgroundDialog = true },
                                 position = position,
                                 isHighlighted = (highlightedSettingId == "appearance.rotating_background"),
@@ -1750,8 +1750,8 @@ fun SettingsScreen(
                                 title = localizationContext.getString(com.lastwave.app.R.string.ui_latest_e92af859e5da),
                                 subtitle = when (misc.nowPlayingMonetMode) {
                                     com.lastwave.app.data.local.NowPlayingMonetMode.CUSTOM ->
-                                        "${misc.nowPlayingMonetMode.title} (${misc.nowPlayingMonetColorHex})"
-                                    else -> misc.nowPlayingMonetMode.title
+                                        "${localizationContext.getString(misc.nowPlayingMonetMode.titleRes)} (${misc.nowPlayingMonetColorHex})"
+                                    else -> localizationContext.getString(misc.nowPlayingMonetMode.titleRes)
                                 },
                                 onClick = { showNowPlayingMonetDialog = true },
                                 position = position,
@@ -2200,16 +2200,16 @@ fun SettingsScreen(
                                     SectionLabel(localizationContext.getString(com.lastwave.app.R.string.ui_statistics_2086b2))
                                     SettingsGroup(rowCount = 1) { _, position ->
                                         val providerSubtitle = when (activeStatsProvider) {
-                                            com.lastwave.app.ui.home.HomeStatsSource.LOCAL -> activeStatsProvider.label
+                                            com.lastwave.app.ui.home.HomeStatsSource.LOCAL -> localizationContext.getString(activeStatsProvider.labelRes)
                                             com.lastwave.app.ui.home.HomeStatsSource.LAST_FM ->
-                                                if (session.username.isNotBlank()) com.lastwave.app.util.AppLocaleManager.wrap(localizationContext).getString(com.lastwave.app.R.string.set_clarity_row, (activeStatsProvider.label).toString(), (session.username).toString())
-                                                else activeStatsProvider.label
+                                                if (session.username.isNotBlank()) com.lastwave.app.util.AppLocaleManager.wrap(localizationContext).getString(com.lastwave.app.R.string.set_clarity_row, (localizationContext.getString(activeStatsProvider.labelRes)).toString(), (session.username).toString())
+                                                else localizationContext.getString(activeStatsProvider.labelRes)
                                             com.lastwave.app.ui.home.HomeStatsSource.LISTENBRAINZ ->
-                                                if (listenBrainzAccount.user.isNotBlank()) com.lastwave.app.util.AppLocaleManager.wrap(localizationContext).getString(com.lastwave.app.R.string.set_clarity_row, (activeStatsProvider.label).toString(), (listenBrainzAccount.user).toString())
-                                                else activeStatsProvider.label
+                                                if (listenBrainzAccount.user.isNotBlank()) com.lastwave.app.util.AppLocaleManager.wrap(localizationContext).getString(com.lastwave.app.R.string.set_clarity_row, (localizationContext.getString(activeStatsProvider.labelRes)).toString(), (listenBrainzAccount.user).toString())
+                                                else localizationContext.getString(activeStatsProvider.labelRes)
                                             com.lastwave.app.ui.home.HomeStatsSource.LIBREFM ->
-                                                if (libreFmAccount.user.isNotBlank()) com.lastwave.app.util.AppLocaleManager.wrap(localizationContext).getString(com.lastwave.app.R.string.set_clarity_row, (activeStatsProvider.label).toString(), (libreFmAccount.user).toString())
-                                                else activeStatsProvider.label
+                                                if (libreFmAccount.user.isNotBlank()) com.lastwave.app.util.AppLocaleManager.wrap(localizationContext).getString(com.lastwave.app.R.string.set_clarity_row, (localizationContext.getString(activeStatsProvider.labelRes)).toString(), (libreFmAccount.user).toString())
+                                                else localizationContext.getString(activeStatsProvider.labelRes)
                                         }
                                         SettingsActionCard(
                                             icon = Icons.Rounded.BarChart,
@@ -3718,3 +3718,4 @@ fun SettingsScreen(
         }
     }
 }
+

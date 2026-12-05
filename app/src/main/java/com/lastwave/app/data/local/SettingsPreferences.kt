@@ -54,26 +54,26 @@ data class CacheClearHistory(
  *  when it returns nothing. AUTO keeps the legacy behavior (race the
  *  word-sync providers, LRCLIB line-sync fallback). Provider names are
  *  proper nouns — no localization needed. */
-enum class LyricsProvider(val id: String, @androidx.annotation.StringRes val titleRes: Int, @androidx.annotation.StringRes val subtitleRes: Int) {
-    AUTO("auto",com.lastwave.app.R.string.video_quality_auto,com.lastwave.app.R.string.ui_setting_aa9fdeca8163),
-    LASTWAVE("lastwave",com.lastwave.app.R.string.app_name,com.lastwave.app.R.string.ui_setting_5a2a2ecf1bc7),
-    LRC_RED("lrc_red",com.lastwave.app.R.string.ui_mode_d7c405554e,com.lastwave.app.R.string.ui_setting_d1c62d17cd08),
-    APPLE_MUSIC("apple_music",com.lastwave.app.R.string.ui_mode_52c5438944,com.lastwave.app.R.string.ui_setting_d850c6c26861),
-    BETTER_LYRICS("better_lyrics",com.lastwave.app.R.string.ui_mode_d03b02fabe,com.lastwave.app.R.string.ui_setting_6689d2dbf929),
-    BETTER_LYRICS_PORTATO("better_lyrics_portato",com.lastwave.app.R.string.ui_mode_3d23eaa7d1,com.lastwave.app.R.string.ui_setting_fab7c64e6f2e),
-    KUGOU("kugou",com.lastwave.app.R.string.ui_mode_6c07db7f6f,com.lastwave.app.R.string.ui_setting_01674ed5c3d3),
-    BINI_LYRICS("bini_lyrics",com.lastwave.app.R.string.ui_mode_8b29160851,com.lastwave.app.R.string.ui_setting_71e158c168f6),
-    LRCLIB("lrclib",com.lastwave.app.R.string.ui_mode_209e8a73d4,com.lastwave.app.R.string.ui_setting_0001a1a33a55),
-    LYRICS_PLUS("lyrics_plus",com.lastwave.app.R.string.ui_mode_1e8b3c743b,com.lastwave.app.R.string.ui_setting_5d6ae2fa6041),
-    UNISON("unison",com.lastwave.app.R.string.ui_mode_3275c76740,com.lastwave.app.R.string.ui_setting_d018e9a2639a),
-    YOUTUBE_CAPTIONS("youtube_captions",com.lastwave.app.R.string.ui_mode_154dc07685,com.lastwave.app.R.string.ui_setting_5d059868d316),
-    YOUTUBE_MUSIC("youtube_music",com.lastwave.app.R.string.settings_section_youtube,com.lastwave.app.R.string.ui_mode_e43c258d08),
-    MEGALOBIZ("megalobiz",com.lastwave.app.R.string.ui_mode_434243e902,com.lastwave.app.R.string.ui_setting_0b8093558674),
-    SPOTIFY("spotify",com.lastwave.app.R.string.pl_filter_spotify,com.lastwave.app.R.string.ui_setting_961c3c5cad11),
-    GENIUS("genius",com.lastwave.app.R.string.ui_mode_cca9b4dd37,com.lastwave.app.R.string.ui_setting_278fc6eb1a4c),
-    YOULYPLUS("youlyplus",com.lastwave.app.R.string.ui_mode_2d2a0b372b,com.lastwave.app.R.string.ui_mode_9cf2f9cdfa),
-    NETEASE("netease",com.lastwave.app.R.string.ui_mode_37b5395532,com.lastwave.app.R.string.ui_mode_0f40c6a288),
-    PAXSENIX("paxsenix",com.lastwave.app.R.string.ui_mode_057d57ced9,com.lastwave.app.R.string.ui_mode_9cf2f9cdfa);
+enum class LyricsProvider(val id: String, val creditName: String, @androidx.annotation.StringRes val titleRes: Int, @androidx.annotation.StringRes val subtitleRes: Int) {
+    AUTO("auto", "Auto", com.lastwave.app.R.string.video_quality_auto,com.lastwave.app.R.string.ui_setting_aa9fdeca8163),
+    LASTWAVE("lastwave", "LastWave", com.lastwave.app.R.string.app_name,com.lastwave.app.R.string.ui_setting_5a2a2ecf1bc7),
+    LRC_RED("lrc_red", "lrc.red", com.lastwave.app.R.string.ui_mode_d7c405554e,com.lastwave.app.R.string.ui_setting_d1c62d17cd08),
+    APPLE_MUSIC("apple_music", "Apple Music", com.lastwave.app.R.string.ui_mode_52c5438944,com.lastwave.app.R.string.ui_setting_d850c6c26861),
+    BETTER_LYRICS("better_lyrics", "BetterLyrics", com.lastwave.app.R.string.ui_mode_d03b02fabe,com.lastwave.app.R.string.ui_setting_6689d2dbf929),
+    BETTER_LYRICS_PORTATO("better_lyrics_portato", "QQ Karaoke", com.lastwave.app.R.string.ui_mode_3d23eaa7d1,com.lastwave.app.R.string.ui_setting_fab7c64e6f2e),
+    KUGOU("kugou", "Kugou", com.lastwave.app.R.string.ui_mode_6c07db7f6f,com.lastwave.app.R.string.ui_setting_01674ed5c3d3),
+    BINI_LYRICS("bini_lyrics", "Syllable-Sync", com.lastwave.app.R.string.ui_mode_8b29160851,com.lastwave.app.R.string.ui_setting_71e158c168f6),
+    LRCLIB("lrclib", "LRCLIB", com.lastwave.app.R.string.ui_mode_209e8a73d4,com.lastwave.app.R.string.ui_setting_0001a1a33a55),
+    LYRICS_PLUS("lyrics_plus", "LyricsPlus", com.lastwave.app.R.string.ui_mode_1e8b3c743b,com.lastwave.app.R.string.ui_setting_5d6ae2fa6041),
+    UNISON("unison", "Unison", com.lastwave.app.R.string.ui_mode_3275c76740,com.lastwave.app.R.string.ui_setting_d018e9a2639a),
+    YOUTUBE_CAPTIONS("youtube_captions", "YouTube Captions", com.lastwave.app.R.string.ui_mode_154dc07685,com.lastwave.app.R.string.ui_setting_5d059868d316),
+    YOUTUBE_MUSIC("youtube_music", "YouTube Music", com.lastwave.app.R.string.settings_section_youtube,com.lastwave.app.R.string.ui_mode_e43c258d08),
+    MEGALOBIZ("megalobiz", "Megalobiz", com.lastwave.app.R.string.ui_mode_434243e902,com.lastwave.app.R.string.ui_setting_0b8093558674),
+    SPOTIFY("spotify", "Spotify", com.lastwave.app.R.string.pl_filter_spotify,com.lastwave.app.R.string.ui_setting_961c3c5cad11),
+    GENIUS("genius", "Genius", com.lastwave.app.R.string.ui_mode_cca9b4dd37,com.lastwave.app.R.string.ui_setting_278fc6eb1a4c),
+    YOULYPLUS("youlyplus", "YouLyPlus", com.lastwave.app.R.string.ui_mode_2d2a0b372b,com.lastwave.app.R.string.ui_mode_9cf2f9cdfa),
+    NETEASE("netease", "NetEase", com.lastwave.app.R.string.ui_mode_37b5395532,com.lastwave.app.R.string.ui_mode_0f40c6a288),
+    PAXSENIX("paxsenix", "Paxsenix", com.lastwave.app.R.string.ui_mode_057d57ced9,com.lastwave.app.R.string.ui_mode_9cf2f9cdfa);
 
     val isWordProvider: Boolean get() =
         this == LASTWAVE || this == LRC_RED || this == APPLE_MUSIC || this == BETTER_LYRICS || this == KUGOU ||
@@ -1468,3 +1468,4 @@ class SettingsPreferences @Inject constructor(
         else -> null
     }
 }
+
