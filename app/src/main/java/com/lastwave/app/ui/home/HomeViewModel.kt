@@ -110,6 +110,7 @@ data class HomeUiState(
     val error: String? = null,
     val friends: List<FriendEntry> = emptyList(),
     val isLoadingFriends: Boolean = false,
+    val friendsError: String? = null,
     val showFriendsSheet: Boolean = false,
     val pinnedFriends: Set<String> = emptySet(),
     /**
@@ -1086,17 +1087,25 @@ class HomeViewModel @Inject constructor(
     fun openFriendsSheet() {
         if (_uiState.value.statsSource != HomeStatsSource.LAST_FM) return
         _uiState.update { it.copy(showFriendsSheet = true) }
-        if (_uiState.value.friends.isEmpty()) {
+        if (_uiState.value.friends.isEmpty() && !_uiState.value.isLoadingFriends) {
             statsScope.launch(Dispatchers.IO) {
-                _uiState.update { it.copy(isLoadingFriends = true) }
+                _uiState.update { it.copy(isLoadingFriends = true, friendsError = null) }
                 val result = homeRepository.fetchFriends()
                 currentCoroutineContext().ensureActive()
                 result.fold(
                     onSuccess = { list ->
                         currentCoroutineContext().ensureActive()
-                        _uiState.update { it.copy(friends = list, isLoadingFriends = false) }
+                        _uiState.update { it.copy(friends = list, isLoadingFriends = false, friendsError = null) }
                     },
-                    onFailure = { _uiState.update { it.copy(isLoadingFriends = false) } },
+                    onFailure = { error ->
+                        currentCoroutineContext().ensureActive()
+                        _uiState.update {
+                            it.copy(
+                                isLoadingFriends = false,
+                                friendsError = error.message ?: "Couldn't load friends",
+                            )
+                        }
+                    },
                 )
             }
         }
