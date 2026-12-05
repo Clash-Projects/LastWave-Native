@@ -598,15 +598,19 @@ internal fun QueuePanel(
                         },
                         content = {
                             LiquidGlassSurface(
-                                glassModifier = Modifier.liquidGlassChrome(itemShape, LocalLiquidGlass.current),
+                                glassModifier = if (isCurrent) Modifier else Modifier.liquidGlassChrome(
+                                    itemShape,
+                                    LocalLiquidGlass.current,
+                                    preset = LiquidGlassPreset.FloatingControls,
+                                ),
                                 onClick = { player.seekToQueueItem(currentQueueKeys.indexOf(stableKey).takeIf { it >= 0 } ?: currentIndex) },
                                 shape = itemShape,
                                 color = if (isCurrent) {
                                     if (LocalLiquidGlass.current) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.85f)
                                     else MaterialTheme.colorScheme.primaryContainer
                                 } else {
-                                    if (LocalLiquidGlass.current) MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.70f)
-                                    else MaterialTheme.colorScheme.surfaceContainerHighest
+                                    if (LocalLiquidGlass.current) MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.16f)
+                                    else MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.28f)
                                 },
                                 contentColor = if (isCurrent) MaterialTheme.colorScheme.onPrimaryContainer
                                 else MaterialTheme.colorScheme.onSurface,

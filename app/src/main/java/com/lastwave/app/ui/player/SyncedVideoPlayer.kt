@@ -16,6 +16,12 @@ import kotlinx.coroutines.Job
 import android.content.ContextWrapper
 import android.util.Log
 import android.view.SurfaceView
+import android.view.TextureView
+import android.os.Build
+import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.requiredSize
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.material.icons.rounded.MusicNote
 import androidx.compose.material.icons.rounded.SmartDisplay
 import androidx.compose.material.icons.rounded.ExpandMore
@@ -322,6 +328,7 @@ fun SyncedCoverVideoPlayer(
     onCloseVideo: () -> Unit,
     onEnterFullscreen: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
+    fullBleed: Boolean = false,
     viewModel: SyncedVideoViewModel = hiltViewModel(),
 ) {
     val context = LocalContext.current
@@ -413,6 +420,7 @@ fun SyncedCoverVideoPlayer(
         onDispose {
             videoPlayer.removeListener(listener)
             videoPlayer.clearVideoSurfaceView(null)
+            videoPlayer.clearVideoTextureView(null)
             // Do NOT release – the ViewModel owns the player's lifecycle
             videoPlayer.playWhenReady = false
         }
@@ -518,11 +526,13 @@ fun SyncedCoverVideoPlayer(
 
     Box(
         modifier = modifier
-            .aspectRatio(16f / 9f)
-            .background(Color.Black)
+            .then(if (fullBleed) Modifier.fillMaxSize() else Modifier.aspectRatio(16f / 9f))
+            .clipToBounds()
+            .background(if (fullBleed && uiState !is SyncedVideoUiState.Ready) Color.Black.copy(alpha = 0.35f) else Color.Black)
             .videoTapGestures(
-                onTap = { controlsVisible = !controlsVisible },
+                onTap = { if (!fullBleed) controlsVisible = !controlsVisible },
                 onDoubleTap = { offset, width ->
+                    if (fullBleed) return@videoTapGestures
                     val isRightSide = offset.x > width / 2f
                     val delta = if (isRightSide) 10_000L else -10_000L
                     val newPos = (musicPlayer.currentPositionMs() + delta)
@@ -545,7 +555,9 @@ fun SyncedCoverVideoPlayer(
                 CircularProgressIndicator(
                     color = MaterialTheme.colorScheme.primary,
                     strokeWidth = 2.5.dp,
-                    modifier = Modifier.size(36.dp),
+                    modifier = Modifier
+                        .size(36.dp)
+                        .then(if (fullBleed) Modifier.align(Alignment.TopCenter).padding(top = 180.dp) else Modifier),
                 )
             }
 
@@ -569,21 +581,57 @@ fun SyncedCoverVideoPlayer(
                 }
             }
             is SyncedVideoUiState.Ready -> {
-                AndroidView(
-                    modifier = Modifier.aspectRatio(videoAspectRatio),
-                    factory = { viewContext ->
-                        SurfaceView(viewContext).apply {
-                            layoutParams = FrameLayout.LayoutParams(
-                                ViewGroup.LayoutParams.MATCH_PARENT,
-                                ViewGroup.LayoutParams.MATCH_PARENT,
+                if (fullBleed) {
+                    BoxWithConstraints(
+                        Modifier.fillMaxSize().clipToBounds().graphicsLayer {
+                            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                                renderEffect = lyricsAreaBlur(
+                                    radius = 28.dp.toPx(),
+                                    top = size.height * 0.48f,
+                                    bottom = size.height * 1.5f,
+                                    feather = size.height * 0.20f,
+                                )
+                            }
+                        },
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        val cropWidth = maxOf(maxWidth, maxHeight * videoAspectRatio)
+                        val cropHeight = cropWidth / videoAspectRatio
+                        AndroidView(
+                            modifier = Modifier.requiredSize(cropWidth, cropHeight),
+                            factory = { viewContext ->
+                                TextureView(viewContext).also(videoPlayer::setVideoTextureView)
+                            },
+                            update = videoPlayer::setVideoTextureView,
+                        )
+                    }
+                    Box(
+                        Modifier.fillMaxSize().background(
+                            Brush.verticalGradient(
+                                0f to Color.Black.copy(alpha = 0.32f),
+                                0.32f to Color.Transparent,
+                                0.44f to Color.Transparent,
+                                0.62f to Color.Black.copy(alpha = 0.40f),
+                                0.80f to Color.Black.copy(alpha = 0.68f),
+                                1f to Color.Black.copy(alpha = 0.90f),
                             )
-                            videoPlayer.setVideoSurfaceView(this)
-                        }
-                    },
-                    update = { surfaceView ->
-                        videoPlayer.setVideoSurfaceView(surfaceView)
-                    },
-                )
+                        )
+                    )
+                } else {
+                    AndroidView(
+                        modifier = Modifier.aspectRatio(videoAspectRatio),
+                        factory = { viewContext ->
+                            SurfaceView(viewContext).apply {
+                                layoutParams = FrameLayout.LayoutParams(
+                                    ViewGroup.LayoutParams.MATCH_PARENT,
+                                    ViewGroup.LayoutParams.MATCH_PARENT,
+                                )
+                                videoPlayer.setVideoSurfaceView(this)
+                            }
+                        },
+                        update = { surfaceView -> videoPlayer.setVideoSurfaceView(surfaceView) },
+                    )
+                }
                 if (isBuffering) {
                     CircularProgressIndicator(
                         color = MaterialTheme.colorScheme.primary,
@@ -645,7 +693,7 @@ fun SyncedCoverVideoPlayer(
 
         // Top controls bar with sleek glass styling
         AnimatedVisibility(
-            visible = controlsVisible,
+            visible = controlsVisible && !fullBleed,
             enter = fadeIn(),
             exit = fadeOut(),
             modifier = Modifier
@@ -784,7 +832,7 @@ fun SyncedCoverVideoPlayer(
         }
 
         // Center play indicator when paused
-        if (!playerState.isPlaying) {
+        if (!playerState.isPlaying && !fullBleed) {
             Surface(
                 onClick = { musicPlayer.togglePlayPause() },
                 shape = CircleShape,

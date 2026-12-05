@@ -14,6 +14,7 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.sync.Semaphore
@@ -33,6 +34,14 @@ import okhttp3.OkHttpClient
 import okhttp3.Request
 
 private const val TAG = "SpotifyImport"
+
+private val SPOTIFY_WITH_CREDIT = Regex("""(?i)\(with\s+""")
+private val SPOTIFY_DASH_TAIL = Regex("""^(.*\S)\s+-\s+([^-()]+)$""")
+
+/** Spotify writes "Song - Live" and "Song (with X)"; YouTube Music "Song (Live)" and "Song (feat. X)". */
+internal fun youTubeStyleTitle(title: String): String = title
+    .replace(SPOTIFY_WITH_CREDIT, "(feat. ")
+    .replace(SPOTIFY_DASH_TAIL, "$1 ($2)")
 
 /**
  * Reads the track list of a Spotify playlist and matches it to playable YouTube Music tracks.
@@ -117,14 +126,7 @@ class SpotifyPlaylistImporter @Inject constructor(
         val token = spotifyAuthRepository.getPersonalToken()
         val clientToken = spotifyAuthRepository.getClientToken()
         if (!token.isNullOrBlank()) {
-            val apiResult = try {
-                fetchViaPathfinder(id, token, clientToken)
-            } catch (e: CancellationException) {
-                throw e
-            } catch (e: Exception) {
-                Log.w(TAG, "Pathfinder playlist fetch failed, falling back to embed: ${e.message}")
-                null
-            }
+            val apiResult = fetchViaPathfinder(id, token, clientToken)
             if (apiResult != null && apiResult.rows.isNotEmpty()) {
                 return@withContext apiResult
             }
@@ -149,7 +151,7 @@ class SpotifyPlaylistImporter @Inject constructor(
         parseEmbedPage(html)
     }
 
-    private fun fetchViaPathfinder(id: String, token: String, clientToken: String?): ExternalPlaylistResult? {
+    private suspend fun fetchViaPathfinder(id: String, token: String, clientToken: String?): ExternalPlaylistResult? {
         val rows = mutableListOf<ExternalTrackRow>()
         var title = "Spotify Playlist"
         var author: String? = null
@@ -158,11 +160,13 @@ class SpotifyPlaylistImporter @Inject constructor(
         var totalCount = Int.MAX_VALUE
         var pages = 0
 
-        while (offset < totalCount && pages < 10) {
+        while (offset < totalCount && pages < MAX_PAGES) {
             pages++
             val variables = """{"uri":"spotify:playlist:$id","offset":$offset,"limit":100,"enableWatchFeedEntrypoint":false}"""
+            // A first-page failure falls back to the public embed page; a later one
+            // must not quietly cut the playlist short.
             val body = pathfinderGet("fetchPlaylist", variables, HASH_FETCH_PLAYLIST, token, clientToken)
-                ?: return if (rows.isEmpty()) null else buildResult(title, author, artworkUrl, rows)
+                ?: if (pages == 1) return null else throw stoppedAfter(rows.size, totalCount)
             if (body.isBlank()) break
 
             val root = runCatching { json.parseToJsonElement(body).jsonObject }.getOrNull() ?: break
@@ -202,6 +206,7 @@ class SpotifyPlaylistImporter @Inject constructor(
             }
 
             offset += items.size
+            Log.d(TAG, "playlist page $pages: ${rows.size}/$totalCount rows")
         }
 
         if (rows.isEmpty()) return null
@@ -227,7 +232,7 @@ class SpotifyPlaylistImporter @Inject constructor(
      * persisted-query hash, expired token) instead of silently yielding "empty",
      * and returns null only after all attempts fail.
      */
-    private fun pathfinderGet(
+    private suspend fun pathfinderGet(
         operation: String,
         variables: String,
         hash: String,
@@ -236,16 +241,17 @@ class SpotifyPlaylistImporter @Inject constructor(
     ): String? {
         val extensions = """{"persistedQuery":{"version":1,"sha256Hash":"$hash"}}"""
         val url = "$PATHFINDER_ENDPOINT?operationName=$operation&variables=${Uri.encode(variables)}&extensions=${Uri.encode(extensions)}"
+        val request = Request.Builder()
+            .url(url)
+            .header("Authorization", "Bearer $token")
+            .header("User-Agent", DESKTOP_USER_AGENT)
+            .header("Accept", "application/json")
+            .apply { if (!clientToken.isNullOrBlank()) header("Client-Token", clientToken) }
+            .build()
         repeat(PATHFINDER_ATTEMPTS) { attempt ->
-            val builder = Request.Builder()
-                .url(url)
-                .header("Authorization", "Bearer $token")
-                .header("User-Agent", DESKTOP_USER_AGENT)
-                .header("Accept", "application/json")
-            if (!clientToken.isNullOrBlank()) builder.header("Client-Token", clientToken)
-            var retry = false
-            try {
-                client.newCall(builder.build()).execute().use { response ->
+            var retryAfterSec: Long? = null
+            val retry = try {
+                client.newCall(request).execute().use { response ->
                     val code = response.code
                     if (response.isSuccessful) {
                         val body = response.body?.string().orEmpty()
@@ -254,17 +260,19 @@ class SpotifyPlaylistImporter @Inject constructor(
                         }
                         return body
                     }
-                    Log.w(TAG, "$operation failed HTTP $code (attempt ${attempt + 1})")
-                    retry = code == 429 || code >= 500
+                    Log.w(TAG, "$operation failed HTTP $code (attempt ${attempt + 1}/$PATHFINDER_ATTEMPTS)")
+                    retryAfterSec = response.header("Retry-After")?.toLongOrNull()
+                    code == 429 || code >= 500
                 }
-            } catch (e: CancellationException) {
-                throw e
             } catch (e: IOException) {
                 Log.w(TAG, "$operation I/O error (attempt ${attempt + 1}): ${e.message}")
-                retry = true
+                true
             }
             if (!retry) return null
-            if (attempt < PATHFINDER_ATTEMPTS - 1) Thread.sleep(600L * (attempt + 1))
+            // Spotify rate-limits long liked-song walks: honour Retry-After, else back off 1-8 s.
+            if (attempt < PATHFINDER_ATTEMPTS - 1) {
+                delay(((retryAfterSec ?: 0) * 1000).coerceIn(1000L shl attempt, 15_000L))
+            }
         }
         return null
     }
@@ -326,7 +334,7 @@ class SpotifyPlaylistImporter @Inject constructor(
         }
     }
 
-    private fun fetchPlaylistTrackCount(id: String, token: String, clientToken: String?): Int? {
+    private suspend fun fetchPlaylistTrackCount(id: String, token: String, clientToken: String?): Int? {
         val variables = """{"uri":"spotify:playlist:$id","offset":0,"limit":1,"enableWatchFeedEntrypoint":false}"""
         val body = pathfinderGet("fetchPlaylist", variables, HASH_FETCH_PLAYLIST, token, clientToken) ?: return null
         return parsePlaylistTotalCount(body)
@@ -400,11 +408,11 @@ class SpotifyPlaylistImporter @Inject constructor(
         var totalCount = Int.MAX_VALUE
         var pages = 0
 
-        while (offset < totalCount && pages < 20) {
+        while (offset < totalCount && pages < MAX_PAGES) {
             pages++
             val variables = """{"offset":$offset,"limit":50}"""
             val body = pathfinderGet("fetchLibraryTracks", variables, HASH_FETCH_LIBRARY_TRACKS, token, clientToken)
-                ?: break
+                ?: if (pages == 1) break else throw stoppedAfter(rows.size, totalCount)
 
             val root = runCatching { json.parseToJsonElement(body).jsonObject }.getOrNull() ?: break
             val tracksObj = root["data"]?.jsonObject?.get("me")?.jsonObject
@@ -435,6 +443,7 @@ class SpotifyPlaylistImporter @Inject constructor(
             }
 
             offset += items.size
+            Log.d(TAG, "liked page $pages: ${rows.size}/$totalCount rows")
         }
 
         ExternalPlaylistResult(
@@ -448,30 +457,44 @@ class SpotifyPlaylistImporter @Inject constructor(
     /**
      * Fetches and matches the user's Spotify Liked Songs to playable YouTube Music tracks.
      */
-    suspend fun fetchAndMatchLikedSongs(): ExternalImportResult = withContext(Dispatchers.IO) {
+    suspend fun fetchAndMatchLikedSongs(
+        onProgress: (MatchProgress) -> Unit = {},
+    ): ExternalImportResult = withContext(Dispatchers.IO) {
         val playlist = fetchLikedSongs()
-        matchRowsToTracks(playlist.rows, playlist.title)
+        matchRowsToTracks(playlist.rows, playlist.title, onProgress)
     }
 
     /**
      * Fetches the playlist and resolves every row to a playable YouTube Music
      * track, mirroring [CsvPlaylistImporter]'s bounded fan-out.
      */
-    suspend fun fetchAndMatch(urlOrId: String): ExternalImportResult = withContext(Dispatchers.IO) {
+    suspend fun fetchAndMatch(
+        urlOrId: String,
+        onProgress: (MatchProgress) -> Unit = {},
+    ): ExternalImportResult = withContext(Dispatchers.IO) {
         val playlist = fetchPlaylist(urlOrId)
-        matchRowsToTracks(playlist.rows, playlist.title)
+        matchRowsToTracks(playlist.rows, playlist.title, onProgress)
     }
 
     private suspend fun matchRowsToTracks(
         rows: List<ExternalTrackRow>,
         suggestedTitle: String,
+        onProgress: (MatchProgress) -> Unit,
     ): ExternalImportResult = coroutineScope {
         val limiter = Semaphore(4)
+        val done = java.util.concurrent.atomic.AtomicInteger()
+        onProgress(MatchProgress(0, rows.size))
         val tracks = rows.map { row ->
             async {
                 limiter.withPermit {
                     try {
-                        innerTube.findBestMatchOrNull(row.title, row.artist, prefetchStreams = false)?.let { match ->
+                        val found = findMatch(row)
+                        Log.d(
+                            TAG,
+                            if (found == null) "miss: ${row.title} | ${row.artist}"
+                            else "match: ${row.title} | ${row.artist} => ${found.title} | ${found.artist}",
+                        )
+                        found?.let { match ->
                             GeneratedTrack(
                                 name = row.title,
                                 artist = row.artist,
@@ -484,10 +507,11 @@ class SpotifyPlaylistImporter @Inject constructor(
                         throw e
                     } catch (_: Exception) {
                         null
-                    }
+                    }.also { onProgress(MatchProgress(done.incrementAndGet(), rows.size)) }
                 }
             }
         }.awaitAll().filterNotNull()
+        Log.i(TAG, "matched ${tracks.size}/${rows.size}")
 
         ExternalImportResult(
             source = ExternalPlaylistSource.SPOTIFY,
@@ -497,6 +521,9 @@ class SpotifyPlaylistImporter @Inject constructor(
             tracks = tracks,
         )
     }
+
+    private fun stoppedAfter(read: Int, total: Int) =
+        IOException("Spotify stopped answering after $read of $total tracks. Try again in a moment.")
 
     /** Depth-first walk over the parsed JSON tree, visiting every object once. */
     private fun walk(root: JsonElement, visit: (JsonObject) -> Unit) {
@@ -535,14 +562,34 @@ class SpotifyPlaylistImporter @Inject constructor(
         rows = emptyList(),
     )
 
+    /**
+     * searchSongs folds rate limits into "no result" (see CsvPlaylistImporter), so a miss is
+     * retried. Same artist credit on every try: the loose artist check let "Paul Personne"
+     * alone accept "P. Paul Fenech".
+     */
+    private suspend fun findMatch(row: ExternalTrackRow): com.lastwave.app.data.music.YouTubeMusicTrack? {
+        val title = youTubeStyleTitle(row.title)
+        repeat(MATCH_ATTEMPTS) { attempt ->
+            if (attempt > 0) delay(MATCH_RETRY_BACKOFF_MS * attempt)
+            innerTube.findBestMatchOrNull(title, row.artist, prefetchStreams = false)?.let { return it }
+        }
+        return null
+    }
+
     private companion object {
+        const val MATCH_ATTEMPTS = 3
+        const val MATCH_RETRY_BACKOFF_MS = 1_000L
+
         const val PATHFINDER_ENDPOINT = "https://api-partner.spotify.com/pathfinder/v1/query"
         const val HASH_FETCH_PLAYLIST = "21ea11a6ac75a5f3e01fd365d29c18e0a4a8b7dc09f89bbb5d73910190c6acaf"
         const val HASH_LIBRARY_V3 = "390c78e5b951029bad359785e69b07b536a509c581cbcd0aded5e5067f187455"
         const val HASH_FETCH_LIBRARY_TRACKS = "087278b20b743578a6262c2b0b4bcd20d879c503cc359a2285baf083ef944240"
 
-        const val PATHFINDER_ATTEMPTS = 3
+        /** Safety stop only (20 000 liked songs at 50 a page); the loop ends on totalCount. */
+        const val MAX_PAGES = 400
+        const val PATHFINDER_ATTEMPTS = 4
         const val USER_PLAYLIST_COUNT_CONCURRENCY = 6
+
         const val EMBED_BASE = "https://open.spotify.com/embed/playlist/"
         const val SPOTIFY_TRACK_URI = "spotify:track:"
         const val SPOTIFY_PLAYLIST_URI = "spotify:playlist:"

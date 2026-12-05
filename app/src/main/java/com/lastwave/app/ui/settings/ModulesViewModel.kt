@@ -133,6 +133,16 @@ class ModulesViewModel @Inject constructor(
         }
     }
 
+    val addonRace: StateFlow<Boolean> = settingsPreferences.addonRace
+
+    fun setAddonRace(enabled: Boolean) {
+        viewModelScope.launch { settingsPreferences.setAddonRace(enabled) }
+    }
+
+    fun moveAddon(id: String, offset: Int) {
+        viewModelScope.launch { settingsPreferences.moveHttpAddon(id, offset) }
+    }
+
     fun removeAddon(id: String) {
         viewModelScope.launch {
             settingsPreferences.removeHttpAddon(id)

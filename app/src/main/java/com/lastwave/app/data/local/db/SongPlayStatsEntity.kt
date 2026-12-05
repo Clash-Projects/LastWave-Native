@@ -55,6 +55,9 @@ interface SongPlayStatsDao {
     @Query("SELECT * FROM song_play_stats")
     suspend fun getAll(): List<SongPlayStatsEntity>
 
+    @Query("SELECT COALESCE(SUM(playCount), 0) + COALESCE(SUM(totalPlayTimeMs), 0) + COUNT(*) FROM song_play_stats")
+    fun observeChangeToken(): Flow<Long>
+
     @Query("SELECT * FROM song_play_stats WHERE lastPlayedAtMillis >= :sinceMillis")
     suspend fun getAllSince(sinceMillis: Long): List<SongPlayStatsEntity>
 

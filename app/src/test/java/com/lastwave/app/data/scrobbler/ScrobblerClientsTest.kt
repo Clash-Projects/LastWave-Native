@@ -135,4 +135,62 @@ class ScrobblerClientsTest {
         verify(exactly = 1) { call.cancel() }
         coVerify(exactly = 0) { prefs.save(any(), any()) }
     }
+
+    @Test fun artistTagsBatchParsesListenBrainzJsonArrayResponseAndGenreArtists() = runBlocking<Unit> {
+        val requests = mutableListOf<Request>()
+        val client = ListenBrainzClient(
+            http(
+                200,
+                """[{"artist_mbid":"11111111-1111-1111-1111-111111111111","name":"Daft Punk","tag":{"artist":[{"tag":"electronic","count":40},{"tag":"french house","count":25}]}}]""",
+            ) { requests += it },
+            prefs,
+        )
+        val tagsByArtist = client.artistTagsBatch(
+            listOf("Daft Punk" to "11111111-1111-1111-1111-111111111111"),
+            ScrobblerAccount("token", "listener"),
+        )
+        assertThat(tagsByArtist["daft punk"]).containsExactly("electronic", "french house").inOrder()
+        assertThat(requests.single().url.encodedPath).isEqualTo("/1/metadata/artist/")
+    }
+
+    @Test fun artistTagsBatchUsesTrackHintsWithoutMusicBrainzAndParsesCfRecommendations() = runBlocking<Unit> {
+        val requests = mutableListOf<Request>()
+        val client = ListenBrainzClient(
+            mockk<OkHttpClient>(relaxed = true).apply {
+                every { newCall(any()) } answers {
+                    val req = firstArg<Request>()
+                    requests += req
+                    val bodyJson = when {
+                        req.url.encodedPath.endsWith("/1/metadata/lookup/") ->
+                            """{"recording_name":"One More Time","artist_name":"Daft Punk","tag":{"artist":[{"tag":"house","count":50}]}}"""
+                        req.url.encodedPath.endsWith("/1/cf/recommendation/user/listener/recording") ->
+                            """{"payload":{"mbids":[{"recording_mbid":"rec-1","score":1.0}]}}"""
+                        req.url.encodedPath.endsWith("/1/metadata/recording/") ->
+                            """{"rec-1":{"recording":{"name":"Digital Love"},"artist":{"artists":[{"name":"Daft Punk"}]}}}"""
+                        else -> "{}"
+                    }
+                    val resp = Response.Builder()
+                        .request(req)
+                        .protocol(Protocol.HTTP_1_1)
+                        .code(200)
+                        .message("OK")
+                        .body(bodyJson.toResponseBody())
+                        .build()
+                    mockk<Call>(relaxed = true) {
+                        every { enqueue(any()) } answers {
+                            firstArg<okhttp3.Callback>().onResponse(this@mockk, resp)
+                        }
+                    }
+                }
+            },
+            prefs,
+        )
+        val account = ScrobblerAccount("token", "listener")
+        val hinted = client.artistTagsBatch(listOf("Daft Punk" to null), account, mapOf("daft punk" to "One More Time"))
+        assertThat(hinted["daft punk"]).containsExactly("house")
+        assertThat(requests.none { it.url.host.contains("musicbrainz.org") }).isTrue()
+
+        val recs = client.userRecommendations(account, 10)
+        assertThat(recs).containsExactly("Digital Love" to "Daft Punk")
+    }
 }

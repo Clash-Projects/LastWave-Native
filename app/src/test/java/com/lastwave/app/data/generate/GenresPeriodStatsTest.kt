@@ -3,7 +3,14 @@ package com.lastwave.app.data.generate
 import com.google.common.truth.Truth.assertThat
 import com.lastwave.app.data.local.SessionData
 import com.lastwave.app.data.local.SessionPreferences
+import com.lastwave.app.data.music.InnerTubeMusicApi
+import com.lastwave.app.data.repository.LocalStatsRepository
 import com.lastwave.app.data.repository.ViewingProfileState
+import com.lastwave.app.data.scrobbler.ExtraScrobblerPreferences
+import com.lastwave.app.data.scrobbler.ExtraService
+import com.lastwave.app.data.scrobbler.ExtraStatsRepository
+import com.lastwave.app.data.scrobbler.ListenBrainzClient
+import com.lastwave.app.data.scrobbler.ScrobblerAccount
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
@@ -31,8 +38,24 @@ class GenresPeriodStatsTest {
         recentTracksRaw = emptyList(), topArtistsRaw = listOf("All-time artist"), builtAtMillis = 0L,
         ytMusicFeedRaw = listOf(GeneratedTrack("Feed song", "Feed artist")),
     )
+    private val extraPrefs = mockk<ExtraScrobblerPreferences>(relaxed = true)
+    private val listenBrainzClient = mockk<ListenBrainzClient>(relaxed = true)
+    private val extraStatsRepository = mockk<ExtraStatsRepository>(relaxed = true)
+    private val localStatsRepository = mockk<LocalStatsRepository>(relaxed = true)
+    private val innerTube = mockk<InnerTubeMusicApi>(relaxed = true)
     private val repository by lazy {
-        GenresRepository(mockk(relaxed = true), preferences, generator, profiles, ViewingProfileState())
+        GenresRepository(
+            mockk(relaxed = true),
+            preferences,
+            generator,
+            profiles,
+            ViewingProfileState(),
+            extraPrefs,
+            listenBrainzClient,
+            extraStatsRepository,
+            localStatsRepository,
+            innerTube,
+        )
     }
 
     private fun json(raw: String) = Json.parseToJsonElement(raw).jsonObject
@@ -40,6 +63,13 @@ class GenresPeriodStatsTest {
     @Before
     fun setUp() {
         every { preferences.session } returns session
+        coEvery { extraPrefs.current(ExtraService.LISTENBRAINZ) } returns ScrobblerAccount()
+        coEvery { localStatsRepository.load() } returns LocalStatsRepository.LocalStats(
+            stats = com.lastwave.app.data.repository.HomeStats(0, 0, 0, 0),
+            topTracks = emptyList(),
+            topArtists = emptyList(),
+            topAlbums = emptyList(),
+        )
         coEvery { profiles.get(any()) } returns profile
         coEvery { generator.call(any()) } coAnswers {
             val params = firstArg<Map<String, String>>()
@@ -111,4 +141,20 @@ class GenresPeriodStatsTest {
         coEvery { profiles.get(any()) } returns profile.copy(topArtistsRaw = emptyList(), ytMusicFeedRaw = emptyList())
         assertThat(repository.fetchGenreStats("overall")).containsExactly(GenreStat("global pop", 50, 1f))
     }
+    @Test
+    fun reopeningPeriodReusesGenreSnapshotWithoutRepeatingNetwork() = runTest {
+        repository.fetchGenreStats("7day")
+        repository.fetchGenreStats("7day")
+        coVerify(exactly = 1) { generator.call(match { it["method"] == "user.gettopartists" }) }
+        coVerify(exactly = 1) { generator.call(match { it["method"] == "artist.gettoptags" }) }
+    }
+
+    @Test
+    fun rankedOverallArtistsDoNotWaitForFullTasteProfile() = runTest {
+        coEvery { generator.call(match { it["method"] == "user.gettoptags" }) } returns
+            json("""{"toptags":{"tag":[]}}""")
+        repository.fetchGenreStats("overall")
+        coVerify(exactly = 0) { profiles.get(any()) }
+    }
+
 }

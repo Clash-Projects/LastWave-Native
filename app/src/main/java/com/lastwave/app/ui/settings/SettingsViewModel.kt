@@ -116,6 +116,7 @@ class SettingsViewModel @Inject constructor(
     private val fileExportHelper: FileExportHelper,
     private val scrobblerPreferences: ScrobblerPreferences,
     private val extraScrobblerPreferences: ExtraScrobblerPreferences,
+    private val listenBrainzHistoryImport: com.lastwave.app.data.scrobbler.ListenBrainzHistoryImport,
     private val listenBrainzClient: ListenBrainzClient,
     private val libreFmClient: LibreFmClient,
     private val discordPresencePreferences: com.lastwave.app.presence.DiscordPresencePreferences,
@@ -131,12 +132,40 @@ class SettingsViewModel @Inject constructor(
     val playlistImportManager: com.lastwave.app.data.playlist.PlaylistImportManager,
     val innerTube: com.lastwave.app.data.music.InnerTubeMusicApi,
     val appUpdateManager: com.lastwave.app.data.update.AppUpdateManager,
+    private val phoneWearableBridge: dagger.Lazy<com.lastwave.app.sync.PhoneWearableBridge>,
     private val spotifyPreferences: com.lastwave.app.data.spotify.SpotifyPreferences,
     private val autoMixPreferences: com.lastwave.app.playback.automix.api.AutoMixPreferences,
     @dagger.hilt.android.qualifiers.ApplicationContext private val context: android.content.Context,
 ) : ViewModel() {
 
     private val appContext: android.content.Context get() = context
+
+    val connectedWatches get() = phoneWearableBridge.get().connectedWatches
+    val watchSyncedPlaylistIds by lazy {
+        settingsPreferences.watchSyncedPlaylistIds.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptySet())
+    }
+    private val _availableWatchPlaylists = MutableStateFlow<List<com.lastwave.core.sync.WearPlaylistItem>>(emptyList())
+    val availableWatchPlaylists = _availableWatchPlaylists.asStateFlow()
+
+    fun setAllWatchPlaylistsSynced(ids: Set<String>) {
+        viewModelScope.launch(kotlinx.coroutines.NonCancellable) {
+            settingsPreferences.setWatchSyncedPlaylistIds(ids)
+            phoneWearableBridge.get().pushSyncedPlaylistsToWatch()
+            showToast("Watch playlist selection saved")
+        }
+    }
+
+    fun refreshWatches() {
+        viewModelScope.launch {
+            try {
+                phoneWearableBridge.get().refreshConnectedWatches()
+                _availableWatchPlaylists.value = phoneWearableBridge.get().getAvailableWatchPlaylists()
+            } catch (error: Exception) {
+                kotlinx.coroutines.currentCoroutineContext().ensureActive()
+                showToast("Could not refresh watch playlists")
+            }
+        }
+    }
 
     val authState: StateFlow<com.lastwave.app.data.model.AuthState> = authRepository.authState
     val updateInfo = appUpdateManager.updateInfo
@@ -203,6 +232,12 @@ class SettingsViewModel @Inject constructor(
         }
     }
 
+    fun setStatsProvider(provider: String?) {
+        launchSettingsAction("update statistics provider") {
+            settingsPreferences.setStatsProvider(provider)
+        }
+    }
+
     /** YouTube Music account connection + playlist-sync state (§ YouTube Music). */
     val ytConnection: StateFlow<com.lastwave.app.data.ytmusic.YtConnection> = ytAuthManager.connection
     val ytSyncState: StateFlow<com.lastwave.app.data.ytmusic.YtSyncState> = ytMusicSyncManager.state
@@ -235,6 +270,16 @@ class SettingsViewModel @Inject constructor(
     fun setDiscordPresenceEnabled(enabled: Boolean) {
         launchSettingsAction("update Discord presence") {
             discordPresencePreferences.setEnabled(enabled)
+        }
+    }
+
+    val discordShowWhenPaused: StateFlow<Boolean> = discordPresencePreferences.showWhenPaused
+        .withSettingsFallback("Discord paused card preference", false)
+        .stateIn(viewModelScope, SettingsSharing, false)
+
+    fun setDiscordShowWhenPaused(show: Boolean) {
+        launchSettingsAction("update Discord paused card") {
+            discordPresencePreferences.setShowWhenPaused(show)
         }
     }
     val ytAccountPlaylists = ytMusicLibraryManager.accountPlaylists
@@ -434,6 +479,13 @@ class SettingsViewModel @Inject constructor(
 
     fun disconnectScrobbler(service: ExtraService) = runScrobblerAction(service) {
         extraScrobblerPreferences.clear(service)
+        val expected = when (service) {
+            ExtraService.LISTENBRAINZ -> "LISTENBRAINZ"
+            ExtraService.LIBREFM -> "LIBREFM"
+        }
+        if (misc.value.statsProvider == expected) {
+            settingsPreferences.setStatsProvider(null)
+        }
         null
     }
 
@@ -553,6 +605,9 @@ class SettingsViewModel @Inject constructor(
     fun disconnectLastFm() {
         launchSettingsAction("disconnect Last.fm") {
             authRepository.signOut()
+            if (misc.value.statsProvider == "LAST_FM") {
+                settingsPreferences.setStatsProvider(null)
+            }
             _lastFmAuthUrl.value = null
             _uiState.update { it.copy(toastMessage = appContext.getString(com.lastwave.app.R.string.toast_lfm_off)) }
         }
@@ -650,6 +705,14 @@ class SettingsViewModel @Inject constructor(
         settingsPreferences.setShowAutoEqInVolumePanel(enabled)
     }
 
+    fun setMusicVideoFullBleed(enabled: Boolean) = launchSettingsAction("update music video layout") {
+        settingsPreferences.setMusicVideoFullBleed(enabled)
+    }
+
+    fun setNowPlayingDesign(design: com.lastwave.app.data.local.NowPlayingDesign) = launchSettingsAction("update player design") {
+        settingsPreferences.setNowPlayingDesign(design)
+    }
+
     fun setButtonNowPlayingEnabled(enabled: Boolean) = launchSettingsAction("update button now playing setting") {
         settingsPreferences.setButtonNowPlayingEnabled(enabled)
     }
@@ -729,6 +792,11 @@ class SettingsViewModel @Inject constructor(
             .withSettingsFallback("internal direct output", false)
             .stateIn(viewModelScope, SettingsSharing, false)
 
+    val qualcommDirectEnabled: StateFlow<Boolean> =
+        com.lastwave.app.playback.usb.InternalDirectPrefs.qualcommDirectFlow(context)
+            .withSettingsFallback("qualcomm direct output", false)
+            .stateIn(viewModelScope, SettingsSharing, false)
+
     val forceSoftwareVolume: StateFlow<Boolean> =
         com.lastwave.app.playback.usb.InternalDirectPrefs.forceSoftwareVolumeFlow(context)
             .withSettingsFallback("software volume", false)
@@ -759,6 +827,11 @@ class SettingsViewModel @Inject constructor(
                 it.copy(toastMessage = context.getString(com.lastwave.app.R.string.settings_internal_direct_enabled_toast))
             }
         }
+        musicPlayer.refreshInternalDirectAvailability()
+    }
+
+    fun setQualcommDirectEnabled(enabled: Boolean) = launchSettingsAction("update qualcomm direct output") {
+        com.lastwave.app.playback.usb.InternalDirectPrefs.setQualcommDirect(context, enabled)
         musicPlayer.refreshInternalDirectAvailability()
     }
 
@@ -999,6 +1072,7 @@ class SettingsViewModel @Inject constructor(
             discoverRepository.clearRecommendationExclusions()
             podcastProgressStore.clear()
             playlistRepository.clearAll()
+            listenBrainzHistoryImport.clear()
             runCatching { ytAuthManager.signOut() }
             // Screen-exit authentication can still be saving; reset must win that race.
             scrobblerActionJobs.values.toList().forEach { it.join() }
@@ -1044,6 +1118,8 @@ class SettingsViewModel @Inject constructor(
             }
         }
     }
+
+    val matchProgress = playlistImportManager.matchProgress
 
     fun handleCsvPicked(uri: android.net.Uri) {
         viewModelScope.launch(kotlinx.coroutines.Dispatchers.IO) {

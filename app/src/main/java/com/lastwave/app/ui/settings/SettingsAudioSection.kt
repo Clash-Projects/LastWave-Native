@@ -296,7 +296,7 @@ internal fun CrossfadeDurationRow(
     Card(
         shape = shape,
         colors = CardDefaults.cardColors(
-            containerColor = if (isHighlighted) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.25f) else MaterialTheme.colorScheme.surfaceContainerHigh
+            containerColor = if (isHighlighted) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.25f) else MaterialTheme.colorScheme.surfaceContainer
         ),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
         modifier = Modifier
@@ -337,6 +337,7 @@ internal fun CrossfadeDurationRow(
                 },
                 valueRange = 1f..12f,
                 steps = 10,
+                colors = lastWaveSliderColors(),
                 modifier = Modifier
                     .fillMaxWidth()
                     .padding(top = 6.dp),
@@ -417,7 +418,7 @@ internal fun AutoMixControlsCard(
     Card(
         shape = shape,
         colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh
+            containerColor = MaterialTheme.colorScheme.surfaceContainer
         ),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
         modifier = Modifier.fillMaxWidth(),
@@ -427,9 +428,17 @@ internal fun AutoMixControlsCard(
                 modifier = Modifier
                     .fillMaxWidth()
                     .clip(RoundedCornerShape(8.dp))
-                    .clickable { isExpanded = !isExpanded },
+                    .clickable { isExpanded = !isExpanded }
+                    .heightIn(min = 48.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
+                Icon(
+                    Icons.Rounded.Tune,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.size(24.dp),
+                )
+                Spacer(Modifier.width(16.dp))
                 Column(Modifier.weight(1f)) {
                     Text(
                         "Transition Duration",
@@ -457,7 +466,7 @@ internal fun AutoMixControlsCard(
                 Spacer(Modifier.width(4.dp))
                 IconButton(
                     onClick = { isExpanded = !isExpanded },
-                    modifier = Modifier.size(32.dp),
+                    modifier = Modifier.size(48.dp),
                 ) {
                     Icon(
                         imageVector = if (isExpanded) Icons.Rounded.KeyboardArrowUp else Icons.Rounded.KeyboardArrowDown,
@@ -507,6 +516,7 @@ internal fun AutoMixControlsCard(
                         },
                         valueRange = 11f..30f,
                         steps = 18,
+                        colors = lastWaveSliderColors(),
                         modifier = Modifier.fillMaxWidth(),
                     )
 
@@ -522,8 +532,6 @@ internal fun AutoMixControlsCard(
             }
 
             Spacer(Modifier.height(12.dp))
-            HorizontalDivider(color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f))
-            Spacer(Modifier.height(12.dp))
 
             Row(
                 modifier = Modifier
@@ -534,12 +542,13 @@ internal fun AutoMixControlsCard(
                 horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                IconBadge(
-                    icon = Icons.Rounded.FilterTiltShift,
-                    container = MaterialTheme.colorScheme.tertiaryContainer,
-                    tint = MaterialTheme.colorScheme.onTertiaryContainer,
+                Icon(
+                    imageVector = Icons.Rounded.FilterTiltShift,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.size(24.dp),
                 )
-                Spacer(Modifier.width(14.dp))
+                Spacer(Modifier.width(16.dp))
                 Column(Modifier.weight(1f)) {
                     Text(
                         "Bass swap",
@@ -560,15 +569,14 @@ internal fun AutoMixControlsCard(
                 Switch(
                     checked = settings.spectralFilterSweepsEnabled,
                     onCheckedChange = onSpectralSweepsChange,
-                    thumbContent = if (settings.spectralFilterSweepsEnabled) {
-                        {
-                            Icon(
-                                Icons.Rounded.Check,
-                                contentDescription = null,
-                                modifier = Modifier.size(androidx.compose.material3.SwitchDefaults.IconSize),
-                            )
-                        }
-                    } else null,
+                    colors = lastWaveSwitchColors(),
+                    thumbContent = {
+                        Icon(
+                            imageVector = if (settings.spectralFilterSweepsEnabled) Icons.Rounded.Check else Icons.Rounded.Close,
+                            contentDescription = null,
+                            modifier = Modifier.size(androidx.compose.material3.SwitchDefaults.IconSize),
+                        )
+                    },
                 )
             }
         }
@@ -592,7 +600,7 @@ internal fun MusicHapticsControlsCard(
     Card(
         shape = shape,
         colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh
+            containerColor = MaterialTheme.colorScheme.surfaceContainer
         ),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
         modifier = Modifier.fillMaxWidth(),
@@ -766,6 +774,14 @@ internal fun MusicHapticsControlsCard(
                 Switch(
                     checked = config.pauseOnBatterySaver,
                     onCheckedChange = onBatterySaverChange,
+                    colors = lastWaveSwitchColors(),
+                    thumbContent = {
+                        Icon(
+                            imageVector = if (config.pauseOnBatterySaver) Icons.Rounded.Check else Icons.Rounded.Close,
+                            contentDescription = null,
+                            modifier = Modifier.size(SwitchDefaults.IconSize),
+                        )
+                    },
                 )
             }
         }

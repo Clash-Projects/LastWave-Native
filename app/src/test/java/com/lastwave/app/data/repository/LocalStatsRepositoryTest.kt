@@ -1,0 +1,98 @@
+package com.lastwave.app.data.repository
+
+import com.google.common.truth.Truth.assertThat
+import com.lastwave.app.data.local.db.ListeningHistoryEntity
+import com.lastwave.app.data.local.db.SongPlayStatsEntity
+import com.lastwave.app.data.local.db.listeningEventId
+import com.lastwave.app.data.local.db.listeningTrackKey
+import org.junit.Test
+
+class LocalStatsRepositoryTest {
+    private val key = listeningTrackKey("Song", "Artist")
+    private fun listen(timestamp: Long, source: String = "listenbrainz") = ListeningHistoryEntity(
+        listeningEventId(source, "user", timestamp, key), key, "Song", "Artist", "Album",
+        timestamp, source = source, sourceAccount = "user",
+    )
+
+    @Test fun emptyListeningHistoryDoesNotTurnSavedLibraryIntoPlays() {
+        val result = aggregateLocalStats(emptyList(), emptyList())
+        assertThat(result.stats.scrobbles).isEqualTo(0L)
+        assertThat(result.topTracks).isEmpty()
+        assertThat(result.knownListeningMs).isEqualTo(0L)
+    }
+
+    @Test fun legacyPlaybackRemainsVisibleWithoutInventedEventsOrDates() {
+        val old = SongPlayStatsEntity(key, "Song", "Artist", totalPlayTimeMs = 765_432, playCount = 7, lastPlayedAtMillis = 123_000)
+        val result = aggregateLocalStats(listOf(old), emptyList())
+        assertThat(result.stats.scrobbles).isEqualTo(7L)
+        assertThat(result.knownListeningMs).isEqualTo(765_432L)
+        assertThat(result.topTracks.single().timestampMillis).isEqualTo(123_000L)
+        assertThat(result.history).isEmpty()
+        assertThat(result.hasLegacyTotals).isTrue()
+    }
+
+    @Test fun importingSamePlaysNeverAddsLegacyAggregatesTwice() {
+        val old = SongPlayStatsEntity(key, "Song", "Artist", totalPlayTimeMs = 600_000, playCount = 3)
+        val events = listOf(listen(1_000), listen(2_000), listen(3_000))
+        val result = aggregateLocalStats(listOf(old), events + events)
+        assertThat(result.stats.scrobbles).isEqualTo(3L)
+        assertThat(result.history).hasSize(3)
+        assertThat(result.stats.countsAreLowerBounds).isTrue()
+        assertThat(result.topArtists.single().playCount).isEqualTo(3L)
+        assertThat(result.topAlbums.single().playCount).isEqualTo(3L)
+        assertThat(result.knownListeningMs).isEqualTo(600_000L)
+    }
+
+    @Test fun matchingLocalAndImportedScrobbleCountsOnceRegardlessOfOrder() {
+        val imported = listen(42_000)
+        val local = listen(42_000, "local")
+        val result = aggregateLocalStats(emptyList(), listOf(imported, local, listen(43_000)))
+        assertThat(result.stats.scrobbles).isEqualTo(2L)
+        assertThat(result.history.map { it.listenedAtMillis }).containsExactly(42_000L, 43_000L)
+    }
+
+    @Test fun additionalDatedListensCanExceedOldAggregateWithoutFakeDuration() {
+        val old = SongPlayStatsEntity(key, "Song", "Artist", playCount = 1, totalPlayTimeMs = 100)
+        val result = aggregateLocalStats(listOf(old), listOf(listen(1_000), listen(2_000)))
+        assertThat(result.stats.scrobbles).isEqualTo(2L)
+        assertThat(result.knownListeningMs).isEqualTo(100L)
+        assertThat(result.stats.timerBaseSeconds).isEqualTo(0L)
+    }
+
+    @Test fun rawVideoMetadataAndCleanScrobbleMetadataShareOneTrackAndCount() {
+        val old = SongPlayStatsEntity("raw", "Song (Official Music Video)", "Artist - Topic", playCount = 3)
+        val result = aggregateLocalStats(listOf(old), listOf(listen(1_000), listen(2_000), listen(3_000)))
+        assertThat(result.stats.scrobbles).isEqualTo(3L)
+        assertThat(result.topTracks).hasSize(1)
+        assertThat(result.topTracks.single().name).isEqualTo("Song")
+        assertThat(result.topArtists.single().name).isEqualTo("Artist")
+    }
+
+    @Test fun separateLegacyMetadataVariantsPreserveTheirRealPlaybackTotals() {
+        val raw = SongPlayStatsEntity("raw", "Song (Official Audio)", "ArtistVEVO", playCount = 2, totalPlayTimeMs = 400)
+        val clean = SongPlayStatsEntity(key, "Song", "Artist", playCount = 1, totalPlayTimeMs = 200)
+        val result = aggregateLocalStats(listOf(raw, clean), emptyList())
+        assertThat(result.topTracks).hasSize(1)
+        assertThat(result.stats.scrobbles).isEqualTo(3L)
+        assertThat(result.knownListeningMs).isEqualTo(600L)
+    }
+
+    @Test fun duplicateImportedListenContributesKnownDurationAndAlbumToLocalEvent() {
+        val local = listen(42_000, "local").copy(album = "", durationMs = 0)
+        val imported = listen(42_000).copy(durationMs = 123_000)
+        val result = aggregateLocalStats(emptyList(), listOf(local, imported))
+        assertThat(result.stats.scrobbles).isEqualTo(1L)
+        assertThat(result.history.single().source).isEqualTo("local")
+        assertThat(result.history.single().album).isEqualTo("Album")
+        assertThat(result.history.single().durationMs).isEqualTo(123_000L)
+        assertThat(result.knownListeningMs).isEqualTo(123_000L)
+        assertThat(result.topAlbums.single().playCount).isEqualTo(1L)
+    }
+    @Test fun partialPlaybackAndSkipsDoNotAppearAsQualifiedListens() {
+        val partial = SongPlayStatsEntity(key, "Song", "Artist", totalPlayTimeMs = 45_000, playCount = 0, skipCount = 1)
+        val result = aggregateLocalStats(listOf(partial), emptyList())
+        assertThat(result.topTracks).isEmpty()
+        assertThat(result.stats.scrobbles).isEqualTo(0L)
+    }
+
+}

@@ -658,7 +658,10 @@ class ExclusiveUsbOutput @Inject constructor(
         // which raised the noise floor into audible hiss on sensitive IEMs.
         val requestBits = if (effectiveBits in 1..16) 24 else effectiveBits
         var (alt, wireBits) = usbAudio.findAltSetting(requestBits, effectiveRate, channelCount)
-        var rateSetBefore = usbAudio.setSampleRate(effectiveRate)
+        val isUac1 = usbAudio.currentUacVersion == 100
+        // UAC1 programs SAMPLING_FREQ_CONTROL on the streaming endpoint itself, so it
+        // must be sent after SET_INTERFACE activates the alt setting (not on alt=0).
+        var rateSetBefore = if (isUac1) false else usbAudio.setSampleRate(effectiveRate)
         if (!usbAudio.setAltSetting(alt)) {
             val fallbackAlt = usbAudio.findAltSetting(24, effectiveRate, channelCount)
             if (fallbackAlt.first != alt && usbAudio.setAltSetting(fallbackAlt.first)) {
@@ -667,6 +670,9 @@ class ExclusiveUsbOutput @Inject constructor(
             } else {
                 return failLocked("setAltSetting $alt failed", definitive = true)
             }
+        }
+        if (isUac1) {
+            rateSetBefore = usbAudio.setSampleRate(effectiveRate)
         }
         var reported = usbAudio.readSampleRate()
         if (!rateSetBefore || (reported > 0 && reported != effectiveRate)) {
@@ -778,6 +784,9 @@ class ExclusiveUsbOutput @Inject constructor(
                 selectedOut = narrowerOut
                 maxPacket = narrowerMax
                 dataInterval = narrowerInterval
+                if (isUac1) {
+                    rateSetBefore = usbAudio.setSampleRate(effectiveRate)
+                }
             } else {
                 var ratePool = (knownRates + listOf(96_000, 48_000, 44_100))
                     .filter { it in 1 until effectiveRate }

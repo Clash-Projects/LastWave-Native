@@ -163,25 +163,27 @@ class YtMusicRecommendationsTest {
     }
 
     @Test
-    fun canceledPlayerLookupDoesNotContinueToHomeOrFeedback() = runBlocking {
-        val account = YtConnection(cookies = mapOf("SAPISID" to "fixture-cookie"), accountName = "Fixture")
-        val api = api(MutableStateFlow(account))
-        val calls = mutableListOf<String>()
-        coEvery { api.post(
-            url = any(), body = any(), clientName = "WEB_REMIX", clientVersion = "test-version",
-            userAgent = WEB_USER_AGENT, authenticated = true, authenticatedAccount = account,
-        ) } answers {
-            calls += firstArg<String>().substringBefore('?').substringAfterLast('/')
-            throw kotlinx.coroutines.CancellationException("Canceled")
+    fun canceledPlayerLookupDoesNotContinueToHomeOrFeedback() {
+        runBlocking {
+            val account = YtConnection(cookies = mapOf("SAPISID" to "fixture-cookie"), accountName = "Fixture")
+            val api = api(MutableStateFlow(account))
+            val calls = mutableListOf<String>()
+            coEvery { api.post(
+                url = any(), body = any(), clientName = "WEB_REMIX", clientVersion = "test-version",
+                userAgent = WEB_USER_AGENT, authenticated = true, authenticatedAccount = account,
+            ) } answers {
+                calls += firstArg<String>().substringBefore('?').substringAfterLast('/')
+                throw kotlinx.coroutines.CancellationException("Canceled")
+            }
+            var canceled = false
+            try {
+                api.markNotInterested(songId, account)
+            } catch (_: kotlinx.coroutines.CancellationException) {
+                canceled = true
+            }
+            assertThat(canceled).isTrue()
+            assertThat(calls).containsExactly("next")
         }
-        var canceled = false
-        try {
-            api.markNotInterested(songId, account)
-        } catch (_: kotlinx.coroutines.CancellationException) {
-            canceled = true
-        }
-        assertThat(canceled).isTrue()
-        assertThat(calls).containsExactly("next")
     }
 
     @Test

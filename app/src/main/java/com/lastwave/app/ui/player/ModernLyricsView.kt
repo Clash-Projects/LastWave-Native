@@ -192,6 +192,7 @@ fun ModernLyricsPanel(
     onTryAnotherLyricsSource: (() -> Unit)? = null,
     resolvedArtworkUrl: String? = null,
 ) {
+    val playerForeground = LocalPlayerForeground.current
     val track = state.current ?: return
 
     var showShareDialog by rememberSaveable { mutableStateOf(false) }
@@ -504,8 +505,8 @@ fun ModernLyricsPanel(
                                     ) {
                                         Surface(
                                             shape = CircleShape,
-                                            color = liquidGlassContainerColor(Color.White.copy(alpha = 0.16f)),
-                                            contentColor = Color.White.copy(alpha = 0.92f),
+                                            color = liquidGlassContainerColor(playerForeground.copy(alpha = 0.16f)),
+                                            contentColor = playerForeground.copy(alpha = 0.92f),
                                         ) {
                                             Text(
                                                 text = syncLabel,
@@ -527,7 +528,6 @@ fun ModernLyricsPanel(
                                         subReveal = { subReveal.value },
                                         displayMode = displayMode,
                                         progressFlow = progressFlow,
-                                        progressInitial = progressInitial,
                                         state = state,
                                         player = player,
                                         lyricsOffsetMs = lyricsOffsetMs,

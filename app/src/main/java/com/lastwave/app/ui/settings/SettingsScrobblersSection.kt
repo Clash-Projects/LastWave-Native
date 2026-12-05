@@ -29,6 +29,9 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.lastwave.app.data.scrobbler.ListenBrainzImportViewModel
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -81,11 +84,10 @@ internal fun ScrobblerIntegrationCard(
                 horizontalArrangement = Arrangement.spacedBy(16.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Icon(
-                    Icons.Rounded.Album,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.size(24.dp),
+                IconBadge(
+                    icon = if (service == ExtraService.LISTENBRAINZ) SettingsServiceGlyphs.ListenBrainz else Icons.Rounded.Album,
+                    container = MaterialTheme.colorScheme.primaryContainer,
+                    tint = MaterialTheme.colorScheme.onPrimaryContainer,
                 )
                 Column(Modifier.weight(1f)) {
                     Text(service.displayName, style = MaterialTheme.typography.titleMedium)
@@ -161,6 +163,9 @@ internal fun ScrobblerIntegrationCard(
                     TextButton(onClick = onOpenTokenPage) { Text(stringResource(R.string.set_scrobbler_get_token)) }
                 }
             }
+            if (usesToken && account.connected) {
+                ListenBrainzLocalHistory(account)
+            }
             connection.error?.let {
                 Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
             }
@@ -182,5 +187,31 @@ internal fun ScrobblerIntegrationCard(
                 TextButton(onClick = { showDisconnectConfirm = false }) { Text(stringResource(R.string.common_cancel)) }
             },
         )
+    }
+}
+
+@Composable
+private fun ListenBrainzLocalHistory(
+    account: ScrobblerAccount,
+    viewModel: ListenBrainzImportViewModel = hiltViewModel(),
+) {
+    val state by viewModel.state.collectAsStateWithLifecycle()
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text("ListenBrainz history on this device", style = MaterialTheme.typography.titleSmall)
+        Text(
+            "Save your complete listening history for offline Local statistics. Original dates are preserved; syncing again skips duplicates.",
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        if (state.running) {
+            ExpressiveLoadingIndicator(message = state.message ?: "Importing listening history")
+        } else {
+            Button(onClick = { viewModel.start(account) }, shape = ExpressivePillShape) {
+                Text(if (state.message?.startsWith("Import paused") == true) "Resume import" else "Sync history to Local")
+            }
+        }
+        state.message?.takeIf { !state.running }?.let {
+            Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
     }
 }

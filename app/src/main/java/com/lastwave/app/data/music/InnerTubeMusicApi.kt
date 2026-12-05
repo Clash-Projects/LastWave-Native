@@ -560,11 +560,12 @@ class InnerTubeMusicApi @Inject constructor(
     }
 
     /**
-     * Plain lyrics from a video's YouTube Music "Lyrics" tab, when it has
-     * one: `next` names the tab's browse endpoint, `browse` answers with a
-     * description shelf holding the text.
+     * Lyrics from a video's YouTube Music "Lyrics" tab, when it has one:
+     * `next` names the tab's browse endpoint, an unauthenticated mobile
+     * (`ANDROID_MUSIC`) `browse` call yields timed cues when present, and a
+     * standard `WEB_REMIX` `browse` serves as fallback for plain descriptions.
      */
-    suspend fun fetchLyricsTabText(videoId: String): String? {
+    suspend fun fetchLyricsTabContent(videoId: String): YouTubeMusicTabLyrics? {
         val id = videoId.trim()
         if (!VIDEO_ID_PATTERN.matches(id)) return null
         val config = getWebConfig()
@@ -595,24 +596,61 @@ class InnerTubeMusicApi @Inject constructor(
             ?: tabs.drop(1).firstNotNullOfOrNull(::firstBrowseEndpoint)
             ?: return null
         val browseId = endpoint.string("browseId")?.takeIf { it.isNotBlank() } ?: return null
-        val params = endpoint.string("params")
-        val page = post(
+        val params = endpoint.string("params")?.takeIf { it.isNotBlank() }
+
+        // YouTube returns `timedLyricsData` only to mobile app clients and must
+        // stay unauthenticated so account headers do not reject the request.
+        val mobileClient = playerClients(config).firstOrNull { it.name == "ANDROID_MUSIC" }
+        val mobilePage = if (mobileClient != null) {
+            try {
+                post(
+                    url = "$MUSIC_API/browse?key=${mobileClient.apiKey}&prettyPrint=false",
+                    body = buildJsonObject {
+                        put("context", playerRequestContext(mobileClient, config.visitorData))
+                        put("browseId", browseId)
+                        params?.let { put("params", it) }
+                    },
+                    clientName = mobileClient.name,
+                    clientVersion = mobileClient.version,
+                    userAgent = mobileClient.userAgent,
+                    authenticated = false,
+                    visitorData = config.visitorData,
+                    callTimeoutMs = RELATED_REQUEST_TIMEOUT_MS,
+                )
+            } catch (cancellation: kotlinx.coroutines.CancellationException) {
+                throw cancellation
+            } catch (_: Exception) {
+                null
+            }
+        } else null
+
+        if (mobilePage != null) {
+            val timed = parseTimedLyricsPayload(mobilePage)
+            if (timed.isNotEmpty()) {
+                return YouTubeMusicTabLyrics(
+                    timedEntries = timed,
+                    untimedText = timed.joinToString("\n") { it.line },
+                )
+            }
+            parseDescriptionShelfLyrics(mobilePage, ::youtubeText)?.let { plain ->
+                return YouTubeMusicTabLyrics(untimedText = plain)
+            }
+        }
+
+        val webPage = post(
             url = "$MUSIC_API/browse?key=${config.apiKey}&prettyPrint=false",
             body = buildJsonObject {
                 put("context", context("WEB_REMIX", config.clientVersion, config.visitorData))
                 put("browseId", browseId)
-                params?.takeIf { it.isNotBlank() }?.let { put("params", it) }
+                params?.let { put("params", it) }
             },
             clientName = "WEB_REMIX",
             clientVersion = config.clientVersion,
             userAgent = WEB_USER_AGENT,
             callTimeoutMs = RELATED_REQUEST_TIMEOUT_MS,
         )
-        val shelves = mutableListOf<JsonObject>()
-        collectObjects(page, "musicDescriptionShelfRenderer", shelves)
-        return shelves.firstNotNullOfOrNull { shelf ->
-            youtubeText(shelf["description"])?.trim()?.takeIf { it.isNotBlank() }
-        }
+        val plainText = parseDescriptionShelfLyrics(webPage, ::youtubeText) ?: return null
+        return YouTubeMusicTabLyrics(untimedText = plainText)
     }
 
     /**
@@ -2215,6 +2253,7 @@ class InnerTubeMusicApi @Inject constructor(
                 ?: item.obj("title")?.array("runs")?.firstOrNull()?.asObject()?.obj("navigationEndpoint")?.obj("browseEndpoint")
             val browseId = nav?.string("browseId") ?: ""
             if (browseId.isBlank() || browseId.startsWith("UC")) return@mapNotNull null
+            if (isPlaylistBrowseEndpoint(nav)) return@mapNotNull null
             val subtitleRuns = item.obj("subtitle")?.array("runs")?.mapNotNull { it.asObject()?.string("text") }.orEmpty()
             val year = subtitleRuns.firstOrNull { it.trim().matches(com.lastwave.app.util.ArtistHelper.YEAR) }
             // The type label is localized too ("Albüm", "Tekli", "Single'lar"),
@@ -2418,6 +2457,28 @@ class InnerTubeMusicApi @Inject constructor(
         parsePlaylistRenderers(fallbackRoot).take(limit)
     }
 
+    /** Full "A, B & C" artist credit for [videoId] from the YouTube Music /next queue entry. */
+    private suspend fun fullArtistCreditFromNext(videoId: String, config: WebConfig): String? = try {
+        val root = post(
+            url = "$MUSIC_API/next?key=${config.apiKey}&prettyPrint=false",
+            body = buildJsonObject {
+                put("context", context("WEB_REMIX", config.clientVersion, config.visitorData))
+                put("videoId", videoId)
+                put("isAudioOnly", true)
+            },
+            clientName = "WEB_REMIX",
+            clientVersion = config.clientVersion,
+            userAgent = WEB_USER_AGENT,
+            callTimeoutMs = RELATED_REQUEST_TIMEOUT_MS,
+        )
+        parseRadioResponse(root).tracks.firstOrNull { it.videoId == videoId }
+            ?.artist?.takeIf { it.isNotBlank() && it != "Unknown artist" }
+    } catch (e: kotlinx.coroutines.CancellationException) {
+        throw e
+    } catch (_: Exception) {
+        null
+    }
+
     /** Fetches rich metadata (title, artist, album, artwork) for a single YouTube video ID */
     suspend fun fetchSongDetails(videoId: String): YouTubeMusicTrack? = withContext(Dispatchers.IO) {
         if (videoId.isBlank()) return@withContext null
@@ -2437,7 +2498,7 @@ class InnerTubeMusicApi @Inject constructor(
             )
             val videoDetails = root.obj("videoDetails")
             var title = videoDetails?.string("title")
-            var artist = videoDetails?.string("author")
+            var artist = videoDetails?.string("author").orEmpty()
             val durationSec = videoDetails?.string("lengthSeconds")?.toIntOrNull()
             val thumbs = videoDetails?.obj("thumbnail")?.array("thumbnails")
             val artworkUrl = thumbs?.lastOrNull()?.let { (it as? JsonObject)?.string("url") }?.highResolutionArtwork()
@@ -2452,6 +2513,15 @@ class InnerTubeMusicApi @Inject constructor(
                         artist = parts[0].trim()
                         title = parts[1].trim()
                     }
+                }
+                // videoDetails.author is only the uploading channel (the primary
+                // artist). The /next byline carries the full credit, so prefer it
+                // when it names more artists (issue #788).
+                fullArtistCreditFromNext(videoId, config)?.let { full ->
+                    if (full.length > artist.length &&
+                        com.lastwave.app.util.ArtistHelper.splitArtists(full).size >
+                        com.lastwave.app.util.ArtistHelper.splitArtists(artist).size
+                    ) artist = full
                 }
                 return@withContext YouTubeMusicTrack(
                     videoId = videoId,

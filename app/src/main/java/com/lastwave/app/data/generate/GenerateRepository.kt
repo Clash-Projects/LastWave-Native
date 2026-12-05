@@ -12,6 +12,13 @@ import com.lastwave.app.data.music.YouTubeMusicTrack
 import com.lastwave.app.data.network.LastFmApiService
 import com.lastwave.app.data.playlist.PlaylistRepository
 import com.lastwave.app.data.recommend.RecommendationRepository
+import com.lastwave.app.data.scrobbler.ExtraScrobblerPreferences
+import com.lastwave.app.data.scrobbler.ExtraService
+import com.lastwave.app.data.scrobbler.ExtraStatsRepository
+import com.lastwave.app.data.scrobbler.ListenBrainzClient
+import com.lastwave.app.util.ArtistHelper
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.CoroutineScope
@@ -56,6 +63,9 @@ class GenerateRepository @Inject constructor(
     private val recommendationRepository: RecommendationRepository,
     private val songPlayStatsDao: SongPlayStatsDao,
     private val downloadedTrackDao: DownloadedTrackDao,
+    private val extraScrobblerPreferences: ExtraScrobblerPreferences,
+    private val extraStatsRepository: ExtraStatsRepository,
+    private val listenBrainzClient: ListenBrainzClient,
 ) {
     private val json = Json { ignoreUnknownKeys = true }
     private val requestScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
@@ -208,7 +218,7 @@ class GenerateRepository @Inject constructor(
     private suspend fun isLastFmAvailable(): Boolean {
         val session = sessionPreferences.awaitLoadedSession()
         if (session.username.isBlank() || session.username.equals("Guest User", ignoreCase = true)) return false
-        return true
+        return session.apiKey.isNotBlank()
     }
 
     /**
@@ -581,41 +591,106 @@ class GenerateRepository @Inject constructor(
         return filterRecommendationExclusions(fallback.map { it.toGeneratedTrack() }).take(limit)
     }
 
+    private fun com.lastwave.app.data.repository.HomeTrack.toGeneratedTrack() = GeneratedTrack(
+        name = name,
+        artist = artist,
+        album = album,
+        artworkUrl = artworkUrl,
+        playcount = playCount.toLong(),
+    )
+
+    private fun brainzRange(period: String): String = when (period) {
+        "7day" -> "week"
+        "1month" -> "month"
+        "3month" -> "quarter"
+        "6month" -> "half_yearly"
+        "12month" -> "year"
+        else -> "all_time"
+    }
+
     suspend fun fetchTopTracks(limit: Int, period: String = "overall"): List<GeneratedTrack> {
-        val user = username()
-        if (user.isBlank() || user.equals("Guest User", ignoreCase = true)) {
-            return fetchChartTracks(limit)
+        val account = extraScrobblerPreferences.current(ExtraService.LISTENBRAINZ)
+        if (account.connected) {
+            val rangedTracks = extraStatsRepository.fetchBrainzTopTracks(account, brainzRange(period), limit * 2)
+            val sourceTracks = if (rangedTracks.isNotEmpty()) {
+                rangedTracks
+            } else {
+                val statsData = runCatching { extraStatsRepository.fetch(ExtraService.LISTENBRAINZ, account).getOrNull() }.getOrNull()
+                if (period == "overall") {
+                    statsData?.topTracks.orEmpty().ifEmpty { statsData?.recent.orEmpty() }
+                } else {
+                    val days = when (period) {
+                        "7day" -> 7L
+                        "1month" -> 30L
+                        "3month" -> 90L
+                        "6month" -> 180L
+                        "12month" -> 365L
+                        else -> 0L
+                    }
+                    val cutoff = if (days > 0L) System.currentTimeMillis() - days * 86_400_000L else 0L
+                    statsData?.recent.orEmpty().filter { cutoff == 0L || (it.timestampMillis ?: 0L) >= cutoff }
+                }
+            }
+            val allowed = filterPlayable(shuffle(filterRecommendationExclusions(sourceTracks.map { it.toGeneratedTrack() }))).take(limit)
+            if (allowed.isNotEmpty()) return allowed
         }
-        val page = (1..3).random()
-        return try {
-            val result = call(
-                mapOf("method" to "user.gettoptracks", "user" to user, "period" to period, "limit" to (limit * 2).coerceAtLeast(limit).toString(), "page" to page.toString()),
-            )
-            val tracks = GenerateJson.normalise(result["toptracks"]?.jsonObject?.get("track"))
-            val playable = filterPlayable(shuffle(filterRecommendationExclusions(tracks))).take(limit)
-            if (playable.isNotEmpty()) playable else fetchChartTracks(limit)
-        } catch (e: Exception) {
-            fetchChartTracks(limit)
+        if (isLastFmAvailable()) {
+            try {
+                val result = call(mapOf(
+                    "method" to "user.gettoptracks", "user" to username(), "period" to period,
+                    "limit" to (limit * 2).toString(), "page" to "1",
+                ))
+                val tracks = GenerateJson.normalise(result["toptracks"]?.jsonObject?.get("track"))
+                val allowed = filterPlayable(shuffle(filterRecommendationExclusions(tracks))).take(limit)
+                if (allowed.isNotEmpty()) return allowed
+            } catch (error: Exception) {
+                currentCoroutineContext().ensureActive()
+            }
         }
+        val days = when (period) {
+            "7day" -> 7L
+            "1month" -> 30L
+            "3month" -> 90L
+            "6month" -> 180L
+            "12month" -> 365L
+            else -> null
+        }
+        val cutoff = days?.let { System.currentTimeMillis() - it * 86_400_000L }
+        val local = songPlayStatsDao.getAll()
+            .filter { cutoff == null || it.lastPlayedAtMillis >= cutoff }
+            .sortedByDescending { it.playCount }
+            .map { GeneratedTrack(it.title, it.artist, playcount = it.playCount.toLong()) }
+        val personal = local.ifEmpty {
+            if (period == "overall") tasteProfileProvider.get().topTracksRaw else emptyList()
+        }
+        val allowed = filterPlayable(shuffle(filterRecommendationExclusions(personal))).take(limit)
+        return allowed.ifEmpty { fetchChartTracks(limit) }
     }
 
     suspend fun fetchRecentTracks(limit: Int): List<GeneratedTrack> {
-        val user = username()
-        if (user.isBlank() || user.equals("Guest User", ignoreCase = true)) {
-            return fetchChartTracks(limit)
+        val account = extraScrobblerPreferences.current(ExtraService.LISTENBRAINZ)
+        if (account.connected) {
+            val tracks = extraStatsRepository.fetchRecent(ExtraService.LISTENBRAINZ, account)
+                .getOrNull()?.tracks.orEmpty().map { it.toGeneratedTrack() }
+            val allowed = filterPlayable(shuffle(filterRecommendationExclusions(tracks))).take(limit)
+            if (allowed.isNotEmpty()) return allowed
         }
-        return try {
-            val result = call(mapOf("method" to "user.getrecenttracks", "user" to user, "limit" to (limit * 2).coerceAtLeast(limit).toString()))
-            val raw = result["recenttracks"]?.jsonObject?.get("track")
-            val withoutNowPlaying = GenerateJson.asObjectList(raw)
-                .filterNot { it["@attr"]?.jsonObject?.get("nowplaying") != null }
-            val tracks = filterPlayable(
-                shuffle(filterRecommendationExclusions(GenerateJson.normalise(JsonArray(withoutNowPlaying)))),
-            ).take(limit)
-            if (tracks.isNotEmpty()) tracks else fetchChartTracks(limit)
-        } catch (e: Exception) {
-            fetchChartTracks(limit)
+        if (isLastFmAvailable()) {
+            try {
+                val result = call(mapOf("method" to "user.getrecenttracks", "user" to username(), "limit" to (limit * 2).toString()))
+                val withoutNowPlaying = GenerateJson.asObjectList(result["recenttracks"]?.jsonObject?.get("track"))
+                    .filterNot { it["@attr"]?.jsonObject?.get("nowplaying") != null }
+                val allowed = filterPlayable(shuffle(filterRecommendationExclusions(
+                    GenerateJson.normalise(JsonArray(withoutNowPlaying)),
+                ))).take(limit)
+                if (allowed.isNotEmpty()) return allowed
+            } catch (error: Exception) {
+                currentCoroutineContext().ensureActive()
+            }
         }
+        val personal = tasteProfileProvider.get().recentTracksRaw
+        return filterPlayable(shuffle(filterRecommendationExclusions(personal))).take(limit)
+            .ifEmpty { fetchChartTracks(limit) }
     }
 
     suspend fun fetchSimilarTracks(
@@ -741,7 +816,9 @@ class GenerateRepository @Inject constructor(
     }
 
     suspend fun fetchSimilarArtistTracks(artist: String, limit: Int): List<GeneratedTrack> = kotlinx.coroutines.supervisorScope {
+        val lastFmAvailable = runCatching { isLastFmAvailable() }.getOrDefault(false)
         val lastFm = async(Dispatchers.IO) {
+            if (!lastFmAvailable) return@async emptyList()
             try {
                 val result = call(mapOf("method" to "artist.getsimilar", "artist" to artist, "limit" to "20"))
                 val artistNames = GenerateJson.namesOf(result["similarartists"]?.jsonObject?.get("artist")).shuffled().take(8)
@@ -775,6 +852,32 @@ class GenerateRepository @Inject constructor(
                 emptyList()
             }
         }
+        val brainzSimilar = async(Dispatchers.IO) {
+            if (lastFmAvailable) return@async emptyList()
+            try {
+                val account = extraScrobblerPreferences.current(ExtraService.LISTENBRAINZ)
+                val tags = listenBrainzClient.artistTags(artist, account)
+                val tag = tags.firstOrNull() ?: return@async emptyList()
+                val relatedArtists = listenBrainzClient.genreArtists(tag, 8)
+                    .filterNot { it.equals(artist, ignoreCase = true) }
+                    .shuffled()
+                    .take(4)
+                kotlinx.coroutines.supervisorScope {
+                    relatedArtists.map { relArtist ->
+                        async(Dispatchers.IO) {
+                            runCatching {
+                                innerTube.searchSongs("$relArtist songs", 4, prefetchStreams = false)
+                                    .map { it.toGeneratedTrack() }
+                            }.getOrDefault(emptyList())
+                        }
+                    }.awaitAll().flatten()
+                }
+            } catch (cancellation: CancellationException) {
+                throw cancellation
+            } catch (_: Exception) {
+                emptyList()
+            }
+        }
         val youtube = async(Dispatchers.IO) {
             try {
                 val seed = innerTube.searchSongs("$artist songs", limit = 3, prefetchStreams = false).firstOrNull()
@@ -794,12 +897,15 @@ class GenerateRepository @Inject constructor(
                 emptyList()
             }
         }
-        val blended = blendSources(youtube.await().shuffled(), lastFm.await().shuffled())
+        val secondary = if (lastFmAvailable) lastFm.await() else brainzSimilar.await()
+        val blended = blendSources(youtube.await().shuffled(), secondary.shuffled())
         filterPlayable(filterRecommendationExclusions(blended)).take(limit)
     }
 
     suspend fun fetchTagTracks(tag: String, limit: Int): List<GeneratedTrack> = kotlinx.coroutines.supervisorScope {
+        val lastFmAvailable = runCatching { isLastFmAvailable() }.getOrDefault(false)
         val lastFm = async(Dispatchers.IO) {
+            if (!lastFmAvailable) return@async emptyList()
             try {
                 val page = (1..8).random()
                 val result = call(mapOf("method" to "tag.gettoptracks", "tag" to tag, "limit" to minOf(limit * 3, 100).toString(), "page" to page.toString()))
@@ -808,6 +914,26 @@ class GenerateRepository @Inject constructor(
                 throw cancellation
             } catch (error: Exception) {
                 Log.d(TAG, "Last.fm tag source unavailable", error)
+                emptyList()
+            }
+        }
+        val brainzTagTracks = async(Dispatchers.IO) {
+            if (lastFmAvailable) return@async emptyList()
+            try {
+                val artists = listenBrainzClient.genreArtists(tag, 8).shuffled().take(4)
+                kotlinx.coroutines.supervisorScope {
+                    artists.map { artist ->
+                        async(Dispatchers.IO) {
+                            runCatching {
+                                innerTube.searchSongs("$artist songs", 4, prefetchStreams = false)
+                                    .map { it.toGeneratedTrack() }
+                            }.getOrDefault(emptyList())
+                        }
+                    }.awaitAll().flatten().shuffled()
+                }
+            } catch (cancellation: CancellationException) {
+                throw cancellation
+            } catch (_: Exception) {
                 emptyList()
             }
         }
@@ -823,7 +949,8 @@ class GenerateRepository @Inject constructor(
                 emptyList()
             }
         }
-        val blended = blendSources(youtube.await(), lastFm.await())
+        val secondary = if (lastFmAvailable) lastFm.await() else brainzTagTracks.await()
+        val blended = blendSources(youtube.await(), secondary)
         filterPlayable(filterRecommendationExclusions(blended)).take(limit)
     }
 
@@ -876,8 +1003,10 @@ class GenerateRepository @Inject constructor(
             .forEach { weighted += Weighted(it, 4) }
 
         // Weight 3: local Room seeds (liked + saved) keep guest/offline personal.
-        runCatching { localSeedPool(limit = 12) }.getOrDefault(emptyList())
-            .shuffled().take(8).forEach { weighted += Weighted(it, 3) }
+        (tasteProfile?.recentTracksRaw.orEmpty() + tasteProfile?.topTracksRaw.orEmpty() +
+            runCatching { localSeedPool(limit = 12) }.getOrDefault(emptyList()))
+            .distinctBy(GeneratedTrack::key).shuffled().take(12)
+            .forEach { weighted += Weighted(it, 3) }
 
         // Bucket A — weight 3: recent plays + similar (Last.fm supplementary only)
         if (lastFmAvailable) {
@@ -994,6 +1123,52 @@ class GenerateRepository @Inject constructor(
         }
         } // end Last.fm Buckets B/B2/C (supplementary only)
 
+        // ListenBrainz personal history + CF recommendations + genre discovery when connected
+        val lbAccount = runCatching { extraScrobblerPreferences.current(ExtraService.LISTENBRAINZ) }.getOrNull()
+        if (lbAccount?.connected == true) {
+            try {
+                onProgress("Blending ListenBrainz taste & discoveries\u2026")
+                coroutineScope {
+                    val lbStatsDeferred = async(Dispatchers.IO) {
+                        runCatching { extraStatsRepository.fetch(ExtraService.LISTENBRAINZ, lbAccount).getOrNull() }.getOrNull()
+                    }
+                    val cfRecsDeferred = async(Dispatchers.IO) {
+                        runCatching { listenBrainzClient.userRecommendations(lbAccount, maxOf(25, total)) }.getOrDefault(emptyList())
+                    }
+                    val lbData = lbStatsDeferred.await()
+                    val cfRecs = cfRecsDeferred.await()
+                    cfRecs.shuffled().take(total).forEach { (title, artist) ->
+                        weighted += Weighted(GeneratedTrack(title, artist), 3)
+                    }
+                    if (lbData != null) {
+                        val lbRecent = lbData.recent.map { it.toGeneratedTrack() }.shuffled().take(8)
+                        lbRecent.forEach { weighted += Weighted(it, 3) }
+                        lbData.topTracks.map { it.toGeneratedTrack() }.shuffled().take(12).forEach {
+                            weighted += Weighted(it, 2)
+                        }
+                        if (!lastFmAvailable) {
+                            val lbRadio = lbRecent.take(3).map { seed ->
+                                async(Dispatchers.IO) {
+                                    runCatching { fetchYouTubeRadio(seed.name, seed.artist, null, limit = 10) }.getOrDefault(emptyList())
+                                }
+                            }.awaitAll().flatten()
+                            lbRadio.forEach { weighted += Weighted(it, 3) }
+                            val tag = tasteProfile?.topTags?.firstOrNull()
+                            if (!tag.isNullOrBlank() && weighted.size < total * 2) {
+                                runCatching { fetchTagTracks(tag, maxOf(10, total / 2)) }
+                                    .getOrDefault(emptyList())
+                                    .forEach { weighted += Weighted(it, 1) }
+                            }
+                        }
+                    }
+                }
+            } catch (cancellation: CancellationException) {
+                throw cancellation
+            } catch (error: Exception) {
+                Log.d(TAG, "fetchMix ListenBrainz enrichment miss", error)
+            }
+        }
+
         // Guest/offline pad: public charts keep the mix full when taste is thin.
         if (weighted.size < total) {
             runCatching { publicChartsFallback(total) }.getOrDefault(emptyList())
@@ -1094,7 +1269,8 @@ class GenerateRepository @Inject constructor(
 
         // 1. Similar artists' top tracks (Last.fm) — the core "same taste,
         //    different songs" source.
-        val simArtistJobs = seedArtists.map { artist ->
+        val lastFmAvailable = runCatching { isLastFmAvailable() }.getOrDefault(false)
+        val simArtistJobs = if (lastFmAvailable) seedArtists.map { artist ->
             async(Dispatchers.IO) {
                 try {
                     val sim = call(mapOf("method" to "artist.getsimilar", "artist" to artist, "limit" to "12"))
@@ -1116,10 +1292,10 @@ class GenerateRepository @Inject constructor(
                     emptyList()
                 }
             }
-        }
+        } else emptyList()
 
         // 2. Similar tracks for seed tracks (Last.fm).
-        val simTrackJobs = seedTracks.map { seed ->
+        val simTrackJobs = if (lastFmAvailable) seedTracks.map { seed ->
             async(Dispatchers.IO) {
                 try {
                     val d = call(mapOf("method" to "track.getsimilar", "track" to seed.name, "artist" to seed.artist, "limit" to "12"))
@@ -1128,12 +1304,10 @@ class GenerateRepository @Inject constructor(
                     emptyList()
                 }
             }
-        }
+        } else emptyList()
 
-        // 3. Deep cuts from the playlist's own artists (Last.fm) — random
-        //    pages surface album tracks beyond the hits the source playlist
-        //    already captured.
-        val directArtistJobs = seedArtists.map { artist ->
+        // 3. Deep cuts from the playlist's own artists (Last.fm) or YouTube/ListenBrainz fallback
+        val directArtistJobs = if (lastFmAvailable) seedArtists.map { artist ->
             async(Dispatchers.IO) {
                 try {
                     val page = (1..3).random()
@@ -1142,6 +1316,18 @@ class GenerateRepository @Inject constructor(
                 } catch (_: Exception) {
                     emptyList()
                 }
+            }
+        } else seedArtists.map { artist ->
+            async(Dispatchers.IO) {
+                runCatching {
+                    val account = extraScrobblerPreferences.current(ExtraService.LISTENBRAINZ)
+                    val tags = listenBrainzClient.artistTags(artist, account)
+                    val tagArtists = tags.firstOrNull()?.let { listenBrainzClient.genreArtists(it, 6) }.orEmpty()
+                    val targets = (listOf(artist) + tagArtists.filterNot { it.equals(artist, true) }.take(2))
+                    targets.flatMap { target ->
+                        innerTube.searchSongs("$target songs", 5, prefetchStreams = false).map { it.toGeneratedTrack() }
+                    }
+                }.getOrDefault(emptyList())
             }
         }
 
@@ -1170,7 +1356,7 @@ class GenerateRepository @Inject constructor(
         pool.addAll(ytJobs.awaitAll().flatten())
 
         // 5. Genre-tag discovery when the pool is still thin.
-        if (pool.size < count) {
+        if (pool.size < count && lastFmAvailable) {
             try {
                 val tagJobs = seedArtists.take(3).map { artist ->
                     async(Dispatchers.IO) {
@@ -1224,7 +1410,7 @@ class GenerateRepository @Inject constructor(
 
         // 7. Last-resort: one more similar-artist sweep, then chart filler —
         //    a slightly-less-on-taste 20+ beats a half-empty playlist.
-        if (result.size < minSize) {
+        if (result.size < minSize && lastFmAvailable) {
             try {
                 val extraArtists = distinctArtists.shuffled().take(2)
                 val extra = coroutineScope {
@@ -1333,16 +1519,30 @@ class GenerateRepository @Inject constructor(
 
         val blacklist = (profile.recentTrackKeys + profile.topTrackKeys).toMutableSet()
         blacklist.addAll(recommendationExclusionKeys())
+        val lbAccount = runCatching { extraScrobblerPreferences.current(ExtraService.LISTENBRAINZ) }.getOrNull()
+        val lbCfDeferred = async(Dispatchers.IO) {
+            if (lbAccount?.connected == true) {
+                runCatching { listenBrainzClient.userRecommendations(lbAccount, total) }
+                    .getOrDefault(emptyList())
+                    .map { (title, artist) -> GeneratedTrack(title, artist) }
+            } else emptyList()
+        }
+        val lbLovedDeferred = async(Dispatchers.IO) {
+            if (lbAccount?.connected == true) {
+                runCatching { listenBrainzClient.userLovedTracks(lbAccount, 150) }.getOrDefault(emptyList())
+            } else emptyList()
+        }
         if (lastFmAvailable) {
             try {
                 val lovedRes = call(mapOf("method" to "user.getlovedtracks", "user" to username(), "limit" to "200"))
                 GenerateJson.normalise(lovedRes["lovedtracks"]?.jsonObject?.get("track")).forEach { blacklist.add(it.key) }
             } catch (e: Exception) { Log.d(TAG, "fetchRecommendations loved-tracks miss", e) }
         }
+        lbLovedDeferred.await().forEach { (title, artist) -> blacklist.add(GeneratedTrack(title, artist).key) }
         val savedPlaylistKeys = savedPlaylistTrackKeys()
 
         // Supplementary: Last.fm scoring engine only when connected. Guest /
-        // offline skips it entirely and relies on YouTube + local.
+        // offline skips it entirely and relies on YouTube + ListenBrainz + local.
         val recommended: List<GeneratedTrack> = if (lastFmAvailable) {
             val engine = RecommendationEngine(
                 rawCall = { params -> call(params) },
@@ -1372,8 +1572,9 @@ class GenerateRepository @Inject constructor(
             // guest we await here (deferred is complete, no extra cost).
             runCatching { youtubeDeferred.await() }.getOrDefault(emptyList())
         }
+        val lbCfFresh = lbCfDeferred.await().filterNot { it.key in blacklist }
         val youtubeFresh = youtube.filterNot { it.key in blacklist }
-        // YouTube-first: YT leads, Last.fm fills only when connected.
+        // YouTube-first: YT leads, Last.fm / ListenBrainz CF fills when connected.
         val blended = if (lastFmAvailable) {
             youtubeFirstBlend(youtube = youtubeFresh, lastFm = recommended)
         } else {
@@ -1385,10 +1586,10 @@ class GenerateRepository @Inject constructor(
                 recommendationRepository,
             )
             val tasteSuggestions = runCatching { localEngine.run(total) }.getOrDefault(emptyList()).filterNot { it.key in blacklist }
-            val fallback = if (youtubeFresh.size + tasteSuggestions.size < total) {
+            val fallback = if (youtubeFresh.size + tasteSuggestions.size + lbCfFresh.size < total) {
                 fetchLocalFallbackMix(total).filterNot { it.key in blacklist }
             } else emptyList()
-            deduplicate(tasteSuggestions + youtubeFresh + fallback)
+            deduplicate(lbCfFresh + tasteSuggestions + youtubeFresh + fallback)
         }
         val result = filterPlayable(filterRecommendationExclusions(blended)).take(total)
         if (result.size < total) {
@@ -1417,14 +1618,12 @@ class GenerateRepository @Inject constructor(
 
     // ── Seed pickers / search ──
 
-    suspend fun topTracksForSeed(): List<GeneratedTrack> {
-        val result = call(mapOf("method" to "user.gettoptracks", "user" to username(), "limit" to "20", "period" to "overall"))
-        return GenerateJson.normalise(result["toptracks"]?.jsonObject?.get("track"))
-    }
+    suspend fun topTracksForSeed(): List<GeneratedTrack> = fetchTopTracks(20)
 
     suspend fun topArtistsForSeed(): List<String> {
-        val result = call(mapOf("method" to "user.gettopartists", "user" to username(), "limit" to "20", "period" to "overall"))
-        return GenerateJson.namesOf(result["topartists"]?.jsonObject?.get("artist"))
+        val profile = tasteProfileProvider.get()
+        return (profile.topArtistsRaw + profile.topTracksRaw.map { it.artist })
+            .filter(String::isNotBlank).distinctBy { it.trim().lowercase() }.take(20)
     }
 
     suspend fun searchTracks(track: String, artist: String?): List<GeneratedTrack> = kotlinx.coroutines.supervisorScope {
@@ -1579,6 +1778,28 @@ class GenerateRepository @Inject constructor(
             }
         }
 
+        // 6b. ListenBrainz: exclude recent, top and loved recordings if connected
+        val lbAccount = runCatching { extraScrobblerPreferences.current(ExtraService.LISTENBRAINZ) }.getOrNull()
+        val lbCfCandidates = if (lbAccount?.connected == true) {
+            coroutineScope {
+                val lbDataDeferred = async(Dispatchers.IO) {
+                    runCatching { extraStatsRepository.fetch(ExtraService.LISTENBRAINZ, lbAccount).getOrNull() }.getOrNull()
+                }
+                val lbLovedDeferred = async(Dispatchers.IO) {
+                    runCatching { listenBrainzClient.userLovedTracks(lbAccount, 200) }.getOrDefault(emptyList())
+                }
+                val lbRecDeferred = async(Dispatchers.IO) {
+                    runCatching { listenBrainzClient.userRecommendations(lbAccount, total * 2) }.getOrDefault(emptyList())
+                }
+                lbDataDeferred.await()?.let { data ->
+                    data.recent.forEach { recordHeard(it.name, it.artist, it.videoId, GeneratedTrack(it.name, it.artist).key) }
+                    data.topTracks.forEach { recordHeard(it.name, it.artist, it.videoId, GeneratedTrack(it.name, it.artist).key) }
+                }
+                lbLovedDeferred.await().forEach { (title, artist) -> recordHeard(title, artist) }
+                lbRecDeferred.await().map { (title, artist) -> GeneratedTrack(title, artist) }
+            }
+        } else emptyList()
+
         fun isUnheard(track: GeneratedTrack): Boolean {
             val name = track.name.trim()
             val artist = track.artist.trim()
@@ -1625,6 +1846,7 @@ class GenerateRepository @Inject constructor(
         }.filter { it.name.isNotBlank() && it.artist.isNotBlank() }.distinctBy { it.key }
 
         val candidatePool = mutableListOf<GeneratedTrack>()
+        candidatePool.addAll(lbCfCandidates)
 
         // 1. YouTube Discovery from taste tracks
         if (tasteTracks.isNotEmpty()) {

@@ -59,7 +59,6 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
-import androidx.compose.material3.TextButton
 import com.lastwave.app.playback.toPlayableTrack
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -146,6 +145,7 @@ internal fun HeaderRow(
     isViewingFriend: Boolean,
     onClick: () -> Unit,
     viewModel: HomeViewModel,
+    friendsEnabled: Boolean = true,
 ) {
     Row(
         modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 2.dp),
@@ -154,6 +154,8 @@ internal fun HeaderRow(
     ) {
         Surface(
             onClick = onClick,
+            enabled = friendsEnabled,
+            modifier = Modifier.weight(1f, fill = false).padding(end = 8.dp),
             shape = BadgePillShape,
             color = if (isViewingFriend) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerHigh,
         ) {
@@ -166,6 +168,8 @@ internal fun HeaderRow(
                     style = MaterialTheme.typography.labelLarge,
                     fontWeight = FontWeight.SemiBold,
                     color = if (isViewingFriend) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                 )
                 if (isViewingFriend) {
                     Spacer(Modifier.width(6.dp))
@@ -242,6 +246,9 @@ internal fun formatTimer(totalSeconds: Long): String {
 
 @Composable
 fun ProfileAvatar(avatarUrl: String?, modifier: Modifier = Modifier) {
+    val profileImageViewModel: ProfileImageViewModel = androidx.hilt.navigation.compose.hiltViewModel()
+    val customImage by profileImageViewModel.image.collectAsStateWithLifecycle()
+    val image = customImage ?: avatarUrl
     Box(
         modifier = modifier
             .border(1.dp, MaterialTheme.colorScheme.primary, CircleShape)
@@ -253,9 +260,9 @@ fun ProfileAvatar(avatarUrl: String?, modifier: Modifier = Modifier) {
             color = MaterialTheme.colorScheme.primaryContainer,
             modifier = Modifier.fillMaxSize(),
         ) {
-            if (!avatarUrl.isNullOrBlank()) {
+            if (!image.isNullOrBlank()) {
                 SubcomposeAsyncImage(
-                    model = avatarUrl,
+                    model = image,
                     contentDescription = null,
                     modifier = Modifier
                         .fillMaxSize()

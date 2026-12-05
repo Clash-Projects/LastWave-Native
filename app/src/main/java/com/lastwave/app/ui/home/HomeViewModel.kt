@@ -14,8 +14,22 @@ import com.lastwave.app.data.repository.HomeTrack
 import com.lastwave.app.data.repository.HomeAlbum
 import com.lastwave.app.data.repository.HomeArtistItem
 import com.lastwave.app.data.repository.ThemeRepository
+import com.lastwave.app.data.scrobbler.ExtraScrobblerPreferences
+import com.lastwave.app.data.scrobbler.ExtraScrobblers
+import com.lastwave.app.data.scrobbler.ExtraService
+import com.lastwave.app.data.scrobbler.ExtraStatsRepository
+import com.lastwave.app.data.scrobbler.ScrobblerAccount
+import com.lastwave.app.playback.MediaType
+import com.lastwave.app.playback.MusicPlayerState
+import com.lastwave.app.util.cleanScrobbleMetadata
+import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.cancel
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -34,6 +48,39 @@ import javax.inject.Inject
 
 import androidx.compose.runtime.Immutable
 import kotlinx.coroutines.Dispatchers
+
+enum class HomeStatsSource(val label: String, val service: ExtraService? = null) {
+    LOCAL("Local (this device)"),
+    LIBREFM("Libre.fm", ExtraService.LIBREFM),
+    LISTENBRAINZ("ListenBrainz", ExtraService.LISTENBRAINZ),
+    LAST_FM("Last.fm"),
+}
+
+internal fun resolveStatsSource(
+    preferredId: String?,
+    lastFmConnected: Boolean,
+    listenBrainzConnected: Boolean,
+    libreFmConnected: Boolean,
+): HomeStatsSource {
+    val preferred = HomeStatsSource.entries.firstOrNull { it.name == preferredId }
+    val usable = when (preferred) {
+        HomeStatsSource.LOCAL -> true
+        HomeStatsSource.LAST_FM -> lastFmConnected
+        HomeStatsSource.LISTENBRAINZ -> listenBrainzConnected
+        HomeStatsSource.LIBREFM -> libreFmConnected
+        null -> false
+    }
+    if (preferred != null && usable) return preferred
+    return when {
+        lastFmConnected -> HomeStatsSource.LAST_FM
+        listenBrainzConnected -> HomeStatsSource.LISTENBRAINZ
+        libreFmConnected -> HomeStatsSource.LIBREFM
+        else -> HomeStatsSource.LOCAL
+    }
+}
+
+@Immutable
+data class HomeStatsOption(val source: HomeStatsSource, val username: String = "")
 
 @Immutable
 data class HomeUiState(
@@ -76,6 +123,10 @@ data class HomeUiState(
      * while signed in, so Stats can recover without requiring a relogin.
      */
     val isLastFmConnected: Boolean = false,
+    val extraService: ExtraService? = null,
+    val notice: String? = null,
+    val statsSource: HomeStatsSource = HomeStatsSource.LOCAL,
+    val statsSources: List<HomeStatsOption> = listOf(HomeStatsOption(HomeStatsSource.LOCAL)),
 ) {
     val isViewingFriend: Boolean get() = viewingUsername.isNotBlank() && viewingUsername != username
 
@@ -104,11 +155,30 @@ fun HomeUiState.visibleRows(): List<HomeRow> {
             val rows = mutableListOf<HomeRow>()
             nowPlaying?.let { rows += HomeRow.Track(it, badge = null) }
 
-            val dayGroups = dated.groupBy { dateKeyOf(it.timestampMillis ?: 0L) }
+            val cal = Calendar.getInstance()
+            val todayYear = cal.get(Calendar.YEAR)
+            val todayDay = cal.get(Calendar.DAY_OF_YEAR)
+            cal.add(Calendar.DAY_OF_YEAR, -1)
+            val yesterdayYear = cal.get(Calendar.YEAR)
+            val yesterdayDay = cal.get(Calendar.DAY_OF_YEAR)
+            val months = arrayOf("Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec")
+
+            val dayGroups = dated.groupBy {
+                cal.timeInMillis = it.timestampMillis ?: 0L
+                cal.get(Calendar.YEAR) * 400 + cal.get(Calendar.DAY_OF_YEAR)
+            }
             dayGroups.forEach { (_, tracksInDay) ->
                 val firstTrackInDay = tracksInDay.firstOrNull()
                 if (firstTrackInDay != null && firstTrackInDay.timestampMillis != null) {
-                    dateLabelOf(firstTrackInDay.timestampMillis)?.let { rows += HomeRow.DateHeader(it) }
+                    cal.timeInMillis = firstTrackInDay.timestampMillis
+                    val yr = cal.get(Calendar.YEAR)
+                    val dy = cal.get(Calendar.DAY_OF_YEAR)
+                    val header = when {
+                        yr == todayYear && dy == todayDay -> null
+                        yr == yesterdayYear && dy == yesterdayDay -> "Yesterday"
+                        else -> "${cal.get(Calendar.DAY_OF_MONTH)} ${months[cal.get(Calendar.MONTH)]} $yr"
+                    }
+                    header?.let { rows += HomeRow.DateHeader(it) }
                 }
                 val seenKeysInDay = mutableSetOf<String>()
                 val countMap = tracksInDay.groupingBy { it.key }.eachCount()
@@ -157,14 +227,14 @@ fun HomeUiState.visibleRows(): List<HomeRow> {
         HomeSortMode.TOP_ALBUMS -> {
             val rows = mutableListOf<HomeRow>()
             topAlbums.forEach { a ->
-                rows += HomeRow.Album(a, badge = null)
+                rows += HomeRow.Album(a, badge = playCountBadge(a.playCount.coerceAtMost(Int.MAX_VALUE.toLong()).toInt()))
             }
             rows
         }
         HomeSortMode.TOP_ARTISTS -> {
             val rows = mutableListOf<HomeRow>()
             topArtists.forEach { a ->
-                rows += HomeRow.Artist(a, badge = null)
+                rows += HomeRow.Artist(a, badge = playCountBadge(a.playCount.coerceAtMost(Int.MAX_VALUE.toLong()).toInt()))
             }
             rows
         }
@@ -175,28 +245,6 @@ private fun playCountBadge(count: Int): String? {
     if (count <= 0) return null
     return if (count >= 1000) "%.1fk".format(count / 1000.0) else count.toString()
 }
-
-private fun dateKeyOf(millis: Long): String {
-    val cal = Calendar.getInstance().apply { timeInMillis = millis }
-    return "${cal.get(Calendar.YEAR)}-${cal.get(Calendar.DAY_OF_YEAR)}"
-}
-
-private fun dateLabelOf(millis: Long): String? {
-    val target = Calendar.getInstance().apply { timeInMillis = millis }
-    val today = Calendar.getInstance()
-    val yesterday = Calendar.getInstance().apply { add(Calendar.DAY_OF_YEAR, -1) }
-    return when {
-        isSameDay(target, today) -> null
-        isSameDay(target, yesterday) -> "Yesterday"
-        else -> {
-            val months = arrayOf("Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec")
-            "${target.get(Calendar.DAY_OF_MONTH)} ${months[target.get(Calendar.MONTH)]} ${target.get(Calendar.YEAR)}"
-        }
-    }
-}
-
-private fun isSameDay(a: Calendar, b: Calendar): Boolean =
-    a.get(Calendar.YEAR) == b.get(Calendar.YEAR) && a.get(Calendar.DAY_OF_YEAR) == b.get(Calendar.DAY_OF_YEAR)
 
 private const val LISTEN_TICK_MS = 1_000L
 
@@ -227,6 +275,9 @@ class HomeViewModel @Inject constructor(
     private val scrobbleRepository: com.lastwave.app.data.repository.ScrobbleRepository,
     private val artworkRepository: com.lastwave.app.data.artwork.ArtworkRepository,
     private val musicPlayer: com.lastwave.app.playback.MusicPlayer,
+    private val extraScrobblerPreferences: ExtraScrobblerPreferences,
+    private val extraStatsRepository: ExtraStatsRepository,
+    private val extraScrobblers: ExtraScrobblers,
 ) : ViewModel() {
 
     companion object {
@@ -242,10 +293,27 @@ class HomeViewModel @Inject constructor(
     private data class SessionWatchKey(
         val username: String,
         val apiKey: String,
+        val extraService: ExtraService? = null,
+        val extraAccount: ScrobblerAccount? = null,
+        val source: HomeStatsSource = HomeStatsSource.LOCAL,
     )
 
+    private data class StatsSelection(
+        val key: SessionWatchKey,
+        val options: List<HomeStatsOption>,
+        val lastFmConnected: Boolean,
+    )
+
+    private val requestedStatsSource = MutableStateFlow<HomeStatsSource?>(null)
+    private var loadedSelection: SessionWatchKey? = null
+    private fun newStatsScope() = CoroutineScope(viewModelScope.coroutineContext + SupervisorJob(viewModelScope.coroutineContext[Job]))
+    private var statsScope = newStatsScope()
+
+    @Volatile private var activeExtra: Pair<ExtraService, ScrobblerAccount>? = null
+    private var extraCursor: Long? = null
     private var cachedTopTracks: List<HomeTrack> = emptyList()
     private var profileLoadJob: Job? = null
+    @Volatile private var pendingSilentRefresh: Boolean = false
     private var fallbackForcedMostPlayed: Boolean = false
 
     private val _rows = MutableStateFlow<List<HomeRow>>(emptyList())
@@ -262,41 +330,117 @@ class HomeViewModel @Inject constructor(
     val rows: StateFlow<List<HomeRow>> = _rows.asStateFlow()
 
     init {
-        // Wait for DataStore's initial read (`isLoaded`) before deciding between
-        // Last.fm and local stats: calling `session.first()` on an unloaded cold
-        // start returns blank defaults and can trap Stats in Guest mode until a
-        // relogin changes `username`. Also watch `apiKey` so key updates recover.
+        viewModelScope.launch(start = CoroutineStart.UNDISPATCHED) {
+            settingsPreferences.settings.collect { misc ->
+                val preferred = HomeStatsSource.entries.firstOrNull { it.name == misc.statsProvider }
+                _uiState.update { it.copy(pinnedFriends = misc.pinnedFriends) }
+                requestedStatsSource.value = preferred
+            }
+        }
         viewModelScope.launch {
-            sessionPreferences.session
-                .filter { it.isLoaded }
-                .map { SessionWatchKey(username = it.username, apiKey = it.apiKey) }
+            combine(
+                sessionPreferences.session.filter { it.isLoaded },
+                extraScrobblerPreferences.account(ExtraService.LISTENBRAINZ),
+                extraScrobblerPreferences.account(ExtraService.LIBREFM),
+                requestedStatsSource,
+            ) { session, listenBrainz, libreFm, requested ->
+                val connected = isLastFmUsername(session.username) && session.apiKey.isNotBlank()
+                val options = buildList {
+                    add(HomeStatsOption(HomeStatsSource.LOCAL))
+                    if (libreFm.connected) add(HomeStatsOption(HomeStatsSource.LIBREFM, libreFm.user))
+                    if (listenBrainz.connected) add(HomeStatsOption(HomeStatsSource.LISTENBRAINZ, listenBrainz.user))
+                    if (connected) add(HomeStatsOption(HomeStatsSource.LAST_FM, session.username))
+                }
+                val source = resolveStatsSource(
+                    preferredId = requested?.name,
+                    lastFmConnected = connected,
+                    listenBrainzConnected = listenBrainz.connected,
+                    libreFmConnected = libreFm.connected,
+                )
+                val account = when (source) {
+                    HomeStatsSource.LISTENBRAINZ -> listenBrainz
+                    HomeStatsSource.LIBREFM -> libreFm
+                    else -> null
+                }
+                StatsSelection(
+                    SessionWatchKey(
+                        username = account?.user ?: if (source == HomeStatsSource.LAST_FM) session.username else "",
+                        apiKey = if (source == HomeStatsSource.LAST_FM) session.apiKey else "",
+                        extraService = source.service, extraAccount = account, source = source,
+                    ), options, connected,
+                )
+            }.distinctUntilChanged().collect { selection ->
+                val key = selection.key
+                _uiState.update { it.copy(statsSources = selection.options, isLastFmConnected = selection.lastFmConnected) }
+                if (loadedSelection == key) return@collect
+                val viewingFriend = key.source == HomeStatsSource.LAST_FM &&
+                    loadedSelection?.source == HomeStatsSource.LAST_FM &&
+                    loadedSelection?.username == key.username && _uiState.value.isViewingFriend
+                loadedSelection = key
+                if (viewingFriend) return@collect
+                // All requests here belong to the selected source, including metadata and paging.
+                statsScope.cancel()
+                statsScope = newStatsScope()
+                profileLoadJob = null
+                pendingSilentRefresh = false
+                pageLoadInFlight = false
+                cachedTopTracks = emptyList()
+                extraCursor = null
+                viewingProfileState.set(null)
+                activeExtra = key.extraService?.let { it to requireNotNull(key.extraAccount) }
+                _uiState.update {
+                    HomeUiState(
+                        username = key.username, viewingUsername = key.username,
+                        statsSource = key.source, statsSources = selection.options,
+                        isLastFmConnected = selection.lastFmConnected, extraService = key.extraService,
+                        pinnedFriends = it.pinnedFriends,
+                    )
+                }
+                when (key.source) {
+                    HomeStatsSource.LOCAL -> loadLocalStats()
+                    HomeStatsSource.LAST_FM -> loadForUsername(key.username, isConnectedSession = true)
+                    else -> loadExtraStats(requireNotNull(key.extraService), requireNotNull(key.extraAccount), initial = true)
+                }
+            }
+        }
+        viewModelScope.launch {
+            extraScrobblers.scrobbleEvents.collect { service ->
+                if (activeExtra?.first == service) {
+                    delay(1200L)
+                    refreshSilently()
+                }
+            }
+        }
+        viewModelScope.launch {
+            musicPlayer.stateWithoutProgress
+                .map { Triple(it.current, it.isPlaying, it.current?.artworkUrl) }
                 .distinctUntilChanged()
-                .collect { sess ->
-                    val connected = isLastFmUsername(sess.username) && sess.apiKey.isNotBlank()
-                    val isViewingFriend = _uiState.value.isViewingFriend
-                    _uiState.update { state ->
-                        state.copy(
-                            username = sess.username,
-                            viewingUsername = if (isViewingFriend) state.viewingUsername else sess.username,
-                            isLastFmConnected = connected,
-                        )
-                    }
-                    // While viewing a friend, keep own identity up to date for
-                    // returnToOwnProfile() without hijacking the friend screen.
-                    if (!isViewingFriend) {
-                        loadForUsername(sess.username, isConnectedSession = connected)
+                .collect {
+                    val state = _uiState.value
+                    if (!state.isViewingFriend && (state.statsSource == HomeStatsSource.LOCAL || state.isLocalStatsMode)) {
+                        val np = localNowPlayingTrack(musicPlayer.stateWithoutProgress.value, state.nowPlaying)
+                        if (np != state.nowPlaying) {
+                            notifyNowPlayingArtwork(np)
+                            _uiState.update { current -> current.copy(nowPlaying = np) }
+                        }
                     }
                 }
         }
         viewModelScope.launch {
-            settingsPreferences.settings.collect { misc ->
-                _uiState.update { it.copy(pinnedFriends = misc.pinnedFriends) }
+            localStatsRepository.observeChanges().collect {
+                val state = _uiState.value
+                if (!state.isViewingFriend && (state.statsSource == HomeStatsSource.LOCAL || state.isLocalStatsMode)) {
+                    refreshSilently()
+                }
             }
         }
         viewModelScope.launch {
             scrobbleRepository.scrobbleEvents.collect {
-                // Instantly update recent tracks list and scrobble count when a track scrobbles
-                delay(1200L)
+                val state = _uiState.value
+                // Local Room inserts are immediately queryable; remote Last.fm needs a short index delay.
+                if (state.statsSource != HomeStatsSource.LOCAL && !state.isLocalStatsMode) {
+                    delay(1200L)
+                }
                 refreshSilently()
             }
         }
@@ -421,35 +565,131 @@ class HomeViewModel @Inject constructor(
         preloadTopMeta(username)
     }
 
+    private data class LocalUiLists(
+        val recent: List<HomeTrack>,
+        val week: List<HomeTrack>,
+        val month: List<HomeTrack>,
+        val nowPlaying: HomeTrack?,
+    )
+
+    private fun localNowPlayingTrack(
+        playerState: MusicPlayerState,
+        previous: HomeTrack? = _uiState.value.nowPlaying,
+    ): HomeTrack? {
+        val track = playerState.current ?: return null
+        if (!playerState.isPlaying) return null
+        val isEpisode = track.mediaType != MediaType.SONG ||
+            !track.showId.isNullOrBlank() ||
+            track.artist.equals("Podcast", ignoreCase = true)
+        if (isEpisode) return null
+        val (cleanTitle, cleanArtist) = cleanScrobbleMetadata(track.title, track.artist)
+        val title = cleanTitle.ifBlank { track.title }.trim()
+        val artist = cleanArtist.ifBlank { track.artist }.trim()
+        if (title.isBlank()) return null
+        val sameTrack = previous != null && previous.isNowPlaying &&
+            previous.name.equals(title, ignoreCase = true) &&
+            previous.artist.equals(artist, ignoreCase = true)
+        return HomeTrack(
+            name = title,
+            artist = artist,
+            artworkUrl = track.artworkUrl ?: previous?.takeIf { sameTrack }?.artworkUrl,
+            timestampMillis = if (sameTrack) previous!!.timestampMillis else System.currentTimeMillis(),
+            playCount = 0,
+            isNowPlaying = true,
+            videoId = track.videoId,
+        )
+    }
+
+    private fun buildLocalUiLists(
+        local: com.lastwave.app.data.repository.LocalStatsRepository.LocalStats,
+        previousNowPlaying: HomeTrack?,
+        includeNowPlaying: Boolean,
+    ): LocalUiLists {
+        val topByKey = local.topTracks.associateBy { it.key }
+        val recentFromHistory = local.history.map { event ->
+            val meta = topByKey[event.trackKey]
+            HomeTrack(
+                name = event.title,
+                artist = event.artist,
+                artworkUrl = meta?.artworkUrl,
+                timestampMillis = event.listenedAtMillis,
+                playCount = meta?.playCount ?: 1,
+                videoId = meta?.videoId,
+                album = event.album,
+                durationMs = event.durationMs,
+            )
+        }
+        val seenInHistory = local.history.mapTo(HashSet()) { it.trackKey }
+        val legacyOnly = local.topTracks.filter { it.key !in seenInHistory }
+        val recent = recentFromHistory + legacyOnly
+        val now = System.currentTimeMillis()
+        fun rankedSince(days: Long): List<HomeTrack> =
+            local.history.filter { it.listenedAtMillis >= now - days * 86_400_000L }
+                .groupBy { it.trackKey }.values.map { events ->
+                    val first = events.first()
+                    val meta = topByKey[first.trackKey]
+                    HomeTrack(
+                        name = first.title,
+                        artist = first.artist,
+                        artworkUrl = meta?.artworkUrl,
+                        timestampMillis = first.listenedAtMillis,
+                        playCount = events.size,
+                        videoId = meta?.videoId,
+                        album = first.album,
+                        durationMs = events.firstOrNull { it.durationMs > 0L }?.durationMs ?: 0L,
+                    )
+                }.sortedByDescending { it.playCount }
+        val nowPlaying = if (includeNowPlaying) {
+            localNowPlayingTrack(musicPlayer.stateWithoutProgress.value, previousNowPlaying)
+        } else null
+        return LocalUiLists(
+            recent = recent,
+            week = rankedSince(7L),
+            month = rankedSince(30L),
+            nowPlaying = nowPlaying,
+        )
+    }
+
     /**
-     * Local Stats Mode: aggregates plays, top artists/tracks, and listening
-     * time directly from the local Room database (saved playlists + liked +
-     * downloads). Used when Last.fm is disconnected or temporarily unreachable.
+     * Aggregates recorded local playback and imported dated history when
+     * Last.fm is disconnected or temporarily unreachable.
      */
     private suspend fun tryLoadLocalStats(username: String, isConnected: Boolean): Boolean {
-        val local = runCatching { localStatsRepository.load() }.getOrNull() ?: return false
+        val local = runCatching { localStatsRepository.load() }.getOrNull()
+        currentCoroutineContext().ensureActive()
+        if (activeExtra != null || local == null) return false
+        val lists = withContext(Dispatchers.Default) {
+            buildLocalUiLists(
+                local = local,
+                previousNowPlaying = _uiState.value.nowPlaying,
+                includeNowPlaying = !_uiState.value.isViewingFriend,
+            )
+        }
+        currentCoroutineContext().ensureActive()
+        if (activeExtra != null) return false
         cachedTopTracks = local.topTracks
-        fallbackForcedMostPlayed = true
-        _uiState.update {
-            it.copy(
+        val onlyUndatedLegacy = lists.recent.none { it.timestampMillis != null } && local.topTracks.isNotEmpty()
+        fallbackForcedMostPlayed = onlyUndatedLegacy
+        notifyNowPlayingArtwork(lists.nowPlaying)
+        _uiState.update { state ->
+            state.copy(
                 isLoading = false,
                 isRefreshing = false,
                 viewingUsername = username,
                 stats = local.stats,
-                nowPlaying = null,
-                // Local tracks carry no timestamps, so default to Most Played
-                // (Recent would filter everything out).
-                sortMode = HomeSortMode.MOST_PLAYED,
-                allTracks = local.topTracks,
+                nowPlaying = lists.nowPlaying,
+                sortMode = if (onlyUndatedLegacy && state.sortMode == HomeSortMode.RECENT) HomeSortMode.MOST_PLAYED else state.sortMode,
+                allTracks = lists.recent,
                 topTracksOverall = local.topTracks,
-                topTracks7Days = emptyList(),
-                topTracks30Days = emptyList(),
+                topTracks7Days = lists.week,
+                topTracks30Days = lists.month,
                 topArtists = local.topArtists.take(10),
                 topAlbums = local.topAlbums.take(10),
                 page = 1,
                 totalPages = 1,
                 isLocalStatsMode = true,
                 isLastFmConnected = isConnected,
+                notice = null,
                 error = null,
             )
         }
@@ -461,10 +701,12 @@ class HomeViewModel @Inject constructor(
     /** Genre chips from the taste profile (Last.fm tags or chart defaults for
      *  guests). Never fails the Stats screen — empty means hide the row. */
     private fun preloadLocalTags() {
-        viewModelScope.launch(Dispatchers.IO) {
+        if (_uiState.value.statsSource == HomeStatsSource.LOCAL) return
+        statsScope.launch(Dispatchers.IO) {
             val tags = runCatching { tasteProfileProvider.get().topTags.toList() }
                 .getOrDefault(emptyList()).take(8)
-            _uiState.update { it.copy(topTags = tags) }
+            currentCoroutineContext().ensureActive()
+            if (activeExtra == null) _uiState.update { it.copy(topTags = tags) }
         }
     }
 
@@ -472,19 +714,21 @@ class HomeViewModel @Inject constructor(
      *  [username] (own or friend) plus own taste tags. Each fetch fails
      *  independently so one flaky call never clears the others. */
     private fun preloadTopMeta(username: String, period: String = "overall") {
-        viewModelScope.launch(Dispatchers.IO) {
+        statsScope.launch(Dispatchers.IO) {
             homeRepository.fetchTopArtistsForPeriod(period, 10, username = username)
                 .onSuccess { artists ->
-                    if (_uiState.value.viewingUsername != username || _uiState.value.isLocalStatsMode) return@onSuccess
+                    currentCoroutineContext().ensureActive()
+                    if (_uiState.value.statsSource != HomeStatsSource.LAST_FM || _uiState.value.viewingUsername != username || _uiState.value.isLocalStatsMode) return@onSuccess
                     val top = artists.take(10)
                     _uiState.update { it.copy(topArtists = top) }
                     enrichArtistArtworks(top)
                 }
         }
-        viewModelScope.launch(Dispatchers.IO) {
+        statsScope.launch(Dispatchers.IO) {
             homeRepository.fetchTopAlbums(period = period, limit = 10, username = username)
                 .onSuccess { albums ->
-                    if (_uiState.value.viewingUsername != username || _uiState.value.isLocalStatsMode) return@onSuccess
+                    currentCoroutineContext().ensureActive()
+                    if (_uiState.value.statsSource != HomeStatsSource.LAST_FM || _uiState.value.viewingUsername != username || _uiState.value.isLocalStatsMode) return@onSuccess
                     _uiState.update { it.copy(topAlbums = albums.take(10)) }
                 }
         }
@@ -497,25 +741,28 @@ class HomeViewModel @Inject constructor(
             _uiState.update { it.copy(topTags = emptyList()) }
             return
         }
-        viewModelScope.launch(Dispatchers.IO) {
+        statsScope.launch(Dispatchers.IO) {
             val tags = runCatching { tasteProfileProvider.get().topTags.toList() }
                 .getOrDefault(emptyList()).take(8)
-            _uiState.update { it.copy(topTags = tags) }
+            currentCoroutineContext().ensureActive()
+            if (activeExtra == null) _uiState.update { it.copy(topTags = tags) }
         }
     }
 
     private fun preloadPeriodTracks() {
         val target = _uiState.value.viewingUsername
-        viewModelScope.launch(Dispatchers.IO) {
+        statsScope.launch(Dispatchers.IO) {
             homeRepository.fetchTopTracksForPeriod("7day", 50, username = target).onSuccess { tracks ->
-                if (_uiState.value.viewingUsername == target) {
+                currentCoroutineContext().ensureActive()
+                if (_uiState.value.statsSource == HomeStatsSource.LAST_FM && _uiState.value.viewingUsername == target) {
                     _uiState.update { it.copy(topTracks7Days = tracks) }
                 }
             }
         }
-        viewModelScope.launch(Dispatchers.IO) {
+        statsScope.launch(Dispatchers.IO) {
             homeRepository.fetchTopTracksForPeriod("1month", 50, username = target).onSuccess { tracks ->
-                if (_uiState.value.viewingUsername == target) {
+                currentCoroutineContext().ensureActive()
+                if (_uiState.value.statsSource == HomeStatsSource.LAST_FM && _uiState.value.viewingUsername == target) {
                     _uiState.update { it.copy(topTracks30Days = tracks) }
                 }
             }
@@ -525,13 +772,14 @@ class HomeViewModel @Inject constructor(
     private fun enrichArtistArtworks(artists: List<HomeArtistItem>) {
         if (artists.isEmpty()) return
         val expectedNames = artists.map { it.name }
-        viewModelScope.launch(Dispatchers.IO) {
+        statsScope.launch(Dispatchers.IO) {
             val updated = artists.map { artist ->
                 if (artist.artworkUrl.isNullOrBlank()) {
                     val resolved = artworkRepository.resolveArtist(artist.name)
                     if (resolved != null) artist.copy(artworkUrl = resolved) else artist
                 } else artist
             }
+            currentCoroutineContext().ensureActive()
             _uiState.update { state ->
                 if (state.topArtists.map { it.name } == expectedNames) {
                     state.copy(topArtists = updated)
@@ -542,11 +790,141 @@ class HomeViewModel @Inject constructor(
         }
     }
 
+    private fun flushQueuedSilentRefresh(finishedJob: Job?) {
+        if (profileLoadJob === finishedJob && pendingSilentRefresh) {
+            pendingSilentRefresh = false
+            refreshSilently()
+        }
+    }
+
+    private fun loadExtraStats(
+        service: ExtraService,
+        account: ScrobblerAccount,
+        initial: Boolean = false,
+        silent: Boolean = false,
+    ) {
+        if (silent && profileLoadJob?.isActive == true) {
+            pendingSilentRefresh = true
+            return
+        }
+        pendingSilentRefresh = false
+        profileLoadJob?.cancel()
+        if (initial) {
+            cachedTopTracks = emptyList()
+            extraCursor = null
+            fallbackForcedMostPlayed = false
+            _uiState.update {
+                HomeUiState(
+                    username = account.user,
+                    viewingUsername = account.user,
+                    extraService = service,
+                    statsSource = it.statsSource,
+                    statsSources = it.statsSources,
+                    isLastFmConnected = it.isLastFmConnected,
+                    sortMode = if (it.isLocalStatsMode) HomeSortMode.RECENT else it.sortMode,
+                    pinnedFriends = it.pinnedFriends,
+                )
+            }
+        } else if (!silent) _uiState.update { it.copy(isRefreshing = true, error = null) }
+        val job = statsScope.launch(Dispatchers.IO, start = CoroutineStart.LAZY) {
+            val self = currentCoroutineContext()[Job]
+            try {
+                val result = if (initial) extraStatsRepository.fetch(service, account) else extraStatsRepository.fetchFresh(service, account)
+                currentCoroutineContext().ensureActive()
+                if (activeExtra != (service to account)) return@launch
+                result.fold(
+                    onSuccess = { data ->
+                        currentCoroutineContext().ensureActive()
+                        cachedTopTracks = data.topTracks
+                        extraCursor = data.cursor
+                        notifyNowPlayingArtwork(data.nowPlaying)
+                        _uiState.update {
+                            if (activeExtra != (service to account)) it else it.copy(
+                                isLoading = false,
+                                isRefreshing = false,
+                                stats = data.stats,
+                                username = data.username ?: it.username,
+                                viewingUsername = data.username ?: it.viewingUsername,
+                                nowPlaying = data.nowPlaying,
+                                allTracks = data.recent,
+                                topTracksOverall = data.topTracks,
+                                topTracks7Days = data.topTracks7Days,
+                                topTracks30Days = data.topTracks30Days,
+                                topArtists = data.topArtists,
+                                topAlbums = data.topAlbums,
+                                page = data.page,
+                                totalPages = data.totalPages,
+                                error = null,
+                                notice = data.warning,
+                            )
+                        }
+                        enrichArtistArtworks(data.topArtists.take(10))
+                    },
+                    onFailure = {
+                        _uiState.update {
+                            if (activeExtra != (service to account)) it else it.copy(
+                                isLoading = false,
+                                isRefreshing = false,
+                                error = "Couldn't load ${service.displayName} stats. Pull down to retry.",
+                            )
+                        }
+                    },
+                )
+            } finally {
+                if (profileLoadJob === self && _uiState.value.isRefreshing) {
+                    _uiState.update { it.copy(isRefreshing = false) }
+                }
+            }
+        }
+        profileLoadJob = job
+        job.invokeOnCompletion { flushQueuedSilentRefresh(job) }
+        job.start()
+    }
+
+    fun selectStatsSource(source: HomeStatsSource) {
+        if (_uiState.value.statsSources.none { it.source == source }) return
+        requestedStatsSource.value = source
+        if (_uiState.value.statsSource == source && _uiState.value.isViewingFriend) returnToOwnProfile()
+    }
+
+    private fun loadLocalStats(refresh: Boolean = false, silent: Boolean = false) {
+        if (silent && profileLoadJob?.isActive == true) {
+            pendingSilentRefresh = true
+            return
+        }
+        pendingSilentRefresh = false
+        profileLoadJob?.cancel()
+        if (refresh && !silent) _uiState.update { it.copy(isRefreshing = true, error = null) }
+        val job = statsScope.launch(Dispatchers.IO, start = CoroutineStart.LAZY) {
+            val self = currentCoroutineContext()[Job]
+            try {
+                if (!tryLoadLocalStats("", _uiState.value.isLastFmConnected)) {
+                    _uiState.update { it.copy(isLoading = false, isRefreshing = false, error = "Couldn't load local stats") }
+                }
+            } finally {
+                if (profileLoadJob === self && _uiState.value.isRefreshing) {
+                    _uiState.update { it.copy(isRefreshing = false) }
+                }
+            }
+        }
+        profileLoadJob = job
+        job.invokeOnCompletion { flushQueuedSilentRefresh(job) }
+        job.start()
+    }
+
     fun refresh() {
+        if (_uiState.value.statsSource == HomeStatsSource.LOCAL) {
+            loadLocalStats(refresh = true)
+            return
+        }
+        activeExtra?.let { (service, account) ->
+            loadExtraStats(service, account)
+            return
+        }
         // When degraded to local stats while signed in, pull-to-refresh must
         // retry Last.fm instead of trapping the user until relogin.
         if (_uiState.value.isLocalStatsMode && !_uiState.value.isViewingFriend) {
-            viewModelScope.launch(Dispatchers.IO) {
+            statsScope.launch(Dispatchers.IO) {
                 _uiState.update { it.copy(isRefreshing = true) }
                 val session = sessionPreferences.awaitLoadedSession()
                 val connected = isLastFmUsername(session.username) && session.apiKey.isNotBlank()
@@ -554,43 +932,33 @@ class HomeViewModel @Inject constructor(
                     var recovered = false
                     homeRepository.fetchInitialData(username = session.username, forceRefresh = true)
                         .onSuccess { data ->
+                            currentCoroutineContext().ensureActive()
+                            if (activeExtra != null) return@launch
                             applyLastFmInitialData(session.username, data, connected = true)
                             recovered = true
                         }
                     if (recovered) return@launch
                 }
-                try {
-                    val local = localStatsRepository.load()
-                    cachedTopTracks = local.topTracks
-                    val tags = runCatching { tasteProfileProvider.get().topTags.toList() }
-                        .getOrDefault(emptyList()).take(8)
-                    _uiState.update {
-                        it.copy(
-                            isRefreshing = false,
-                            stats = local.stats,
-                            allTracks = local.topTracks,
-                            topTracksOverall = local.topTracks,
-                            topArtists = local.topArtists.take(10),
-                            topAlbums = local.topAlbums.take(10),
-                            topTags = tags,
-                            isLastFmConnected = connected,
-                            error = null,
-                        )
-                    }
-                } catch (e: Exception) {
-                    _uiState.update { it.copy(isRefreshing = false, error = e.message) }
+                if (!tryLoadLocalStats(session.username, isConnected = connected)) {
+                    _uiState.update { it.copy(isRefreshing = false, error = "Couldn't load local stats") }
                 }
             }
             return
         }
         val target = _uiState.value.viewingUsername
-        viewModelScope.launch(Dispatchers.IO) {
+        pendingSilentRefresh = false
+        profileLoadJob?.cancel()
+        val job = statsScope.launch(Dispatchers.IO, start = CoroutineStart.LAZY) {
+            val self = currentCoroutineContext()[Job]
             _uiState.update { it.copy(isRefreshing = true) }
             try {
                 val recent = homeRepository.fetchRecentTracks(username = target, forceRefresh = true)
                 val statsResult = homeRepository.fetchStats(username = target, forceRefresh = true)
+                currentCoroutineContext().ensureActive()
+                if (activeExtra != null) return@launch
                 recent.fold(
                     onSuccess = { page ->
+                        currentCoroutineContext().ensureActive()
                         val (nowPlaying, merged) = mergeRecentWithTop(page.nowPlaying, page.tracks, cachedTopTracks)
                         notifyNowPlayingArtwork(nowPlaying)
                         val freshStats = statsResult.getOrNull()
@@ -614,26 +982,57 @@ class HomeViewModel @Inject constructor(
                     onFailure = { e -> _uiState.update { it.copy(isRefreshing = false, error = e.message) } },
                 )
             } catch (e: Exception) {
+                currentCoroutineContext().ensureActive()
                 _uiState.update { it.copy(isRefreshing = false, error = e.message) }
             } finally {
-                _uiState.update { it.copy(isRefreshing = false) }
+                if (profileLoadJob === self && _uiState.value.isRefreshing) _uiState.update { it.copy(isRefreshing = false) }
             }
         }
+        profileLoadJob = job
+        job.invokeOnCompletion { flushQueuedSilentRefresh(job) }
+        job.start()
     }
 
     private var pageLoadInFlight = false
 
     fun loadNextPage() {
         val current = _uiState.value
-        if (current.page >= current.totalPages) return
+        if (current.statsSource == HomeStatsSource.LOCAL || current.isLoading || current.page >= current.totalPages) return
+        activeExtra?.let { (service, account) ->
+            if (pageLoadInFlight) return
+            pageLoadInFlight = true
+            statsScope.launch(Dispatchers.IO) {
+                try {
+                    val result = extraStatsRepository.fetchRecent(service, account, current.page + 1, extraCursor)
+                    currentCoroutineContext().ensureActive()
+                    if (activeExtra != (service to account)) return@launch
+                    result.fold(
+                        onSuccess = { page ->
+                            currentCoroutineContext().ensureActive()
+                            extraCursor = page.cursor
+                            _uiState.update { state ->
+                                state.copy(allTracks = state.allTracks + page.tracks,
+                                    page = page.page, totalPages = page.totalPages, error = null)
+                            }
+                        },
+                        onFailure = { _uiState.update { it.copy(error = "Couldn't load more ${service.displayName} listens. Pull down to retry.") } },
+                    )
+                } finally {
+                    if (currentCoroutineContext()[Job]?.isActive == true) pageLoadInFlight = false
+                }
+            }
+            return
+        }
         // One page request at a time: oscillation around the "near end"
         // scroll threshold used to fire duplicate concurrent requests for
         // the same page while the first fetch was still in flight.
         if (pageLoadInFlight) return
         pageLoadInFlight = true
-        viewModelScope.launch(Dispatchers.IO) {
+        statsScope.launch(Dispatchers.IO) {
             try {
                 homeRepository.fetchRecentTracks(page = current.page + 1, username = current.viewingUsername).onSuccess { page ->
+                    currentCoroutineContext().ensureActive()
+                    if (activeExtra != null) return@onSuccess
                     val (_, merged) = mergeRecentWithTop(null, page.tracks, cachedTopTracks)
                     _uiState.update { state ->
                         val existingKeys = state.allTracks.map { it.key to it.timestampMillis }.toSet()
@@ -646,13 +1045,14 @@ class HomeViewModel @Inject constructor(
                     }
                 }
             } finally {
-                pageLoadInFlight = false
+                if (currentCoroutineContext()[Job]?.isActive == true) pageLoadInFlight = false
             }
         }
     }
 
     fun setSortMode(mode: HomeSortMode) {
         _uiState.update { it.copy(sortMode = mode) }
+        if (_uiState.value.statsSource != HomeStatsSource.LAST_FM) return
         val target = _uiState.value.viewingUsername
         
         val period = when (mode) {
@@ -665,14 +1065,16 @@ class HomeViewModel @Inject constructor(
         }
         
         if (mode == HomeSortMode.LAST_7_DAYS && _uiState.value.topTracks7Days.isEmpty()) {
-            viewModelScope.launch(Dispatchers.IO) {
+            statsScope.launch(Dispatchers.IO) {
                 homeRepository.fetchTopTracksForPeriod("7day", 50, username = target).onSuccess { tracks ->
+                    currentCoroutineContext().ensureActive()
                     _uiState.update { it.copy(topTracks7Days = tracks) }
                 }
             }
         } else if (mode == HomeSortMode.LAST_30_DAYS && _uiState.value.topTracks30Days.isEmpty()) {
-            viewModelScope.launch(Dispatchers.IO) {
+            statsScope.launch(Dispatchers.IO) {
                 homeRepository.fetchTopTracksForPeriod("1month", 50, username = target).onSuccess { tracks ->
+                    currentCoroutineContext().ensureActive()
                     _uiState.update { it.copy(topTracks30Days = tracks) }
                 }
             }
@@ -682,12 +1084,18 @@ class HomeViewModel @Inject constructor(
     /** Opens the friend-switcher sheet — lazily loads the signed-in user's
      *  own friends list (user.getfriends) the first time it's opened. */
     fun openFriendsSheet() {
+        if (_uiState.value.statsSource != HomeStatsSource.LAST_FM) return
         _uiState.update { it.copy(showFriendsSheet = true) }
         if (_uiState.value.friends.isEmpty()) {
-            viewModelScope.launch(Dispatchers.IO) {
+            statsScope.launch(Dispatchers.IO) {
                 _uiState.update { it.copy(isLoadingFriends = true) }
-                homeRepository.fetchFriends().fold(
-                    onSuccess = { list -> _uiState.update { it.copy(friends = list, isLoadingFriends = false) } },
+                val result = homeRepository.fetchFriends()
+                currentCoroutineContext().ensureActive()
+                result.fold(
+                    onSuccess = { list ->
+                        currentCoroutineContext().ensureActive()
+                        _uiState.update { it.copy(friends = list, isLoadingFriends = false) }
+                    },
                     onFailure = { _uiState.update { it.copy(isLoadingFriends = false) } },
                 )
             }
@@ -706,6 +1114,7 @@ class HomeViewModel @Inject constructor(
      *  fetch (recent tracks, stats, top tracks for every period) re-runs
      *  for [friend]'s username instead of the signed-in one. */
     fun viewFriend(friend: FriendEntry) {
+        if (_uiState.value.statsSource != HomeStatsSource.LAST_FM) return
         _uiState.update { it.copy(showFriendsSheet = false) }
         viewingProfileState.set(friend.name)
         loadForUsername(friend.name)
@@ -714,12 +1123,20 @@ class HomeViewModel @Inject constructor(
     /** Switches back to the signed-in user's own data. */
     fun returnToOwnProfile() {
         viewingProfileState.set(null)
+        if (_uiState.value.statsSource == HomeStatsSource.LOCAL) {
+            loadLocalStats()
+            return
+        }
+        activeExtra?.let { (service, account) ->
+            loadExtraStats(service, account, initial = true)
+            return
+        }
         loadForUsername(_uiState.value.username)
     }
 
     private fun loadForUsername(username: String, isConnectedSession: Boolean? = null) {
         profileLoadJob?.cancel()
-        profileLoadJob = viewModelScope.launch(Dispatchers.IO) {
+        profileLoadJob = statsScope.launch(Dispatchers.IO) {
             val connected = isConnectedSession ?: run {
                 val session = sessionPreferences.awaitLoadedSession()
                 isLastFmUsername(session.username) && session.apiKey.isNotBlank()
@@ -766,8 +1183,12 @@ class HomeViewModel @Inject constructor(
                 )
             }
             val result = homeRepository.fetchInitialData(username = username)
+            currentCoroutineContext().ensureActive()
             result.fold(
-                onSuccess = { data -> applyLastFmInitialData(username, data, connected) },
+                onSuccess = { data ->
+                    currentCoroutineContext().ensureActive()
+                    applyLastFmInitialData(username, data, connected)
+                },
                 onFailure = { e ->
                     // Own profile failing (e.g. offline / cold-start timeout)
                     // degrades to local mode; friend failures stay errors.
@@ -786,10 +1207,18 @@ class HomeViewModel @Inject constructor(
     }
 
     fun refreshSilently() {
+        if (_uiState.value.statsSource == HomeStatsSource.LOCAL) {
+            loadLocalStats(refresh = true, silent = true)
+            return
+        }
+        activeExtra?.let { (service, account) ->
+            loadExtraStats(service, account, silent = true)
+            return
+        }
         // Recover automatically to Last.fm when signed in if earlier cold-start
         // fell back to local stats; otherwise refresh Room aggregates cheaply.
         if (_uiState.value.isLocalStatsMode && !_uiState.value.isViewingFriend) {
-            viewModelScope.launch(Dispatchers.IO) {
+            statsScope.launch(Dispatchers.IO) {
                 val session = sessionPreferences.awaitLoadedSession()
                 val connected = isLastFmUsername(session.username) && session.apiKey.isNotBlank()
                 if (connected) {
@@ -798,6 +1227,8 @@ class HomeViewModel @Inject constructor(
                     }.getOrNull()
                     var recovered = false
                     result?.onSuccess { data ->
+                        currentCoroutineContext().ensureActive()
+                        if (activeExtra != null) return@launch
                         if (!_uiState.value.isViewingFriend) {
                             applyLastFmInitialData(session.username, data, connected = true)
                         }
@@ -805,32 +1236,19 @@ class HomeViewModel @Inject constructor(
                     }
                     if (recovered) return@launch
                 }
-                runCatching { localStatsRepository.load() }.onSuccess { local ->
-                    cachedTopTracks = local.topTracks
-                    _uiState.update {
-                        it.copy(
-                            stats = local.stats,
-                            allTracks = local.topTracks,
-                            topTracksOverall = local.topTracks,
-                            topArtists = local.topArtists.take(10),
-                            topAlbums = local.topAlbums.take(10),
-                            isLastFmConnected = connected,
-                        )
-                    }
-                }
-                val tags = runCatching { tasteProfileProvider.get().topTags.toList() }
-                    .getOrDefault(emptyList()).take(8)
-                _uiState.update { it.copy(topTags = tags) }
+                tryLoadLocalStats(session.username, isConnected = connected)
             }
             return
         }
         val target = _uiState.value.viewingUsername
         if (target.isBlank() || target.equals("Guest User", ignoreCase = true)) return
-        viewModelScope.launch(Dispatchers.IO) {
+        statsScope.launch(Dispatchers.IO) {
             runCatching {
                 var recentTotalScrobbles = 0L
                 val recent = homeRepository.fetchRecentTracks(username = target, forceRefresh = true)
+                currentCoroutineContext().ensureActive()
                 recent.onSuccess { page ->
+                    if (activeExtra != null) return@launch
                     recentTotalScrobbles = page.totalScrobbles
                     val (nowPlaying, merged) = mergeRecentWithTop(page.nowPlaying, page.tracks, cachedTopTracks)
                     notifyNowPlayingArtwork(nowPlaying)
@@ -849,6 +1267,8 @@ class HomeViewModel @Inject constructor(
                     }
                 }
                 homeRepository.fetchStats(username = target, forceRefresh = true).onSuccess { freshStats ->
+                    currentCoroutineContext().ensureActive()
+                    if (activeExtra != null) return@launch
                     _uiState.update { state ->
                         val finalScrobbles = when {
                             freshStats.scrobbles > 0L -> freshStats.scrobbles
@@ -873,8 +1293,18 @@ class HomeViewModel @Inject constructor(
         // offline fallback for a signed-in user; already-loaded Last.fm sessions
         // stay manual-refresh only.
         val current = _uiState.value
-        if (!current.isLoading && current.isLocalStatsMode && !current.isViewingFriend && current.isLastFmConnected) {
+        if (current.extraService != null && !current.isLoading) refreshSilently()
+        if (!current.isLoading && !current.isViewingFriend &&
+            (current.statsSource == HomeStatsSource.LOCAL ||
+                (current.isLocalStatsMode && current.statsSource == HomeStatsSource.LAST_FM))
+        ) {
             refreshSilently()
+        }
+        launch {
+            while (true) {
+                delay(30_000L)
+                if (!_uiState.value.isLoading && !_uiState.value.isRefreshing) refreshSilently()
+            }
         }
         // Counts your own listening on top of the lifetime estimate. Keyed on the
         // stale Last.fm nowPlaying (no longer polled) it kept counting after playback stopped.

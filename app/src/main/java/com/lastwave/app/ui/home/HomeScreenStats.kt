@@ -251,7 +251,7 @@ internal fun ArtistPodiumCard(artist: HomeArtistItem) {
                 .background(MaterialTheme.colorScheme.surfaceContainerHighest),
         ) {
             ArtworkImage(
-                name = artist.name,
+                name = "artist:${artist.name}",
                 artist = artist.name,
                 embeddedUrl = artist.artworkUrl,
                 fallbackIcon = Icons.Rounded.MusicNote,

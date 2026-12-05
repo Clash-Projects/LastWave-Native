@@ -6,12 +6,14 @@ import androidx.compose.material.icons.automirrored.rounded.VolumeOff
 import androidx.compose.material.icons.rounded.Album
 import androidx.compose.material.icons.rounded.Apps
 import androidx.compose.material.icons.rounded.AutoAwesome
+import androidx.compose.material.icons.rounded.BarChart
 import androidx.compose.material.icons.rounded.Key
 import androidx.compose.material.icons.rounded.Backup
 import androidx.compose.material.icons.rounded.Bolt
 import androidx.compose.material.icons.rounded.BubbleChart
 import androidx.compose.material.icons.rounded.CloudDownload
 import androidx.compose.material.icons.rounded.CloudSync
+import androidx.compose.material.icons.rounded.Watch
 import androidx.compose.material.icons.rounded.Code
 import androidx.compose.material.icons.rounded.Contrast
 import androidx.compose.material.icons.rounded.Dashboard
@@ -36,6 +38,7 @@ import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material.icons.rounded.BlurOn
 import androidx.compose.material.icons.rounded.PlayCircle
 import androidx.compose.material.icons.rounded.QueueMusic
+import androidx.compose.material.icons.rounded.Pause
 import androidx.compose.material.icons.rounded.RestartAlt
 import androidx.compose.material.icons.rounded.SmartDisplay
 import androidx.compose.material.icons.rounded.StopCircle
@@ -102,6 +105,19 @@ object SettingsSearchIndex {
 
     val allEntries: List<SettingsEntry> by lazy {
         buildList {
+            add(
+                SettingsEntry(
+                    id = "services.connectors",
+                    title = "Connectors",
+                    subtitle = "YouTube Music, Spotify & Scrobblers",
+                    keywords = listOf("connectors", "accounts", "services", "youtube", "spotify", "scrobblers", "lastfm", "listenbrainz", "librefm"),
+                    icon = Icons.Rounded.CloudSync,
+                    iconContainer = { MaterialTheme.colorScheme.primaryContainer },
+                    iconTint = { MaterialTheme.colorScheme.onPrimaryContainer },
+                    parentTab = SettingsTab.CONNECTORS,
+                    section = "Services & Add-ons",
+                )
+            )
             // ==========================================
             // TAB: AUDIO & PLAYBACK
             // ==========================================
@@ -185,7 +201,7 @@ object SettingsSearchIndex {
                     iconContainer = { MaterialTheme.colorScheme.primaryContainer },
                     iconTint = { MaterialTheme.colorScheme.onPrimaryContainer },
                     parentTab = SettingsTab.AUDIO,
-                    section = "Audio & Playback",
+                    section = "Output & Loudness",
                     type = EntryType.TOGGLE,
                 )
             )
@@ -361,6 +377,23 @@ object SettingsSearchIndex {
             )
             add(
                 SettingsEntry(
+                    id = "audio.qualcomm_direct",
+                    title = "Direct Qualcomm (experimental)",
+                    subtitle = "Open direct_pcm_out via private Android AudioTrack C++ API (flag DIRECT, Android 10+)",
+                    keywords = listOf(
+                        "qualcomm", "direct", "direct_pcm_out", "experimental", "expérimental",
+                        "audiotrack", "uapp", "hires", "24-bit", "bypass",
+                    ),
+                    icon = Icons.Rounded.SpeakerPhone,
+                    iconContainer = { MaterialTheme.colorScheme.tertiaryContainer },
+                    iconTint = { MaterialTheme.colorScheme.onTertiaryContainer },
+                    parentTab = SettingsTab.AUDIO,
+                    section = "Output & Loudness",
+                    type = EntryType.TOGGLE,
+                )
+            )
+            add(
+                SettingsEntry(
                     id = "audio.force_software_volume",
                     title = "Software volume (USB DAC)",
                     subtitle = "Scale volume in the app instead of the DAC's hardware volume",
@@ -387,40 +420,6 @@ object SettingsSearchIndex {
                     icon = Icons.Rounded.VolumeUp,
                     iconContainer = { MaterialTheme.colorScheme.secondaryContainer },
                     iconTint = { MaterialTheme.colorScheme.onSecondaryContainer },
-                    parentTab = SettingsTab.AUDIO,
-                    section = "Output & Loudness",
-                    type = EntryType.ACTION,
-                )
-            )
-            add(
-                SettingsEntry(
-                    id = "audio.autoeq",
-                    title = "AutoEQ",
-                    subtitle = "Headphone correction from the AutoEQ database, parametric EQ, per-device profiles",
-                    keywords = listOf(
-                        "autoeq", "auto eq", "headphone", "casque", "iem", "harman", "parametric",
-                        "peq", "correction", "oratory1990", "crinacle", "target",
-                    ),
-                    icon = Icons.Rounded.GraphicEq,
-                    iconContainer = { MaterialTheme.colorScheme.primaryContainer },
-                    iconTint = { MaterialTheme.colorScheme.onPrimaryContainer },
-                    parentTab = SettingsTab.AUDIO,
-                    section = "Output & Loudness",
-                    type = EntryType.ACTION,
-                )
-            )
-            add(
-                SettingsEntry(
-                    id = "audio.equalizer",
-                    title = "Equalizer",
-                    subtitle = "Shape sound across 15 frequency bands with custom curves and presets",
-                    keywords = listOf(
-                        "equalizer", "eq", "15-band", "presets", "bass", "treble", "midrange",
-                        "bass boost", "sound profile", "frequencies", "audio shape"
-                    ),
-                    icon = Icons.Rounded.GraphicEq,
-                    iconContainer = { MaterialTheme.colorScheme.tertiaryContainer },
-                    iconTint = { MaterialTheme.colorScheme.onTertiaryContainer },
                     parentTab = SettingsTab.AUDIO,
                     section = "Output & Loudness",
                     type = EntryType.ACTION,
@@ -543,7 +542,7 @@ object SettingsSearchIndex {
                     iconContainer = { MaterialTheme.colorScheme.secondaryContainer },
                     iconTint = { MaterialTheme.colorScheme.onSecondaryContainer },
                     parentTab = SettingsTab.APPEARANCE,
-                    section = "Appearance",
+                    section = "Navigation & menus",
                     type = EntryType.TOGGLE,
                 )
             )
@@ -785,6 +784,34 @@ object SettingsSearchIndex {
             )
             add(
                 SettingsEntry(
+                    id = "appearance.now_playing_design",
+                    title = "Now Playing Design",
+                    subtitle = "Classic, Orbit, Mosaic, Focus and Gallery experimental players",
+                    keywords = listOf("design", "player screen", "layout", "orbit", "mosaic", "focus", "gallery", "material you"),
+                    icon = Icons.Rounded.AutoAwesome,
+                    iconContainer = { MaterialTheme.colorScheme.primaryContainer },
+                    iconTint = { MaterialTheme.colorScheme.onPrimaryContainer },
+                    parentTab = SettingsTab.NOW_PLAYING,
+                    section = "Controls & Layout",
+                    type = EntryType.ACTION,
+                )
+            )
+            add(
+                SettingsEntry(
+                    id = "appearance.music_video_full_bleed",
+                    title = "Full Screen Music Video",
+                    subtitle = "Crop synced videos to fill Now Playing with a soft lower blur",
+                    keywords = listOf("video", "full screen", "crop", "canvas", "music video"),
+                    icon = Icons.Rounded.AutoAwesome,
+                    iconContainer = { MaterialTheme.colorScheme.primaryContainer },
+                    iconTint = { MaterialTheme.colorScheme.onPrimaryContainer },
+                    parentTab = SettingsTab.NOW_PLAYING,
+                    section = "Controls & Layout",
+                    type = EntryType.ACTION,
+                )
+            )
+            add(
+                SettingsEntry(
                     id = "appearance.rotating_background",
                     title = "Rotating Background",
                     subtitle = "Animate fluid rotating artwork in player and lyrics view (disable for static background)",
@@ -804,8 +831,8 @@ object SettingsSearchIndex {
             add(
                 SettingsEntry(
                     id = "appearance.lyrics_rotating_background",
-                    title = "Lyrics Background Motion",
-                    subtitle = "Animate fluid rotating artwork in lyrics view (disable for static background)",
+                    title = "Lyrics Background",
+                    subtitle = "Uses the same background selected for Now Playing",
                     keywords = listOf(
                         "lyrics background motion", "lyrics rotating background", "lyrics fluid background",
                         "lyrics motion", "lyrics background"
@@ -815,7 +842,7 @@ object SettingsSearchIndex {
                     iconTint = { MaterialTheme.colorScheme.onPrimaryContainer },
                     parentTab = SettingsTab.LYRICS,
                     section = "Behavior & Display",
-                    type = EntryType.TOGGLE,
+                    type = EntryType.ACTION,
                 )
             )
             add(
@@ -840,9 +867,9 @@ object SettingsSearchIndex {
                 SettingsEntry(
                     id = "appearance.lyrics_provider",
                     title = "Lyrics Provider",
-                    subtitle = "Choose preferred synced lyrics provider (LRCLIB, Musixmatch, etc.)",
+                    subtitle = "Choose preferred synced lyrics provider (LRCLIB, Apple Music, etc.)",
                     keywords = listOf(
-                        "lyrics provider", "lrclib", "musixmatch", "synced lyrics source",
+                        "lyrics provider", "lrclib", "apple music", "synced lyrics source",
                         "lyrics engine", "lyrics fetcher"
                     ),
                     icon = Icons.Rounded.Lyrics,
@@ -1213,8 +1240,56 @@ object SettingsSearchIndex {
             )
 
             // ==========================================
+            // TAB: WEAR OS
+            // ==========================================
+            add(
+                SettingsEntry(
+                    id = "wear.devices",
+                    title = "Connected watch",
+                    subtitle = "View paired Wear OS watch status and sync",
+                    keywords = listOf("wear", "wear os", "watch", "smartwatch", "galaxy watch", "pixel watch"),
+                    icon = Icons.Rounded.Watch,
+                    iconContainer = { MaterialTheme.colorScheme.primaryContainer },
+                    iconTint = { MaterialTheme.colorScheme.onPrimaryContainer },
+                    parentTab = SettingsTab.WEAR_OS,
+                    section = "Watch",
+                    type = EntryType.ACTION,
+                )
+            )
+            add(
+                SettingsEntry(
+                    id = "wear.sync",
+                    title = "Watch playlists",
+                    subtitle = "Choose which phone playlists appear on the watch",
+                    keywords = listOf("wear sync", "watch sync", "watch playlists"),
+                    icon = Icons.Rounded.CloudSync,
+                    iconContainer = { MaterialTheme.colorScheme.secondaryContainer },
+                    iconTint = { MaterialTheme.colorScheme.onSecondaryContainer },
+                    parentTab = SettingsTab.WEAR_OS,
+                    section = "Sync",
+                    type = EntryType.ACTION,
+                )
+            )
+
+            // ==========================================
             // TAB: SCROBBLERS
             // ==========================================
+            add(
+                SettingsEntry(
+                    id = "scrobblers.stats_provider",
+                    title = "Statistics provider",
+                    subtitle = "Choose whether Statistics shows Local, Last.fm, ListenBrainz or Libre.fm",
+                    keywords = listOf(
+                        "statistics", "stats", "provider", "source", "local", "lastfm", "listenbrainz", "librefm"
+                    ),
+                    icon = Icons.Rounded.BarChart,
+                    iconContainer = { MaterialTheme.colorScheme.secondaryContainer },
+                    iconTint = { MaterialTheme.colorScheme.onSecondaryContainer },
+                    parentTab = SettingsTab.SCROBBLERS,
+                    section = "Statistics",
+                    type = EntryType.ACTION,
+                )
+            )
             for ((id, name, description, terms) in listOf(
                 listOf("listenbrainz.connect", "ListenBrainz", "Connect with your user token; optional compatible server", "listenbrainz token maloja koito self-hosted"),
                 listOf("librefm.connect", "Libre.fm", "Connect with your username and password; optional GNU FM server", "librefm libre.fm gnu fm password self-hosted"),
@@ -1277,11 +1352,28 @@ object SettingsSearchIndex {
                         "discord", "rich presence", "discord rpc", "now playing discord",
                         "discord status", "listening to", "presence", "show what im playing"
                     ),
-                    icon = Icons.Rounded.Public,
+                    icon = SettingsServiceGlyphs.Discord,
                     iconContainer = { MaterialTheme.colorScheme.secondaryContainer },
                     iconTint = { MaterialTheme.colorScheme.onSecondaryContainer },
-                    parentTab = SettingsTab.SCROBBLERS,
-                    section = "Scrobblers",
+                    parentTab = SettingsTab.DISCORD,
+                    section = "Services & Add-ons",
+                    type = EntryType.ACTION,
+                )
+            )
+            add(
+                SettingsEntry(
+                    id = "discord.paused",
+                    title = "Show When Paused",
+                    subtitle = "Keep a Paused card on your Discord profile for up to 10 minutes",
+                    keywords = listOf(
+                        "discord paused", "paused status", "pause", "keep discord card",
+                        "discord idle", "rich presence paused"
+                    ),
+                    icon = Icons.Rounded.Pause,
+                    iconContainer = { MaterialTheme.colorScheme.secondaryContainer },
+                    iconTint = { MaterialTheme.colorScheme.onSecondaryContainer },
+                    parentTab = SettingsTab.DISCORD,
+                    section = "Services & Add-ons",
                     type = EntryType.TOGGLE,
                 )
             )

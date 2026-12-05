@@ -82,7 +82,9 @@ fun DraggableSleepTimerOverlay(
 
             // Circle dynamically scales with content length:
             // Expands to 74dp for hours (e.g. 1:15:30) and 64dp for minutes/seconds (e.g. 24:59)
-            val diameterDp = if (hours > 0) 74.dp else 64.dp
+            // Leave enough room for three-part countdowns (for example
+            // 1:15:30) so the value remains fully visible in the ring.
+            val diameterDp = if (hours > 0) 88.dp else 72.dp
             val diameterPx = with(density) { diameterDp.toPx() }
             val screenWidthPx = with(density) { maxWidth.toPx() }
             val screenHeightPx = with(density) { maxHeight.toPx() }
@@ -206,7 +208,7 @@ fun DraggableSleepTimerOverlay(
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.Center,
-                            modifier = Modifier.padding(horizontal = 4.dp),
+                            modifier = Modifier.padding(horizontal = 2.dp),
                         ) {
                             Icon(
                                 imageVector = Icons.Rounded.Timer,

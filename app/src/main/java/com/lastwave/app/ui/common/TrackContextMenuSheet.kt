@@ -590,8 +590,7 @@ fun TrackContextMenuSheet(
                         enabled = customDuration != null,
                         onClick = {
                             customDuration?.let { musicPlayer.setSleepTimerMinutes(it) }
-                            showCustomDialog = false
-                            showTimerDialog = false
+                            onDismiss()
                         },
                     ) { Text(stringResource(R.string.menu_set_timer)) }
                 },
@@ -622,7 +621,7 @@ fun TrackContextMenuSheet(
                         TextButton(
                             onClick = {
                                 musicPlayer.setSleepTimerMinutes(minutes)
-                                showTimerDialog = false
+                                onDismiss()
                             },
                             modifier = Modifier.fillMaxWidth(),
                         ) { Text(if (minutes == 0) stringResource(R.string.menu_timer_off) else stringResource(R.string.menu_timer_minutes, minutes)) }
@@ -955,6 +954,11 @@ private fun ColumnScope.RedesignedTrackMenuContent(
                         }
                     }
                     add {
+                        MenuActionRow(Icons.Rounded.Timer, stringResource(R.string.menu_sleep_timer), quiet = true, enabled = !dismissing) {
+                            openTimer()
+                        }
+                    }
+                    add {
                         MenuActionRow(Icons.Rounded.Info, stringResource(R.string.menu_audio_details), quiet = true, enabled = !dismissing) {
                             openDetails()
                         }
@@ -1195,6 +1199,11 @@ private fun ColumnScope.ClassicTrackMenuContent(
                     ClassicMenuActionRow(Icons.AutoMirrored.Rounded.QueueMusic, stringResource(R.string.menu_add_queue), position = pos, enabled = !dismissing) {
                         musicPlayer.addToQueue(playable)
                         dismissMenu()
+                    }
+                }
+                add { pos ->
+                    ClassicMenuActionRow(Icons.Rounded.Timer, stringResource(R.string.menu_sleep_timer), position = pos, enabled = !dismissing) {
+                        openTimer()
                     }
                 }
                 add { pos ->

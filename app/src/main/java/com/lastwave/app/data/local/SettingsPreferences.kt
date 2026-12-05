@@ -63,21 +63,24 @@ enum class LyricsProvider(val id: String, val title: String, val subtitle: Strin
     BETTER_LYRICS_PORTATO("better_lyrics_portato", "QQ Karaoke", "QQ Music karaoke word timings first"),
     KUGOU("kugou", "Kugou", "KRC word-synced lyrics first"),
     BINI_LYRICS("bini_lyrics", "Syllable-Sync", "Recording-matched syllable lyrics first"),
-    MUSIXMATCH("musixmatch", "Catalog", "Largest catalogue line-sync first"),
     LRCLIB("lrclib", "LRCLIB", "Line-synced community lyrics first"),
     LYRICS_PLUS("lyrics_plus", "LyricsPlus", "Syllable-synced on community mirrors first"),
     UNISON("unison", "Unison", "Community-submitted synced lyrics first"),
     YOUTUBE_CAPTIONS("youtube_captions", "YouTube Captions", "Timed captions from the playing video first"),
-    YOUTUBE_MUSIC("youtube_music", "YouTube Music", "Plain lyrics from the video's Lyrics tab first"),
+    YOUTUBE_MUSIC("youtube_music", "YouTube Music", "Time-synced & plain lyrics from the video's Lyrics tab first"),
     MEGALOBIZ("megalobiz", "Megalobiz", "Community line-synced LRC first"),
     SPOTIFY("spotify", "Spotify", "Spotify Color Lyrics time-synced lyrics first"),
-    GENIUS("genius", "Genius", "Plain-text web catalogue, tried last");
+    GENIUS("genius", "Genius", "Plain-text web catalogue, tried last"),
+    YOULYPLUS("youlyplus", "YouLyPlus", "Word-synced lyrics with line and plain fallbacks"),
+    NETEASE("netease", "NetEase", "Word-synced lyrics with line-synced fallback"),
+    PAXSENIX("paxsenix", "Paxsenix", "Word-synced lyrics with line and plain fallbacks");
 
     val isWordProvider: Boolean get() =
         this == LASTWAVE || this == LRC_RED || this == APPLE_MUSIC || this == BETTER_LYRICS || this == KUGOU ||
-            this == BINI_LYRICS || this == MUSIXMATCH || this == SPOTIFY ||
+            this == BINI_LYRICS || this == SPOTIFY ||
             this == BETTER_LYRICS_PORTATO || this == LYRICS_PLUS || this == UNISON ||
-            this == YOUTUBE_CAPTIONS || this == YOUTUBE_MUSIC || this == MEGALOBIZ || this == GENIUS
+            this == YOUTUBE_CAPTIONS || this == YOUTUBE_MUSIC || this == MEGALOBIZ || this == GENIUS ||
+            this == YOULYPLUS || this == NETEASE || this == PAXSENIX
 
     companion object {
         fun fromId(id: String?): LyricsProvider =
@@ -135,6 +138,18 @@ enum class NowPlayingBackgroundStyle(val id: String, val title: String, val subt
             }
             return if (legacyRotatingEnabled == false) STATIC_BLUR else FLUID
         }
+    }
+}
+
+enum class NowPlayingDesign(val id: String, val title: String, val subtitle: String) {
+    CLASSIC("classic", "Classic", "The original artwork player"),
+    ORBIT("orbit", "Orbit", "Circular artwork and a spacious centered stage"),
+    MOSAIC("mosaic", "Mosaic", "Asymmetric artwork with a bold editorial title"),
+    FOCUS("focus", "Focus", "A compact sleeve above a soft tonal control deck"),
+    GALLERY("gallery", "Gallery", "An arched artwork portrait with a quiet caption");
+
+    companion object {
+        fun fromId(id: String?): NowPlayingDesign = entries.firstOrNull { it.id == id } ?: CLASSIC
     }
 }
 
@@ -236,6 +251,8 @@ data class MiscSettings(
     val buttonNowPlayingEnabled: Boolean = false,
     /** When true, shows synced music video option in the Now Playing menu (Settings -> Experimental). On by default. */
     val musicVideoEnabled: Boolean = true,
+    val musicVideoFullBleed: Boolean = false,
+    val nowPlayingDesign: NowPlayingDesign = NowPlayingDesign.CLASSIC,
     /** When true (default), shows AutoEQ and Parametric EQ card in Now Playing audio controls sheet. */
     val showAutoEqInVolumePanel: Boolean = true,
     val wordByWordLyrics: Boolean = true,
@@ -245,6 +262,8 @@ data class MiscSettings(
     val lyricsProvider: LyricsProvider = LyricsProvider.AUTO,
     /** Which service seeds recommendations (Settings -> Spotify). */
     val recommendationSource: RecommendationSource = RecommendationSource.YOUTUBE_MUSIC,
+    /** Explicit provider selected for the Statistics tab (null = automatic connected account). */
+    val statsProvider: String? = null,
     /** Whether Spotify account playlists & Liked Songs are shown in the Playlists library. */
     val spotifyPlaylistsSyncEnabled: Boolean = false,
     val lyricsOffsetMs: Long = 0L,
@@ -318,6 +337,8 @@ data class MiscSettings(
     val addonEnabled: Boolean = true,
     /** Configured HTTP addons supporting multiple concurrent servers. */
     val httpAddons: List<HttpAddonConfig> = emptyList(),
+    /** Several addons: ask them all at once (race) or one after another in list order. */
+    val addonRace: Boolean = true,
     /** Ids of Home tab sections the user hid ([HomeSection.id]).
      *  Empty = everything visible. Unknown ids are dropped on read. */
     val hiddenHomeSections: Set<String> = emptySet(),
@@ -525,6 +546,7 @@ class SettingsPreferences @Inject constructor(
         val WORD_BY_WORD_LYRICS = booleanPreferencesKey("lw_word_by_word_lyrics")
         val LYRICS_PROVIDER = stringPreferencesKey("lw_lyrics_provider")
         val RECOMMENDATION_SOURCE = stringPreferencesKey("lw_recommendation_source")
+        val STATS_PROVIDER = stringPreferencesKey("lw_stats_provider")
         val SPOTIFY_PLAYLISTS_SYNC_ENABLED = booleanPreferencesKey("lw_spotify_playlists_sync_enabled")
         val LYRICS_OFFSET_MS = longPreferencesKey("lw_lyrics_offset_ms")
         val LYRICS_FONT_SCALE = floatPreferencesKey("lw_lyrics_font_scale")
@@ -561,6 +583,8 @@ class SettingsPreferences @Inject constructor(
         val SYSTEM_EFFECTS_MODE = booleanPreferencesKey("lw_system_effects_mode")
         val BUTTON_NOW_PLAYING_ENABLED = booleanPreferencesKey("lw_button_now_playing_enabled")
         val MUSIC_VIDEO_ENABLED = booleanPreferencesKey("lw_music_video_enabled")
+        val MUSIC_VIDEO_FULL_BLEED = booleanPreferencesKey("lw_music_video_full_bleed")
+        val NOW_PLAYING_DESIGN = stringPreferencesKey("lw_now_playing_design")
         val SHOW_AUTO_EQ_IN_VOLUME_PANEL = booleanPreferencesKey("lw_show_auto_eq_in_volume_panel")
         val USE_ALBUM_ARTIST_FOLDERS = booleanPreferencesKey("lw_use_album_artist_folders")
         val PRIMARY_ARTIST_ONLY = booleanPreferencesKey("lw_primary_artist_only")
@@ -573,12 +597,14 @@ class SettingsPreferences @Inject constructor(
         val ADDON_NAME = stringPreferencesKey("lw_addon_name")
         val ADDON_ENABLED = booleanPreferencesKey("lw_addon_enabled")
         val HTTP_ADDONS_JSON = stringPreferencesKey("lw_http_addons_json")
+        val ADDON_RACE = booleanPreferencesKey("lw_addon_race")
         val CANVAS_ENABLED = booleanPreferencesKey("lw_canvas_enabled")
         val CANVAS_FULL_BLEED = booleanPreferencesKey("lw_canvas_full_bleed")
         val CANVAS_GRADIENT_BLUR_ENABLED = booleanPreferencesKey("lw_canvas_gradient_blur_enabled")
         val CANVAS_OVER_CELLULAR = booleanPreferencesKey("lw_canvas_over_cellular")
         val LIKED_SONGS_LOCAL_ONLY = stringPreferencesKey("lw_liked_songs_local_only")
         val PODCASTS_ENABLED = booleanPreferencesKey("lw_podcasts_enabled")
+        val WATCH_SYNCED_PLAYLIST_IDS = stringSetPreferencesKey("lw_watch_synced_playlist_ids")
         val STOP_PLAYBACK_ON_TASK_REMOVED = booleanPreferencesKey("lw_stop_playback_on_task_removed")
         val PAUSE_ON_ZERO_VOLUME = booleanPreferencesKey("lw_pause_on_zero_volume")
         val SUPPRESS_YOUTUBE_LOGIN_PROMPT = booleanPreferencesKey("lw_suppress_youtube_login_prompt")
@@ -644,6 +670,8 @@ class SettingsPreferences @Inject constructor(
                 systemEffectsMode = p.readSafely(Keys.SYSTEM_EFFECTS_MODE) ?: false,
                 buttonNowPlayingEnabled = p.readSafely(Keys.BUTTON_NOW_PLAYING_ENABLED) ?: false,
                 musicVideoEnabled = p.readSafely(Keys.MUSIC_VIDEO_ENABLED) ?: true,
+                musicVideoFullBleed = p.readSafely(Keys.MUSIC_VIDEO_FULL_BLEED) ?: false,
+                nowPlayingDesign = NowPlayingDesign.fromId(p.readSafely(Keys.NOW_PLAYING_DESIGN)),
                 showAutoEqInVolumePanel = p.readSafely(Keys.SHOW_AUTO_EQ_IN_VOLUME_PANEL) ?: true,
                 isStudioMasterClarityEnabled = p.readSafely(Keys.MUSIC_ENHANCER) ?: true,
                 // Clarity is a single on/off again: always the Reference curve, never bypassed on spatial.
@@ -654,6 +682,7 @@ class SettingsPreferences @Inject constructor(
                 wordByWordLyrics = p.readSafely(Keys.WORD_BY_WORD_LYRICS) ?: true,
                 lyricsProvider = LyricsProvider.fromId(p.readSafely(Keys.LYRICS_PROVIDER)),
                 recommendationSource = RecommendationSource.fromId(p.readSafely(Keys.RECOMMENDATION_SOURCE)),
+                statsProvider = p.readSafely(Keys.STATS_PROVIDER)?.takeIf { it.isNotBlank() },
                 spotifyPlaylistsSyncEnabled = p.readSafely(Keys.SPOTIFY_PLAYLISTS_SYNC_ENABLED) ?: false,
                 lyricsOffsetMs = (p.readSafely(Keys.LYRICS_OFFSET_MS) ?: 0L).coerceIn(-10000L, 10000L),
                 lyricsFontScale = (p.readSafely(Keys.LYRICS_FONT_SCALE) ?: 1.0f).coerceIn(0.7f, 1.5f),
@@ -701,6 +730,7 @@ class SettingsPreferences @Inject constructor(
                 addonName = primaryAddon?.name ?: legacyName,
                 addonEnabled = primaryAddon?.enabled ?: legacyEnabled,
                 httpAddons = resolvedAddons,
+                addonRace = p.readSafely(Keys.ADDON_RACE) ?: true,
                 canvasEnabled = p.readSafely(Keys.CANVAS_ENABLED) ?: true,
                 canvasFullBleed = p.readSafely(Keys.CANVAS_FULL_BLEED) ?: true,
                 canvasGradientBlurEnabled = p.readSafely(Keys.CANVAS_GRADIENT_BLUR_ENABLED) ?: false,
@@ -778,6 +808,26 @@ class SettingsPreferences @Inject constructor(
     val httpAddons: StateFlow<List<HttpAddonConfig>> = settings
         .map { it.httpAddons }
         .stateIn(CoroutineScope(Dispatchers.IO + SupervisorJob()), SharingStarted.Eagerly, emptyList())
+
+    val addonRace: StateFlow<Boolean> = settings
+        .map { it.addonRace }
+        .stateIn(CoroutineScope(Dispatchers.IO + SupervisorJob()), SharingStarted.Eagerly, true)
+
+    suspend fun setAddonRace(enabled: Boolean) {
+        dataStore.edit { it[Keys.ADDON_RACE] = enabled }
+    }
+
+    suspend fun moveHttpAddon(id: String, offset: Int) {
+        dataStore.edit { prefs ->
+            val current = getCurrentAddons(prefs)
+            val from = current.indexOfFirst { it.id == id }
+            val to = from + offset
+            if (from < 0 || to !in current.indices) return@edit
+            val updated = current.toMutableList().apply { add(to, removeAt(from)) }
+            prefs[Keys.HTTP_ADDONS_JSON] = Json.encodeToString(updated)
+            syncLegacyAddonKeys(prefs, updated)
+        }
+    }
 
     suspend fun addHttpAddon(url: String, name: String): HttpAddonConfig {
         val trimmedUrl = url.trim()
@@ -1032,6 +1082,14 @@ class SettingsPreferences @Inject constructor(
         dataStore.edit { it[Keys.SHOW_AUTO_EQ_IN_VOLUME_PANEL] = enabled }
     }
 
+    suspend fun setMusicVideoFullBleed(enabled: Boolean) {
+        dataStore.edit { it[Keys.MUSIC_VIDEO_FULL_BLEED] = enabled }
+    }
+
+    suspend fun setNowPlayingDesign(design: NowPlayingDesign) {
+        dataStore.edit { it[Keys.NOW_PLAYING_DESIGN] = design.id }
+    }
+
     suspend fun setButtonNowPlayingEnabled(enabled: Boolean) {
         dataStore.edit { it[Keys.BUTTON_NOW_PLAYING_ENABLED] = enabled }
     }
@@ -1066,6 +1124,13 @@ class SettingsPreferences @Inject constructor(
 
     suspend fun setRecommendationSource(source: RecommendationSource) {
         dataStore.edit { it[Keys.RECOMMENDATION_SOURCE] = source.id }
+    }
+
+    suspend fun setStatsProvider(provider: String?) {
+        dataStore.edit { prefs ->
+            if (provider.isNullOrBlank()) prefs.remove(Keys.STATS_PROVIDER)
+            else prefs[Keys.STATS_PROVIDER] = provider
+        }
     }
 
     suspend fun setSpotifyPlaylistsSyncEnabled(enabled: Boolean) {
@@ -1352,6 +1417,15 @@ class SettingsPreferences @Inject constructor(
 
     suspend fun setCanvasOverCellular(enabled: Boolean) {
         dataStore.edit { it[Keys.CANVAS_OVER_CELLULAR] = enabled }
+    }
+
+    val watchSyncedPlaylistIds: Flow<Set<String>> = dataStore.data
+        .recoverPreferences("SettingsPreferences")
+        .map { it.readSafely(Keys.WATCH_SYNCED_PLAYLIST_IDS) ?: emptySet() }
+        .distinctUntilChanged()
+
+    suspend fun setWatchSyncedPlaylistIds(ids: Set<String>) {
+        dataStore.edit { it[Keys.WATCH_SYNCED_PLAYLIST_IDS] = ids }
     }
 
     /** Likes kept by older builds while "Save to Liked Songs" was off; moved into Liked Songs once on start. */

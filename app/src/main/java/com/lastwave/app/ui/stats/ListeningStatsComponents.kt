@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -26,6 +27,7 @@ import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Bolt
 import androidx.compose.material.icons.rounded.CalendarMonth
 import androidx.compose.material.icons.rounded.History
+import androidx.compose.material.icons.rounded.MusicNote
 import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material.icons.rounded.Timer
 import androidx.compose.material.icons.rounded.TrendingUp
@@ -73,7 +75,7 @@ fun StatsFilterChip(
         onClick = onClick,
         shape = RoundedCornerShape(20.dp),
         color = if (selected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerHigh,
-        modifier = modifier.height(38.dp),
+        modifier = modifier.heightIn(min = 48.dp),
     ) {
         Box(
             modifier = Modifier.padding(horizontal = 16.dp),
@@ -100,17 +102,17 @@ fun SummaryStatCard(
     Surface(
         shape = RoundedCornerShape(24.dp),
         color = containerColor,
-        modifier = modifier.height(115.dp),
+        modifier = modifier.heightIn(min = 116.dp),
     ) {
         Column(
             modifier = Modifier
-                .fillMaxSize()
+                .fillMaxWidth()
                 .padding(horizontal = 20.dp, vertical = 18.dp),
             verticalArrangement = Arrangement.Center,
         ) {
             Text(
                 text = label,
-                style = MaterialTheme.typography.titleMedium,
+                style = MaterialTheme.typography.labelLarge,
                 fontWeight = FontWeight.Medium,
                 color = contentColor.copy(alpha = 0.8f),
             )
@@ -171,7 +173,7 @@ fun ListeningStatsBarChart(
         val topMargin = 28.dp.toPx()
         val chartHeight = size.height - bottomMargin - topMargin
         val slotWidth = size.width / totalBars
-        val barWidth = (slotWidth * 0.55f).coerceIn(16.dp.toPx(), 48.dp.toPx())
+        val barWidth = (slotWidth * 0.6f).coerceAtMost(48.dp.toPx())
 
         bars.forEachIndexed { index, item ->
             val isHighlighted = (selectedIndex == index) || (selectedIndex == null && item.isPeak)
@@ -191,7 +193,7 @@ fun ListeningStatsBarChart(
             if (isHighlighted) {
                 val calloutLayout = textMeasurer.measure(item.valueLabel, calloutStyle)
                 val calloutLeft = (left + barWidth / 2f - calloutLayout.size.width / 2f)
-                    .coerceIn(4f, size.width - calloutLayout.size.width - 4f)
+                    .coerceIn(0f, (size.width - calloutLayout.size.width).coerceAtLeast(0f))
                 val calloutTop = (top - calloutLayout.size.height - 6.dp.toPx()).coerceAtLeast(0f)
                 drawText(
                     textMeasurer = textMeasurer,
@@ -201,16 +203,15 @@ fun ListeningStatsBarChart(
                 )
             }
 
-            // Bottom X-axis label
-            val textLayout = textMeasurer.measure(item.label, labelStyle)
-            val textLeft = left + (barWidth - textLayout.size.width) / 2f
-            val textTop = size.height - bottomMargin + 6.dp.toPx()
-            drawText(
-                textMeasurer = textMeasurer,
-                text = item.label,
-                topLeft = Offset(textLeft, textTop),
-                style = labelStyle,
-            )
+            val labelStep = kotlin.math.ceil(totalBars / 7.0).toInt().coerceAtLeast(1)
+            if (index % labelStep == 0 || selectedIndex == index) {
+                val textLayout = textMeasurer.measure(item.label, labelStyle)
+                val textLeft = (left + (barWidth - textLayout.size.width) / 2f)
+                    .coerceIn(0f, (size.width - textLayout.size.width).coerceAtLeast(0f))
+                val textTop = size.height - bottomMargin + 6.dp.toPx()
+                drawText(textMeasurer = textMeasurer, text = item.label,
+                    topLeft = Offset(textLeft, textTop), style = labelStyle)
+            }
         }
     }
 }
@@ -365,6 +366,17 @@ fun RankedCategoryRow(
                     )
                 }
                 Spacer(Modifier.width(14.dp))
+                com.lastwave.app.ui.common.ArtworkImage(
+                    name = item.artworkName,
+                    artist = item.artworkArtist,
+                    embeddedUrl = item.artworkUrl,
+                    fallbackIcon = Icons.Rounded.MusicNote,
+                    modifier = Modifier
+                        .size(44.dp)
+                        .clip(RoundedCornerShape(10.dp))
+                        .background(MaterialTheme.colorScheme.surfaceVariant),
+                )
+                Spacer(Modifier.width(12.dp))
                 Column(modifier = Modifier.weight(1f)) {
                     Text(
                         text = item.title,

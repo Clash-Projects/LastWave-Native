@@ -49,8 +49,10 @@ data class HomeStats(
     val artistCount: Long,
     val albumCount: Long,
     val avatarUrl: String? = null,
+    val knownListeningSeconds: Long? = null,
+    val countsAreLowerBounds: Boolean = false,
 ) {
-    val timerBaseSeconds: Long get() = scrobbles * AVG_TRACK_SECONDS
+    val timerBaseSeconds: Long get() = knownListeningSeconds ?: (scrobbles * AVG_TRACK_SECONDS)
 }
 
 data class RecentTracksPage(
@@ -151,9 +153,13 @@ class HomeRepository @Inject constructor(
         val session = requireSession()
         val targetUser = username ?: session.username
         val cacheKey = "$targetUser:$page:$limit"
+        if (forceRefresh) {
+            cachedInitialData = null
+            inFlightRecent.remove(cacheKey)
+        }
         // There is no stale response cache here: entries exist only while a
-        // real request is running. Even forced refreshes should join that
-        // request instead of starting a duplicate when poll timers overlap.
+        // real request is running. Non-forced calls coalesce onto an active
+        // request; explicit forceRefresh bypasses an earlier in-flight call.
         val deferred = inFlightRecent.getOrPut(cacheKey) {
             inFlightScope.async {
                 fetchRecentTracksInternal(session, targetUser, page, limit)
@@ -238,6 +244,10 @@ class HomeRepository @Inject constructor(
         val session = requireSession()
         val targetUser = username ?: session.username
         val cacheKey = targetUser.ifBlank { "guest" }
+        if (forceRefresh) {
+            cachedInitialData = null
+            inFlightStats.remove(cacheKey)
+        }
         // Coalesce overlapping refreshes. The map contains only active work,
         // and completion removes it immediately.
         val deferred = inFlightStats.getOrPut(cacheKey) {

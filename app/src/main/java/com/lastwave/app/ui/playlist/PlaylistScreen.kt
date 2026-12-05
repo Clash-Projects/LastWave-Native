@@ -379,7 +379,7 @@ fun PlaylistScreen(
                     ) {
                         Text(
                             text = filter.label,
-                            style = MaterialTheme.typography.labelMedium,
+                            style = MaterialTheme.typography.labelLarge,
                             fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
                             maxLines = 1,
                         )

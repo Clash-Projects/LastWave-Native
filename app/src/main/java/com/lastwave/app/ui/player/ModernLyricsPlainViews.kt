@@ -164,6 +164,7 @@ internal fun ModernPlainLyricsView(
     lyricsFontScale: Float = 1f,
     modifier: Modifier = Modifier,
 ) {
+    val playerForeground = LocalPlayerForeground.current
     val isRtl = remember(plainLyrics) { isRtlText(plainLyrics) }
     val layoutDirection = if (isRtl) LayoutDirection.Rtl else LayoutDirection.Ltr
     CompositionLocalProvider(LocalLayoutDirection provides layoutDirection) {
@@ -183,12 +184,12 @@ internal fun ModernPlainLyricsView(
                     Icons.Rounded.SyncDisabled,
                     contentDescription = null,
                     modifier = Modifier.size(16.dp),
-                    tint = Color.White.copy(alpha = 0.90f),
+                    tint = playerForeground.copy(alpha = 0.90f),
                 )
                 Text(
                     stringResource(R.string.ly_not_synced),
                     style = MaterialTheme.typography.labelSmall,
-                    color = Color.White.copy(alpha = 0.70f),
+                    color = playerForeground.copy(alpha = 0.70f),
                 )
             }
 
@@ -206,7 +207,7 @@ internal fun ModernPlainLyricsView(
                     letterSpacing = (-0.3).sp,
                 ),
                 textAlign = if (LocalLyricsAlignment.current.centered) TextAlign.Center else TextAlign.Start,
-                color = Color.White.copy(alpha = 0.94f),
+                color = playerForeground.copy(alpha = 0.94f),
                 modifier = Modifier.fillMaxWidth(),
             )
         }
@@ -220,6 +221,7 @@ internal fun ModernEmptyLyricsView(
     onRetry: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val playerForeground = LocalPlayerForeground.current
     Box(
         modifier = modifier.fillMaxSize(),
         contentAlignment = Alignment.Center,
@@ -233,14 +235,14 @@ internal fun ModernEmptyLyricsView(
                 imageVector = if (isInstrumental) Icons.Rounded.MusicOff else Icons.Rounded.Lyrics,
                 contentDescription = null,
                 modifier = Modifier.size(42.dp),
-                tint = Color.White.copy(alpha = 0.90f),
+                tint = playerForeground.copy(alpha = 0.90f),
             )
 
             Text(
                 text = if (isInstrumental) stringResource(R.string.ly_instrumental) else stringResource(R.string.ly_none),
                 style = MaterialTheme.typography.headlineSmall,
                 fontWeight = FontWeight.Bold,
-                color = Color.White,
+                color = playerForeground,
             )
 
             Text(
@@ -250,7 +252,7 @@ internal fun ModernEmptyLyricsView(
                     stringResource(R.string.ly_no_synced)
                 },
                 style = MaterialTheme.typography.bodyMedium,
-                color = Color.White.copy(alpha = 0.70f),
+                color = playerForeground.copy(alpha = 0.70f),
                 textAlign = TextAlign.Center,
             )
 

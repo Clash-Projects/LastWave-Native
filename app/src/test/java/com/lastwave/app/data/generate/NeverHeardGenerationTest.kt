@@ -182,6 +182,9 @@ class NeverHeardGenerationTest {
             recommendationRepository = recommendationRepository,
             songPlayStatsDao = songPlayStatsDao,
             downloadedTrackDao = downloadedTrackDao,
+            extraScrobblerPreferences = mockk(relaxed = true),
+            extraStatsRepository = mockk(relaxed = true),
+            listenBrainzClient = mockk(relaxed = true),
         )
 
         val results = repository.fetchNeverHeardTracks(total = 10)

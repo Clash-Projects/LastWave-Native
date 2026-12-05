@@ -47,6 +47,7 @@ add_library(
     AudioEngine.cpp
     DirectOutputBridge.cpp
     DirectOutputStream.cpp
+    QualcommDirectBridge.cpp
     DspProcessor.cpp
     ParametricEq.cpp
     ParametricEqBridge.cpp

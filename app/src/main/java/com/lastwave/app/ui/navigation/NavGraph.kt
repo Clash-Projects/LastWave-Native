@@ -1,5 +1,11 @@
 package com.lastwave.app.ui.navigation
 
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -228,6 +234,7 @@ private fun KeptShell(
     stateHolder: SaveableStateHolder,
     visibleEntries: State<List<NavBackStackEntry>>,
 ) {
+    val currentEntry = navController.currentBackStackEntryAsState()
     Box(
         // Still measured while covered, so coming back only re-places it; the read sits in
         // placement so a flip never recomposes Home.
@@ -240,7 +247,7 @@ private fun KeptShell(
     ) {
         entry.LocalOwnersProvider(stateHolder) {
             MainShell(
-                isCurrent = { visibleEntries.value.singleOrNull()?.id == entry.id },
+                isCurrent = { currentEntry.value?.id == entry.id },
                 onOpenSettings = {
                     navController.navigate(Screen.Settings.route) { launchSingleTop = true }
                 },
@@ -288,15 +295,46 @@ private fun KeptShell(
     }
 }
 
+// Keep the pre-095c7db4 page motion scoped to these screens.
+private val restoredMotionRoutes = setOf(
+    Screen.Settings.route, Screen.ListeningStats.route, Screen.Friends.route,
+    Screen.FriendProfile.route, Screen.Search.route, Screen.Storage.route,
+    Screen.Downloads.route, Screen.ProviderModules.route, Screen.HomeSections.route,
+    Screen.ExcludedSongs.route, Screen.YouTubeImport.route, Screen.YouTubeLogin.route,
+    Screen.SpotifyLogin.route, Screen.SpotifyTokenImport.route, Screen.ExternalPlaylistImport.route,
+)
+
 @Composable
 private fun RootNavHost(navController: NavHostController) {
     NavHost(
         navController = navController,
         startDestination = Screen.Splash.route,
-        enterTransition = { ExpressiveMotion.forwardEnter() },
-        exitTransition = { ExpressiveMotion.forwardExit() },
-        popEnterTransition = { ExpressiveMotion.backEnter() },
-        popExitTransition = { ExpressiveMotion.backExit() },
+        enterTransition = {
+            if (targetState.destination.route in restoredMotionRoutes) {
+                fadeIn(ExpressiveMotion.effectsDefault()) +
+                    scaleIn(ExpressiveMotion.spatialDefault(), initialScale = 0.92f) +
+                    slideInHorizontally(ExpressiveMotion.spatialDefault()) { it / 24 }
+            } else ExpressiveMotion.forwardEnter()
+        },
+        exitTransition = {
+            if (targetState.destination.route in restoredMotionRoutes) {
+                fadeOut(ExpressiveMotion.effectsDefault()) +
+                    scaleOut(ExpressiveMotion.effectsDefault(), targetScale = 0.95f)
+            } else ExpressiveMotion.forwardExit()
+        },
+        popEnterTransition = {
+            if (initialState.destination.route in restoredMotionRoutes) {
+                fadeIn(ExpressiveMotion.effectsDefault()) +
+                    scaleIn(ExpressiveMotion.spatialDefault(), initialScale = 0.95f)
+            } else ExpressiveMotion.backEnter()
+        },
+        popExitTransition = {
+            if (initialState.destination.route in restoredMotionRoutes) {
+                fadeOut(ExpressiveMotion.effectsFast()) +
+                    scaleOut(ExpressiveMotion.effectsDefault(), targetScale = 0.92f) +
+                    slideOutHorizontally(ExpressiveMotion.spatialDefault()) { it / 24 }
+            } else ExpressiveMotion.backExit()
+        },
     ) {
 
         // Wait for stored account and addon settings to avoid flashing Login.

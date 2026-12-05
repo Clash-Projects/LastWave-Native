@@ -5,6 +5,9 @@ import com.lastwave.app.data.local.SessionPreferences
 import com.lastwave.app.data.local.awaitLoadedSession
 import com.lastwave.app.data.network.ITunesSearchClient
 import com.lastwave.app.data.network.LastFmApiService
+import com.lastwave.app.data.scrobbler.ExtraScrobblerPreferences
+import com.lastwave.app.data.scrobbler.ExtraService
+import com.lastwave.app.data.scrobbler.ListenBrainzClient
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonObject
 import java.util.LinkedHashMap
@@ -26,6 +29,8 @@ class GenreResolver @Inject constructor(
     private val api: LastFmApiService,
     private val sessionPreferences: SessionPreferences,
     private val iTunesSearchClient: ITunesSearchClient,
+    private val extraScrobblerPreferences: ExtraScrobblerPreferences,
+    private val listenBrainzClient: ListenBrainzClient,
 ) {
     private val json = Json { ignoreUnknownKeys = true }
 
@@ -72,7 +77,18 @@ class GenreResolver @Inject constructor(
             Log.d(TAG, "track.getInfo toptags miss for $name / $artist", e)
         }
 
-        // Step 2: iTunes primaryGenreName fallback
+        // Step 2: ListenBrainz / MusicBrainz metadata fallback
+        if (result.isEmpty()) {
+            val tags = runCatching {
+                val account = extraScrobblerPreferences.current(ExtraService.LISTENBRAINZ)
+                listenBrainzClient.artistTags(artist, account, trackName = name)
+            }.getOrDefault(emptyList())
+            if (tags.isNotEmpty()) {
+                result = tags.take(2).joinToString(", ")
+            }
+        }
+
+        // Step 3: iTunes primaryGenreName fallback
         if (result.isEmpty()) {
             val song = iTunesSearchClient.searchBestMatch(name, artist)
                 ?: iTunesSearchClient.searchSongs("$name $artist", limit = 1).firstOrNull()

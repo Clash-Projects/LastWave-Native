@@ -22,7 +22,8 @@ class ScrobbleRepositoryTest {
     }
     private val api = mockk<LastFmApiService>()
     private val extras = mockk<ExtraScrobblers>(relaxUnitFun = true)
-    private val repository = ScrobbleRepository(api, preferences, mockk<LastFmRateGuard>(), extras)
+    private val history = mockk<com.lastwave.app.data.local.db.ListeningHistoryDao>(relaxed = true)
+    private val repository = ScrobbleRepository(api, preferences, mockk<LastFmRateGuard>(), extras, history)
 
     @Test
     fun disconnectedLastFmStillDispatchesBothPlaybackEvents() = runTest {
@@ -34,6 +35,9 @@ class ScrobbleRepositoryTest {
         verify(exactly = 1) { extras.nowPlaying(Listen("Artist", "Song", "Album")) }
         verify(exactly = 1) { extras.submit(Listen("Artist", "Song", "Album", 123L)) }
         coVerify(exactly = 0) { api.post(any()) }
+        coVerify(exactly = 1) {
+            history.insert(match { listens -> listens.single().listenedAtMillis == 123_000L && listens.single().source == "local" })
+        }
     }
 
     @Test

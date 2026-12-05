@@ -71,6 +71,7 @@ class SettingsClearAllDataTest {
     private val fileExportHelper = mockk<com.lastwave.app.util.FileExportHelper>(relaxed = true)
     private val scrobblerPreferences = mockk<com.lastwave.app.data.local.ScrobblerPreferences>(relaxed = true)
     private val extraScrobblerPreferences = mockk<com.lastwave.app.data.scrobbler.ExtraScrobblerPreferences>(relaxed = true)
+    private val listenBrainzHistoryImport = mockk<com.lastwave.app.data.scrobbler.ListenBrainzHistoryImport>(relaxed = true)
     private val listenBrainzClient = mockk<com.lastwave.app.data.scrobbler.ListenBrainzClient>(relaxed = true)
     private val libreFmClient = mockk<com.lastwave.app.data.scrobbler.LibreFmClient>(relaxed = true)
     private val discordPresencePreferences = mockk<com.lastwave.app.presence.DiscordPresencePreferences>(relaxed = true)
@@ -104,6 +105,7 @@ class SettingsClearAllDataTest {
         every { scrobblerPreferences.settings } returns MutableStateFlow(ScrobblerSettings())
         every { extraScrobblerPreferences.account(any()) } returns MutableStateFlow(com.lastwave.app.data.scrobbler.ScrobblerAccount())
         every { discordPresencePreferences.enabled } returns MutableStateFlow(true)
+        every { discordPresencePreferences.showWhenPaused } returns MutableStateFlow(false)
         every { equalizerPreferences.settings } returns MutableStateFlow(EqualizerSettings())
         every { loudnessPrefs.settings } returns MutableStateFlow(LoudnessSettings())
         every { ytAuthManager.connection } returns MutableStateFlow(YtConnection.DISCONNECTED)
@@ -125,6 +127,7 @@ class SettingsClearAllDataTest {
         coEvery { discoverRepository.clearRecommendationExclusions() } coAnswers { order += "exclusions" }
         coEvery { podcastProgressStore.clear() } coAnswers { order += "podcast-progress" }
         coEvery { playlistRepository.clearAll() } coAnswers { order += "playlists" }
+        coEvery { listenBrainzHistoryImport.clear() } coAnswers { order += "listening-history" }
         coEvery { sessionPreferences.clearAll() } coAnswers { order += "session" }
         viewModel = SettingsViewModel(
             authRepository = authRepository,
@@ -143,6 +146,7 @@ class SettingsClearAllDataTest {
             fileExportHelper = fileExportHelper,
             scrobblerPreferences = scrobblerPreferences,
             extraScrobblerPreferences = extraScrobblerPreferences,
+            listenBrainzHistoryImport = listenBrainzHistoryImport,
             listenBrainzClient = listenBrainzClient,
             libreFmClient = libreFmClient,
             discordPresencePreferences = discordPresencePreferences,
@@ -158,6 +162,7 @@ class SettingsClearAllDataTest {
             playlistImportManager = playlistImportManager,
             innerTube = innerTube,
             appUpdateManager = appUpdateManager,
+            phoneWearableBridge = mockk(relaxed = true),
             spotifyPreferences = spotifyPreferences,
             autoMixPreferences = autoMixPreferences,
             context = RuntimeEnvironment.getApplication(),
@@ -222,6 +227,7 @@ class SettingsClearAllDataTest {
                 "exclusions",
                 "podcast-progress",
                 "playlists",
+                "listening-history",
                 "session",
             ).inOrder()
             assertThat(completed).isEqualTo(1)
@@ -269,6 +275,7 @@ class SettingsClearAllDataTest {
             "exclusions",
             "podcast-progress",
             "playlists",
+            "listening-history",
             "session",
         ).inOrder()
         assertThat(completed).isEqualTo(1)
@@ -320,6 +327,7 @@ class SettingsClearAllDataTest {
             "exclusions",
             "podcast-progress",
             "playlists",
+            "listening-history",
             "session",
         ).inOrder()
         assertThat(completed).isEqualTo(1)

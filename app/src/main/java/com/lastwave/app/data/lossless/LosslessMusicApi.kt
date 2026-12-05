@@ -153,6 +153,9 @@ class LosslessMusicApi @Inject constructor(
         /** Ceiling for one lossless resolve while playback continues on another source. */
         private const val RESOLVE_BUDGET_MS = 30_000L
 
+        /** Order mode: how long one addon may take before the next one is asked. */
+        private const val ADDON_TURN_MS = 5_000L
+
         fun getQualityAttemptOrder(preferred: Int): List<Int> {
             // YouTube is strict: no lossless attempt, no upgrade. Empty = caller goes straight to YouTube.
             if (preferred == QUALITY_YOUTUBE) return emptyList()
@@ -405,6 +408,8 @@ class LosslessMusicApi @Inject constructor(
         private const val SOFT_VERSION_MAX_DURATION_DIFF = 5
         private const val SOFT_VERSION_PENALTY = 400
 
+        private val REMIX_MARKS = setOf("remix", "remixes", "rmx", "refix", "flip", "bootleg", "rework", "vip", "edit", "mix")
+
         private val NEUTRAL_SEGMENTS = setOf(
             "albumversion", "originalversion", "originalmix", "singleversion",
             "radioversion", "radioedit", "stereoversion", "monoversion",
@@ -499,7 +504,8 @@ class LosslessMusicApi @Inject constructor(
                 .trim()
         }
 
-        fun parseTitle(raw: String, artist: String = "", album: String? = null): TitleParts {
+        /** [headIsTitle]: read "Head - Tail" as Spotify does ("Help! - Remastered 2009") unless the head is the artist. */
+        fun parseTitle(raw: String, artist: String = "", album: String? = null, headIsTitle: Boolean = false): TitleParts {
             val versions = sortedSetOf<String>()
             val context = mutableSetOf<String>()
             var text = raw.lowercase(Locale.ROOT)
@@ -556,7 +562,10 @@ class LosslessMusicApi @Inject constructor(
                 val tail = text.substring(dash.range.last + 1).trim()
                 if (head.isBlank() || tail.isBlank()) return@repeat
 
-                if (isArtistOrAlbumName(head, artist, album)) {
+                if (headIsTitle && !isArtistOrAlbumName(head, artist, null)) {
+                    classifySegment(tail, versions, context)
+                    text = head
+                } else if (isArtistOrAlbumName(head, artist, album)) {
                     classifySegment(head, versions, context)
                     text = tail
                 } else if (isArtistOrAlbumName(tail, artist, album)) {
@@ -618,6 +627,10 @@ class LosslessMusicApi @Inject constructor(
             val marks = words.filter { it in VERSION_WORDS }
             if (marks.isNotEmpty()) {
                 versions += marks
+                // "(Noiseflow & Triple X Remix)": who remixed is part of the version, or any remix passes.
+                if (marks.any { it in REMIX_MARKS }) {
+                    versions += words.filter { it.length > 2 && it !in NOISE_WORDS && it !in VERSION_WORDS }
+                }
                 return
             }
             context += words.filter { it.length > 2 && it !in NOISE_WORDS }
@@ -651,7 +664,9 @@ class LosslessMusicApi @Inject constructor(
             if (words.isEmpty()) return true
             if (words.joinToString("") in NEUTRAL_SEGMENTS) return true
             if (words.any { it in VERSION_WORDS }) return true
-            return words.all { it in NOISE_WORDS || it in NEUTRAL_SEGMENTS || it in VERSION_WORDS }
+            // Spotify's "I'm a Believer - 2006 Remaster": a year next to a noise word is still a tag.
+            return words.any { it in NOISE_WORDS || it in NEUTRAL_SEGMENTS } &&
+                words.all { it in NOISE_WORDS || it in NEUTRAL_SEGMENTS || it.all(Char::isDigit) }
         }
 
         private fun isArtistOrAlbumName(text: String, artist: String, album: String?): Boolean {
@@ -801,49 +816,82 @@ class LosslessMusicApi @Inject constructor(
             return null
         }
 
-        if (allCreds.size == 1) {
-            Log.i(TAG, "resolveStream starting for '$title' by '$artist' via addon (preferredQuality=$preferredQuality, isDownload=$isDownload)")
+        // A lone addon keeps the backend back-off; with several, one dead addon must not cool down the others.
+        suspend fun from(creds: BackendCredentials) = resolveFromAddon(
+            title = title,
+            artist = artist,
+            expectedDurationSeconds = expectedDurationSeconds,
+            expectedAlbum = expectedAlbum,
+            preferredQuality = preferredQuality,
+            addonBaseUrl = creds.baseUrl,
+            excludedUrls = excludedUrls,
+            isDownload = isDownload,
+            noteFailures = allCreds.size == 1,
+        )
+
+        Log.i(TAG, "resolveStream starting for '$title' by '$artist' via ${allCreds.size} addon(s) (preferredQuality=$preferredQuality, isDownload=$isDownload)")
+        val winner = if (allCreds.size > 1 && settingsPreferences.addonRace.value) {
+            raceAddons(allCreds) { from(it) }
+        } else {
+            addonsInOrder(allCreds) { from(it) }
+        }
+        if (winner != null) {
+            consecutiveFailures = 0
+            failureCooldownUntilMs = 0L
+            return winner
+        }
+
+        // Atmos fallback: if Dolby Atmos was selected but not found across addons,
+        // fall back to stereo hi-res / lossless rather than failing and cooling down the backend.
+        if (preferredQuality == QUALITY_DOLBY_ATMOS) {
+            if (isCoolingDown) return null
+            Log.i(TAG, "resolveStream: Dolby Atmos not found across addons for '$title' by '$artist', falling back to stereo lossless")
+            return resolveStreamInternal(
+                title = title,
+                artist = artist,
+                expectedDurationSeconds = expectedDurationSeconds,
+                expectedAlbum = expectedAlbum,
+                preferredQuality = QUALITY_MAX_HI_RES,
+                excludedUrls = excludedUrls,
+                isDownload = isDownload,
+            )
+        }
+        return null
+    }
+
+    /**
+     * "Order" mode: addons are asked one after another in the user's order; each one but
+     * the last gets [ADDON_TURN_MS] before the next is asked. The first stream found plays.
+     */
+    private suspend fun addonsInOrder(
+        allCreds: List<BackendCredentials>,
+        resolve: suspend (BackendCredentials) -> LosslessAudioStream?,
+    ): LosslessAudioStream? {
+        for ((index, creds) in allCreds.withIndex()) {
+            val last = index == allCreds.lastIndex
             val resolved = try {
-                resolveFromAddon(
-                    title = title,
-                    artist = artist,
-                    expectedDurationSeconds = expectedDurationSeconds,
-                    expectedAlbum = expectedAlbum,
-                    preferredQuality = preferredQuality,
-                    addonBaseUrl = allCreds.first().baseUrl,
-                    excludedUrls = excludedUrls,
-                    isDownload = isDownload,
-                )
+                if (last) resolve(creds) else withTimeoutOrNull(ADDON_TURN_MS) { resolve(creds) }
             } catch (c: CancellationException) {
                 throw c
             } catch (e: Throwable) {
-                Log.w(TAG, "resolveFromAddon failed for '$title': ${e.message}")
+                Log.w(TAG, "resolveFromAddon failed for ${creds.baseUrl}: ${e.message}")
                 null
             }
             if (resolved != null) return resolved
-
-            // Atmos fallback: if Dolby Atmos was selected but not found on the track,
-            // fall back to stereo hi-res / lossless rather than failing and cooling down the backend.
-            if (preferredQuality == QUALITY_DOLBY_ATMOS) {
-                if (isCoolingDown) return null
-                Log.i(TAG, "resolveStream: Dolby Atmos not found for '$title' by '$artist', falling back to stereo lossless")
-                return resolveStreamInternal(
-                    title = title,
-                    artist = artist,
-                    expectedDurationSeconds = expectedDurationSeconds,
-                    expectedAlbum = expectedAlbum,
-                    preferredQuality = QUALITY_MAX_HI_RES,
-                    excludedUrls = excludedUrls,
-                    isDownload = isDownload,
-                )
-            }
-
-            return null
+            if (!last) Log.i(TAG, "resolveStream: no stream from ${creds.baseUrl}, asking the next addon")
         }
+        return null
+    }
 
-        // All enabled addons are queried in parallel and the first one that
-        // resolves a stream wins; the slower ones are cancelled. A dead or slow
-        // addon therefore never delays (or cools down) the working ones.
+    /**
+     * "Race" mode: all enabled addons are queried in parallel and the first one that
+     * resolves a stream wins; the slower ones are cancelled. A dead or slow addon
+     * therefore never delays (or cools down) the working ones.
+     */
+    private suspend fun raceAddons(
+        allCreds: List<BackendCredentials>,
+        resolve: suspend (BackendCredentials) -> LosslessAudioStream?,
+    ): LosslessAudioStream? {
         val raceAttempt = raceAttemptIds.incrementAndGet()
         val raceStartedAt = SystemClock.elapsedRealtime()
         var winnerSelectedAt = 0L
@@ -853,17 +901,7 @@ class LosslessMusicApi @Inject constructor(
             val jobs = allCreds.mapIndexed { providerIndex, creds ->
                 launch {
                     val resolved = try {
-                        resolveFromAddon(
-                            title = title,
-                            artist = artist,
-                            expectedDurationSeconds = expectedDurationSeconds,
-                            expectedAlbum = expectedAlbum,
-                            preferredQuality = preferredQuality,
-                            addonBaseUrl = creds.baseUrl,
-                            excludedUrls = excludedUrls,
-                            isDownload = isDownload,
-                            noteFailures = false,
-                        )
+                        resolve(creds)
                     } catch (c: CancellationException) {
                         throw c
                     } catch (e: Throwable) {
@@ -889,28 +927,7 @@ class LosslessMusicApi @Inject constructor(
         }
         val raceReturnedAt = SystemClock.elapsedRealtime()
         Log.i("LastWaveAddonRace", "event=race_returned attempt=$raceAttempt elapsedMs=${raceReturnedAt - raceStartedAt} winnerToReturnMs=${if (winnerSelectedAt > 0L) raceReturnedAt - winnerSelectedAt else -1L} outcome=${if (winner != null) "winner" else "no_match"}")
-        if (winner != null) {
-            consecutiveFailures = 0
-            failureCooldownUntilMs = 0L
-            return winner
-        }
-
-        // Atmos fallback: if Dolby Atmos was selected but not found across addons,
-        // fall back to stereo hi-res / lossless rather than failing and cooling down the backend.
-        if (preferredQuality == QUALITY_DOLBY_ATMOS) {
-            if (isCoolingDown) return null
-            Log.i(TAG, "resolveStream: Dolby Atmos not found across addons for '$title' by '$artist', falling back to stereo lossless")
-            return resolveStreamInternal(
-                title = title,
-                artist = artist,
-                expectedDurationSeconds = expectedDurationSeconds,
-                expectedAlbum = expectedAlbum,
-                preferredQuality = QUALITY_MAX_HI_RES,
-                excludedUrls = excludedUrls,
-                isDownload = isDownload,
-            )
-        }
-        return null
+        return winner
     }
 
     private fun isNetworkException(error: Throwable): Boolean {
@@ -944,6 +961,10 @@ class LosslessMusicApi @Inject constructor(
         val cleanTitle = cleanForSearch(title).ifBlank { title }
         val parsedTarget = parseTitle(title, cleanArtist, expectedAlbum)
         val searchableTitle = (parsedTarget.words + parsedTarget.versions).joinToString(" ").ifBlank { cleanTitle }
+        val headTitle = parseTitle(title, cleanArtist, expectedAlbum, headIsTitle = true)
+            .let { (it.words + it.versions).joinToString(" ") }
+        // Tidal needs "Don't", not "dont"; a " - " in a query returns nothing.
+        val punctuatedTitle = cleanTitle.replace(Regex("""\s*[-–—:|]+\s*"""), " ")
 
         val artistList = cleanArtist.split(ARTIST_SEPARATORS)
             .map { cleanForSearch(it) }
@@ -957,11 +978,13 @@ class LosslessMusicApi @Inject constructor(
         val queries = listOfNotNull(
             if (includeAlbumLang && primaryArtist.isNotBlank()) "$searchableTitle $primaryArtist $albumLanguage".trim() else null,
             if (primaryArtist.isNotBlank()) "$searchableTitle $primaryArtist".trim() else null,
+            if (primaryArtist.isNotBlank()) "$headTitle $primaryArtist".trim() else null,
+            if (primaryArtist.isNotBlank()) "$punctuatedTitle $primaryArtist".trim() else null,
             if (secondaryArtist.isNotBlank()) "$searchableTitle $secondaryArtist".trim() else null,
             searchableTitle.trim(),
             if (cleanArtist.isNotBlank() && cleanArtist != primaryArtist) "$searchableTitle $cleanArtist".trim() else null,
             if (parsedTarget.core.length >= 4) foldTransliteration(searchableTitle).trim() else null,
-        ).filter { it.isNotBlank() }.distinct()
+        ).filter { it.isNotBlank() }.distinctBy { it.lowercase(Locale.ROOT) }
 
         val qualityParam = when (preferredQuality) {
             QUALITY_DOLBY_ATMOS -> "lossless"
@@ -1465,8 +1488,12 @@ class LosslessMusicApi @Inject constructor(
         expectedAlbum: String?,
     ): Int? {
         val matchArtist = cleanForSearch(artist).ifBlank { artist }
-        val wanted = parseTitle(title, matchArtist, expectedAlbum)
         val got = parseTitle(item.title, item.performerName, item.albumTitle)
+        // "Movie - Song" (YouTube) and "Song - Remix" (Spotify) look alike: when the usual reading misses, try the head as the title.
+        val usualReading = parseTitle(title, matchArtist, expectedAlbum)
+        val wanted = usualReading.takeIf { it.core == got.core }
+            ?: parseTitle(title, matchArtist, expectedAlbum, headIsTitle = true).takeIf { it.core == got.core }
+            ?: usualReading
         if (wanted.core.isBlank() || got.core.isBlank()) return null
 
         // 1. Version agreement: asking for original must never land on remix, live, acoustic, karaoke, etc.
@@ -1648,7 +1675,7 @@ class LosslessMusicApi @Inject constructor(
         return result
     }
 
-    private fun hasAlbumOrContextOverlap(
+    internal fun hasAlbumOrContextOverlap(
         wanted: TitleParts,
         got: TitleParts,
         expectedAlbum: String?,
@@ -1666,14 +1693,15 @@ class LosslessMusicApi @Inject constructor(
             if (got.context.any { it in normExp }) return true
         }
         if (!expectedAlbum.isNullOrBlank() && !candidateAlbum.isNullOrBlank()) {
-            val normExp = normalizeText(expectedAlbum)
-            val normCand = normalizeText(candidateAlbum)
-            if (normExp.isNotBlank() && normCand.isNotBlank()) {
-                if (normExp == normCand || normExp.contains(normCand) || normCand.contains(normExp)) return true
-                val expTokens = normExp.split(' ').filter { it.length > 2 }.toSet()
-                val candTokens = normCand.split(' ').filter { it.length > 2 }.toSet()
-                if (expTokens.isNotEmpty() && candTokens.isNotEmpty() && expTokens.any { it in candTokens }) return true
-            }
+            // A single is named after its song: an album that only repeats the title says
+            // nothing about whose recording it is (Sofiane's "Dingue de toi" is not Djifason's).
+            val titleWords = (wanted.words + got.words).toSet()
+            fun albumWords(album: String) = album.lowercase(Locale.ROOT)
+                .split(Regex("""[\s.·/-]+"""))
+                .map { it.replace(NON_ALPHANUMERIC, "") }
+                .filter { it.length > 2 && it !in titleWords && it !in NOISE_WORDS }
+                .toSet()
+            if (albumWords(expectedAlbum).any { it in albumWords(candidateAlbum) }) return true
         }
         return false
     }

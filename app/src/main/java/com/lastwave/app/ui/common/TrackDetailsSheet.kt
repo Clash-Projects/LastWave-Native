@@ -91,6 +91,7 @@ import com.lastwave.app.data.canvas.CanvasRepository
 import com.lastwave.app.data.canvas.displayName
 import com.lastwave.app.data.plugin.ModulePlaybackResolver
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.Dispatchers
 
 import kotlinx.coroutines.async
@@ -220,6 +221,7 @@ class TrackDetailsViewModel @Inject constructor(
     private val genreResolver: GenreResolver,
     private val iTunesSearchClient: ITunesSearchClient,
     private val canvasRepository: CanvasRepository,
+    private val listeningStats: com.lastwave.app.data.scrobbler.TrackListeningStatsRepository,
 ) : ViewModel() {
 
     private val json = Json { ignoreUnknownKeys = true }
@@ -311,7 +313,9 @@ class TrackDetailsViewModel @Inject constructor(
                     }.getOrNull()
                 }
 
-                // 1. Fetch Last.fm Scrobble Stats & History
+                val listeningDeferred = async {
+                    runCatching { listeningStats.load(title, artist) }.getOrNull()
+                }
                 val session = runCatching { sessionPreferences.awaitLoadedSession() }.getOrNull()
                 var wikiSummary: String? = null
                 if (session != null && session.apiKey.isNotBlank()) {
@@ -320,34 +324,47 @@ class TrackDetailsViewModel @Inject constructor(
                     var listeners = 0L
                     var loved = false
 
-                    runCatching {
-                        val params = mutableMapOf(
-                            "method" to "track.getInfo",
-                            "track" to title,
-                            "artist" to artist,
-                            "autocorrect" to "1",
-                            "api_key" to session.apiKey,
-                            "format" to "json",
-                        )
-                        if (session.username.isNotBlank()) {
-                            params["username"] = session.username
+                    val (cleanTitle, cleanArtist) = com.lastwave.app.util.cleanScrobbleMetadata(title, artist)
+                    val primaryArtist = com.lastwave.app.util.ArtistHelper.primaryArtist(cleanArtist).ifBlank { cleanArtist }
+
+                    suspend fun queryLastFmTrackInfo(trackQuery: String, artistQuery: String) {
+                        runCatching {
+                            val params = mutableMapOf(
+                                "method" to "track.getInfo",
+                                "track" to trackQuery,
+                                "artist" to artistQuery,
+                                "autocorrect" to "1",
+                                "api_key" to session.apiKey,
+                                "format" to "json",
+                            )
+                            if (session.username.isNotBlank()) {
+                                params["username"] = session.username
+                            }
+                            val response = lastFmApi.get(params)
+                            if (response.isSuccessful) {
+                                val body = response.body()?.string().orEmpty()
+                                val trackObj = json.parseToJsonElement(body).jsonObject["track"]?.jsonObject
+                                userPlays = maxOf(userPlays, trackObj?.get("userplaycount")?.jsonPrimitive?.contentOrNull?.toLongOrNull() ?: 0L)
+                                globalPlays = maxOf(globalPlays, trackObj?.get("playcount")?.jsonPrimitive?.contentOrNull?.toLongOrNull() ?: 0L)
+                                listeners = maxOf(listeners, trackObj?.get("listeners")?.jsonPrimitive?.contentOrNull?.toLongOrNull() ?: 0L)
+                                loved = loved || (trackObj?.get("userloved")?.jsonPrimitive?.contentOrNull == "1")
+                                if (wikiSummary == null) {
+                                    val wikiObj = trackObj?.get("wiki")?.jsonObject
+                                    wikiSummary = wikiObj?.get("summary")?.jsonPrimitive?.contentOrNull
+                                        ?.replace(Regex("<[^>]*>"), "")  // strip HTML tags
+                                        ?.replace(Regex("Read more on Last\\.fm.*"), "")  // strip footer link
+                                        ?.trim()
+                                        ?.takeIf { it.isNotBlank() }
+                                }
+                            }
                         }
-                        val response = lastFmApi.get(params)
-                        if (response.isSuccessful) {
-                            val body = response.body()?.string().orEmpty()
-                            val trackObj = json.parseToJsonElement(body).jsonObject["track"]?.jsonObject
-                            userPlays = trackObj?.get("userplaycount")?.jsonPrimitive?.contentOrNull?.toLongOrNull() ?: 0L
-                            globalPlays = trackObj?.get("playcount")?.jsonPrimitive?.contentOrNull?.toLongOrNull() ?: 0L
-                            listeners = trackObj?.get("listeners")?.jsonPrimitive?.contentOrNull?.toLongOrNull() ?: 0L
-                            loved = trackObj?.get("userloved")?.jsonPrimitive?.contentOrNull == "1"
-                            // Extract wiki summary
-                            val wikiObj = trackObj?.get("wiki")?.jsonObject
-                            wikiSummary = wikiObj?.get("summary")?.jsonPrimitive?.contentOrNull
-                                ?.replace(Regex("<[^>]*>"), "")  // strip HTML tags
-                                ?.replace(Regex("Read more on Last\\.fm.*"), "")  // strip footer link
-                                ?.trim()
-                                ?.takeIf { it.isNotBlank() }
-                        }
+                    }
+
+                    queryLastFmTrackInfo(title, artist)
+                    if ((userPlays == 0L || globalPlays == 0L) &&
+                        (!cleanTitle.equals(title, ignoreCase = true) || !primaryArtist.equals(artist, ignoreCase = true))
+                    ) {
+                        queryLastFmTrackInfo(cleanTitle, primaryArtist)
                     }
 
                     // 2. Fetch Last Played timestamp specifically for this track
@@ -356,8 +373,8 @@ class TrackDetailsViewModel @Inject constructor(
                             mapOf(
                                 "method" to "user.gettrackscrobbles",
                                 "user" to session.username,
-                                "artist" to artist,
-                                "track" to title,
+                                "artist" to primaryArtist,
+                                "track" to cleanTitle,
                                 "limit" to "1",
                                 "api_key" to session.apiKey,
                                 "format" to "json",
@@ -383,6 +400,7 @@ class TrackDetailsViewModel @Inject constructor(
                     }.getOrNull()
 
                     // Fallback to recent tracks if gettrackscrobbles had no match
+                    val targetLooseKey = com.lastwave.app.data.local.db.listeningTrackKey(cleanTitle, primaryArtist)
                     val recentFallback = if (lastPlayed == null) {
                         runCatching {
                             val recentResp = lastFmApi.get(
@@ -398,7 +416,8 @@ class TrackDetailsViewModel @Inject constructor(
                                 val body = recentResp.body()?.string().orEmpty()
                                 val parsed = json.decodeFromString<RecentTracksEnvelope>(body)
                                 val match = parsed.recenttracks?.track?.tracks?.firstOrNull {
-                                    it.name.equals(title, ignoreCase = true) && it.artist.displayName.equals(artist, ignoreCase = true)
+                                    (it.name.equals(title, ignoreCase = true) && it.artist.displayName.equals(artist, ignoreCase = true)) ||
+                                        com.lastwave.app.data.local.db.listeningTrackKey(it.name, it.artist.displayName) == targetLooseKey
                                 }
                                 if (match?.isNowPlaying == true) {
                                     "Playing now"
@@ -411,21 +430,36 @@ class TrackDetailsViewModel @Inject constructor(
                         }.getOrNull()
                     } else null
 
+                    val listening = listeningDeferred.await()
+                    kotlinx.coroutines.currentCoroutineContext().ensureActive()
+                    val remoteLastPlayed = listening?.lastPlayedMs?.let(::formatRelativeTime)
                     val lastPlayedDisplay = when {
                         lastPlayed != null -> lastPlayed
                         recentFallback != null -> recentFallback
+                        remoteLastPlayed != null -> remoteLastPlayed
                         userPlays > 0 -> appContext.getString(R.string.details_in_library)
-                        else -> appContext.getString(R.string.details_never)
+                        else -> _specs.value?.lastPlayedText ?: appContext.getString(R.string.details_never)
                     }
 
                     _specs.value = _specs.value?.copy(
-                        userPlayCount = userPlays,
-                        globalPlayCount = globalPlays,
-                        listenersCount = listeners,
+                        userPlayCount = maxOf(userPlays, listening?.plays ?: 0L),
+                        globalPlayCount = globalPlays.takeIf { it > 0L } ?: (listening?.globalPlays ?: 0L),
+                        listenersCount = listeners.takeIf { it > 0L } ?: (listening?.listeners ?: 0L),
                         isLoved = loved,
                         lastPlayedText = lastPlayedDisplay,
                         isScrobbleStatsLoaded = true,
                         wikiSummary = wikiSummary,
+                    )
+                } else {
+                    val listening = listeningDeferred.await()
+                    kotlinx.coroutines.currentCoroutineContext().ensureActive()
+                    _specs.value = _specs.value?.copy(
+                        userPlayCount = listening?.plays ?: 0L,
+                        lastPlayedText = listening?.lastPlayedMs?.let(::formatRelativeTime)
+                            ?: appContext.getString(R.string.details_never),
+                        globalPlayCount = listening?.globalPlays ?: 0L,
+                        listenersCount = listening?.listeners ?: 0L,
+                        isScrobbleStatsLoaded = true,
                     )
                 }
 

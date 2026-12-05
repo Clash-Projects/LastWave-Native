@@ -47,6 +47,7 @@ import com.lastwave.app.playback.InternalDirectStream
 import com.lastwave.app.playback.InternalRoute
 import com.lastwave.app.playback.SignalPathReport
 import com.lastwave.app.playback.internalFailureDetail
+import com.lastwave.app.playback.signalMode
 import com.lastwave.app.ui.theme.LiquidGlassPreset
 import com.lastwave.app.ui.theme.LocalLiquidGlass
 import com.lastwave.app.ui.theme.LocalLiquidGlassOverlayBackdrop
@@ -438,6 +439,8 @@ fun SignalPathDialog(
                                 session.deviceRateHz,
                                 InternalDirectStream.labelOf(session.deviceEncoding),
                             ) + when {
+                                session.backend == com.lastwave.app.playback.InternalBackend.QUALCOMM_DIRECT ->
+                                    " • " + stringResource(R.string.signal_internal_backend_qualcomm_direct)
                                 session.backend == com.lastwave.app.playback.InternalBackend.DIRECT_TRACK ->
                                     " • " + stringResource(R.string.signal_internal_backend_direct)
                                 session.mmap -> " • MMAP"
@@ -546,13 +549,7 @@ private fun VerdictPill(report: SignalPathReport) {
         report.clockFallbackResampled -> Color(0xFFFFB74D)
         else -> MaterialTheme.colorScheme.onSurfaceVariant
     }
-    val text = when {
-        report.bitPerfect -> stringResource(R.string.signal_bit_perfect)
-        report.directToHal && report.parametricEqActive -> stringResource(R.string.signal_direct_eq)
-        report.directToHal -> stringResource(R.string.signal_direct_hal)
-        report.clockFallbackResampled && !report.internalDirectActive -> stringResource(R.string.signal_resampled_dac)
-        else -> stringResource(R.string.signal_check_path)
-    }
+    val text = stringResource(signalMode(report).labelRes)
     Box(
         modifier = Modifier
             .clip(RoundedCornerShape(10.dp))

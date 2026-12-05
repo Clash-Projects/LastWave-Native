@@ -6,13 +6,14 @@ import com.lastwave.app.data.feed.FeedData
 import com.lastwave.app.data.feed.FeedRepository
 import com.lastwave.app.data.generate.GeneratedTrack
 import com.lastwave.app.data.generate.GenresRepository
+import com.lastwave.app.data.generate.TasteProfileProvider
 import com.lastwave.app.data.local.db.RecommendationExclusionEntity
+import com.lastwave.app.data.local.db.SongPlayStatsDao
 import com.lastwave.app.data.local.SessionData
 import com.lastwave.app.data.local.SessionPreferences
 import com.lastwave.app.data.local.SettingsPreferences
 import com.lastwave.app.data.music.InnerTubeMusicApi
 import com.lastwave.app.data.music.YouTubeMusicTrack
-import com.lastwave.app.data.repository.HomeRepository
 import com.lastwave.app.data.recommend.RecommendationRepository
 import com.lastwave.app.data.ytmusic.YtConnection
 import com.lastwave.app.data.ytmusic.YtMusicAuthManager
@@ -47,9 +48,10 @@ class FeedViewModelDiscoveryTest {
     private val innerTube: InnerTubeMusicApi = mockk(relaxed = true)
     private val recommendationRepository: RecommendationRepository = mockk(relaxed = true)
     private val ytAuth: YtMusicAuthManager = mockk(relaxed = true)
-    private val homeRepository: HomeRepository = mockk(relaxed = true)
     private val discoverRepository: DiscoverRepository = mockk(relaxed = true)
     private val genresRepository: GenresRepository = mockk(relaxed = true)
+    private val songPlayStatsDao: SongPlayStatsDao = mockk(relaxed = true)
+    private val tasteProfileProvider: TasteProfileProvider = mockk(relaxed = true)
     private val previewQueueRepository: com.lastwave.app.data.queue.PreviewQueueRepository = mockk(relaxed = true)
 
     @Before
@@ -60,7 +62,7 @@ class FeedViewModelDiscoveryTest {
         coEvery { ytAuth.awaitLoadedConnection() } returns YtConnection()
         coEvery { sessionPreferences.session } returns MutableStateFlow(SessionData(username = "test_user"))
         coEvery { settingsPreferences.settings } returns MutableStateFlow(mockk(relaxed = true))
-        coEvery { homeRepository.fetchStats() } returns Result.failure(Exception("no stats"))
+        coEvery { songPlayStatsDao.getAll() } returns emptyList()
     }
 
     @After
@@ -75,7 +77,8 @@ class FeedViewModelDiscoveryTest {
         coEvery { discoverRepository.nextBatch(8) } returns emptyList()
         val vm = FeedViewModel(
             context, feedRepository, sessionPreferences, settingsPreferences, musicPlayer, innerTube,
-            recommendationRepository, ytAuth, homeRepository, discoverRepository, genresRepository,
+            recommendationRepository, ytAuth, discoverRepository, genresRepository,
+            songPlayStatsDao, tasteProfileProvider,
             previewQueueRepository,
         )
         fun waitForDiscovery() {
@@ -104,9 +107,10 @@ class FeedViewModelDiscoveryTest {
             innerTube,
             recommendationRepository,
             ytAuth,
-            homeRepository,
             discoverRepository,
             genresRepository,
+            songPlayStatsDao,
+            tasteProfileProvider,
             previewQueueRepository,
         )
 
@@ -127,9 +131,10 @@ class FeedViewModelDiscoveryTest {
             innerTube,
             recommendationRepository,
             ytAuth,
-            homeRepository,
             discoverRepository,
             genresRepository,
+            songPlayStatsDao,
+            tasteProfileProvider,
             previewQueueRepository,
         )
 

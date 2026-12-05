@@ -352,9 +352,13 @@ internal fun AudioControlsSheet(
     player: MusicPlayer,
     state: MusicPlayerState,
     onDismiss: () -> Unit,
+    onOpenEqualizer: () -> Unit = {},
     onOpenAutoEq: () -> Unit = {},
-    showAutoEq: Boolean = true,
 ) {
+    val autoEqViewModel: com.lastwave.app.ui.settings.autoeq.AutoEqViewModel = hiltViewModel()
+    val autoEqEnabled by autoEqViewModel.enabled.collectAsStateWithLifecycle()
+    val equalizerEnabled by remember(player) { player.isEqualizerEnabled }
+        .collectAsStateWithLifecycle(initialValue = false)
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     val haptics = LocalHapticFeedback.current
     var isLocked by remember { mutableStateOf(true) }
@@ -681,81 +685,21 @@ internal fun AudioControlsSheet(
                 }
             }
 
-            // 5. Equalizer & Acoustic Tuning Card
-            if (showAutoEq) {
-                Surface(
-                    shape = RoundedCornerShape(20.dp),
-                    color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                    border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.15f)),
-                    modifier = Modifier.fillMaxWidth(),
-                ) {
-                    Column(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(16.dp),
-                        verticalArrangement = Arrangement.spacedBy(12.dp),
-                    ) {
-                        Row(
-                            modifier = Modifier.fillMaxWidth(),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(10.dp),
-                        ) {
-                            Box(
-                                modifier = Modifier
-                                    .size(36.dp)
-                                    .clip(CircleShape)
-                                    .background(MaterialTheme.colorScheme.primaryContainer),
-                                contentAlignment = Alignment.Center,
-                            ) {
-                                Icon(
-                                    imageVector = Icons.Rounded.GraphicEq,
-                                    contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                                    modifier = Modifier.size(18.dp),
-                                )
-                            }
-                            Column {
-                                Text(
-                                    text = "Acoustic Tuning & EQ",
-                                    style = MaterialTheme.typography.titleSmall,
-                                    fontWeight = FontWeight.SemiBold,
-                                    color = MaterialTheme.colorScheme.onSurface,
-                                )
-                                Text(
-                                    text = "AutoEQ correction, target curves & PEQ",
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                )
-                            }
-                        }
-
-                        Button(
-                            onClick = {
-                                onDismiss()
-                                onOpenAutoEq()
-                            },
-                            modifier = Modifier.fillMaxWidth(),
-                            shape = RoundedCornerShape(14.dp),
-                            colors = ButtonDefaults.buttonColors(
-                                containerColor = MaterialTheme.colorScheme.primaryContainer,
-                                contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                            ),
-                        ) {
-                            Icon(
-                                imageVector = Icons.Rounded.Headphones,
-                                contentDescription = null,
-                                modifier = Modifier.size(18.dp),
-                            )
-                            Spacer(Modifier.width(8.dp))
-                            Text(
-                                text = "Open AutoEQ / Parametric EQ",
-                                style = MaterialTheme.typography.labelLarge,
-                                fontWeight = FontWeight.SemiBold,
-                            )
-                        }
-                    }
-                }
-            }
+            com.lastwave.app.ui.common.ConnectedButtonGroup(
+                items = listOf(
+                    com.lastwave.app.ui.common.ConnectedButtonItem("Equalizer", Icons.Rounded.GraphicEq),
+                    com.lastwave.app.ui.common.ConnectedButtonItem("Auto EQ", Icons.Rounded.Headphones),
+                ),
+                selectedIndices = buildSet {
+                    if (equalizerEnabled) add(0)
+                    if (autoEqEnabled) add(1)
+                },
+                onSelect = { selected ->
+                    onDismiss()
+                    if (selected == 0) onOpenEqualizer() else onOpenAutoEq()
+                },
+                modifier = Modifier.heightIn(min = 48.dp),
+            )
 
             val hapticsConfig by player.hapticsController.config.collectAsStateWithLifecycle()
             val isUsbActive = player.isUsbExclusiveActive

@@ -518,13 +518,11 @@ class YtMusicLibraryManager @Inject constructor(
             ?: _accountPlaylists.value.firstOrNull { stableRemoteId(it.id) == localId }?.id
             ?: return@withContext false
         val exactVideoId = track.youtubeVideoIdOrNull()
-        val videoId = exactVideoId ?: runCatching {
-            innerTube.findBestMatchOrNull(track.name, track.artist, prefetchStreams = false)?.videoId
-        }.getOrNull() ?: return@withContext false
+        val videoId = exactVideoId ?: return@withContext false
         val match: YouTubeMusicTrack? = null
         if (!allowDuplicate) {
             val playlist = cachedPlaylist?.takeIf { it.tracks.isNotEmpty() } ?: loadDetail(localId)
-            if (playlist != null && playlist.tracks.any { it.matches(track, match) }) return@withContext true
+            if (playlist != null && playlist.tracks.any { it.matches(track, match) }) return@withContext false
         }
         val added = innerTube.addVideosToRemotePlaylist(remoteId, listOf(videoId))
         if (added) {

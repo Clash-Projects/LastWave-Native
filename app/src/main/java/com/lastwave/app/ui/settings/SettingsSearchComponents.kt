@@ -272,10 +272,12 @@ internal fun getTargetSectionIndex(settingId: String?): Int {
     if (settingId == null) return 0
     val entry = SettingsSearchIndex.allEntries.firstOrNull { it.id == settingId } ?: return 0
     return when (entry.parentTab) {
+        SettingsTab.ROOT -> if (entry.section == "Services & Add-ons") 1 else 0
+        SettingsTab.DISCORD -> 0
         SettingsTab.AUDIO -> if (entry.section == "Output & Loudness") 1 else 0
         SettingsTab.APPEARANCE -> when (entry.section) {
             "Accent Color" -> 1
-            "Experimental & Features", "Experimental & Player" -> 3
+            "Navigation & menus" -> 3
             else -> 0
         }
         SettingsTab.LYRICS -> when (entry.section) {
@@ -289,6 +291,7 @@ internal fun getTargetSectionIndex(settingId: String?): Int {
         }
         SettingsTab.YOUTUBE -> if (entry.section == "Liked Songs") 1 else 0
         SettingsTab.SPOTIFY -> 0
+        SettingsTab.WEAR_OS -> if (entry.section == "Sync") 1 else 0
         SettingsTab.LIBRARY -> when (entry.section) {
             "Content" -> 1
             "Imports", "Imports & Addons", "Modules & Addons" -> 2
@@ -533,7 +536,12 @@ internal fun SearchResultCard(
                 color = MaterialTheme.colorScheme.surfaceContainerHighest,
             ) {
                 Text(
-                    text = "${result.entry.parentTab.title} › ${result.entry.section}",
+                    text = buildString {
+                        if (result.entry.parentTab in connectorSettingsTabs) {
+                            append(stringResource(R.string.settings_connectors)).append(" › ")
+                        }
+                        append(result.entry.parentTab.title).append(" › ").append(result.entry.section)
+                    },
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.primary,
                     fontWeight = FontWeight.Medium,

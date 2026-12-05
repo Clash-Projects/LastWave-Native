@@ -576,7 +576,12 @@ internal suspend fun InnerTubeMusicApi.resolveAudioStreamInternal(
         if (resolved == null) {
             noteAttempt("fallback=exhausted")
             logResolveAttempts(videoId, failed = true)
-            throw IOException("Unable to resolve a playable audio stream for $videoId")
+            val summary = currentCoroutineContext()[ResolutionAttemptLog]?.summary().orEmpty()
+            // Shown as-is in the player banner, so the cause leads; the tail keeps the dead-id matchers working.
+            val cause = if ("confirm your age" in summary || "AgeRestricted" in summary) {
+                "Age-restricted on YouTube: sign in to your YouTube account to play it. "
+            } else ""
+            throw IOException("${cause}Unable to resolve a playable audio stream for $videoId")
         }
         cacheResolvedStream(resolved, now, authScope, maxBitrateBps)
         lastResolvedStreams[resolutionKey(videoId, authScope, maxBitrateBps)] = resolved
@@ -1179,6 +1184,8 @@ internal suspend fun InnerTubeMusicApi.findBestMatchImpl(
                     similarity(candidate.artist, cleanArtist) >= 35 ||
                     normalize(candidate.artist).contains(normalize(cleanArtist)) ||
                     normalize(cleanArtist).contains(normalize(candidate.artist)) ||
+                    // "P.L.L" is credited as "PLL".
+                    normalize(candidate.artist).replace(" ", "").contains(normalize(cleanArtist).replace(" ", "")) ||
                     normalize(candidate.title).contains(normalize(cleanArtist)) ||
                     // Sources often credit the composer while YTM credits the singers.
                     TextMatch.isRuntimeConfirmedTitleMatch(candidate.title, title, expectedDurationMs, candidate.durationSeconds))
@@ -1187,16 +1194,21 @@ internal suspend fun InnerTubeMusicApi.findBestMatchImpl(
             .filter { it.videoId.isNotBlank() && it.videoId != excludedVideoId && it.videoId !in excludedVideoIds }
             .filter(isCandidateMatch)
             .maxByOrNull { candidate -> TextMatch.matchScore(candidate, title, cleanArtist, expectedDurationMs) }
+        val baseBest = pick(results)
+        // The base query has no "(Noiseflow & Triple X Remix)": that remix only turns up
+        // searching the full title, and another remix must not stand in for it.
+        val needsFullTitle = baseBest == null ||
+            TextMatch.versionNames(title).any { it !in tokens(baseBest.title) }
         // Like other YTM clients, retry with looser queries: the full title, then the
         // title alone (a wrong artist credit in the query can push the song out of the results).
-        val fallbackQueries = listOf(
+        val fallbackQueries = if (!needsFullTitle) emptyList() else listOf(
             listOf(title.trim(), cleanArtist).filter { it.isNotBlank() }.joinToString(" "),
             searchTitle,
         ).distinct().filter { it != query }
-        val best = pick(results)
-            ?: fallbackQueries.firstNotNullOfOrNull { fallback ->
-                pick(searchSongs(query = fallback, limit = 30, prefetchStreams = prefetchStreams))
-            }
+        val fallbackBest = fallbackQueries.firstNotNullOfOrNull { fallback ->
+            pick(searchSongs(query = fallback, limit = 30, prefetchStreams = prefetchStreams))
+        }
+        val best = pick(listOfNotNull(fallbackBest, baseBest))
             ?: throw IOException("No reliable YouTube Music match found for $title by $artist")
         return best.also {
             if (matchCache.size > MAX_MATCH_CACHE_ENTRIES) matchCache.clear()

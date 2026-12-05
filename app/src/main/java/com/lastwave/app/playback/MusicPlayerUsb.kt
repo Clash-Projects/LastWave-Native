@@ -370,7 +370,9 @@ internal fun MusicPlayer.applyDacRoutingFor(sourceRateHz: Int?, streamCodec: Str
         } else {
             null
         }
-        val device = if (!exclusiveWanted && (effectiveRateHz ?: 0) > 0) {
+        // Only a RUNNING exclusive stream may unpin the DAC: keying this on the wish dropped
+        // the route + BIT_PERFECT mixer preference on permission grant and muted internal direct.
+        val device = if (!exclusive && (effectiveRateHz ?: 0) > 0) {
             val dacId = dac?.deviceId ?: -1
             (if (dacId > 0) findOutputDevice(dacId) else null)
                 ?: audioManager?.getDevices(AudioManager.GET_DEVICES_OUTPUTS)?.firstOrNull { it.isUsbOutput() }
@@ -530,7 +532,12 @@ internal fun MusicPlayer.updateSignalPath() {
         // Effective gain is what the sinks forwarded to AudioTrack: ducking
         // scales it without touching player.volume, so observe the sinks.
         val appVolume = if (initialized) {
-            val sinkVolume = audioSinks.minOfOrNull { sink ->
+            val activeSinks = if (outgoingPlayer != null) {
+                audioSinks
+            } else {
+                listOfNotNull(activePlayer?.let { playerToSink[it] }).ifEmpty { audioSinks }
+            }
+            val sinkVolume = activeSinks.minOfOrNull { sink ->
                 runCatching { sink.currentVolume() }.getOrDefault(1f)
             } ?: 1f
             minOf(if (playerUnity) 1f else 0f, sinkVolume)

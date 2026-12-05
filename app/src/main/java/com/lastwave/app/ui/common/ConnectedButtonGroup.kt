@@ -43,6 +43,22 @@ fun ConnectedButtonGroup(
     onSelect: (Int) -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    ConnectedButtonGroup(
+        items = items,
+        selectedIndices = if (selectedIndex >= 0) setOf(selectedIndex) else emptySet(),
+        onSelect = onSelect,
+        modifier = modifier,
+    )
+}
+
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
+@Composable
+fun ConnectedButtonGroup(
+    items: List<ConnectedButtonItem>,
+    selectedIndices: Set<Int>,
+    onSelect: (Int) -> Unit,
+    modifier: Modifier = Modifier,
+) {
     val haptic = LocalHapticFeedback.current
     val colors = ToggleButtonDefaults.toggleButtonColors(
         containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
@@ -56,7 +72,7 @@ fun ConnectedButtonGroup(
         verticalAlignment = Alignment.CenterVertically,
     ) {
         items.forEachIndexed { index, item ->
-            val isSelected = index == selectedIndex
+            val isSelected = index in selectedIndices
             val shapes = when {
                 items.size == 1 -> ToggleButtonDefaults.shapesFor(44.dp)
                 index == 0 -> ButtonGroupDefaults.connectedLeadingButtonShapes()

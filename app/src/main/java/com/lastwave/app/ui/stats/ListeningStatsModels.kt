@@ -3,10 +3,11 @@ package com.lastwave.app.ui.stats
 import androidx.compose.runtime.Immutable
 
 enum class StatsTimeRange(val label: String) {
-    ALL_TIME("All Time"),
+    TODAY("Today"),
     WEEK("Week"),
     MONTH_TO_DATE("Month"),
     YEAR_TO_DATE("Year"),
+    ALL_TIME("All Time"),
 }
 
 enum class TimelineMetric(val label: String) {
@@ -38,6 +39,8 @@ data class RankedCategoryItem(
     val durationLabel: String,
     val progress: Float,
     val artworkUrl: String? = null,
+    val artworkName: String = title,
+    val artworkArtist: String = subtitle,
 )
 
 @Immutable
@@ -144,13 +147,22 @@ data class ListeningStagesData(
 
 @Immutable
 data class ListeningStatsUiState(
+    val selectedSource: com.lastwave.app.ui.home.HomeStatsSource = com.lastwave.app.ui.home.HomeStatsSource.LOCAL,
+    val sources: List<com.lastwave.app.ui.home.HomeStatsOption> = listOf(com.lastwave.app.ui.home.HomeStatsOption(com.lastwave.app.ui.home.HomeStatsSource.LOCAL)),
+    val scopeLabel: String = "",
+    val error: String? = null,
+    val activeDays: Int = 0,
+    val uniqueTracks: Int = 0,
+    val uniqueArtists: Int = 0,
+    val longestStreak: Int = 0,
     val isLoading: Boolean = true,
     val isRefreshing: Boolean = false,
     val selectedRange: StatsTimeRange = StatsTimeRange.ALL_TIME,
-    val selectedTimelineMetric: TimelineMetric = TimelineMetric.LISTENING_TIME,
+    val selectedTimelineMetric: TimelineMetric = TimelineMetric.PLAY_COUNT,
     val selectedCategory: CategoryFilter = CategoryFilter.SONG,
     val totalListeningLabel: String = "0m",
     val totalPlays: Int = 0,
+    val totalsAreLowerBounds: Boolean = false,
     val timelineBars: List<TimelineBar> = emptyList(),
     val peakSegmentName: String = "",
     val peakSegmentDuration: String = "",
@@ -165,4 +177,7 @@ data class ListeningStatsUiState(
     val activityHeatmap: List<HeatmapDay> = emptyList(),
     val consistency: ConsistencyScoreData? = null,
     val stages: ListeningStagesData? = null,
+    val canSyncListenBrainz: Boolean = false,
+    val isSyncingListenBrainz: Boolean = false,
+    val syncStatus: String? = null,
 )

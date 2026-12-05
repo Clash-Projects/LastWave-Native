@@ -250,7 +250,7 @@ class GenerateViewModel @Inject constructor(
                 if (mode == GenerateMode.SIMILAR_TRACKS) {
                     onProgress("Finding similar songs with YouTube Music\u2026")
                 } else {
-                    onProgress("Blending Last.fm and YouTube Music\u2026")
+                    onProgress("Blending your listening history and YouTube Music\u2026")
                 }
 
                 val targetCount = if (mode == GenerateMode.RECOMMENDATIONS) {

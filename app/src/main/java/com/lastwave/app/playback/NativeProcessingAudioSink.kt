@@ -157,6 +157,7 @@ class NativeProcessingAudioSink(
     @Volatile private var internalActive = false
     @Volatile private var internalStartFailed = false
     @Volatile private var internalEnded = false
+    private val internalStall = OutputStallWatch(INTERNAL_STALL_MS)
     /** soxr output waiting for room in the exclusive ring (resampled mode). */
     private var pendingInternalFloat: ByteBuffer? = null
     private var pendingInternalPtsUs = 0L
@@ -634,13 +635,17 @@ class NativeProcessingAudioSink(
 
     override fun play() {
         playing = true
+        // The clock stood still during the pause: measure the stall from now.
+        internalStall.reset()
         if (usbExclusive) {
             exclusiveUsb?.setPaused(false)
             return
         }
         if (internalActive) {
-            internalDirect?.play()
-            return
+            if (internalDirect?.play() == true) return
+            Log.w(TAG, "Internal direct start failed; falling back to the mixer path")
+            internalStartFailed = true
+            leaveInternalDirect(configureAndroid = hasConfigured && configuredFormat != null)
         }
         if (!processingActive) {
             activeDelegate.play()
@@ -891,7 +896,21 @@ class NativeProcessingAudioSink(
             leaveExclusiveUsb(configureAndroid = true)
         }
         if (internalActive) {
-            if (handleInternalDirectBuffer(buffer, presentationTimeUs)) return true
+            if (handleInternalDirectBuffer(buffer, presentationTimeUs)) {
+                internalStall.reset()
+                return true
+            }
+            val output = internalDirect
+            if (!playing || output == null) {
+                internalStall.reset()
+            } else if (internalActive &&
+                internalStall.stalled(output.getCurrentPositionUs(), android.os.SystemClock.elapsedRealtime())
+            ) {
+                Log.w(TAG, "Internal direct output stopped consuming; back to the mixer path")
+                internalStall.reset()
+                internalStartFailed = true
+                leaveInternalDirect(configureAndroid = true)
+            }
             // Ring full: the endpoint is still playing, Media3 retries later.
             if (internalActive) return false
             // The stream died (route change): the rest of this buffer goes
@@ -1352,6 +1371,13 @@ class NativeProcessingAudioSink(
                 return false
             }
         }
+        if (playing && !output.play()) {
+            Log.w(TAG, "Internal direct start failed on configure; keeping mixer path")
+            runCatching { output.reset() }
+            internalStartFailed = true
+            if (playing) runCatching { activeDelegate.play() }
+            return false
+        }
         internalActive = true
         internalEnded = false
         pendingInternalFloat = null
@@ -1362,7 +1388,6 @@ class NativeProcessingAudioSink(
         activeDelegate = fallbackDelegate
         syncDelegateVolume()
         notifyPlatformEffectsRequired(false)
-        if (playing) output.play()
         Log.i(
             TAG,
             "INTERNAL DIRECT OUTPUT src=${format.sampleRate}Hz enc=${format.pcmEncoding} " +
@@ -2262,6 +2287,8 @@ class NativeProcessingAudioSink(
         const val MICROS_PER_SECOND = 1_000_000L
         const val HI_RES_96K_SAMPLE_RATE_HZ = 96_000
         const val SAFE_FALLBACK_SAMPLE_RATE_HZ = 48_000
+        /** Several times the ~500 ms output buffer: a live output always moves sooner. */
+        const val INTERNAL_STALL_MS = 3_000L
         val SUPPORTED_ENCODINGS = setOf(
             C.ENCODING_PCM_16BIT,
             C.ENCODING_PCM_24BIT,

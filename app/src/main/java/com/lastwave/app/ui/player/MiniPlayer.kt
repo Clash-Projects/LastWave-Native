@@ -77,7 +77,6 @@ import androidx.compose.foundation.rememberScrollState
 import kotlin.math.roundToInt
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
-import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.gestures.scrollBy
@@ -241,6 +240,9 @@ import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.pointer.positionChange
+import androidx.compose.ui.input.pointer.util.VelocityTracker
+import androidx.compose.ui.input.pointer.util.addPointerInputChange
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
@@ -334,7 +336,71 @@ import kotlin.time.Duration.Companion.seconds
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlin.math.abs
+import kotlin.math.hypot
 import kotlin.math.roundToInt
+import kotlin.math.sign
+
+internal enum class MiniPlayerDragAxis {
+    HORIZONTAL,
+    VERTICAL,
+}
+
+internal enum class MiniPlayerSwipeAction {
+    NONE,
+    DISMISS,
+    EXPAND,
+    NEXT,
+    PREVIOUS,
+}
+
+internal data class MiniPlayerSwipeThresholds(
+    val dismissDistancePx: Float,
+    val dismissFlingDistancePx: Float,
+    val dismissFlingVelocityPxPerSec: Float,
+    val cancelReverseVelocityPxPerSec: Float,
+    val actionDistancePx: Float,
+)
+
+internal fun miniPlayerSwipeThresholds(density: androidx.compose.ui.unit.Density): MiniPlayerSwipeThresholds =
+    with(density) {
+        MiniPlayerSwipeThresholds(
+            // Near the bottom inset there is limited room below the bar before hitting
+            // system navigation, so downward dismiss needs a shorter distance than expand.
+            dismissDistancePx = 24.dp.toPx(),
+            dismissFlingDistancePx = 14.dp.toPx(),
+            dismissFlingVelocityPxPerSec = 360.dp.toPx(),
+            cancelReverseVelocityPxPerSec = 240.dp.toPx(),
+            actionDistancePx = 72.dp.toPx(),
+        )
+    }
+
+internal fun miniPlayerDragAxis(dx: Float, dy: Float): MiniPlayerDragAxis =
+    if (abs(dy) >= abs(dx)) MiniPlayerDragAxis.VERTICAL else MiniPlayerDragAxis.HORIZONTAL
+
+internal fun resolveMiniPlayerSwipe(
+    axis: MiniPlayerDragAxis?,
+    dragX: Float,
+    dragY: Float,
+    velocityY: Float,
+    thresholds: MiniPlayerSwipeThresholds,
+): MiniPlayerSwipeAction = when (axis) {
+    MiniPlayerDragAxis.VERTICAL -> when {
+        // Require either a deliberate downward pull (without an upward cancel flick)
+        // or a crisp downward flick past the minimum fling distance.
+        dragY > thresholds.dismissDistancePx &&
+            velocityY > -thresholds.cancelReverseVelocityPxPerSec -> MiniPlayerSwipeAction.DISMISS
+        dragY >= thresholds.dismissFlingDistancePx &&
+            velocityY >= thresholds.dismissFlingVelocityPxPerSec -> MiniPlayerSwipeAction.DISMISS
+        dragY < -thresholds.actionDistancePx -> MiniPlayerSwipeAction.EXPAND
+        else -> MiniPlayerSwipeAction.NONE
+    }
+    MiniPlayerDragAxis.HORIZONTAL -> when {
+        dragX < -thresholds.actionDistancePx -> MiniPlayerSwipeAction.NEXT
+        dragX > thresholds.actionDistancePx -> MiniPlayerSwipeAction.PREVIOUS
+        else -> MiniPlayerSwipeAction.NONE
+    }
+    null -> MiniPlayerSwipeAction.NONE
+}
 
 
 @Composable
@@ -392,6 +458,10 @@ internal fun MiniPlayer(
     val onExpand: () -> Unit = { miniHaptic.performHapticFeedback(HapticFeedbackType.ContextClick); onExpand() }
     @Suppress("NAME_SHADOWING")
     val onClose: () -> Unit = { miniHaptic.performHapticFeedback(HapticFeedbackType.GestureEnd); onClose() }
+    val latestOnExpand by rememberUpdatedState(onExpand)
+    val latestOnPrevious by rememberUpdatedState(onPrevious)
+    val latestOnNext by rememberUpdatedState(onNext)
+    val latestOnClose by rememberUpdatedState(onClose)
     // MiniPlayer: single glass card sampling sibling feed content.
     // Luminance loop (5x5 avg, 0.3..0.8, tween 500, 1s).
     val liquidGlass = LocalLiquidGlass.current
@@ -407,7 +477,8 @@ internal fun MiniPlayer(
         dragScope.launch { dragX.animateTo(0f, ExpressiveMotion.spatialDefault()) }
         dragScope.launch { dragY.animateTo(0f, ExpressiveMotion.spatialDefault()) }
     }
-    val threshold = with(LocalDensity.current) { 72.dp.toPx() }
+    val density = LocalDensity.current
+    val swipeThresholds = remember(density) { miniPlayerSwipeThresholds(density) }
     val isTablet = isTabletOrWideScreen()
     val shape = if (edgeToEdge && !isTablet) RoundedCornerShape(topStart = 32.dp, topEnd = 32.dp) else RoundedCornerShape(100)
     val positionedModifier = if (isGlass && edgeToEdge && !isTablet) {
@@ -431,30 +502,92 @@ internal fun MiniPlayer(
                     Modifier
                 },
             )
+            .pointerInput(track.videoId, track.title, swipeThresholds) {
+                awaitEachGesture {
+                    val down = awaitFirstDown(requireUnconsumed = false)
+                    val velocityTracker = VelocityTracker()
+                    velocityTracker.addPointerInputChange(down)
+                    val touchSlop = viewConfiguration.touchSlop
+                    var totalDx = 0f
+                    var totalDy = 0f
+                    var lockedAxis: MiniPlayerDragAxis? = null
+                    var currentX = 0f
+                    var currentY = 0f
+                    var completed = false
+                    try {
+                        while (true) {
+                            val event = awaitPointerEvent()
+                            val change = event.changes.firstOrNull { it.id == down.id } ?: break
+                            if (change.isConsumed) break
+                            if (!change.pressed) {
+                                completed = true
+                                break
+                            }
+                            velocityTracker.addPointerInputChange(change)
+                            val delta = change.positionChange()
+                            if (lockedAxis == null) {
+                                totalDx += delta.x
+                                totalDy += delta.y
+                                if (hypot(totalDx, totalDy) >= touchSlop) {
+                                    val axis = miniPlayerDragAxis(totalDx, totalDy)
+                                    lockedAxis = axis
+                                    when (axis) {
+                                        MiniPlayerDragAxis.VERTICAL -> {
+                                            currentY = totalDy - sign(totalDy) * minOf(abs(totalDy), touchSlop)
+                                            dragScope.launch(start = CoroutineStart.UNDISPATCHED) { dragY.snapTo(currentY) }
+                                        }
+                                        MiniPlayerDragAxis.HORIZONTAL -> {
+                                            currentX = totalDx - sign(totalDx) * minOf(abs(totalDx), touchSlop)
+                                            dragScope.launch(start = CoroutineStart.UNDISPATCHED) { dragX.snapTo(currentX) }
+                                        }
+                                    }
+                                    change.consume()
+                                }
+                            } else {
+                                change.consume()
+                                when (lockedAxis) {
+                                    MiniPlayerDragAxis.VERTICAL -> {
+                                        currentY += delta.y
+                                        dragScope.launch(start = CoroutineStart.UNDISPATCHED) { dragY.snapTo(currentY) }
+                                    }
+                                    MiniPlayerDragAxis.HORIZONTAL -> {
+                                        currentX += delta.x
+                                        dragScope.launch(start = CoroutineStart.UNDISPATCHED) { dragX.snapTo(currentX) }
+                                    }
+                                }
+                            }
+                        }
+                    } finally {
+                        if (completed && lockedAxis != null) {
+                            val velocity = velocityTracker.calculateVelocity()
+                            when (
+                                resolveMiniPlayerSwipe(
+                                    axis = lockedAxis,
+                                    dragX = currentX,
+                                    dragY = currentY,
+                                    velocityY = velocity.y,
+                                    thresholds = swipeThresholds,
+                                )
+                            ) {
+                                MiniPlayerSwipeAction.DISMISS -> latestOnClose()
+                                MiniPlayerSwipeAction.EXPAND -> latestOnExpand()
+                                MiniPlayerSwipeAction.NEXT -> latestOnNext()
+                                MiniPlayerSwipeAction.PREVIOUS -> latestOnPrevious()
+                                MiniPlayerSwipeAction.NONE -> Unit
+                            }
+                        }
+                        if (lockedAxis != null) {
+                            settleDrag()
+                        }
+                    }
+                }
+            }
             .graphicsLayer {
                 translationX = dragX.value
                 translationY = dragY.value.coerceAtLeast(0f)
-                alpha = (1f - (abs(dragX.value) + dragY.value.coerceAtLeast(0f)) / (threshold * 4f)).coerceIn(0.55f, 1f)
-            }
-            .pointerInput(track.videoId, track.title) {
-                detectDragGestures(
-                    onDragCancel = { settleDrag() },
-                    onDragEnd = {
-                        when {
-                            dragY.value > threshold -> onClose()
-                            dragY.value < -threshold -> onExpand()
-                            dragX.value < -threshold -> onNext()
-                            dragX.value > threshold -> onPrevious()
-                        }
-                        settleDrag()
-                    },
-                ) { change, amount ->
-                    change.consume()
-                    val x = dragX.value + amount.x
-                    val y = dragY.value + amount.y
-                    if (abs(x) > abs(y)) dragScope.launch(start = CoroutineStart.UNDISPATCHED) { dragX.snapTo(x) }
-                    else dragScope.launch(start = CoroutineStart.UNDISPATCHED) { dragY.snapTo(y) }
-                }
+                val xProgress = abs(dragX.value) / (swipeThresholds.actionDistancePx * 4f)
+                val yProgress = dragY.value.coerceAtLeast(0f) / (swipeThresholds.dismissDistancePx * 4f)
+                alpha = (1f - xProgress - yProgress).coerceIn(0.55f, 1f)
             },
         contentAlignment = Alignment.Center,
     ) {
@@ -483,10 +616,10 @@ internal fun MiniPlayer(
                 ) {
                     Row(
                         Modifier.fillMaxWidth().padding(horizontal = 10.dp)
-                            .collapseVerticalPadding(10.dp, 2.5.dp, compactProgress),
+                            .collapseVerticalPadding(6.dp, 2.5.dp, compactProgress),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Box(Modifier.collapseSquare(60.dp, 40.dp, compactProgress)) {
+                        Box(Modifier.collapseSquare(56.dp, 40.dp, compactProgress)) {
                             Surface(
                                 // Capsule bar: a circle with the same 10dp gap on every side is
                                 // concentric with the bar's end cap.
@@ -530,7 +663,7 @@ internal fun MiniPlayer(
                             shape = CircleShape,
                             color = MaterialTheme.colorScheme.primary,
                             contentColor = MaterialTheme.colorScheme.onPrimary,
-                            modifier = Modifier.size(48.dp).collapseScale(0.85f, compactProgress),
+                            modifier = Modifier.size(46.dp).collapseScale(0.85f, compactProgress),
                         ) {
                             Box(contentAlignment = Alignment.Center) {
                                 if (state.isBuffering) {
@@ -556,7 +689,7 @@ internal fun MiniPlayer(
                             ),
                             modifier = Modifier
                                 .padding(start = 8.dp)
-                                .size(44.dp)
+                                .size(46.dp)
                                 .collapseScale(0.85f, compactProgress),
                         ) {
                             Icon(
@@ -599,7 +732,8 @@ internal fun MiniPlayer(
                         .padding(start = 10.dp, end = 12.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    // Concentric Left Geometry: 54.dp artwork nesting inside the 72.dp capsule curve
+                    // Keep the classic non-glass pill compact; the larger 80dp
+                    // variant made the restored Material You tray feel oversized.
                     Box(
                         modifier = Modifier
                             .collapseSquare(54.dp, 40.dp, compactProgress)
@@ -659,7 +793,7 @@ internal fun MiniPlayer(
                                     strokeWidth = 2.dp,
                                 )
                             } else {
-                                AnimatedPlayPauseIcon(state.isPlaying, Modifier.size(22.dp))
+                                AnimatedPlayPauseIcon(state.isPlaying, Modifier.size(24.dp))
                             }
                         }
                     }

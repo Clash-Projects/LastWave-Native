@@ -19,6 +19,9 @@ data class HomeTrack(
     /** YouTube id pinned at list time by [HomeRepository.filterPlayable], so
      *  home taps resolve directly instead of searching at play time. */
     val videoId: String? = null,
+    val album: String = "",
+    val durationMs: Long = 0L,
+    val artistMbid: String? = null,
 ) {
     val key: String get() = "${name.lowercase()}|${artist.lowercase()}"
 }
@@ -30,6 +33,7 @@ data class HomeArtistItem(
     val name: String,
     val playCount: Long = 0L,
     val artworkUrl: String? = null,
+    val mbid: String? = null,
 )
 
 @Immutable

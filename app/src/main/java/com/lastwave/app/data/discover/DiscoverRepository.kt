@@ -3,11 +3,18 @@ package com.lastwave.app.data.discover
 import android.util.Log
 import com.lastwave.app.data.generate.GenerateRepository
 import com.lastwave.app.data.generate.GeneratedTrack
+import com.lastwave.app.data.generate.TasteProfile
 import com.lastwave.app.data.generate.TasteProfileProvider
+import com.lastwave.app.data.generate.youtubeVideoIdOrNull
+import com.lastwave.app.data.local.db.DownloadedTrackDao
+import com.lastwave.app.data.local.db.ListeningHistoryDao
+import com.lastwave.app.data.local.db.SongPlayStatsDao
 import com.lastwave.app.data.music.InnerTubeMusicApi
 import com.lastwave.app.data.music.YouTubeMusicTrack
+import com.lastwave.app.data.playlist.PlaylistRepository
 import com.lastwave.app.data.recommend.RecommendationRepository
 import com.lastwave.app.data.ytmusic.YtMusicAuthManager
+import com.lastwave.app.util.normalizedDiscoveryKey
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
@@ -50,6 +57,10 @@ class DiscoverRepository @Inject constructor(
     private val innerTube: InnerTubeMusicApi,
     private val ytAuth: YtMusicAuthManager,
     private val recommendationRepository: RecommendationRepository,
+    private val listeningHistoryDao: ListeningHistoryDao,
+    private val songPlayStatsDao: SongPlayStatsDao,
+    private val downloadedTrackDao: DownloadedTrackDao,
+    private val playlistRepository: PlaylistRepository,
 ) {
     private fun YouTubeMusicTrack.toGeneratedTrack() = GeneratedTrack(
         name = title,
@@ -80,6 +91,52 @@ class DiscoverRepository @Inject constructor(
 
     suspend fun filterRecommendationExclusions(tracks: List<GeneratedTrack>): List<GeneratedTrack> =
         generateRepository.filterRecommendationExclusions(tracks)
+
+    private suspend fun collectHeardSignals(profile: TasteProfile? = null): Pair<Set<String>, Set<String>> {
+        val resolvedProfile = profile ?: runCatching { tasteProfileProvider.get() }.getOrNull()
+        val history = runCatching { listeningHistoryDao.getAll() }.getOrDefault(emptyList())
+        val playStats = runCatching { songPlayStatsDao.getAll() }.getOrDefault(emptyList())
+        val downloads = runCatching { downloadedTrackDao.getAllList() }.getOrDefault(emptyList())
+        val playlists = runCatching { playlistRepository.getAll() }.getOrDefault(emptyList())
+
+        val keys = HashSet<String>(history.size + playStats.size + 128)
+        val videoIds = HashSet<String>(playStats.size + 64)
+        val seenPairs = HashSet<String>(history.size + 64)
+
+        fun addSong(title: String, artist: String) {
+            if (title.isBlank() && artist.isBlank()) return
+            keys += GeneratedTrack(title, artist).key
+            if (seenPairs.add("$title\u0000$artist")) {
+                keys += normalizedDiscoveryKey(title, artist)
+            }
+        }
+
+        resolvedProfile?.let { p ->
+            keys.addAll(p.topTrackKeys)
+            keys.addAll(p.recentTrackKeys)
+            (p.topTracksRaw + p.recentTracksRaw + p.ytMusicRecentRaw + p.ytMusicLikedRaw + p.ytMusicFeedRaw).forEach {
+                addSong(it.name, it.artist)
+                it.youtubeVideoIdOrNull()?.let(videoIds::add)
+            }
+        }
+        history.forEach { addSong(it.title, it.artist) }
+        playStats.forEach {
+            addSong(it.title, it.artist)
+            it.videoId?.takeIf(String::isNotBlank)?.let(videoIds::add)
+        }
+        downloads.forEach { addSong(it.title, it.artist) }
+        playlists.forEach { pl ->
+            pl.tracks.forEach {
+                addSong(it.name, it.artist)
+                it.youtubeVideoIdOrNull()?.let(videoIds::add)
+            }
+        }
+        return keys to videoIds
+    }
+
+    suspend fun heardDiscoveryKeys(): Set<String> = collectHeardSignals().first
+
+    suspend fun heardDiscoveryVideoIds(): Set<String> = collectHeardSignals().second
 
     private suspend fun refillQueue() = coroutineScope {
         val profile = runCatching { tasteProfileProvider.get() }.getOrNull()
@@ -183,7 +240,7 @@ class DiscoverRepository @Inject constructor(
                     val tracks = innerTube.fetchHomeSongs().ifEmpty { innerTube.fetchCharts() }
                     SourceBatch(
                         tracks = tracks.map { it.toGeneratedTrack() },
-                        weight = 94,
+                        weight = 64,
                         source = "yt-new",
                     )
                 } catch (e: Exception) {
@@ -194,12 +251,9 @@ class DiscoverRepository @Inject constructor(
         }
 
         val savedPlaylistKeys = generateRepository.savedPlaylistTrackKeys()
+        val (extraHeardKeys, _) = collectHeardSignals(profile)
         val listenedKeys = buildSet {
-            profile?.recentTracksRaw?.forEach { add(it.key) }
-            profile?.topTracksRaw?.forEach { add(it.key) }
-            profile?.ytMusicRecentRaw?.forEach { add(it.key) }
-            profile?.ytMusicLikedRaw?.forEach { add(it.key) }
-            profile?.ytMusicFeedRaw?.forEach { add(it.key) }
+            addAll(extraHeardKeys)
             addAll(savedPlaylistKeys)
         }
         val listenedTitlesByArtist = buildMap<String, MutableSet<String>> {
@@ -218,7 +272,7 @@ class DiscoverRepository @Inject constructor(
         }
 
         fun isAlreadyListened(track: GeneratedTrack): Boolean {
-            if (track.key in listenedKeys) return true
+            if (track.key in listenedKeys || normalizedDiscoveryKey(track.name, track.artist) in listenedKeys) return true
             val a = track.artist.trim().lowercase()
             val t = track.name.trim().lowercase()
             return listenedTitlesByArtist[a]?.contains(t) == true
