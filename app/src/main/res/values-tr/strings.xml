@@ -176,6 +176,7 @@
     <string name="settings_home_sections">Ana sayfa bölümleri</string>
     <string name="home_sections_visible">%1$d / %2$d bölüm görünür</string>
     <string name="home_sections_show_all">Tümünü göster</string>
+    <string name="home_sections_hide_all">Tümünü gizle</string>
     <string name="home_sections_desc">Gizli bölümler Ana Sayfa sekmenizden kaybolur. Gelecek güncellemelerle gelen yeni bölümler, siz gizleyene kadar görünür kalır.</string>
     <string name="home_section_hero_title">Karşılama</string>
     <string name="home_section_hero_sub">Selamlama ve sonsuz radyo</string>

@@ -5,6 +5,7 @@ import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
@@ -57,7 +58,6 @@ import androidx.compose.material.icons.rounded.PushPin
 import androidx.compose.material.icons.rounded.QueueMusic
 import androidx.compose.material.icons.rounded.Radio
 import androidx.compose.material.icons.rounded.Replay
-import androidx.compose.material.icons.rounded.RestartAlt
 import androidx.compose.material.icons.rounded.Sell
 import androidx.compose.material.icons.rounded.Shuffle
 import androidx.compose.material.icons.rounded.SmartDisplay
@@ -315,6 +315,14 @@ class HomeSectionsViewModel @Inject constructor(
         saveState(current.sections, emptySet(), current.pinnedSections)
     }
 
+    fun hideAll() {
+        val current = _uiState.value
+        if (!current.isLoaded) return
+        val allHidden = current.hiddenSections + current.sections.map { it.id }
+        _uiState.update { it.copy(hiddenSections = allHidden) }
+        saveState(current.sections, allHidden, current.pinnedSections)
+    }
+
     fun resetAll() {
         if (!_uiState.value.isLoaded) return
         val defaultList = ALL_DEFAULT_UNIVERSAL_SECTIONS
@@ -347,7 +355,7 @@ fun HomeSectionsScreen(
     viewModel: HomeSectionsViewModel = hiltViewModel(),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
-    val visibleCount = uiState.sections.size - uiState.hiddenSections.size
+    val visibleCount = uiState.sections.count { it.id !in uiState.hiddenSections }
 
     Box(
         modifier = Modifier.fillMaxSize(),
@@ -369,20 +377,31 @@ fun HomeSectionsScreen(
                     uiState.sections.size,
                 ) else null,
                 onBack = onBack,
-                actions = {
-                    TextButton(onClick = {
-                        viewModel.showAll()
-                    }, enabled = uiState.isLoaded && uiState.hiddenSections.isNotEmpty()) {
-                        Icon(Icons.Rounded.Check, contentDescription = null, modifier = Modifier.size(18.dp))
-                        Spacer(Modifier.width(4.dp))
-                        Text("Show all")
-                    }
-                    TextButton(onClick = {
-                        viewModel.resetAll()
-                    }, enabled = uiState.isLoaded) {
-                        Icon(Icons.Rounded.RestartAlt, contentDescription = null, modifier = Modifier.size(18.dp))
-                        Spacer(Modifier.width(4.dp))
-                        Text("Reset")
+                bottomContent = {
+                    FlowRow(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(horizontal = 8.dp)
+                            .padding(top = 2.dp, bottom = 2.dp),
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        verticalArrangement = Arrangement.spacedBy(4.dp),
+                    ) {
+                        TextButton(
+                            onClick = { viewModel.showAll() },
+                            enabled = uiState.isLoaded && visibleCount < uiState.sections.size,
+                        ) {
+                            Icon(Icons.Rounded.Check, contentDescription = null, modifier = Modifier.size(18.dp))
+                            Spacer(Modifier.width(4.dp))
+                            Text(stringResource(R.string.home_sections_show_all))
+                        }
+                        TextButton(
+                            onClick = { viewModel.hideAll() },
+                            enabled = uiState.isLoaded && visibleCount > 0,
+                        ) {
+                            Icon(Icons.Rounded.VisibilityOff, contentDescription = null, modifier = Modifier.size(18.dp))
+                            Spacer(Modifier.width(4.dp))
+                            Text(stringResource(R.string.home_sections_hide_all))
+                        }
                     }
                 },
             )

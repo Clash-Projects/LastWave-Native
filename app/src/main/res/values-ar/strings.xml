@@ -125,6 +125,7 @@
     <string name="settings_home_sections">أقسام الرئيسية</string>
     <string name="home_sections_visible">%1$d من أصل %2$d قسمًا ظاهرًا</string>
     <string name="home_sections_show_all">إظهار الكل</string>
+    <string name="home_sections_hide_all">إخفاء الكل</string>
     <string name="home_sections_desc">الأقسام المخفية تختفي من تبويب الرئيسية. أقسام التحديثات القادمة تبقى ظاهرة حتى تخفيها.</string>
     <string name="home_section_hero_title">ترحيب</string>
     <string name="home_section_hero_sub">تحية وراديو لا نهائي</string>
