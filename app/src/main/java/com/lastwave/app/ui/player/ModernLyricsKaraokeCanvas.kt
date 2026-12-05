@@ -59,15 +59,35 @@ internal fun KaraokeVocal(
                     fontWeight = themeSpec?.activeFontWeight ?: resolvedStyle.fontWeight,
                 )
             }
-            Text(
-                text = vocal.text,
-                style = drawStyle,
-                color = textColorOverride ?: playerForeground.copy(alpha = emphasis),
-                textAlign = textAlign,
-                modifier = modifier.fillMaxWidth().graphicsLayer {
-                    alpha = LYRIC_IDLE_TEXT_ALPHA + (1f - LYRIC_IDLE_TEXT_ALPHA) * activation()
-                },
-            )
+            if (themeSpec == null && glow) {
+                val glowColor = textColorOverride ?: playerForeground
+                val innerRadius = with(LocalDensity.current) { (12f * 0.28f * 1.1f).toDp() }
+                Box(modifier) {
+                    LyricLetterGlow(vocal, null, currentPositionMs, drawStyle, textAlign, glowColor,
+                        LYRIC_GLOW_RADIUS, 0.58f * emphasis, activation, persistentGlow = true)
+                    LyricLetterGlow(vocal, null, currentPositionMs, drawStyle, textAlign, glowColor,
+                        innerRadius, 0.74f * emphasis, activation, persistentGlow = true)
+                    Text(
+                        text = vocal.text,
+                        style = drawStyle,
+                        color = textColorOverride ?: playerForeground.copy(alpha = emphasis),
+                        textAlign = textAlign,
+                        modifier = Modifier.fillMaxWidth().graphicsLayer {
+                            alpha = LYRIC_IDLE_TEXT_ALPHA + (1f - LYRIC_IDLE_TEXT_ALPHA) * activation()
+                        },
+                    )
+                }
+            } else {
+                Text(
+                    text = vocal.text,
+                    style = drawStyle,
+                    color = textColorOverride ?: playerForeground.copy(alpha = emphasis),
+                    textAlign = textAlign,
+                    modifier = modifier.fillMaxWidth().graphicsLayer {
+                        alpha = LYRIC_IDLE_TEXT_ALPHA + (1f - LYRIC_IDLE_TEXT_ALPHA) * activation()
+                    },
+                )
+            }
         }
     }
 }
@@ -99,6 +119,7 @@ internal fun KaraokeFillText(
     }
     var layout by remember(vocal, fillStyle) { mutableStateOf<TextLayoutResult?>(null) }
     val wave = remember(vocal, layout) { layout?.let { LyricsLetterWave(vocal, it) } }
+    val persistentGlow = themeSpec == null
     val baseAlpha = themeSpec?.futureWordAlpha ?: LYRIC_LIT_BASE_ALPHA
     val baseColor = if (themeSpec?.activeLineProgressFill == true) themeSpec.themeAccentColor ?: foreground else foreground
     val outerGlow = glow && (themeSpec == null || themeSpec.activeLineGlowRadiusPx > 0f)
@@ -109,15 +130,15 @@ internal fun KaraokeFillText(
 
     Box(modifier) {
         if (outerGlow || innerGlow) {
-            // Both halos select the same transformed clusters before blurring; no line-wide halo survives.
+            // Wave halos share the highlight fill so every sung letter stays lit until the line fades.
             if (outerGlow) {
                 LyricLetterGlow(vocal, wave, currentPositionMs, fillStyle, textAlign, glowColor,
-                    outerRadius, LYRIC_GLOW_ALPHA * emphasis, activation)
+                    outerRadius, (if (persistentGlow) 0.58f else LYRIC_GLOW_ALPHA) * emphasis, activation, persistentGlow)
             }
             if (innerGlow) {
-                val radius = with(density) { ((themeSpec?.wordGlowRadiusPx ?: 12f) * 0.28f).toDp() }
+                val radius = with(density) { ((themeSpec?.wordGlowRadiusPx ?: (12f * 1.1f)) * 0.28f).toDp() }
                 LyricLetterGlow(vocal, wave, currentPositionMs, fillStyle, textAlign, glowColor,
-                    radius, (themeSpec?.activeWordGlowAlpha ?: 0.65f) * emphasis, activation)
+                    radius, (themeSpec?.activeWordGlowAlpha ?: 0.74f) * emphasis, activation, persistentGlow)
             }
         }
         Text(
@@ -160,6 +181,7 @@ private fun LyricLetterGlow(
     radius: androidx.compose.ui.unit.Dp,
     alpha: Float,
     activation: () -> Float,
+    persistentGlow: Boolean = false,
 ) {
     val supportsBlur = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
     val shadowRadius = with(LocalDensity.current) { radius.toPx() }
@@ -173,9 +195,14 @@ private fun LyricLetterGlow(
         textAlign = textAlign,
         modifier = Modifier.fillMaxWidth().clearAndSetSemantics { }
             .blur(radius, BlurredEdgeTreatment.Unbounded)
+            .then(if (persistentGlow) Modifier.graphicsLayer { this.alpha = activation() } else Modifier)
             .drawWithContent {
                 val strength = activation()
-                if (strength > 0f) wave?.draw(this, currentPositionMs(), LYRIC_LIFT.toPx(), glowOnly = true, strength = strength)
+                if (strength > 0f) {
+                    if (persistentGlow && !vocal.isWordSynced) drawContent()
+                    else wave?.draw(this, currentPositionMs(), LYRIC_LIFT.toPx(),
+                        glowOnly = !persistentGlow, highlightOnly = persistentGlow, strength = strength)
+                }
             },
     )
 }
