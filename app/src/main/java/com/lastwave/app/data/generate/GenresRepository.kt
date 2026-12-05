@@ -773,10 +773,6 @@ class GenresRepository @Inject constructor(
             .map { it.first }
 
         val allowed = generateRepository.filterRecommendationExclusions(sorted)
-        generateRepository.filterPlayable(allowed).take(30).also { finalTracks ->
-            if (finalTracks.isNotEmpty()) {
-                detailTracksCache["${genre.trim().lowercase()}|$page"] = finalTracks to System.currentTimeMillis()
-            }
-        }
+        generateRepository.filterPlayable(allowed).take(30)
     }
 }
