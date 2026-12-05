@@ -33,7 +33,7 @@ internal data class LyricsAlignment(
 internal val LocalLyricsAlignment = androidx.compose.runtime.compositionLocalOf { LyricsAlignment() }
 
 internal data class LyricsStyleState(
-    val style: LyricsStyle = LyricsStyle.DEFAULT,
+    val style: LyricsStyle = LyricsStyle.WAVE,
     val onStyleChange: ((LyricsStyle) -> Unit)? = null,
 )
 

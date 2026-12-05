@@ -164,6 +164,10 @@ internal fun ModernPlainLyricsView(
     lyricsFontScale: Float = 1f,
     modifier: Modifier = Modifier,
 ) {
+    if (LocalLyricsStyleState.current.style == LyricsStyle.OLD) {
+        com.lastwave.app.ui.player.oldlyrics.OldPlainLyricsView(plainLyrics, lyricsFontScale, modifier)
+        return
+    }
     val playerForeground = LocalPlayerForeground.current
     val isRtl = remember(plainLyrics) { isRtlText(plainLyrics) }
     val layoutDirection = if (isRtl) LayoutDirection.Rtl else LayoutDirection.Ltr
@@ -221,6 +225,10 @@ internal fun ModernEmptyLyricsView(
     onRetry: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    if (LocalLyricsStyleState.current.style == LyricsStyle.OLD) {
+        com.lastwave.app.ui.player.oldlyrics.OldEmptyLyricsView(isInstrumental, onRetry, modifier)
+        return
+    }
     val playerForeground = LocalPlayerForeground.current
     Box(
         modifier = modifier.fillMaxSize(),

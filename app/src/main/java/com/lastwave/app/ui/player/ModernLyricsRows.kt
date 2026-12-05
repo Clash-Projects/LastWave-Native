@@ -87,7 +87,7 @@ internal fun ModernSyncedLyricsList(
     }
     val focusValue: () -> Float = remember(focusState) { { focusState.value } }
     val blurCache = remember(themeSpec, lyricsStyle) {
-        LyricsRowBlurCache(if (lyricsStyle == LyricsStyle.DEFAULT) 0f else
+        LyricsRowBlurCache(if (lyricsStyle == LyricsStyle.WAVE) 0f else
             maxOf(9.5f, themeSpec.blurRadiusPx, themeSpec.futureBlurFalloffPx.maxOrNull() ?: 0f))
     }
     val isDraggedState = listState.interactionSource.collectIsDraggedAsState()
@@ -181,7 +181,7 @@ internal fun ModernSyncedLyricsList(
         ) { index, item ->
             when (item) {
                 is LyricIntro -> {
-                    if (lyricsStyle == LyricsStyle.DEFAULT) {
+                    if (lyricsStyle == LyricsStyle.WAVE) {
                         LyricIntroRow(
                             item = item,
                             index = index,
@@ -294,7 +294,7 @@ internal fun LyricGroupRow(
     subLineStyle: TextStyle?,
     subReveal: () -> Float,
     onSeek: (Long) -> Unit,
-    lyricsStyle: LyricsStyle = LyricsStyle.DEFAULT,
+    lyricsStyle: LyricsStyle = LyricsStyle.WAVE,
     themeSpec: LyricsThemeSpec = remember(lyricsStyle) { lyricsStyle.toThemeSpec() },
 ) {
     // Lit = the focused row, or a duet row still being sung while the other
@@ -353,7 +353,7 @@ internal fun LyricGroupRow(
         }
     }
     val activation: () -> Float = remember(activationState) { { activationState.value } }
-    val rowTheme = themeSpec.takeUnless { lyricsStyle == LyricsStyle.DEFAULT }
+    val rowTheme = themeSpec.takeUnless { lyricsStyle == LyricsStyle.WAVE }
     Column(
         modifier = Modifier
             .fillMaxWidth()
@@ -474,13 +474,13 @@ internal fun LyricInterludeRow(
     isOverallRtl: Boolean,
     currentPositionMs: () -> Long,
     isPlaying: Boolean,
-    lyricsStyle: LyricsStyle = LyricsStyle.DEFAULT,
+    lyricsStyle: LyricsStyle = LyricsStyle.WAVE,
     themeSpec: LyricsThemeSpec = remember(lyricsStyle) { lyricsStyle.toThemeSpec() },
     onSeek: ((Long) -> Unit)? = null,
     browsing: androidx.compose.runtime.State<Boolean>? = null,
 ) {
     val playerForeground = LocalPlayerForeground.current
-    if (lyricsStyle == LyricsStyle.DEFAULT) {
+    if (lyricsStyle == LyricsStyle.WAVE) {
         val reveal = remember(index, focus) {
             derivedStateOf(structuralEqualityPolicy()) {
                 1f - kotlin.math.abs(index - focus()).coerceIn(0f, 1f)
