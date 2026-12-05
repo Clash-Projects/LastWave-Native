@@ -87,6 +87,8 @@ private fun AppUpdateDialog(
     onOpenGitHub: () -> Unit,
     onClose: (skipThisVersion: Boolean) -> Unit,
 ) {
+    val localizationContext = androidx.compose.ui.platform.LocalContext.current
+
     var skipThisVersion by rememberSaveable { mutableStateOf(false) }
     Dialog(
         onDismissRequest = { onClose(skipThisVersion) },
@@ -106,7 +108,7 @@ private fun AppUpdateDialog(
                     Icon(Icons.Rounded.SystemUpdate, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
                     Spacer(Modifier.width(12.dp))
                     Column {
-                        Text("Update arrived", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                        Text(localizationContext.getString(com.lastwave.app.R.string.ui_update_arrived_6c8cda), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
                         Text(
                             buildString {
                                 append("v${info.latestVersion}")
@@ -124,7 +126,7 @@ private fun AppUpdateDialog(
 
                 val linkColor = MaterialTheme.colorScheme.primary
                 val notes = remember(info.releaseNotes, linkColor) {
-                    releaseNotesText(info.releaseNotes.ifBlank { "No release notes were published for this version." }, linkColor)
+                    releaseNotesText(info.releaseNotes.ifBlank { com.lastwave.app.util.AppLocaleManager.wrap(localizationContext).getString(com.lastwave.app.R.string.ui_no_release_notes_were_published_for_this_version_e1ec6c) }, linkColor)
                 }
                 Surface(
                     shape = RoundedCornerShape(16.dp),
@@ -158,7 +160,7 @@ private fun AppUpdateDialog(
 
                 Row(verticalAlignment = Alignment.CenterVertically) {
                     Checkbox(checked = skipThisVersion, onCheckedChange = { skipThisVersion = it })
-                    Text("Don't show again for this version", style = MaterialTheme.typography.bodyMedium)
+                    Text(localizationContext.getString(com.lastwave.app.R.string.ui_don_t_show_again_for_this_version_0f31ca), style = MaterialTheme.typography.bodyMedium)
                 }
 
                 Row(
@@ -167,7 +169,7 @@ private fun AppUpdateDialog(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     TextButton(onClick = onOpenGitHub) { Text("GitHub") }
-                    TextButton(onClick = { onClose(skipThisVersion) }) { Text("Remind me later") }
+                    TextButton(onClick = { onClose(skipThisVersion) }) { Text(localizationContext.getString(com.lastwave.app.R.string.ui_remind_me_later_bebc1c)) }
                     val downloading = info.downloadProgress != null
                     Button(
                         onClick = if (downloading) onCancelDownload else onUpdate,
@@ -176,10 +178,10 @@ private fun AppUpdateDialog(
                     ) {
                         Text(
                             when {
-                                downloading -> "Cancel ${info.downloadProgress}%"
-                                info.isInstalling -> "Installing…"
-                                info.readyToInstall -> "Install"
-                                else -> "Update now"
+                                downloading -> localizationContext.getString(com.lastwave.app.R.string.ui_latest_fca5fb64cf00, (info.downloadProgress).toString())
+                                info.isInstalling -> localizationContext.getString(com.lastwave.app.R.string.ui_installing_8d2788)
+                                info.readyToInstall -> localizationContext.getString(com.lastwave.app.R.string.ui_install_fd6c3e)
+                                else -> localizationContext.getString(com.lastwave.app.R.string.ui_update_now_c4cbac)
                             },
                         )
                     }

@@ -159,7 +159,7 @@ fun GenresScreen(
 @Composable
 private fun PeriodDropdown(period: String, onChange: (String) -> Unit) {
     var expanded by remember { mutableStateOf(false) }
-    val label = GENRE_PERIODS.firstOrNull { it.first == period }?.second ?: "Overall"
+    val label = androidx.compose.ui.res.stringResource(GENRE_PERIODS.firstOrNull { it.first == period }?.second ?: com.lastwave.app.R.string.fr_period_all)
     Box {
         Surface(
             shape = RoundedCornerShape(50),
@@ -172,7 +172,7 @@ private fun PeriodDropdown(period: String, onChange: (String) -> Unit) {
         }
         androidx.compose.material3.DropdownMenu(expanded = expanded, onDismissRequest = { expanded = false }) {
             GENRE_PERIODS.forEach { (value, text) ->
-                androidx.compose.material3.DropdownMenuItem(text = { Text(text) }, onClick = { onChange(value); expanded = false })
+                androidx.compose.material3.DropdownMenuItem(text = { Text(androidx.compose.ui.res.stringResource(text)) }, onClick = { onChange(value); expanded = false })
             }
         }
     }
@@ -216,6 +216,8 @@ private fun GenreDetailSheet(
     onShowYourTracks: () -> Unit,
     onExploreGenre: (String) -> Unit,
 ) {
+    val localizationContext = androidx.compose.ui.platform.LocalContext.current
+
     val sheetState = rememberModalBottomSheetState()
     var menuTrack by remember { mutableStateOf<GeneratedTrack?>(null) }
     val listState = rememberLazyListState()
@@ -240,7 +242,7 @@ private fun GenreDetailSheet(
             Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp)) {
                 Text(genre.replaceFirstChar { it.uppercase() }, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
                 Text(
-                    if (state.isDiscoverMode) "Discoveries \u2022 Fresh recommendations" else "Your Tracks \u2022 Based on your scrobbles",
+                    if (state.isDiscoverMode) localizationContext.getString(com.lastwave.app.R.string.ui_discoveries_fresh_recommendations_56e74e) else localizationContext.getString(com.lastwave.app.R.string.ui_your_tracks_based_on_your_scrobbles_d8410e),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )

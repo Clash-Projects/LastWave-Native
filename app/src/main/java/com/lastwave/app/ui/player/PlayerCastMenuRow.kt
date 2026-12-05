@@ -40,6 +40,8 @@ import com.lastwave.app.ui.common.expressivePressScale
 
 @Composable
 internal fun PlayerCastMenuRow(player: MusicPlayer, modifier: Modifier = Modifier, enabled: Boolean = true) {
+    val localizationContext = androidx.compose.ui.platform.LocalContext.current
+
     val context = LocalContext.current
     val available = remember(player) { player.initializeCast() }
     var routeButton by remember { mutableStateOf<MediaRouteButton?>(null) }
@@ -73,7 +75,7 @@ internal fun PlayerCastMenuRow(player: MusicPlayer, modifier: Modifier = Modifie
                     factory = { viewContext ->
                         MediaRouteButton(viewContext).apply {
                             background = null
-                            contentDescription = "Chromecast"
+                            contentDescription = localizationContext.getString(com.lastwave.app.R.string.cast_title)
                             CastButtonFactory.setUpMediaRouteButton(viewContext, this)
                             routeButton = this
                         }

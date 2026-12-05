@@ -47,6 +47,8 @@ internal fun PlayerLikeButton(
     size: Dp,
     modifier: Modifier = Modifier,
 ) {
+    val localizationContext = androidx.compose.ui.platform.LocalContext.current
+
     val playerForeground = LocalPlayerForeground.current
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
@@ -109,7 +111,7 @@ internal fun PlayerLikeButton(
             .size(size)
             .semantics {
                 selected = liked
-                contentDescription = if (liked) "Unlike song" else "Like song"
+                contentDescription = if (liked) localizationContext.getString(com.lastwave.app.R.string.ui_unlike_song_b50354) else localizationContext.getString(com.lastwave.app.R.string.ui_like_song_0d3fb3)
             }
             .graphicsLayer {
                 scaleX = pressScale

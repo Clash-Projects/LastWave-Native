@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ui_usb_3fb9c314d1de" formatted="false">"硬件音量，软件备用"</string>
+    <string name="ui_usb_d9521aad52dc" formatted="false">"DAC 支持时使用硬件音量，否则使用软件音量"</string>
+    <string name="ui_usb_ca482873a59a" formatted="false">"软件音量"</string>
+    <string name="ui_usb_f003e122eccb" formatted="false">"由应用调节 PCM 音量 • DAC 硬件音量保持 0 dB"</string>
+    <string name="ui_usb_c9cd18535321" formatted="false">"固定 100%（位完美）"</string>
+    <string name="ui_usb_a38bf17fbf8b" formatted="false">"绕过应用的所有音量缩放 • 请使用 DAC 的实体音量按钮"</string>
+    <string name="ui_usb_35505efc28c1" formatted="false">"整首歌曲"</string>
+    <string name="ui_usb_7e933ec4e5bd" formatted="false">"全频段轻触、低频冲击与节奏触感"</string>
+    <string name="ui_usb_bdd9010bef17" formatted="false">"低音与节拍"</string>
+    <string name="ui_usb_50ae634f02ae" formatted="false">"深沉超低音与鼓点瞬态（40–130 Hz）"</string>
+    <string name="ui_usb_660d124ff4fd" formatted="false">"仅人声"</string>
+    <string name="ui_usb_759d2ad81772" formatted="false">"跟随主唱的乐句与重音（300–3,200 Hz）"</string>
+    <string name="ui_usb_a36ef8aba229" formatted="false">"轻柔"</string>
+    <string name="ui_usb_d404968ea90b" formatted="false">"适中"</string>
+    <string name="ui_usb_cf8468705371" formatted="false">"强烈"</string>
+    <string name="ui_usb_fde46ebcd2de" formatted="false">"自动（精密 DSP）"</string>
+    <string name="ui_usb_899167cea178" formatted="false">"精密 DSP（推荐）"</string>
+    <string name="ui_usb_7700dc78a2d2" formatted="false">"Android 原生触感生成器"</string>
+</resources>

@@ -58,6 +58,8 @@ fun ListeningStatsScreen(
     onBack: () -> Unit,
     viewModel: ListeningStatsViewModel = hiltViewModel(),
 ) {
+    val localizationContext = androidx.compose.ui.platform.LocalContext.current
+
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     Scaffold(
         contentWindowInsets = WindowInsets(0, 0, 0, 0),
@@ -65,8 +67,8 @@ fun ListeningStatsScreen(
             Surface(color = MaterialTheme.colorScheme.background, modifier = Modifier.statusBarsPadding()) {
                 Row(Modifier.fillMaxWidth().adaptiveContentWidth(maxWidth = 860.dp).padding(horizontal = 4.dp, vertical = 8.dp),
                     verticalAlignment = Alignment.CenterVertically) {
-                    IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, "Back") }
-                    Text("Listening stats", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold,
+                    IconButton(onClick = onBack) { Icon(Icons.AutoMirrored.Rounded.ArrowBack, com.lastwave.app.util.AppLocaleManager.wrap(localizationContext).getString(com.lastwave.app.R.string.storage_back)) }
+                    Text(localizationContext.getString(com.lastwave.app.R.string.ui_listening_stats_a760b2), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold,
                         modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
                     ListeningSourceMenu(state.sources, state.selectedSource, viewModel::selectSource)
                     IconButton(onClick = viewModel::refresh, enabled = !state.isRefreshing) {
@@ -79,7 +81,7 @@ fun ListeningStatsScreen(
     ) { insets ->
         if (state.isLoading) {
             Box(Modifier.fillMaxSize().padding(insets), contentAlignment = Alignment.Center) {
-                ExpressiveLoadingIndicator(message = "Reading your listening history")
+                ExpressiveLoadingIndicator(message = localizationContext.getString(com.lastwave.app.R.string.ui_reading_your_listening_history))
             }
             return@Scaffold
         }
@@ -89,7 +91,7 @@ fun ListeningStatsScreen(
                 verticalArrangement = Arrangement.Center, horizontalAlignment = Alignment.CenterHorizontally) {
                 Text(error, style = MaterialTheme.typography.bodyLarge)
                 Spacer(Modifier.height(16.dp))
-                Button(onClick = viewModel::refresh) { Text("Try again") }
+                Button(onClick = viewModel::refresh) { Text(localizationContext.getString(com.lastwave.app.R.string.fpd_retry)) }
             }
             return@Scaffold
         }
@@ -101,32 +103,32 @@ fun ListeningStatsScreen(
         ) {
             item {
                 Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Text("Your listening, in focus", style = MaterialTheme.typography.headlineLarge,
+                    Text(localizationContext.getString(com.lastwave.app.R.string.ui_your_listening_in_focus), style = MaterialTheme.typography.headlineLarge,
                         fontWeight = FontWeight.Bold)
-                    Text(state.selectedSource.label, style = MaterialTheme.typography.labelLarge,
+                    Text(androidx.compose.ui.res.stringResource(state.selectedSource.labelRes), style = MaterialTheme.typography.labelLarge,
                         color = MaterialTheme.colorScheme.primary)
                 }
             }
             item {
                 LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                     items(StatsTimeRange.entries) { range ->
-                        StatsFilterChip(range.label, state.selectedRange == range, { viewModel.setTimeRange(range) })
+                        StatsFilterChip(androidx.compose.ui.res.stringResource(range.labelRes), state.selectedRange == range, { viewModel.setTimeRange(range) })
                     }
                 }
             }
             item {
                 Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    SummaryStatCard("Plays", (if (state.totalsAreLowerBounds) "≥" else "") + state.totalPlays, Modifier.weight(1f),
+                    SummaryStatCard(localizationContext.getString(com.lastwave.app.R.string.ui_plays_a6bc73), (if (state.totalsAreLowerBounds) "≥" else "") + state.totalPlays, Modifier.weight(1f),
                         MaterialTheme.colorScheme.primaryContainer, MaterialTheme.colorScheme.onPrimaryContainer)
-                    SummaryStatCard("Recorded time", state.totalListeningLabel, Modifier.weight(1f),
+                    SummaryStatCard(localizationContext.getString(com.lastwave.app.R.string.ui_recorded_time), state.totalListeningLabel, Modifier.weight(1f),
                         MaterialTheme.colorScheme.secondaryContainer, MaterialTheme.colorScheme.onSecondaryContainer)
                 }
             }
             item {
                 Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    InsightMetric("Tracks", state.uniqueTracks.toString(), Modifier.weight(1f))
-                    InsightMetric("Artists", state.uniqueArtists.toString(), Modifier.weight(1f))
-                    InsightMetric("Active days", state.activeDays.toString(), Modifier.weight(1f))
+                    InsightMetric(localizationContext.getString(com.lastwave.app.R.string.pd_tracks_label), state.uniqueTracks.toString(), Modifier.weight(1f))
+                    InsightMetric(localizationContext.getString(com.lastwave.app.R.string.local_tab_artists), state.uniqueArtists.toString(), Modifier.weight(1f))
+                    InsightMetric(localizationContext.getString(com.lastwave.app.R.string.ui_active_days), state.activeDays.toString(), Modifier.weight(1f))
                 }
             }
             item {
@@ -148,13 +150,13 @@ fun ListeningStatsScreen(
                             Icon(Icons.Rounded.Sync, null, tint = MaterialTheme.colorScheme.onSecondaryContainer)
                             Column(Modifier.weight(1f)) {
                                 Text(
-                                    text = if (state.isSyncingListenBrainz) "Syncing ListenBrainz history" else "ListenBrainz -> Local data",
+                                    text = if (state.isSyncingListenBrainz) localizationContext.getString(com.lastwave.app.R.string.ui_syncing_listenbrainz_history) else localizationContext.getString(com.lastwave.app.R.string.ui_listenbrainz_local_data),
                                     style = MaterialTheme.typography.labelLarge,
                                     fontWeight = FontWeight.SemiBold,
                                     color = MaterialTheme.colorScheme.onSecondaryContainer,
                                 )
                                 Text(
-                                    text = state.syncStatus ?: "Import your ListenBrainz listens directly into Local stats.",
+                                    text = state.syncStatus ?: localizationContext.getString(com.lastwave.app.R.string.ui_import_your_listenbrainz_listens_directly_into_local_stats),
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSecondaryContainer.copy(alpha = 0.85f),
                                 )
@@ -163,7 +165,7 @@ fun ListeningStatsScreen(
                                 ExpressiveInlineLoadingIndicator(size = 20.dp)
                             } else {
                                 Button(onClick = viewModel::syncListenBrainzToLocal) {
-                                    Text("Sync")
+                                    Text(localizationContext.getString(com.lastwave.app.R.string.common_sync))
                                 }
                             }
                         }
@@ -175,10 +177,10 @@ fun ListeningStatsScreen(
                     Surface(shape = RoundedCornerShape(28.dp), color = MaterialTheme.colorScheme.surfaceContainer) {
                         Column(Modifier.fillMaxWidth().padding(24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                             Icon(Icons.Rounded.BarChart, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(40.dp))
-                            Text("Your next listen starts the story", style = MaterialTheme.typography.titleLarge)
+                            Text(localizationContext.getString(com.lastwave.app.R.string.ui_your_next_listen_starts_the_story), style = MaterialTheme.typography.titleLarge)
                             Text(if (state.selectedSource == HomeStatsSource.LOCAL)
-                                "Play music in LastWave, or save your ListenBrainz history from Settings → Scrobblers → ListenBrainz."
-                                else "There are no dated listens in this range. Try All Time or choose another source.",
+                                localizationContext.getString(com.lastwave.app.R.string.ui_play_music_in_lastwave_or_save_your_listenbrainz_history_fro)
+                                else localizationContext.getString(com.lastwave.app.R.string.ui_there_are_no_dated_listens_in_this_range_try_all_time_or_cho),
                                 style = MaterialTheme.typography.bodyMedium)
                         }
                     }
@@ -187,19 +189,19 @@ fun ListeningStatsScreen(
             if (state.timelineBars.isNotEmpty()) {
                 item {
                     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                        Text("Listening timeline", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                        Text(localizationContext.getString(com.lastwave.app.R.string.ui_listening_timeline_88101f), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
                         LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             items(listOf(TimelineMetric.PLAY_COUNT, TimelineMetric.LISTENING_TIME)) { metric ->
-                                StatsFilterChip(metric.label, state.selectedTimelineMetric == metric,
+                                StatsFilterChip(androidx.compose.ui.res.stringResource(metric.labelRes), state.selectedTimelineMetric == metric,
                                     { viewModel.setTimelineMetric(metric) })
                             }
                         }
                         Surface(shape = RoundedCornerShape(28.dp), color = MaterialTheme.colorScheme.surfaceContainer) {
                             Column(Modifier.padding(20.dp)) {
-                                Text(state.selectedRange.label, style = MaterialTheme.typography.titleMedium)
+                                Text(androidx.compose.ui.res.stringResource(state.selectedRange.labelRes), style = MaterialTheme.typography.titleMedium)
                                 Spacer(Modifier.height(12.dp))
                                 ListeningStatsBarChart(state.timelineBars)
-                                Text("Tap a bar to see its value", style = MaterialTheme.typography.labelSmall,
+                                Text(localizationContext.getString(com.lastwave.app.R.string.ui_tap_a_bar_to_see_its_value), style = MaterialTheme.typography.labelSmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant)
                             }
                         }
@@ -212,8 +214,8 @@ fun ListeningStatsScreen(
                     Surface(shape = RoundedCornerShape(24.dp), color = MaterialTheme.colorScheme.tertiaryContainer) {
                         Row(Modifier.fillMaxWidth().padding(20.dp), verticalAlignment = Alignment.CenterVertically) {
                             Column(Modifier.weight(1f)) {
-                                Text("Longest recorded streak", style = MaterialTheme.typography.titleMedium)
-                                Text("Consecutive days with a dated listen", style = MaterialTheme.typography.bodySmall)
+                                Text(localizationContext.getString(com.lastwave.app.R.string.ui_longest_recorded_streak), style = MaterialTheme.typography.titleMedium)
+                                Text(localizationContext.getString(com.lastwave.app.R.string.ui_consecutive_days_with_a_dated_listen), style = MaterialTheme.typography.bodySmall)
                             }
                             Text("${state.longestStreak}d", style = MaterialTheme.typography.headlineMedium,
                                 color = MaterialTheme.colorScheme.onTertiaryContainer)
@@ -223,17 +225,17 @@ fun ListeningStatsScreen(
             }
             item {
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                    Text("On repeat", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                    Text(localizationContext.getString(com.lastwave.app.R.string.ui_on_repeat), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
                     LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         items(listOf(CategoryFilter.SONG, CategoryFilter.ARTIST, CategoryFilter.ALBUM)) { category ->
-                            StatsFilterChip(category.label, state.selectedCategory == category,
+                            StatsFilterChip(androidx.compose.ui.res.stringResource(category.labelRes), state.selectedCategory == category,
                                 { viewModel.setCategory(category) })
                         }
                     }
                 }
             }
             if (state.categoryItems.isEmpty()) {
-                item { Text("No ${state.selectedCategory.label.lowercase()} rankings available for this range.",
+                item { Text(localizationContext.getString(com.lastwave.app.R.string.ui_no_1_s_rankings_available_for_this_range, (androidx.compose.ui.res.stringResource(state.selectedCategory.labelRes).lowercase()).toString()),
                     style = MaterialTheme.typography.bodyMedium, color = MaterialTheme.colorScheme.onSurfaceVariant) }
             } else {
                 items(state.categoryItems) { item -> RankedCategoryRow(item) }
@@ -259,7 +261,7 @@ private fun ListeningSourceMenu(options: List<HomeStatsOption>, selected: HomeSt
         Surface(onClick = { expanded = true }, shape = RoundedCornerShape(24.dp),
             color = MaterialTheme.colorScheme.secondaryContainer) {
             Row(Modifier.heightIn(min = 48.dp).padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text(selected.label.substringBefore(" ("), style = MaterialTheme.typography.labelLarge)
+                Text(androidx.compose.ui.res.stringResource(selected.labelRes).substringBefore(" ("), style = MaterialTheme.typography.labelLarge)
                 Spacer(Modifier.width(4.dp))
                 Icon(Icons.Rounded.ExpandMore, "Choose statistics provider", modifier = Modifier.size(18.dp))
             }
@@ -268,7 +270,7 @@ private fun ListeningSourceMenu(options: List<HomeStatsOption>, selected: HomeSt
             options.forEach { option ->
                 DropdownMenuItem(text = {
                     Column {
-                        Text(option.source.label)
+                        Text(androidx.compose.ui.res.stringResource(option.source.labelRes))
                         if (option.username.isNotBlank()) Text(option.username, style = MaterialTheme.typography.bodySmall)
                     }
                 }, trailingIcon = {

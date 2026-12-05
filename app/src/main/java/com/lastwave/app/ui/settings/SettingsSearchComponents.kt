@@ -268,9 +268,9 @@ import kotlin.math.roundToLong
 /**
  * Determines the target LazyColumn item index (section) for a searchable setting.
  */
-internal fun getTargetSectionIndex(settingId: String?): Int {
+internal fun getTargetSectionIndex(context: android.content.Context, settingId: String?): Int {
     if (settingId == null) return 0
-    val entry = SettingsSearchIndex.allEntries.firstOrNull { it.id == settingId } ?: return 0
+    val entry = SettingsSearchIndex.allEntries(context).firstOrNull { it.id == settingId } ?: return 0
     return when (entry.parentTab) {
         SettingsTab.ROOT -> if (entry.section == "Services & Add-ons") 1 else 0
         SettingsTab.DISCORD -> 0
@@ -454,6 +454,8 @@ internal fun SettingsSearchResultsList(
     onResultClick: (SettingsEntry) -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val localizationContext = androidx.compose.ui.platform.LocalContext.current
+
     LazyColumn(
         contentPadding = PaddingValues(
             start = 16.dp,
@@ -478,7 +480,7 @@ internal fun SettingsSearchResultsList(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Text(
-                        text = "${results.size} setting${if (results.size == 1) "" else "s"} found",
+                        text = localizationContext.getString(com.lastwave.app.R.string.ui_1_s_setting_2_s_found_1e2fcd, (results.size).toString(), (if (results.size == 1) "" else "s").toString()),
                         style = MaterialTheme.typography.labelMedium,
                         fontWeight = FontWeight.SemiBold,
                         color = MaterialTheme.colorScheme.primary,
@@ -503,6 +505,7 @@ internal fun SearchResultCard(
     val interactionSource = remember { MutableInteractionSource() }
     val scale = rememberPressScale(interactionSource)
     val highlightColor = MaterialTheme.colorScheme.primary
+    val parentTabTitle = androidx.compose.ui.res.stringResource(result.entry.parentTab.titleRes)
 
     val annotatedTitle = remember(result.entry.title, result.titleMatchedRanges, highlightColor) {
         buildHighlightedText(result.entry.title, result.titleMatchedRanges, highlightColor)
@@ -540,7 +543,7 @@ internal fun SearchResultCard(
                         if (result.entry.parentTab in connectorSettingsTabs) {
                             append(stringResource(R.string.settings_connectors)).append(" › ")
                         }
-                        append(result.entry.parentTab.title).append(" › ").append(result.entry.section)
+                        append(parentTabTitle).append(" › ").append(result.entry.sectionLabel)
                     },
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.primary,

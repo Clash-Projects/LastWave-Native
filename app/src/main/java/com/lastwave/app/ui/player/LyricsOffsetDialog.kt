@@ -37,6 +37,8 @@ fun LyricsOffsetDialog(
     onSelect: (Long) -> Unit,
     onDismiss: () -> Unit,
 ) {
+    val localizationContext = androidx.compose.ui.platform.LocalContext.current
+
     var draftMs by remember(currentMs) { mutableLongStateOf(currentMs) }
     AlertDialog(
         onDismissRequest = onDismiss,
@@ -44,12 +46,12 @@ fun LyricsOffsetDialog(
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Text(
-                    "Nudges the highlight when a provider's timestamps run early or late. + shows lyrics early (fixes late lyrics), \u2212 delays them. Seekbar is unaffected.",
+                    localizationContext.getString(com.lastwave.app.R.string.ui_nudges_the_highlight_when_a_provider_s_timestamp_e220e6),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 Text(
-                    if (draftMs == 0L) "0 ms (off)" else "${if (draftMs > 0) "+" else ""}$draftMs ms",
+                    if (draftMs == 0L) localizationContext.getString(com.lastwave.app.R.string.ui_latest_256c50b22bf6) else "${if (draftMs > 0) "+" else ""}$draftMs ms",
                     style = MaterialTheme.typography.titleLarge,
                     fontWeight = FontWeight.Bold,
                 )
@@ -137,12 +139,12 @@ fun LyricsOffsetDialog(
                     ) {
                         Icon(
                             imageVector = Icons.Rounded.RestartAlt,
-                            contentDescription = "Reset",
+                            contentDescription = localizationContext.getString(com.lastwave.app.R.string.common_reset),
                             modifier = Modifier.size(15.dp),
                         )
                         Spacer(Modifier.width(2.dp))
                         Text(
-                            "Reset",
+                            localizationContext.getString(com.lastwave.app.R.string.common_reset),
                             maxLines = 1,
                             softWrap = false,
                             style = MaterialTheme.typography.labelSmall,

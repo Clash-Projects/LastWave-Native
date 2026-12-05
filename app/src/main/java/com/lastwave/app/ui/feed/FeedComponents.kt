@@ -334,6 +334,8 @@ internal fun FeedEmptyState(
     onRetry: () -> Unit,
     onOpenSearch: () -> Unit,
 ) {
+    val localizationContext = androidx.compose.ui.platform.LocalContext.current
+
     Column(
         modifier = Modifier
             .fillMaxSize()
@@ -360,7 +362,7 @@ internal fun FeedEmptyState(
         }
         Spacer(Modifier.height(20.dp))
         Text(
-            text = "Find your next favorite",
+            text = localizationContext.getString(com.lastwave.app.R.string.ui_find_your_next_favorite_2175b3),
             style = MaterialTheme.typography.titleMedium.copy(fontSize = 18.sp),
             fontWeight = FontWeight.Bold,
             color = MaterialTheme.colorScheme.onSurface,
@@ -406,7 +408,7 @@ internal fun FeedEmptyState(
                     )
                     Spacer(Modifier.width(6.dp))
                     Text(
-                        "Try again",
+                        localizationContext.getString(com.lastwave.app.R.string.fpd_retry),
                         style = MaterialTheme.typography.labelLarge,
                         fontWeight = FontWeight.SemiBold,
                         color = MaterialTheme.colorScheme.onSurface,

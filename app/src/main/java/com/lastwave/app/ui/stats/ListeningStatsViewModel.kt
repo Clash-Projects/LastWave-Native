@@ -43,6 +43,8 @@ class ListeningStatsViewModel @Inject constructor(
     private val accounts: ExtraScrobblerPreferences,
     private val extraStats: ExtraStatsRepository,
     private val listenBrainzImport: ListenBrainzHistoryImport,
+
+    @dagger.hilt.android.qualifiers.ApplicationContext private val localizationContext: android.content.Context,
 ) : ViewModel() {
     private val _uiState = MutableStateFlow(ListeningStatsUiState())
     val uiState = _uiState.asStateFlow()
@@ -227,7 +229,7 @@ class ListeningStatsViewModel @Inject constructor(
                 currentCoroutineContext().ensureActive()
                 if (generation == loadGeneration && _uiState.value.selectedSource == source) {
                     _uiState.update { it.copy(isLoading = false, isRefreshing = false,
-                        error = "Couldn't load ${source.label} statistics. Check the connection and try again.") }
+                        error = com.lastwave.app.util.AppLocaleManager.wrap(localizationContext).getString(com.lastwave.app.R.string.ui_couldn_t_load_1_s_statistics_check_the_connection_and_try_ag, (com.lastwave.app.util.AppLocaleManager.wrap(localizationContext).getString(source.labelRes)).toString())) }
                 }
             }
         }
@@ -332,7 +334,7 @@ class ListeningStatsViewModel @Inject constructor(
                 overallArtists.map { artist ->
                     CategoryRow(
                         title = artist.name,
-                        subtitle = "${artist.playCount} plays",
+                        subtitle = com.lastwave.app.util.AppLocaleManager.wrap(localizationContext).getString(com.lastwave.app.R.string.details_plays_count, (artist.playCount).toString()),
                         plays = artist.playCount.coerceAtMost(Int.MAX_VALUE.toLong()).toInt(),
                         artworkUrl = artist.artworkUrl,
                         artworkName = "artist:${artist.name}",
@@ -463,7 +465,7 @@ class ListeningStatsViewModel @Inject constructor(
 
         val scope = when {
             state.selectedSource != HomeStatsSource.LOCAL ->
-                "All-time totals come from ${state.selectedSource.label}. Timeline and range breakdowns combine ${history.size} dated listens."
+                "All-time totals come from ${com.lastwave.app.util.AppLocaleManager.wrap(localizationContext).getString(state.selectedSource.labelRes)}. Timeline and range breakdowns combine ${history.size} dated listens."
             local?.hasLegacyTotals == true ->
                 "Local plays and imported ListenBrainz history, with their original dates. Listening time sums recorded durations."
             else ->

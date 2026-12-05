@@ -121,10 +121,10 @@ import java.util.Date
 import java.util.Locale
 
 
-enum class DownloadTab(val label: String) {
-    SONGS("Songs"),
-    ARTISTS("Artists"),
-    ALBUMS("Albums"),
+enum class DownloadTab(@androidx.annotation.StringRes val labelRes: Int) {
+    SONGS(com.lastwave.app.R.string.local_tab_songs),
+    ARTISTS(com.lastwave.app.R.string.local_tab_artists),
+    ALBUMS(com.lastwave.app.R.string.local_tab_albums),
 }
 
 sealed interface DownloadSubView {
@@ -139,6 +139,8 @@ fun DownloadsScreen(
     onBack: (() -> Unit)? = null,
     viewModel: DownloadsViewModel = hiltViewModel(),
 ) {
+    val localizationContext = androidx.compose.ui.platform.LocalContext.current
+
     val tracks by viewModel.downloadedTracks.collectAsStateWithLifecycle()
     val artists by viewModel.downloadedArtists.collectAsStateWithLifecycle()
     val albums by viewModel.downloadedAlbums.collectAsStateWithLifecycle()
@@ -265,13 +267,13 @@ fun DownloadsScreen(
             }
 
             val headerTitle = when (currentSubView) {
-                is DownloadSubView.Root -> "Downloads"
+                is DownloadSubView.Root -> localizationContext.getString(com.lastwave.app.R.string.ui_downloads_a862c2)
                 is DownloadSubView.ArtistDetail -> currentSubView.artistName
                 is DownloadSubView.AlbumDetail -> currentSubView.albumTitle
             }
 
             val headerSubtitle = when (currentSubView) {
-                is DownloadSubView.Root -> "${tracks.size} songs \u2022 ${artists.size} artists \u2022 $totalSizeText"
+                is DownloadSubView.Root -> localizationContext.getString(com.lastwave.app.R.string.ui_extra_c93e6ff593, (tracks.size).toString(), (artists.size).toString(), (totalSizeText).toString())
                 is DownloadSubView.ArtistDetail -> {
                     val aTracks = tracks.filter {
                         it.artist.equals(currentSubView.artistName, ignoreCase = true) ||

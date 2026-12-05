@@ -1,17 +1,17 @@
 package com.lastwave.app.playback.haptics
 
-enum class MusicHapticsMode(val label: String, val subtitle: String) {
+enum class MusicHapticsMode(@androidx.annotation.StringRes val labelRes: Int, @androidx.annotation.StringRes val subtitleRes: Int) {
     WHOLE_SONG(
-        label = "Whole Song",
-        subtitle = "Full-range taps, bass kicks, and rhythmic textures"
+        labelRes = com.lastwave.app.R.string.ui_usb_35505efc28c1,
+        subtitleRes = com.lastwave.app.R.string.ui_usb_7e933ec4e5bd
     ),
     BASS_AND_BEATS(
-        label = "Bass & Beats",
-        subtitle = "Deep sub-bass drops and drum transients (40–130 Hz)"
+        labelRes = com.lastwave.app.R.string.ui_bass_beats_bdd901,
+        subtitleRes = com.lastwave.app.R.string.ui_usb_50ae634f02ae
     ),
     VOCALS_ONLY(
-        label = "Vocals Only",
-        subtitle = "Follows lead vocal phrasing and emphasis (300–3,200 Hz)"
+        labelRes = com.lastwave.app.R.string.ui_usb_660d124ff4fd,
+        subtitleRes = com.lastwave.app.R.string.ui_usb_759d2ad81772
     );
 
     companion object {
@@ -20,10 +20,10 @@ enum class MusicHapticsMode(val label: String, val subtitle: String) {
     }
 }
 
-enum class MusicHapticsIntensity(val label: String, val amplitudeScale: Float, val primitiveScale: Float) {
-    LIGHT(label = "Light", amplitudeScale = 0.40f, primitiveScale = 0.35f),
-    MEDIUM(label = "Medium", amplitudeScale = 0.70f, primitiveScale = 0.65f),
-    STRONG(label = "Strong", amplitudeScale = 1.00f, primitiveScale = 1.00f);
+enum class MusicHapticsIntensity(@androidx.annotation.StringRes val labelRes: Int, val amplitudeScale: Float, val primitiveScale: Float) {
+    LIGHT(labelRes = com.lastwave.app.R.string.haptics_intensity_light, amplitudeScale = 0.40f, primitiveScale = 0.35f),
+    MEDIUM(labelRes = com.lastwave.app.R.string.ui_usb_d404968ea90b, amplitudeScale = 0.70f, primitiveScale = 0.65f),
+    STRONG(labelRes = com.lastwave.app.R.string.ui_usb_cf8468705371, amplitudeScale = 1.00f, primitiveScale = 1.00f);
 
     companion object {
         fun fromName(name: String?): MusicHapticsIntensity =
@@ -31,10 +31,10 @@ enum class MusicHapticsIntensity(val label: String, val amplitudeScale: Float, v
     }
 }
 
-enum class MusicHapticsEngineMode(val label: String) {
-    AUTO("Automatic (Precision DSP)"),
-    DSP_PRECISION("Precision DSP (Recommended)"),
-    HARDWARE_NATIVE("Android Native HapticGenerator");
+enum class MusicHapticsEngineMode(@androidx.annotation.StringRes val labelRes: Int) {
+    AUTO(com.lastwave.app.R.string.ui_usb_fde46ebcd2de),
+    DSP_PRECISION(com.lastwave.app.R.string.ui_usb_899167cea178),
+    HARDWARE_NATIVE(com.lastwave.app.R.string.ui_usb_7700dc78a2d2);
 
     companion object {
         fun fromName(name: String?): MusicHapticsEngineMode =

@@ -6,9 +6,11 @@ import org.junit.Test
 /**
  * Unit tests for [FuzzyMatcher] and [SettingsSearchIndex].
  */
+@org.junit.runner.RunWith(org.robolectric.RobolectricTestRunner::class)
+@org.robolectric.annotation.Config(application = android.app.Application::class, sdk = [29], qualifiers = "en")
 class FuzzyMatcherTest {
 
-    private val allEntries = SettingsSearchIndex.allEntries
+    private val allEntries = SettingsSearchIndex.allEntries(org.robolectric.RuntimeEnvironment.getApplication())
 
     @Test
     fun emptyOrWhitespaceQueryReturnsEmptyList() {

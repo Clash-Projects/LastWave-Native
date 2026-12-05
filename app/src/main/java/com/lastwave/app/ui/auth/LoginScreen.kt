@@ -68,6 +68,8 @@ fun LoginScreen(
     isBusy: Boolean = false,
     onOpenDownloads: (() -> Unit)? = null,
 ) {
+    val localizationContext = androidx.compose.ui.platform.LocalContext.current
+
     val context = LocalContext.current
     var restoreReadError by remember {
         mutableStateOf(
@@ -86,7 +88,7 @@ fun LoginScreen(
                 restoreReadError = null
                 onRestoreBackupAndSignIn(it)
             }.onFailure {
-                restoreReadError = it.message ?: "Could not read this backup"
+                restoreReadError = it.message ?: localizationContext.getString(com.lastwave.app.R.string.ui_could_not_read_this_backup_779200)
             }
         }
     }

@@ -410,6 +410,8 @@ internal fun PodcastGuestEmptyState(
     onLoginClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val localizationContext = androidx.compose.ui.platform.LocalContext.current
+
     Column(
         modifier = modifier
             .fillMaxWidth()
@@ -424,7 +426,7 @@ internal fun PodcastGuestEmptyState(
             modifier = Modifier.size(40.dp),
         )
         Text(
-            text = "Discover personalized podcasts and shows",
+            text = localizationContext.getString(com.lastwave.app.R.string.ui_discover_personalized_podcasts_and_shows_4b12d8),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
             textAlign = androidx.compose.ui.text.style.TextAlign.Center,
@@ -433,7 +435,7 @@ internal fun PodcastGuestEmptyState(
             onClick = onLoginClick,
             shape = RoundedCornerShape(20.dp),
         ) {
-            Text("Log in to YouTube Music")
+            Text(localizationContext.getString(com.lastwave.app.R.string.ui_log_in_to_youtube_music_95e278))
         }
     }
 }
@@ -493,6 +495,8 @@ internal fun SpotlightHeroCard(
     onOpenArtist: () -> Unit,
     onLongClick: (() -> Unit)? = null,
 ) {
+    val localizationContext = androidx.compose.ui.platform.LocalContext.current
+
     val haptics = LocalHapticFeedback.current
     val primaryArtistName = remember(spotlight.artistName) { ArtistHelper.primaryArtist(spotlight.artistName) }
     val gradientBrush = Brush.linearGradient(
@@ -560,7 +564,7 @@ internal fun SpotlightHeroCard(
                             modifier = Modifier.size(12.dp),
                         )
                         Text(
-                            "ARTIST SPOTLIGHT",
+                            localizationContext.getString(com.lastwave.app.R.string.ui_latest_7e52d8e4fbcc),
                             style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 1.2.sp),
                             fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.primary,
@@ -659,7 +663,7 @@ internal fun SpotlightHeroCard(
                     ) {
                         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                             Text(
-                                "View artist",
+                                localizationContext.getString(com.lastwave.app.R.string.ui_view_artist_16bfcc),
                                 style = MaterialTheme.typography.labelLarge,
                                 fontWeight = FontWeight.SemiBold,
                                 color = MaterialTheme.colorScheme.onSurface,

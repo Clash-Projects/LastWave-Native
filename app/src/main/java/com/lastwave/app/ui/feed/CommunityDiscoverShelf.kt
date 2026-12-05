@@ -102,6 +102,8 @@ private fun CommunityPlaylistShelfItem(
     onMenu: (YouTubeMusicTrack) -> Unit,
     model: PlaylistPreviewViewModel = hiltViewModel(),
 ) {
+    val localizationContext = androidx.compose.ui.platform.LocalContext.current
+
     val loader by model.loader.collectAsStateWithLifecycle()
     var state by remember(loader, item.playlist.id) { mutableStateOf<PlaylistPreviewState>(PlaylistPreviewState.Loading) }
     LaunchedEffect(loader, item.playlist.id, visible) {
@@ -110,7 +112,7 @@ private fun CommunityPlaylistShelfItem(
     val preview = (state as? PlaylistPreviewState.Ready)?.preview
     val subtitle = listOfNotNull(
         item.playlist.author?.takeIf(String::isNotBlank), item.cardData?.viewsText,
-        preview?.songCount?.let { if (it == 1) "1 song" else "$it songs" },
+        preview?.songCount?.let { if (it == 1) localizationContext.getString(com.lastwave.app.R.string.ui_1_song_093990) else localizationContext.getString(com.lastwave.app.R.string.ui_1_s_songs_9b614d, (it).toString()) },
     ).joinToString(" • ")
     ShelfCommunityPlaylistCard(
         playlistId = item.playlist.id,

@@ -316,12 +316,12 @@ internal fun LyricsProviderDialog(
                         Spacer(Modifier.width(8.dp))
                         Column(Modifier.weight(1f)) {
                             Text(
-                                provider.title,
+                                androidx.compose.ui.res.stringResource(provider.titleRes),
                                 style = MaterialTheme.typography.bodyMedium,
                                 fontWeight = if (selected) FontWeight.Bold else FontWeight.SemiBold,
                             )
                             Text(
-                                provider.subtitle,
+                                androidx.compose.ui.res.stringResource(provider.subtitleRes),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
@@ -428,13 +428,15 @@ internal fun StatsProviderDialog(
     onSelect: (com.lastwave.app.ui.home.HomeStatsSource) -> Unit,
     onDismiss: () -> Unit,
 ) {
+    val localizationContext = androidx.compose.ui.platform.LocalContext.current
+
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Statistics provider") },
+        title = { Text(localizationContext.getString(com.lastwave.app.R.string.ui_statistics_provider)) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
                 Text(
-                    "Choose which source powers the Statistics tab.",
+                    localizationContext.getString(com.lastwave.app.R.string.ui_choose_which_source_powers_the_statistics_tab),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -448,22 +450,22 @@ internal fun StatsProviderDialog(
                     Triple(
                         com.lastwave.app.ui.home.HomeStatsSource.LAST_FM,
                         lastFmConnected,
-                        if (lastFmConnected) "Connected as $lastFmUsername" else "Connect Last.fm below to use",
+                        if (lastFmConnected) com.lastwave.app.util.AppLocaleManager.wrap(localizationContext).getString(com.lastwave.app.R.string.set_scrobbler_connected, (lastFmUsername).toString()) else "Connect Last.fm below to use",
                     ),
                     Triple(
                         com.lastwave.app.ui.home.HomeStatsSource.LISTENBRAINZ,
                         listenBrainzConnected,
-                        if (listenBrainzConnected) "Connected as $listenBrainzUsername" else "Connect ListenBrainz below to use",
+                        if (listenBrainzConnected) com.lastwave.app.util.AppLocaleManager.wrap(localizationContext).getString(com.lastwave.app.R.string.set_scrobbler_connected, (listenBrainzUsername).toString()) else "Connect ListenBrainz below to use",
                     ),
                     Triple(
                         com.lastwave.app.ui.home.HomeStatsSource.LIBREFM,
                         libreFmConnected,
-                        if (libreFmConnected) "Connected as $libreFmUsername" else "Connect Libre.fm below to use",
+                        if (libreFmConnected) com.lastwave.app.util.AppLocaleManager.wrap(localizationContext).getString(com.lastwave.app.R.string.set_scrobbler_connected, (libreFmUsername).toString()) else "Connect Libre.fm below to use",
                     ),
                 )
                 options.forEach { (source, enabled, subtitle) ->
                     SettingsRadioOption(
-                        label = source.label,
+                        label = androidx.compose.ui.res.stringResource(source.labelRes),
                         selected = source == current,
                         onClick = { if (enabled) onSelect(source) },
                         enabled = enabled,
@@ -945,15 +947,17 @@ internal fun NowPlayingBackgroundDialog(
     onSelect: (com.lastwave.app.data.local.NowPlayingBackgroundStyle) -> Unit,
     onDismiss: () -> Unit,
 ) {
+    val localizationContext = androidx.compose.ui.platform.LocalContext.current
+
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Now Playing Background") },
+        title = { Text(localizationContext.getString(com.lastwave.app.R.string.ui_latest_69f370bcacff)) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                 com.lastwave.app.data.local.NowPlayingBackgroundStyle.entries.forEach { style ->
                     SettingsRadioOption(
-                        label = style.title,
-                        subtitle = style.subtitle,
+                        label = androidx.compose.ui.res.stringResource(style.titleRes),
+                        subtitle = androidx.compose.ui.res.stringResource(style.subtitleRes),
                         selected = current == style,
                         onClick = { onSelect(style) },
                     )
@@ -974,9 +978,11 @@ internal fun NowPlayingMonetDialog(
     onSelectCustomHex: (String) -> Unit,
     onDismiss: () -> Unit,
 ) {
+    val localizationContext = androidx.compose.ui.platform.LocalContext.current
+
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Monet Dynamic Color") },
+        title = { Text(localizationContext.getString(com.lastwave.app.R.string.ui_latest_e92af859e5da)) },
         text = {
             Column(
                 modifier = Modifier.verticalScroll(rememberScrollState()),
@@ -984,15 +990,15 @@ internal fun NowPlayingMonetDialog(
             ) {
                 com.lastwave.app.data.local.NowPlayingMonetMode.entries.forEach { mode ->
                     SettingsRadioOption(
-                        label = mode.title,
-                        subtitle = mode.subtitle,
+                        label = androidx.compose.ui.res.stringResource(mode.titleRes),
+                        subtitle = androidx.compose.ui.res.stringResource(mode.subtitleRes),
                         selected = currentMode == mode,
                         onClick = { onSelectMode(mode) },
                     )
                 }
                 Spacer(Modifier.height(4.dp))
                 Text(
-                    "Monet Color Presets",
+                    localizationContext.getString(com.lastwave.app.R.string.ui_latest_12889f1d2754),
                     style = MaterialTheme.typography.labelLarge,
                     fontWeight = FontWeight.SemiBold,
                     color = MaterialTheme.colorScheme.primary,
@@ -1043,9 +1049,11 @@ internal fun NowPlayingDesignDialog(
     onSelect: (com.lastwave.app.data.local.NowPlayingDesign) -> Unit,
     onDismiss: () -> Unit,
 ) {
+    val localizationContext = androidx.compose.ui.platform.LocalContext.current
+
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Now Playing Design") },
+        title = { Text(localizationContext.getString(com.lastwave.app.R.string.ui_now_playing_design)) },
         text = {
             Column(
                 Modifier.verticalScroll(rememberScrollState()),
@@ -1053,8 +1061,8 @@ internal fun NowPlayingDesignDialog(
             ) {
                 com.lastwave.app.data.local.NowPlayingDesign.entries.forEach { design ->
                     SettingsRadioOption(
-                        label = design.title,
-                        subtitle = design.subtitle,
+                        label = androidx.compose.ui.res.stringResource(design.titleRes),
+                        subtitle = androidx.compose.ui.res.stringResource(design.subtitleRes),
                         selected = current == design,
                         onClick = { onSelect(design) },
                     )

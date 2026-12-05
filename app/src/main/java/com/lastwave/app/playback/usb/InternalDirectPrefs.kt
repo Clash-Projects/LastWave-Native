@@ -22,21 +22,21 @@ internal val Context.internalDirectDataStore: DataStore<Preferences> by preferen
  * Own DataStore file, like [UsbExclusivePrefs], so upstream settings stay
  * untouched. Both default to false and fail closed on read errors.
  */
-enum class UsbVolumeMode(val id: String, val title: String, val subtitle: String) {
+enum class UsbVolumeMode(val id: String, @androidx.annotation.StringRes val titleRes: Int, @androidx.annotation.StringRes val subtitleRes: Int) {
     AUTO(
         id = "auto",
-        title = "Hardware + Software Fallback",
-        subtitle = "Uses DAC hardware volume when supported, software otherwise",
+        titleRes = com.lastwave.app.R.string.ui_usb_3fb9c314d1de,
+        subtitleRes = com.lastwave.app.R.string.ui_usb_d9521aad52dc,
     ),
     SOFTWARE(
         id = "software",
-        title = "Software Volume",
-        subtitle = "PCM scaled by the app • DAC hardware level parked at 0 dB",
+        titleRes = com.lastwave.app.R.string.ui_usb_ca482873a59a,
+        subtitleRes = com.lastwave.app.R.string.settings_force_sw_volume_on,
     ),
     FIXED(
         id = "fixed",
-        title = "Fixed 100% (Bit-Perfect)",
-        subtitle = "Bypass all app volume scaling • Use your DAC's physical volume buttons",
+        titleRes = com.lastwave.app.R.string.ui_usb_c9cd18535321,
+        subtitleRes = com.lastwave.app.R.string.ui_usb_a38bf17fbf8b,
     ),
     ;
 

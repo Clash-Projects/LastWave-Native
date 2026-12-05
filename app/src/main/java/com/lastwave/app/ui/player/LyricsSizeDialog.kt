@@ -47,6 +47,8 @@ fun LyricsSizeDialog(
     onSelect: (Float) -> Unit,
     onDismiss: () -> Unit,
 ) {
+    val localizationContext = androidx.compose.ui.platform.LocalContext.current
+
     var draftScale by remember(currentScale) { mutableFloatStateOf(currentScale) }
 
     AlertDialog(
@@ -67,7 +69,7 @@ fun LyricsSizeDialog(
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 Text(
-                    "Adjust the scale of lyrics in both modern karaoke and classic lyrics views.",
+                    localizationContext.getString(com.lastwave.app.R.string.ui_adjust_the_scale_of_lyrics_in_both_modern_karaok_0a9fa6),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -86,10 +88,10 @@ fun LyricsSizeDialog(
                     )
                     Text(
                         when {
-                            draftScale < 0.85f -> "Small"
-                            draftScale in 0.85f..1.15f -> "Standard"
-                            draftScale in 1.16f..1.35f -> "Large"
-                            else -> "Extra Large"
+                            draftScale < 0.85f -> localizationContext.getString(com.lastwave.app.R.string.set_size_small)
+                            draftScale in 0.85f..1.15f -> localizationContext.getString(com.lastwave.app.R.string.menu_quality_standard)
+                            draftScale in 1.16f..1.35f -> localizationContext.getString(com.lastwave.app.R.string.set_size_large)
+                            else -> localizationContext.getString(com.lastwave.app.R.string.set_size_xlarge)
                         },
                         style = MaterialTheme.typography.labelLarge,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -109,7 +111,7 @@ fun LyricsSizeDialog(
                         verticalArrangement = Arrangement.spacedBy((6f * draftScale).dp),
                     ) {
                         Text(
-                            "Preview:",
+                            localizationContext.getString(com.lastwave.app.R.string.ui_preview_4bf306),
                             style = MaterialTheme.typography.labelSmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
                         )

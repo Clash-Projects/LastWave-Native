@@ -194,6 +194,8 @@ fun PlaylistDetailScreen(
     onOpenPlaylist: ((Long) -> Unit)? = null,
     viewModel: PlaylistViewModel = hiltViewModel(),
 ) {
+    val localizationContext = androidx.compose.ui.platform.LocalContext.current
+
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val haptic = LocalHapticFeedback.current
@@ -296,7 +298,7 @@ fun PlaylistDetailScreen(
     androidx.activity.compose.BackHandler(enabled = selectedKeys != null) { selectedKeys = null }
 
     val isLikedPlaylist = playlist.mode == LIKED_SONGS_MODE ||
-        playlist.title.equals("Liked Songs", ignoreCase = true) ||
+        playlist.title.equals(localizationContext.getString(com.lastwave.app.R.string.spotify_liked_songs_title), ignoreCase = true) ||
         playlist.remotePlaylistId?.let(com.lastwave.app.data.playlist.PlaylistImportManager::isYtLikedId) == true
     val displayTrackIndices = remember(playlist.tracks, playlist.remotePlaylistId, playlist.mode, currentSort, sortAscending, searchQuery) {
         playlistTrackDisplayIndices(

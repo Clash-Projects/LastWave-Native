@@ -280,6 +280,8 @@ internal fun AppIconSelectorCard(
     position: GroupPosition = GroupPosition.SINGLE,
     isHighlighted: Boolean = false,
 ) {
+    val localizationContext = androidx.compose.ui.platform.LocalContext.current
+
     val shape = groupShape(position)
     var isExpanded by androidx.compose.runtime.saveable.rememberSaveable { mutableStateOf(false) }
     val arrowRotation by androidx.compose.animation.core.animateFloatAsState(
@@ -329,7 +331,7 @@ internal fun AppIconSelectorCard(
                 IconButton(onClick = { isExpanded = !isExpanded }) {
                     Icon(
                         imageVector = Icons.Rounded.KeyboardArrowDown,
-                        contentDescription = if (isExpanded) "Collapse app icons" else "Expand app icons",
+                        contentDescription = if (isExpanded) localizationContext.getString(com.lastwave.app.R.string.ui_latest_094365f6bb15) else localizationContext.getString(com.lastwave.app.R.string.ui_latest_78df3765d50c),
                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.graphicsLayer { rotationZ = arrowRotation },
                     )
@@ -587,6 +589,8 @@ internal fun AboutCard(
     versionName: String,
     appIcon: AppIcon = AppIcon.DEFAULT,
 ) {
+    val localizationContext = androidx.compose.ui.platform.LocalContext.current
+
     val context = LocalContext.current
     Card(
         shape = CardOuterShape,
@@ -615,20 +619,20 @@ internal fun AboutCard(
             ) {
                 Icon(
                     painter = painterResource(appIcon.logoRes),
-                    contentDescription = "LastWave",
+                    contentDescription = localizationContext.getString(com.lastwave.app.R.string.app_name),
                     tint = Color.Unspecified,
                     modifier = Modifier.size(72.dp),
                 )
             }
             Spacer(Modifier.height(14.dp))
-            Text("LastWave", style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
+            Text(localizationContext.getString(com.lastwave.app.R.string.app_name), style = MaterialTheme.typography.headlineSmall, fontWeight = FontWeight.Bold)
             Spacer(Modifier.height(8.dp))
             Surface(
                 shape = ExpressivePillShape,
                 color = MaterialTheme.colorScheme.primaryContainer,
             ) {
                 Text(
-                    "Version $versionName",
+                    localizationContext.getString(com.lastwave.app.R.string.ui_version_1_s_d2f210, (versionName).toString()),
                     style = MaterialTheme.typography.labelLarge,
                     color = MaterialTheme.colorScheme.onPrimaryContainer,
                     fontWeight = FontWeight.Medium,
@@ -646,7 +650,7 @@ internal fun AboutCard(
                 Spacer(Modifier.width(6.dp))
                 Image(
                     painter = painterResource(R.drawable.ic_flag_india),
-                    contentDescription = "India",
+                    contentDescription = localizationContext.getString(com.lastwave.app.R.string.ui_india_967ce3),
                 )
             }
             Spacer(Modifier.height(14.dp))

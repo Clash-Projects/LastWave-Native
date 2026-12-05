@@ -845,6 +845,8 @@ private fun RootNavHost(navController: NavHostController) {
 
 @Composable
 private fun LaunchGate() {
+    val localizationContext = androidx.compose.ui.platform.LocalContext.current
+
     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
         Column(horizontalAlignment = Alignment.CenterHorizontally) {
             Surface(
@@ -861,9 +863,9 @@ private fun LaunchGate() {
                 )
             }
             Spacer(Modifier.height(18.dp))
-            Text("LastWave", style = MaterialTheme.typography.headlineSmall)
+            Text(localizationContext.getString(com.lastwave.app.R.string.app_name), style = MaterialTheme.typography.headlineSmall)
             Spacer(Modifier.height(20.dp))
-            ExpressiveLoadingIndicator(message = "Preparing your music")
+            ExpressiveLoadingIndicator(message = localizationContext.getString(com.lastwave.app.R.string.ui_preparing_your_music_d7187c))
         }
     }
 }

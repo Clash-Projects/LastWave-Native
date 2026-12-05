@@ -86,6 +86,8 @@ class GenerateViewModel @Inject constructor(
     private val generationStatus: GenerationStatus,
     private val mixLauncher: MixLauncher,
     private val musicPlayer: com.lastwave.app.playback.MusicPlayer,
+
+    @dagger.hilt.android.qualifiers.ApplicationContext private val localizationContext: android.content.Context,
 ) : ViewModel() {
 
     /** Set by a "Start Mix" launch: the generated mix also becomes the queue. */
@@ -227,20 +229,20 @@ class GenerateViewModel @Inject constructor(
 
         when (mode) {
             GenerateMode.SIMILAR_TRACKS -> if (state.seedTrackName.isBlank() || state.seedArtistName.isBlank()) {
-                _uiState.update { it.copy(error = "Enter a seed track and artist") }; return
+                _uiState.update { it.copy(error = com.lastwave.app.util.AppLocaleManager.wrap(localizationContext).getString(com.lastwave.app.R.string.ui_enter_a_seed_track_and_artist_7f69b8)) }; return
             }
             GenerateMode.SIMILAR_ARTISTS -> if (state.seedArtistQuery.isBlank()) {
-                _uiState.update { it.copy(error = "Enter a seed artist") }; return
+                _uiState.update { it.copy(error = com.lastwave.app.util.AppLocaleManager.wrap(localizationContext).getString(com.lastwave.app.R.string.ui_enter_a_seed_artist_a0f1b0)) }; return
             }
             GenerateMode.TAG -> if (state.tagInput.isBlank()) {
-                _uiState.update { it.copy(error = "Enter a genre/tag") }; return
+                _uiState.update { it.copy(error = com.lastwave.app.util.AppLocaleManager.wrap(localizationContext).getString(com.lastwave.app.R.string.ui_enter_a_genre_tag_d3451b)) }; return
             }
             else -> Unit
         }
 
         viewModelScope.launch {
             _uiState.update { it.copy(isGenerating = true, error = null, loadingMessage = "Analyzing taste profile\u2026") }
-            generationStatus.update(isGenerating = true, message = "Analyzing taste profile\u2026")
+            generationStatus.update(isGenerating = true, message = com.lastwave.app.util.AppLocaleManager.wrap(localizationContext).getString(com.lastwave.app.R.string.ui_analyzing_taste_profile_6829ba))
             try {
                 val onProgress: (String) -> Unit = { msg ->
                     _uiState.update { s -> s.copy(loadingMessage = msg) }
@@ -248,7 +250,7 @@ class GenerateViewModel @Inject constructor(
                 }
 
                 if (mode == GenerateMode.SIMILAR_TRACKS) {
-                    onProgress("Finding similar songs with YouTube Music\u2026")
+                    onProgress(com.lastwave.app.util.AppLocaleManager.wrap(localizationContext).getString(com.lastwave.app.R.string.ui_finding_similar_songs_with_youtube_music_a1047d))
                 } else {
                     onProgress("Blending your listening history and YouTube Music\u2026")
                 }
@@ -285,7 +287,7 @@ class GenerateViewModel @Inject constructor(
                     }
                 }
 
-                onProgress("Pre-checking availability\u2026")
+                onProgress(com.lastwave.app.util.AppLocaleManager.wrap(localizationContext).getString(com.lastwave.app.R.string.ui_pre_checking_availability_ece3f4))
                 val preparedTracks = if (mode == GenerateMode.RECOMMENDATIONS) {
                     // RecommendationEngine already applies its own diversity
                     // stages. Do not discard fresh tracks afterward via the
@@ -305,18 +307,18 @@ class GenerateViewModel @Inject constructor(
                 }
                 if (finalTracks.isEmpty()) {
                     val message = if (mode == GenerateMode.SIMILAR_TRACKS && state.seedTrackName.isNotBlank()) {
-                        "No similar songs found to mix for \"${state.seedTrackName}\"."
+                        com.lastwave.app.util.AppLocaleManager.wrap(localizationContext).getString(com.lastwave.app.R.string.ui_no_similar_songs_found_to_mix_for_1_s_d6ed13, (state.seedTrackName).toString())
                     } else if (mode == GenerateMode.SIMILAR_ARTISTS && state.seedArtistQuery.isNotBlank()) {
-                        "No similar artists found for \"${state.seedArtistQuery}\"."
+                        com.lastwave.app.util.AppLocaleManager.wrap(localizationContext).getString(com.lastwave.app.R.string.ui_no_similar_artists_found_for_1_s_0e4b39, (state.seedArtistQuery).toString())
                     } else if (mode == GenerateMode.TAG && state.tagInput.isNotBlank()) {
-                        "No songs found for tag \"${state.tagInput}\"."
+                        com.lastwave.app.util.AppLocaleManager.wrap(localizationContext).getString(com.lastwave.app.R.string.ui_no_songs_found_for_tag_1_s_a87759, (state.tagInput).toString())
                     } else {
-                        "No songs found to create this mix."
+                        com.lastwave.app.util.AppLocaleManager.wrap(localizationContext).getString(com.lastwave.app.R.string.ui_no_songs_found_to_create_this_mix_af6eba)
                     }
                     throw IllegalStateException(message)
                 }
 
-                onProgress("Saving playlist\u2026")
+                onProgress(com.lastwave.app.util.AppLocaleManager.wrap(localizationContext).getString(com.lastwave.app.R.string.ui_saving_playlist_89bc51))
                 val existingTitles = playlistRepository.titles()
                 val title = PlaylistNamer.generateUniqueName(existingTitles)
                 val subtitle = PlaylistNamer.subtitleFor(
@@ -342,11 +344,11 @@ class GenerateViewModel @Inject constructor(
 
                 _navEvents.tryEmit(GenerateNavEvent.NavigateToPlaylistLoading(saved.id))
             } catch (_: TimeoutCancellationException) {
-                _uiState.update { it.copy(error = "Playlist generation timed out. Check your connection and try again.") }
+                _uiState.update { it.copy(error = com.lastwave.app.util.AppLocaleManager.wrap(localizationContext).getString(com.lastwave.app.R.string.ui_playlist_generation_timed_out_check_your_connect_40ad6e)) }
             } catch (cancellation: CancellationException) {
                 throw cancellation
             } catch (e: Exception) {
-                _uiState.update { it.copy(error = e.message ?: "Couldn't generate a playlist") }
+                _uiState.update { it.copy(error = e.message ?: com.lastwave.app.util.AppLocaleManager.wrap(localizationContext).getString(com.lastwave.app.R.string.ui_couldn_t_generate_a_playlist_c17e2d)) }
             } finally {
                 _uiState.update { it.copy(isGenerating = false) }
                 generationStatus.update(isGenerating = false)

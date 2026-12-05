@@ -66,7 +66,7 @@ class PlaylistMoveTracksTest {
         spotifyPreferences = mockk(relaxed = true),
         settingsPreferences = mockk(relaxed = true),
         likedSongsManager = likedSongsManager,
-    )
+     localizationContext = org.robolectric.RuntimeEnvironment.getApplication())
 
     @Test
     fun movingToLikedSongsGoesThroughTheHeartsThenEmptiesTheSource() {

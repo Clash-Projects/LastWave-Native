@@ -283,6 +283,8 @@ internal fun InfiniteRadioHero(
     quickPicks: List<YouTubeMusicTrack>,
     onPlay: () -> Unit,
 ) {
+    val localizationContext = androidx.compose.ui.platform.LocalContext.current
+
     val haptics = LocalHapticFeedback.current
     val heroArt = quickPicks.firstOrNull { !it.artworkUrl.isNullOrBlank() }?.artworkUrl
     val heroShape = RoundedCornerShape(
@@ -355,7 +357,7 @@ internal fun InfiniteRadioHero(
                                 modifier = Modifier.size(12.dp),
                             )
                             Text(
-                                "MADE FOR YOU",
+                                localizationContext.getString(com.lastwave.app.R.string.ui_made_for_you),
                                 style = MaterialTheme.typography.labelSmall.copy(letterSpacing = 1.1.sp),
                                 fontWeight = FontWeight.Bold,
                                 color = MaterialTheme.colorScheme.primary,
@@ -364,7 +366,7 @@ internal fun InfiniteRadioHero(
                     }
                 }
                 Text(
-                    text = "Infinite Radio",
+                    text = localizationContext.getString(com.lastwave.app.R.string.ui_infinite_radio_839559),
                     style = MaterialTheme.typography.headlineSmall.copy(fontSize = 24.sp, letterSpacing = (-0.4).sp),
                     fontWeight = FontWeight.ExtraBold,
                     color = MaterialTheme.colorScheme.onSurface,
@@ -373,7 +375,7 @@ internal fun InfiniteRadioHero(
                     modifier = Modifier.semantics { heading() },
                 )
                 Text(
-                    text = "An endless station shaped by your listening",
+                    text = localizationContext.getString(com.lastwave.app.R.string.ui_an_endless_station_shaped_by_your_listening_6f37ca),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 2,
@@ -475,6 +477,8 @@ internal fun PinnedChipsBar(
     onChipClick: (HomeChip?) -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val localizationContext = androidx.compose.ui.platform.LocalContext.current
+
     if (chips.isEmpty()) return
     val haptics = LocalHapticFeedback.current
 
@@ -520,7 +524,7 @@ internal fun PinnedChipsBar(
                             .padding(horizontal = 16.dp),
                     ) {
                         Text(
-                            text = "All",
+                            text = localizationContext.getString(com.lastwave.app.R.string.pl_filter_all),
                             style = MaterialTheme.typography.labelLarge,
                             fontWeight = if (isAllSelected) FontWeight.Bold else FontWeight.Medium,
                             color = textColor,

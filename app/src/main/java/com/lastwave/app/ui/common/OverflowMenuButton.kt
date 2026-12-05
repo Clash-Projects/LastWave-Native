@@ -34,6 +34,8 @@ import androidx.compose.ui.unit.dp
  */
 @Composable
 fun OverflowMenuButton(onClick: () -> Unit, modifier: Modifier = Modifier) {
+    val localizationContext = androidx.compose.ui.platform.LocalContext.current
+
     val darkThemeTone = lerp(
         MaterialTheme.colorScheme.surfaceContainerHigh,
         MaterialTheme.colorScheme.primaryContainer,
@@ -54,6 +56,6 @@ fun OverflowMenuButton(onClick: () -> Unit, modifier: Modifier = Modifier) {
             .width(26.dp)
             .height(32.dp),
     ) {
-        Icon(Icons.Rounded.MoreVert, contentDescription = "More options", modifier = Modifier.size(18.dp))
+        Icon(Icons.Rounded.MoreVert, contentDescription = localizationContext.getString(com.lastwave.app.R.string.ui_more_options_86c0a3), modifier = Modifier.size(18.dp))
     }
 }

@@ -42,7 +42,7 @@ class GenresStatsRequestsTest {
     }
 
     private fun viewModel() = GenresViewModel(repository, mockk(relaxed = true),
-        mockk(relaxed = true), GenreExplorer(), mockk(relaxed = true)).also { viewModels += it }
+        mockk(relaxed = true), GenreExplorer(), mockk(relaxed = true), localizationContext = org.robolectric.RuntimeEnvironment.getApplication()).also { viewModels += it }
 
     @Test
     fun slowOverallResponseCannotReplaceSelectedWeek() = runTest(dispatcher) {

@@ -189,7 +189,7 @@ class YouTubePlaylistImportViewModel @Inject constructor(
                     it.copy(
                         searchResults = results,
                         isSearching = false,
-                        errorMessage = if (results.isEmpty()) "No playlists found for \"$clean\"" else null,
+                        errorMessage = if (results.isEmpty()) com.lastwave.app.util.AppLocaleManager.wrap(appContext).getString(com.lastwave.app.R.string.ui_no_playlists_found_for_1_s_a5a39c, (clean).toString()) else null,
                     )
                 }
             } catch (e: Exception) {
@@ -198,7 +198,7 @@ class YouTubePlaylistImportViewModel @Inject constructor(
                 _uiState.update {
                     it.copy(
                         isSearching = false,
-                        errorMessage = e.localizedMessage ?: "Failed to search playlists",
+                        errorMessage = e.localizedMessage ?: com.lastwave.app.util.AppLocaleManager.wrap(appContext).getString(com.lastwave.app.R.string.ui_failed_to_search_playlists),
                     )
                 }
             }
@@ -232,9 +232,9 @@ class YouTubePlaylistImportViewModel @Inject constructor(
                         it.copy(
                             isPreviewLoading = false,
                             errorMessage = if (_uiState.value.ytConnected) {
-                                "Couldn't load this playlist. If it's not yours, check that sharing is enabled."
+                                com.lastwave.app.util.AppLocaleManager.wrap(appContext).getString(com.lastwave.app.R.string.ui_couldn_t_load_this_playlist_if_it_s_not_yours_ch_f3cf45)
                             } else {
-                                "Couldn't load playlist songs. Public/unlisted links work anonymously — connect a YouTube Music account in Settings to import your own."
+                                com.lastwave.app.util.AppLocaleManager.wrap(appContext).getString(com.lastwave.app.R.string.ui_couldn_t_load_playlist_songs_public_unlisted_lin_fd7fa3)
                             },
                         )
                     }
@@ -245,7 +245,7 @@ class YouTubePlaylistImportViewModel @Inject constructor(
                 _uiState.update {
                     it.copy(
                         isPreviewLoading = false,
-                        errorMessage = e.localizedMessage ?: "Failed to load playlist preview",
+                        errorMessage = e.localizedMessage ?: com.lastwave.app.util.AppLocaleManager.wrap(appContext).getString(com.lastwave.app.R.string.ui_failed_to_load_playlist_preview),
                     )
                 }
             }

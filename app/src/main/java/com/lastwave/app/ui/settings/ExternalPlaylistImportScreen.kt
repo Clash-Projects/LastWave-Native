@@ -100,6 +100,8 @@ fun ExternalPlaylistImportScreen(
     onOpenSpotifyLogin: () -> Unit = {},
     viewModel: ExternalPlaylistImportViewModel = hiltViewModel(),
 ) {
+    val localizationContext = androidx.compose.ui.platform.LocalContext.current
+
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val matchProgress by viewModel.matchProgress.collectAsStateWithLifecycle()
     val clipboard = LocalClipboardManager.current
@@ -127,8 +129,8 @@ fun ExternalPlaylistImportScreen(
             ExpressiveHeader(
                 modifier = headerModifier,
                 backdrop = headerBackdrop,
-                title = "Import Playlist",
-                subtitle = if (selectedTab == 0) "Spotify Account Library" else "Spotify & Apple Music link",
+                title = localizationContext.getString(com.lastwave.app.R.string.ytimp_title),
+                subtitle = if (selectedTab == 0) localizationContext.getString(com.lastwave.app.R.string.ui_spotify_account_library_30c9bb) else localizationContext.getString(com.lastwave.app.R.string.ui_spotify_apple_music_link_1bea1e),
                 onBack = onBack,
             )
             },
@@ -154,7 +156,7 @@ fun ExternalPlaylistImportScreen(
                     contentAlignment = Alignment.Center,
                 ) {
                     Text(
-                        text = "Spotify Account",
+                        text = localizationContext.getString(com.lastwave.app.R.string.ui_spotify_account_56f3de),
                         fontWeight = FontWeight.Bold,
                         fontSize = 13.sp,
                         color = if (selectedTab == 0) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
@@ -170,7 +172,7 @@ fun ExternalPlaylistImportScreen(
                     contentAlignment = Alignment.Center,
                 ) {
                     Text(
-                        text = "Import with Link",
+                        text = localizationContext.getString(com.lastwave.app.R.string.ui_import_with_link_ea4908),
                         fontWeight = FontWeight.Bold,
                         fontSize = 13.sp,
                         color = if (selectedTab == 1) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
@@ -209,13 +211,13 @@ fun ExternalPlaylistImportScreen(
                                 ) {
                                     Column(modifier = Modifier.weight(1f).padding(end = 14.dp)) {
                                         Text(
-                                            "Connect Spotify Account",
+                                            localizationContext.getString(com.lastwave.app.R.string.ui_connect_spotify_account_e9e3f8),
                                             style = MaterialTheme.typography.titleMedium,
                                             fontWeight = FontWeight.Bold,
                                         )
                                         Spacer(Modifier.height(4.dp))
                                         Text(
-                                            "Sign in to access and import your personal playlists, Liked Songs, and enable Spotify Canvas.",
+                                            localizationContext.getString(com.lastwave.app.R.string.ui_sign_in_to_access_and_import_your_personal_playl_0a87de),
                                             style = MaterialTheme.typography.bodySmall,
                                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                                         )
@@ -225,7 +227,7 @@ fun ExternalPlaylistImportScreen(
                                         shape = CircleShape,
                                         contentPadding = PaddingValues(horizontal = 16.dp, vertical = 8.dp),
                                     ) {
-                                        Text("Connect", style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
+                                        Text(localizationContext.getString(com.lastwave.app.R.string.cookie_login_connect), style = MaterialTheme.typography.labelMedium, fontWeight = FontWeight.Bold)
                                     }
                                 }
                             }
@@ -251,7 +253,7 @@ fun ExternalPlaylistImportScreen(
                                             modifier = Modifier.size(18.dp),
                                         )
                                         Spacer(Modifier.width(6.dp))
-                                        Text("Back to all playlists", fontWeight = FontWeight.Bold)
+                                        Text(localizationContext.getString(com.lastwave.app.R.string.ui_back_to_all_playlists_6a2b02), fontWeight = FontWeight.Bold)
                                     }
                                 }
                             }
@@ -275,7 +277,7 @@ fun ExternalPlaylistImportScreen(
                             if (rows.size > visibleRows.size) {
                                 item {
                                     Text(
-                                        "+ ${rows.size - visibleRows.size} more tracks",
+                                        localizationContext.getString(com.lastwave.app.R.string.ui_latest_efa5bb92ea1d, (rows.size - visibleRows.size).toString()),
                                         style = MaterialTheme.typography.bodySmall,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                                         textAlign = TextAlign.Center,
@@ -292,7 +294,7 @@ fun ExternalPlaylistImportScreen(
                                     verticalAlignment = Alignment.CenterVertically,
                                 ) {
                                     Text(
-                                        "Your Spotify Library",
+                                        localizationContext.getString(com.lastwave.app.R.string.ui_your_spotify_library_6b7aef),
                                         style = MaterialTheme.typography.titleMedium,
                                         fontWeight = FontWeight.Bold,
                                     )
@@ -300,7 +302,7 @@ fun ExternalPlaylistImportScreen(
                                         CircularProgressIndicator(modifier = Modifier.size(18.dp), strokeWidth = 2.dp)
                                     } else {
                                         IconButton(onClick = { viewModel.loadUserPlaylists() }, modifier = Modifier.size(28.dp)) {
-                                            Icon(Icons.Rounded.Refresh, contentDescription = "Refresh", modifier = Modifier.size(18.dp))
+                                            Icon(Icons.Rounded.Refresh, contentDescription = localizationContext.getString(com.lastwave.app.R.string.ytimp_refresh), modifier = Modifier.size(18.dp))
                                         }
                                     }
                                 }
@@ -345,14 +347,14 @@ fun ExternalPlaylistImportScreen(
                                             }
                                             Column {
                                                 Text(
-                                                    text = "Liked Songs",
+                                                    text = localizationContext.getString(com.lastwave.app.R.string.spotify_liked_songs_title),
                                                     style = MaterialTheme.typography.titleSmall,
                                                     fontWeight = FontWeight.Bold,
                                                     color = MaterialTheme.colorScheme.onPrimaryContainer,
                                                 )
                                                 Spacer(Modifier.height(2.dp))
                                                 Text(
-                                                    text = "Your Spotify Favorites",
+                                                    text = localizationContext.getString(com.lastwave.app.R.string.ui_your_spotify_favorites_7e36b0),
                                                     style = MaterialTheme.typography.bodySmall,
                                                     color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.8f),
                                                 )
@@ -414,7 +416,7 @@ fun ExternalPlaylistImportScreen(
                                                     overflow = TextOverflow.Ellipsis,
                                                 )
                                                 Spacer(Modifier.height(2.dp))
-                                                val trackLabel = pl.trackCount?.let { "$it tracks" } ?: "Spotify Playlist"
+                                                val trackLabel = pl.trackCount?.let { com.lastwave.app.util.AppLocaleManager.wrap(localizationContext).getString(com.lastwave.app.R.string.ui_1_s_tracks_aece60, (it).toString()) } ?: com.lastwave.app.util.AppLocaleManager.wrap(localizationContext).getString(com.lastwave.app.R.string.ui_spotify_playlist_5fd60a)
                                                 Text(
                                                     text = trackLabel,
                                                     style = MaterialTheme.typography.bodySmall,
@@ -435,7 +437,7 @@ fun ExternalPlaylistImportScreen(
                             if (userPlaylists.isEmpty() && !loadingUserPlaylists) {
                                 item {
                                     Text(
-                                        text = "No custom playlists found in this Spotify account.",
+                                        text = localizationContext.getString(com.lastwave.app.R.string.ui_no_custom_playlists_found_in_this_spotify_accoun_6fcb36),
                                         style = MaterialTheme.typography.bodyMedium,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                                         textAlign = TextAlign.Center,
@@ -463,12 +465,12 @@ fun ExternalPlaylistImportScreen(
                                 verticalArrangement = Arrangement.spacedBy(14.dp),
                             ) {
                                 Text(
-                                    "Paste Playlist Link",
+                                    localizationContext.getString(com.lastwave.app.R.string.ui_paste_playlist_link_7943d7),
                                     style = MaterialTheme.typography.titleMedium,
                                     fontWeight = FontWeight.Bold,
                                 )
                                 Text(
-                                    "Paste any public Spotify or Apple Music playlist link. LastWave reads the tracks and matches them into your library.",
+                                    localizationContext.getString(com.lastwave.app.R.string.ui_paste_any_public_spotify_or_apple_music_playlist_9d4718),
                                     style = MaterialTheme.typography.bodyMedium,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 )
@@ -558,7 +560,7 @@ fun ExternalPlaylistImportScreen(
                         if (rows.size > visibleRows.size) {
                             item {
                                 Text(
-                                    "+ ${rows.size - visibleRows.size} more tracks",
+                                    localizationContext.getString(com.lastwave.app.R.string.ui_latest_efa5bb92ea1d, (rows.size - visibleRows.size).toString()),
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                     textAlign = TextAlign.Center,
@@ -631,7 +633,7 @@ fun ExternalPlaylistImportScreen(
                     )
                     Spacer(Modifier.width(10.dp))
                     Text(
-                        state.progress ?: "Importing Playlist...",
+                        state.progress ?: localizationContext.getString(com.lastwave.app.R.string.ui_importing_playlist_93bd12),
                         style = MaterialTheme.typography.bodyLarge,
                         fontWeight = FontWeight.Bold,
                     )
@@ -639,7 +641,7 @@ fun ExternalPlaylistImportScreen(
                     Icon(Icons.Rounded.Download, contentDescription = null, modifier = Modifier.size(20.dp))
                     Spacer(Modifier.width(8.dp))
                     Text(
-                        if (rows.size == 1) "Import 1 track" else "Import ${rows.size} tracks",
+                        if (rows.size == 1) localizationContext.getString(com.lastwave.app.R.string.ui_import_1_track_1da8cc) else localizationContext.getString(com.lastwave.app.R.string.ui_import_1_s_tracks_141776, (rows.size).toString()),
                         style = MaterialTheme.typography.bodyLarge,
                         fontWeight = FontWeight.Bold,
                     )
@@ -672,6 +674,8 @@ private fun PreviewSummaryCard(
     rows: List<ExternalTrackRow>,
     state: ExternalImportUiState,
 ) {
+    val localizationContext = androidx.compose.ui.platform.LocalContext.current
+
     Card(
         shape = RoundedCornerShape(22.dp),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
@@ -717,7 +721,7 @@ private fun PreviewSummaryCard(
             }
 
             Text(
-                if (rows.size == 1) "1 track" else "${rows.size} tracks",
+                if (rows.size == 1) localizationContext.getString(com.lastwave.app.R.string.ui_1_track_5e9171) else localizationContext.getString(com.lastwave.app.R.string.ui_1_s_tracks_aece60, (rows.size).toString()),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -725,7 +729,7 @@ private fun PreviewSummaryCard(
             state.lastResult?.let { result ->
                 val skipped = (result.totalRows - result.matchedCount).coerceAtLeast(0)
                 Text(
-                    "${result.matchedCount} imported, $skipped skipped",
+                    localizationContext.getString(com.lastwave.app.R.string.ui_latest_fac89d669471, (result.matchedCount).toString(), (skipped).toString()),
                     style = MaterialTheme.typography.bodyMedium,
                     fontWeight = FontWeight.SemiBold,
                     color = MaterialTheme.colorScheme.primary,

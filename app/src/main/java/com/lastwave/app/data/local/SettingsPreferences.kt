@@ -54,26 +54,26 @@ data class CacheClearHistory(
  *  when it returns nothing. AUTO keeps the legacy behavior (race the
  *  word-sync providers, LRCLIB line-sync fallback). Provider names are
  *  proper nouns — no localization needed. */
-enum class LyricsProvider(val id: String, val title: String, val subtitle: String) {
-    AUTO("auto", "Auto", "Fastest word-sync wins, LRCLIB fallback"),
-    LASTWAVE("lastwave", "LastWave", "Syllable & line-synced Apple lyrics first"),
-    LRC_RED("lrc_red", "lrc.red", "ISRC-indexed syllable TTML & LRC first"),
-    APPLE_MUSIC("apple_music", "Apple Music", "Syllable-synced Apple Music lyrics first"),
-    BETTER_LYRICS("better_lyrics", "BetterLyrics", "Word-synced lyrics first"),
-    BETTER_LYRICS_PORTATO("better_lyrics_portato", "QQ Karaoke", "QQ Music karaoke word timings first"),
-    KUGOU("kugou", "Kugou", "KRC word-synced lyrics first"),
-    BINI_LYRICS("bini_lyrics", "Syllable-Sync", "Recording-matched syllable lyrics first"),
-    LRCLIB("lrclib", "LRCLIB", "Line-synced community lyrics first"),
-    LYRICS_PLUS("lyrics_plus", "LyricsPlus", "Syllable-synced on community mirrors first"),
-    UNISON("unison", "Unison", "Community-submitted synced lyrics first"),
-    YOUTUBE_CAPTIONS("youtube_captions", "YouTube Captions", "Timed captions from the playing video first"),
-    YOUTUBE_MUSIC("youtube_music", "YouTube Music", "Time-synced & plain lyrics from the video's Lyrics tab first"),
-    MEGALOBIZ("megalobiz", "Megalobiz", "Community line-synced LRC first"),
-    SPOTIFY("spotify", "Spotify", "Spotify Color Lyrics time-synced lyrics first"),
-    GENIUS("genius", "Genius", "Plain-text web catalogue, tried last"),
-    YOULYPLUS("youlyplus", "YouLyPlus", "Word-synced lyrics with line and plain fallbacks"),
-    NETEASE("netease", "NetEase", "Word-synced lyrics with line-synced fallback"),
-    PAXSENIX("paxsenix", "Paxsenix", "Word-synced lyrics with line and plain fallbacks");
+enum class LyricsProvider(val id: String, @androidx.annotation.StringRes val titleRes: Int, @androidx.annotation.StringRes val subtitleRes: Int) {
+    AUTO("auto",com.lastwave.app.R.string.video_quality_auto,com.lastwave.app.R.string.ui_setting_aa9fdeca8163),
+    LASTWAVE("lastwave",com.lastwave.app.R.string.app_name,com.lastwave.app.R.string.ui_setting_5a2a2ecf1bc7),
+    LRC_RED("lrc_red",com.lastwave.app.R.string.ui_mode_d7c405554e,com.lastwave.app.R.string.ui_setting_d1c62d17cd08),
+    APPLE_MUSIC("apple_music",com.lastwave.app.R.string.ui_mode_52c5438944,com.lastwave.app.R.string.ui_setting_d850c6c26861),
+    BETTER_LYRICS("better_lyrics",com.lastwave.app.R.string.ui_mode_d03b02fabe,com.lastwave.app.R.string.ui_setting_6689d2dbf929),
+    BETTER_LYRICS_PORTATO("better_lyrics_portato",com.lastwave.app.R.string.ui_mode_3d23eaa7d1,com.lastwave.app.R.string.ui_setting_fab7c64e6f2e),
+    KUGOU("kugou",com.lastwave.app.R.string.ui_mode_6c07db7f6f,com.lastwave.app.R.string.ui_setting_01674ed5c3d3),
+    BINI_LYRICS("bini_lyrics",com.lastwave.app.R.string.ui_mode_8b29160851,com.lastwave.app.R.string.ui_setting_71e158c168f6),
+    LRCLIB("lrclib",com.lastwave.app.R.string.ui_mode_209e8a73d4,com.lastwave.app.R.string.ui_setting_0001a1a33a55),
+    LYRICS_PLUS("lyrics_plus",com.lastwave.app.R.string.ui_mode_1e8b3c743b,com.lastwave.app.R.string.ui_setting_5d6ae2fa6041),
+    UNISON("unison",com.lastwave.app.R.string.ui_mode_3275c76740,com.lastwave.app.R.string.ui_setting_d018e9a2639a),
+    YOUTUBE_CAPTIONS("youtube_captions",com.lastwave.app.R.string.ui_mode_154dc07685,com.lastwave.app.R.string.ui_setting_5d059868d316),
+    YOUTUBE_MUSIC("youtube_music",com.lastwave.app.R.string.settings_section_youtube,com.lastwave.app.R.string.ui_mode_e43c258d08),
+    MEGALOBIZ("megalobiz",com.lastwave.app.R.string.ui_mode_434243e902,com.lastwave.app.R.string.ui_setting_0b8093558674),
+    SPOTIFY("spotify",com.lastwave.app.R.string.pl_filter_spotify,com.lastwave.app.R.string.ui_setting_961c3c5cad11),
+    GENIUS("genius",com.lastwave.app.R.string.ui_mode_cca9b4dd37,com.lastwave.app.R.string.ui_setting_278fc6eb1a4c),
+    YOULYPLUS("youlyplus",com.lastwave.app.R.string.ui_mode_2d2a0b372b,com.lastwave.app.R.string.ui_mode_9cf2f9cdfa),
+    NETEASE("netease",com.lastwave.app.R.string.ui_mode_37b5395532,com.lastwave.app.R.string.ui_mode_0f40c6a288),
+    PAXSENIX("paxsenix",com.lastwave.app.R.string.ui_mode_057d57ced9,com.lastwave.app.R.string.ui_mode_9cf2f9cdfa);
 
     val isWordProvider: Boolean get() =
         this == LASTWAVE || this == LRC_RED || this == APPLE_MUSIC || this == BETTER_LYRICS || this == KUGOU ||
@@ -124,11 +124,11 @@ enum class SeekbarStyle(val id: String) {
 }
 
 /** Background visual style behind the Now Playing screen. */
-enum class NowPlayingBackgroundStyle(val id: String, val title: String, val subtitle: String) {
-    FLUID("fluid", "Fluid Artwork", "Animated swirling artwork colors"),
-    STATIC_BLUR("static_blur", "Blurred Artwork", "Static blurred cover art with ambient glow"),
-    MONET_DYNAMIC("monet_dynamic", "Monet Dynamic Color", "Material You Monet gradient backdrop"),
-    SOLID("solid", "Solid Surface", "Clean minimal dark surface");
+enum class NowPlayingBackgroundStyle(val id: String, @androidx.annotation.StringRes val titleRes: Int, @androidx.annotation.StringRes val subtitleRes: Int) {
+    FLUID("fluid",com.lastwave.app.R.string.ui_setting_4389c6019e65,com.lastwave.app.R.string.ui_setting_c72a2bd66932),
+    STATIC_BLUR("static_blur",com.lastwave.app.R.string.ui_setting_3cc735f05a9d,com.lastwave.app.R.string.ui_setting_a1c0108ef704),
+    MONET_DYNAMIC("monet_dynamic",com.lastwave.app.R.string.ui_latest_e92af859e5da,com.lastwave.app.R.string.ui_setting_2257e38e49b1),
+    SOLID("solid",com.lastwave.app.R.string.ui_setting_0468c4dbe56b,com.lastwave.app.R.string.ui_setting_5639138ea541);
 
     companion object {
         fun fromId(id: String?, legacyRotatingEnabled: Boolean?): NowPlayingBackgroundStyle {
@@ -141,12 +141,12 @@ enum class NowPlayingBackgroundStyle(val id: String, val title: String, val subt
     }
 }
 
-enum class NowPlayingDesign(val id: String, val title: String, val subtitle: String) {
-    CLASSIC("classic", "Classic", "The original artwork player"),
-    ORBIT("orbit", "Orbit", "Circular artwork and a spacious centered stage"),
-    MOSAIC("mosaic", "Mosaic", "Asymmetric artwork with a bold editorial title"),
-    FOCUS("focus", "Focus", "A compact sleeve above a soft tonal control deck"),
-    GALLERY("gallery", "Gallery", "An arched artwork portrait with a quiet caption");
+enum class NowPlayingDesign(val id: String, @androidx.annotation.StringRes val titleRes: Int, @androidx.annotation.StringRes val subtitleRes: Int) {
+    CLASSIC("classic", com.lastwave.app.R.string.ui_mode_130cd7fe33, com.lastwave.app.R.string.ui_mode_b246e5cf90),
+    ORBIT("orbit", com.lastwave.app.R.string.ui_mode_b6c22d03ac, com.lastwave.app.R.string.ui_mode_e5441ea675),
+    MOSAIC("mosaic", com.lastwave.app.R.string.ui_mode_eede504253, com.lastwave.app.R.string.ui_mode_3e82d21441),
+    FOCUS("focus", com.lastwave.app.R.string.ui_focus_fe7f55, com.lastwave.app.R.string.ui_mode_5ef498f1fa),
+    GALLERY("gallery", com.lastwave.app.R.string.ui_mode_9c30a3485a, com.lastwave.app.R.string.ui_mode_3241fc16ae);
 
     companion object {
         fun fromId(id: String?): NowPlayingDesign = entries.firstOrNull { it.id == id } ?: CLASSIC
@@ -154,10 +154,10 @@ enum class NowPlayingDesign(val id: String, val title: String, val subtitle: Str
 }
 
 /** Color source when Now Playing background uses Monet Dynamic Color. */
-enum class NowPlayingMonetMode(val id: String, val title: String, val subtitle: String) {
-    ARTWORK("artwork", "Song Artwork Monet", "Adapts dynamically to each song's cover art"),
-    WALLPAPER("wallpaper", "System Wallpaper Monet", "Matches your device's Material You wallpaper palette"),
-    CUSTOM("custom", "Custom Monet Color", "Generate a Material You palette from your chosen color");
+enum class NowPlayingMonetMode(val id: String, @androidx.annotation.StringRes val titleRes: Int, @androidx.annotation.StringRes val subtitleRes: Int) {
+    ARTWORK("artwork",com.lastwave.app.R.string.ui_setting_ca9184520d0e,com.lastwave.app.R.string.ui_setting_32fae90506b0),
+    WALLPAPER("wallpaper",com.lastwave.app.R.string.ui_setting_beef04589475,com.lastwave.app.R.string.ui_setting_71b2f8c00568),
+    CUSTOM("custom",com.lastwave.app.R.string.ui_setting_83913b17e551,com.lastwave.app.R.string.ui_setting_825288661b70);
 
     companion object {
         fun fromId(id: String?): NowPlayingMonetMode =
@@ -166,10 +166,10 @@ enum class NowPlayingMonetMode(val id: String, val title: String, val subtitle: 
 }
 
 /** How a track reaches the selected streaming quality. Downgrades are always seamless. */
-enum class HiResStart(val id: String, val title: String, val subtitle: String) {
-    FAST("fast", "Fast start", "Start on Opus, then switch to your quality when ready"),
-    DIRECT("direct", "Best quality first", "Wait up to 8 s for your quality, then Opus"),
-    NEVER("never", "Never upgrade", "Keep the stream a song starts with");
+enum class HiResStart(val id: String, @androidx.annotation.StringRes val titleRes: Int, @androidx.annotation.StringRes val subtitleRes: Int) {
+    FAST("fast",com.lastwave.app.R.string.ui_setting_39bd820eb76a,com.lastwave.app.R.string.ui_setting_f8c406a3cb98),
+    DIRECT("direct",com.lastwave.app.R.string.ui_setting_96758730535a,com.lastwave.app.R.string.ui_setting_bad8d69f1242),
+    NEVER("never",com.lastwave.app.R.string.ui_setting_9e9307ad5532,com.lastwave.app.R.string.ui_setting_9db2e90245d2);
 
     companion object {
         fun fromId(id: String?, legacyAutoUpgrade: Boolean?): HiResStart =
@@ -178,16 +178,16 @@ enum class HiResStart(val id: String, val title: String, val subtitle: String) {
 }
 
 /** Output mode for 1-bit Direct Stream Digital (DSF / DFF) audio. */
-enum class DsdOutputMode(val id: String, val title: String, val subtitle: String) {
+enum class DsdOutputMode(val id: String, @androidx.annotation.StringRes val titleRes: Int, @androidx.annotation.StringRes val subtitleRes: Int) {
     NATIVE(
         id = "native",
-        title = "Native (DoP)",
-        subtitle = "Bit-perfect 1-bit DSD stream via universal DoP v1.0 standard to supported USB DACs (bypasses DSP & EQ)",
+        titleRes = com.lastwave.app.R.string.ui_setting_df4bd2c9d8a9,
+        subtitleRes = com.lastwave.app.R.string.ui_setting_d6c43e6c873f,
     ),
     PCM(
         id = "pcm",
-        title = "Convert to PCM",
-        subtitle = "Decimates DSD to high-res 32-bit float PCM; compatible with all outputs and enables EQ & DSP",
+        titleRes = com.lastwave.app.R.string.ui_setting_6c07ecc69efa,
+        subtitleRes = com.lastwave.app.R.string.ui_setting_e31c6fe7d242,
     );
 
     companion object {

@@ -102,6 +102,8 @@ fun GenerateScreen(
     onBack: (() -> Unit)? = null,
     viewModel: GenerateViewModel = hiltViewModel(),
 ) {
+    val localizationContext = androidx.compose.ui.platform.LocalContext.current
+
     val state by viewModel.uiState.collectAsStateWithLifecycle()
 
     LaunchedEffect(Unit) {
@@ -125,8 +127,8 @@ fun GenerateScreen(
         ExpressiveHeader(
             modifier = headerModifier,
             backdrop = headerBackdrop,
-            title = "Generator",
-            subtitle = "Choose a mode to generate a playlist",
+            title = localizationContext.getString(com.lastwave.app.R.string.nav_generator),
+            subtitle = localizationContext.getString(com.lastwave.app.R.string.ui_choose_a_mode_to_generate_a_playlist_2d7ee9),
             onBack = onBack,
         )
             },

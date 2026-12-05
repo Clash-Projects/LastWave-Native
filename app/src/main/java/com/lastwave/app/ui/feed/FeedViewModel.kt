@@ -854,7 +854,7 @@ class FeedViewModel @Inject constructor(
                     ?: search.firstOrNull()?.id
             }
             if (!playlistId.isNullOrBlank()) {
-                playPlaylistById(playlistId, "Discover Mix")
+                playPlaylistById(playlistId, com.lastwave.app.util.AppLocaleManager.wrap(appContext).getString(com.lastwave.app.R.string.ui_discover_mix_4c87f5))
             } else {
                 playInfiniteRadio()
             }

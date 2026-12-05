@@ -2,25 +2,25 @@ package com.lastwave.app.ui.stats
 
 import androidx.compose.runtime.Immutable
 
-enum class StatsTimeRange(val label: String) {
-    TODAY("Today"),
-    WEEK("Week"),
-    MONTH_TO_DATE("Month"),
-    YEAR_TO_DATE("Year"),
-    ALL_TIME("All Time"),
+enum class StatsTimeRange(@androidx.annotation.StringRes val labelRes: Int) {
+    TODAY(com.lastwave.app.R.string.ui_today_24345a),
+    WEEK(com.lastwave.app.R.string.ui_week_f82be6),
+    MONTH_TO_DATE(com.lastwave.app.R.string.ui_month_082bc3),
+    YEAR_TO_DATE(com.lastwave.app.R.string.ui_year_879e32),
+    ALL_TIME(com.lastwave.app.R.string.gen_period_all),
 }
 
-enum class TimelineMetric(val label: String) {
-    LISTENING_TIME("Listening time"),
-    PLAY_COUNT("Play count"),
-    AVG_SESSION("Avg. session"),
+enum class TimelineMetric(@androidx.annotation.StringRes val labelRes: Int) {
+    LISTENING_TIME(com.lastwave.app.R.string.ui_listening_time_f3c051),
+    PLAY_COUNT(com.lastwave.app.R.string.ui_play_count_50a957),
+    AVG_SESSION(com.lastwave.app.R.string.ui_avg_session_6d49c6),
 }
 
-enum class CategoryFilter(val label: String) {
-    SONG("Song"),
-    ALBUM("Album"),
-    ARTIST("Artist"),
-    GENRE("Genre"),
+enum class CategoryFilter(@androidx.annotation.StringRes val labelRes: Int) {
+    SONG(com.lastwave.app.R.string.lyshare_mode_song),
+    ALBUM(com.lastwave.app.R.string.dl_struct_album_only_short),
+    ARTIST(com.lastwave.app.R.string.local_sort_artist),
+    GENRE(com.lastwave.app.R.string.details_genre),
 }
 
 @Immutable

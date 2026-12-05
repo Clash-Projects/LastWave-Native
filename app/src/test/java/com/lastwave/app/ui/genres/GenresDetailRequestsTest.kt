@@ -56,7 +56,7 @@ class GenresDetailRequestsTest {
         mockk<PlaylistRepository>(relaxed = true),
         GenreExplorer(),
         mockk<MusicPlayer>(relaxed = true),
-    ).also { viewModels += it }
+     localizationContext = org.robolectric.RuntimeEnvironment.getApplication()).also { viewModels += it }
 
     @Test
     fun oldGenreResponseCannotReplaceNewlyOpenedGenre() = runTest(dispatcher) {

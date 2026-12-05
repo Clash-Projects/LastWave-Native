@@ -57,6 +57,8 @@ fun JamNoticeBanner(
     onDismiss: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val localizationContext = androidx.compose.ui.platform.LocalContext.current
+
     if (notice == null) return
     LaunchedEffect(notice) {
         val wait = if (notice.retryAtMs > 0L) {
@@ -88,7 +90,7 @@ fun JamNoticeBanner(
                 modifier = Modifier.weight(1f),
             )
             TextButton(onClick = onDismiss) {
-                Text("OK", color = MaterialTheme.colorScheme.onErrorContainer, fontWeight = FontWeight.Bold)
+                Text(localizationContext.getString(com.lastwave.app.R.string.pl_scrobble_auth_ok), color = MaterialTheme.colorScheme.onErrorContainer, fontWeight = FontWeight.Bold)
             }
         }
     }
@@ -104,9 +106,11 @@ fun JamStationsList(
     counts: Map<String, Int> = emptyMap(),
     modifier: Modifier = Modifier,
 ) {
+    val localizationContext = androidx.compose.ui.platform.LocalContext.current
+
     Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(
-            text = "ALWAYS-ON ROOMS",
+            text = localizationContext.getString(com.lastwave.app.R.string.ui_always_on_rooms_70423e),
             fontSize = 11.sp,
             fontWeight = FontWeight.Bold,
             letterSpacing = 1.5.sp,
@@ -124,7 +128,7 @@ fun JamStationsList(
                 Column(modifier = Modifier.weight(1f)) {
                     Text(station.title, fontWeight = FontWeight.Bold, fontSize = 15.sp)
                     Text(
-                        text = counts[station.code]?.let { "$it listening · ${station.code}" }
+                        text = counts[station.code]?.let { com.lastwave.app.util.AppLocaleManager.wrap(localizationContext).getString(com.lastwave.app.R.string.ui_1_s_listening_2_s_0b08da, (it).toString(), (station.code).toString()) }
                             ?: "${station.blurb} · ${station.code}",
                         fontSize = 12.sp,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -136,7 +140,7 @@ fun JamStationsList(
                     shape = RoundedCornerShape(10.dp),
                     colors = ButtonDefaults.buttonColors(containerColor = accent, contentColor = onAccent),
                 ) {
-                    Text("Join", fontWeight = FontWeight.Bold)
+                    Text(localizationContext.getString(com.lastwave.app.R.string.ui_join_e0d731), fontWeight = FontWeight.Bold)
                 }
             }
         }
@@ -184,6 +188,8 @@ fun ReplyPreviewBar(
     onCancel: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val localizationContext = androidx.compose.ui.platform.LocalContext.current
+
     Row(
         modifier = modifier
             .fillMaxWidth()
@@ -198,7 +204,7 @@ fun ReplyPreviewBar(
         )
         Column(modifier = Modifier.weight(1f).padding(horizontal = 10.dp, vertical = 4.dp)) {
             Text(
-                text = "Replying to ${message.userName}",
+                text = localizationContext.getString(com.lastwave.app.R.string.ui_replying_to_1_s_510012, (message.userName).toString()),
                 fontSize = 12.sp,
                 fontWeight = FontWeight.Bold,
                 color = accent,
@@ -212,7 +218,7 @@ fun ReplyPreviewBar(
             )
         }
         IconButton(onClick = onCancel, modifier = Modifier.size(36.dp)) {
-            Icon(Icons.Rounded.Close, contentDescription = "Cancel reply", modifier = Modifier.size(16.dp))
+            Icon(Icons.Rounded.Close, contentDescription = localizationContext.getString(com.lastwave.app.R.string.ui_cancel_reply_bd62d2), modifier = Modifier.size(16.dp))
         }
     }
 }
@@ -235,20 +241,22 @@ fun HostActionButton(
     isRadio: Boolean = false,
     onMakeAdmin: (String) -> Unit = {},
 ) {
+    val localizationContext = androidx.compose.ui.platform.LocalContext.current
+
     if (!isMainHost || participant.userId == myUserId) return
     if (isRadio) {
         // Live stations have one admin and no co-hosts.
         TextButton(onClick = { onMakeAdmin(participant.userId) }, modifier = modifier) {
-            Text("Make admin", fontSize = 12.sp, color = accent, fontWeight = FontWeight.Bold)
+            Text(localizationContext.getString(com.lastwave.app.R.string.ui_make_admin_84ec1c), fontSize = 12.sp, color = accent, fontWeight = FontWeight.Bold)
         }
         return
     }
     when {
         participant.isCoHost -> TextButton(onClick = { onRevoke(participant.userId) }, modifier = modifier) {
-            Text("Remove host", fontSize = 12.sp, color = MaterialTheme.colorScheme.error)
+            Text(localizationContext.getString(com.lastwave.app.R.string.ui_remove_host_decfda), fontSize = 12.sp, color = MaterialTheme.colorScheme.error)
         }
         coHostId.isEmpty() -> TextButton(onClick = { onGrant(participant.userId) }, modifier = modifier) {
-            Text("Make host", fontSize = 12.sp, color = accent, fontWeight = FontWeight.Bold)
+            Text(localizationContext.getString(com.lastwave.app.R.string.ui_make_host_105c99), fontSize = 12.sp, color = accent, fontWeight = FontWeight.Bold)
         }
     }
 }
@@ -266,20 +274,22 @@ fun JamUpNext(
     modifier: Modifier = Modifier,
     maxItems: Int = 5,
 ) {
+    val localizationContext = androidx.compose.ui.platform.LocalContext.current
+
     Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(4.dp)) {
         Text(
-            text = if (isAdmin) "UP NEXT · YOUR QUEUE IS SHARED" else "UP NEXT · ADMIN QUEUE",
+            text = if (isAdmin) localizationContext.getString(com.lastwave.app.R.string.ui_up_next_your_queue_is_shared_31c476) else localizationContext.getString(com.lastwave.app.R.string.ui_up_next_admin_queue_3b66a7),
             fontSize = 11.sp,
             fontWeight = FontWeight.Bold,
             letterSpacing = 1.5.sp,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         if (queue.isEmpty()) {
-            Text("Nothing queued.", fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+            Text(localizationContext.getString(com.lastwave.app.R.string.ui_nothing_queued_3ff488), fontSize = 13.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
         } else {
             queue.take(maxItems).forEachIndexed { i, t ->
                 Row(verticalAlignment = Alignment.CenterVertically) {
-                    Text("${i + 1}", fontSize = 12.sp, color = accent, fontWeight = FontWeight.Bold, modifier = Modifier.width(22.dp))
+                    Text(localizationContext.getString(com.lastwave.app.R.string.settings_language_subtitle, (i + 1).toString()), fontSize = 12.sp, color = accent, fontWeight = FontWeight.Bold, modifier = Modifier.width(22.dp))
                     Text(
                         text = if (t.artist.isBlank()) t.title else "${t.title} · ${t.artist}",
                         fontSize = 13.sp,
@@ -289,7 +299,7 @@ fun JamUpNext(
                 }
             }
             if (queue.size > maxItems) {
-                Text("+${queue.size - maxItems} more", fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                Text(localizationContext.getString(com.lastwave.app.R.string.ui_1_s_more_c7228e, (queue.size - maxItems).toString()), fontSize = 12.sp, color = MaterialTheme.colorScheme.onSurfaceVariant)
             }
         }
     }
@@ -298,9 +308,11 @@ fun JamUpNext(
 /** Small line shown while pause/skip are locked in a public room. */
 @Composable
 fun JamCooldownHint(cooldownUntilMs: Long, modifier: Modifier = Modifier) {
+    val localizationContext = androidx.compose.ui.platform.LocalContext.current
+
     if (cooldownUntilMs <= 0L) return
     Text(
-        text = "Pause & skip locked until ${formatRetryClock(cooldownUntilMs)}",
+        text = localizationContext.getString(com.lastwave.app.R.string.ui_pause_skip_locked_until_1_s_f09c17, (formatRetryClock(cooldownUntilMs)).toString()),
         fontSize = 12.sp,
         color = MaterialTheme.colorScheme.onSurfaceVariant,
         modifier = modifier,

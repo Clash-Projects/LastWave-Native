@@ -140,6 +140,8 @@ fun ArtistDetailScreen(
     viewModel: ArtistViewModel = hiltViewModel(),
     genreBridge: ArtistDetailGenreBridge = hiltViewModel(),
 ) {
+    val localizationContext = androidx.compose.ui.platform.LocalContext.current
+
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val artistCanvas by viewModel.artistCanvas.collectAsStateWithLifecycle()
     val musicPlayer = LocalMusicPlayer.current
@@ -313,7 +315,7 @@ fun ArtistDetailScreen(
         when (val state = uiState) {
             is ArtistUiState.Loading -> {
                 Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    ExpressiveLoadingIndicator(message = "Loading $artistName...")
+                    ExpressiveLoadingIndicator(message = localizationContext.getString(com.lastwave.app.R.string.ui_loading_1_s_e69943, (artistName).toString()))
                 }
             }
             is ArtistUiState.Error -> {
@@ -592,7 +594,7 @@ fun ArtistDetailScreen(
                                 verticalAlignment = Alignment.CenterVertically,
                             ) {
                                 Text(
-                                    text = "Songs (${data.topSongs.size})",
+                                    text = localizationContext.getString(com.lastwave.app.R.string.ui_songs_1_s_bf2106, (data.topSongs.size).toString()),
                                     style = MaterialTheme.typography.titleLarge,
                                     fontWeight = FontWeight.Bold,
                                 )
@@ -611,15 +613,15 @@ fun ArtistDetailScreen(
                                         ) {
                                             Icon(
                                                 Icons.AutoMirrored.Rounded.Sort,
-                                                contentDescription = "Sort songs",
+                                                contentDescription = localizationContext.getString(com.lastwave.app.R.string.ui_sort_songs_c870be),
                                                 modifier = Modifier.size(16.dp),
                                                 tint = MaterialTheme.colorScheme.primary,
                                             )
                                             Text(
                                                 text = when (songSortOption) {
-                                                    ArtistSongSortOption.MOST_PLAYED -> "Most played"
-                                                    ArtistSongSortOption.RECENT -> "Recent"
-                                                    ArtistSongSortOption.KNOWN -> "Known"
+                                                    ArtistSongSortOption.MOST_PLAYED -> localizationContext.getString(com.lastwave.app.R.string.wave_widget_playlist_most_played)
+                                                    ArtistSongSortOption.RECENT -> localizationContext.getString(com.lastwave.app.R.string.wave_widget_playlist_recent)
+                                                    ArtistSongSortOption.KNOWN -> localizationContext.getString(com.lastwave.app.R.string.ui_known_28d714)
                                                 },
                                                 style = MaterialTheme.typography.labelMedium,
                                                 fontWeight = FontWeight.SemiBold,
@@ -640,21 +642,21 @@ fun ArtistDetailScreen(
                                         containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
                                     ) {
                                         DropdownMenuItem(
-                                            text = { Text("Most played", fontWeight = if (songSortOption == ArtistSongSortOption.MOST_PLAYED) FontWeight.Bold else FontWeight.Normal) },
+                                            text = { Text(localizationContext.getString(com.lastwave.app.R.string.wave_widget_playlist_most_played), fontWeight = if (songSortOption == ArtistSongSortOption.MOST_PLAYED) FontWeight.Bold else FontWeight.Normal) },
                                             onClick = {
                                                 songSortOption = ArtistSongSortOption.MOST_PLAYED
                                                 sortMenuExpanded = false
                                             },
                                         )
                                         DropdownMenuItem(
-                                            text = { Text("Recent", fontWeight = if (songSortOption == ArtistSongSortOption.RECENT) FontWeight.Bold else FontWeight.Normal) },
+                                            text = { Text(localizationContext.getString(com.lastwave.app.R.string.wave_widget_playlist_recent), fontWeight = if (songSortOption == ArtistSongSortOption.RECENT) FontWeight.Bold else FontWeight.Normal) },
                                             onClick = {
                                                 songSortOption = ArtistSongSortOption.RECENT
                                                 sortMenuExpanded = false
                                             },
                                         )
                                         DropdownMenuItem(
-                                            text = { Text("Songs that I know", fontWeight = if (songSortOption == ArtistSongSortOption.KNOWN) FontWeight.Bold else FontWeight.Normal) },
+                                            text = { Text(localizationContext.getString(com.lastwave.app.R.string.artist_sort_known), fontWeight = if (songSortOption == ArtistSongSortOption.KNOWN) FontWeight.Bold else FontWeight.Normal) },
                                             onClick = {
                                                 songSortOption = ArtistSongSortOption.KNOWN
                                                 sortMenuExpanded = false
@@ -820,7 +822,7 @@ fun ArtistDetailScreen(
                     if (data.singles.isNotEmpty()) {
                         item(key = "singles_header") {
                             Text(
-                                text = "Singles & EPs",
+                                text = localizationContext.getString(com.lastwave.app.R.string.ui_singles_eps_6862eb),
                                 style = MaterialTheme.typography.titleLarge,
                                 fontWeight = FontWeight.Bold,
                                 modifier = Modifier
@@ -1016,7 +1018,7 @@ fun ArtistDetailScreen(
                                     ) {
                                         Icon(
                                             Icons.Rounded.Fullscreen,
-                                            contentDescription = "Expand Fullscreen",
+                                            contentDescription = localizationContext.getString(com.lastwave.app.R.string.ui_expand_fullscreen_71ed3e),
                                             tint = if (showScrolledHeader) MaterialTheme.colorScheme.onSurface else Color.White,
                                             modifier = Modifier.size(22.dp),
                                         )
@@ -1031,7 +1033,7 @@ fun ArtistDetailScreen(
                                 ) {
                                     Icon(
                                         imageVector = if (showHeaderVideo) Icons.Rounded.SmartDisplay else Icons.Rounded.Image,
-                                        contentDescription = if (showHeaderVideo) "Show Photo" else "Show Motion Video",
+                                        contentDescription = if (showHeaderVideo) localizationContext.getString(com.lastwave.app.R.string.ui_show_photo_c1eb8b) else localizationContext.getString(com.lastwave.app.R.string.ui_show_motion_video_dd2dfa),
                                         tint = if (showHeaderVideo) MaterialTheme.colorScheme.primary else if (showScrolledHeader) MaterialTheme.colorScheme.onSurface else Color.White,
                                         modifier = Modifier.size(20.dp),
                                     )
@@ -1118,7 +1120,7 @@ fun ArtistDetailScreen(
                     ) {
                         Icon(
                             Icons.AutoMirrored.Rounded.ArrowBack,
-                            contentDescription = "Back",
+                            contentDescription = localizationContext.getString(com.lastwave.app.R.string.storage_back),
                             tint = Color.White,
                             modifier = Modifier.size(24.dp),
                         )
@@ -1129,7 +1131,7 @@ fun ArtistDetailScreen(
                         color = Color.Black.copy(alpha = 0.45f),
                     ) {
                         Text(
-                            "Artist Motion",
+                            localizationContext.getString(com.lastwave.app.R.string.ui_artist_motion_51cecd),
                             style = MaterialTheme.typography.labelMedium,
                             fontWeight = FontWeight.Bold,
                             color = Color.White.copy(alpha = 0.9f),
@@ -1282,6 +1284,8 @@ private fun ArtistAlbumCard(
     onClick: () -> Unit,
     artist: String = "",
 ) {
+    val localizationContext = androidx.compose.ui.platform.LocalContext.current
+
     Card(
         onClick = onClick,
         shape = RoundedCornerShape(20.dp),
@@ -1332,8 +1336,8 @@ private fun ArtistAlbumCard(
             )
             Text(
                 text = when (item.type) {
-                    "Single" -> stringResource(R.string.art_type_single)
-                    "EP" -> stringResource(R.string.art_type_ep)
+                    localizationContext.getString(com.lastwave.app.R.string.art_type_single) -> stringResource(R.string.art_type_single)
+                    localizationContext.getString(com.lastwave.app.R.string.art_type_ep) -> stringResource(R.string.art_type_ep)
                     else -> stringResource(R.string.art_type_album)
                 },
                 style = MaterialTheme.typography.labelSmall,

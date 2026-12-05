@@ -27,6 +27,8 @@ class YouTubeLoginViewModel @Inject constructor(
     private val syncManager: YtMusicSyncManager,
     private val sessionPreferences: com.lastwave.app.data.local.SessionPreferences,
     private val ytMusicPreferences: com.lastwave.app.data.ytmusic.YtMusicPreferences,
+
+    @dagger.hilt.android.qualifiers.ApplicationContext private val localizationContext: android.content.Context,
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(YouTubeLoginUiState())
@@ -42,7 +44,7 @@ class YouTubeLoginViewModel @Inject constructor(
             com.lastwave.app.data.ytmusic.CookieNormalizer.normalize(rawText)
         } catch (e: Exception) {
             _uiState.update {
-                it.copy(errorMessage = e.message ?: "Invalid cookies. Make sure SAPISID is present.")
+                it.copy(errorMessage = e.message ?: com.lastwave.app.util.AppLocaleManager.wrap(localizationContext).getString(com.lastwave.app.R.string.ui_invalid_cookies_make_sure_sapisid_is_present_1614de))
             }
             return
         }
@@ -66,7 +68,7 @@ class YouTubeLoginViewModel @Inject constructor(
         val hasSapisid = listOf("__Secure-3PAPISID=", "SAPISID=", "APISID=").any { it in cookies }
         if (!hasSapisid) {
             _uiState.update {
-                it.copy(errorMessage = "Sign-in incomplete — finish signing in, then tap \"I'm signed in\".")
+                it.copy(errorMessage = com.lastwave.app.util.AppLocaleManager.wrap(localizationContext).getString(com.lastwave.app.R.string.ui_sign_in_incomplete_finish_signing_in_then_tap_i__ecab81))
             }
             return
         }
@@ -134,14 +136,14 @@ class YouTubeLoginViewModel @Inject constructor(
                 _uiState.update {
                     it.copy(
                         verifying = false,
-                        errorMessage = "Couldn't finish connecting: ${e.localizedMessage ?: e.message}",
+                        errorMessage = com.lastwave.app.util.AppLocaleManager.wrap(localizationContext).getString(com.lastwave.app.R.string.ui_couldn_t_finish_connecting_1_s_9be13a, (e.localizedMessage ?: e.message).toString()),
                     )
                 }
             } catch (error: LinkageError) {
                 _uiState.update {
                     it.copy(
                         verifying = false,
-                        errorMessage = "YouTube Music sign-in isn't supported by this ROM.",
+                        errorMessage = com.lastwave.app.util.AppLocaleManager.wrap(localizationContext).getString(com.lastwave.app.R.string.ui_youtube_music_sign_in_isn_t_supported_by_this_ro_cda9eb),
                     )
                 }
             }
