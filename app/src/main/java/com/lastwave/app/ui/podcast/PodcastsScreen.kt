@@ -54,6 +54,8 @@ fun PodcastsScreen(
     onOpenShow: (String) -> Unit = {},
     viewModel: PodcastsViewModel = hiltViewModel(),
 ) {
+    val localizationContext = androidx.compose.ui.platform.LocalContext.current
+
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val musicPlayer = LocalMusicPlayer.current
     val playbackState by musicPlayer.listPlaybackState.collectAsStateWithLifecycle()
@@ -70,7 +72,7 @@ fun PodcastsScreen(
             subtitle = stringResource(R.string.podcasts_subtitle),
             onBack = onBack,
             actions = {
-                HeaderActionIcon(Icons.Rounded.Refresh, "Refresh", viewModel::refresh)
+                HeaderActionIcon(Icons.Rounded.Refresh, localizationContext.getString(com.lastwave.app.R.string.ytimp_refresh), viewModel::refresh)
             },
         )
         },

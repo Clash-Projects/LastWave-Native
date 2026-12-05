@@ -71,6 +71,8 @@ internal fun AutoMixDeckView(
     outgoingStatus: WaveformPreviewStatus = WaveformPreviewStatus.READY,
     incomingStatus: WaveformPreviewStatus = WaveformPreviewStatus.READY,
 ) {
+    val localizationContext = androidx.compose.ui.platform.LocalContext.current
+
     val head = animateFloatAsState(playheadMs.toFloat(), tween(80, easing = LinearEasing), label = "mixPlayhead")
     BoxWithConstraints(modifier) {
         val fontScale = LocalDensity.current.fontScale
@@ -104,7 +106,7 @@ internal fun AutoMixDeckView(
                     // Own layer: the playhead redraws every frame without re-recording the waveforms.
                     Canvas(
                         Modifier.fillMaxSize().graphicsLayer().semantics {
-                            contentDescription = "Transition waveform: ${view.outgoing.title} into ${view.incoming.title}"
+                            contentDescription = com.lastwave.app.util.AppLocaleManager.wrap(localizationContext).getString(com.lastwave.app.R.string.ui_transition_waveform_1_s_into_2_s_eb9507, (view.outgoing.title).toString(), (view.incoming.title).toString())
                         },
                     ) {
                         drawMix(view)
@@ -120,14 +122,14 @@ internal fun AutoMixDeckView(
                     Modifier.fillMaxWidth().padding(bottom = 8.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    SpectrumLabel("Bass", BassColor)
+                    SpectrumLabel(localizationContext.getString(com.lastwave.app.R.string.autoeq_bass), BassColor)
                     Spacer(Modifier.width(12.dp))
-                    SpectrumLabel("Mid", MidColor)
+                    SpectrumLabel(localizationContext.getString(com.lastwave.app.R.string.ui_mid_9a6af7), MidColor)
                     Spacer(Modifier.width(12.dp))
-                    SpectrumLabel("Air", AirColor)
+                    SpectrumLabel(localizationContext.getString(com.lastwave.app.R.string.ui_air_ddd068), AirColor)
                     Spacer(Modifier.weight(1f))
                     Text(
-                        view.bars?.let { "$it bars · " }.orEmpty() + "${(view.overlapMs / 1_000.0).roundToInt()} s",
+                        view.bars?.let { com.lastwave.app.util.AppLocaleManager.wrap(localizationContext).getString(com.lastwave.app.R.string.ui_latest_7eff572237b5, (it).toString()) }.orEmpty() + "${(view.overlapMs / 1_000.0).roundToInt()} s",
                         style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp, fontWeight = FontWeight.Normal),
                         color = StudioContent.copy(alpha = 0.7f),
                     )
@@ -201,10 +203,12 @@ private fun DeckMetrics(deck: MixDeckView) {
 
 @Composable
 private fun WaveformNotice(status: WaveformPreviewStatus, modifier: Modifier) {
+    val localizationContext = androidx.compose.ui.platform.LocalContext.current
+
     Box(modifier, contentAlignment = Alignment.Center) {
         if (status == WaveformPreviewStatus.LOADING) {
             Text(
-                "Preparing waveform…",
+                localizationContext.getString(com.lastwave.app.R.string.ui_preparing_waveform_d78864),
                 style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp, fontWeight = FontWeight.Normal),
                 color = StudioContent.copy(alpha = 0.55f),
                 modifier = Modifier.background(StudioPlot.copy(alpha = 0.9f), RoundedCornerShape(4.dp)).padding(8.dp),

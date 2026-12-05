@@ -52,6 +52,8 @@ fun ShelfFeaturedCard(
     cardWidth: Dp = 330.dp,
     isVisible: Boolean = true,
 ) {
+    val localizationContext = androidx.compose.ui.platform.LocalContext.current
+
     val context = LocalContext.current
     val inspection = LocalInspectionMode.current
     var started by rememberSaveable(title, artworkUrl) { mutableStateOf(false) }
@@ -70,7 +72,7 @@ fun ShelfFeaturedCard(
         modifier.width(cardWidth).aspectRatio(1f).clip(RoundedCornerShape(8.dp))
             .background(MaterialTheme.colorScheme.surfaceContainerHigh)
             .cardPressable(onClick = onClick, onLongClick = onLongClick)
-            .semantics { contentDescription = "Play $title, $artist" },
+            .semantics { contentDescription = localizationContext.getString(com.lastwave.app.R.string.ui_play_1_s_2_s_4714b6, (title).toString(), (artist).toString()) },
     ) {
         Icon(fallbackIcon, null, Modifier.size(64.dp).align(Alignment.Center),
             tint = MaterialTheme.colorScheme.onSurfaceVariant)
@@ -99,7 +101,7 @@ fun ShelfFeaturedCard(
                     maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
             if (onMenuClick != null) IconButton(onClick = onMenuClick, modifier = Modifier.size(48.dp)) {
-                Icon(Icons.Rounded.MoreVert, "More options for $title", Modifier.size(23.dp), tint = Color.White)
+                Icon(Icons.Rounded.MoreVert, localizationContext.getString(com.lastwave.app.R.string.feed_more_cd, (title).toString()), Modifier.size(23.dp), tint = Color.White)
             }
         }
         if (!caption.isNullOrBlank()) Text(

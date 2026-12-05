@@ -143,6 +143,8 @@ internal fun ActiveDownloadCard(
     download: DownloadProgress,
     onCancel: () -> Unit,
 ) {
+    val localizationContext = androidx.compose.ui.platform.LocalContext.current
+
     val progressFloat by animateFloatAsState(
         targetValue = download.progressPercent / 100f,
         label = "downloadProgress",
@@ -183,7 +185,7 @@ internal fun ActiveDownloadCard(
                     )
                     Text(
                         text = if (download.isWaitingForConnection) {
-                            "${download.artist} \u2022 Waiting for connection \u2022 ${download.progressPercent}% saved"
+                            localizationContext.getString(com.lastwave.app.R.string.ui_latest_ed0414b11c23, (download.artist).toString(), (download.progressPercent).toString())
                         } else {
                             "${download.artist} \u2022 ${download.formatBadge} \u2022 ${download.progressPercent}%"
                         },
@@ -217,6 +219,8 @@ internal fun DownloadedTrackCard(
     onSelectAlbum: () -> Unit,
     onDelete: () -> Unit,
 ) {
+    val localizationContext = androidx.compose.ui.platform.LocalContext.current
+
     var menuExpanded by remember { mutableStateOf(false) }
 
     Card(
@@ -235,7 +239,7 @@ internal fun DownloadedTrackCard(
             // Optional track number
             if (trackNumber != null) {
                 Text(
-                    text = "$trackNumber",
+                    text = localizationContext.getString(com.lastwave.app.R.string.settings_language_subtitle, (trackNumber).toString()),
                     style = MaterialTheme.typography.labelMedium,
                     fontWeight = FontWeight.Bold,
                     color = if (isPlaying) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,

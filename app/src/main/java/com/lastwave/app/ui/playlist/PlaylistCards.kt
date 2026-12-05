@@ -469,9 +469,11 @@ internal fun DownloadsHeroCard(
     shape: androidx.compose.ui.graphics.Shape = RoundedCornerShape(GroupOuterRadius),
     modifier: Modifier = Modifier,
 ) {
+    val localizationContext = androidx.compose.ui.platform.LocalContext.current
+
     LibraryHeroCard(
-        title = "Downloads",
-        subtitle = if (downloadedCount > 0) stringResource(R.string.pd_track_count, downloadedCount) else "0 tracks",
+        title = localizationContext.getString(com.lastwave.app.R.string.ui_downloads_a862c2),
+        subtitle = if (downloadedCount > 0) stringResource(R.string.pd_track_count, downloadedCount) else localizationContext.getString(com.lastwave.app.R.string.ui_0_tracks_5ab8a8),
         icon = Icons.Rounded.Download,
         shape = shape,
         onClick = onClick,
@@ -489,9 +491,11 @@ internal fun LocalSongsHeroCard(
     shape: androidx.compose.ui.graphics.Shape = RoundedCornerShape(GroupOuterRadius),
     modifier: Modifier = Modifier,
 ) {
+    val localizationContext = androidx.compose.ui.platform.LocalContext.current
+
     val isThisPlaylistPlaying = isPlaying && playbackSource == playlist.title
     LibraryHeroCard(
-        title = "Local songs",
+        title = localizationContext.getString(com.lastwave.app.R.string.ui_local_songs_350153),
         subtitle = if (playlist.tracks.isNotEmpty()) {
             stringResource(R.string.pd_track_count, playlist.tracks.size)
         } else {
@@ -518,6 +522,8 @@ internal fun SpotifyPlaylistCard(
     position: com.lastwave.app.ui.common.GroupPosition = com.lastwave.app.ui.common.GroupPosition.SINGLE,
     onClick: () -> Unit,
 ) {
+    val localizationContext = androidx.compose.ui.platform.LocalContext.current
+
     val haptic = androidx.compose.ui.platform.LocalHapticFeedback.current
     val isLiked = playlist.id == "liked"
     val interactionSource = remember { MutableInteractionSource() }
@@ -620,7 +626,7 @@ internal fun SpotifyPlaylistCard(
                     text = when {
                         isLiked -> "Spotify • ${trackCount?.let { stringResource(R.string.pl_yt_tracks, it) } ?: stringResource(R.string.spotify_liked_songs_sub)}"
                         trackCount != null -> "Spotify • ${stringResource(R.string.pl_yt_tracks, trackCount)}"
-                        else -> "Spotify"
+                        else -> localizationContext.getString(com.lastwave.app.R.string.pl_filter_spotify)
                     },
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,

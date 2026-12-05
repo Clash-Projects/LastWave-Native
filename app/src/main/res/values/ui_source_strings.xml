@@ -1,0 +1,10 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="stats_source_local">Local (this device)</string>
+    <string name="stats_source_librefm">Libre.fm</string>
+    <string name="stats_source_listenbrainz">ListenBrainz</string>
+    <string name="stats_source_lastfm">Last.fm</string>
+    <string name="haptics_intensity_light">Light</string>
+    <string name="local_duration_hours_minutes">%1$sh %2$sm</string>
+    <string name="local_duration_minutes">%1$s min</string>
+</resources>

@@ -277,6 +277,8 @@ internal fun EqualizerSheet(
     onDeletePreset: (String) -> Unit = {},
     isBitPerfectEnabled: Boolean = false,
 ) {
+    val localizationContext = androidx.compose.ui.platform.LocalContext.current
+
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
     var nameDialogFor by remember { mutableStateOf<String?>(null) }
     var deleteConfirmFor by remember { mutableStateOf<String?>(null) }
@@ -303,28 +305,28 @@ internal fun EqualizerSheet(
         ) {
             Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
                 Column(Modifier.weight(1f)) {
-                    Text("Equalizer", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
-                    Text("Shape your sound", style = MaterialTheme.typography.bodyLarge,
+                    Text(localizationContext.getString(com.lastwave.app.R.string.settings_equalizer), style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
+                    Text(localizationContext.getString(com.lastwave.app.R.string.ui_shape_your_sound), style = MaterialTheme.typography.bodyLarge,
                         color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
                 Switch(checked = eq.enabled, onCheckedChange = onSetEnabled)
             }
             if (isBitPerfectEnabled) {
                 Text(
-                    "Bit-Perfect Mode bypasses EQ processing. Turn it off in Audio & Playback to hear these adjustments.",
+                    localizationContext.getString(com.lastwave.app.R.string.ui_bit_perfect_mode_bypasses_eq_processing_turn_it_off_in_audio),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
             }
             ConnectedButtonGroup(
-                items = listOf(ConnectedButtonItem("Equalizer", Icons.Rounded.GraphicEq),
+                items = listOf(ConnectedButtonItem(localizationContext.getString(com.lastwave.app.R.string.settings_equalizer), Icons.Rounded.GraphicEq),
                     ConnectedButtonItem("Auto EQ", Icons.Rounded.Headphones)),
                 selectedIndex = 0,
                 onSelect = { if (it == 1) onOpenAutoEq() },
             )
             EqualizerCurveGraph(gains = gains, enabled = eq.enabled)
             Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                Text("Find your sound", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                Text(localizationContext.getString(com.lastwave.app.R.string.ui_find_your_sound), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
                 ConnectedButtonGroup(
                     items = EqualizerPresets.BASS_PRESETS.map { ConnectedButtonItem(it.name) },
                     selectedIndex = EqualizerPresets.BASS_PRESETS.indexOfFirst { it.name == eq.presetName },
@@ -336,7 +338,7 @@ internal fun EqualizerSheet(
                         modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
                     ) {
                         Text(eq.presetName, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
-                        Icon(Icons.Rounded.ExpandMore, contentDescription = "Choose a preset")
+                        Icon(Icons.Rounded.ExpandMore, contentDescription = localizationContext.getString(com.lastwave.app.R.string.ui_choose_a_preset))
                     }
                     DropdownMenu(expanded = presetMenuOpen, onDismissRequest = { presetMenuOpen = false }) {
                         (EqualizerPresets.ALL + eq.userPresets).forEach { preset ->
@@ -351,7 +353,7 @@ internal fun EqualizerSheet(
             Surface(shape = RoundedCornerShape(28.dp), color = MaterialTheme.colorScheme.surfaceContainerLow) {
                 Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
                     ConnectedButtonGroup(
-                        items = listOf("Bass", "Mids", "Treble").map { ConnectedButtonItem(it) },
+                        items = listOf(com.lastwave.app.util.AppLocaleManager.wrap(localizationContext).getString(com.lastwave.app.R.string.autoeq_bass), "Mids", "Treble").map { ConnectedButtonItem(it) },
                         selectedIndex = bandGroup,
                         onSelect = { bandGroup = it },
                     )
@@ -369,7 +371,7 @@ internal fun EqualizerSheet(
                             )
                         }
                     }
-                    Text("±${EQ_MAX_DB.toInt()} dB • drag a band to fine-tune", style = MaterialTheme.typography.labelMedium,
+                    Text(localizationContext.getString(com.lastwave.app.R.string.ui_1_s_db_drag_a_band_to_fine_tune, (EQ_MAX_DB.toInt()).toString()), style = MaterialTheme.typography.labelMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center,
                         modifier = Modifier.fillMaxWidth())
                 }
@@ -384,16 +386,16 @@ internal fun EqualizerSheet(
                     TextButton(onClick = { nameDialogFor = "" }) {
                         Icon(Icons.Rounded.Add, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(Modifier.width(6.dp))
-                        Text("Save preset")
+                        Text(localizationContext.getString(com.lastwave.app.R.string.ui_save_preset_828897))
                     }
                 }
             }
             if (eq.isUserPreset(eq.presetName)) {
                 Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                    Text("Edits save automatically", style = MaterialTheme.typography.bodySmall,
+                    Text(localizationContext.getString(com.lastwave.app.R.string.ui_edits_save_automatically), style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.weight(1f))
-                    TextButton(onClick = { nameDialogFor = eq.presetName }) { Text("Rename") }
-                    TextButton(onClick = { deleteConfirmFor = eq.presetName }) { Text("Delete") }
+                    TextButton(onClick = { nameDialogFor = eq.presetName }) { Text(localizationContext.getString(com.lastwave.app.R.string.common_rename)) }
+                    TextButton(onClick = { deleteConfirmFor = eq.presetName }) { Text(localizationContext.getString(com.lastwave.app.R.string.common_delete)) }
                 }
             }
         }
@@ -408,10 +410,10 @@ internal fun EqualizerSheet(
     deleteConfirmFor?.let { name ->
         androidx.compose.material3.AlertDialog(
             onDismissRequest = { deleteConfirmFor = null },
-            title = { Text("Delete “$name”?") },
-            text = { Text("The current sound stays active as Custom.") },
-            confirmButton = { TextButton(onClick = { onDeletePreset(name); deleteConfirmFor = null }) { Text("Delete") } },
-            dismissButton = { TextButton(onClick = { deleteConfirmFor = null }) { Text("Cancel") } },
+            title = { Text(localizationContext.getString(com.lastwave.app.R.string.dl_delete_title, (name).toString())) },
+            text = { Text(localizationContext.getString(com.lastwave.app.R.string.ui_the_current_sound_stays_active_as_custom)) },
+            confirmButton = { TextButton(onClick = { onDeletePreset(name); deleteConfirmFor = null }) { Text(localizationContext.getString(com.lastwave.app.R.string.common_delete)) } },
+            dismissButton = { TextButton(onClick = { deleteConfirmFor = null }) { Text(localizationContext.getString(com.lastwave.app.R.string.common_cancel)) } },
         )
     }
 }
@@ -424,19 +426,21 @@ private fun EqPresetNameDialog(
     onDismiss: () -> Unit,
     onConfirm: (String) -> Unit,
 ) {
+    val localizationContext = androidx.compose.ui.platform.LocalContext.current
+
     var name by remember {
         mutableStateOf(renaming ?: com.lastwave.app.data.local.nextEqPresetName(eq))
     }
     val problem = com.lastwave.app.data.local.eqPresetNameProblem(name, eq, renaming)
     androidx.compose.material3.AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(if (renaming == null) "Save preset" else "Rename preset") },
+        title = { Text(if (renaming == null) localizationContext.getString(com.lastwave.app.R.string.ui_save_preset_828897) else localizationContext.getString(com.lastwave.app.R.string.ui_rename_preset_52abbe)) },
         text = {
             androidx.compose.material3.OutlinedTextField(
                 value = name,
                 onValueChange = { name = it.take(com.lastwave.app.data.local.MAX_EQ_PRESET_NAME_LENGTH + 5) },
                 singleLine = true,
-                label = { Text("Name") },
+                label = { Text(localizationContext.getString(com.lastwave.app.R.string.pl_sort_name)) },
                 isError = problem != null,
                 supportingText = { problem?.let { Text(it) } },
             )
@@ -445,10 +449,10 @@ private fun EqPresetNameDialog(
             androidx.compose.material3.TextButton(
                 enabled = problem == null,
                 onClick = { onConfirm(com.lastwave.app.data.local.cleanEqPresetName(name)) },
-            ) { Text(if (renaming == null) "Save" else "Rename") }
+            ) { Text(if (renaming == null) localizationContext.getString(com.lastwave.app.R.string.common_save) else localizationContext.getString(com.lastwave.app.R.string.common_rename)) }
         },
         dismissButton = {
-            androidx.compose.material3.TextButton(onClick = onDismiss) { Text("Cancel") }
+            androidx.compose.material3.TextButton(onClick = onDismiss) { Text(localizationContext.getString(com.lastwave.app.R.string.common_cancel)) }
         },
     )
 }
@@ -467,6 +471,8 @@ internal fun EqNativeSlider(
     onGainChange: (Float) -> Unit,
     onChangeFinished: () -> Unit,
 ) {
+    val localizationContext = androidx.compose.ui.platform.LocalContext.current
+
     val haptic = androidx.compose.ui.platform.LocalHapticFeedback.current
     val normalized = ((gainDb + EQ_MAX_DB) / (EQ_MAX_DB * 2f)).coerceIn(0f, 1f)
     var isDragging by remember { mutableStateOf(false) }
@@ -493,7 +499,7 @@ internal fun EqNativeSlider(
             },
         ) {
             Text(
-                text = if (gainDb > 0f) "+${"%.1f".format(gainDb)}" else "${"%.1f".format(gainDb)}",
+                text = if (gainDb > 0f) "+${"%.1f".format(gainDb)}" else localizationContext.getString(com.lastwave.app.R.string.settings_language_subtitle, ("%.1f".format(gainDb)).toString()),
                 fontSize = 11.sp,
                 fontWeight = if (gainDb != 0f) FontWeight.Bold else FontWeight.Medium,
                 color = when {

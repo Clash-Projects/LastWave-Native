@@ -112,6 +112,8 @@ fun AlbumDetailScreen(
     onOpenAlbum: (title: String, artist: String, browseId: String?) -> Unit = { _, _, _ -> },
     viewModel: AlbumViewModel = hiltViewModel(),
 ) {
+    val localizationContext = androidx.compose.ui.platform.LocalContext.current
+
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val musicPlayer = LocalMusicPlayer.current
     val playbackState by musicPlayer.listPlaybackState.collectAsStateWithLifecycle()
@@ -193,7 +195,7 @@ fun AlbumDetailScreen(
         when (val state = uiState) {
             is AlbumUiState.Loading -> {
                 Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                    ExpressiveLoadingIndicator(message = "Loading $albumTitle...")
+                    ExpressiveLoadingIndicator(message = localizationContext.getString(com.lastwave.app.R.string.ui_loading_1_s_e69943, (albumTitle).toString()))
                 }
             }
             is AlbumUiState.Error -> {
@@ -363,7 +365,7 @@ fun AlbumDetailScreen(
                                     ) {
                                         Icon(
                                             if (saveState.savedToLibrary) Icons.Rounded.Check else Icons.Rounded.BookmarkAdd,
-                                            contentDescription = if (saveState.savedToLibrary) "Saved to library" else "Save album to library",
+                                            contentDescription = if (saveState.savedToLibrary) localizationContext.getString(com.lastwave.app.R.string.ui_saved_to_library_8a3c7a) else localizationContext.getString(com.lastwave.app.R.string.ui_save_album_to_library_fa8aab),
                                             modifier = Modifier.size(22.dp),
                                             tint = if (saveState.savedToLibrary) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSecondaryContainer,
                                         )
@@ -455,9 +457,9 @@ fun AlbumDetailScreen(
                                 !com.lastwave.app.util.ArtistHelper.isPlayCountOrStat(track.artist) &&
                                 !track.artist.equals(data.artist, ignoreCase = true)
                             ) {
-                                "${track.artist} \u2022 Track ${index + 1}"
+                                localizationContext.getString(com.lastwave.app.R.string.ui_final_492531908c98, (track.artist).toString(), (index + 1).toString())
                             } else {
-                                "Track ${index + 1}"
+                                localizationContext.getString(com.lastwave.app.R.string.ui_track_1_s_f4bf73, (index + 1).toString())
                             },
                             position = position,
                             isPlaying = isPlayingThis,
@@ -521,7 +523,7 @@ fun AlbumDetailScreen(
                             ) {
                                 Column(Modifier.padding(16.dp)) {
                                     Text(
-                                        text = "About this Album",
+                                        text = localizationContext.getString(com.lastwave.app.R.string.ui_about_this_album_8d7604),
                                         style = MaterialTheme.typography.titleSmall,
                                         fontWeight = FontWeight.Bold,
                                         color = MaterialTheme.colorScheme.primary,
@@ -542,7 +544,7 @@ fun AlbumDetailScreen(
                     if (data.otherAlbums.isNotEmpty()) {
                         item(key = "other_albums_header") {
                             Text(
-                                text = "More by ${data.artist}",
+                                text = localizationContext.getString(com.lastwave.app.R.string.ui_more_by_1_s_74556a, (data.artist).toString()),
                                 style = MaterialTheme.typography.titleLarge,
                                 fontWeight = FontWeight.Bold,
                                 modifier = Modifier.padding(top = 10.dp),
@@ -699,6 +701,8 @@ private fun AlbumCard(
     onClick: () -> Unit,
     artist: String = "",
 ) {
+    val localizationContext = androidx.compose.ui.platform.LocalContext.current
+
     Card(
         onClick = onClick,
         shape = RoundedCornerShape(20.dp),
@@ -748,7 +752,7 @@ private fun AlbumCard(
                 overflow = TextOverflow.Ellipsis,
             )
             Text(
-                text = item.type ?: "Album",
+                text = item.type ?: localizationContext.getString(com.lastwave.app.R.string.dl_struct_album_only_short),
                 style = MaterialTheme.typography.labelSmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 maxLines = 1,

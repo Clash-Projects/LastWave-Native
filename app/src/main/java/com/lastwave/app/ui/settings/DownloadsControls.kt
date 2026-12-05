@@ -167,7 +167,7 @@ internal fun DownloadTabBar(
                     .height(42.dp),
             ) {
                 Text(
-                    text = "${tab.label} ($count)",
+                    text = "${androidx.compose.ui.res.stringResource(tab.labelRes)} ($count)",
                     style = MaterialTheme.typography.labelLarge,
                     fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
                     maxLines = 1,
@@ -194,6 +194,8 @@ internal fun DownloadFilterControls(
     filterLyrics: Boolean,
     onToggleLyrics: () -> Unit,
 ) {
+    val localizationContext = androidx.compose.ui.platform.LocalContext.current
+
     var sortMenuExpanded by remember { mutableStateOf(false) }
 
     Column(
@@ -214,9 +216,9 @@ internal fun DownloadFilterControls(
                 placeholder = {
                     Text(
                         when (selectedTab) {
-                            DownloadTab.SONGS -> "Search songs, artists, albums..."
-                            DownloadTab.ARTISTS -> "Search downloaded artists..."
-                            DownloadTab.ALBUMS -> "Search downloaded albums..."
+                            DownloadTab.SONGS -> localizationContext.getString(com.lastwave.app.R.string.ui_search_songs_artists_albums_54bb0c)
+                            DownloadTab.ARTISTS -> localizationContext.getString(com.lastwave.app.R.string.ui_search_downloaded_artists_cb16c9)
+                            DownloadTab.ALBUMS -> localizationContext.getString(com.lastwave.app.R.string.ui_search_downloaded_albums_1d92c6)
                         },
                         style = MaterialTheme.typography.bodyMedium,
                         maxLines = 1,
@@ -270,7 +272,7 @@ internal fun DownloadFilterControls(
                                 DropdownMenuItem(
                                     text = {
                                         Text(
-                                            text = option.label,
+                                            text = androidx.compose.ui.res.stringResource(option.labelRes),
                                             fontWeight = if (songSort == option) FontWeight.Bold else FontWeight.Normal,
                                             color = if (songSort == option) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
                                         )
@@ -287,7 +289,7 @@ internal fun DownloadFilterControls(
                                 DropdownMenuItem(
                                     text = {
                                         Text(
-                                            text = option.label,
+                                            text = androidx.compose.ui.res.stringResource(option.labelRes),
                                             fontWeight = if (artistSort == option) FontWeight.Bold else FontWeight.Normal,
                                             color = if (artistSort == option) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
                                         )
@@ -304,7 +306,7 @@ internal fun DownloadFilterControls(
                                 DropdownMenuItem(
                                     text = {
                                         Text(
-                                            text = option.label,
+                                            text = androidx.compose.ui.res.stringResource(option.labelRes),
                                             fontWeight = if (albumSort == option) FontWeight.Bold else FontWeight.Normal,
                                             color = if (albumSort == option) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
                                         )

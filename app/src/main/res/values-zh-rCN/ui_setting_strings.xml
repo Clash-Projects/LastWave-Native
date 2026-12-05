@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ui_setting_aa9fdeca8163" formatted="false">"优先使用最快返回的逐字歌词，LRCLIB 作为备用来源"</string>
+    <string name="ui_setting_5a2a2ecf1bc7" formatted="false">"优先使用 Apple 逐字或逐行同步歌词"</string>
+    <string name="ui_setting_d1c62d17cd08" formatted="false">"优先使用按 ISRC 匹配的 TTML 逐字歌词与 LRC 歌词"</string>
+    <string name="ui_setting_d850c6c26861" formatted="false">"优先使用 Apple Music 逐字同步歌词"</string>
+    <string name="ui_setting_6689d2dbf929" formatted="false">"优先使用逐字同步歌词"</string>
+    <string name="ui_setting_fab7c64e6f2e" formatted="false">"优先使用 QQ 音乐卡拉 OK 逐字时间轴"</string>
+    <string name="ui_setting_01674ed5c3d3" formatted="false">"优先使用 KRC 逐字同步歌词"</string>
+    <string name="ui_setting_71e158c168f6" formatted="false">"优先使用匹配当前录音的逐字歌词"</string>
+    <string name="ui_setting_3777fd4c77b9" formatted="false">"优先使用大型歌词库的逐行同步歌词"</string>
+    <string name="ui_setting_0001a1a33a55" formatted="false">"优先使用社区逐行同步歌词"</string>
+    <string name="ui_setting_5d6ae2fa6041" formatted="false">"优先使用社区镜像的逐字同步歌词"</string>
+    <string name="ui_setting_d018e9a2639a" formatted="false">"优先使用社区提交的同步歌词"</string>
+    <string name="ui_setting_5d059868d316" formatted="false">"优先使用当前播放视频的定时字幕"</string>
+    <string name="ui_setting_887eb1c8686b" formatted="false">"优先使用视频歌词标签页中的纯文本歌词"</string>
+    <string name="ui_setting_0b8093558674" formatted="false">"优先使用社区逐行同步 LRC 歌词"</string>
+    <string name="ui_setting_961c3c5cad11" formatted="false">"优先使用 Spotify Color Lyrics 同步歌词"</string>
+    <string name="ui_setting_278fc6eb1a4c" formatted="false">"网页纯文本歌词库，最后尝试"</string>
+    <string name="ui_setting_4389c6019e65" formatted="false">"流动封面"</string>
+    <string name="ui_setting_c72a2bd66932" formatted="false">"封面配色随动画流动旋转"</string>
+    <string name="ui_setting_3cc735f05a9d" formatted="false">"模糊封面"</string>
+    <string name="ui_setting_a1c0108ef704" formatted="false">"静态模糊封面搭配氛围光效"</string>
+    <string name="ui_setting_2257e38e49b1" formatted="false">"Material You Monet 渐变背景"</string>
+    <string name="ui_setting_0468c4dbe56b" formatted="false">"纯色背景"</string>
+    <string name="ui_setting_5639138ea541" formatted="false">"简洁的深色背景"</string>
+    <string name="ui_setting_ca9184520d0e" formatted="false">"封面 Monet 配色"</string>
+    <string name="ui_setting_32fae90506b0" formatted="false">"根据每首歌曲的封面动态调整"</string>
+    <string name="ui_setting_beef04589475" formatted="false">"系统壁纸 Monet 配色"</string>
+    <string name="ui_setting_71b2f8c00568" formatted="false">"匹配设备的 Material You 壁纸配色"</string>
+    <string name="ui_setting_83913b17e551" formatted="false">"自定义 Monet 配色"</string>
+    <string name="ui_setting_825288661b70" formatted="false">"根据所选颜色生成 Material You 调色板"</string>
+    <string name="ui_setting_39bd820eb76a" formatted="false">"快速开始"</string>
+    <string name="ui_setting_f8c406a3cb98" formatted="false">"先以 Opus 播放，所选音质就绪后再切换"</string>
+    <string name="ui_setting_96758730535a" formatted="false">"优先最佳音质"</string>
+    <string name="ui_setting_bad8d69f1242" formatted="false">"最多等待 8 秒获取所选音质，之后使用 Opus"</string>
+    <string name="ui_setting_9e9307ad5532" formatted="false">"不升级音质"</string>
+    <string name="ui_setting_9db2e90245d2" formatted="false">"整首歌曲保持开始播放时的音频流"</string>
+    <string name="ui_setting_df4bd2c9d8a9" formatted="false">"原生输出（DoP）"</string>
+    <string name="ui_setting_d6c43e6c873f" formatted="false">"通过通用 DoP v1.0 标准向兼容的 USB DAC 传输位完美的 1 位 DSD 音频流（绕过 DSP 与均衡器）"</string>
+    <string name="ui_setting_6c07ecc69efa" formatted="false">"转换为 PCM"</string>
+    <string name="ui_setting_e31c6fe7d242" formatted="false">"将 DSD 转换为高解析度 32 位浮点 PCM，兼容所有输出并支持均衡器与 DSP"</string>
+</resources>

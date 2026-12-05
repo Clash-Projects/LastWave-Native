@@ -145,6 +145,8 @@ internal fun AutoMixPopupHost(
     player: MusicPlayer,
     tracks: List<PlayableTrack>,
 ) {
+    val localizationContext = androidx.compose.ui.platform.LocalContext.current
+
     LaunchedEffect(telemetry.phase, telemetry.view, trackKey) {
         if (telemetry.phase == BlendPhase.BLENDING) {
             ui.observedCompletion = null
@@ -302,7 +304,7 @@ internal fun AutoMixPopupHost(
                                 IconButton(onClick = ui::dismiss) {
                                     Icon(
                                         Icons.Rounded.Close,
-                                        contentDescription = "Close AutoMix",
+                                        contentDescription = localizationContext.getString(com.lastwave.app.R.string.ui_close_automix_716393),
                                         tint = StudioContent.copy(alpha = 0.7f),
                                         modifier = Modifier.size(20.dp),
                                     )

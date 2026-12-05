@@ -37,6 +37,8 @@ data class PodcastShowUiState(
 class PodcastShowViewModel @Inject constructor(
     private val repository: PodcastRepository,
     private val musicPlayer: MusicPlayer,
+
+    @dagger.hilt.android.qualifiers.ApplicationContext private val localizationContext: android.content.Context,
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(PodcastShowUiState())
@@ -60,7 +62,7 @@ class PodcastShowViewModel @Inject constructor(
                     _uiState.update {
                         it.copy(
                             isLoading = false,
-                            error = "Couldn't load this podcast right now.",
+                            error = com.lastwave.app.util.AppLocaleManager.wrap(localizationContext).getString(com.lastwave.app.R.string.ui_couldn_t_load_this_podcast_right_now_c8a421),
                         )
                     }
                     return@launch
@@ -81,7 +83,7 @@ class PodcastShowViewModel @Inject constructor(
                 _uiState.update {
                     it.copy(
                         isLoading = false,
-                        error = error.message ?: "Couldn't load this podcast. Tap Retry.",
+                        error = error.message ?: com.lastwave.app.util.AppLocaleManager.wrap(localizationContext).getString(com.lastwave.app.R.string.ui_couldn_t_load_this_podcast_tap_retry_204367),
                     )
                 }
             }

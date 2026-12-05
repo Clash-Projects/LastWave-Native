@@ -35,6 +35,8 @@ fun LyricsStyleDialog(
     onSelectStyle: (LyricsStyle) -> Unit,
     onDismiss: () -> Unit,
 ) {
+    val localizationContext = androidx.compose.ui.platform.LocalContext.current
+
     Dialog(
         onDismissRequest = onDismiss,
         properties = DialogProperties(usePlatformDefaultWidth = false),
@@ -60,7 +62,7 @@ fun LyricsStyleDialog(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Text(
-                        text = "Lyrics style",
+                        text = localizationContext.getString(com.lastwave.app.R.string.ui_lyrics_style_635601),
                         style = MaterialTheme.typography.titleLarge,
                         fontWeight = FontWeight.SemiBold,
                         color = MaterialTheme.colorScheme.onSurface,
@@ -69,7 +71,7 @@ fun LyricsStyleDialog(
                     IconButton(onClick = onDismiss) {
                         Icon(
                             Icons.Rounded.Close,
-                            contentDescription = "Close",
+                            contentDescription = localizationContext.getString(com.lastwave.app.R.string.common_close),
                             tint = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
@@ -96,7 +98,7 @@ fun LyricsStyleDialog(
                             horizontalArrangement = Arrangement.SpaceBetween,
                         ) {
                             Text(
-                                text = style.displayName,
+                                text = androidx.compose.ui.res.stringResource(style.displayNameRes),
                                 style = MaterialTheme.typography.bodyLarge,
                                 fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
                                 color = if (selected) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,

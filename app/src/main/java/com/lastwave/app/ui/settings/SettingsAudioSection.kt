@@ -389,6 +389,8 @@ internal fun AutoMixControlsCard(
     onSpectralSweepsChange: (Boolean) -> Unit,
     position: GroupPosition = GroupPosition.SINGLE,
 ) {
+    val localizationContext = androidx.compose.ui.platform.LocalContext.current
+
     val haptic = androidx.compose.ui.platform.LocalHapticFeedback.current
     val shape = groupShape(position)
 
@@ -441,7 +443,7 @@ internal fun AutoMixControlsCard(
                 Spacer(Modifier.width(16.dp))
                 Column(Modifier.weight(1f)) {
                     Text(
-                        "Transition Duration",
+                        localizationContext.getString(com.lastwave.app.R.string.ui_transition_duration_8fb051),
                         style = MaterialTheme.typography.bodyLarge,
                         fontWeight = FontWeight.Medium,
                     )
@@ -470,7 +472,7 @@ internal fun AutoMixControlsCard(
                 ) {
                     Icon(
                         imageVector = if (isExpanded) Icons.Rounded.KeyboardArrowUp else Icons.Rounded.KeyboardArrowDown,
-                        contentDescription = if (isExpanded) "Collapse transition duration" else "Expand transition duration",
+                        contentDescription = if (isExpanded) localizationContext.getString(com.lastwave.app.R.string.ui_latest_48d613ae39f8) else localizationContext.getString(com.lastwave.app.R.string.ui_latest_c9403658a552),
                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.size(20.dp),
                     )
@@ -524,9 +526,9 @@ internal fun AutoMixControlsCard(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween,
                     ) {
-                        Text("Auto", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.outline)
-                        Text("20s", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.outline)
-                        Text("30s", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.outline)
+                        Text(localizationContext.getString(com.lastwave.app.R.string.video_quality_auto), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.outline)
+                        Text(localizationContext.getString(com.lastwave.app.R.string.ui_extra_47369c14b2), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.outline)
+                        Text(localizationContext.getString(com.lastwave.app.R.string.ui_extra_790739d6ba), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.outline)
                     }
                 }
             }
@@ -551,14 +553,14 @@ internal fun AutoMixControlsCard(
                 Spacer(Modifier.width(16.dp))
                 Column(Modifier.weight(1f)) {
                     Text(
-                        "Bass swap",
+                        localizationContext.getString(com.lastwave.app.R.string.ui_bass_swap_47eede),
                         style = MaterialTheme.typography.bodyLarge,
                         fontWeight = FontWeight.Medium,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
                     )
                     Text(
-                        "Hands the low end over on the beat so basslines never stack",
+                        localizationContext.getString(com.lastwave.app.R.string.ui_hands_the_low_end_over_on_the_beat_so_basslines__6950a4),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         maxLines = 1,
@@ -595,6 +597,8 @@ internal fun MusicHapticsControlsCard(
     onBatterySaverChange: (Boolean) -> Unit,
     position: GroupPosition = GroupPosition.SINGLE,
 ) {
+    val localizationContext = androidx.compose.ui.platform.LocalContext.current
+
     val shape = groupShape(position)
 
     Card(
@@ -620,7 +624,7 @@ internal fun MusicHapticsControlsCard(
                     ) {
                         Icon(Icons.Rounded.Info, contentDescription = null, modifier = Modifier.size(18.dp))
                         Text(
-                            text = "Paused while Bit-Perfect USB DAC bypass is active",
+                            text = localizationContext.getString(com.lastwave.app.R.string.ui_paused_while_bit_perfect_usb_dac_bypass_is_activ_d8ccd4),
                             style = MaterialTheme.typography.bodySmall,
                         )
                     }
@@ -629,7 +633,7 @@ internal fun MusicHapticsControlsCard(
 
             // 1. Mode Selector Chips
             Text(
-                text = "Haptic Mode",
+                text = localizationContext.getString(com.lastwave.app.R.string.ui_haptic_mode_770109),
                 style = MaterialTheme.typography.labelLarge,
                 fontWeight = FontWeight.SemiBold,
                 color = MaterialTheme.colorScheme.primary,
@@ -645,7 +649,7 @@ internal fun MusicHapticsControlsCard(
                         onClick = { onModeChange(mode) },
                         label = {
                             Text(
-                                mode.label,
+                                androidx.compose.ui.res.stringResource(mode.labelRes),
                                 style = MaterialTheme.typography.labelMedium,
                                 fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal,
                             )
@@ -655,7 +659,7 @@ internal fun MusicHapticsControlsCard(
                 }
             }
             Text(
-                text = config.mode.subtitle,
+                text = androidx.compose.ui.res.stringResource(config.mode.subtitleRes),
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.padding(top = 6.dp, bottom = 12.dp),
@@ -666,7 +670,7 @@ internal fun MusicHapticsControlsCard(
 
             // 2. Intensity Segmented Button Chips
             Text(
-                text = "Vibration Intensity",
+                text = localizationContext.getString(com.lastwave.app.R.string.ui_vibration_intensity_2191bd),
                 style = MaterialTheme.typography.labelLarge,
                 fontWeight = FontWeight.SemiBold,
                 color = MaterialTheme.colorScheme.primary,
@@ -682,7 +686,7 @@ internal fun MusicHapticsControlsCard(
                         onClick = { onIntensityChange(intensity) },
                         label = {
                             Text(
-                                intensity.label,
+                                androidx.compose.ui.res.stringResource(intensity.labelRes),
                                 style = MaterialTheme.typography.labelMedium,
                                 fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal,
                             )
@@ -693,9 +697,9 @@ internal fun MusicHapticsControlsCard(
             }
             Text(
                 text = when (config.intensity) {
-                    MusicHapticsIntensity.LIGHT -> "Subtle 35% pulse for relaxed listening"
-                    MusicHapticsIntensity.MEDIUM -> "Balanced 65% pulse tuned for standard rhythm"
-                    MusicHapticsIntensity.STRONG -> "Full 100% kick for heavy bass drops & transients"
+                    MusicHapticsIntensity.LIGHT -> localizationContext.getString(com.lastwave.app.R.string.ui_subtle_35_pulse_for_relaxed_listening_a0db04)
+                    MusicHapticsIntensity.MEDIUM -> localizationContext.getString(com.lastwave.app.R.string.ui_balanced_65_pulse_tuned_for_standard_rhythm_a2604d)
+                    MusicHapticsIntensity.STRONG -> localizationContext.getString(com.lastwave.app.R.string.ui_full_100_kick_for_heavy_bass_drops_transients_6a95e9)
                 },
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -707,7 +711,7 @@ internal fun MusicHapticsControlsCard(
 
             // 3. Engine Routing Selector
             Text(
-                text = "Engine Routing",
+                text = localizationContext.getString(com.lastwave.app.R.string.ui_engine_routing_f7033f),
                 style = MaterialTheme.typography.labelLarge,
                 fontWeight = FontWeight.SemiBold,
                 color = MaterialTheme.colorScheme.primary,
@@ -726,9 +730,9 @@ internal fun MusicHapticsControlsCard(
                         label = {
                             Text(
                                 when (engine) {
-                                    MusicHapticsEngineMode.AUTO -> "Auto"
-                                    MusicHapticsEngineMode.DSP_PRECISION -> "DSP"
-                                    MusicHapticsEngineMode.HARDWARE_NATIVE -> "Hardware"
+                                    MusicHapticsEngineMode.AUTO -> localizationContext.getString(com.lastwave.app.R.string.video_quality_auto)
+                                    MusicHapticsEngineMode.DSP_PRECISION -> localizationContext.getString(com.lastwave.app.R.string.sig_node_dsp)
+                                    MusicHapticsEngineMode.HARDWARE_NATIVE -> localizationContext.getString(com.lastwave.app.R.string.ui_hardware_b76ab6)
                                 },
                                 style = MaterialTheme.typography.labelMedium,
                                 fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal,
@@ -739,9 +743,9 @@ internal fun MusicHapticsControlsCard(
                 }
             }
             val engineDesc = when (config.engineMode) {
-                MusicHapticsEngineMode.AUTO -> if (isHardwareAvailable) "Hardware HapticGenerator for Whole Song; DSP for filtered modes" else "Precision Media3 DSP engine active"
-                MusicHapticsEngineMode.DSP_PRECISION -> "Precision Media3 transient analyzer (consistent across all devices)"
-                MusicHapticsEngineMode.HARDWARE_NATIVE -> if (isHardwareAvailable) "Android 12+ hardware HapticGenerator coupled to audio HAL" else "Unavailable on this hardware (falling back to DSP)"
+                MusicHapticsEngineMode.AUTO -> if (isHardwareAvailable) com.lastwave.app.util.AppLocaleManager.wrap(localizationContext).getString(com.lastwave.app.R.string.ui_hardware_hapticgenerator_for_whole_song_dsp_for__94fdcf) else com.lastwave.app.util.AppLocaleManager.wrap(localizationContext).getString(com.lastwave.app.R.string.ui_precision_media3_dsp_engine_active_6688d8)
+                MusicHapticsEngineMode.DSP_PRECISION -> com.lastwave.app.util.AppLocaleManager.wrap(localizationContext).getString(com.lastwave.app.R.string.ui_precision_media3_transient_analyzer_consistent_a_fdffeb)
+                MusicHapticsEngineMode.HARDWARE_NATIVE -> if (isHardwareAvailable) com.lastwave.app.util.AppLocaleManager.wrap(localizationContext).getString(com.lastwave.app.R.string.ui_android_12_hardware_hapticgenerator_coupled_to_a_cbd1e5) else com.lastwave.app.util.AppLocaleManager.wrap(localizationContext).getString(com.lastwave.app.R.string.ui_unavailable_on_this_hardware_falling_back_to_dsp_4d5bae)
             }
             Text(
                 text = engineDesc,
@@ -761,12 +765,12 @@ internal fun MusicHapticsControlsCard(
             ) {
                 Column(Modifier.weight(1f)) {
                     Text(
-                        "Pause on Battery Saver",
+                        localizationContext.getString(com.lastwave.app.R.string.ui_pause_on_battery_saver_f4cd6d),
                         style = MaterialTheme.typography.bodyMedium,
                         fontWeight = FontWeight.Medium,
                     )
                     Text(
-                        "Preserves battery when Android Power Saver is active",
+                        localizationContext.getString(com.lastwave.app.R.string.ui_preserves_battery_when_android_power_saver_is_ac_4a0187),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -935,16 +939,18 @@ internal fun DsdOutputModeDialog(
     onSelect: (DsdOutputMode) -> Unit,
     onDismiss: () -> Unit,
 ) {
+    val localizationContext = androidx.compose.ui.platform.LocalContext.current
+
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("DSD Output Mode") },
+        title = { Text(localizationContext.getString(com.lastwave.app.R.string.ui_latest_479895a85e7b)) },
         text = {
             Column(
                 modifier = Modifier.verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {
                 Text(
-                    "Choose how 1-bit DSD audio streams to your playback device:",
+                    localizationContext.getString(com.lastwave.app.R.string.ui_latest_26a311a77626),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -963,12 +969,12 @@ internal fun DsdOutputModeDialog(
                         Spacer(Modifier.width(8.dp))
                         Column(Modifier.weight(1f)) {
                             Text(
-                                mode.title,
+                                androidx.compose.ui.res.stringResource(mode.titleRes),
                                 style = MaterialTheme.typography.bodyMedium,
                                 fontWeight = if (selected) FontWeight.Bold else FontWeight.SemiBold,
                             )
                             Text(
-                                mode.subtitle,
+                                androidx.compose.ui.res.stringResource(mode.subtitleRes),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
@@ -990,6 +996,8 @@ internal fun ClarityPresetDialog(
     onSelect: (Int) -> Unit,
     onDismiss: () -> Unit,
 ) {
+    val localizationContext = androidx.compose.ui.platform.LocalContext.current
+
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.set_clarity_title)) },
@@ -999,7 +1007,7 @@ internal fun ClarityPresetDialog(
                 verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {
                 Text(
-                    "Tunes the Studio Master Clarity chain to the output. Reference is the unmodified shipping curve.",
+                    localizationContext.getString(com.lastwave.app.R.string.set_clarity_desc),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -1044,16 +1052,18 @@ internal fun UsbVolumeModeDialog(
     onSelect: (com.lastwave.app.playback.usb.UsbVolumeMode) -> Unit,
     onDismiss: () -> Unit,
 ) {
+    val localizationContext = androidx.compose.ui.platform.LocalContext.current
+
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("USB DAC Volume Mode") },
+        title = { Text(localizationContext.getString(com.lastwave.app.R.string.ui_latest_4c9c90c2c904)) },
         text = {
             Column(
                 modifier = Modifier.verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {
                 Text(
-                    "Choose how volume is controlled during Exclusive USB playback:",
+                    localizationContext.getString(com.lastwave.app.R.string.ui_latest_4cc4e83a4a92),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -1072,12 +1082,12 @@ internal fun UsbVolumeModeDialog(
                         Spacer(Modifier.width(8.dp))
                         Column(Modifier.weight(1f)) {
                             Text(
-                                mode.title,
+                                androidx.compose.ui.res.stringResource(mode.titleRes),
                                 style = MaterialTheme.typography.bodyMedium,
                                 fontWeight = if (selected) FontWeight.Bold else FontWeight.SemiBold,
                             )
                             Text(
-                                mode.subtitle,
+                                androidx.compose.ui.res.stringResource(mode.subtitleRes),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )

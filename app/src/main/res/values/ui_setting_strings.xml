@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ui_setting_aa9fdeca8163" formatted="false">"Fastest word-sync wins, LRCLIB fallback"</string>
+    <string name="ui_setting_5a2a2ecf1bc7" formatted="false">"Syllable &amp; line-synced Apple lyrics first"</string>
+    <string name="ui_setting_d1c62d17cd08" formatted="false">"ISRC-indexed syllable TTML &amp; LRC first"</string>
+    <string name="ui_setting_d850c6c26861" formatted="false">"Syllable-synced Apple Music lyrics first"</string>
+    <string name="ui_setting_6689d2dbf929" formatted="false">"Word-synced lyrics first"</string>
+    <string name="ui_setting_fab7c64e6f2e" formatted="false">"QQ Music karaoke word timings first"</string>
+    <string name="ui_setting_01674ed5c3d3" formatted="false">"KRC word-synced lyrics first"</string>
+    <string name="ui_setting_71e158c168f6" formatted="false">"Recording-matched syllable lyrics first"</string>
+    <string name="ui_setting_3777fd4c77b9" formatted="false">"Largest catalogue line-sync first"</string>
+    <string name="ui_setting_0001a1a33a55" formatted="false">"Line-synced community lyrics first"</string>
+    <string name="ui_setting_5d6ae2fa6041" formatted="false">"Syllable-synced on community mirrors first"</string>
+    <string name="ui_setting_d018e9a2639a" formatted="false">"Community-submitted synced lyrics first"</string>
+    <string name="ui_setting_5d059868d316" formatted="false">"Timed captions from the playing video first"</string>
+    <string name="ui_setting_887eb1c8686b" formatted="false">"Plain lyrics from the video\'s Lyrics tab first"</string>
+    <string name="ui_setting_0b8093558674" formatted="false">"Community line-synced LRC first"</string>
+    <string name="ui_setting_961c3c5cad11" formatted="false">"Spotify Color Lyrics time-synced lyrics first"</string>
+    <string name="ui_setting_278fc6eb1a4c" formatted="false">"Plain-text web catalogue, tried last"</string>
+    <string name="ui_setting_4389c6019e65" formatted="false">"Fluid Artwork"</string>
+    <string name="ui_setting_c72a2bd66932" formatted="false">"Animated swirling artwork colors"</string>
+    <string name="ui_setting_3cc735f05a9d" formatted="false">"Blurred Artwork"</string>
+    <string name="ui_setting_a1c0108ef704" formatted="false">"Static blurred cover art with ambient glow"</string>
+    <string name="ui_setting_2257e38e49b1" formatted="false">"Material You Monet gradient backdrop"</string>
+    <string name="ui_setting_0468c4dbe56b" formatted="false">"Solid Surface"</string>
+    <string name="ui_setting_5639138ea541" formatted="false">"Clean minimal dark surface"</string>
+    <string name="ui_setting_ca9184520d0e" formatted="false">"Song Artwork Monet"</string>
+    <string name="ui_setting_32fae90506b0" formatted="false">"Adapts dynamically to each song\'s cover art"</string>
+    <string name="ui_setting_beef04589475" formatted="false">"System Wallpaper Monet"</string>
+    <string name="ui_setting_71b2f8c00568" formatted="false">"Matches your device\'s Material You wallpaper palette"</string>
+    <string name="ui_setting_83913b17e551" formatted="false">"Custom Monet Color"</string>
+    <string name="ui_setting_825288661b70" formatted="false">"Generate a Material You palette from your chosen color"</string>
+    <string name="ui_setting_39bd820eb76a" formatted="false">"Fast start"</string>
+    <string name="ui_setting_f8c406a3cb98" formatted="false">"Start on Opus, then switch to your quality when ready"</string>
+    <string name="ui_setting_96758730535a" formatted="false">"Best quality first"</string>
+    <string name="ui_setting_bad8d69f1242" formatted="false">"Wait up to 8 s for your quality, then Opus"</string>
+    <string name="ui_setting_9e9307ad5532" formatted="false">"Never upgrade"</string>
+    <string name="ui_setting_9db2e90245d2" formatted="false">"Keep the stream a song starts with"</string>
+    <string name="ui_setting_df4bd2c9d8a9" formatted="false">"Native (DoP)"</string>
+    <string name="ui_setting_d6c43e6c873f" formatted="false">"Bit-perfect 1-bit DSD stream via universal DoP v1.0 standard to supported USB DACs (bypasses DSP &amp; EQ)"</string>
+    <string name="ui_setting_6c07ecc69efa" formatted="false">"Convert to PCM"</string>
+    <string name="ui_setting_e31c6fe7d242" formatted="false">"Decimates DSD to high-res 32-bit float PCM; compatible with all outputs and enables EQ &amp; DSP"</string>
+</resources>

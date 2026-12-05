@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ui_mode_d7c405554e">lrc.red</string>
+    <string name="ui_mode_52c5438944">Apple Music</string>
+    <string name="ui_mode_d03b02fabe">BetterLyrics</string>
+    <string name="ui_mode_3d23eaa7d1">QQ音乐逐字歌词</string>
+    <string name="ui_mode_6c07db7f6f">酷狗音乐</string>
+    <string name="ui_mode_8b29160851">音节同步</string>
+    <string name="ui_mode_209e8a73d4">LRCLIB</string>
+    <string name="ui_mode_1e8b3c743b">LyricsPlus</string>
+    <string name="ui_mode_3275c76740">Unison</string>
+    <string name="ui_mode_154dc07685">YouTube 字幕</string>
+    <string name="ui_mode_e43c258d08">优先使用视频“歌词”标签页中的同步歌词和纯文本歌词</string>
+    <string name="ui_mode_434243e902">Megalobiz</string>
+    <string name="ui_mode_cca9b4dd37">Genius</string>
+    <string name="ui_mode_2d2a0b372b">YouLyPlus</string>
+    <string name="ui_mode_9cf2f9cdfa">优先逐字歌词，回退至逐行歌词和纯文本歌词</string>
+    <string name="ui_mode_37b5395532">网易云音乐</string>
+    <string name="ui_mode_0f40c6a288">优先逐字歌词，回退至逐行歌词</string>
+    <string name="ui_mode_057d57ced9">Paxsenix</string>
+    <string name="ui_mode_130cd7fe33">经典</string>
+    <string name="ui_mode_b246e5cf90">原版封面播放器</string>
+    <string name="ui_mode_b6c22d03ac">环绕</string>
+    <string name="ui_mode_e5441ea675">圆形封面与宽敞的居中布局</string>
+    <string name="ui_mode_eede504253">拼贴</string>
+    <string name="ui_mode_3e82d21441">不对称封面与醒目的杂志风格标题</string>
+    <string name="ui_mode_5ef498f1fa">紧凑封套搭配柔和色调的控制区</string>
+    <string name="ui_mode_9c30a3485a">画廊</string>
+    <string name="ui_mode_3241fc16ae">拱形封面与简洁说明</string>
+</resources>

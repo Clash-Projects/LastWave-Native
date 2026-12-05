@@ -23,6 +23,8 @@ import org.junit.Before
 import org.junit.Test
 
 @OptIn(ExperimentalCoroutinesApi::class)
+@org.junit.runner.RunWith(org.robolectric.RobolectricTestRunner::class)
+@org.robolectric.annotation.Config(sdk = [29], application = android.app.Application::class, qualifiers = "en")
 class GenerateSeedSearchTest {
     private val repository = mockk<GenerateRepository>()
     private lateinit var viewModel: GenerateViewModel
@@ -37,7 +39,7 @@ class GenerateSeedSearchTest {
             GenerationStatus(),
             MixLauncher(),
             mockk<com.lastwave.app.playback.MusicPlayer>(relaxed = true),
-        )
+         localizationContext = org.robolectric.RuntimeEnvironment.getApplication())
     }
 
     @After

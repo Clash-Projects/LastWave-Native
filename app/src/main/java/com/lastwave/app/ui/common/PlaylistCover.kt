@@ -36,6 +36,8 @@ fun PlaylistCover(
     modifier: Modifier = Modifier,
     cornerRadius: Dp = 14.dp,
 ) {
+    val localizationContext = androidx.compose.ui.platform.LocalContext.current
+
     val context = LocalContext.current
     val shape = RoundedCornerShape(cornerRadius)
     val directCover = playlist.customCoverUri?.takeIf(String::isNotBlank)
@@ -78,7 +80,7 @@ fun PlaylistCover(
             }
             AsyncImage(
                 model = imageRequest,
-                contentDescription = "${playlist.title} cover",
+                contentDescription = localizationContext.getString(com.lastwave.app.R.string.ui_1_s_cover_7b0a7f, (playlist.title).toString()),
                 contentScale = ContentScale.Crop,
                 placeholder = lastSuccessfulPainter,
                 error = lastSuccessfulPainter,

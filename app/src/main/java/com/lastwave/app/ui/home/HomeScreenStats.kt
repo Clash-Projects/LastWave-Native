@@ -146,6 +146,8 @@ internal fun LocalStatsBanner(
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val localizationContext = androidx.compose.ui.platform.LocalContext.current
+
     Surface(
         shape = RoundedCornerShape(16.dp),
         color = MaterialTheme.colorScheme.secondaryContainer,
@@ -158,9 +160,9 @@ internal fun LocalStatsBanner(
         ) {
             Text(
                 if (isOfflineFallback) {
-                    "Last.fm unreachable \u2014 showing local plays \u00b7 Tap to retry"
+                    localizationContext.getString(com.lastwave.app.R.string.ui_last_fm_unreachable_showing_local_plays_tap_to_r_92681a)
                 } else {
-                    "Connect Last.fm in Settings to sync global scrobbles"
+                    localizationContext.getString(com.lastwave.app.R.string.ui_connect_last_fm_in_settings_to_sync_global_scrob_79e7c9)
                 },
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSecondaryContainer,
@@ -177,9 +179,11 @@ internal fun PodiumSection(
     tags: List<String>,
     modifier: Modifier = Modifier,
 ) {
+    val localizationContext = androidx.compose.ui.platform.LocalContext.current
+
     Column(modifier = modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(12.dp)) {
         if (artists.isNotEmpty()) {
-            PodiumSectionTitle("Top Artists")
+            PodiumSectionTitle(localizationContext.getString(com.lastwave.app.R.string.fr_tab_artists))
             LazyRow(
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
                 contentPadding = PaddingValues(horizontal = 2.dp),
@@ -190,7 +194,7 @@ internal fun PodiumSection(
             }
         }
         if (albums.isNotEmpty()) {
-            PodiumSectionTitle("Top Albums")
+            PodiumSectionTitle(localizationContext.getString(com.lastwave.app.R.string.ui_top_albums_0db744))
             LazyRow(
                 horizontalArrangement = Arrangement.spacedBy(12.dp),
                 contentPadding = PaddingValues(horizontal = 2.dp),
@@ -201,7 +205,7 @@ internal fun PodiumSection(
             }
         }
         if (tags.isNotEmpty()) {
-            PodiumSectionTitle("Genres")
+            PodiumSectionTitle(localizationContext.getString(com.lastwave.app.R.string.ui_genres_96817a))
             LazyRow(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 contentPadding = PaddingValues(horizontal = 2.dp),
@@ -325,6 +329,8 @@ internal fun StatsCard(
     modifier: Modifier = Modifier,
     headlineLabel: String = "Scrobbles",
 ) {
+    val localizationContext = androidx.compose.ui.platform.LocalContext.current
+
     var visible by remember { mutableStateOf(false) }
     LaunchedEffect(Unit) { visible = true }
 
@@ -384,9 +390,9 @@ internal fun StatsCard(
                 Spacer(Modifier.height(12.dp))
 
                 Row(modifier = Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                    StatPill("Tracks", trackCount, Modifier.weight(1f))
-                    StatPill("Artists", artistCount, Modifier.weight(1f))
-                    StatPill("Albums", albumCount, Modifier.weight(1f))
+                    StatPill(localizationContext.getString(com.lastwave.app.R.string.pd_tracks_label), trackCount, Modifier.weight(1f))
+                    StatPill(localizationContext.getString(com.lastwave.app.R.string.local_tab_artists), artistCount, Modifier.weight(1f))
+                    StatPill(localizationContext.getString(com.lastwave.app.R.string.local_tab_albums), albumCount, Modifier.weight(1f))
                 }
             }
         }
@@ -447,6 +453,8 @@ internal fun StatsCompactRow(
     onOpenGenres: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val localizationContext = androidx.compose.ui.platform.LocalContext.current
+
     Surface(
         onClick = onExpand,
         shape = ExpressiveHeroShape,
@@ -482,9 +490,9 @@ internal fun StatsCompactRow(
                     )
                 }
             }
-            CompactStat("Tracks", trackCount, Modifier.weight(1f))
-            CompactStat("Artists", artistCount, Modifier.weight(1f))
-            CompactStat("Albums", albumCount, Modifier.weight(1f))
+            CompactStat(localizationContext.getString(com.lastwave.app.R.string.pd_tracks_label), trackCount, Modifier.weight(1f))
+            CompactStat(localizationContext.getString(com.lastwave.app.R.string.local_tab_artists), artistCount, Modifier.weight(1f))
+            CompactStat(localizationContext.getString(com.lastwave.app.R.string.local_tab_albums), albumCount, Modifier.weight(1f))
             Surface(
                 shape = ExpressivePillShape,
                 color = MaterialTheme.colorScheme.primary,

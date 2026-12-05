@@ -10,10 +10,10 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.sp
 
-enum class LyricsStyle(val id: String, val displayName: String) {
-    DEFAULT("default", "Default"),
-    FLOW("flow", "Flow"),
-    HALO("halo", "Halo");
+enum class LyricsStyle(val id: String, @androidx.annotation.StringRes val displayNameRes: Int) {
+    DEFAULT("default", com.lastwave.app.R.string.app_icon_default),
+    FLOW("flow", com.lastwave.app.R.string.ui_flow_86eff8),
+    HALO("halo", com.lastwave.app.R.string.ui_halo_f3681d);
 
     companion object {
         fun fromId(id: String?): LyricsStyle =

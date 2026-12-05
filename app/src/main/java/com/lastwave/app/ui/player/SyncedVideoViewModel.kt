@@ -360,8 +360,8 @@ class SyncedVideoViewModel @Inject constructor(
                 }
                 .onFailure { error ->
                     _uiState.value = SyncedVideoUiState.Error(
-                        message = error.message ?: "Unable to resolve video stream",
-                        noMatchingVideo = error.message?.startsWith("No verified music video found") == true,
+                        message = error.message ?: com.lastwave.app.util.AppLocaleManager.wrap(appContext).getString(com.lastwave.app.R.string.ui_unable_to_resolve_video_stream_57a9f7),
+                        noMatchingVideo = error.message?.startsWith(com.lastwave.app.util.AppLocaleManager.wrap(appContext).getString(com.lastwave.app.R.string.ui_latest_88b8e4586254)) == true,
                     )
                 }
         }
@@ -460,7 +460,7 @@ class SyncedVideoViewModel @Inject constructor(
                 videoRepository.searchVideoCandidates(title, artist, durationMs)
             }.getOrElse { error ->
                 if (videoPickerRequest == request) {
-                    _videoPickerState.value = VideoPickerUiState.Error(error.message ?: "Could not search videos")
+                    _videoPickerState.value = VideoPickerUiState.Error(error.message ?: com.lastwave.app.util.AppLocaleManager.wrap(appContext).getString(com.lastwave.app.R.string.ui_could_not_search_videos_6962bd))
                 }
                 return@launch
             }

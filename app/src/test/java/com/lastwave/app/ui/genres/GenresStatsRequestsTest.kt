@@ -26,7 +26,7 @@ import org.robolectric.annotation.Config
 
 @OptIn(ExperimentalCoroutinesApi::class)
 @RunWith(RobolectricTestRunner::class)
-@Config(manifest = Config.NONE)
+@Config(sdk = [29], application = android.app.Application::class, qualifiers = "en")
 class GenresStatsRequestsTest {
     private val dispatcher = StandardTestDispatcher()
     private val viewModels = mutableListOf<GenresViewModel>()
@@ -42,7 +42,7 @@ class GenresStatsRequestsTest {
     }
 
     private fun viewModel() = GenresViewModel(repository, mockk(relaxed = true),
-        mockk(relaxed = true), GenreExplorer(), mockk(relaxed = true)).also { viewModels += it }
+        mockk(relaxed = true), GenreExplorer(), mockk(relaxed = true), localizationContext = org.robolectric.RuntimeEnvironment.getApplication()).also { viewModels += it }
 
     @Test
     fun slowOverallResponseCannotReplaceSelectedWeek() = runTest(dispatcher) {
@@ -81,3 +81,4 @@ class GenresStatsRequestsTest {
         assertThat(vm.uiState.value.stats.first().name).isEqualTo("jazz")
     }
 }
+

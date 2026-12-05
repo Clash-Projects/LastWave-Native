@@ -76,33 +76,33 @@ data class DownloadedAlbum(
     val totalDurationMs: Long,
 )
 
-enum class SongSortOption(val id: String, val label: String) {
-    RECENT("recent", "Recently Added"),
-    OLDEST("oldest", "Oldest First"),
-    TITLE_AZ("title_az", "Title (A-Z)"),
-    ARTIST_AZ("artist_az", "Artist (A-Z)"),
-    SIZE_DESC("size_desc", "File Size");
+enum class SongSortOption(val id: String, @androidx.annotation.StringRes val labelRes: Int) {
+    RECENT("recent", com.lastwave.app.R.string.ui_recently_added_66560f),
+    OLDEST("oldest", com.lastwave.app.R.string.ui_oldest_first_06dc81),
+    TITLE_AZ("title_az", com.lastwave.app.R.string.ui_title_a_z_fe7b7e),
+    ARTIST_AZ("artist_az", com.lastwave.app.R.string.ui_artist_a_z_3205a4),
+    SIZE_DESC("size_desc", com.lastwave.app.R.string.details_file_size);
 
     companion object {
         fun fromId(id: String?): SongSortOption = entries.firstOrNull { it.id == id } ?: RECENT
     }
 }
 
-enum class ArtistSortOption(val id: String, val label: String) {
-    NAME_AZ("name_az", "Name (A-Z)"),
-    MOST_SONGS("most_songs", "Most Songs"),
-    STORAGE_SIZE("storage_size", "Storage Size");
+enum class ArtistSortOption(val id: String, @androidx.annotation.StringRes val labelRes: Int) {
+    NAME_AZ("name_az", com.lastwave.app.R.string.ui_name_a_z_fd07da),
+    MOST_SONGS("most_songs", com.lastwave.app.R.string.ui_most_songs_99c0dd),
+    STORAGE_SIZE("storage_size", com.lastwave.app.R.string.ui_storage_size_ff8fec);
 
     companion object {
         fun fromId(id: String?): ArtistSortOption = entries.firstOrNull { it.id == id } ?: NAME_AZ
     }
 }
 
-enum class AlbumSortOption(val id: String, val label: String) {
-    TITLE_AZ("title_az", "Title (A-Z)"),
-    ARTIST_AZ("artist_az", "Artist (A-Z)"),
-    MOST_TRACKS("most_tracks", "Most Tracks"),
-    RECENT("recent", "Recently Added");
+enum class AlbumSortOption(val id: String, @androidx.annotation.StringRes val labelRes: Int) {
+    TITLE_AZ("title_az", com.lastwave.app.R.string.ui_title_a_z_fe7b7e),
+    ARTIST_AZ("artist_az", com.lastwave.app.R.string.ui_artist_a_z_3205a4),
+    MOST_TRACKS("most_tracks", com.lastwave.app.R.string.ui_most_tracks_ec4c8b),
+    RECENT("recent", com.lastwave.app.R.string.ui_recently_added_66560f);
 
     companion object {
         fun fromId(id: String?): AlbumSortOption = entries.firstOrNull { it.id == id } ?: TITLE_AZ

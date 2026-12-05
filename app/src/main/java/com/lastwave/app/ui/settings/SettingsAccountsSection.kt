@@ -272,6 +272,8 @@ internal fun YouTubeAccountRow(
     position: GroupPosition,
     isHighlighted: Boolean = false,
 ) {
+    val localizationContext = androidx.compose.ui.platform.LocalContext.current
+
     val shape = groupShape(position)
     Card(
         shape = shape,
@@ -297,12 +299,12 @@ internal fun YouTubeAccountRow(
             Spacer(Modifier.width(16.dp))
             Column(Modifier.weight(1f)) {
                 Text(
-                    "YouTube Music Account",
+                    localizationContext.getString(com.lastwave.app.R.string.ui_youtube_music_account_70902a),
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 Text(
-                    accountName.ifBlank { "Connected" },
+                    accountName.ifBlank { com.lastwave.app.util.AppLocaleManager.wrap(localizationContext).getString(com.lastwave.app.R.string.ui_connected_c2f9b7) },
                     style = MaterialTheme.typography.bodyLarge,
                     fontWeight = FontWeight.Medium,
                     maxLines = 1,
@@ -337,6 +339,8 @@ internal fun SpotifyAccountRow(
     position: GroupPosition,
     isHighlighted: Boolean = false,
 ) {
+    val localizationContext = androidx.compose.ui.platform.LocalContext.current
+
     val shape = groupShape(position)
     Card(
         onClick = onClick,
@@ -363,19 +367,19 @@ internal fun SpotifyAccountRow(
             Spacer(Modifier.width(16.dp))
             Column(Modifier.weight(1f)) {
                 Text(
-                    "Spotify Account",
+                    localizationContext.getString(com.lastwave.app.R.string.ui_spotify_account_56f3de),
                     style = MaterialTheme.typography.labelSmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 Text(
-                    "Connected (sp_dc)",
+                    localizationContext.getString(com.lastwave.app.R.string.ui_connected_sp_dc_e98b27),
                     style = MaterialTheme.typography.bodyLarge,
                     fontWeight = FontWeight.Medium,
                     maxLines = 1,
                     overflow = androidx.compose.ui.text.style.TextOverflow.Ellipsis,
                 )
                 Text(
-                    "Tap to manage session",
+                    localizationContext.getString(com.lastwave.app.R.string.ui_tap_to_manage_session_1ef90b),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -429,6 +433,8 @@ internal fun LastFmIntegrationCard(
     onOpenCreateKeyPage: () -> Unit,
     isHighlighted: Boolean = false,
 ) {
+    val localizationContext = androidx.compose.ui.platform.LocalContext.current
+
     var showDisconnectConfirm by remember { mutableStateOf(false) }
     // No shared key exists, so the form starts open until a key is saved.
     var showKeyForm by remember(hasApiKey) { mutableStateOf(!hasApiKey) }
@@ -479,12 +485,12 @@ internal fun LastFmIntegrationCard(
                 Spacer(Modifier.width(14.dp))
                 Column(Modifier.weight(1f)) {
                     Text(
-                        "Last.fm",
+                        localizationContext.getString(com.lastwave.app.R.string.set_cat_lfm),
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                     Text(
-                        if (isConnected && username.isNotBlank()) username else "Not connected",
+                        if (isConnected && username.isNotBlank()) username else localizationContext.getString(com.lastwave.app.R.string.set_scrobbler_not_connected),
                         style = MaterialTheme.typography.bodyLarge,
                         fontWeight = FontWeight.Medium,
                         maxLines = 1,
@@ -492,7 +498,7 @@ internal fun LastFmIntegrationCard(
                     )
                     if (!isConnected) {
                         Text(
-                            "Optional • Stats use local listening when disconnected",
+                            localizationContext.getString(com.lastwave.app.R.string.ui_optional_stats_use_local_listening_when_disconne_a8a251),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
@@ -515,7 +521,7 @@ internal fun LastFmIntegrationCard(
                 when {
                     awaitingApproval || connecting -> {
                         com.lastwave.app.ui.common.ExpressiveLoadingIndicator(
-                            message = if (connecting) "Connecting to Last.fm…" else "Waiting for approval in the browser…",
+                            message = if (connecting) localizationContext.getString(com.lastwave.app.R.string.ui_connecting_to_last_fm_442d60) else localizationContext.getString(com.lastwave.app.R.string.ui_waiting_for_approval_in_the_browser_8fd5ea),
                         )
                         Spacer(Modifier.height(4.dp))
                         TextButton(onClick = onCancel) { Text(stringResource(R.string.common_cancel)) }
@@ -528,8 +534,8 @@ internal fun LastFmIntegrationCard(
                             modifier = Modifier.fillMaxWidth(),
                         ) { Text(stringResource(R.string.set_lfm_connect)) }
                         Text(
-                            if (hasApiKey) "Approve in your browser. You can disconnect anytime — Stats keep working locally."
-                            else "Add your API key below first, then connect.",
+                            if (hasApiKey) localizationContext.getString(com.lastwave.app.R.string.ui_approve_in_your_browser_you_can_disconnect_anyti_d76250)
+                            else localizationContext.getString(com.lastwave.app.R.string.ui_add_your_api_key_below_first_then_connect_3ddcdc),
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
@@ -560,7 +566,7 @@ internal fun LastFmIntegrationCard(
                         )
                     }
                     TextButton(onClick = { showKeyForm = !showKeyForm }) {
-                        Text(if (showKeyForm) "Hide" else if (hasApiKey) "Change" else "Add key")
+                        Text(if (showKeyForm) localizationContext.getString(com.lastwave.app.R.string.ui_hide_34d8b6) else if (hasApiKey) localizationContext.getString(com.lastwave.app.R.string.ui_change_64fbd9) else localizationContext.getString(com.lastwave.app.R.string.ui_add_key_49e644))
                     }
                 }
                 if (showKeyForm) {

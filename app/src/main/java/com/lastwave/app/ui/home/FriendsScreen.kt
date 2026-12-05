@@ -56,6 +56,8 @@ fun FriendsScreen(
     onBack: () -> Unit,
     onOpenFriendProfile: (username: String, displayName: String?, avatarUrl: String?) -> Unit = { _, _, _ -> },
 ) {
+    val localizationContext = androidx.compose.ui.platform.LocalContext.current
+
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
 
     // Loads the friends list the first time this screen is reached, same
@@ -82,8 +84,8 @@ fun FriendsScreen(
         ExpressiveHeader(
             modifier = headerModifier,
             backdrop = headerBackdrop,
-            title = "Friends",
-            subtitle = if (friends.isNotEmpty()) "Long-press a friend to pin" else null,
+            title = localizationContext.getString(com.lastwave.app.R.string.ui_friends_c11d5e),
+            subtitle = if (friends.isNotEmpty()) localizationContext.getString(com.lastwave.app.R.string.ui_long_press_a_friend_to_pin_a3c79d) else null,
             onBack = onBack,
         )
             },
@@ -129,10 +131,10 @@ fun FriendsScreen(
             ) {
             when {
                 isLoading -> Box(Modifier.fillMaxWidth().padding(32.dp), contentAlignment = Alignment.Center) {
-                    com.lastwave.app.ui.common.ExpressiveLoadingIndicator(message = "Loading friends")
+                    com.lastwave.app.ui.common.ExpressiveLoadingIndicator(message = localizationContext.getString(com.lastwave.app.R.string.ui_loading_friends_0e28dc))
                 }
                 friends.isEmpty() -> Text(
-                    "No friends found on this Last.fm account.",
+                    localizationContext.getString(com.lastwave.app.R.string.ui_no_friends_found_on_this_last_fm_account_0509c0),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     modifier = Modifier.padding(16.dp),
@@ -142,8 +144,8 @@ fun FriendsScreen(
                     ExpressiveGroup(rowCount = rowCount) { index, position ->
                         if (isViewingFriend && index == 0) {
                             ExpressiveGroupTrackRow(
-                                title = "Back to my profile",
-                                subtitle = "View your own data again",
+                                title = localizationContext.getString(com.lastwave.app.R.string.ui_back_to_my_profile_333fa4),
+                                subtitle = localizationContext.getString(com.lastwave.app.R.string.ui_view_your_own_data_again_5d8724),
                                 position = position,
                                 onClick = {
                                     viewModel.returnToOwnProfile()
@@ -188,7 +190,7 @@ fun FriendsScreen(
                                     }
                                 },
                                 trailing = if (isPinned) {
-                                    { Icon(Icons.Rounded.PushPin, contentDescription = "Pinned", tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(18.dp)) }
+                                    { Icon(Icons.Rounded.PushPin, contentDescription = localizationContext.getString(com.lastwave.app.R.string.pl_filter_pinned), tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(18.dp)) }
                                 } else null,
                             )
                         }

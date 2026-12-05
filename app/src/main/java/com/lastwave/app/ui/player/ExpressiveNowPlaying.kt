@@ -90,6 +90,8 @@ internal fun ExpressiveNowPlaying(
     onOpenSignalPath: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val localizationContext = androidx.compose.ui.platform.LocalContext.current
+
     val scheme = backgroundColorScheme ?: remember(ambientColor) {
         Md3SchemeBuilder.buildDarkScheme(
             hex = String.format("#%06X", ambientColor.toArgb() and 0xFFFFFF),
@@ -132,10 +134,10 @@ internal fun ExpressiveNowPlaying(
                         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween, verticalAlignment = Alignment.CenterVertically) {
                             PlayerLikeButton(isLiked, hapticClick(action = onToggleLiked), size = 48.dp)
                             IconButton(onClick = hapticClick(action = onOpenLyrics)) {
-                                Icon(Icons.Rounded.FormatQuote, "Show lyrics", tint = scheme.onSurface)
+                                Icon(Icons.Rounded.FormatQuote, localizationContext.getString(com.lastwave.app.R.string.player_show_lyrics_cd), tint = scheme.onSurface)
                             }
                             IconButton(onClick = hapticClick(action = onOpenSignalPath)) {
-                                Icon(Icons.Rounded.GraphicEq, "Details & Audio Specs", tint = scheme.onSurface)
+                                Icon(Icons.Rounded.GraphicEq, localizationContext.getString(com.lastwave.app.R.string.menu_details_specs), tint = scheme.onSurface)
                             }
                             IconButton(onClick = hapticClick(action = onOpenQueue)) {
                                 Icon(Icons.Rounded.QueueMusic, "Open queue", tint = scheme.onSurface)
@@ -186,6 +188,8 @@ internal fun ExpressiveNowPlaying(
 
 @Composable
 private fun DesignArtwork(design: NowPlayingDesign, track: PlayableTrack, canvas: CanvasArtwork?, playing: Boolean, height: Dp) {
+    val localizationContext = androidx.compose.ui.platform.LocalContext.current
+
     val scheme = MaterialTheme.colorScheme
     BoxWithConstraints(Modifier.fillMaxWidth().height(height), contentAlignment = Alignment.Center) {
         when (design) {
@@ -198,7 +202,7 @@ private fun DesignArtwork(design: NowPlayingDesign, track: PlayableTrack, canvas
                 Row(Modifier.fillMaxSize(), horizontalArrangement = Arrangement.spacedBy(12.dp), verticalAlignment = Alignment.Bottom) {
                     PlayerArtwork(track, Modifier.weight(1f).fillMaxSize().clip(RoundedCornerShape(topStart = 12.dp, topEnd = 56.dp, bottomEnd = 12.dp, bottomStart = 56.dp)), 0.dp, canvas = canvas, isPlaying = playing)
                     Column(Modifier.width(60.dp).padding(bottom = 12.dp), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text("NOW\nPLAYING", style = MaterialTheme.typography.labelLarge, color = scheme.primary, fontWeight = FontWeight.Bold)
+                        Text(localizationContext.getString(com.lastwave.app.R.string.ui_now_playing), style = MaterialTheme.typography.labelLarge, color = scheme.primary, fontWeight = FontWeight.Bold)
                         Box(Modifier.width(48.dp).height(8.dp).clip(CircleShape).background(scheme.tertiary))
                         Text(track.album.orEmpty(), style = MaterialTheme.typography.labelSmall, color = scheme.onSurfaceVariant, maxLines = 5, overflow = TextOverflow.Ellipsis)
                     }
@@ -208,8 +212,8 @@ private fun DesignArtwork(design: NowPlayingDesign, track: PlayableTrack, canvas
                 Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp), horizontalArrangement = Arrangement.spacedBy(20.dp), verticalAlignment = Alignment.CenterVertically) {
                     PlayerArtwork(track, Modifier.size((height * 0.60f).coerceIn(96.dp, 128.dp)), 28.dp, canvas = canvas, isPlaying = playing)
                     Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                        Text("IN FOCUS", style = MaterialTheme.typography.labelLarge, color = scheme.primary)
-                        Text(track.album?.takeIf(String::isNotBlank) ?: "Your listening space", style = MaterialTheme.typography.titleMedium, color = scheme.onSurfaceVariant, maxLines = 4, overflow = TextOverflow.Ellipsis)
+                        Text(localizationContext.getString(com.lastwave.app.R.string.ui_in_focus), style = MaterialTheme.typography.labelLarge, color = scheme.primary)
+                        Text(track.album?.takeIf(String::isNotBlank) ?: localizationContext.getString(com.lastwave.app.R.string.ui_your_listening_space), style = MaterialTheme.typography.titleMedium, color = scheme.onSurfaceVariant, maxLines = 4, overflow = TextOverflow.Ellipsis)
                     }
                 }
             }
@@ -251,6 +255,8 @@ private fun DesignTrackTitle(design: NowPlayingDesign, track: PlayableTrack, onO
 
 @Composable
 private fun DesignTransport(design: NowPlayingDesign, state: MusicPlayerState, player: MusicPlayer) {
+    val localizationContext = androidx.compose.ui.platform.LocalContext.current
+
     val shape: Shape = when (design) {
         NowPlayingDesign.ORBIT -> CircleShape
         NowPlayingDesign.MOSAIC -> RoundedCornerShape(topStart = 32.dp, topEnd = 8.dp, bottomEnd = 32.dp, bottomStart = 8.dp)
@@ -262,7 +268,7 @@ private fun DesignTransport(design: NowPlayingDesign, state: MusicPlayerState, p
     val scale by animateFloatAsState(if (pressed) 0.90f else 1f, ExpressiveMotion.spatialSpring(), label = "designPlayPress")
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(20.dp, Alignment.CenterHorizontally), verticalAlignment = Alignment.CenterVertically) {
         FilledTonalIconButton(onClick = hapticClick(action = player::previous), modifier = Modifier.size(52.dp)) {
-            Icon(Icons.Rounded.SkipPrevious, "Previous", Modifier.size(28.dp))
+            Icon(Icons.Rounded.SkipPrevious, localizationContext.getString(com.lastwave.app.R.string.desc_previous), Modifier.size(28.dp))
         }
         Surface(
             onClick = hapticClick(action = player::togglePlayPause),
@@ -274,11 +280,11 @@ private fun DesignTransport(design: NowPlayingDesign, state: MusicPlayerState, p
         ) {
             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                 if (state.isBuffering) CircularProgressIndicator(Modifier.size(28.dp), color = MaterialTheme.colorScheme.onPrimary)
-                else Icon(if (state.isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow, if (state.isPlaying) "Pause" else "Play", Modifier.size(36.dp))
+                else Icon(if (state.isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow, if (state.isPlaying) localizationContext.getString(com.lastwave.app.R.string.wave_widget_pause) else localizationContext.getString(com.lastwave.app.R.string.wave_widget_play), Modifier.size(36.dp))
             }
         }
         FilledTonalIconButton(onClick = hapticClick(action = player::next), modifier = Modifier.size(52.dp)) {
-            Icon(Icons.Rounded.SkipNext, "Next", Modifier.size(28.dp))
+            Icon(Icons.Rounded.SkipNext, localizationContext.getString(com.lastwave.app.R.string.desc_next), Modifier.size(28.dp))
         }
     }
 }

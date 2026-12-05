@@ -77,6 +77,8 @@ fun FeedPlaylistDetailScreen(
     onBack: () -> Unit,
     viewModel: FeedPlaylistDetailViewModel = hiltViewModel(),
 ) {
+    val localizationContext = androidx.compose.ui.platform.LocalContext.current
+
     val state by viewModel.uiState.collectAsStateWithLifecycle()
 
     LaunchedEffect(playlistId) {
@@ -98,8 +100,8 @@ fun FeedPlaylistDetailScreen(
         ExpressiveHeader(
             modifier = headerModifier,
             backdrop = headerBackdrop,
-            title = playlist?.title?.takeIf(String::isNotBlank) ?: "Playlist",
-            subtitle = playlist?.author ?: "YouTube Music",
+            title = playlist?.title?.takeIf(String::isNotBlank) ?: localizationContext.getString(com.lastwave.app.R.string.ui_playlist_cd95b4),
+            subtitle = playlist?.author ?: localizationContext.getString(com.lastwave.app.R.string.settings_section_youtube),
             onBack = onBack,
         )
             },
@@ -204,6 +206,8 @@ private fun PlaylistContent(
     saveError: String?,
     topInset: androidx.compose.ui.unit.Dp = 0.dp,
 ) {
+    val localizationContext = androidx.compose.ui.platform.LocalContext.current
+
     val context = LocalContext.current
     val savedSort = remember(playlist.id) { OnlinePlaylistSortMemory.load(context, playlist.id) }
     var sortMode by remember(playlist.id) { mutableStateOf(savedSort.first) }
@@ -267,7 +271,7 @@ private fun PlaylistContent(
                 )
                 Spacer(Modifier.height(18.dp))
                 Text(
-                    text = playlist.title.ifBlank { "Playlist" },
+                    text = playlist.title.ifBlank { com.lastwave.app.util.AppLocaleManager.wrap(localizationContext).getString(com.lastwave.app.R.string.ui_playlist_cd95b4) },
                     style = MaterialTheme.typography.headlineSmall,
                     fontWeight = FontWeight.Bold,
                     textAlign = TextAlign.Center,
@@ -277,7 +281,7 @@ private fun PlaylistContent(
                 Text(
                     text = listOfNotNull(
                         playlist.author?.takeIf(String::isNotBlank),
-                        "${playlist.tracks.size} tracks",
+                        com.lastwave.app.util.AppLocaleManager.wrap(localizationContext).getString(com.lastwave.app.R.string.ui_1_s_tracks_aece60, (playlist.tracks.size).toString()),
                     ).joinToString(" \u2022 "),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -312,9 +316,9 @@ private fun PlaylistContent(
                     modifier = Modifier.fillMaxWidth(),
                 ) {
                     Text(when {
-                        isSaving -> "Saving…"
-                        savedToLibrary -> "Saved to library"
-                        else -> "Save to library"
+                        isSaving -> localizationContext.getString(com.lastwave.app.R.string.ui_saving_56a228)
+                        savedToLibrary -> localizationContext.getString(com.lastwave.app.R.string.ui_saved_to_library_8a3c7a)
+                        else -> localizationContext.getString(com.lastwave.app.R.string.ui_save_to_library_396649)
                     })
                 }
                 saveError?.let { message ->
@@ -327,7 +331,7 @@ private fun PlaylistContent(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Text(
-                        text = "TRACKS (${displayedTracks.size})",
+                        text = localizationContext.getString(com.lastwave.app.R.string.ui_tracks_1_s_443edb, (displayedTracks.size).toString()),
                         style = MaterialTheme.typography.labelMedium,
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.primary,
@@ -458,7 +462,7 @@ private fun PlaylistContent(
                 artworkUrl = track.artworkUrl,
                 videoId = track.videoId.takeIf(String::isNotBlank),
             ),
-            playbackSourceLabel = playlist.title.ifBlank { "Mix" },
+            playbackSourceLabel = playlist.title.ifBlank { com.lastwave.app.util.AppLocaleManager.wrap(localizationContext).getString(com.lastwave.app.R.string.home_mix) },
             onDismiss = { menuTrack = null },
         )
     }
@@ -472,7 +476,7 @@ private fun PlaylistContent(
                     album = track.album,
                     artworkUrl = track.artworkUrl,
                     videoId = track.videoId.takeIf(String::isNotBlank),
-                    sourceLabel = playlist.title.ifBlank { "Mix" },
+                    sourceLabel = playlist.title.ifBlank { com.lastwave.app.util.AppLocaleManager.wrap(localizationContext).getString(com.lastwave.app.R.string.home_mix) },
                     onPlay = { onPlay(displayedTracks, trayIndex) },
                 ),
                 onDismiss = { miniTrayIndex = null },

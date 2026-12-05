@@ -85,6 +85,8 @@ fun YouTubeImportSheet(
     importManager: PlaylistImportManager,
     onImportSuccess: (SavedPlaylist) -> Unit,
 ) {
+    val localizationContext = androidx.compose.ui.platform.LocalContext.current
+
     val clipboard = LocalClipboardManager.current
     val haptic = LocalHapticFeedback.current
     val scope = rememberCoroutineScope()
@@ -180,12 +182,12 @@ fun YouTubeImportSheet(
                 Spacer(Modifier.width(12.dp))
                 Column {
                     Text(
-                        "Import YouTube Playlist",
+                        localizationContext.getString(com.lastwave.app.R.string.ui_import_youtube_playlist_a4ca7a),
                         style = MaterialTheme.typography.titleLarge,
                         fontWeight = FontWeight.Bold,
                     )
                     Text(
-                        "Paste playlist link or browse ID",
+                        localizationContext.getString(com.lastwave.app.R.string.ui_paste_playlist_link_or_browse_id_32b619),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -285,7 +287,7 @@ fun YouTubeImportSheet(
                                 overflow = TextOverflow.Ellipsis,
                             )
                             Text(
-                                "${pl.author ?: "YouTube"} \u2022 ${pl.trackCount} tracks",
+                                localizationContext.getString(com.lastwave.app.R.string.ui_1_s_2_s_tracks_1525d0, (pl.author ?: "YouTube").toString(), (pl.trackCount).toString()),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
@@ -293,7 +295,7 @@ fun YouTubeImportSheet(
                         TextButton(onClick = {
                             selectedVideoIds = if (selectedVideoIds.size == pl.tracks.size) emptySet() else pl.tracks.map { it.videoId }.toSet()
                         }) {
-                            Text(if (selectedVideoIds.size == pl.tracks.size) "Deselect All" else "Select All")
+                            Text(if (selectedVideoIds.size == pl.tracks.size) localizationContext.getString(com.lastwave.app.R.string.ytimp_deselect_all) else localizationContext.getString(com.lastwave.app.R.string.ytimp_select_all))
                         }
                     }
                 }

@@ -140,14 +140,14 @@ import java.util.Locale
  * capability set, matching the original's playlist.js menu exactly).
  */
 
-private enum class PlaylistFilter(val label: String) {
-    ALL("All"),
-    LIKED("Liked"),
-    GENERATED("Generated"),
-    YTMUSIC("YT Music"),
-    SPOTIFY("Spotify"),
-    IMPORTED("Imported"),
-    PINNED("Pinned"),
+private enum class PlaylistFilter(@androidx.annotation.StringRes val labelRes: Int) {
+    ALL(com.lastwave.app.R.string.pl_filter_all),
+    LIKED(com.lastwave.app.R.string.wave_widget_playlist_liked),
+    GENERATED(com.lastwave.app.R.string.pl_filter_generated),
+    YTMUSIC(com.lastwave.app.R.string.pl_filter_ytmusic),
+    SPOTIFY(com.lastwave.app.R.string.pl_filter_spotify),
+    IMPORTED(com.lastwave.app.R.string.pl_filter_imported),
+    PINNED(com.lastwave.app.R.string.pl_filter_pinned),
 }
 
 private val GENERATED_MODES = setOf(
@@ -197,6 +197,8 @@ fun PlaylistScreen(
     onOpenGenerator: () -> Unit = {},
     viewModel: PlaylistViewModel = hiltViewModel(),
 ) {
+    val localizationContext = androidx.compose.ui.platform.LocalContext.current
+
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val context = LocalContext.current
     val musicPlayer = com.lastwave.app.ui.player.LocalMusicPlayer.current
@@ -378,7 +380,7 @@ fun PlaylistScreen(
                         modifier = Modifier.height(38.dp),
                     ) {
                         Text(
-                            text = filter.label,
+                            text = androidx.compose.ui.res.stringResource(filter.labelRes),
                             style = MaterialTheme.typography.labelLarge,
                             fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
                             maxLines = 1,
@@ -400,18 +402,18 @@ fun PlaylistScreen(
                     onValueChange = { searchQuery = it },
                     placeholder = {
                         Text(
-                            "Search playlists...",
+                            localizationContext.getString(com.lastwave.app.R.string.ui_search_playlists_d8a78e),
                             style = MaterialTheme.typography.bodyMedium,
                             maxLines = 1,
                         )
                     },
                     leadingIcon = {
-                        Icon(Icons.Rounded.Search, contentDescription = "Search", modifier = Modifier.size(20.dp))
+                        Icon(Icons.Rounded.Search, contentDescription = localizationContext.getString(com.lastwave.app.R.string.wave_widget_search), modifier = Modifier.size(20.dp))
                     },
                     trailingIcon = {
                         if (searchQuery.isNotEmpty()) {
                             IconButton(onClick = { searchQuery = "" }) {
-                                Icon(Icons.Rounded.Clear, contentDescription = "Clear", modifier = Modifier.size(18.dp))
+                                Icon(Icons.Rounded.Clear, contentDescription = localizationContext.getString(com.lastwave.app.R.string.search_clear_cd), modifier = Modifier.size(18.dp))
                             }
                         }
                     },
@@ -436,13 +438,13 @@ fun PlaylistScreen(
                 ) {
                     Icon(
                         Icons.Rounded.AutoAwesome,
-                        contentDescription = "Generator",
+                        contentDescription = localizationContext.getString(com.lastwave.app.R.string.nav_generator),
                         modifier = Modifier.size(20.dp),
                         tint = MaterialTheme.colorScheme.primary,
                     )
                     Spacer(Modifier.width(6.dp))
                     Text(
-                        "Generator",
+                        localizationContext.getString(com.lastwave.app.R.string.nav_generator),
                         style = MaterialTheme.typography.labelLarge,
                         fontWeight = FontWeight.Bold,
                     )
@@ -463,7 +465,7 @@ fun PlaylistScreen(
                     .filter { pl ->
                         when (selectedFilter) {
                             PlaylistFilter.ALL -> true
-                            PlaylistFilter.LIKED -> pl.mode == LIKED_SONGS_MODE || pl.title.equals("Liked Songs", ignoreCase = true) || pl.remotePlaylistId?.let(PlaylistImportManager::isYtLikedId) == true || pl.remotePlaylistId == "LM"
+                            PlaylistFilter.LIKED -> pl.mode == LIKED_SONGS_MODE || pl.title.equals(com.lastwave.app.util.AppLocaleManager.wrap(localizationContext).getString(com.lastwave.app.R.string.spotify_liked_songs_title), ignoreCase = true) || pl.remotePlaylistId?.let(PlaylistImportManager::isYtLikedId) == true || pl.remotePlaylistId == "LM"
                             PlaylistFilter.GENERATED -> pl.mode in GENERATED_MODES || pl.discoverSignature != null
                             PlaylistFilter.YTMUSIC -> pl.isYouTubeOnly || pl.remotePlaylistId != null
                             PlaylistFilter.SPOTIFY -> false
@@ -584,7 +586,7 @@ fun PlaylistScreen(
                                     modifier = Modifier.fillMaxWidth(),
                                 ) {
                                     Text(
-                                        "Playlist saved!",
+                                        localizationContext.getString(com.lastwave.app.R.string.ui_playlist_saved_5b33dd),
                                         modifier = Modifier.padding(14.dp),
                                         color = MaterialTheme.colorScheme.onPrimaryContainer,
                                         fontWeight = FontWeight.Medium,

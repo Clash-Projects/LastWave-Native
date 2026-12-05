@@ -152,6 +152,8 @@ internal fun TrackRow(
     onLongClick: () -> Unit,
     onMenuClick: () -> Unit,
 ) {
+    val localizationContext = androidx.compose.ui.platform.LocalContext.current
+
     val isNowPlaying = track.isNowPlaying
     val secondaryTextColor =
         if (isNowPlaying) MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.8f)
@@ -271,7 +273,7 @@ internal fun TrackRow(
                         )
                         Spacer(Modifier.width(6.dp))
                         Text(
-                            "Now Playing",
+                            localizationContext.getString(com.lastwave.app.R.string.settings_now_playing_title),
                             style = MaterialTheme.typography.labelSmall,
                             fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.onPrimary,
@@ -307,6 +309,8 @@ internal fun HomeNowPlayingBanner(
     onMenuClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val localizationContext = androidx.compose.ui.platform.LocalContext.current
+
     Surface(
         shape = NowPlayingCardShape,
         color = Color.Transparent,
@@ -344,7 +348,7 @@ internal fun HomeNowPlayingBanner(
                         )
                         Spacer(Modifier.width(6.dp))
                         Text(
-                            "NOW PLAYING",
+                            localizationContext.getString(com.lastwave.app.R.string.ui_latest_586fa7a8e5c4),
                             style = MaterialTheme.typography.labelSmall,
                             fontWeight = FontWeight.ExtraBold,
                             color = MaterialTheme.colorScheme.onPrimary,

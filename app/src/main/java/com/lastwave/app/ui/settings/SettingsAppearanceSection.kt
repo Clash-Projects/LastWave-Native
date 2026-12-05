@@ -282,6 +282,8 @@ internal fun AccentPresetGrid(
     onPickMono: () -> Unit,
     onPickCustom: () -> Unit,
 ) {
+    val localizationContext = androidx.compose.ui.platform.LocalContext.current
+
     // A preset only reads as "selected" while the user is actually in
     // manual mode — Dynamic/Monochrome shouldn't light up whichever preset
     // happens to hex-match by coincidence.
@@ -319,7 +321,7 @@ internal fun AccentPresetGrid(
             }
         }
         ColorTile(
-            label = "Mono",
+            label = localizationContext.getString(com.lastwave.app.R.string.ui_latest_c5c5533844c5),
             selected = monoSelected,
             modifier = Modifier.weight(1f),
             onClick = onPickMono,

@@ -11,6 +11,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 
 @Composable
 internal fun WearOsSettingsPanel(viewModel: SettingsViewModel) {
+    val localizationContext = androidx.compose.ui.platform.LocalContext.current
+
     val watches by viewModel.connectedWatches.collectAsStateWithLifecycle()
     val playlists by viewModel.availableWatchPlaylists.collectAsStateWithLifecycle()
     val selected by viewModel.watchSyncedPlaylistIds.collectAsStateWithLifecycle()
@@ -20,21 +22,21 @@ internal fun WearOsSettingsPanel(viewModel: SettingsViewModel) {
 
     Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
         Text(
-            text = if (watches.isEmpty()) "No watch connected" else watches.joinToString { it.displayName },
+            text = if (watches.isEmpty()) localizationContext.getString(com.lastwave.app.R.string.ui_no_watch_connected) else watches.joinToString { it.displayName },
             style = MaterialTheme.typography.titleMedium,
         )
         Text(
-            "Install LastWave on your paired Wear OS watch. Music plays on your phone; the watch controls playback.",
+            localizationContext.getString(com.lastwave.app.R.string.ui_install_lastwave_on_your_paired_wear_os_watch_music_plays_on),
             style = MaterialTheme.typography.bodyMedium,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
-        OutlinedButton(onClick = viewModel::refreshWatches) { Text("Refresh connection") }
+        OutlinedButton(onClick = viewModel::refreshWatches) { Text(localizationContext.getString(com.lastwave.app.R.string.ui_refresh_connection)) }
         FilledTonalButton(onClick = {
             draft = selected
             editing = true
-        }) { Text("Choose playlists (${selected.size})") }
+        }) { Text(localizationContext.getString(com.lastwave.app.R.string.ui_choose_playlists_1_s, (selected.size).toString())) }
         Text(
-            "Only selected playlists appear on the watch. Changes sync while the watch app is open.",
+            localizationContext.getString(com.lastwave.app.R.string.ui_only_selected_playlists_appear_on_the_watch_changes_sync_whi),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
@@ -42,10 +44,10 @@ internal fun WearOsSettingsPanel(viewModel: SettingsViewModel) {
     if (editing) {
         AlertDialog(
             onDismissRequest = { editing = false },
-            title = { Text("Watch playlists") },
+            title = { Text(localizationContext.getString(com.lastwave.app.R.string.ui_watch_playlists)) },
             text = {
                 androidx.compose.foundation.lazy.LazyColumn(Modifier.heightIn(max = 360.dp)) {
-                    if (playlists.isEmpty()) item { Text("No playlists available yet.") }
+                    if (playlists.isEmpty()) item { Text(localizationContext.getString(com.lastwave.app.R.string.ui_no_playlists_available_yet)) }
                     items(playlists.size, key = { playlists[it].id }) { index ->
                         val item = playlists[index]
                         val checked = item.id in draft
@@ -58,7 +60,7 @@ internal fun WearOsSettingsPanel(viewModel: SettingsViewModel) {
                             Checkbox(checked = checked, onCheckedChange = null)
                             Column(Modifier.weight(1f)) {
                                 Text(item.title, style = MaterialTheme.typography.bodyLarge)
-                                Text("${item.trackCount} tracks", style = MaterialTheme.typography.bodySmall,
+                                Text(localizationContext.getString(com.lastwave.app.R.string.ui_1_s_tracks_aece60, (item.trackCount).toString()), style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant)
                             }
                         }
@@ -68,8 +70,8 @@ internal fun WearOsSettingsPanel(viewModel: SettingsViewModel) {
             confirmButton = { TextButton(onClick = {
                 viewModel.setAllWatchPlaylistsSynced(draft)
                 editing = false
-            }) { Text("Save") } },
-            dismissButton = { TextButton(onClick = { editing = false }) { Text("Cancel") } },
+            }) { Text(localizationContext.getString(com.lastwave.app.R.string.common_save)) } },
+            dismissButton = { TextButton(onClick = { editing = false }) { Text(localizationContext.getString(com.lastwave.app.R.string.common_cancel)) } },
         )
     }
 }

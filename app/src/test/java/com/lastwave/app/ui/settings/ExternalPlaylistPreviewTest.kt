@@ -31,6 +31,8 @@ import org.junit.Before
 import org.junit.Test
 
 @OptIn(ExperimentalCoroutinesApi::class)
+@org.junit.runner.RunWith(org.robolectric.RobolectricTestRunner::class)
+@org.robolectric.annotation.Config(sdk = [29], application = android.app.Application::class, qualifiers = "en")
 class ExternalPlaylistPreviewTest {
     private val dispatcher = StandardTestDispatcher()
     private val spotify = mockk<SpotifyPlaylistImporter>()
@@ -47,7 +49,7 @@ class ExternalPlaylistPreviewTest {
     fun setUp() {
         Dispatchers.setMain(dispatcher)
         every { preferences.isConnected } returns MutableStateFlow(false)
-        viewModel = ExternalPlaylistImportViewModel(importManager, spotify, apple, preferences)
+        viewModel = ExternalPlaylistImportViewModel(importManager, spotify, apple, preferences, localizationContext = org.robolectric.RuntimeEnvironment.getApplication())
     }
 
     @After

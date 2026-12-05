@@ -61,6 +61,8 @@ fun DraggableDownloadOverlay(
     modifier: Modifier = Modifier,
     onOpenDownloads: () -> Unit,
 ) {
+    val localizationContext = androidx.compose.ui.platform.LocalContext.current
+
     AnimatedVisibility(
         visible = activeDownloadsCount > 0,
         enter = fadeIn(tween(250)) + scaleIn(tween(250)),
@@ -173,7 +175,7 @@ fun DraggableDownloadOverlay(
 
                         Icon(
                             imageVector = Icons.Rounded.Download,
-                            contentDescription = "Downloads in progress",
+                            contentDescription = localizationContext.getString(com.lastwave.app.R.string.ui_downloads_in_progress_0ff031),
                             tint = MaterialTheme.colorScheme.primary,
                             modifier = Modifier
                                 .size(24.dp)

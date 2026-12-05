@@ -371,6 +371,8 @@ internal fun FullPlayerLandscape(
     onEnterFullscreen: () -> Unit = {},
     resolvedArtworkUrl: String? = null,
 ) {
+    val localizationContext = androidx.compose.ui.platform.LocalContext.current
+
     val playerForeground = LocalPlayerForeground.current
     val windowActive = rememberPlayerWindowActive()
 
@@ -504,7 +506,7 @@ internal fun FullPlayerLandscape(
                         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                             Icon(
                                 Icons.Rounded.FormatQuote,
-                                contentDescription = "Show lyrics",
+                                contentDescription = localizationContext.getString(com.lastwave.app.R.string.player_show_lyrics_cd),
                                 modifier = Modifier.size(26.dp),
                             )
                         }
@@ -582,6 +584,8 @@ internal fun LandscapeArtworkPane(
     fullBleed: Boolean,
     modifier: Modifier = Modifier,
 ) {
+    val localizationContext = androidx.compose.ui.platform.LocalContext.current
+
     val haptics = LocalHapticFeedback.current
     var isArtworkDragging by remember { mutableStateOf(false) }
     var artworkDragX by remember { mutableFloatStateOf(0f) }
@@ -800,7 +804,7 @@ internal fun LandscapeArtworkPane(
                             Box(contentAlignment = Alignment.Center) {
                                 Icon(
                                     Icons.Rounded.FastRewind,
-                                    contentDescription = "Seek rewind",
+                                    contentDescription = localizationContext.getString(com.lastwave.app.R.string.player_seek_back_cd),
                                     tint = Color.White,
                                     modifier = Modifier.size(28.dp),
                                 )
@@ -845,7 +849,7 @@ internal fun LandscapeArtworkPane(
                             Box(contentAlignment = Alignment.Center) {
                                 Icon(
                                     Icons.Rounded.FastForward,
-                                    contentDescription = "Seek forward",
+                                    contentDescription = localizationContext.getString(com.lastwave.app.R.string.player_seek_fwd_cd),
                                     tint = Color.White,
                                     modifier = Modifier.size(28.dp),
                                 )

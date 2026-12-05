@@ -1,0 +1,98 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ui_latest_7eff572237b5">"%1$s bars · "</string>
+    <string name="ui_latest_fac89d669471">"%1$s imported, %2$s skipped"</string>
+    <string name="ui_latest_fdf4e57682bb">"%1$s playing"</string>
+    <string name="ui_latest_0aeef3df6700">"%1$s playlist(s) on your account — pick any to import"</string>
+    <string name="ui_latest_75a249011637">"%1$s preset active • touch any bar to customize"</string>
+    <string name="ui_latest_61ed32822887">"%1$s selected"</string>
+    <string name="ui_latest_0fcfa495c0e4">"%1$s songs downloaded • Imports, Home layout"</string>
+    <string name="ui_latest_37e5d40cdc6c">"%1$s • Already added"</string>
+    <string name="ui_latest_27d74fb03fba">"%1$s • Checking contents..."</string>
+    <string name="ui_latest_93c1cb0e52c2">"%1$s • Excluded %2$s"</string>
+    <string name="ui_latest_ed0414b11c23">"%1$s • Waiting for connection • %2$s%% saved"</string>
+    <string name="ui_latest_efa5bb92ea1d">"+ %1$s more tracks"</string>
+    <string name="ui_latest_d618372e0f6e" formatted="false">"+8 dB (Boost)"</string>
+    <string name="ui_latest_8edbdc9a8afc" formatted="false">"-8 dB (Cut)"</string>
+    <string name="ui_latest_256c50b22bf6" formatted="false">"0 ms (off)"</string>
+    <string name="ui_latest_81e09d0e4953" formatted="false">"15-Band Graphic"</string>
+    <string name="ui_latest_ecbad89a6548" formatted="false">"15-band hardware acoustic tuning"</string>
+    <string name="ui_latest_7e52d8e4fbcc" formatted="false">"ARTIST SPOTLIGHT"</string>
+    <string name="ui_latest_2264c39d1012" formatted="false">"Account connection, Canvas, playlist imports &amp; Liked Songs sync"</string>
+    <string name="ui_latest_2e4ab7c64222" formatted="false">"Aligned by singer side"</string>
+    <string name="ui_latest_ccfa3f57bf4a" formatted="false">"Background, Monet colors, seekbar and canvas"</string>
+    <string name="ui_latest_c5781175fbb0" formatted="false">"Behavior &amp; Display"</string>
+    <string name="ui_latest_f2d9da652c6d" formatted="false">"Blur background behind song options sheet"</string>
+    <string name="ui_latest_fca5fb64cf00">"Cancel %1$s%%"</string>
+    <string name="ui_latest_cadb649f0096" formatted="false">"Center lyric lines instead of aligning left"</string>
+    <string name="ui_latest_e9735068c102" formatted="false">"Center-aligned Lyrics"</string>
+    <string name="ui_latest_4eeda7b1a898" formatted="false">"Center-aligned lyrics"</string>
+    <string name="ui_latest_3ba28b28fd9e" formatted="false">"Centered on screen"</string>
+    <string name="ui_latest_384fdfb3bd72" formatted="false">"Choose Card or Fullscreen (Immersive) lyrics layout"</string>
+    <string name="ui_latest_dc1c045bddc4" formatted="false">"Choose Fluid Artwork, Static Blur, Monet Dynamic Color, or Solid"</string>
+    <string name="ui_latest_8fd06bd973a3" formatted="false">"Choose a quality before each download"</string>
+    <string name="ui_latest_420f8f8dab1b" formatted="false">"Choose album artwork, system wallpaper, or custom accent color for Monet background"</string>
+    <string name="ui_latest_26a311a77626" formatted="false">"Choose how 1-bit DSD audio streams to your playback device:"</string>
+    <string name="ui_latest_4cc4e83a4a92" formatted="false">"Choose how volume is controlled during Exclusive USB playback:"</string>
+    <string name="ui_latest_308713de6f86" formatted="false">"Classic bottom now playing card"</string>
+    <string name="ui_latest_482968d49ded" formatted="false">"Collaboration &amp; Social"</string>
+    <string name="ui_latest_094365f6bb15" formatted="false">"Collapse app icons"</string>
+    <string name="ui_latest_48d613ae39f8" formatted="false">"Collapse transition duration"</string>
+    <string name="ui_latest_1ea53587ab9e" formatted="false">"Controls &amp; Layout"</string>
+    <string name="ui_latest_479895a85e7b" formatted="false">"DSD Output Mode"</string>
+    <string name="ui_latest_27011e6ad3dc" formatted="false">"Decimate to 32-bit Float PCM"</string>
+    <string name="ui_latest_ea1000a5770a" formatted="false">"Direct bit-perfect stream to USB DACs"</string>
+    <string name="ui_latest_cd393d714a65" formatted="false">"Do not fetch or save lyrics when downloading"</string>
+    <string name="ui_latest_d2e82d27bdec" formatted="false">"Exit fullscreen lyrics"</string>
+    <string name="ui_latest_78df3765d50c" formatted="false">"Expand app icons"</string>
+    <string name="ui_latest_c9403658a552" formatted="false">"Expand transition duration"</string>
+    <string name="ui_latest_0c35535a5f80" formatted="false">"Floating button mode active • Card hidden"</string>
+    <string name="ui_latest_1c7c4636358c" formatted="false">"Home &amp; Organization"</string>
+    <string name="ui_latest_68a3bcfe9cea" formatted="false">"Imports &amp; Addons"</string>
+    <string name="ui_latest_ed8822bae3b0" formatted="false">"LOCAL MATCH"</string>
+    <string name="ui_latest_d034e658de60" formatted="false">"LYRICS"</string>
+    <string name="ui_latest_ebec98f2a01a" formatted="false">"Library sorting"</string>
+    <string name="ui_latest_c634047d799a" formatted="false">"Line-by-line synced lyrics"</string>
+    <string name="ui_latest_dc353487021a" formatted="false">"Listening"</string>
+    <string name="ui_latest_2fe452fd06a0" formatted="false">"Lyrics &amp; Sync"</string>
+    <string name="ui_latest_97e00b039907" formatted="false">"Lyrics Style"</string>
+    <string name="ui_latest_a1cb8ade616e">"Lyrics size: %1$s%%"</string>
+    <string name="ui_latest_a5a19fb93a92" formatted="false">"Minimize player"</string>
+    <string name="ui_latest_12889f1d2754" formatted="false">"Monet Color Presets"</string>
+    <string name="ui_latest_e92af859e5da" formatted="false">"Monet Dynamic Color"</string>
+    <string name="ui_latest_c5c5533844c5" formatted="false">"Mono"</string>
+    <string name="ui_latest_c1e08fddc37c" formatted="false">"NOW LISTENING"</string>
+    <string name="ui_latest_586fa7a8e5c4" formatted="false">"NOW PLAYING"</string>
+    <string name="ui_latest_88b8e4586254" formatted="false">"No verified music video found"</string>
+    <string name="ui_latest_69f370bcacff" formatted="false">"Now Playing Background"</string>
+    <string name="ui_latest_8d7bf5bf136e" formatted="false">"Others"</string>
+    <string name="ui_latest_7fd0256f177b" formatted="false">"Output &amp; Loudness"</string>
+    <string name="ui_latest_b594f3f82099" formatted="false">"PLAYING QUEUE"</string>
+    <string name="ui_latest_3afa4ce4beb9" formatted="false">"Play top result"</string>
+    <string name="ui_latest_9af73f1dfc8d">"Playlists mirror to your account • synced %1$s"</string>
+    <string name="ui_latest_9b7ae0beb2dd" formatted="false">"Real-time syllable sync &amp; karaoke highlight"</string>
+    <string name="ui_latest_2d8347f7a72c" formatted="false">"Release USB DAC (Exit Exclusive Mode)"</string>
+    <string name="ui_latest_c73762a4a000" formatted="false">"Reorder works for local playlists"</string>
+    <string name="ui_latest_7cce343d0975" formatted="false">"Repeat all"</string>
+    <string name="ui_latest_c4d7b82af5ed" formatted="false">"Repeat off"</string>
+    <string name="ui_latest_05f3dda51bf4" formatted="false">"Repeat one"</string>
+    <string name="ui_latest_ca2f31cfde4a" formatted="false">"Save .lrc companion files &amp; embed lyrics in downloads"</string>
+    <string name="ui_latest_0f3040be2fd4" formatted="false">"Seekbar"</string>
+    <string name="ui_latest_0740d84cdb1a" formatted="false">"Shape your sound across 15 frequencies"</string>
+    <string name="ui_latest_e59f975e2ba1" formatted="false">"Shuffle off"</string>
+    <string name="ui_latest_785728cf2548" formatted="false">"Shuffle on"</string>
+    <string name="ui_latest_6a33a0bd393c" formatted="false">"Song menu blur"</string>
+    <string name="ui_latest_0d328d9f32fc" formatted="false">"TOP ALBUM"</string>
+    <string name="ui_latest_be0d5a034206" formatted="false">"TOP ARTIST"</string>
+    <string name="ui_latest_6d6a5dd06f6b" formatted="false">"TOP PLAYLIST"</string>
+    <string name="ui_latest_ba8ab322b1ae" formatted="false">"TOP PODCAST"</string>
+    <string name="ui_latest_707898b97d3b" formatted="false">"TOP SONG"</string>
+    <string name="ui_latest_5509e923eae9" formatted="false">"Top 1"</string>
+    <string name="ui_latest_40f78dd41152" formatted="false">"Top 2-3"</string>
+    <string name="ui_latest_a311d78887b8">"Top 3 tracks account for %1$s%% of your listening time."</string>
+    <string name="ui_latest_4c9c90c2c904" formatted="false">"USB DAC Volume Mode"</string>
+    <string name="ui_latest_6eb0c61201a9" formatted="false">"USER"</string>
+    <string name="ui_latest_ec1b8e6122a9" formatted="false">"Use Exclusive USB DAC"</string>
+    <string name="ui_latest_34972b17d0a8" formatted="false">"YouTube Music account, channels, history &amp; 24/7 sync"</string>
+    <string name="ui_latest_15ae61e92cd1">"v%1$s • Language, Community, Source code"</string>
+</resources>

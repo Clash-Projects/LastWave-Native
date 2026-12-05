@@ -53,6 +53,8 @@ fun ShelfPodcastEpisodeCard(
     onMenuClick: (() -> Unit)? = null,
     cardWidth: Dp = rememberPodcastEpisodeCardWidth(),
 ) {
+    val localizationContext = androidx.compose.ui.platform.LocalContext.current
+
     val coverHeight = (cardWidth.value * (9f / 16f)).dp
 
     Column(
@@ -170,7 +172,7 @@ fun ShelfPodcastEpisodeCard(
                 ) {
                     Icon(
                         imageVector = Icons.Rounded.MoreVert,
-                        contentDescription = "More options",
+                        contentDescription = localizationContext.getString(com.lastwave.app.R.string.ui_more_options_86c0a3),
                         tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.8f),
                         modifier = Modifier.size(20.dp),
                     )

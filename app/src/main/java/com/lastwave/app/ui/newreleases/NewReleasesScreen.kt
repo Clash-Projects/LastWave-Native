@@ -88,6 +88,8 @@ fun NewReleasesScreen(
     onBack: () -> Unit = {},
     viewModel: NewReleasesViewModel = hiltViewModel(),
 ) {
+    val localizationContext = androidx.compose.ui.platform.LocalContext.current
+
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val musicPlayer = LocalMusicPlayer.current
     val playbackState by musicPlayer.listPlaybackState.collectAsStateWithLifecycle()
@@ -128,8 +130,8 @@ fun NewReleasesScreen(
                 subtitle = stringResource(R.string.nr_sub),
                 onBack = onBack,
                 actions = {
-                    HeaderActionIcon(Icons.Rounded.Refresh, "Refresh", viewModel::refresh)
-                    HeaderActionIcon(Icons.Rounded.Shuffle, "Shuffle all", viewModel::shuffle)
+                    HeaderActionIcon(Icons.Rounded.Refresh, localizationContext.getString(com.lastwave.app.R.string.ytimp_refresh), viewModel::refresh)
+                    HeaderActionIcon(Icons.Rounded.Shuffle, localizationContext.getString(com.lastwave.app.R.string.dl_shuffle_all_cd), viewModel::shuffle)
                 },
             )
             },
@@ -264,7 +266,7 @@ fun NewReleasesScreen(
                                     val subtitle = listOfNotNull(
                                         track.artist.takeIf(String::isNotBlank),
                                         track.album?.takeIf(String::isNotBlank),
-                                    ).joinToString(" \u2022 ").ifBlank { "New release" }
+                                    ).joinToString(" \u2022 ").ifBlank { com.lastwave.app.util.AppLocaleManager.wrap(localizationContext).getString(com.lastwave.app.R.string.ui_new_release_69a2ac) }
 
                                     ExpressiveGroupTrackRow(
                                         title = track.title,
@@ -355,7 +357,7 @@ fun NewReleasesScreen(
                                             contentAlignment = Alignment.Center,
                                         ) {
                                             Text(
-                                                "You're all caught up",
+                                                localizationContext.getString(com.lastwave.app.R.string.ui_you_re_all_caught_up_65a724),
                                                 style = MaterialTheme.typography.bodySmall,
                                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                             )

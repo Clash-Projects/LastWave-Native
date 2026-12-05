@@ -70,6 +70,8 @@ fun ShelfCommunityPlaylistCard(
     songPlayCounts: Map<String, String> = emptyMap(),
     playlistId: String? = null,
 ) {
+    val localizationContext = androidx.compose.ui.platform.LocalContext.current
+
     val fontScale = LocalDensity.current.fontScale.coerceAtLeast(1f)
     val rowHeight = 56.dp * fontScale
     val coverUrl = artworkUrl?.takeIf(String::isNotBlank) ?: collageUrls.firstOrNull(String::isNotBlank)
@@ -90,7 +92,7 @@ fun ShelfCommunityPlaylistCard(
         ))).padding(14.dp)) {
             Column(
                 Modifier.fillMaxWidth().cardPressable(onClick = onClick)
-                    .semantics { contentDescription = "Open playlist $title" },
+                    .semantics { contentDescription = localizationContext.getString(com.lastwave.app.R.string.ui_open_playlist_1_s_9f2945, (title).toString()) },
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 CollageCover(collageUrls, artworkUrl, Modifier.size(cardWidth * 0.37f))
@@ -100,7 +102,7 @@ fun ShelfCommunityPlaylistCard(
                 Text(
                     text = title,
                     modifier = Modifier.weight(1f).cardPressable(onClick = onClick)
-                        .semantics { contentDescription = "Open playlist $title" },
+                        .semantics { contentDescription = localizationContext.getString(com.lastwave.app.R.string.ui_open_playlist_1_s_9f2945, (title).toString()) },
                     fontSize = 24.sp, lineHeight = 30.sp, fontWeight = FontWeight.Bold,
                     maxLines = 1, overflow = TextOverflow.Ellipsis,
                     color = MaterialTheme.colorScheme.onSurface,
@@ -111,7 +113,7 @@ fun ShelfCommunityPlaylistCard(
                     color = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.10f),
                 ) {
                     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                        Icon(Icons.Rounded.PlayArrow, "Play playlist $title", Modifier.size(27.dp))
+                        Icon(Icons.Rounded.PlayArrow, localizationContext.getString(com.lastwave.app.R.string.ui_play_playlist_1_s_290e6c, (title).toString()), Modifier.size(27.dp))
                     }
                 }
             }
@@ -219,9 +221,11 @@ internal fun PreviewArtwork(url: String?, fallbackIcon: ImageVector, modifier: M
 
 @Composable
 private fun CommunitySongRow(song: YouTubeMusicTrack, plays: String?, height: Dp, onClick: () -> Unit, onMenuClick: (() -> Unit)?) {
+    val localizationContext = androidx.compose.ui.platform.LocalContext.current
+
     Row(
         Modifier.fillMaxWidth().height(height).clip(RoundedCornerShape(CardTokens.coverCornerRadius))
-            .cardPressable(onClick = onClick).semantics { contentDescription = "Play ${song.title}, ${song.artist}" },
+            .cardPressable(onClick = onClick).semantics { contentDescription = localizationContext.getString(com.lastwave.app.R.string.ui_play_1_s_2_s_4714b6, (song.title).toString(), (song.artist).toString()) },
         verticalAlignment = Alignment.CenterVertically,
     ) {
         PreviewArtwork(song.artworkUrl, Icons.Rounded.MusicNote,
@@ -235,7 +239,7 @@ private fun CommunitySongRow(song: YouTubeMusicTrack, plays: String?, height: Dp
                 color = MaterialTheme.colorScheme.onSurfaceVariant)
         }
         if (onMenuClick != null) IconButton(onClick = onMenuClick, modifier = Modifier.size(48.dp)) {
-            Icon(Icons.Rounded.MoreVert, "More options for ${song.title}", Modifier.size(21.dp),
+            Icon(Icons.Rounded.MoreVert, localizationContext.getString(com.lastwave.app.R.string.feed_more_cd, (song.title).toString()), Modifier.size(21.dp),
                 tint = MaterialTheme.colorScheme.onSurfaceVariant)
         }
     }
@@ -243,6 +247,8 @@ private fun CommunitySongRow(song: YouTubeMusicTrack, plays: String?, height: Dp
 
 @Composable
 private fun CommunityLoadingRows(height: Dp) {
+    val localizationContext = androidx.compose.ui.platform.LocalContext.current
+
     val phase = rememberAmbientFloat(0f, 1f,
         infiniteRepeatable(tween(1200, easing = LinearEasing)), label = "shimmer phase")
     val base = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.07f)
@@ -252,7 +258,7 @@ private fun CommunityLoadingRows(height: Dp) {
             val x = size.width * (phase.value * 2 - 0.5f)
             drawRect(Brush.linearGradient(listOf(Color.Transparent, Color.White.copy(alpha = 0.045f), Color.Transparent),
                 start = Offset(x - size.width / 2, 0f), end = Offset(x, size.height)))
-        }.semantics { contentDescription = "Loading playlist preview" }, verticalAlignment = Alignment.CenterVertically) {
+        }.semantics { contentDescription = localizationContext.getString(com.lastwave.app.R.string.ui_loading_playlist_preview_8c1568) }, verticalAlignment = Alignment.CenterVertically) {
             Box(Modifier.size(44.dp).clip(RoundedCornerShape(4.dp)).background(base))
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {

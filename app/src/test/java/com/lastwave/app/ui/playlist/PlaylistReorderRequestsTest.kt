@@ -34,6 +34,8 @@ import org.junit.Before
 import org.junit.Test
 
 @OptIn(ExperimentalCoroutinesApi::class)
+@org.junit.runner.RunWith(org.robolectric.RobolectricTestRunner::class)
+@org.robolectric.annotation.Config(sdk = [29], application = android.app.Application::class, qualifiers = "en")
 class PlaylistReorderRequestsTest {
     private val dispatcher = StandardTestDispatcher()
     private val repository = mockk<PlaylistRepository>(relaxed = true)
@@ -69,7 +71,7 @@ class PlaylistReorderRequestsTest {
             mockk(relaxed = true), GenerationStatus(), exportEvents, ytPreferences,
             mockk(relaxed = true), library, mockk(relaxed = true), mockk(relaxed = true),
             mockk(relaxed = true), mockk(relaxed = true), spotify, settings, mockk(relaxed = true),
-        )
+         localizationContext = org.robolectric.RuntimeEnvironment.getApplication())
     }
 
     @After
