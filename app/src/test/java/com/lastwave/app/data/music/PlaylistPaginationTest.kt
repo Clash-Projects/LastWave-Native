@@ -9,7 +9,6 @@ import org.junit.Test
 class PlaylistPaginationTest {
     private val api = InnerTubeMusicApi(
         http = OkHttpClient(),
-        streamExtractor = mockk(relaxed = true),
         innerTubeXExtractor = mockk(relaxed = true),
         ytAuth = mockk(relaxed = true),
         settingsPreferences = mockk(relaxed = true),
