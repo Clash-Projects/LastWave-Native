@@ -59,6 +59,8 @@ jobs:
           --tests 'com.lastwave.app.ui.stats.*'
           --tests 'com.lastwave.app.data.generate.*'
           --tests 'com.lastwave.app.ui.genres.*'
+          --tests 'com.lastwave.app.ui.player.QueueFeaturesTest'
+          --tests 'com.lastwave.app.playback.QueueDisplayNumbersTest'
           --tests 'com.lastwave.app.ui.generate.*'
           --tests 'com.lastwave.app.data.download.ClearAllDownloadsTest'
           --tests 'com.lastwave.app.data.download.AudioRestoreScanTest'

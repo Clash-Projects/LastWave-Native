@@ -346,6 +346,7 @@ internal fun FullPlayerLandscape(
     player: MusicPlayer,
     progressState: StateFlow<PlaybackProgressState>?,
     seekbarStyle: SeekbarStyle = SeekbarStyle.DEFAULT,
+    nowPlayingDesign: com.lastwave.app.data.local.NowPlayingDesign = com.lastwave.app.data.local.NowPlayingDesign.CLASSIC,
     wavySeekbarEnabled: Boolean = (seekbarStyle == SeekbarStyle.WAVY),
     showSleeveCanvas: Boolean,
     canvas: com.lastwave.app.data.canvas.CanvasArtwork?,
@@ -546,7 +547,7 @@ internal fun FullPlayerLandscape(
             )
             Spacer(Modifier.height(14.dp))
 
-            MainControls(state, player, isTranslucent = LocalLiquidGlass.current)
+            MainControls(state, player, isTranslucent = LocalLiquidGlass.current, design = nowPlayingDesign)
 
             Spacer(Modifier.height(30.dp))
 

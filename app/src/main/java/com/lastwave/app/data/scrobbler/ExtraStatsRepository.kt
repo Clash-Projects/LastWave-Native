@@ -10,10 +10,17 @@ import java.util.concurrent.ConcurrentHashMap
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlinx.coroutines.Deferred
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
@@ -58,6 +65,8 @@ class ExtraStatsRepository @Inject constructor(
     private data class CachedStats(val data: ExtraStatsData, val cachedAtMs: Long)
     private val statsCache = ConcurrentHashMap<String, CachedStats>()
     private val inFlight = ConcurrentHashMap<String, Deferred<Result<ExtraStatsData>>>()
+    private val requestScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val requestMutex = Mutex()
     private val brainzArtistsCache = ConcurrentHashMap<String, Pair<List<HomeArtistItem>, Long>>()
 
     private fun accountCacheKey(service: ExtraService, account: ScrobblerAccount): String =
@@ -76,29 +85,22 @@ class ExtraStatsRepository @Inject constructor(
     }
 
     suspend fun fetchFresh(service: ExtraService, account: ScrobblerAccount): Result<ExtraStatsData> {
-        invalidate(service)
-        return fetch(service, account)
+        return fetch(service, account, forceRefresh = true)
     }
 
-    suspend fun fetch(service: ExtraService, account: ScrobblerAccount): Result<ExtraStatsData> {
+    suspend fun fetch(service: ExtraService, account: ScrobblerAccount, forceRefresh: Boolean = false): Result<ExtraStatsData> {
         if (!account.connected) {
             return Result.failure(IOException("Connect ${service.displayName} to load stats."))
         }
         val stamp = ExtraScrobbleStamp.version.get()
-        if (stamp != lastCacheStamp) {
-            invalidate()
-            lastCacheStamp = stamp
-        }
+        val changed = stamp != lastCacheStamp
         val key = accountCacheKey(service, account)
         val nowMs = System.currentTimeMillis()
-        statsCache[key]?.takeIf { nowMs - it.cachedAtMs < STATS_CACHE_TTL_MS }?.let {
+        statsCache[key]?.takeIf { !forceRefresh && !changed && nowMs - it.cachedAtMs < STATS_CACHE_TTL_MS }?.let {
             return Result.success(it.data)
         }
-        inFlight[key]?.takeIf { it.isActive }?.let { existing ->
-            return existing.await()
-        }
-        return coroutineScope {
-            val deferred = async {
+        val deferred = requestMutex.withLock {
+            inFlight[key]?.takeUnless { it.isCompleted } ?: requestScope.async(start = CoroutineStart.LAZY) {
                 result(service) {
                     require(account.connected) { "Connect ${service.displayName} to load stats." }
                     when (service) {
@@ -108,16 +110,18 @@ class ExtraStatsRepository @Inject constructor(
                 }.also { res ->
                     res.getOrNull()?.let { data ->
                         statsCache[key] = CachedStats(data, System.currentTimeMillis())
+                        lastCacheStamp = stamp
                     }
+                }.recoverCatching { error ->
+                    statsCache[key]?.data?.copy(warning = "Showing saved ${service.displayName} stats. Refresh to try again.")
+                        ?: throw error
                 }
-            }
-            inFlight[key] = deferred
-            try {
-                deferred.await()
-            } finally {
-                inFlight.remove(key, deferred)
+            }.also { pending ->
+                inFlight[key] = pending
+                pending.invokeOnCompletion { inFlight.remove(key, pending) }
             }
         }
+        return deferred.await()
     }
 
     suspend fun fetchBrainzTopArtists(
@@ -151,6 +155,9 @@ class ExtraStatsRepository @Inject constructor(
         }
         return artists
     }
+
+    fun cachedBrainzStats(account: ScrobblerAccount): ExtraStatsData? =
+        statsCache[accountCacheKey(ExtraService.LISTENBRAINZ, account)]?.data
 
     suspend fun fetchBrainzTopTracks(
         account: ScrobblerAccount,
@@ -315,16 +322,16 @@ class ExtraStatsRepository @Inject constructor(
     private fun userPath(account: ScrobblerAccount) = account.user.toHttpPathSegment()
     private fun String.toHttpPathSegment(): String = "https://localhost/".toHttpUrl().newBuilder().addPathSegment(this).build().encodedPath.removePrefix("/")
 
-    private suspend fun brainzRecent(account: ScrobblerAccount, page: Int, before: Long?): ExtraStatsPage {
+    private suspend fun brainzRecent(account: ScrobblerAccount, page: Int, before: Long?, count: Int = 1000): ExtraStatsPage {
         val payload = brainz(account, "1/user/${userPath(account)}/listens", buildMap {
-            put("count", "1000")
+            put("count", count.toString())
             if (before != null) put("max_ts", before.toString())
         })!!
         if (payload["listens"] !is JsonArray) throw IOException("Missing listens array")
         val rawItems = payload.items("listens")
         val tracks = rawItems.mapNotNull(::brainzListen)
         val cursor = tracks.mapNotNull { it.timestampMillis?.div(1000) }.minOrNull()
-        return ExtraStatsPage(tracks, page = page, totalPages = if (tracks.size >= 1000 && cursor != null) page + 1 else page, cursor = cursor,
+        return ExtraStatsPage(tracks, page = page, totalPages = if (tracks.size >= count && cursor != null) page + 1 else page, cursor = cursor,
             albums = rankAlbums(rawItems.mapNotNull { it.obj("track_metadata") }.mapNotNull { metadata ->
                 val releaseName = metadata.text("release_name")?.takeIf(String::isNotBlank) ?: return@mapNotNull null
                 val caa = metadata.text("caa_release_mbid")
@@ -339,10 +346,11 @@ class ExtraStatsRepository @Inject constructor(
         val warnings = java.util.Collections.synchronizedSet(mutableSetOf<String>())
         val path = userPath(account)
         suspend fun optional(endpointPath: String, stats: Boolean = false): JsonObject? = try {
-            val payload = brainz(account, endpointPath, if (stats) buildMap {
+            val payload = withTimeoutOrNull(6_000L) { brainz(account, endpointPath, if (stats) buildMap {
                 put("range", "all_time")
                 if (!endpointPath.endsWith("listening-activity")) put("count", "100")
-            } else emptyMap(), stats)
+            } else emptyMap(), stats) }
+            if (payload == null) warnings += "Some ListenBrainz rankings are temporarily unavailable."
             if (payload != null) {
                 val key = when (val endpoint = endpointPath.substringAfterLast('/')) {
                     "listen-count" -> "count"
@@ -361,7 +369,10 @@ class ExtraStatsRepository @Inject constructor(
             warnings += "Some ListenBrainz rankings are temporarily unavailable."
             null
         }
-        val recentDeferred = async { brainzRecent(account, 1, null) }
+        val recentDeferred = async {
+            withTimeoutOrNull(15_000L) { brainzRecent(account, 1, null, count = 200) }
+                ?: throw IOException("ListenBrainz listens timed out")
+        }
         val recordingsDeferred = async { optional("1/stats/user/$path/recordings", true) }
         val artistsDeferred = async { optional("1/stats/user/$path/artists", true) }
         val releasesDeferred = async { optional("1/stats/user/$path/releases", true) }

@@ -1795,7 +1795,7 @@ fun SettingsScreen(
                                 icon = Icons.Rounded.AutoAwesome,
                                 iconContainer = MaterialTheme.colorScheme.primaryContainer,
                                 iconTint = MaterialTheme.colorScheme.onPrimaryContainer,
-                                title = "Now Playing Design (Experimental)",
+                                title = "Playback Button Style",
                                 subtitle = "${misc.nowPlayingDesign.title} • ${misc.nowPlayingDesign.subtitle}",
                                 onClick = { showNowPlayingDesignDialog = true },
                                 position = position,
@@ -1809,6 +1809,9 @@ fun SettingsScreen(
                                     SeekbarStyle.DEFAULT -> stringResource(R.string.settings_seekbar_style_default)
                                     SeekbarStyle.WAVY -> stringResource(R.string.settings_seekbar_style_wavy)
                                     SeekbarStyle.WAVEFORM -> stringResource(R.string.settings_seekbar_style_waveform)
+                                    SeekbarStyle.SCALLOP -> "Scallop"
+                                    SeekbarStyle.SEGMENTS -> "Segments"
+                                    SeekbarStyle.PEBBLES -> "Pebbles"
                                 },
                                 onClick = { showSeekbarStyleDialog = true },
                                 position = position,
@@ -2924,7 +2927,7 @@ fun SettingsScreen(
                                             AppLanguage.PORTUGUESE_BRAZIL -> "🇧🇷"
                                             AppLanguage.SPANISH -> "🇪🇸"
                                             AppLanguage.INDONESIAN -> "🇮🇩"
-                                            AppLanguage.HINDI -> "🇮🇳"
+                                            AppLanguage.HINDI, AppLanguage.BENGALI -> "🇮🇳"
                                             AppLanguage.GERMAN -> "🇩🇪"
                                             AppLanguage.FRENCH -> "🇫🇷"
                                             AppLanguage.ITALIAN -> "🇮🇹"
@@ -2934,7 +2937,7 @@ fun SettingsScreen(
                                             AppLanguage.VIETNAMESE -> "🇻🇳"
                                             else -> "🌐"
                                         }
-                                        Text(
+                                        if (language != AppLanguage.BENGALI) Text(
                                             flag,
                                             style = MaterialTheme.typography.titleMedium,
                                         )
@@ -2948,6 +2951,10 @@ fun SettingsScreen(
                                                else MaterialTheme.colorScheme.onSurfaceVariant,
                                         modifier = Modifier.weight(1f),
                                     )
+                                    if (language == AppLanguage.BENGALI) {
+                                        Text("🇮🇳", style = MaterialTheme.typography.titleMedium)
+                                        Spacer(Modifier.width(12.dp))
+                                    }
                                     RadioButton(
                                         selected = isSelected,
                                         onClick = { selectedLanguage = language },

@@ -18,6 +18,7 @@ import kotlinx.coroutines.awaitAll
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.jsonObject
@@ -52,6 +53,7 @@ class GenresRepository @Inject constructor(
 ) {
     private val json = Json { ignoreUnknownKeys = true }
     private val statsCache = ConcurrentHashMap<String, Pair<List<GenreStat>, Long>>()
+    private val artistTagsCache = ConcurrentHashMap<String, List<String>>()
 
     /** Whichever profile is currently being viewed on Home (a friend's, via
      *  the friend-switcher, or your own by default) — same ViewingProfileState
@@ -172,7 +174,7 @@ class GenresRepository @Inject constructor(
                 }
                 val lbDeferred = async(Dispatchers.IO) {
                     if (brainzAccount.connected) {
-                        runCatching { extraStatsRepository.fetch(ExtraService.LISTENBRAINZ, brainzAccount).getOrNull() }.getOrNull()
+                        extraStatsRepository.cachedBrainzStats(brainzAccount)
                     } else null
                 }
                 val localDeferred = async(Dispatchers.IO) {
@@ -258,10 +260,13 @@ class GenresRepository @Inject constructor(
                     combinedArtists.map { (artistName, playcount) -> Triple(artistName, playcount, emptyList<String>()) }
                 } else {
                     suspend fun fetchLastFmTags(artistName: String): List<String> = try {
+                        artistTagsCache[artistName.trim().lowercase()] ?: run {
                         val td = call(mapOf("method" to "artist.gettoptags", "artist" to artistName))
                         GenerateJson.asObjectList(td["toptags"]?.jsonObject?.get("tag"))
                             .mapNotNull { (it["name"] as? kotlinx.serialization.json.JsonPrimitive)?.content }
                             .take(5)
+                            .also { tags -> if (tags.isNotEmpty()) artistTagsCache[artistName.trim().lowercase()] = tags }
+                        }
                     } catch (e: Exception) {
                         currentCoroutineContext().ensureActive()
                         if (e.message?.contains("API key", ignoreCase = true) == true) lastFmKeyMissing = true
@@ -288,8 +293,9 @@ class GenresRepository @Inject constructor(
                     .filter { it.third.isEmpty() }
                     .map { it.first to mbidsByArtist[it.first.trim().lowercase()] }
                 val batchTags = if (missingTagArtists.isNotEmpty()) {
-                    runCatching { listenBrainzClient.artistTagsBatch(missingTagArtists, brainzAccount, trackHints) }
-                        .getOrDefault(emptyMap())
+                    withTimeoutOrNull(8_000L) {
+                        listenBrainzClient.artistTagsBatch(missingTagArtists, brainzAccount, trackHints)
+                    }.orEmpty()
                 } else emptyMap()
 
                 for ((artistName, playcount, lastFmTags) in lastFmTagResults) {

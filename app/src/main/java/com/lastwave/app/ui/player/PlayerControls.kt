@@ -348,7 +348,11 @@ internal fun hapticClick(
 }
 
 @Composable
-internal fun MainControls(state: MusicPlayerState, player: MusicPlayer, isTranslucent: Boolean = false) {
+internal fun MainControls(state: MusicPlayerState, player: MusicPlayer, isTranslucent: Boolean = false, design: com.lastwave.app.data.local.NowPlayingDesign = com.lastwave.app.data.local.NowPlayingDesign.CLASSIC) {
+    if (design != com.lastwave.app.data.local.NowPlayingDesign.CLASSIC) {
+        ExpressiveTransportControls(design, state, player)
+        return
+    }
     val playerForeground = LocalPlayerForeground.current
     val prevInteraction = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
     val isPrevPressed by prevInteraction.collectIsPressedAsState()

@@ -54,6 +54,7 @@ internal class MusicRecommendationSession(
     private val artistCounts = mutableMapOf<String, Int>()
     private val metadataGate = Semaphore(4)
     private val verifiedMetadata = ConcurrentHashMap<String, Boolean>()
+    private val candidates = ArrayDeque<Pair<YouTubeMusicTrack, Boolean>>()
 
     private suspend fun hasMatchingMetadata(track: YouTubeMusicTrack): Boolean {
         val (title, artist) = cleanScrobbleMetadata(track.title, track.artist)
@@ -77,7 +78,7 @@ internal class MusicRecommendationSession(
     }
 
     private val continuation: String?
-        get() = if (!exhausted && (homeContinuation != null || playlists.isNotEmpty() || seeds.isNotEmpty())) {
+        get() = if (!exhausted && (candidates.isNotEmpty() || homeContinuation != null || playlists.isNotEmpty() || seeds.isNotEmpty())) {
             "lastwave:music:$requestCount"
         } else null
 
@@ -88,7 +89,6 @@ internal class MusicRecommendationSession(
     ): HomePage {
         if (exhausted) return HomePage()
         val tracks = mutableListOf<YouTubeMusicTrack>()
-        val candidates = mutableListOf<Pair<YouTubeMusicTrack, Boolean>>()
         fun queueSeed(videoId: String) {
             if (videoId.isNotBlank() && seeds.size < 48 && queuedSeeds.add(videoId)) {
                 seeds.addLast(videoId)
@@ -144,6 +144,7 @@ internal class MusicRecommendationSession(
             currentCoroutineContext().ensureActive()
             requestCount++
             when {
+                candidates.isNotEmpty() -> Unit
                 firstPage -> {
                     firstPage = false
                     acceptPage(if (!chip.params.isNullOrBlank() || !chip.browseId.isNullOrBlank()) {
@@ -178,13 +179,35 @@ internal class MusicRecommendationSession(
                 }
                 else -> return HomePage()
             }
-            val checked = coroutineScope {
-                candidates.distinctBy { it.first.videoId }.take(32).map { (track, seedOnly) ->
-                    async { Triple(track, seedOnly, hasMatchingMetadata(track)) }
-                }.awaitAll()
+            var checkedCount = 0
+            while (candidates.isNotEmpty() && tracks.size < 8 && checkedCount < 24) {
+                val batch = mutableListOf<YouTubeMusicTrack>()
+                while (candidates.isNotEmpty() && batch.size < 4) {
+                    val (rawTrack, seedOnly) = candidates.removeFirst()
+                    if (seedOnly) {
+                        queueSeed(rawTrack.videoId)
+                        continue
+                    }
+                    val (title, artist) = cleanScrobbleMetadata(rawTrack.title, rawTrack.artist)
+                    val key = GeneratedTrack(title, artist).key
+                    val normalized = normalizedDiscoveryKey(title, artist)
+                    val primary = ArtistHelper.primaryArtist(artist).ifBlank { artist }.trim().lowercase()
+                    if (rawTrack.videoId.isBlank() || key in heardKeys || normalized in heardKeys ||
+                        rawTrack.videoId in heardVideoIds || key in excludedKeys || normalized in excludedKeys ||
+                        key in previouslyShown || normalized in previouslyShown || key in songKeys || normalized in songKeys ||
+                        rawTrack.videoId in videoIds || (artistCounts[primary] ?: 0) >= MAX_TRACKS_PER_ARTIST_IN_SESSION
+                    ) {
+                        queueSeed(rawTrack.videoId)
+                        continue
+                    }
+                    if (batch.none { it.videoId == rawTrack.videoId }) batch += rawTrack
+                }
+                checkedCount += batch.size
+                val checked = coroutineScope {
+                    batch.map { track -> async { track to hasMatchingMetadata(track) } }.awaitAll()
+                }
+                checked.filter { it.second }.forEach { (track, _) -> accept(track) }
             }
-            candidates.clear()
-            checked.filter { it.third }.forEach { (track, seedOnly, _) -> accept(track, seedOnly) }
             if (tracks.isNotEmpty()) {
                 return HomePage(
                     shelves = listOf(HomeShelf("Music", items = tracks.map { HomeShelfItem.Track(it) })),

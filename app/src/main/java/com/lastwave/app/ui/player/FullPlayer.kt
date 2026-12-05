@@ -447,7 +447,7 @@ internal fun FullPlayer(
     // landscape layout draws its own full-bleed art pane on the left
     // (LandscapeArtworkPane), so the portrait hero must not paint behind it.
     val fullBleedBlocked = isTabletLandscape
-    val showFullBleed = canvasFullBleedEnabled && !showSyncedVideo && !fullBleedBlocked && nowPlayingDesign == NowPlayingDesign.CLASSIC
+    val showFullBleed = canvasFullBleedEnabled && !showSyncedVideo && !fullBleedBlocked
     val showSleeveCanvas = isCanvasActive && !showFullBleed && !showSyncedVideo
     // activeCanvas is the single gate every render branch below keys off, so it also
     // carries the Animated Album Canvas toggle. The ViewModel nulls canvasState
@@ -1442,37 +1442,14 @@ internal fun FullPlayer(
                         }
 
                         FullPlayerTab.NOW_PLAYING -> {
-                            if (nowPlayingDesign != NowPlayingDesign.CLASSIC && !playerLyricsActive) {
-                                ExpressiveNowPlaying(
-                                    design = nowPlayingDesign,
-                                    track = track,
-                                    state = state,
-                                    player = player,
-                                    progressState = progressState,
-                                    seekbarStyle = seekbarStyle,
-                                    canvas = if (showSleeveCanvas) activeCanvas else null,
-                                    isFullBleedVideo = isFullBleedVideo,
-                                    isInlineVideo = isVideoActive,
-                                    onCloseVideo = { syncedVideoVm.setVideoActive(false) },
-                                    onEnterFullscreen = { isVideoFullscreen = true },
-                                    ambientColor = ambientColor,
-                                    backgroundColorScheme = if (nowPlayingBackgroundStyle == NowPlayingBackgroundStyle.SOLID && !isFullBleedVideo) MaterialTheme.colorScheme else null,
-                                    isLiked = isLiked,
-                                    onToggleLiked = onToggleLiked,
-                                    onOpenArtist = onOpenArtist,
-                                    onOpenLyrics = { onTabChange(FullPlayerTab.LYRICS) },
-                                    onOpenQueue = { onTabChange(FullPlayerTab.QUEUE) },
-                                    onOpenAudioControls = { showAudioControls = true },
-                                    onOpenSignalPath = openBadge,
-                                    modifier = Modifier.fillMaxSize(),
-                                )
-                            } else if (isTabletLandscape) {
+                            if (isTabletLandscape) {
                                 FullPlayerLandscape(
                                     track = track,
                                     state = state,
                                     player = player,
                                     progressState = progressState,
                                     seekbarStyle = seekbarStyle,
+                                    nowPlayingDesign = nowPlayingDesign,
                                     wavySeekbarEnabled = wavySeekbarEnabled,
                                     showSleeveCanvas = showSleeveCanvas,
                                     canvas = activeCanvas ?: canvas,
@@ -2051,7 +2028,7 @@ internal fun FullPlayer(
                                         modifier = Modifier.offset(y = (-2).dp),
                                     )
                                     Spacer(Modifier.height(12.dp))
-                                    MainControls(state, player, isTranslucent = LocalLiquidGlass.current || showFullBleed)
+                                    MainControls(state, player, isTranslucent = LocalLiquidGlass.current || showFullBleed, design = nowPlayingDesign)
                                     Spacer(Modifier.height(30.dp))
                                     PlayerUtilityControls(
                                         state = state,

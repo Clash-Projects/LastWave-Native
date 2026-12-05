@@ -136,6 +136,28 @@ class ExtraStatsRepositoryTest {
         }
     }
 
+    @Test fun transientListenBrainzFailuresRetryAutomatically() = runBlocking {
+        val attempts = java.util.concurrent.atomic.AtomicInteger()
+        val repo = repository { request ->
+            if (request.url.pathSegments.last() == "listens" && attempts.incrementAndGet() == 1) 503 to ""
+            else brainzResponse(request)
+        }
+        val data = repo.fetch(ExtraService.LISTENBRAINZ, account).getOrThrow()
+        assertThat(data.recent.single().name).isEqualTo("Song")
+        assertThat(attempts.get()).isEqualTo(2)
+    }
+
+    @Test fun failedRefreshKeepsSavedStats() = runBlocking {
+        var offline = false
+        val repo = repository { request -> if (offline) 401 to "" else brainzResponse(request) }
+        val first = repo.fetch(ExtraService.LISTENBRAINZ, account).getOrThrow()
+        offline = true
+        val refreshed = repo.fetchFresh(ExtraService.LISTENBRAINZ, account).getOrThrow()
+        assertThat(refreshed.recent).isEqualTo(first.recent)
+        assertThat(refreshed.stats).isEqualTo(first.stats)
+        assertThat(refreshed.warning).contains("saved")
+    }
+
     @Test fun listenBrainz204UsesListensForRankingsAndTrueRollingPeriods() = runBlocking {
         val old = now - 40 * 86_400
         val middle = now - 15 * 86_400

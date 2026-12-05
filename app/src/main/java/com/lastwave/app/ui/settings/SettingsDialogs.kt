@@ -594,6 +594,7 @@ internal fun SeekbarStyleDialog(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
+                    .verticalScroll(rememberScrollState())
                     .padding(20.dp)
             ) {
                 Text(
@@ -650,6 +651,19 @@ internal fun SeekbarStyleDialog(
                     )
                 }
 
+                listOf(SeekbarStyle.SCALLOP to "Scallop", SeekbarStyle.SEGMENTS to "Segments", SeekbarStyle.PEBBLES to "Pebbles").forEach { (style, title) ->
+                    Spacer(Modifier.height(10.dp))
+                    SeekbarStyleLiveCard(
+                        style = style,
+                        title = title,
+                        selected = selectedStyle == style,
+                        onSelect = { selectedStyle = style },
+                        primaryColor = primaryColor,
+                        secondaryColor = secondaryColor,
+                        tertiaryColor = tertiaryColor,
+                        modifier = Modifier.fillMaxWidth(),
+                    )
+                }
                 Spacer(Modifier.height(20.dp))
 
                 // Action buttons: Cancel and Apply
@@ -745,6 +759,15 @@ private fun SeekbarStyleLiveCard(
                         primaryColor = primaryColor,
                         secondaryColor = secondaryColor,
                         tertiaryColor = tertiaryColor,
+                        modifier = Modifier.fillMaxWidth().height(48.dp),
+                    )
+                }
+                SeekbarStyle.SCALLOP, SeekbarStyle.SEGMENTS, SeekbarStyle.PEBBLES -> {
+                    com.lastwave.app.ui.player.ExpressiveProgressTrack(
+                        style = style,
+                        fraction = { 0.56f },
+                        primaryColor = primaryColor,
+                        secondaryColor = secondaryColor,
                         modifier = Modifier.fillMaxWidth().height(48.dp),
                     )
                 }
@@ -1045,7 +1068,7 @@ internal fun NowPlayingDesignDialog(
 ) {
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Now Playing Design") },
+        title = { Text("Playback Button Style") },
         text = {
             Column(
                 Modifier.verticalScroll(rememberScrollState()),

@@ -110,7 +110,10 @@ enum class RecommendationSource(val id: String, val titleRes: Int, val subtitleR
 enum class SeekbarStyle(val id: String) {
     DEFAULT("default"),
     WAVY("wavy"),
-    WAVEFORM("waveform");
+    WAVEFORM("waveform"),
+    SCALLOP("scallop"),
+    SEGMENTS("segments"),
+    PEBBLES("pebbles");
 
     companion object {
         fun fromId(id: String?, legacyWavyEnabled: Boolean?): SeekbarStyle {
@@ -142,11 +145,11 @@ enum class NowPlayingBackgroundStyle(val id: String, val title: String, val subt
 }
 
 enum class NowPlayingDesign(val id: String, val title: String, val subtitle: String) {
-    CLASSIC("classic", "Classic", "The original artwork player"),
-    ORBIT("orbit", "Orbit", "Circular artwork and a spacious centered stage"),
-    MOSAIC("mosaic", "Mosaic", "Asymmetric artwork with a bold editorial title"),
-    FOCUS("focus", "Focus", "A compact sleeve above a soft tonal control deck"),
-    GALLERY("gallery", "Gallery", "An arched artwork portrait with a quiet caption");
+    CLASSIC("classic", "Classic", "Wide play button with round skip buttons"),
+    ORBIT("orbit", "Orbit", "Circular playback buttons with a bold center"),
+    MOSAIC("mosaic", "Mosaic", "Asymmetric rounded playback buttons"),
+    FOCUS("focus", "Focus", "Compact tonal playback buttons"),
+    GALLERY("gallery", "Gallery", "Soft square playback buttons");
 
     companion object {
         fun fromId(id: String?): NowPlayingDesign = entries.firstOrNull { it.id == id } ?: CLASSIC

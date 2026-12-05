@@ -157,7 +157,17 @@ class ListenBrainzClient @Inject constructor(
         val response = if (request.method.equals("GET", ignoreCase = true) || request.method.equals("HEAD", ignoreCase = true)) {
             readGate.withPermit {
                 waitRateLimit()
-                http.send(request)
+                var response = http.send(request)
+                var attempt = 0
+                while (attempt < 2 && (response == null || response.code == 429 || response.code in 500..599)) {
+                    val backoff = maxOf(response?.retryAfterMs ?: 0L, 400L shl attempt)
+                    if (backoff > 10_000L) break
+                    delay(backoff)
+                    waitRateLimit()
+                    response = http.send(request)
+                    attempt++
+                }
+                response
             }
         } else {
             writeMutex.withLock {

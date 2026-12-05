@@ -13,6 +13,7 @@
     <locale android:name="es" />
     <locale android:name="id" />
     <locale android:name="hi" />
+    <locale android:name="bn" />
     <!-- Wave 2 -->
     <locale android:name="de" />
     <locale android:name="fr" />

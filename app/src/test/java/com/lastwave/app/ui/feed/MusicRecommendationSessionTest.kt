@@ -141,6 +141,30 @@ class MusicRecommendationSessionTest {
     }
 
     @Test
+    fun heardSongsAreFilteredBeforeCatalogLookups() = runBlocking<Unit> {
+        val songs = (1..30).map { YouTubeMusicTrack("video$it", "Song $it", "Artist $it") }
+        coEvery { api.fetchHomePage() } returns page(*songs.toTypedArray())
+        val heard = songs.take(29).map { GeneratedTrack(it.title, it.artist).key }.toSet()
+        val result = MusicRecommendationSession(api, HomeChip("Music"), emptySet()).next(heard, emptySet(), emptySet())
+        assertThat(result.tracks()).containsExactly(songs.last())
+        coVerify(exactly = 1) { api.findBestMatchOrNull(any(), any(), false, any()) }
+    }
+
+    @Test
+    fun returnsSmallBatchesAndKeepsRemainingCandidatesForNextPage() = runBlocking<Unit> {
+        val songs = (1..24).map { YouTubeMusicTrack("video$it", "Song $it", "Artist $it") }
+        coEvery { api.fetchHomePage() } returns page(*songs.toTypedArray())
+        val session = MusicRecommendationSession(api, HomeChip("Music"), emptySet())
+        val first = session.next(emptySet(), emptySet(), emptySet())
+        assertThat(first.tracks()).hasSize(8)
+        assertThat(first.continuationToken).isNotNull()
+        coVerify(exactly = 8) { api.findBestMatchOrNull(any(), any(), false, any()) }
+        val second = session.next(emptySet(), emptySet(), emptySet())
+        assertThat(second.tracks()).containsExactlyElementsIn(songs.drop(8).take(8)).inOrder()
+        coVerify(exactly = 1) { api.fetchHomePage() }
+    }
+
+    @Test
     fun metadataRequiresSameTitleArtistTakeAndDuration() {
         val song = YouTubeMusicTrack("a", "Night Song", "Artist", durationSeconds = 200)
         assertThat(metadataAgrees(song, song.copy(videoId = "b"))).isTrue()
