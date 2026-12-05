@@ -8,6 +8,11 @@ import io.mockk.just
 import io.mockk.mockk
 import io.mockk.Runs
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.async
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.withTimeout
+import kotlinx.coroutines.yield
 import okhttp3.FormBody
 import okhttp3.OkHttpClient
 import okhttp3.Protocol
@@ -145,6 +150,30 @@ class ExtraStatsRepositoryTest {
         val data = repo.fetch(ExtraService.LISTENBRAINZ, account).getOrThrow()
         assertThat(data.recent.single().name).isEqualTo("Song")
         assertThat(attempts.get()).isEqualTo(2)
+    }
+
+    @Test fun leavingOneScreenDoesNotCancelAnotherScreensSharedStatsRequest() = runBlocking {
+        withTimeout(5_000L) {
+            val started = CompletableDeferred<Unit>()
+            val release = java.util.concurrent.CountDownLatch(1)
+            val requests = java.util.concurrent.atomic.AtomicInteger()
+            val repo = repository { request ->
+                if (request.url.pathSegments.last() == "listens") {
+                    requests.incrementAndGet()
+                    started.complete(Unit)
+                    release.await(3, java.util.concurrent.TimeUnit.SECONDS)
+                }
+                brainzResponse(request)
+            }
+            val firstScreen = async { repo.fetch(ExtraService.LISTENBRAINZ, account) }
+            started.await()
+            val secondScreen = async { repo.fetch(ExtraService.LISTENBRAINZ, account) }
+            yield()
+            firstScreen.cancelAndJoin()
+            release.countDown()
+            assertThat(secondScreen.await().getOrThrow().recent.single().name).isEqualTo("Song")
+            assertThat(requests.get()).isEqualTo(1)
+        }
     }
 
     @Test fun failedRefreshKeepsSavedStats() = runBlocking {

@@ -95,6 +95,7 @@ class FeedViewModelChipsAndPaginationTest {
         coEvery { settingsPreferences.settings } returns MutableStateFlow(mockk(relaxed = true))
         coEvery { context.getString(any()) } returns "An error occurred"
         coEvery { songPlayStatsDao.getAll() } returns emptyList()
+        coEvery { discoverRepository.heardDiscoverySignals() } returns (emptySet<String>() to emptySet())
         coEvery { innerTube.findBestMatchOrNull(any(), any(), any(), any()) } coAnswers {
             YouTubeMusicTrack("catalog1234", firstArg(), secondArg())
         }

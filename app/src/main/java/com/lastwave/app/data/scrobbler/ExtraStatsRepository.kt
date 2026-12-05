@@ -21,6 +21,7 @@ import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withTimeoutOrNull
+import kotlinx.coroutines.withTimeout
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
@@ -342,11 +343,10 @@ class ExtraStatsRepository @Inject constructor(
         val warnings = java.util.Collections.synchronizedSet(mutableSetOf<String>())
         val path = userPath(account)
         suspend fun optional(endpointPath: String, stats: Boolean = false): JsonObject? = try {
-            val payload = withTimeoutOrNull(6_000L) { brainz(account, endpointPath, if (stats) buildMap {
+            val payload = withTimeout(6_000L) { brainz(account, endpointPath, if (stats) buildMap {
                 put("range", "all_time")
                 if (!endpointPath.endsWith("listening-activity")) put("count", "100")
             } else emptyMap(), stats) }
-            if (payload == null) warnings += "Some ListenBrainz rankings are temporarily unavailable."
             if (payload != null) {
                 val key = when (val endpoint = endpointPath.substringAfterLast('/')) {
                     "listen-count" -> "count"
