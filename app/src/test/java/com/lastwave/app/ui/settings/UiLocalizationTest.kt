@@ -19,7 +19,7 @@ import org.robolectric.annotation.Config
 @Config(sdk = [29], application = Application::class, qualifiers = "en")
 class UiLocalizationTest {
     private val originalLocale = Locale.getDefault()
-    private val base get() = RuntimeEnvironment.getApplication<Application>()
+    private val base get() = RuntimeEnvironment.getApplication()
 
     @After fun restoreLocale() = Locale.setDefault(originalLocale)
 
@@ -58,3 +58,4 @@ class UiLocalizationTest {
         assertThat(formatTimer(AppLocaleManager.wrapWithTag(base, "zh-CN"), 3661)).contains("小时")
     }
 }
+
