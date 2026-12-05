@@ -15,6 +15,7 @@ import com.lastwave.app.data.local.MiscSettings
 import com.lastwave.app.data.local.SettingsPreferences
 import com.lastwave.app.data.local.ThemePreferences
 import com.lastwave.app.data.local.ThemePrefs
+import com.lastwave.app.data.local.SavedAccentPreset
 import com.lastwave.app.ui.theme.Md3SchemeBuilder
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CancellationException
@@ -330,6 +331,11 @@ class ThemeRepository @Inject constructor(
         ),
     )
 
+    val savedAccentPresets: StateFlow<List<SavedAccentPreset>> = themePreferences.prefs
+        .map { it.savedAccentPresets }
+        .distinctUntilChanged()
+        .stateIn(applicationScope, SharingStarted.Eagerly, emptyList())
+
     suspend fun setThemeMode(mode: ThemeMode) {
         themePreferences.setThemeMode(mode)
     }
@@ -354,6 +360,14 @@ class ThemeRepository @Inject constructor(
     suspend fun setManualAccent(color: Color) {
         val hex = color.toHex()
         themePreferences.setManualAccent(hex, hex)
+    }
+
+    suspend fun saveAccentPreset(preset: SavedAccentPreset) {
+        themePreferences.saveAccentPreset(preset)
+    }
+
+    suspend fun deleteAccentPreset(name: String) {
+        themePreferences.deleteAccentPreset(name)
     }
 
     suspend fun setMode(mode: AccentMode) {

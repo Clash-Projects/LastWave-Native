@@ -9,6 +9,7 @@ import com.lastwave.app.data.generate.GenerateRepository
 import com.lastwave.app.data.local.AccentMode
 import com.lastwave.app.data.local.ThemeMode
 import com.lastwave.app.data.local.AppIcon
+import com.lastwave.app.data.local.SavedAccentPreset
 import com.lastwave.app.data.local.AppLanguage
 import com.lastwave.app.data.local.EqualizerSettings
 import com.lastwave.app.data.local.MiscSettings
@@ -350,6 +351,7 @@ class SettingsViewModel @Inject constructor(
     }
 
     val theme: StateFlow<ThemeUiState> = themeRepository.uiState
+    val savedAccentPresets: StateFlow<List<SavedAccentPreset>> = themeRepository.savedAccentPresets
 
     val misc: StateFlow<MiscSettings> = settingsPreferences.settings
         .withSettingsFallback("misc preferences", MiscSettings())
@@ -640,6 +642,12 @@ class SettingsViewModel @Inject constructor(
     fun setUiHaptics(enabled: Boolean) = launchSettingsAction("update Haptic Feedback") { themeRepository.setUiHaptics(enabled) }
     fun setAccentMode(mode: AccentMode) = launchSettingsAction("update accent mode") { themeRepository.setMode(mode) }
     fun setManualAccent(color: Color) = launchSettingsAction("update accent color") { themeRepository.setManualAccent(color) }
+    fun saveAccentPreset(name: String, hex: String) = launchSettingsAction("save accent preset") {
+        themeRepository.saveAccentPreset(SavedAccentPreset(name.trim(), hex))
+    }
+    fun deleteAccentPreset(name: String) = launchSettingsAction("delete accent preset") {
+        themeRepository.deleteAccentPreset(name)
+    }
     fun openColorWheel() = _uiState.update { it.copy(showColorWheel = true) }
     fun dismissColorWheel() = _uiState.update { it.copy(showColorWheel = false) }
     fun applyCustomColor(color: Color) {
