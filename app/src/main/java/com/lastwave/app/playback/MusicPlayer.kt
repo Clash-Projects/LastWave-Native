@@ -842,12 +842,42 @@ class MusicPlayer @Inject constructor(
     internal val cacheDataSourceFactory: CacheDataSource.Factory by lazy {
         val defaultDataSourceFactory = androidx.media3.datasource.DefaultDataSource.Factory(appContext, httpUpstreamFactory)
         val chunkedUpstreamFactory = androidx.media3.datasource.DataSource.Factory {
-            ChunkedRangeDataSource(defaultDataSourceFactory.createDataSource(), refresher = ::refreshRejectedYouTubeUrl)
+            // YouTube keeps the exact chunked/refreshing behaviour it has today.
+            // The adaptive wrapper is inert for every other stream; it only
+            // activates for addon/lossless URLs that advertise byte ranges.
+            AdaptiveAddonStreamDataSource(
+                singleStream = ChunkedRangeDataSource(
+                    defaultDataSourceFactory.createDataSource(),
+                    refresher = ::refreshRejectedYouTubeUrl,
+                ),
+                connectionFactory = defaultDataSourceFactory,
+                isAddonStream = ::isAddonAcceleratedStream,
+            )
         }
         CacheDataSource.Factory()
             .setCache(mediaCache)
             .setUpstreamDataSourceFactory(chunkedUpstreamFactory)
             .setFlags(CacheDataSource.FLAG_IGNORE_CACHE_ON_ERROR)
+    }
+
+    /**
+     * Only addon/provider streams may use the parallel accelerator. Their
+     * `DataSpec` key is always `lossless:...`, which is set on the MediaItem
+     * before the loader opens it — checking the key here avoids depending on
+     * the asynchronous [preparedStreams] registration having landed. YouTube,
+     * local files, casts and DASH segments keep the existing data-source path.
+     */
+    private fun isAddonAcceleratedStream(spec: DataSpec): Boolean {
+        if (spec.uri.scheme != "http" && spec.uri.scheme != "https") return false
+        val key = spec.key
+        if (key == null) {
+            val stream = preparedStreams.values.firstOrNull { it.url == spec.uri.toString() } ?: return false
+            return stream.youtubeCandidate == null && stream.cacheKey.startsWith("lossless:")
+        }
+        if (!key.startsWith("lossless:")) return false
+        // A DASH manifest or segment is not one rangeable file.
+        val segment = spec.uri.lastPathSegment.orEmpty()
+        return !segment.endsWith(".mpd", ignoreCase = true) && !segment.endsWith(".m4s", ignoreCase = true)
     }
 
     /** Refused googlevideo URL -> the same-file replacement already minted for it. */
