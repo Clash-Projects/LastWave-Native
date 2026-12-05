@@ -64,6 +64,9 @@ class LocalStatsRepository @Inject constructor(
     @Volatile
     private var cachedFastSnapshot: Pair<FastSnapshotKey, LocalStats>? = null
 
+    @Volatile
+    private var cachedStatsScreenSnapshot: Pair<FastSnapshotKey, LocalStats>? = null
+
     suspend fun load(): LocalStats = withContext(Dispatchers.Default) {
         val legacy = songPlayStatsDao.getAll()
         val history = historyDao.getAll()
@@ -124,7 +127,23 @@ class LocalStatsRepository @Inject constructor(
             val timelineDef = async { historyDao.getTimelineEvents() }
             Quad4(legacyDef.await(), listensDef.await(), albumsDef.await(), timelineDef.await())
         }
+        val key = FastSnapshotKey(
+            historyLimit = Int.MAX_VALUE,
+            legacySize = legacy.size,
+            legacyPlays = legacy.sumOf { it.playCount },
+            legacyDuration = legacy.sumOf { it.totalPlayTimeMs },
+            listensSize = listens.size,
+            listensPlays = listens.sumOf { it.playCount },
+            listensDuration = listens.sumOf { it.totalPlayTimeMs },
+            albumsSize = albumSummaries.size,
+            historySize = timeline.size,
+            newestHistoryMs = timeline.firstOrNull()?.listenedAtMillis ?: 0L,
+        )
+        cachedStatsScreenSnapshot?.let { (prevKey, stats) ->
+            if (prevKey == key) return@withContext stats
+        }
         buildStatsFromSummaries(legacy, listens, albumSummaries, timeline, maxRankings = 25)
+            .also { cachedStatsScreenSnapshot = key to it }
     }
 
     /** Indexed per-track lookup for Details & Audio Specs without scanning full tables. */
@@ -321,6 +340,7 @@ class LocalStatsRepository @Inject constructor(
         .map {
             cachedSnapshot = null
             cachedFastSnapshot = null
+            cachedStatsScreenSnapshot = null
             Unit
         }
 }

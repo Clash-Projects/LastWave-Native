@@ -17,6 +17,7 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.coroutines.ensureActive
 import java.util.concurrent.ConcurrentHashMap
 
@@ -40,10 +41,17 @@ internal class MusicRecommendationSession(
     private val previouslyShown: Set<String>,
     private val batchSize: Int = 12,
     personalSeeds: List<String> = emptyList(),
+    private val initialHomePage: (suspend () -> HomePage)? = null,
 ) {
     private var firstPage = true
     var requestCount = 0
         private set
+    @Volatile
+    private var initialPageProvider: (suspend () -> HomePage)? = initialHomePage
+
+    fun setInitialHomePage(provider: suspend () -> HomePage) {
+        initialPageProvider = provider
+    }
     private var exhausted = false
     private var homeContinuation: String? = null
     private val playlists = ArrayDeque<String>()
@@ -54,7 +62,7 @@ internal class MusicRecommendationSession(
     private val songKeys = mutableSetOf<String>()
     private val videoIds = mutableSetOf<String>()
     private val artistCounts = mutableMapOf<String, Int>()
-    private val metadataGate = Semaphore(16)
+    private val metadataGate = Semaphore(24)
     private val verifiedMetadata = ConcurrentHashMap<String, Boolean>()
     private val candidates = ArrayDeque<Pair<YouTubeMusicTrack, Boolean>>()
 
@@ -78,9 +86,15 @@ internal class MusicRecommendationSession(
             artist.equals("Various Artists", true) || title.equals("Unknown", true)
         ) return false
         val match = try {
-            metadataGate.withPermit {
-                api.findBestMatchOrNull(title, artist, prefetchStreams = false,
-                    expectedDurationMs = track.durationSeconds?.toLong()?.times(1_000L))
+            withTimeoutOrNull(2_200L) {
+                metadataGate.withPermit {
+                    api.findBestMatchOrNull(
+                        title,
+                        artist,
+                        prefetchStreams = false,
+                        expectedDurationMs = track.durationSeconds?.toLong()?.times(1_000L),
+                    )
+                }
             }
         } catch (_: Exception) {
             currentCoroutineContext().ensureActive()
@@ -175,9 +189,12 @@ internal class MusicRecommendationSession(
                 candidates.isNotEmpty() -> Unit
                 firstPage -> {
                     firstPage = false
-                    acceptPage(if (!chip.params.isNullOrBlank() || !chip.browseId.isNullOrBlank()) {
-                        api.fetchHomeChip(chip)
-                    } else api.fetchHomePage())
+                    val preloaded = initialPageProvider?.also { initialPageProvider = null }?.invoke()
+                    acceptPage(
+                        preloaded ?: if (!chip.params.isNullOrBlank() || !chip.browseId.isNullOrBlank()) {
+                            api.fetchHomeChip(chip)
+                        } else api.fetchHomePage(),
+                    )
                 }
                 playlists.isNotEmpty() -> {
                     val playlistBatch = buildList {
@@ -224,7 +241,7 @@ internal class MusicRecommendationSession(
             while (candidates.isNotEmpty() && tracks.size < targetBatchSize && checkedCount < maxChecks) {
                 val batch = mutableListOf<YouTubeMusicTrack>()
                 val remaining = targetBatchSize - tracks.size
-                val chunkCap = minOf(16, remaining)
+                val chunkCap = minOf(24, remaining)
                 while (candidates.isNotEmpty() && batch.size < chunkCap) {
                     val (rawTrack, seedOnly) = candidates.removeFirst()
                     if (seedOnly) {

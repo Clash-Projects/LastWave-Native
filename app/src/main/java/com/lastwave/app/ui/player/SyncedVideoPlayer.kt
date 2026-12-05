@@ -334,6 +334,7 @@ fun SyncedCoverVideoPlayer(
     musicPlayer: MusicPlayer,
     onCloseVideo: () -> Unit,
     onEnterFullscreen: (() -> Unit)? = null,
+    onEnterPortraitFullscreen: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
     fullBleed: Boolean = false,
     viewModel: SyncedVideoViewModel = hiltViewModel(),
@@ -838,6 +839,45 @@ fun SyncedCoverVideoPlayer(
             }
         }
 
+        // Bottom 9:16 portrait fullscreen button on 16:9 Now Playing video
+        if (onEnterPortraitFullscreen != null) {
+            AnimatedVisibility(
+                visible = controlsVisible && !fullBleed,
+                enter = fadeIn(),
+                exit = fadeOut(),
+                modifier = Modifier
+                    .align(Alignment.BottomEnd)
+                    .padding(10.dp),
+            ) {
+                Surface(
+                    onClick = onEnterPortraitFullscreen,
+                    shape = RoundedCornerShape(50),
+                    color = Color.Black.copy(alpha = 0.62f),
+                    border = BorderStroke(0.7.dp, Color.White.copy(alpha = 0.22f)),
+                    modifier = Modifier.height(32.dp),
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier.padding(horizontal = 10.dp),
+                    ) {
+                        Icon(
+                            Icons.Rounded.Fullscreen,
+                            contentDescription = stringResource(R.string.video_enter_fullscreen),
+                            tint = Color.White,
+                            modifier = Modifier.size(16.dp),
+                        )
+                        Spacer(Modifier.width(4.dp))
+                        Text(
+                            text = "9:16",
+                            style = MaterialTheme.typography.labelSmall,
+                            fontWeight = FontWeight.Bold,
+                            color = Color.White,
+                        )
+                    }
+                }
+            }
+        }
+
         // Center play indicator when paused
         if (!playerState.isPlaying && !fullBleed) {
             Surface(
@@ -883,12 +923,34 @@ fun SyncedCoverVideoPlayer(
  */
 @OptIn(UnstableApi::class)
 @Composable
+fun FullscreenPortraitVideoStage(
+    track: PlayableTrack,
+    musicPlayer: MusicPlayer,
+    onMinimize: () -> Unit,
+    onCloseVideo: () -> Unit,
+    modifier: Modifier = Modifier,
+    viewModel: SyncedVideoViewModel = hiltViewModel(),
+) {
+    FullscreenLandscapeVideoStage(
+        track = track,
+        musicPlayer = musicPlayer,
+        onMinimize = onMinimize,
+        onCloseVideo = onCloseVideo,
+        modifier = modifier,
+        portraitFullBleed = true,
+        viewModel = viewModel,
+    )
+}
+
+@OptIn(UnstableApi::class)
+@Composable
 fun FullscreenLandscapeVideoStage(
     track: PlayableTrack,
     musicPlayer: MusicPlayer,
     onMinimize: () -> Unit,
     onCloseVideo: () -> Unit,
     modifier: Modifier = Modifier,
+    portraitFullBleed: Boolean = false,
     viewModel: SyncedVideoViewModel = hiltViewModel(),
 ) {
     val context = LocalContext.current
@@ -1127,21 +1189,60 @@ fun FullscreenLandscapeVideoStage(
                 }
             }
             is SyncedVideoUiState.Ready -> {
-                AndroidView(
-                    modifier = Modifier.aspectRatio(videoAspectRatio),
-                    factory = { viewContext ->
-                        SurfaceView(viewContext).apply {
-                            layoutParams = FrameLayout.LayoutParams(
-                                ViewGroup.LayoutParams.MATCH_PARENT,
-                                ViewGroup.LayoutParams.MATCH_PARENT,
-                            )
-                            videoPlayer.setVideoSurfaceView(this)
+                if (portraitFullBleed) {
+                    BoxWithConstraints(
+                        modifier = Modifier.fillMaxSize(),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        val containerModifier = if (maxWidth > maxHeight) {
+                            Modifier.fillMaxHeight().aspectRatio(9f / 16f).clipToBounds()
+                        } else {
+                            Modifier.fillMaxSize().clipToBounds()
                         }
-                    },
-                    update = { surfaceView ->
-                        videoPlayer.setVideoSurfaceView(surfaceView)
-                    },
-                )
+                        BoxWithConstraints(
+                            modifier = containerModifier,
+                            contentAlignment = Alignment.Center,
+                        ) {
+                            val cropWidth = maxOf(this.maxWidth, this.maxHeight * videoAspectRatio)
+                            val cropHeight = cropWidth / videoAspectRatio
+                            AndroidView(
+                                modifier = Modifier.requiredSize(cropWidth, cropHeight),
+                                factory = { viewContext ->
+                                    TextureView(viewContext).also(videoPlayer::setVideoTextureView)
+                                },
+                                update = videoPlayer::setVideoTextureView,
+                                onRelease = { tv -> videoPlayer.clearVideoTextureView(tv) },
+                            )
+                        }
+                    }
+                    Box(
+                        Modifier.fillMaxSize().background(
+                            Brush.verticalGradient(
+                                0f to Color.Black.copy(alpha = 0.28f),
+                                0.30f to Color.Transparent,
+                                0.65f to Color.Transparent,
+                                1f to Color.Black.copy(alpha = 0.65f),
+                            )
+                        )
+                    )
+                } else {
+                    AndroidView(
+                        modifier = Modifier.aspectRatio(videoAspectRatio),
+                        factory = { viewContext ->
+                            SurfaceView(viewContext).apply {
+                                layoutParams = FrameLayout.LayoutParams(
+                                    ViewGroup.LayoutParams.MATCH_PARENT,
+                                    ViewGroup.LayoutParams.MATCH_PARENT,
+                                )
+                                videoPlayer.setVideoSurfaceView(this)
+                            }
+                        },
+                        update = { surfaceView ->
+                            videoPlayer.setVideoSurfaceView(surfaceView)
+                        },
+                        onRelease = { sv -> videoPlayer.clearVideoSurfaceView(sv) },
+                    )
+                }
                 if (isBuffering) {
                     CircularProgressIndicator(
                         color = MaterialTheme.colorScheme.primary,

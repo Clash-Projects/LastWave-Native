@@ -424,7 +424,12 @@ internal fun MainControls(state: MusicPlayerState, player: MusicPlayer, isTransl
                 )
             }
         }
-        val pillShape = RoundedCornerShape(100)
+        val pillCorner by animateDpAsState(
+            targetValue = if (state.isPlaying) 18.dp else 30.dp,
+            animationSpec = ExpressiveMotion.spatialSpring(),
+            label = "classicPlayCorner",
+        )
+        val pillShape = RoundedCornerShape(pillCorner)
         // Single source of truth for "glass is actually refracting": the
         // container helper returns Transparent only when setting + device
         // capability + backdrop all hold. The old contentColor checked only
@@ -439,8 +444,8 @@ internal fun MainControls(state: MusicPlayerState, player: MusicPlayer, isTransl
             glassModifier = Modifier.liquidGlassChrome(pillShape, LocalLiquidGlass.current, LiquidGlassPreset.FloatingControls, interactionSource = playInteraction),
             onClick = hapticClick(if (state.isPlaying) HapticFeedbackType.ToggleOff else HapticFeedbackType.ToggleOn) {
                 scope.launch {
-                    playPulse.snapTo(0.93f)
-                    playPulse.animateTo(1f, spring(dampingRatio = 0.55f, stiffness = 480f))
+                    playPulse.snapTo(1.07f)
+                    playPulse.animateTo(1f, spring(dampingRatio = 0.50f, stiffness = 420f))
                 }
                 player.togglePlayPause()
             },

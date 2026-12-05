@@ -1564,7 +1564,7 @@ fun SettingsScreen(
                         item {
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     SectionLabel("Lyrics & Sync")
-                    SettingsGroup(rowCount = 6) { index, position ->
+                    SettingsGroup(rowCount = 7) { index, position ->
                         when (index) {
                             0 -> SettingsActionCard(
                                 icon = Icons.Rounded.Lyrics,
@@ -1611,7 +1611,18 @@ fun SettingsScreen(
                                 onCheckedChange = viewModel::setLyricsCentered,
                                 position = position,
                             )
-                            4 -> SettingsActionCard(
+                            4 -> SettingsToggleCard(
+                                icon = Icons.Rounded.Lyrics,
+                                iconContainer = MaterialTheme.colorScheme.tertiaryContainer,
+                                iconTint = MaterialTheme.colorScheme.onTertiaryContainer,
+                                title = stringResource(R.string.settings_now_playing_mini_lyrics),
+                                subtitle = stringResource(R.string.settings_now_playing_mini_lyrics_sub),
+                                checked = misc.nowPlayingMiniLyricsEnabled,
+                                onCheckedChange = viewModel::setNowPlayingMiniLyricsEnabled,
+                                position = position,
+                                isHighlighted = (highlightedSettingId == "appearance.now_playing_mini_lyrics"),
+                            )
+                            5 -> SettingsActionCard(
                                 icon = Icons.Rounded.Timer,
                                 iconContainer = MaterialTheme.colorScheme.secondaryContainer,
                                 iconTint = MaterialTheme.colorScheme.onSecondaryContainer,
@@ -1792,7 +1803,7 @@ fun SettingsScreen(
                         item {
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     SectionLabel("Controls & Layout")
-                    SettingsGroup(rowCount = 5) { index, position ->
+                    SettingsGroup(rowCount = 4) { index, position ->
                         when (index) {
                             0 -> SettingsActionCard(
                                 icon = Icons.Rounded.AutoAwesome,
@@ -1818,17 +1829,6 @@ fun SettingsScreen(
                                 isHighlighted = (highlightedSettingId == "appearance.wavy_seekbar"),
                             )
                             2 -> SettingsToggleCard(
-                                icon = Icons.Rounded.Lyrics,
-                                iconContainer = MaterialTheme.colorScheme.tertiaryContainer,
-                                iconTint = MaterialTheme.colorScheme.onTertiaryContainer,
-                                title = stringResource(R.string.settings_now_playing_mini_lyrics),
-                                subtitle = stringResource(R.string.settings_now_playing_mini_lyrics_sub),
-                                checked = misc.nowPlayingMiniLyricsEnabled,
-                                onCheckedChange = viewModel::setNowPlayingMiniLyricsEnabled,
-                                position = position,
-                                isHighlighted = (highlightedSettingId == "appearance.now_playing_mini_lyrics"),
-                            )
-                            3 -> SettingsToggleCard(
                                 icon = Icons.Rounded.PlayCircle,
                                 iconContainer = MaterialTheme.colorScheme.secondaryContainer,
                                 iconTint = MaterialTheme.colorScheme.onSecondaryContainer,

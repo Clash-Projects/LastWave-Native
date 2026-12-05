@@ -465,7 +465,12 @@ class ExtraStatsRepository @Inject constructor(
         } else releasesList
 
         val finalTotalScrobbles = maxOf(totalScrobbles, sampledTracks.size.toLong())
-        val knownDurationSec = sampledTracks.sumOf { it.durationMs.coerceAtLeast(0L) } / 1_000L
+        val allSampledHaveDuration = sampledTracks.isNotEmpty() &&
+            finalTotalScrobbles <= sampledTracks.size.toLong() &&
+            sampledTracks.all { it.durationMs > 0L }
+        val knownDurationSec = if (allSampledHaveDuration) {
+            sampledTracks.sumOf { it.durationMs.coerceAtLeast(0L) } / 1_000L
+        } else null
         // ListenBrainz calendar weeks/months are not rolling 7/30-day windows.
         ExtraStatsData(
             HomeStats(
@@ -473,7 +478,7 @@ class ExtraStatsRepository @Inject constructor(
                 trackCount = maxOf(recordings?.number("total_recording_count") ?: 0L, top.size.toLong()),
                 artistCount = maxOf(artists?.number("total_artist_count") ?: 0L, topArtists.size.toLong()),
                 albumCount = maxOf(releases?.number("total_release_count") ?: 0L, topAlbums.size.toLong()),
-                knownListeningSeconds = knownDurationSec.takeIf { it > 0L },
+                knownListeningSeconds = knownDurationSec,
             ),
             recent.tracks, now, top, rankTracks(within(sampledTracks, 7)), rankTracks(within(sampledTracks, 30)),
             topArtists, topAlbums, warnings.joinToString(" ").ifBlank { null }, username = account.user, totalPages = recent.totalPages, cursor = recent.cursor,

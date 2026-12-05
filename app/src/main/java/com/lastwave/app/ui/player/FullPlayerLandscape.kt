@@ -413,6 +413,26 @@ internal fun FullPlayerLandscape(
             verticalArrangement = Arrangement.Center,
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
+            val resolvedProgressState = progressState ?: player.progressState
+            val miniLyricsCandidate = nowPlayingMiniLyricsEnabled &&
+                eligibleSyncedLines(lyricsState, lyricsTrackKey(track)) != null
+
+            NowPlayingMiniLyrics(
+                enabled = nowPlayingMiniLyricsEnabled,
+                trackKey = lyricsTrackKey(track),
+                lyricsState = lyricsState,
+                progressState = resolvedProgressState,
+                isPlaying = state.isPlaying,
+                lyricsOffsetMs = lyricsOffsetMs,
+                onOpenFullLyrics = { onTabChange(FullPlayerTab.LYRICS) },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 4.dp),
+            )
+            if (miniLyricsCandidate) {
+                Spacer(Modifier.height(6.dp))
+            }
+
             Row(
                 Modifier
                     .fillMaxWidth()
@@ -519,23 +539,7 @@ internal fun FullPlayerLandscape(
                 }
             }
 
-            val resolvedProgressState = progressState ?: player.progressState
-            val miniLyricsCandidate = nowPlayingMiniLyricsEnabled &&
-                eligibleSyncedLines(lyricsState, lyricsTrackKey(track)) != null
-            Spacer(Modifier.height(if (miniLyricsCandidate) 8.dp else 20.dp))
-
-            NowPlayingMiniLyrics(
-                enabled = nowPlayingMiniLyricsEnabled,
-                trackKey = lyricsTrackKey(track),
-                lyricsState = lyricsState,
-                progressState = resolvedProgressState,
-                isPlaying = state.isPlaying,
-                lyricsOffsetMs = lyricsOffsetMs,
-                onOpenFullLyrics = { onTabChange(FullPlayerTab.LYRICS) },
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 4.dp),
-            )
+            Spacer(Modifier.height(if (miniLyricsCandidate) 12.dp else 18.dp))
 
             SeekBar(
                 progressState = resolvedProgressState,

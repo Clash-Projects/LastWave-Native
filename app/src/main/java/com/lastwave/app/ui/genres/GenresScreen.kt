@@ -171,6 +171,7 @@ fun GenresScreen(
             onStartMix = { viewModel.startMix(genre) },
             onDiscoverMore = { viewModel.discoverMore(genre) },
             onShowYourTracks = viewModel::showYourTracks,
+            onSelectSort = viewModel::setDetailSort,
             onExploreGenre = { viewModel.exploreGenre(it) },
         )
     }
@@ -240,6 +241,7 @@ private fun GenreDetailSheet(
     onStartMix: () -> Unit,
     onDiscoverMore: () -> Unit,
     onShowYourTracks: () -> Unit,
+    onSelectSort: (GenreDetailSort) -> Unit,
     onExploreGenre: (String) -> Unit,
 ) {
     val sheetState = rememberModalBottomSheetState()
@@ -287,6 +289,24 @@ private fun GenreDetailSheet(
                 }
             }
 
+            if (state.detailTracks.isNotEmpty() && !state.isDiscoverMode) {
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 2.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    FilterChip(
+                        selected = state.detailSort == GenreDetailSort.POPULAR,
+                        onClick = { onSelectSort(GenreDetailSort.POPULAR) },
+                        label = { Text("Popular") },
+                    )
+                    FilterChip(
+                        selected = state.detailSort == GenreDetailSort.AZ,
+                        onClick = { onSelectSort(GenreDetailSort.AZ) },
+                        label = { Text("A\u2013Z") },
+                    )
+                }
+            }
+
             LazyColumn(state = listState, modifier = Modifier.fillMaxSize().padding(bottom = 12.dp)) {
                 itemsIndexed(state.detailTracks, key = { index, track -> "${track.key}_$index" }) { _, track ->
                     GenreTrackRow(
@@ -294,7 +314,6 @@ private fun GenreDetailSheet(
                         allTracks = state.detailTracks,
                         genreTitle = "${genre.replaceFirstChar { it.uppercase() }}",
                         onMenu = { menuTrack = track },
-                        modifier = Modifier.animateItem(),
                     )
                 }
                 if (state.detailLoading) {

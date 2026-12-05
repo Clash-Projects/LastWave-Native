@@ -666,23 +666,21 @@ fun MainShell(
                 Row(
                     modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp),
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                    horizontalArrangement = Arrangement.spacedBy(12.dp, Alignment.CenterHorizontally),
                 ) {
                     com.lastwave.app.ui.home.ProfileAvatar(
                         avatarUrl = ytConnection.photoUrl.takeIf { ytConnection.isConnected },
                         modifier = Modifier.size(64.dp),
                     )
                     Column(
-                        modifier = Modifier.weight(1f),
                         horizontalAlignment = Alignment.Start,
-                        verticalArrangement = Arrangement.spacedBy(2.dp),
+                        verticalArrangement = Arrangement.spacedBy(0.dp),
                     ) {
                         Box(
                             modifier = Modifier
-                                .fillMaxWidth()
                                 .clip(RoundedCornerShape(8.dp))
                                 .clickable { profileImagePicker.launch(arrayOf("image/*")) }
-                                .padding(horizontal = 4.dp, vertical = 6.dp),
+                                .padding(horizontal = 6.dp, vertical = 3.dp),
                             contentAlignment = Alignment.CenterStart,
                         ) {
                             Text(
@@ -693,12 +691,11 @@ fun MainShell(
                         }
                         Box(
                             modifier = Modifier
-                                .fillMaxWidth()
                                 .clip(RoundedCornerShape(8.dp))
                                 .clickable(enabled = customProfileImage != null) {
                                     profileImageViewModel.resetImage(context)
                                 }
-                                .padding(horizontal = 4.dp, vertical = 6.dp),
+                                .padding(horizontal = 6.dp, vertical = 3.dp),
                             contentAlignment = Alignment.CenterStart,
                         ) {
                             Text(

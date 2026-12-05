@@ -194,7 +194,17 @@ internal fun LiveListenTimer(viewModel: HomeViewModel) {
     val listenElapsedSeconds = if (LocalAmbientAnimationsActive.current) {
         viewModel.listenElapsedSeconds.collectAsStateWithLifecycle().value
     } else 0
-    val totalSeconds = (uiState.stats?.timerBaseSeconds ?: 0) + listenElapsedSeconds.toLong()
+    val stats = uiState.stats
+    val estimatedFromScrobbles = (stats?.scrobbles ?: 0L) * 210L
+    val baseSeconds = when {
+        stats == null -> 0L
+        (stats.knownListeningSeconds ?: 0L) > 0L &&
+            (stats.scrobbles <= 0L || (stats.knownListeningSeconds ?: 0L) >= estimatedFromScrobbles / 2L) ->
+            stats.knownListeningSeconds!!
+        stats.scrobbles > 0L -> estimatedFromScrobbles
+        else -> stats.timerBaseSeconds
+    }
+    val totalSeconds = baseSeconds + listenElapsedSeconds.toLong()
     val isPlaying = uiState.nowPlaying != null
 
     Surface(

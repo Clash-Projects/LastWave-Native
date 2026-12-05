@@ -436,8 +436,12 @@ internal fun FullPlayer(
         state = syncedVideoState,
     )
     val onToggleSyncedVideo: () -> Unit = { syncedVideoVm.setVideoActive(!showSyncedVideo) }
-    val isFullBleedVideo = showSyncedVideo && musicVideoFullBleed
-    val isVideoActive = showSyncedVideo && !musicVideoFullBleed
+    var isVideoPortraitFullscreen by remember(track.videoId, track.title) { mutableStateOf(false) }
+    var isVideoFullscreen by remember(track.videoId, track.title) { mutableStateOf(false) }
+    val videoFullscreenActive = isVideoFullscreen && showSyncedVideo
+    val videoPortraitFullscreenActive = isVideoPortraitFullscreen && showSyncedVideo && !isVideoFullscreen
+    val isFullBleedVideo = showSyncedVideo && musicVideoFullBleed && !videoFullscreenActive && !videoPortraitFullscreenActive
+    val isVideoActive = showSyncedVideo && !musicVideoFullBleed && !videoFullscreenActive && !videoPortraitFullscreenActive
     LaunchedEffect(track.videoId, track.title, track.durationMs) {
         if (track.artworkUrl?.startsWith("file://") == true) return@LaunchedEffect
         // Waits out rapid skips, so only a song the user stays on spends the lookup.
@@ -502,8 +506,6 @@ internal fun FullPlayer(
             }
         }
     }
-    var isVideoFullscreen by remember(track.videoId, track.title) { mutableStateOf(false) }
-    val videoFullscreenActive = isVideoFullscreen && showSyncedVideo
     DisposableEffect(view, videoFullscreenActive) {
         val activity = generateSequence(view.context) { (it as? android.content.ContextWrapper)?.baseContext }
             .filterIsInstance<android.app.Activity>().firstOrNull()
@@ -522,6 +524,22 @@ internal fun FullPlayer(
                 if (originalOrientation != null) {
                     activity?.requestedOrientation = originalOrientation
                 }
+            }
+        }
+    }
+    DisposableEffect(view, videoPortraitFullscreenActive) {
+        val activity = generateSequence(view.context) { (it as? android.content.ContextWrapper)?.baseContext }
+            .filterIsInstance<android.app.Activity>().firstOrNull()
+        val controller = activity?.window?.let { WindowCompat.getInsetsController(it, view) }
+        val previousBehavior = controller?.systemBarsBehavior
+        if (videoPortraitFullscreenActive) {
+            controller?.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
+            controller?.hide(WindowInsetsCompat.Type.systemBars())
+        }
+        onDispose {
+            if (videoPortraitFullscreenActive) {
+                controller?.show(WindowInsetsCompat.Type.systemBars())
+                previousBehavior?.let { controller?.systemBarsBehavior = it }
             }
         }
     }
@@ -724,6 +742,22 @@ internal fun FullPlayer(
             },
             modifier = Modifier.fillMaxSize(),
         )
+        }
+        return
+    }
+    if (videoPortraitFullscreenActive) {
+        BackHandler { isVideoPortraitFullscreen = false }
+        SupportPromptArtwork(Modifier.fillMaxSize(), accent = ambientColor) {
+            FullscreenPortraitVideoStage(
+                track = track,
+                musicPlayer = player,
+                onMinimize = { isVideoPortraitFullscreen = false },
+                onCloseVideo = {
+                    isVideoPortraitFullscreen = false
+                    syncedVideoVm.setVideoActive(false)
+                },
+                modifier = Modifier.fillMaxSize(),
+            )
         }
         return
     }
@@ -1677,6 +1711,7 @@ internal fun FullPlayer(
                                                         musicPlayer = player,
                                                         onCloseVideo = { syncedVideoVm.setVideoActive(false) },
                                                         onEnterFullscreen = { isVideoFullscreen = true },
+                                                        onEnterPortraitFullscreen = { isVideoPortraitFullscreen = true },
                                                         modifier = Modifier.fillMaxSize(),
                                                     )
                                                 }
@@ -1870,19 +1905,19 @@ internal fun FullPlayer(
                                     val miniLyricsShowing = nowPlayingMiniLyricsEnabled && !playerLyricsActive && miniLyricsVisible
                                     val miniLyricsLayoutDuration = if (miniLyricsShowing) 220 else 180
                                     val artworkBottomGap by animateDpAsState(
-                                        targetValue = if (miniLyricsShowing) 12.dp else 4.dp,
+                                        targetValue = if (miniLyricsShowing) 8.dp else 4.dp,
                                         animationSpec = tween(miniLyricsLayoutDuration, easing = FastOutSlowInEasing),
                                         label = "miniLyricsArtworkGap",
                                     )
                                     val controlsTranslationY by animateDpAsState(
-                                        targetValue = if (miniLyricsShowing) 0.dp else (-14).dp,
+                                        targetValue = if (miniLyricsShowing) 0.dp else (-10).dp,
                                         animationSpec = tween(miniLyricsLayoutDuration, easing = FastOutSlowInEasing),
                                         label = "miniLyricsControlsTranslationY",
                                     )
-                                    val miniLyricsTopGap by animateDpAsState(
-                                        targetValue = if (miniLyricsShowing) 6.dp else 10.dp,
+                                    val miniLyricsBottomGap by animateDpAsState(
+                                        targetValue = if (miniLyricsShowing) 8.dp else 0.dp,
                                         animationSpec = tween(miniLyricsLayoutDuration, easing = FastOutSlowInEasing),
-                                        label = "miniLyricsTopGap",
+                                        label = "miniLyricsBottomGap",
                                     )
                                     val utilityControlsGap by animateDpAsState(
                                         targetValue = if (miniLyricsShowing) 18.dp else 30.dp,
@@ -1897,6 +1932,18 @@ internal fun FullPlayer(
                                             .graphicsLayer { translationY = controlsTranslationY.toPx() },
                                         horizontalAlignment = Alignment.CenterHorizontally,
                                     ) {
+                                    NowPlayingMiniLyrics(
+                                        enabled = nowPlayingMiniLyricsEnabled && !playerLyricsActive,
+                                        trackKey = lyricsTrackKey(track),
+                                        lyricsState = lyricsState,
+                                        progressState = progressState,
+                                        isPlaying = state.isPlaying,
+                                        lyricsOffsetMs = lyricsOffsetMs,
+                                        onOpenFullLyrics = { onTabChange(FullPlayerTab.LYRICS) },
+                                        onVisibilityChange = { miniLyricsVisible = it },
+                                        modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp),
+                                    )
+                                    Spacer(Modifier.height(miniLyricsBottomGap))
                                     Row(
                                         Modifier
                                             .fillMaxWidth()
@@ -2030,18 +2077,7 @@ internal fun FullPlayer(
                                             }
                                         }
                                     }
-                                    Spacer(Modifier.height(miniLyricsTopGap))
-                                    NowPlayingMiniLyrics(
-                                        enabled = nowPlayingMiniLyricsEnabled && !playerLyricsActive,
-                                        trackKey = lyricsTrackKey(track),
-                                        lyricsState = lyricsState,
-                                        progressState = progressState,
-                                        isPlaying = state.isPlaying,
-                                        lyricsOffsetMs = lyricsOffsetMs,
-                                        onOpenFullLyrics = { onTabChange(FullPlayerTab.LYRICS) },
-                                        onVisibilityChange = { miniLyricsVisible = it },
-                                        modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp),
-                                    )
+                                    Spacer(Modifier.height(10.dp))
                                     SeekBar(
                                         progressState = progressState,
                                         isPlaying = state.isPlaying,

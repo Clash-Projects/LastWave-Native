@@ -59,6 +59,7 @@ class GenresRepository @Inject constructor(
     private val inFlightStats = ConcurrentHashMap<String, CompletableDeferred<List<GenreStat>>>()
     private val inFlightMutex = Mutex()
     private val artistTagsCache = ConcurrentHashMap<String, List<String>>()
+    private val detailTracksCache = ConcurrentHashMap<String, Pair<List<GeneratedTrack>, Long>>()
 
     /** Whichever profile is currently being viewed on Home (a friend's, via
      *  the friend-switcher, or your own by default) — same ViewingProfileState
@@ -300,7 +301,10 @@ class GenresRepository @Inject constructor(
             val weighted = mutableMapOf<String, Long>()
             coroutineScope {
                 val lastFmTagResults = if (lastFmKeyMissing || combinedArtists.isEmpty()) {
-                    combinedArtists.map { (artistName, playcount) -> Triple(artistName, playcount, emptyList<String>()) }
+                    combinedArtists.map { (artistName, playcount) ->
+                        val cached = artistTagsCache[artistName.trim().lowercase()].orEmpty()
+                        Triple(artistName, playcount, cached)
+                    }
                 } else {
                     suspend fun fetchLastFmTags(artistName: String): List<String> = try {
                         artistTagsCache[artistName.trim().lowercase()] ?: run {
@@ -322,7 +326,8 @@ class GenresRepository @Inject constructor(
                     val firstResult = Triple(firstName, firstCount, fetchLastFmTags(firstName))
                     val restResults = if (lastFmKeyMissing) {
                         combinedArtists.drop(1).map { (artistName, playcount) ->
-                            Triple(artistName, playcount, emptyList<String>())
+                            val cached = artistTagsCache[artistName.trim().lowercase()].orEmpty()
+                            Triple(artistName, playcount, cached)
                         }
                     } else {
                         combinedArtists.drop(1).map { (artistName, playcount) ->
@@ -333,18 +338,23 @@ class GenresRepository @Inject constructor(
                 }
 
                 val missingTagArtists = lastFmTagResults
-                    .filter { it.third.isEmpty() }
+                    .filter { it.third.isEmpty() && artistTagsCache[it.first.trim().lowercase()] == null }
                     .take(10)
                     .map { it.first to mbidsByArtist[it.first.trim().lowercase()] }
                 val batchTags = if (missingTagArtists.isNotEmpty()) {
                     withTimeoutOrNull(3_500L) {
                         listenBrainzClient.artistTagsBatch(missingTagArtists, brainzAccount, trackHints)
-                    }.orEmpty()
+                    }.orEmpty().also { resolved ->
+                        resolved.forEach { (artistKey, tags) ->
+                            if (tags.isNotEmpty()) artistTagsCache[artistKey.trim().lowercase()] = tags
+                        }
+                    }
                 } else emptyMap()
 
                 for ((artistName, playcount, lastFmTags) in lastFmTagResults) {
+                    val normKey = artistName.trim().lowercase()
                     val tags = lastFmTags.ifEmpty {
-                        batchTags[artistName.trim().lowercase()].orEmpty()
+                        batchTags[normKey] ?: artistTagsCache[normKey].orEmpty()
                     }
                     for (tag in tags.distinctBy { it.lowercase() }) {
                         val key = tag.lowercase()
@@ -423,6 +433,9 @@ class GenresRepository @Inject constructor(
      * their favorite artists in this genre, complemented by genre top tracks.
      */
     suspend fun fetchGenreTracks(genre: String, page: Int): List<GeneratedTrack> = coroutineScope {
+        val cacheKey = "${genre.trim().lowercase()}|$page"
+        val now = System.currentTimeMillis()
+        detailTracksCache[cacheKey]?.takeIf { now - it.second < 180_000L }?.let { return@coroutineScope it.first }
         val publicTracks = async(Dispatchers.IO) { fetchPublicGenreTracks(genre, page) }
         val profile = try { tasteProfileProvider.get() } catch (_: Exception) { null }
         val brainzAccount = runCatching { extraScrobblerPreferences.current(ExtraService.LISTENBRAINZ) }.getOrNull()
@@ -535,7 +548,11 @@ class GenresRepository @Inject constructor(
             .flatMap { it.value.shuffled() }
             .map { it.first }
         val allowed = generateRepository.filterRecommendationExclusions(sorted)
-        generateRepository.filterPlayable(allowed).take(30)
+        generateRepository.filterPlayable(allowed).take(30).also { finalTracks ->
+            if (finalTracks.isNotEmpty()) {
+                detailTracksCache["${genre.trim().lowercase()}|$page"] = finalTracks to System.currentTimeMillis()
+            }
+        }
     }
 
     private suspend fun fetchPublicGenreTracks(genre: String, page: Int): List<GeneratedTrack> {
@@ -756,6 +773,10 @@ class GenresRepository @Inject constructor(
             .map { it.first }
 
         val allowed = generateRepository.filterRecommendationExclusions(sorted)
-        generateRepository.filterPlayable(allowed).take(30)
+        generateRepository.filterPlayable(allowed).take(30).also { finalTracks ->
+            if (finalTracks.isNotEmpty()) {
+                detailTracksCache["${genre.trim().lowercase()}|$page"] = finalTracks to System.currentTimeMillis()
+            }
+        }
     }
 }

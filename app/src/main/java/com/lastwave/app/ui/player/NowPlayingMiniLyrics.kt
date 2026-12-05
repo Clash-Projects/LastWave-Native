@@ -175,9 +175,11 @@ internal fun NowPlayingMiniLyrics(
 
         AnimatedVisibility(
             visible = isVisible,
-            enter = fadeIn(tween(220, easing = FastOutSlowInEasing)) +
-                expandVertically(tween(220, easing = FastOutSlowInEasing)),
+            enter = fadeIn(tween(240, easing = FastOutSlowInEasing)) +
+                slideInVertically(tween(280, easing = FastOutSlowInEasing)) { (it * 0.6f).toInt().coerceAtLeast(16) } +
+                expandVertically(tween(240, easing = FastOutSlowInEasing)),
             exit = fadeOut(tween(180, easing = FastOutSlowInEasing)) +
+                slideOutVertically(tween(200, easing = FastOutSlowInEasing)) { -(it / 3).coerceAtLeast(10) } +
                 shrinkVertically(tween(180, easing = FastOutSlowInEasing)),
             modifier = modifier,
         ) {
@@ -224,19 +226,19 @@ internal fun NowPlayingMiniLyrics(
                     transitionSpec = {
                         val forward = targetState.stageIndex >= initialState.stageIndex
                         val slideOffset: (Int) -> Int = { fullHeight ->
-                            val delta = (fullHeight / 3).coerceAtLeast(12)
+                            val delta = (fullHeight * 0.65f).toInt().coerceAtLeast(18)
                             if (forward) delta else -delta
                         }
-                        val transform = (fadeIn(tween(240, easing = FastOutSlowInEasing)) +
-                            slideInVertically(tween(260, easing = FastOutSlowInEasing), initialOffsetY = slideOffset)) togetherWith
+                        val transform = (fadeIn(tween(260, easing = FastOutSlowInEasing)) +
+                            slideInVertically(tween(280, easing = FastOutSlowInEasing), initialOffsetY = slideOffset)) togetherWith
                             (fadeOut(tween(180, easing = FastOutSlowInEasing)) +
-                                slideOutVertically(tween(200, easing = FastOutSlowInEasing)) { fullHeight ->
-                                    val delta = (fullHeight / 3).coerceAtLeast(12)
+                                slideOutVertically(tween(220, easing = FastOutSlowInEasing)) { fullHeight ->
+                                    val delta = (fullHeight * 0.65f).toInt().coerceAtLeast(18)
                                     if (forward) -delta else delta
                                 })
                         transform using SizeTransform(
                             clip = false,
-                            sizeAnimationSpec = { _, _ -> tween(220, easing = FastOutSlowInEasing) },
+                            sizeAnimationSpec = { _, _ -> tween(240, easing = FastOutSlowInEasing) },
                         )
                     },
                     label = "nowPlayingMiniLyricsLine",

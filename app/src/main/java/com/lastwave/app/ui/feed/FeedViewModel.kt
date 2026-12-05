@@ -36,6 +36,7 @@ import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -424,7 +425,7 @@ class FeedViewModel @Inject constructor(
                 api = innerTube,
                 chip = chip,
                 previouslyShown = synchronized(recentlyShownMusicKeys) { recentlyShownMusicKeys.toSet() },
-                batchSize = 28,
+                batchSize = 24,
             )
         } else null
         musicSession = session
@@ -446,6 +447,16 @@ class FeedViewModel @Inject constructor(
 
         chipJob = viewModelScope.launch(Dispatchers.IO) {
             try {
+                if (session != null) {
+                    val preloadedPage = async(Dispatchers.IO) {
+                        if (!chip.params.isNullOrBlank() || !chip.browseId.isNullOrBlank()) {
+                            innerTube.fetchHomeChip(chip)
+                        } else {
+                            innerTube.fetchHomePage()
+                        }
+                    }
+                    session.setInitialHomePage { preloadedPage.await() }
+                }
                 val page = if (session != null) {
                     nextMusicRecommendations(session)
                 } else {
@@ -583,7 +594,7 @@ class FeedViewModel @Inject constructor(
     private suspend fun nextMusicRecommendations(session: MusicRecommendationSession): HomePage {
         val (keys, ids) = cachedSessionHeardSignals ?: coroutineScope {
             val heardDef = async { runCatching { songPlayStatsDao.getAll() }.getOrDefault(emptyList()) }
-            val profileDef = async { runCatching { tasteProfileProvider.get() }.getOrNull() }
+            val profileDef = async { withTimeoutOrNull(650L) { runCatching { tasteProfileProvider.get() }.getOrNull() } }
             val extraDef = async {
                 runCatching { discoverRepository.heardDiscoverySignals() }
                     .getOrDefault(emptySet<String>() to emptySet())

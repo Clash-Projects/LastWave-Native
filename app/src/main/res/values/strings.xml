@@ -174,7 +174,7 @@
     <string name="settings_now_playing_title">Now Playing</string>
     <string name="settings_now_playing_player_sub">Background, Monet colors, seekbar and canvas</string>
     <string name="settings_now_playing_mini_lyrics">Mini lyrics</string>
-    <string name="settings_now_playing_mini_lyrics_sub">Show the current synced lyric line above the progress bar</string>
+    <string name="settings_now_playing_mini_lyrics_sub">Show the current synced lyric line above the song title</string>
     <string name="settings_lyrics_provider_desc">Tried first for every song. If it returns nothing, the app automatically falls through to the other providers.</string>
     <string name="settings_equalizer">Equalizer</string>
     <string name="settings_equalizer_sub">Shape your sound across 15 frequencies</string>

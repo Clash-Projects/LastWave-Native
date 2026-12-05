@@ -814,16 +814,16 @@ object SettingsSearchIndex {
                 SettingsEntry(
                     id = "appearance.now_playing_mini_lyrics",
                     title = "Mini lyrics",
-                    subtitle = "Show the current synced lyric line above the progress bar",
+                    subtitle = "Show the current synced lyric line above the song title",
                     keywords = listOf(
                         "mini lyrics", "now playing lyrics", "synced lyric", "current line",
-                        "lyrics above progress", "player lyrics"
+                        "lyrics above title", "player lyrics"
                     ),
                     icon = Icons.Rounded.Lyrics,
                     iconContainer = { MaterialTheme.colorScheme.tertiaryContainer },
                     iconTint = { MaterialTheme.colorScheme.onTertiaryContainer },
-                    parentTab = SettingsTab.NOW_PLAYING,
-                    section = "Controls & Layout",
+                    parentTab = SettingsTab.LYRICS,
+                    section = "Lyrics & Sync",
                     type = EntryType.TOGGLE,
                 )
             )

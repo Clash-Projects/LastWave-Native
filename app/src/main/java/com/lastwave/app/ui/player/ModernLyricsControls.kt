@@ -5,6 +5,7 @@ import kotlinx.coroutines.delay
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
@@ -634,11 +635,17 @@ internal fun ModernLyricsControls(
                     label = "lyricsPlayScale",
                 )
                 val playPulse = remember { Animatable(1f) }
+                val playCorner by animateDpAsState(
+                    targetValue = if (state.isPlaying) 16.dp else 28.dp,
+                    animationSpec = ExpressiveMotion.spatialSpring(),
+                    label = "lyricsPlayCorner",
+                )
+                val playShape = RoundedCornerShape(playCorner)
                 IconButton(
                     onClick = hapticClick(if (state.isPlaying) HapticFeedbackType.ToggleOff else HapticFeedbackType.ToggleOn) {
                         transportScope.launch {
-                            playPulse.snapTo(0.92f)
-                            playPulse.animateTo(1f, spring(dampingRatio = 0.55f, stiffness = 480f))
+                            playPulse.snapTo(1.08f)
+                            playPulse.animateTo(1f, spring(dampingRatio = 0.50f, stiffness = 420f))
                         }
                         player.togglePlayPause()
                     },
@@ -650,8 +657,8 @@ internal fun ModernLyricsControls(
                             scaleX = s
                             scaleY = s
                         }
-                        .clip(CircleShape)
-                        .liquidGlassChrome(CircleShape, LocalLiquidGlass.current, LiquidGlassPreset.FloatingControls, interactionSource = playInteraction)
+                        .clip(playShape)
+                        .liquidGlassChrome(playShape, LocalLiquidGlass.current, LiquidGlassPreset.FloatingControls, interactionSource = playInteraction)
                         .background(liquidGlassContainerColor(playerForeground.copy(alpha = 0.18f))),
                 ) {
                     if (state.isBuffering) {

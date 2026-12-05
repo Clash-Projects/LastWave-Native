@@ -144,19 +144,36 @@ class ListeningStatsViewModel @Inject constructor(
                 val snapshot = withContext(Dispatchers.IO) {
                     when (source) {
                         HomeStatsSource.LOCAL -> {
-                            val loaded = localStatsRepository.loadStatsScreenData()
-                            val artMap = buildTrackArtMap(loaded.topTracks)
+                            val fast = localStatsRepository.loadFast(historyLimit = 120)
+                            val fastSnapshot = StatsSnapshot(
+                                generation = generation,
+                                source = source,
+                                history = fast.history,
+                                overall = fast.stats,
+                                tracks = fast.topTracks,
+                                artists = fast.topArtists,
+                                albums = fast.topAlbums,
+                                heatmap = activityHeatmap(fast.history),
+                                artworkByTrackKey = buildTrackArtMap(fast.topTracks),
+                                local = fast,
+                            )
+                            currentCoroutineContext().ensureActive()
+                            if (generation == loadGeneration && _uiState.value.selectedSource == source) {
+                                dataSnapshot = fastSnapshot
+                                recalculate()
+                            }
+                            val full = localStatsRepository.loadStatsScreenData()
                             StatsSnapshot(
                                 generation = generation,
                                 source = source,
-                                history = loaded.history,
-                                overall = loaded.stats,
-                                tracks = loaded.topTracks,
-                                artists = loaded.topArtists,
-                                albums = loaded.topAlbums,
-                                heatmap = activityHeatmap(loaded.history),
-                                artworkByTrackKey = artMap,
-                                local = loaded,
+                                history = full.history,
+                                overall = full.stats,
+                                tracks = full.topTracks,
+                                artists = full.topArtists,
+                                albums = full.topAlbums,
+                                heatmap = activityHeatmap(full.history),
+                                artworkByTrackKey = buildTrackArtMap(full.topTracks),
+                                local = full,
                             )
                         }
                         HomeStatsSource.LAST_FM -> {
@@ -560,7 +577,14 @@ class ListeningStatsViewModel @Inject constructor(
         }
 
         // Session clustering (gaps > 30 min start a new listening session)
-        val sortedAsc = events.sortedBy { it.listenedAtMillis }
+        var isDescending = true
+        for (i in 1 until events.size) {
+            if (events[i].listenedAtMillis > events[i - 1].listenedAtMillis) {
+                isDescending = false
+                break
+            }
+        }
+        val sortedAsc = if (isDescending) events.asReversed() else events.sortedBy { it.listenedAtMillis }
         val sessionDurationsMs = ArrayList<Long>()
         var curSessionDur = 0L
         var lastEvMs = -1L

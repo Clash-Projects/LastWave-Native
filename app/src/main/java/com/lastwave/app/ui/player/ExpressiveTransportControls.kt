@@ -2,6 +2,7 @@ package com.lastwave.app.ui.player
 
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.fadeIn
@@ -58,6 +59,25 @@ internal fun ExpressiveTransportControls(design: NowPlayingDesign, state: MusicP
     val pressed by interaction.collectIsPressedAsState()
     val scale by animateFloatAsState(if (pressed) 0.90f else 1f, ExpressiveMotion.spatialSpring(), label = "transportPress")
     val playPulse = remember { Animatable(1f) }
+    val expressiveCorner by animateDpAsState(
+        targetValue = when {
+            design == NowPlayingDesign.ORBIT -> 50.dp
+            state.isPlaying -> 18.dp
+            else -> 32.dp
+        },
+        animationSpec = ExpressiveMotion.spatialSpring(),
+        label = "expressivePlayCorner",
+    )
+    val playShape: Shape = when (design) {
+        NowPlayingDesign.ORBIT -> CircleShape
+        NowPlayingDesign.MOSAIC -> RoundedCornerShape(
+            topStart = expressiveCorner,
+            topEnd = 10.dp,
+            bottomEnd = expressiveCorner,
+            bottomStart = 10.dp,
+        )
+        else -> RoundedCornerShape(expressiveCorner)
+    }
     val previousInteraction = remember { MutableInteractionSource() }
     val previousPressed by previousInteraction.collectIsPressedAsState()
     val previousScale by animateFloatAsState(if (previousPressed) 0.88f else 1f, ExpressiveMotion.spatialSpring(), label = "previousPress")
@@ -89,13 +109,13 @@ internal fun ExpressiveTransportControls(design: NowPlayingDesign, state: MusicP
         Surface(
             onClick = hapticClick {
                 scope.launch {
-                    playPulse.snapTo(0.93f)
-                    playPulse.animateTo(1f, spring(dampingRatio = 0.55f, stiffness = 480f))
+                    playPulse.snapTo(1.07f)
+                    playPulse.animateTo(1f, spring(dampingRatio = 0.50f, stiffness = 420f))
                 }
                 player.togglePlayPause()
             },
             interactionSource = interaction,
-            shape = shape,
+            shape = playShape,
             color = scheme.primary,
             contentColor = scheme.onPrimary,
             modifier = Modifier.weight(1f, fill = false)
