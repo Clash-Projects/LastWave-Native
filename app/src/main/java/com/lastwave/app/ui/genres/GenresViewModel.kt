@@ -19,7 +19,6 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
 import javax.inject.Inject
 
 /** Exact period options from genres.html's dropdown. */
@@ -182,7 +181,7 @@ class GenresViewModel @Inject constructor(
                 // Repository fallbacks may swallow cancellation; a replaced sheet must never receive this result.
                 coroutineContext.ensureActive()
                 val popular = if (reset) fetched else detailPopularTracks + fetched
-                val az = withContext(Dispatchers.Default) { popular.sortedBy { it.name.lowercase() } }
+                val az = popular.sortedBy { it.name.lowercase() }
                 detailPopularTracks = popular
                 detailAzTracks = az
                 _uiState.update { s ->
@@ -243,9 +242,13 @@ class GenresViewModel @Inject constructor(
             try {
                 val fresh = genresRepository.discoverMore(genre)
                 coroutineContext.ensureActive()
+                val tracks = fresh.ifEmpty { _uiState.value.detailTracks }
+                detailPopularTracks = tracks
+                detailAzTracks = tracks.sortedBy { it.name.lowercase() }
                 _uiState.update { s ->
+                    val ordered = if (s.detailSort == GenreDetailSort.AZ) detailAzTracks else tracks
                     s.copy(
-                        detailTracks = fresh.ifEmpty { s.detailTracks },
+                        detailTracks = ordered,
                         detailLoading = false,
                         detailHasMore = false,
                     )

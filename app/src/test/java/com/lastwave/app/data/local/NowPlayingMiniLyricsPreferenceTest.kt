@@ -59,13 +59,13 @@ class NowPlayingMiniLyricsPreferenceTest {
     }
 
     @Test
-    fun settingsSearchIndex_indexesMiniLyricsUnderNowPlayingControls() {
+    fun settingsSearchIndex_indexesMiniLyricsUnderLyrics() {
         val entry = SettingsSearchIndex.allEntries.firstOrNull {
             it.id == "appearance.now_playing_mini_lyrics"
         }
         assertThat(entry).isNotNull()
-        assertThat(entry!!.parentTab).isEqualTo(SettingsTab.NOW_PLAYING)
+        assertThat(entry!!.parentTab).isEqualTo(SettingsTab.LYRICS)
         assertThat(entry.type).isEqualTo(EntryType.TOGGLE)
-        assertThat(getTargetSectionIndex(entry.id)).isEqualTo(1)
+        assertThat(getTargetSectionIndex(entry.id)).isEqualTo(0)
     }
 }
