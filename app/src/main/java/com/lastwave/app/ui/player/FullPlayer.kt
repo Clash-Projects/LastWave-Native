@@ -310,6 +310,8 @@ import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.combine
 import com.lastwave.app.ui.common.ExpressiveInlineLoadingIndicator
 import com.lastwave.app.ui.common.ExpressiveMotion
+import com.lastwave.app.ui.support.LocalSupportPrompt
+import com.lastwave.app.ui.support.SupportPromptArtwork
 import com.lastwave.app.ui.common.PlaylistCover
 import com.lastwave.app.ui.common.TrackContextMenuSheet
 import com.lastwave.app.ui.common.TrackMenuCapabilities
@@ -400,6 +402,12 @@ internal fun FullPlayer(
     onTryAnotherLyricsSource: (() -> Unit)? = null,
 ) {
     val track = state.current ?: return
+    val supportArtworkVisible = LocalSupportPrompt.current?.artworkVisible == true
+    val supportArtworkAlpha by animateFloatAsState(
+        targetValue = if (supportArtworkVisible) 0f else 1f,
+        animationSpec = ExpressiveMotion.effectsDefault(),
+        label = "supportArtworkAlpha",
+    )
     val haptics = LocalHapticFeedback.current
     val windowActive = rememberPlayerWindowActive()
     val onDoubleTapLike = hapticClick(HapticFeedbackType.Confirm, onDoubleTapLike)
@@ -704,6 +712,7 @@ internal fun FullPlayer(
 
     if (videoFullscreenActive) {
         BackHandler { isVideoFullscreen = false }
+        SupportPromptArtwork(Modifier.fillMaxSize(), accent = ambientColor) {
         FullscreenLandscapeVideoStage(
             track = track,
             musicPlayer = player,
@@ -714,6 +723,7 @@ internal fun FullPlayer(
             },
             modifier = Modifier.fillMaxSize(),
         )
+        }
         return
     }
     val isSolidBg = nowPlayingBackgroundStyle == NowPlayingBackgroundStyle.SOLID
@@ -991,7 +1001,7 @@ internal fun FullPlayer(
                         maxOf(measured, minOf(bgWidth, bgHeight * 0.85f)).toDp()
                     }
                     val heroAlpha by animateFloatAsState(
-                        targetValue = if (currentTab == FullPlayerTab.NOW_PLAYING) 1f else 0f,
+                        targetValue = if (currentTab == FullPlayerTab.NOW_PLAYING && !supportArtworkVisible) 1f else 0f,
                         animationSpec = tween(280, easing = FastOutSlowInEasing),
                         label = "heroAlpha",
                     )
@@ -1096,7 +1106,7 @@ internal fun FullPlayer(
                     onCloseVideo = { syncedVideoVm.setVideoActive(false) },
                     onEnterFullscreen = { isVideoFullscreen = true },
                     fullBleed = true,
-                    modifier = Modifier.fillMaxSize(),
+                    modifier = Modifier.fillMaxSize().graphicsLayer { alpha = supportArtworkAlpha },
                 )
             }
             // Bottom inset is applied per tab below, so the queue can run under the gesture pill.
@@ -1516,10 +1526,13 @@ internal fun FullPlayer(
                                         label = "videoBias",
                                     )
 
+                                    SupportPromptArtwork(
+                                        modifier = Modifier.fillMaxWidth().weight(1f),
+                                        accent = ambientColor,
+                                    ) {
                                     BoxWithConstraints(
                                         modifier = Modifier
-                                            .fillMaxWidth()
-                                            .weight(1f)
+                                            .fillMaxSize()
                                             .onGloballyPositioned { coordinates ->
                                                 val rootPos = coordinates.positionInRoot()
                                                 val bottom = rootPos.y + coordinates.size.height
@@ -1869,6 +1882,7 @@ internal fun FullPlayer(
                                                 }
                                             }
                                         }
+                                    }
                                     }
                                     Spacer(Modifier.height(4.dp))
                                     Column(
