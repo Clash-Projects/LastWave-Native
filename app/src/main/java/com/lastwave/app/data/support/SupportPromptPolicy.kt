@@ -1,9 +1,9 @@
 package com.lastwave.app.data.support
 
 object SupportPromptLimits {
-    const val FIRST_PLAYBACK_MS = 5 * 60_000L
+    const val FIRST_PLAYBACK_MS = 0L
     const val MIN_INTERVAL_MS = 4 * 60 * 60_000L
-    const val DAILY_LIMIT = 2
+    const val DAILY_LIMIT = 3
     const val REDUCED_DAILY_LIMIT = 1
     const val REDUCED_FREQUENCY_DISMISSALS = 5
     const val RARE_FREQUENCY_DISMISSALS = 10
