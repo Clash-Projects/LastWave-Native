@@ -232,8 +232,8 @@
     <string name="settings_clear_all_sub">সমস্ত স্থানীয় ডেটা মুছে দেয়৷</string>
     <string name="settings_section_backup">ব্যাকআপ এবং পুনরুদ্ধার</string>
     <string name="storage_cached_media">আর্টওয়ার্ক এবং স্ট্রিম করা অডিও ক্যাশে</string>
-    <string name="storage_downloaded_music">Downloaded music</string>
-    <string name="storage_cache_usage">%1$s used of %2$s</string>
+    <string name="storage_downloaded_music">ডাউনলোড করা গান</string>
+    <string name="storage_cache_usage">%2$s-এর মধ্যে %1$s ব্যবহৃত</string>
     <string name="storage_cache_artwork_usage">আর্টওয়ার্ক: %1$s</string>
     <string name="storage_cache_audio_usage">স্ট্রিম করা অডিও: %1$s</string>
     <string name="storage_cache_last_cleared">শেষবার সাফ করা হয়েছে %1$s • %2$s মুক্ত করা হয়েছে৷</string>
@@ -1267,8 +1267,8 @@
     <string name="ly_none">কোন গানের কথা নেই</string>
     <string name="ly_no_vocals">এই ট্র্যাকের কোন ভোকাল লিরিক নেই।</string>
     <string name="ly_no_synced">এই ট্র্যাকের জন্য কোন সিঙ্ক করা গান পাওয়া যায়নি৷</string>
-    <string name="ly_retry">Try again</string>
-    <string name="ly_signature_credit">Lyrics by %1$s</string>
+    <string name="ly_retry">আবার চেষ্টা করুন</string>
+    <string name="ly_signature_credit">গানের কথা: %1$s</string>
     <string name="ly_signature_not_found">আপনার গানের কথা খুঁজে পাওয়া যায়নি, %1$s</string>
     <string name="ly_signature_not_found_hint">শব্দগুলি এই একের উপর লাজুক। সঙ্গীত না.</string>
     <string-array name="ly_signature_loading">

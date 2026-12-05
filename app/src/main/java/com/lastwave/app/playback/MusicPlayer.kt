@@ -4020,10 +4020,15 @@ class MusicPlayer @Inject constructor(
     /** The live play order: shuffle order when shuffling, list order otherwise. */
     fun toggleShuffle() = setShuffleEnabled(!state.value.shuffleEnabled)
 
-    fun queueDisplayNumbers(): List<Int> = queueDisplayNumbers(
-        state.value.queue.map { it.mediaIdKey() },
-        unshuffledQueueOrder,
-    )
+    fun queueDisplayNumbers(): List<Int> {
+        val queue = state.value.queue
+        val keys = if (!isCasting && playerDelegate.isInitialized() && player.mediaItemCount == queue.size) {
+            List(player.mediaItemCount) { index -> player.getMediaItemAt(index).mediaId }
+        } else {
+            queue.map { it.mediaIdKey() }
+        }
+        return queueDisplayNumbers(keys, unshuffledQueueOrder)
+    }
 
     fun setShuffleEnabled(enabled: Boolean) = onMain {
         if (logicalShuffleEnabled == enabled && _state.value.shuffleEnabled == enabled) return@onMain
