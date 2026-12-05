@@ -327,6 +327,13 @@ enum class SettingsTab(
         subtitle = "Themes, Colors, Artwork, Lyrics",
         icon = Icons.Rounded.Palette,
     ),
+    ACCENT(
+        titleRes = R.string.settings_section_accent,
+        subtitleRes = R.string.settings_section_accent,
+        title = "Accent color",
+        subtitle = "Presets and custom color controls",
+        icon = Icons.Rounded.ColorLens,
+    ),
     WEAR_OS(
         titleRes = R.string.set_cat_wear,
         subtitleRes = R.string.set_cat_wear_sub,
@@ -448,6 +455,7 @@ fun SettingsScreen(
     val jamUiState by jamViewModel.uiState.collectAsStateWithLifecycle()
     val avatarUrl by viewModel.avatarUrl.collectAsStateWithLifecycle()
     val theme by viewModel.theme.collectAsStateWithLifecycle()
+    val savedAccentPresets by viewModel.savedAccentPresets.collectAsStateWithLifecycle()
     val misc by viewModel.misc.collectAsStateWithLifecycle()
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val matchProgress by viewModel.matchProgress.collectAsStateWithLifecycle()
@@ -598,6 +606,8 @@ fun SettingsScreen(
                 activeTab = SettingsTab.CONNECTORS
             } else if (activeTab == SettingsTab.LYRICS || activeTab == SettingsTab.NOW_PLAYING) {
                 activeTab = SettingsTab.APPEARANCE
+            } else if (activeTab == SettingsTab.ACCENT) {
+                activeTab = SettingsTab.APPEARANCE
             } else if (activeTab != null) {
                 activeTab = null
             } else {
@@ -696,11 +706,11 @@ fun SettingsScreen(
                 val isForward = (initialTab == null && targetTab != null) ||
                     (initialTab == SettingsTab.CONNECTORS && targetTab in connectorSettingsTabs) ||
                     (initialTab == SettingsTab.SCROBBLERS && targetTab == SettingsTab.SCROBBLERS && initialScrobbler == null && targetScrobbler != null) ||
-                    (initialTab == SettingsTab.APPEARANCE && (targetTab == SettingsTab.LYRICS || targetTab == SettingsTab.NOW_PLAYING))
+                    (initialTab == SettingsTab.APPEARANCE && (targetTab == SettingsTab.LYRICS || targetTab == SettingsTab.NOW_PLAYING || targetTab == SettingsTab.ACCENT))
                 val isBack = (initialTab != null && targetTab == null) ||
                     (initialTab in connectorSettingsTabs && targetTab == SettingsTab.CONNECTORS) ||
                     (initialTab == SettingsTab.SCROBBLERS && targetTab == SettingsTab.SCROBBLERS && initialScrobbler != null && targetScrobbler == null) ||
-                    ((initialTab == SettingsTab.LYRICS || initialTab == SettingsTab.NOW_PLAYING) && targetTab == SettingsTab.APPEARANCE)
+                    ((initialTab == SettingsTab.LYRICS || initialTab == SettingsTab.NOW_PLAYING || initialTab == SettingsTab.ACCENT) && targetTab == SettingsTab.APPEARANCE)
                 if (isForward) {
                     (slideInHorizontally(tween(180)) { width -> width / 5 } + fadeIn(tween(180))).togetherWith(
                         slideOutHorizontally(tween(180)) { width -> -width / 5 } + fadeOut(tween(150)),
@@ -1455,44 +1465,22 @@ fun SettingsScreen(
             }
 
                         item {
-                Column {
-                    SectionLabel(stringResource(R.string.settings_section_accent))
-                    Spacer(Modifier.height(10.dp))
-                    Card(
-                        shape = CardOuterShape,
-                        colors = CardDefaults.cardColors(
-                            containerColor = if (highlightedSettingId == "appearance.accent_preset") MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.25f) else MaterialTheme.colorScheme.surfaceContainer
-                        ),
-                        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .settingHighlightGlow(
-                                isHighlighted = (highlightedSettingId == "appearance.accent_preset"),
-                                shape = CardOuterShape,
-                            ),
-                    ) {
-                        Column(Modifier.padding(20.dp)) {
-                            AccentPresetGrid(
-                                currentMode = theme?.mode ?: AccentMode.MANUAL,
-                                selectedHex = theme?.accentColorHex,
-                                onPickPreset = { hex ->
-                                    if (theme?.isLastWaveTheme == true) {
-                                        viewModel.setLastWaveTheme(false)
-                                    }
-                                    viewModel.setManualAccent(Color(android.graphics.Color.parseColor(hex)))
-                                },
-                                onPickMono = {
-                                    if (theme?.isLastWaveTheme == true) {
-                                        viewModel.setLastWaveTheme(false)
-                                    }
-                                    viewModel.setAccentMode(AccentMode.MONOCHROME)
-                                },
-                                onPickCustom = viewModel::openColorWheel,
-                            )
+                            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                SectionLabel(stringResource(R.string.settings_section_accent))
+                                SettingsGroup(rowCount = 1) { _, position ->
+                                    SettingsActionCard(
+                                        icon = Icons.Rounded.ColorLens,
+                                        iconContainer = MaterialTheme.colorScheme.primaryContainer,
+                                        iconTint = MaterialTheme.colorScheme.onPrimaryContainer,
+                                        title = "Accent color",
+                                        subtitle = "${theme?.accentColorHex ?: "#006B58"} · presets and custom colors",
+                                        onClick = { activeTab = SettingsTab.ACCENT },
+                                        position = position,
+                                        isHighlighted = highlightedSettingId == "appearance.accent_preset",
+                                    )
+                                }
+                            }
                         }
-                    }
-                }
-            }
 
                         item {
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
@@ -1553,6 +1541,20 @@ fun SettingsScreen(
                     }
                 }
             }
+                    }
+
+                    SettingsTab.ACCENT -> {
+                        item {
+                            AccentSettingsPage(
+                                currentMode = theme?.mode ?: AccentMode.DYNAMIC,
+                                currentHex = theme?.accentColorHex ?: "#006B58",
+                                savedPresets = savedAccentPresets,
+                                onApply = viewModel::setManualAccent,
+                                onPickMonochrome = { viewModel.setAccentMode(AccentMode.MONOCHROME) },
+                                onSavePreset = viewModel::saveAccentPreset,
+                                onDeletePreset = viewModel::deleteAccentPreset,
+                            )
+                        }
                     }
 
                     SettingsTab.LYRICS -> {
@@ -2729,11 +2731,6 @@ fun SettingsScreen(
         }
         }
     }
-    }
-
-    // -- Custom color wheel dialog (par 8.4) --
-    if (state.showColorWheel) {
-        ColorWheelSheet(onDismiss = viewModel::dismissColorWheel, onApply = viewModel::applyCustomColor)
     }
 
     // -- Clear-all-data confirm --
