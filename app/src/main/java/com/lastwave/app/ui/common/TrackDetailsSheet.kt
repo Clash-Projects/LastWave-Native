@@ -316,6 +316,19 @@ class TrackDetailsViewModel @Inject constructor(
                 val listeningDeferred = async {
                     runCatching { listeningStats.load(title, artist) }.getOrNull()
                 }
+                val publishListeningStats = async {
+                    val listening = listeningDeferred.await()
+                    kotlinx.coroutines.currentCoroutineContext().ensureActive()
+                    _specs.value = _specs.value?.copy(
+                        userPlayCount = listening?.plays ?: 0L,
+                        lastPlayedText = listening?.lastPlayedMs?.let(::formatRelativeTime)
+                            ?: appContext.getString(R.string.details_never),
+                        globalPlayCount = listening?.globalPlays ?: 0L,
+                        listenersCount = listening?.listeners ?: 0L,
+                        isScrobbleStatsLoaded = true,
+                    )
+                    listening
+                }
                 val session = runCatching { sessionPreferences.awaitLoadedSession() }.getOrNull()
                 var wikiSummary: String? = null
                 if (session != null && session.apiKey.isNotBlank()) {
@@ -430,7 +443,7 @@ class TrackDetailsViewModel @Inject constructor(
                         }.getOrNull()
                     } else null
 
-                    val listening = listeningDeferred.await()
+                    val listening = publishListeningStats.await()
                     kotlinx.coroutines.currentCoroutineContext().ensureActive()
                     val remoteLastPlayed = listening?.lastPlayedMs?.let(::formatRelativeTime)
                     val lastPlayedDisplay = when {
@@ -451,7 +464,7 @@ class TrackDetailsViewModel @Inject constructor(
                         wikiSummary = wikiSummary,
                     )
                 } else {
-                    val listening = listeningDeferred.await()
+                    val listening = publishListeningStats.await()
                     kotlinx.coroutines.currentCoroutineContext().ensureActive()
                     _specs.value = _specs.value?.copy(
                         userPlayCount = listening?.plays ?: 0L,

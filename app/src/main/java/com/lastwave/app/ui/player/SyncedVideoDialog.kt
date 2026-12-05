@@ -562,7 +562,11 @@ fun SyncedVideoPlayerDialog(
                     ) {
                         // Media3 ExoPlayer SurfaceView
                         AndroidView(
-                            modifier = Modifier.aspectRatio(videoAspectRatio),
+                            modifier = Modifier
+                                .then(
+                                    if (isFullscreen) Modifier.fillMaxHeight().aspectRatio(9f / 16f)
+                                    else Modifier.aspectRatio(videoAspectRatio)
+                                ),
                             factory = { viewContext ->
                                 SurfaceView(viewContext).apply {
                                     layoutParams = FrameLayout.LayoutParams(

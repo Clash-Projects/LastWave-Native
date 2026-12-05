@@ -368,7 +368,7 @@ enum class SettingsTab(
         subtitleRes = R.string.set_cat_scrobblers_sub,
         title = "Scrobblers",
         subtitle = "ListenBrainz, Libre.fm & Last.fm",
-        icon = Icons.Rounded.Album,
+        icon = Icons.Rounded.Headphones,
     ),
     DISCORD(
         titleRes = R.string.set_discord_title,
@@ -1486,6 +1486,7 @@ fun SettingsScreen(
 
                         item {
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    SectionLabel("Visuals")
                     SettingsGroup(rowCount = 2) { index, position ->
                         when (index) {
                             0 -> SettingsActionCard(

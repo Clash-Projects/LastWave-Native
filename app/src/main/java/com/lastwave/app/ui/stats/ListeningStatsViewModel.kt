@@ -142,7 +142,7 @@ class ListeningStatsViewModel @Inject constructor(
                 val snapshot = withContext(Dispatchers.IO) {
                     when (source) {
                         HomeStatsSource.LOCAL -> {
-                            val loaded = localStatsRepository.load()
+                            val loaded = localStatsRepository.loadFast()
                             val artMap = buildTrackArtMap(loaded.topTracks)
                             StatsSnapshot(
                                 generation = generation,

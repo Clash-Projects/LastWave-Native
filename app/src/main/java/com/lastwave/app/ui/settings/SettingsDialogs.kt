@@ -651,19 +651,6 @@ internal fun SeekbarStyleDialog(
                     )
                 }
 
-                listOf(SeekbarStyle.SCALLOP to "Scallop", SeekbarStyle.SEGMENTS to "Segments", SeekbarStyle.PEBBLES to "Pebbles").forEach { (style, title) ->
-                    Spacer(Modifier.height(10.dp))
-                    SeekbarStyleLiveCard(
-                        style = style,
-                        title = title,
-                        selected = selectedStyle == style,
-                        onSelect = { selectedStyle = style },
-                        primaryColor = primaryColor,
-                        secondaryColor = secondaryColor,
-                        tertiaryColor = tertiaryColor,
-                        modifier = Modifier.fillMaxWidth(),
-                    )
-                }
                 Spacer(Modifier.height(20.dp))
 
                 // Action buttons: Cancel and Apply

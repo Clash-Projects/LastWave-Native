@@ -144,6 +144,7 @@ class LastFmTransfer @Inject constructor(
     @ApplicationContext private val context: Context,
     http: OkHttpClient,
     private val listenBrainz: ListenBrainzClient,
+    private val extraStats: ExtraStatsRepository,
     private val accounts: ExtraScrobblerPreferences,
     private val applicationScope: CoroutineScope,
 ) {
@@ -186,6 +187,10 @@ class LastFmTransfer @Inject constructor(
                 _state.value = progress.copy(running = false,
                     message = "Transfer stopped: couldn't reach Last.fm or ListenBrainz. Check your connection and try again; listens already imported are not duplicated.")
             } finally {
+                if (progress.imported > 0) {
+                    ExtraScrobbleStamp.version.incrementAndGet()
+                    extraStats.invalidate(ExtraService.LISTENBRAINZ)
+                }
                 exportFile.delete()
             }
         }

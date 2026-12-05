@@ -52,7 +52,7 @@ internal class MusicRecommendationSession(
     private val songKeys = mutableSetOf<String>()
     private val videoIds = mutableSetOf<String>()
     private val artistCounts = mutableMapOf<String, Int>()
-    private val metadataGate = Semaphore(4)
+    private val metadataGate = Semaphore(8)
     private val verifiedMetadata = ConcurrentHashMap<String, Boolean>()
     private val candidates = ArrayDeque<Pair<YouTubeMusicTrack, Boolean>>()
 
@@ -180,9 +180,9 @@ internal class MusicRecommendationSession(
                 else -> return HomePage()
             }
             var checkedCount = 0
-            while (candidates.isNotEmpty() && tracks.size < 8 && checkedCount < 24) {
+            while (candidates.isNotEmpty() && tracks.size < 12 && checkedCount < 36) {
                 val batch = mutableListOf<YouTubeMusicTrack>()
-                while (candidates.isNotEmpty() && batch.size < 4) {
+                while (candidates.isNotEmpty() && batch.size < 8) {
                     val (rawTrack, seedOnly) = candidates.removeFirst()
                     if (seedOnly) {
                         queueSeed(rawTrack.videoId)

@@ -1,5 +1,6 @@
 package com.lastwave.app.ui.player
 
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
@@ -46,10 +47,17 @@ internal fun ExpressiveTransportControls(design: NowPlayingDesign, state: MusicP
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
     val scale by animateFloatAsState(if (pressed) 0.90f else 1f, ExpressiveMotion.spatialSpring(), label = "transportPress")
+    val previousInteraction = remember { MutableInteractionSource() }
+    val previousPressed by previousInteraction.collectIsPressedAsState()
+    val previousScale by animateFloatAsState(if (previousPressed) 0.88f else 1f, ExpressiveMotion.spatialSpring(), label = "previousPress")
+    val nextInteraction = remember { MutableInteractionSource() }
+    val nextPressed by nextInteraction.collectIsPressedAsState()
+    val nextScale by animateFloatAsState(if (nextPressed) 0.88f else 1f, ExpressiveMotion.spatialSpring(), label = "nextPress")
     val scheme = MaterialTheme.colorScheme
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterHorizontally), verticalAlignment = Alignment.CenterVertically) {
         Surface(onClick = hapticClick(action = player::previous), shape = shape, color = scheme.secondaryContainer,
-            contentColor = scheme.onSecondaryContainer, modifier = Modifier.size(52.dp)) {
+            contentColor = scheme.onSecondaryContainer, interactionSource = previousInteraction,
+            modifier = Modifier.size(52.dp).graphicsLayer { scaleX = previousScale; scaleY = previousScale }) {
             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                 Icon(Icons.Rounded.SkipPrevious, "Previous", Modifier.size(28.dp))
             }
@@ -67,12 +75,18 @@ internal fun ExpressiveTransportControls(design: NowPlayingDesign, state: MusicP
         ) {
             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                 if (state.isBuffering) CircularProgressIndicator(Modifier.size(28.dp), color = scheme.onPrimary)
-                else Icon(if (state.isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
-                    if (state.isPlaying) "Pause" else "Play", Modifier.size(36.dp))
+                else AnimatedContent(state.isPlaying, label = "playPauseIcon") { isPlaying ->
+                    Icon(
+                        if (isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
+                        if (isPlaying) "Pause" else "Play",
+                        Modifier.size(36.dp),
+                    )
+                }
             }
         }
         Surface(onClick = hapticClick(action = player::next), shape = shape, color = scheme.secondaryContainer,
-            contentColor = scheme.onSecondaryContainer, modifier = Modifier.size(52.dp)) {
+            contentColor = scheme.onSecondaryContainer, interactionSource = nextInteraction,
+            modifier = Modifier.size(52.dp).graphicsLayer { scaleX = nextScale; scaleY = nextScale }) {
             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                 Icon(Icons.Rounded.SkipNext, "Next", Modifier.size(28.dp))
             }

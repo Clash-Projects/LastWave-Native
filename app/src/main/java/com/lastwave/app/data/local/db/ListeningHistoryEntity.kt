@@ -27,6 +27,22 @@ data class ListeningHistoryEntity(
     val sourceAccount: String = "",
 )
 
+data class ListeningTrackSummary(
+    val trackKey: String,
+    val title: String,
+    val artist: String,
+    val album: String,
+    val playCount: Long,
+    val totalPlayTimeMs: Long,
+    val lastPlayedAtMillis: Long,
+)
+
+data class ListeningAlbumSummary(
+    val album: String,
+    val artist: String,
+    val playCount: Long,
+)
+
 fun listeningTrackKey(title: String, artist: String): String {
     val (cleanTitle, cleanArtist) = com.lastwave.app.util.cleanScrobbleMetadata(title, artist)
     return "${cleanTitle.trim()}|${cleanArtist.trim()}".lowercase(Locale.ROOT)
@@ -44,6 +60,15 @@ interface ListeningHistoryDao {
 
     @Query("SELECT * FROM listening_history ORDER BY listenedAtMillis DESC")
     suspend fun getAll(): List<ListeningHistoryEntity>
+
+    @Query("SELECT * FROM listening_history ORDER BY listenedAtMillis DESC LIMIT :limit")
+    suspend fun getRecent(limit: Int): List<ListeningHistoryEntity>
+
+    @Query("SELECT trackKey, MAX(title) AS title, MAX(artist) AS artist, MAX(album) AS album, COUNT(*) AS playCount, SUM(durationMs) AS totalPlayTimeMs, MAX(listenedAtMillis) AS lastPlayedAtMillis FROM (SELECT trackKey, listenedAtMillis / 1000 AS listenedSecond, MAX(title) AS title, MAX(artist) AS artist, MAX(album) AS album, MAX(durationMs) AS durationMs, MAX(listenedAtMillis) AS listenedAtMillis FROM listening_history GROUP BY trackKey, listenedSecond) GROUP BY trackKey")
+    suspend fun getTrackSummaries(): List<ListeningTrackSummary>
+
+    @Query("SELECT MAX(album) AS album, MAX(artist) AS artist, COUNT(*) AS playCount FROM (SELECT lower(trim(album)) AS albumKey, lower(trim(artist)) AS artistKey, listenedAtMillis / 1000 AS listenedSecond, MAX(album) AS album, MAX(artist) AS artist FROM listening_history WHERE trim(album) != '' GROUP BY albumKey, artistKey, listenedSecond) GROUP BY albumKey, artistKey")
+    suspend fun getAlbumSummaries(): List<ListeningAlbumSummary>
 
     @Query("SELECT COUNT(*) FROM listening_history")
     fun observeCount(): Flow<Int>

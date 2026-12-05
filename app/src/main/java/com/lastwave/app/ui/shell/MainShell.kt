@@ -672,13 +672,21 @@ fun MainShell(
                         avatarUrl = ytConnection.photoUrl.takeIf { ytConnection.isConnected },
                         modifier = Modifier.size(64.dp),
                     )
-                    Row(Modifier.weight(1f), verticalAlignment = Alignment.CenterVertically) {
-                        TextButton(onClick = { profileImagePicker.launch(arrayOf("image/*")) }, modifier = Modifier.weight(1f)) {
-                            Text("Change profile picture")
+                    Column(Modifier.weight(1f), verticalArrangement = Arrangement.Center) {
+                        TextButton(
+                            onClick = { profileImagePicker.launch(arrayOf("image/*")) },
+                            modifier = Modifier.fillMaxWidth(),
+                            contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 0.dp, vertical = 4.dp),
+                        ) {
+                            Text("Change profile picture", modifier = Modifier.fillMaxWidth())
                         }
                         if (customProfileImage != null) {
-                            TextButton(onClick = { profileImageViewModel.resetImage(context) }) {
-                                Text("Reset")
+                            TextButton(
+                                onClick = { profileImageViewModel.resetImage(context) },
+                                modifier = Modifier.fillMaxWidth(),
+                                contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 0.dp, vertical = 4.dp),
+                            ) {
+                                Text("Reset", modifier = Modifier.fillMaxWidth())
                             }
                         }
                     }

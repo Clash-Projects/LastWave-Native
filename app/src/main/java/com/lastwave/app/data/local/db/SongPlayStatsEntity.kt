@@ -31,6 +31,17 @@ data class SongPlayStatsEntity(
     val lastPlayedAtMillis: Long = 0L,
 )
 
+data class SongPlayStatsSummary(
+    val trackKey: String,
+    val title: String,
+    val artist: String,
+    val videoId: String?,
+    val artworkUrl: String?,
+    val totalPlayTimeMs: Long,
+    val playCount: Long,
+    val lastPlayedAtMillis: Long,
+)
+
 @Dao
 interface SongPlayStatsDao {
     @Query("SELECT * FROM song_play_stats WHERE trackKey = :trackKey LIMIT 1")
@@ -54,6 +65,9 @@ interface SongPlayStatsDao {
 
     @Query("SELECT * FROM song_play_stats")
     suspend fun getAll(): List<SongPlayStatsEntity>
+
+    @Query("SELECT trackKey, MAX(title) AS title, MAX(artist) AS artist, MAX(videoId) AS videoId, MAX(artworkUrl) AS artworkUrl, SUM(totalPlayTimeMs) AS totalPlayTimeMs, SUM(playCount) AS playCount, MAX(lastPlayedAtMillis) AS lastPlayedAtMillis FROM song_play_stats GROUP BY trackKey")
+    suspend fun getSummaries(): List<SongPlayStatsSummary>
 
     @Query("SELECT COALESCE(SUM(playCount), 0) + COALESCE(SUM(totalPlayTimeMs), 0) + COUNT(*) FROM song_play_stats")
     fun observeChangeToken(): Flow<Long>

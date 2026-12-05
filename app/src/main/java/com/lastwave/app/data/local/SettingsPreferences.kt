@@ -118,8 +118,10 @@ enum class SeekbarStyle(val id: String) {
     companion object {
         fun fromId(id: String?, legacyWavyEnabled: Boolean?): SeekbarStyle {
             if (id != null) {
-                return entries.firstOrNull { it.id == id }
-                    ?: if (legacyWavyEnabled == true) WAVY else DEFAULT
+                return when (entries.firstOrNull { it.id == id }) {
+                    SCALLOP, SEGMENTS, PEBBLES, null -> if (legacyWavyEnabled == true) WAVY else DEFAULT
+                    else -> entries.first { it.id == id }
+                }
             }
             return if (legacyWavyEnabled == true) WAVY else DEFAULT
         }

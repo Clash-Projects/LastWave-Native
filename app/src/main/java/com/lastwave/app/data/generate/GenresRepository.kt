@@ -118,10 +118,10 @@ class GenresRepository @Inject constructor(
         val account = extraScrobblerPreferences.current(ExtraService.LISTENBRAINZ)
         val key = "$period|${username()}|${session.apiKey.hashCode()}|${account.user}|${account.server}|${account.credential.hashCode()}|${com.lastwave.app.data.scrobbler.ExtraScrobbleStamp.version.get()}"
         val now = System.currentTimeMillis()
-        statsCache[key]?.takeIf { now - it.second < 60_000L }?.let { return it.first }
+        statsCache[key]?.takeIf { now - it.second < 300_000L }?.let { return it.first }
         val stats = deriveGenreStats(period)
         if (stats.isNotEmpty()) {
-            statsCache.entries.removeAll { now - it.value.second >= 60_000L }
+            statsCache.entries.removeAll { now - it.value.second >= 300_000L }
             statsCache[key] = stats to now
         }
         return stats

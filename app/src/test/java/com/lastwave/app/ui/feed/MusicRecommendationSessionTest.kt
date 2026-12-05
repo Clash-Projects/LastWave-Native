@@ -156,11 +156,11 @@ class MusicRecommendationSessionTest {
         coEvery { api.fetchHomePage() } returns page(*songs.toTypedArray())
         val session = MusicRecommendationSession(api, HomeChip("Music"), emptySet())
         val first = session.next(emptySet(), emptySet(), emptySet())
-        assertThat(first.tracks()).hasSize(8)
+        assertThat(first.tracks()).hasSize(12)
         assertThat(first.continuationToken).isNotNull()
-        coVerify(exactly = 8) { api.findBestMatchOrNull(any(), any(), false, any()) }
+        coVerify(exactly = 12) { api.findBestMatchOrNull(any(), any(), false, any()) }
         val second = session.next(emptySet(), emptySet(), emptySet())
-        assertThat(second.tracks()).containsExactlyElementsIn(songs.drop(8).take(8)).inOrder()
+        assertThat(second.tracks()).containsExactlyElementsIn(songs.drop(12)).inOrder()
         coVerify(exactly = 1) { api.fetchHomePage() }
     }
 
