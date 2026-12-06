@@ -99,21 +99,26 @@ private suspend fun OkHttpClient.send(request: Request): ApiResponse? = suspendC
         }
 
         override fun onResponse(call: Call, response: Response) {
-            val result = response.use {
-                val text = it.body?.string().orEmpty()
-                val parsed = if (text.isBlank()) null else try {
-                    json.parseToJsonElement(text)
-                } catch (_: Exception) {
-                    null
+            val result = try {
+                response.use {
+                    val text = it.body?.string().orEmpty()
+                    val parsed = if (text.isBlank()) null else try {
+                        json.parseToJsonElement(text)
+                    } catch (_: Exception) {
+                        null
+                    }
+                    val body = parsed as? JsonObject
+                    val remaining = it.header("X-RateLimit-Remaining")?.toIntOrNull()
+                    val limited = it.code == 429 || remaining == 0
+                    val retryAfter = if (limited) {
+                        (it.header("X-RateLimit-Reset-In") ?: it.header("Retry-After"))
+                            ?.toLongOrNull()?.coerceIn(0L, 86_400L)?.times(1_000L) ?: 0L
+                    } else 0L
+                    ApiResponse(it.code, body, retryAfter, parsed, remaining)
                 }
-                val body = parsed as? JsonObject
-                val remaining = it.header("X-RateLimit-Remaining")?.toIntOrNull()
-                val limited = it.code == 429 || remaining == 0
-                val retryAfter = if (limited) {
-                    (it.header("X-RateLimit-Reset-In") ?: it.header("Retry-After"))
-                        ?.toLongOrNull()?.coerceIn(0L, 86_400L)?.times(1_000L) ?: 0L
-                } else 0L
-                ApiResponse(it.code, body, retryAfter, parsed, remaining)
+            } catch (_: IOException) {
+                // A body read can fail after headers arrive; resume so callers can retry.
+                null
             }
             if (continuation.isActive) continuation.resume(result)
         }

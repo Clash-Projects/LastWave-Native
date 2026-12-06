@@ -73,4 +73,33 @@ class LastFmTransferTest {
         val single = importPayload(listOf(importListen(row(track = "x".repeat(9_700)), now)!!))
         assertThat(single.toByteArray().size).isAtMost(10_240)
     }
+
+    private fun authorizationError(reason: String?, code: Int = 401): String =
+        transferAuthorizationError(ApiResponse(code, reason?.let {
+            kotlinx.serialization.json.buildJsonObject { put("error", kotlinx.serialization.json.JsonPrimitive(it)) }
+        }))
+
+    @Test fun validTokenRejectionExplainsRequiredEmailVerification() {
+        val message = authorizationError("The listens were rejected because your MetaBrainz account does not have a verified email address.")
+        assertThat(message).contains("https://metabrainz.org/profile")
+        assertThat(message).doesNotContain("Reconnect")
+    }
+
+    @Test fun pausedAccountRejectionDoesNotAskForAnotherToken() {
+        val message = authorizationError("User account is paused and is currently not accepting listens.")
+        assertThat(message).contains("paused")
+        assertThat(message).contains("https://metabrainz.org/contact")
+        assertThat(message).doesNotContain("Reconnect")
+    }
+
+    @Test fun revokedTokenStillAsksToReconnect() {
+        assertThat(authorizationError("Invalid authorization token.")).contains("Reconnect ListenBrainz")
+    }
+
+    @Test fun unknownAuthorizationRejectionDoesNotClaimTheTokenExpired() {
+        for (code in listOf(401, 403)) {
+            assertThat(authorizationError(null, code)).contains("HTTP $code")
+            assertThat(authorizationError(null, code)).doesNotContain("Reconnect")
+        }
+    }
 }
