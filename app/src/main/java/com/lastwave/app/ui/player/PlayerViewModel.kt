@@ -456,6 +456,7 @@ class PlayerViewModel @Inject constructor(
 
     private var currentTrackLyricsKey: String? = null
     private var lyricsJob: Job? = null
+    private var lyricsPrefetchJob: Job? = null
     private var spotLyricsOverride: Pair<com.lastwave.app.data.local.LyricsProvider?, Set<com.lastwave.app.data.local.LyricsProvider>> = Pair(null, emptySet())
 
     private val _canvasState = MutableStateFlow<com.lastwave.app.data.canvas.CanvasArtwork?>(null)
@@ -467,6 +468,7 @@ class PlayerViewModel @Inject constructor(
         /** Spinner only appears when loading actually takes time; cache
          *  hits resolve well inside this window with no flash. */
         const val LOADING_SPINNER_DELAY_MS = 250L
+        const val LYRICS_PREFETCH_COUNT = 5
         /** Next-track canvas warm-up waits this long after the current track's
          *  lookup resolves. Rapid skips cancel the job inside this window, so a
          *  prefetch never spends network/decoder time on a track the user has
@@ -672,6 +674,7 @@ class PlayerViewModel @Inject constructor(
             return
         }
         lyricsJob?.cancel()
+        lyricsPrefetchJob?.cancel()
         lyricsJob = viewModelScope.launch {
             // Lyrics hit other external providers. Starting
             // them in the same moment as youtubei/player steals connections
@@ -689,9 +692,11 @@ class PlayerViewModel @Inject constructor(
                 _lyricsState.value = LyricsUiState.Loading
             }
             try {
-                val durationSeconds = if (player.state.value.durationMs > 0) {
-                    (player.state.value.durationMs / 1000).toInt()
-                } else null
+                // The track's own duration first: it is what upcoming songs are prefetched with, so the
+                // lyrics cache (keyed by duration) hits when one of them starts playing.
+                val durationSeconds = track.durationMs?.takeIf { it > 0 }?.let { (it / 1000).toInt() }
+                    ?: player.state.value.durationMs.takeIf { it > 0 }?.let { (it / 1000).toInt() }
+                val wordByWord = settingsPreferences.settings.first().wordByWordLyrics
 
                 val result = try {
                     val resolvedLocalUrl = com.lastwave.app.data.generate.LocalAudioFormats
@@ -702,10 +707,9 @@ class PlayerViewModel @Inject constructor(
                         title = track.title,
                         artist = track.artist,
                         album = track.album,
-                        durationSeconds = durationSeconds
-                            ?: track.durationMs?.takeIf { it > 0 }?.let { (it / 1000).toInt() },
+                        durationSeconds = durationSeconds,
                         forceRefresh = forceRefresh,
-                        wordByWord = settingsPreferences.settings.first().wordByWordLyrics,
+                        wordByWord = wordByWord,
                         videoId = track.videoId,
                         localLrcPath = resolvedLrc,
                         localAudioUrl = track.playbackUrl.takeIf { track.isLocalTrack() },
@@ -727,8 +731,40 @@ class PlayerViewModel @Inject constructor(
                 if (result is LyricsResult.Success || _lyricsState.value !is LyricsUiState.Success) {
                     publishLyrics(result, wanted = track)
                 }
+                if (!forceRefresh) prefetchUpcomingLyrics(wordByWord)
             } finally {
                 loadingIndicator.cancel()
+            }
+        }
+    }
+
+    /**
+     * Loads the next songs' lyrics one at a time after the current song's, so a skip or the next
+     * song shows them at once from the cache. Restarted (and the old run cancelled) on every track.
+     */
+    private fun prefetchUpcomingLyrics(wordByWord: Boolean) {
+        lyricsPrefetchJob?.cancel()
+        lyricsPrefetchJob = viewModelScope.launch {
+            val state = player.state.value
+            val upcoming = state.queue
+                .drop(state.currentIndex + 1)
+                .take(LYRICS_PREFETCH_COUNT)
+                .filter { it.mediaType != com.lastwave.app.playback.MediaType.PODCAST_EPISODE && !it.isLocalTrack() }
+            for (next in upcoming) {
+                try {
+                    lyricsRepository.getLyrics(
+                        title = next.title,
+                        artist = next.artist,
+                        album = next.album,
+                        durationSeconds = next.durationMs?.takeIf { it > 0 }?.let { (it / 1000).toInt() },
+                        wordByWord = wordByWord,
+                        videoId = next.videoId,
+                    )
+                } catch (error: CancellationException) {
+                    throw error
+                } catch (_: Exception) {
+                    // A miss here just means the song loads its lyrics normally when it plays.
+                }
             }
         }
     }
