@@ -537,7 +537,7 @@ internal fun FullPlayerLandscape(
                 }
             }
 
-            Spacer(Modifier.height(if (miniLyricsCandidate) 12.dp else 18.dp))
+            Spacer(Modifier.height(if (nowPlayingMiniLyricsEnabled) 12.dp else 18.dp))
 
             SeekBar(
                 progressState = resolvedProgressState,
@@ -566,11 +566,11 @@ internal fun FullPlayerLandscape(
                 onClick = onOpenSignalPath,
                 modifier = Modifier.offset(y = (-2).dp),
             )
-            Spacer(Modifier.height(if (miniLyricsCandidate) 10.dp else 14.dp))
+            Spacer(Modifier.height(if (nowPlayingMiniLyricsEnabled) 10.dp else 14.dp))
 
             MainControls(state, player, isTranslucent = LocalLiquidGlass.current, design = nowPlayingDesign)
 
-            Spacer(Modifier.height(if (miniLyricsCandidate) 16.dp else 30.dp))
+            Spacer(Modifier.height(if (nowPlayingMiniLyricsEnabled) 16.dp else 26.dp))
 
             PlayerUtilityControls(
                 state = state,
