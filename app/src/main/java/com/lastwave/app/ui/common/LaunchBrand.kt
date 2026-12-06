@@ -1,7 +1,9 @@
 package com.lastwave.app.ui.common
 
+import android.os.Build
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -13,6 +15,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableState
 import androidx.compose.runtime.Stable
@@ -28,11 +31,20 @@ import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
+import androidx.compose.ui.draw.drawWithCache
+import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.graphics.ColorFilter
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.layer.drawLayer
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.rememberGraphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInWindow
+import androidx.compose.ui.res.colorResource
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
@@ -41,9 +53,12 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.unit.toIntSize
 import androidx.compose.ui.unit.toSize
+import androidx.core.splashscreen.SplashScreenViewProvider
 import com.lastwave.app.R
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.flow.filterNotNull
 import kotlinx.coroutines.flow.first
 
 @Stable
@@ -98,8 +113,20 @@ internal fun LastWaveBrand() {
     }
 }
 
+private const val MorphDuration = 300
+private const val FlightDuration = 650
+private val MorphEnd = MorphDuration.toFloat() / (MorphDuration + FlightDuration)
+
+private fun morphFraction(progress: Float) =
+    FastOutSlowInEasing.transform((progress / MorphEnd).coerceIn(0f, 1f))
+
+private fun flightFraction(progress: Float) =
+    FastOutSlowInEasing.transform(((progress - MorphEnd) / (1f - MorphEnd)).coerceIn(0f, 1f))
+
 @Composable
 internal fun LaunchBrandHost(
+    splash: SplashScreenViewProvider?,
+    waitForSplash: Boolean,
     isLoading: Boolean,
     hasHeader: Boolean,
     content: @Composable () -> Unit,
@@ -108,20 +135,57 @@ internal fun LaunchBrandHost(
     val launch = remember { LaunchBrandState(visible) }
     val progress = remember { Animatable(0f) }
     val background = MaterialTheme.colorScheme.background
+    val splashBackground = colorResource(R.color.splash_background)
+    val iconBackground = colorResource(R.color.ic_launcher_background)
+    val iconForeground = colorResource(R.color.splash_logo_foreground)
+    val headerForeground = MaterialTheme.colorScheme.onSurface
+    val glyph = painterResource(R.drawable.ic_launcher_logo)
+    val glyphLayer = rememberGraphicsLayer()
+    val nativeSplash by rememberUpdatedState(splash)
     val loading by rememberUpdatedState(isLoading)
     val home by rememberUpdatedState(hasHeader)
     var landOnHeader by remember { mutableStateOf(false) }
     var sourceBounds by remember { mutableStateOf<Rect?>(null) }
+    var initialBounds by remember { mutableStateOf<Rect?>(null) }
 
+    DisposableEffect(splash, visible.value) {
+        if (!visible.value) splash?.remove()
+        onDispose { splash?.remove() }
+    }
     LaunchedEffect(Unit) {
         if (!visible.value) return@LaunchedEffect
+        val provider = if (waitForSplash) snapshotFlow { nativeSplash }.filterNotNull().first() else null
+        if (provider != null) {
+            try {
+                val icon = provider.iconView
+                if (icon.width > 0 && icon.height > 0) {
+                    val location = IntArray(2)
+                    icon.getLocationInWindow(location)
+                    // Android 12+ expands a nonadaptive splash vector by 1.5 before masking.
+                    val viewportScale = if (Build.VERSION.SDK_INT >= 31) 1.5f else 1f
+                    val width = icon.width * viewportScale
+                    val height = icon.height * viewportScale
+                    val center = Offset(location[0] + icon.width / 2f, location[1] + icon.height / 2f)
+                    // ic_splash_logo puts the header glyph in the middle half of its viewport.
+                    initialBounds = Rect(
+                        center - Offset(width / 4f, height / 4f),
+                        Size(width / 2f, height / 2f),
+                    )
+                }
+                // Let Compose draw the identical square and glyph before removing the system copy.
+                withFrameNanos { }
+                withFrameNanos { }
+            } finally {
+                provider.remove()
+            }
+        }
         withFrameNanos { }
         delay(750)
         // Login and deep links may have no Home header to land on.
         snapshotFlow { !loading && (!home || launch.targetBounds != null) }.first { it }
         // Keep the flight continuous if a new intent opens another screen mid-animation.
         landOnHeader = home
-        progress.animateTo(1f, tween(durationMillis = 650, easing = FastOutSlowInEasing))
+        progress.animateTo(1f, tween(MorphDuration + FlightDuration, easing = LinearEasing))
         // The overlay and header switch in one snapshot, at identical bounds.
         visible.value = false
     }
@@ -132,31 +196,78 @@ internal fun LaunchBrandHost(
             if (visible.value) {
                 Box(
                     Modifier.fillMaxSize()
-                        .drawBehind { drawRect(background, alpha = 1f - progress.value) }
+                        .drawBehind {
+                            drawRect(
+                                lerp(splashBackground, background, morphFraction(progress.value)),
+                                alpha = 1f - flightFraction(progress.value),
+                            )
+                        }
                         .pointerInput(Unit) {
                             awaitPointerEventScope {
                                 while (true) awaitPointerEvent().changes.forEach { it.consume() }
                             }
                         },
                 ) {
-                    // Measure an untransformed wrapper so motion never feeds back into its origin.
+                    // Keep the source measurement outside the layers that move the artwork.
                     Box(
-                        Modifier.align(Alignment.Center).size(96.dp).onGloballyPositioned {
-                            sourceBounds = Rect(it.positionInWindow(), it.size.toSize())
+                        Modifier.align(Alignment.Center).size(192.dp).onGloballyPositioned {
+                            val bounds = Rect(it.positionInWindow(), it.size.toSize())
+                            sourceBounds = Rect(
+                                bounds.center - Offset(bounds.width / 4f, bounds.height / 4f),
+                                bounds.size / 2f,
+                            )
                         },
                     ) {
-                        LastWaveLogo(
-                            Modifier.fillMaxSize().graphicsLayer {
-                                val fraction = progress.value
+                        Box(
+                            Modifier.matchParentSize().graphicsLayer {
                                 val source = sourceBounds
+                                val initial = initialBounds ?: source
+                                if (source != null && initial != null) {
+                                    translationX = initial.center.x - source.center.x
+                                    translationY = initial.center.y - source.center.y
+                                    scaleX = initial.width / source.width
+                                    scaleY = initial.height / source.height
+                                }
+                                alpha = 1f - morphFraction(progress.value)
+                            }.drawBehind {
+                                // Same 23..85 square and 20-unit corners as the splash vector.
+                                drawRoundRect(
+                                    iconBackground,
+                                    topLeft = Offset(size.width * 23f / 108f, size.height * 23f / 108f),
+                                    size = Size(size.width * 62f / 108f, size.height * 62f / 108f),
+                                    cornerRadius = CornerRadius(size.width * 20f / 108f, size.height * 20f / 108f),
+                                )
+                            },
+                        )
+                        Box(
+                            Modifier.fillMaxSize().graphicsLayer {
+                                val fraction = flightFraction(progress.value)
+                                val source = sourceBounds
+                                val initial = initialBounds ?: source
                                 val target = launch.targetBounds
-                                if (landOnHeader && source != null && target != null) {
-                                    translationX = (target.center.x - source.center.x) * fraction
-                                    translationY = (target.center.y - source.center.y) * fraction
-                                    scaleX = 1f + (target.width / size.width - 1f) * fraction
-                                    scaleY = 1f + (target.height / size.height - 1f) * fraction
-                                } else {
-                                    alpha = 1f - fraction
+                                if (source != null && initial != null) {
+                                    translationX = initial.center.x - source.center.x
+                                    translationY = initial.center.y - source.center.y
+                                    scaleX = initial.width / size.width
+                                    scaleY = initial.height / size.height
+                                    if (landOnHeader && target != null) {
+                                        translationX += (target.center.x - initial.center.x) * fraction
+                                        translationY += (target.center.y - initial.center.y) * fraction
+                                        scaleX += (target.width - initial.width) / size.width * fraction
+                                        scaleY += (target.height - initial.height) / size.height * fraction
+                                    } else {
+                                        alpha = 1f - fraction
+                                    }
+                                }
+                            }.drawWithCache {
+                                glyphLayer.record(this, layoutDirection, size.toIntSize()) {
+                                    with(glyph) { draw(size) }
+                                }
+                                onDrawBehind {
+                                    glyphLayer.colorFilter = ColorFilter.tint(
+                                        lerp(iconForeground, headerForeground, morphFraction(progress.value)),
+                                    )
+                                    drawLayer(glyphLayer)
                                 }
                             },
                         )
