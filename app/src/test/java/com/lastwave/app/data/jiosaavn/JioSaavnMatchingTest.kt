@@ -94,8 +94,27 @@ class JioSaavnMatchingTest {
                 candidateAlbum = "Album",
                 expectedAlbum = "Album",
                 expectedDurationSeconds = 200,
-                candidateDurationSeconds = 240,
+                candidateDurationSeconds = 275,
             ),
         )
+    }
+}
+
+
+
+class JioSaavnRelaxedMatchingRegressionTest {
+    @Test
+    fun toleratesModerateDurationAndMetadataDrift() {
+        val score = scoreJioSaavnMatch(
+            wantedTitle = "Unforgettable",
+            wantedArtist = "French Montana Swae Lee",
+            candidateTitle = "Unforgettable",
+            candidateArtist = "French Montana, Swae Lee",
+            candidateAlbum = "Jungle Rules (Deluxe)",
+            expectedAlbum = "Jungle Rules",
+            expectedDurationSeconds = 233,
+            candidateDurationSeconds = 267,
+        )
+        assertNotNull("Moderate metadata/duration differences should not block playback", score)
     }
 }
