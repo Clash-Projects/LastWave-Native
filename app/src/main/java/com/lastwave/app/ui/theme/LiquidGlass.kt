@@ -35,6 +35,7 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.BlendMode
@@ -77,6 +78,38 @@ import kotlinx.coroutines.launch
 import kotlin.math.sign
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import com.kyant.backdrop.backdrops.layerBackdrop as nativeBackdrop
+
+/** Which physical screen edge has its horizontal glass rim masked. */
+enum class GlassEdge { Top, Bottom }
+
+/**
+ * Masks only the horizontal highlight at the phone's outer edge while retaining
+ * the side rails and the inner edge of the glass surface.
+ */
+fun Modifier.hideGlassEdgeRim(edge: GlassEdge, backgroundColor: Color): Modifier =
+    drawWithContent {
+        drawContent()
+        val edgeMask = 2.dp.toPx()
+        drawRect(
+            color = backgroundColor,
+            topLeft = Offset(0f, if (edge == GlassEdge.Top) 0f else size.height - edgeMask),
+            size = Size(size.width, edgeMask),
+        )
+        val sideRim = Color.White.copy(alpha = 0.20f)
+        val sideInset = 10.dp.toPx()
+        drawLine(
+            color = sideRim,
+            start = Offset(sideInset, 0f),
+            end = Offset(sideInset, size.height),
+            strokeWidth = 1.dp.toPx(),
+        )
+        drawLine(
+            color = sideRim,
+            start = Offset(size.width - sideInset, 0f),
+            end = Offset(size.width - sideInset, size.height),
+            strokeWidth = 1.dp.toPx(),
+        )
+    }
 
 /** Shared opt-in flag for Settings > Experimental > Liquid Glass. */
 val LocalLiquidGlass = staticCompositionLocalOf { false }
