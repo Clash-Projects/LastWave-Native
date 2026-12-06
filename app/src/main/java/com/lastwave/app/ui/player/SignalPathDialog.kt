@@ -65,6 +65,7 @@ fun SignalPathDialog(
     needsUsbPermission: Boolean,
     onRequestUsbAccess: () -> Unit,
     onDismiss: () -> Unit,
+    onDowngrade: (() -> Boolean)? = null,
     onReleaseUsbAccess: (() -> Unit)? = null,
     onEngageUsbAccess: (() -> Unit)? = null,
     internalAvailability: InternalDirectAvailability? = null,
@@ -515,8 +516,18 @@ fun SignalPathDialog(
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.End,
+                    verticalAlignment = Alignment.CenterVertically,
                 ) {
                     TextButton(onClick = onDismiss) { Text(stringResource(R.string.common_close)) }
+                    Spacer(Modifier.width(8.dp))
+                    OutlinedButton(
+                        onClick = {
+                            if (onDowngrade?.invoke() == true) onDismiss()
+                        },
+                        enabled = onDowngrade != null,
+                    ) {
+                        Text("↓ Downgrade")
+                    }
                 }
             }
         }
