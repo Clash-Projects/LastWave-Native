@@ -9,6 +9,7 @@ import io.mockk.just
 import io.mockk.mockk
 import io.mockk.Runs
 import io.mockk.verify
+import java.io.IOException
 import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
@@ -23,9 +24,13 @@ import okhttp3.FormBody
 import okhttp3.OkHttpClient
 import okhttp3.Protocol
 import okhttp3.Request
+import okhttp3.RequestBody.Companion.toRequestBody
 import okhttp3.Response
+import okhttp3.ResponseBody
 import okhttp3.ResponseBody.Companion.toResponseBody
 import okio.Buffer
+import okio.ForwardingSource
+import okio.buffer
 import org.junit.Test
 import org.junit.runner.RunWith
 import org.robolectric.RobolectricTestRunner
@@ -87,6 +92,25 @@ class ScrobblerClientsTest {
         for (code in listOf(401, 429, 503)) {
             assertThat(ListenBrainzClient(http(code, "{}"), prefs).submit(listen, account)).isFalse()
         }
+    }
+
+    @Test(timeout = 5_000) fun listenBrainzBodyReadFailureReturnsRetryableNetworkFailure() = runBlocking {
+        val body = object : ResponseBody() {
+            private val input = object : ForwardingSource(Buffer()) {
+                override fun read(sink: Buffer, byteCount: Long): Long = throw IOException("Connection reset")
+            }.buffer()
+            override fun contentType(): okhttp3.MediaType? = null
+            override fun contentLength(): Long = -1L
+            override fun source() = input
+        }
+        val http = OkHttpClient.Builder().addInterceptor { chain ->
+            Response.Builder().request(chain.request()).protocol(Protocol.HTTP_1_1)
+                .code(200).message("OK").body(body).build()
+        }.build()
+        val client = ListenBrainzClient(http, prefs)
+        val response = client.call(Request.Builder().url("https://api.listenbrainz.org/1/submit-listens")
+            .post("{}".toRequestBody()).build())
+        assertThat(response).isNull()
     }
 
     @Test fun libreFmUsesMobileAuthHashAndStoresOnlySession() = runBlocking {

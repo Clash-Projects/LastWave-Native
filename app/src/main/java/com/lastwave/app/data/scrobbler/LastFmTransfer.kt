@@ -269,13 +269,14 @@ class LastFmTransfer @Inject constructor(
             out.write(csvLine(LASTFM_EXPORT_COLUMNS))
             while (page <= pages) {
                 val recent = recentTracks(user, page, until)
-                if (page == 1) pages = (recent["@attr"] as? JsonObject)?.get("totalPages").text()?.toIntOrNull() ?: 0
+                if (page == 1) pages = (recent["@attr"] as JsonObject).getValue("totalPages").text()!!.toInt()
                 val tracks = when (val track = recent["track"]) {
                     is JsonArray -> track
                     is JsonObject -> listOf(track)
                     else -> emptyList()
                 }
                 for (element in tracks) {
+                    currentCoroutineContext().ensureActive()
                     val track = element as? JsonObject ?: continue
                     val date = track["date"] as? JsonObject ?: continue // now playing has no date
                     val artist = track["artist"] as? JsonObject
@@ -316,7 +317,20 @@ class LastFmTransfer @Inject constructor(
                     .getOrNull() as? JsonObject ?: throw IOException("Last.fm HTTP $code")
                 val body = parsed["contents"] as? JsonObject ?: throw IOException("Relay HTTP $code")
                 when ((body["error"] as? JsonPrimitive)?.intOrNull) {
-                    null -> return body["recenttracks"] as? JsonObject ?: throw IOException("Last.fm HTTP $code")
+                    null -> {
+                        val recent = body["recenttracks"] as? JsonObject ?: throw IOException("Last.fm HTTP $code")
+                        val attr = recent["@attr"] as? JsonObject
+                        val totalPages = attr?.get("totalPages").text()?.toIntOrNull()
+                        val returnedPage = attr?.get("page").text()?.toIntOrNull()
+                        val tracks = recent["track"]
+                        // A malformed or missing page must be retried, not reported as a completed export.
+                        if (code !in 200..299 || totalPages == null || totalPages < 0 || returnedPage != page ||
+                            (tracks !is JsonArray && tracks !is JsonObject) ||
+                            (page <= totalPages && tracks is JsonArray && tracks.isEmpty())) {
+                            throw IOException("Incomplete Last.fm page $page")
+                        }
+                        return recent
+                    }
                     6 -> throw TransferStopped("Last.fm user \"$user\" was not found.")
                     17 -> throw TransferStopped("$user hides their recent listening on Last.fm. Turn it on in Last.fm privacy settings and try again.")
                     else -> throw IOException("Last.fm error")
@@ -349,11 +363,12 @@ class LastFmTransfer @Inject constructor(
         val batch = ArrayList<String>(LB_MAX_LISTENS_PER_REQUEST)
         suspend fun flush() {
             if (batch.isEmpty()) return
-            val accepted = submit(account, batch.toList())
-            imported += accepted
-            skipped += batch.size - accepted
+            submit(account, batch) { accepted, rejected ->
+                imported += accepted
+                skipped += rejected
+                onProgress(imported, skipped)
+            }
             batch.clear()
-            onProgress(imported, skipped)
         }
         val nowSec = System.currentTimeMillis() / 1000L
         var header: List<String>? = null
@@ -370,18 +385,19 @@ class LastFmTransfer @Inject constructor(
         onProgress(imported, skipped)
     }
 
-    /**
-     * Returns how many listens ListenBrainz accepted. A 400 rejects the whole request, so the
-     * batch is halved until the bad listen is isolated and counted as skipped.
-     */
-    private suspend fun submit(account: ScrobblerAccount, listens: List<String>): Int {
+    private suspend fun submit(account: ScrobblerAccount, listens: List<String>, onProgress: (Int, Int) -> Unit) {
         val response = brainzRequest(account, "submit-listens", listens)
-        return when {
-            response.successful -> listens.size
-            response.code == 400 -> {
-                if (listens.size == 1) return 0
-                val half = listens.size / 2
-                submit(account, listens.subList(0, half)) + submit(account, listens.subList(half, listens.size))
+        when {
+            response.successful -> onProgress(listens.size, 0)
+            response.code == 400 || response.code == 413 -> {
+                if (listens.size == 1) {
+                    onProgress(0, 1)
+                } else {
+                    val half = listens.size / 2
+                    // Record each accepted half immediately, even if a later half fails or is cancelled.
+                    submit(account, listens.subList(0, half), onProgress)
+                    submit(account, listens.subList(half, listens.size), onProgress)
+                }
             }
             else -> throw TransferStopped("ListenBrainz rejected the import (HTTP ${response.code}). Try again later; imported listens are not duplicated.")
         }
