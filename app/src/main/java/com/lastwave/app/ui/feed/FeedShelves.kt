@@ -161,6 +161,7 @@ import com.lastwave.app.data.music.HomeShelf
 import com.lastwave.app.data.music.HomeShelfItem
 import com.lastwave.app.playback.PlayableTrack
 import com.lastwave.app.ui.common.ArtworkImage
+import com.lastwave.app.ui.common.ExpressiveAddToQueueButton
 import com.lastwave.app.ui.common.ExpressiveHeader
 import com.lastwave.app.ui.common.ExpressiveShuffleButton
 import com.lastwave.app.ui.common.HeaderActionIcon
@@ -196,6 +197,7 @@ internal fun HomeShelfCard(
     onPlayTrack: (YouTubeMusicTrack, String) -> Unit,
     onPlayTracksQueue: (List<YouTubeMusicTrack>, Int, String) -> Unit,
     onShuffleTracksQueue: (List<YouTubeMusicTrack>, String) -> Unit,
+    onEnqueueTracksQueue: ((List<YouTubeMusicTrack>, String) -> Unit)? = null,
     onOpenFeedPlaylist: (String) -> Unit,
     onOpenAlbum: (title: String, artist: String, browseId: String) -> Unit,
     onTrackLongClick: (TrackMiniTrayData) -> Unit,
@@ -220,6 +222,7 @@ internal fun HomeShelfCard(
             onPlayPlaylist = onPlayPlaylist, onOpenPlaylist = onOpenFeedPlaylist,
             onTrackMenu = onTrackMenu,
             onTrackLongClick = { onTrackLongClick(trackTray(it, shelf.title, onPlayTrack)) },
+            onEnqueueTracksQueue = onEnqueueTracksQueue,
             onHeaderLongClick = onHeaderLongClick?.let { { it(shelf.title) } },
             modifier = modifier,
         ) { item ->
@@ -264,7 +267,10 @@ internal fun HomeShelfCard(
             subtitle = shelf.subtitle,
             showMore = morePlaylistId != null,
             onMoreClick = morePlaylistId?.let { { onOpenFeedPlaylist(it) } },
-            onShuffle = if (tracksInShelf.isNotEmpty()) {
+            onAddToQueue = if (tracksInShelf.isNotEmpty() && onEnqueueTracksQueue != null) {
+                { onEnqueueTracksQueue(tracksInShelf, shelf.title) }
+            } else null,
+            onShuffle = if (tracksInShelf.isNotEmpty() && onEnqueueTracksQueue == null) {
                 { onShuffleTracksQueue(tracksInShelf, shelf.title) }
             } else null,
             onLongClick = onHeaderLongClick?.let { { it(shelf.title) } },
@@ -843,6 +849,7 @@ internal fun FeedSectionHeader(
     subtitle: String? = null,
     onActionClick: (() -> Unit)? = null,
     onShuffleClick: (() -> Unit)? = null,
+    onAddToQueueClick: (() -> Unit)? = null,
     onLongClick: (() -> Unit)? = null,
 ) {
     val haptics = LocalHapticFeedback.current
@@ -891,7 +898,12 @@ internal fun FeedSectionHeader(
                 )
             }
         }
-        if (onShuffleClick != null) {
+        if (onAddToQueueClick != null) {
+            ExpressiveAddToQueueButton(
+                onClick = onAddToQueueClick,
+                contentDescription = stringResource(R.string.feed_add_queue_title_cd, title),
+            )
+        } else if (onShuffleClick != null) {
             ExpressiveShuffleButton(
                 onClick = onShuffleClick,
                 contentDescription = stringResource(R.string.feed_shuffle_title_cd, title),

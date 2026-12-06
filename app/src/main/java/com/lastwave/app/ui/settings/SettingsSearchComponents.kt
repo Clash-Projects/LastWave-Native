@@ -273,7 +273,7 @@ internal fun getTargetSectionIndex(settingId: String?): Int {
     val entry = SettingsSearchIndex.allEntries.firstOrNull { it.id == settingId } ?: return 0
     return when (entry.parentTab) {
         SettingsTab.ROOT -> if (entry.section == "Services & Add-ons") 1 else 0
-        SettingsTab.DISCORD -> 0
+        SettingsTab.INTEGRATIONS -> if (entry.id.startsWith("wear.")) 1 else 0
         SettingsTab.AUDIO -> if (entry.section == "Output & Loudness") 1 else 0
         SettingsTab.APPEARANCE -> when (entry.section) {
             "Accent Color" -> 1
@@ -285,13 +285,12 @@ internal fun getTargetSectionIndex(settingId: String?): Int {
             else -> 0
         }
         SettingsTab.NOW_PLAYING -> when (entry.section) {
-            "Seekbar" -> 1
+            "Seekbar", "Controls & Layout" -> 1
             "Canvas" -> 2
             else -> 0
         }
         SettingsTab.YOUTUBE -> if (entry.section == "Liked Songs") 1 else 0
         SettingsTab.SPOTIFY -> 0
-        SettingsTab.WEAR_OS -> if (entry.section == "Sync") 1 else 0
         SettingsTab.LIBRARY -> when (entry.section) {
             "Content" -> 1
             "Imports", "Imports & Addons", "Modules & Addons" -> 2

@@ -10,10 +10,18 @@ import java.util.concurrent.ConcurrentHashMap
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlinx.coroutines.Deferred
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.CoroutineStart
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
+import kotlinx.coroutines.withTimeoutOrNull
+import kotlinx.coroutines.withTimeout
 import kotlinx.serialization.json.JsonElement
 import kotlinx.serialization.json.JsonArray
 import kotlinx.serialization.json.JsonObject
@@ -55,15 +63,15 @@ class ExtraStatsRepository @Inject constructor(
     private val listenBrainz: ListenBrainzClient,
     private val libreFm: LibreFmClient,
 ) {
-    private data class CachedStats(val data: ExtraStatsData, val cachedAtMs: Long)
+    private data class CachedStats(val data: ExtraStatsData, val cachedAtMs: Long, val stamp: Long)
     private val statsCache = ConcurrentHashMap<String, CachedStats>()
     private val inFlight = ConcurrentHashMap<String, Deferred<Result<ExtraStatsData>>>()
+    private val requestScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+    private val requestMutex = Mutex()
     private val brainzArtistsCache = ConcurrentHashMap<String, Pair<List<HomeArtistItem>, Long>>()
 
     private fun accountCacheKey(service: ExtraService, account: ScrobblerAccount): String =
         "${service.name}|${account.user}|${account.server}|${account.credential.hashCode()}"
-
-    private var lastCacheStamp = 0L
 
     fun invalidate(service: ExtraService? = null) {
         if (service == null) {
@@ -75,30 +83,25 @@ class ExtraStatsRepository @Inject constructor(
         }
     }
 
+    fun cachedStats(service: ExtraService, account: ScrobblerAccount): ExtraStatsData? =
+        if (!account.connected) null else statsCache[accountCacheKey(service, account)]?.data
+
     suspend fun fetchFresh(service: ExtraService, account: ScrobblerAccount): Result<ExtraStatsData> {
-        invalidate(service)
-        return fetch(service, account)
+        return fetch(service, account, forceRefresh = true)
     }
 
-    suspend fun fetch(service: ExtraService, account: ScrobblerAccount): Result<ExtraStatsData> {
+    suspend fun fetch(service: ExtraService, account: ScrobblerAccount, forceRefresh: Boolean = false): Result<ExtraStatsData> {
         if (!account.connected) {
             return Result.failure(IOException("Connect ${service.displayName} to load stats."))
         }
         val stamp = ExtraScrobbleStamp.version.get()
-        if (stamp != lastCacheStamp) {
-            invalidate()
-            lastCacheStamp = stamp
-        }
         val key = accountCacheKey(service, account)
         val nowMs = System.currentTimeMillis()
-        statsCache[key]?.takeIf { nowMs - it.cachedAtMs < STATS_CACHE_TTL_MS }?.let {
+        statsCache[key]?.takeIf { !forceRefresh && it.stamp == stamp && nowMs - it.cachedAtMs < STATS_CACHE_TTL_MS }?.let {
             return Result.success(it.data)
         }
-        inFlight[key]?.takeIf { it.isActive }?.let { existing ->
-            return existing.await()
-        }
-        return coroutineScope {
-            val deferred = async {
+        val deferred = requestMutex.withLock {
+            inFlight[key]?.takeUnless { it.isCompleted } ?: requestScope.async(start = CoroutineStart.LAZY) {
                 result(service) {
                     require(account.connected) { "Connect ${service.displayName} to load stats." }
                     when (service) {
@@ -107,17 +110,18 @@ class ExtraStatsRepository @Inject constructor(
                     }
                 }.also { res ->
                     res.getOrNull()?.let { data ->
-                        statsCache[key] = CachedStats(data, System.currentTimeMillis())
+                        statsCache[key] = CachedStats(data, System.currentTimeMillis(), stamp)
                     }
+                }.recoverCatching { error ->
+                    statsCache[key]?.data?.copy(warning = "Showing saved ${service.displayName} stats. Refresh to try again.")
+                        ?: throw error
                 }
-            }
-            inFlight[key] = deferred
-            try {
-                deferred.await()
-            } finally {
-                inFlight.remove(key, deferred)
+            }.also { pending ->
+                inFlight[key] = pending
+                pending.invokeOnCompletion { inFlight.remove(key, pending) }
             }
         }
+        return deferred.await()
     }
 
     suspend fun fetchBrainzTopArtists(
@@ -151,6 +155,9 @@ class ExtraStatsRepository @Inject constructor(
         }
         return artists
     }
+
+    fun cachedBrainzStats(account: ScrobblerAccount): ExtraStatsData? =
+        statsCache[accountCacheKey(ExtraService.LISTENBRAINZ, account)]?.data
 
     suspend fun fetchBrainzTopTracks(
         account: ScrobblerAccount,
@@ -315,16 +322,16 @@ class ExtraStatsRepository @Inject constructor(
     private fun userPath(account: ScrobblerAccount) = account.user.toHttpPathSegment()
     private fun String.toHttpPathSegment(): String = "https://localhost/".toHttpUrl().newBuilder().addPathSegment(this).build().encodedPath.removePrefix("/")
 
-    private suspend fun brainzRecent(account: ScrobblerAccount, page: Int, before: Long?): ExtraStatsPage {
+    private suspend fun brainzRecent(account: ScrobblerAccount, page: Int, before: Long?, count: Int = 1000): ExtraStatsPage {
         val payload = brainz(account, "1/user/${userPath(account)}/listens", buildMap {
-            put("count", "1000")
+            put("count", count.toString())
             if (before != null) put("max_ts", before.toString())
         })!!
         if (payload["listens"] !is JsonArray) throw IOException("Missing listens array")
         val rawItems = payload.items("listens")
         val tracks = rawItems.mapNotNull(::brainzListen)
         val cursor = tracks.mapNotNull { it.timestampMillis?.div(1000) }.minOrNull()
-        return ExtraStatsPage(tracks, page = page, totalPages = if (tracks.size >= 1000 && cursor != null) page + 1 else page, cursor = cursor,
+        return ExtraStatsPage(tracks, page = page, totalPages = if (tracks.size >= count && cursor != null) page + 1 else page, cursor = cursor,
             albums = rankAlbums(rawItems.mapNotNull { it.obj("track_metadata") }.mapNotNull { metadata ->
                 val releaseName = metadata.text("release_name")?.takeIf(String::isNotBlank) ?: return@mapNotNull null
                 val caa = metadata.text("caa_release_mbid")
@@ -339,10 +346,10 @@ class ExtraStatsRepository @Inject constructor(
         val warnings = java.util.Collections.synchronizedSet(mutableSetOf<String>())
         val path = userPath(account)
         suspend fun optional(endpointPath: String, stats: Boolean = false): JsonObject? = try {
-            val payload = brainz(account, endpointPath, if (stats) buildMap {
+            val payload = withTimeout(6_000L) { brainz(account, endpointPath, if (stats) buildMap {
                 put("range", "all_time")
-                if (!endpointPath.endsWith("listening-activity")) put("count", "100")
-            } else emptyMap(), stats)
+                if (!endpointPath.endsWith("listening-activity")) put("count", "1000")
+            } else emptyMap(), stats) }
             if (payload != null) {
                 val key = when (val endpoint = endpointPath.substringAfterLast('/')) {
                     "listen-count" -> "count"
@@ -361,7 +368,10 @@ class ExtraStatsRepository @Inject constructor(
             warnings += "Some ListenBrainz rankings are temporarily unavailable."
             null
         }
-        val recentDeferred = async { brainzRecent(account, 1, null) }
+        val recentDeferred = async {
+            withTimeoutOrNull(15_000L) { brainzRecent(account, 1, null, count = 1000) }
+                ?: throw IOException("ListenBrainz listens timed out")
+        }
         val recordingsDeferred = async { optional("1/stats/user/$path/recordings", true) }
         val artistsDeferred = async { optional("1/stats/user/$path/artists", true) }
         val releasesDeferred = async { optional("1/stats/user/$path/releases", true) }
@@ -376,6 +386,9 @@ class ExtraStatsRepository @Inject constructor(
         val activity = activityDeferred.await()
         val count = countDeferred.await()
         val now = nowDeferred.await()
+
+        val activityCount = activity?.items("listening_activity")?.sumOf { it.number("listen_count") ?: 0L } ?: 0L
+        val totalScrobbles = maxOf(count ?: 0L, activityCount, recent.tracks.size.toLong())
 
         val releaseArtworkByName = HashMap<String, String>()
         recent.albums.forEach { album ->
@@ -400,8 +413,7 @@ class ExtraStatsRepository @Inject constructor(
             val art = t.artworkUrl ?: t.album.takeIf(String::isNotBlank)?.let { releaseArtworkByName["${t.artist}|$it".lowercase()] }
             if (art != null) t.copy(artworkUrl = art) else t
         }
-        val top = topRaw ?: rankTracks(recent.tracks)
-        val topArtists = artists?.items("artists")?.mapNotNull { item ->
+        val topArtistsRaw = artists?.items("artists")?.mapNotNull { item ->
             item.text("artist_name")?.takeIf(String::isNotBlank)?.let {
                 HomeArtistItem(
                     name = it,
@@ -409,15 +421,66 @@ class ExtraStatsRepository @Inject constructor(
                     mbid = item.firstMbid("artist_mbids", "artist_mbid"),
                 )
             }
-        } ?: rankArtists(recent.tracks)
-        val topAlbums = releasesList ?: recent.albums
+        }
+
+        // After Last.fm -> ListenBrainz imports, listen-count updates immediately while Spark batch
+        // stats can lag for hours/days. When stats are missing or severely behind, page deeper
+        // through /listens (up to 4,000) so track/artist/album rankings aren't artificially truncated.
+        val sparkPlaySum = topRaw?.sumOf { it.playCount.toLong() } ?: 0L
+        val reportedRecCount = recordings?.number("total_recording_count") ?: 0L
+        val sparkLagging = topRaw == null || topArtistsRaw == null || releasesList == null ||
+            (totalScrobbles > recent.tracks.size && sparkPlaySum < (totalScrobbles * 7L) / 10L &&
+                reportedRecCount <= topRaw.size.toLong())
+        val sampledTracks = ArrayList(recent.tracks)
+        val sampledAlbums = ArrayList(recent.albums)
+        if (sparkLagging && recent.tracks.size >= 1000 && recent.cursor != null) {
+            var nextCursor = recent.cursor
+            for (extraPage in 2..4) {
+                val cursorTs = nextCursor ?: break
+                val page = withTimeoutOrNull(8_000L) {
+                    runCatching { brainzRecent(account, extraPage, cursorTs, count = 1000) }.getOrNull()
+                } ?: break
+                if (page.tracks.isEmpty()) break
+                sampledTracks += page.tracks
+                if (page.cursor == null || page.cursor >= cursorTs) break
+                nextCursor = page.cursor
+                if (page.tracks.size < 1000) break
+            }
+        }
+
+        val fallbackTracks = rankTracks(sampledTracks)
+        val fallbackArtists = rankArtists(sampledTracks)
+        val fallbackAlbums = if (sampledTracks.size == recent.tracks.size) recent.albums else rankAlbums(
+            sampledTracks.mapNotNull { t -> t.album.takeIf(String::isNotBlank)?.let { Triple(it, t.artist, t.artworkUrl) } },
+        )
+
+        val top = if (topRaw == null || (topRaw.sumOf { it.playCount.toLong() } < sampledTracks.size.toLong() && fallbackTracks.size > topRaw.size)) {
+            fallbackTracks
+        } else topRaw
+        val topArtists = if (topArtistsRaw == null || (topArtistsRaw.sumOf { it.playCount } < sampledTracks.size.toLong() && fallbackArtists.size > topArtistsRaw.size)) {
+            fallbackArtists
+        } else topArtistsRaw
+        val topAlbums = if (releasesList == null || (releasesList.sumOf { it.playCount } < sampledAlbums.sumOf { it.playCount } && fallbackAlbums.size > releasesList.size)) {
+            fallbackAlbums
+        } else releasesList
+
+        val finalTotalScrobbles = maxOf(totalScrobbles, sampledTracks.size.toLong())
+        val allSampledHaveDuration = sampledTracks.isNotEmpty() &&
+            finalTotalScrobbles <= sampledTracks.size.toLong() &&
+            sampledTracks.all { it.durationMs > 0L }
+        val knownDurationSec = if (allSampledHaveDuration) {
+            sampledTracks.sumOf { it.durationMs.coerceAtLeast(0L) } / 1_000L
+        } else null
         // ListenBrainz calendar weeks/months are not rolling 7/30-day windows.
         ExtraStatsData(
-            HomeStats(maxOf(count ?: 0L, activity?.items("listening_activity")?.sumOf { it.number("listen_count") ?: 0L } ?: 0L, recent.tracks.size.toLong()),
-                recordings?.number("total_recording_count") ?: top.size.toLong(),
-                artists?.number("total_artist_count") ?: topArtists.size.toLong(),
-                releases?.number("total_release_count") ?: topAlbums.size.toLong()),
-            recent.tracks, now, top, rankTracks(within(recent.tracks, 7)), rankTracks(within(recent.tracks, 30)),
+            HomeStats(
+                scrobbles = finalTotalScrobbles,
+                trackCount = maxOf(recordings?.number("total_recording_count") ?: 0L, top.size.toLong()),
+                artistCount = maxOf(artists?.number("total_artist_count") ?: 0L, topArtists.size.toLong()),
+                albumCount = maxOf(releases?.number("total_release_count") ?: 0L, topAlbums.size.toLong()),
+                knownListeningSeconds = knownDurationSec,
+            ),
+            recent.tracks, now, top, rankTracks(within(sampledTracks, 7)), rankTracks(within(sampledTracks, 30)),
             topArtists, topAlbums, warnings.joinToString(" ").ifBlank { null }, username = account.user, totalPages = recent.totalPages, cursor = recent.cursor,
         )
     }

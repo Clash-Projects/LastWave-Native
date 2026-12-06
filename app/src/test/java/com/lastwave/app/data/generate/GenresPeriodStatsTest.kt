@@ -64,12 +64,15 @@ class GenresPeriodStatsTest {
     fun setUp() {
         every { preferences.session } returns session
         coEvery { extraPrefs.current(ExtraService.LISTENBRAINZ) } returns ScrobblerAccount()
-        coEvery { localStatsRepository.load() } returns LocalStatsRepository.LocalStats(
+        val emptyLocal = LocalStatsRepository.LocalStats(
             stats = com.lastwave.app.data.repository.HomeStats(0, 0, 0, 0),
             topTracks = emptyList(),
             topArtists = emptyList(),
             topAlbums = emptyList(),
         )
+        coEvery { localStatsRepository.load() } returns emptyLocal
+        coEvery { localStatsRepository.loadFast(any()) } returns emptyLocal
+        coEvery { localStatsRepository.loadPeriodTracks(any()) } returns emptyList()
         coEvery { profiles.get(any()) } returns profile
         coEvery { generator.call(any()) } coAnswers {
             val params = firstArg<Map<String, String>>()

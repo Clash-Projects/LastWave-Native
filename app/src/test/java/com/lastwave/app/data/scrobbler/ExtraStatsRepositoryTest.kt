@@ -8,6 +8,11 @@ import io.mockk.just
 import io.mockk.mockk
 import io.mockk.Runs
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.async
+import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.withTimeout
+import kotlinx.coroutines.yield
 import okhttp3.FormBody
 import okhttp3.OkHttpClient
 import okhttp3.Protocol
@@ -136,6 +141,52 @@ class ExtraStatsRepositoryTest {
         }
     }
 
+    @Test fun transientListenBrainzFailuresRetryAutomatically() = runBlocking {
+        val attempts = java.util.concurrent.atomic.AtomicInteger()
+        val repo = repository { request ->
+            if (request.url.pathSegments.last() == "listens" && attempts.incrementAndGet() == 1) 503 to ""
+            else brainzResponse(request)
+        }
+        val data = repo.fetch(ExtraService.LISTENBRAINZ, account).getOrThrow()
+        assertThat(data.recent.single().name).isEqualTo("Song")
+        assertThat(attempts.get()).isEqualTo(2)
+    }
+
+    @Test fun leavingOneScreenDoesNotCancelAnotherScreensSharedStatsRequest() = runBlocking {
+        withTimeout(5_000L) {
+            val started = CompletableDeferred<Unit>()
+            val release = java.util.concurrent.CountDownLatch(1)
+            val requests = java.util.concurrent.atomic.AtomicInteger()
+            val repo = repository { request ->
+                if (request.url.pathSegments.last() == "listens") {
+                    requests.incrementAndGet()
+                    started.complete(Unit)
+                    release.await(3, java.util.concurrent.TimeUnit.SECONDS)
+                }
+                brainzResponse(request)
+            }
+            val firstScreen = async { repo.fetch(ExtraService.LISTENBRAINZ, account) }
+            started.await()
+            val secondScreen = async { repo.fetch(ExtraService.LISTENBRAINZ, account) }
+            yield()
+            firstScreen.cancelAndJoin()
+            release.countDown()
+            assertThat(secondScreen.await().getOrThrow().recent.single().name).isEqualTo("Song")
+            assertThat(requests.get()).isEqualTo(1)
+        }
+    }
+
+    @Test fun failedRefreshKeepsSavedStats() = runBlocking {
+        var offline = false
+        val repo = repository { request -> if (offline) 401 to "" else brainzResponse(request) }
+        val first = repo.fetch(ExtraService.LISTENBRAINZ, account).getOrThrow()
+        offline = true
+        val refreshed = repo.fetchFresh(ExtraService.LISTENBRAINZ, account).getOrThrow()
+        assertThat(refreshed.recent).isEqualTo(first.recent)
+        assertThat(refreshed.stats).isEqualTo(first.stats)
+        assertThat(refreshed.warning).contains("saved")
+    }
+
     @Test fun listenBrainz204UsesListensForRankingsAndTrueRollingPeriods() = runBlocking {
         val old = now - 40 * 86_400
         val middle = now - 15 * 86_400
@@ -262,7 +313,7 @@ class ExtraStatsRepositoryTest {
         val rangedArtists = repo.fetchBrainzTopArtists(account, range = "week")
         assertThat(rangedArtists.single().mbid).isEqualTo(mbid)
     }
-    @Test fun generatorReadsListenBrainzPeriodRecordings() = runBlocking {
+    @Test fun generatorReadsListenBrainzPeriodRecordings() = runBlocking<Unit> {
         val repo = repository { request ->
             assertThat(request.url.encodedPath).isEqualTo("/1/stats/user/listener/recordings")
             assertThat(request.url.queryParameter("range")).isEqualTo("quarter")
@@ -274,7 +325,7 @@ class ExtraStatsRepositoryTest {
         assertThat(tracks.single().playCount).isEqualTo(12)
     }
 
-    @Test fun generatorFallsBackToDatedListensWhenRankingsAreNotReady() = runBlocking {
+    @Test fun generatorFallsBackToDatedListensWhenRankingsAreNotReady() = runBlocking<Unit> {
         val old = now - 40 * 86_400
         val repo = repository { request ->
             if (request.url.pathSegments.last() == "recordings") 204 to ""

@@ -131,6 +131,7 @@ class ChunkedRangeDataSource(
      */
     private fun openChunkRefreshingOnRejection(chunkSpec: DataSpec): Long {
         var spec = chunkSpec
+        var transientRetries = 0
         while (true) {
             try {
                 return openUpstream(spec)
@@ -149,6 +150,9 @@ class ChunkedRangeDataSource(
                     ?.setUri(replacement.uri)
                     ?.setHttpRequestHeaders(spec.httpRequestHeaders)
                     ?.build()
+            } catch (error: IOException) {
+                if (bytesReadTotal <= 0L || transientRetries >= 1) throw error
+                transientRetries++
             }
         }
     }

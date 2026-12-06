@@ -260,7 +260,10 @@ class InnerTubeXStreamExtractor @Inject constructor(
         val mime = readString(this, "getMimeType")?.substringBefore(';')?.trim().orEmpty()
         val isHls = mime.equals("application/x-mpegurl", true) || url.substringBefore('?').endsWith(".m3u8", true)
         if (!isHls && !mime.startsWith("audio/", true)) return null
-        if (!isHls && mime.lowercase() !in setOf("audio/webm", "audio/mp4", "audio/m4a", "audio/ogg", "audio/mpeg")) return null
+        val lowerMime = mime.lowercase()
+        if (!isHls && lowerMime !in setOf("audio/webm", "audio/mp4", "audio/m4a", "audio/mpeg")) return null
+        val rawCodec = if (isHls) "hls" else readString(this, "getCodecs")
+        if (!isHls && rawCodec?.contains("vorbis", ignoreCase = true) == true) return null
         if (!url.startsWith("https://", true)) return null
 
         val rawHeaders = (readValue(this, "getHeaders") as? Map<*, *>)
@@ -273,9 +276,9 @@ class InnerTubeXStreamExtractor @Inject constructor(
             .orEmpty()
         val clientName = readString(this, "getClientName").orEmpty()
         val profileId = readString(this, "getProfileId").orEmpty()
-        // Apple-family direct URLs (iOS, iPadOS, visionOS) need an Apple-attested
-        // GVS token we cannot supply: they stop with 403 about a minute in.
-        // Excluded up front in [resolve]; never accept one that slips through.
+        // iOS/iPadOS direct URLs need an Apple-attested GVS token we cannot
+        // supply (they stop with 403 about a minute in). VISIONOS plays the
+        // full file over bounded ranges, so only IOS/IPADOS/SABR stay excluded.
         if (APPLE_CLIENT_PREFIXES.any { clientName.startsWith(it, ignoreCase = true) }) return null
         val headers = rawHeaders.toMutableMap().apply {
             if (keys.none { it.equals("User-Agent", ignoreCase = true) }) {
@@ -288,12 +291,17 @@ class InnerTubeXStreamExtractor @Inject constructor(
             ?.let { readLong(it, "getDurationSeconds") }
             ?.times(1_000L)
         val profile = profileId.ifBlank { clientName.ifBlank { "INNERTUBEX" } }
+        val resolvedUserAgent = headers.entries
+            .firstOrNull { it.key.equals("User-Agent", ignoreCase = true) }
+            ?.value
+            ?.takeIf(String::isNotBlank)
+            ?: WEB_USER_AGENT
         return YouTubeAudioStream(
             videoId = videoId,
             url = url,
             itag = readInt(this, "getItag"),
             mimeType = mime.ifBlank { null },
-            codec = if (isHls) "hls" else readString(this, "getCodecs"),
+            codec = rawCodec,
             bitrate = readInt(this, "getBitrate") ?: 0,
             sampleRateHz = readInt(this, "getSampleRate"),
             durationMs = durationMs,
@@ -303,6 +311,7 @@ class InnerTubeXStreamExtractor @Inject constructor(
             authScope = authScope,
             requestHeaders = headers,
             expiresAtEpochMs = expiresAt ?: (System.currentTimeMillis() + UNKNOWN_STREAM_EXPIRY_TTL_MS),
+            userAgent = resolvedUserAgent,
             isDrc = isDrcAudioUrl(url),
         )
     }
@@ -666,12 +675,12 @@ class InnerTubeXStreamExtractor @Inject constructor(
         /** Long enough to outlast the song it failed on: at 60 s a client that
          *  died a minute in was allowed straight back for the retry. */
         const val CLIENT_FAILURE_COOLDOWN_MS = 5 * 60_000L
-        /** InnerTubeX catalogue ids/client names of the Apple family; it matches either. */
+        /** InnerTubeX catalogue ids/client names of iOS/iPadOS/SABR clients to exclude. */
         val APPLE_CLIENTS = setOf(
-            "VISIONOS", "VISIONOS_0_1", "VISIONOS_SABR",
+            "VISIONOS_SABR",
             "IOS", "IOS_SABR", "IOS_MUSIC", "IPADOS",
         )
-        val APPLE_CLIENT_PREFIXES = listOf("IOS", "IPADOS", "VISIONOS")
+        val APPLE_CLIENT_PREFIXES = listOf("IOS", "IPADOS")
         const val PLAYER_CONFIG_PREFS = "innertubex_player_config"
         const val PLAYER_CONFIG_URL =
             "https://raw.githubusercontent.com/MetrolistGroup/faraday/master/registry/player_configs.json"

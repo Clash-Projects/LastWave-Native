@@ -11,13 +11,15 @@ import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.sp
 
 enum class LyricsStyle(val id: String, val displayName: String) {
-    DEFAULT("default", "Default"),
+    // Keep the stored ID so existing Default selections become Wave.
+    WAVE("default", "Wave"),
+    OLD("old", "Old"),
     FLOW("flow", "Flow"),
     HALO("halo", "Halo");
 
     companion object {
         fun fromId(id: String?): LyricsStyle =
-            entries.firstOrNull { it.id.equals(id, ignoreCase = true) } ?: DEFAULT
+            entries.firstOrNull { it.id.equals(id, ignoreCase = true) } ?: WAVE
     }
 }
 
@@ -165,16 +167,16 @@ private val FlowEasing = CubicBezierEasing(0.25f, 0.1f, 0.25f, 1.0f)
 private val FlowScaleEasing = CubicBezierEasing(0.0f, 0.0f, 0.2f, 1.0f)
 
 fun LyricsStyle.toThemeSpec(): LyricsThemeSpec = when (this) {
-    LyricsStyle.DEFAULT -> LyricsThemeSpec(
+    LyricsStyle.WAVE -> LyricsThemeSpec(
         activeLineAlpha = 1.0f,
-        previousLineAlpha = 0.50f,
-        futureLineAlpha = 0.50f,
-        futureAlphaFalloff = listOf(0.50f, 0.40f, 0.30f, 0.22f),
-        blurPreviousLines = false,
-        blurRadiusPx = 0f,
+        previousLineAlpha = 0.40f,
+        futureLineAlpha = 0.38f,
+        futureAlphaFalloff = listOf(0.38f, 0.28f, 0.20f, 0.14f),
+        blurPreviousLines = true,
+        blurRadiusPx = 6f,
         blurFutureLines = false,
         activeLineScale = 1.0f,
-        inactiveScaleFalloff = listOf(0.97f),
+        inactiveScaleFalloff = listOf(0.94f, 0.91f, 0.88f),
         useSpringForScale = true,
         fontFamily = null,
         activeFontWeight = FontWeight.Bold,
@@ -188,6 +190,8 @@ fun LyricsStyle.toThemeSpec(): LyricsThemeSpec = when (this) {
         transitionDurationMs = 420,
         transitionEasing = FastOutSlowInEasing,
     )
+
+    LyricsStyle.OLD -> com.lastwave.app.ui.player.oldlyrics.oldLyricsTypography()
 
     LyricsStyle.FLOW -> LyricsThemeSpec(
         activeLineAlpha = 1.0f,

@@ -17,6 +17,7 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.sync.Semaphore
 import kotlinx.coroutines.sync.withPermit
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.coroutines.ensureActive
 import java.util.concurrent.ConcurrentHashMap
 
@@ -38,10 +39,19 @@ internal class MusicRecommendationSession(
     private val api: InnerTubeMusicApi,
     private val chip: HomeChip,
     private val previouslyShown: Set<String>,
+    private val batchSize: Int = 12,
+    personalSeeds: List<String> = emptyList(),
+    private val initialHomePage: (suspend () -> HomePage)? = null,
 ) {
     private var firstPage = true
     var requestCount = 0
         private set
+    @Volatile
+    private var initialPageProvider: (suspend () -> HomePage)? = initialHomePage
+
+    fun setInitialHomePage(provider: suspend () -> HomePage) {
+        initialPageProvider = provider
+    }
     private var exhausted = false
     private var homeContinuation: String? = null
     private val playlists = ArrayDeque<String>()
@@ -52,8 +62,21 @@ internal class MusicRecommendationSession(
     private val songKeys = mutableSetOf<String>()
     private val videoIds = mutableSetOf<String>()
     private val artistCounts = mutableMapOf<String, Int>()
-    private val metadataGate = Semaphore(4)
+    private val metadataGate = Semaphore(24)
     private val verifiedMetadata = ConcurrentHashMap<String, Boolean>()
+    private val candidates = ArrayDeque<Pair<YouTubeMusicTrack, Boolean>>()
+
+    init {
+        enqueueSeeds(personalSeeds)
+    }
+
+    fun enqueueSeeds(seedIds: Collection<String>) {
+        seedIds.forEach { id ->
+            if (id.isNotBlank() && seeds.size < 48 && queuedSeeds.add(id)) {
+                seeds.addLast(id)
+            }
+        }
+    }
 
     private suspend fun hasMatchingMetadata(track: YouTubeMusicTrack): Boolean {
         val (title, artist) = cleanScrobbleMetadata(track.title, track.artist)
@@ -63,9 +86,15 @@ internal class MusicRecommendationSession(
             artist.equals("Various Artists", true) || title.equals("Unknown", true)
         ) return false
         val match = try {
-            metadataGate.withPermit {
-                api.findBestMatchOrNull(title, artist, prefetchStreams = false,
-                    expectedDurationMs = track.durationSeconds?.toLong()?.times(1_000L))
+            withTimeoutOrNull(2_200L) {
+                metadataGate.withPermit {
+                    api.findBestMatchOrNull(
+                        title,
+                        artist,
+                        prefetchStreams = false,
+                        expectedDurationMs = track.durationSeconds?.toLong()?.times(1_000L),
+                    )
+                }
             }
         } catch (_: Exception) {
             currentCoroutineContext().ensureActive()
@@ -77,7 +106,7 @@ internal class MusicRecommendationSession(
     }
 
     private val continuation: String?
-        get() = if (!exhausted && (homeContinuation != null || playlists.isNotEmpty() || seeds.isNotEmpty())) {
+        get() = if (!exhausted && (candidates.isNotEmpty() || homeContinuation != null || playlists.isNotEmpty() || seeds.isNotEmpty())) {
             "lastwave:music:$requestCount"
         } else null
 
@@ -88,7 +117,6 @@ internal class MusicRecommendationSession(
     ): HomePage {
         if (exhausted) return HomePage()
         val tracks = mutableListOf<YouTubeMusicTrack>()
-        val candidates = mutableListOf<Pair<YouTubeMusicTrack, Boolean>>()
         fun queueSeed(videoId: String) {
             if (videoId.isNotBlank() && seeds.size < 48 && queuedSeeds.add(videoId)) {
                 seeds.addLast(videoId)
@@ -121,44 +149,75 @@ internal class MusicRecommendationSession(
         }
         fun acceptPage(page: HomePage) {
             homeContinuation = page.continuationToken?.takeUnless { it in requestedTokens }
-            page.shelves.forEach { shelf ->
+            val perShelf = page.shelves.map { shelf ->
                 val titleLower = shelf.title.trim().lowercase()
                 val isFamiliarityShelf = FAMILIARITY_SHELF_KEYWORDS.any { titleLower.contains(it) }
+                val tracksForShelf = mutableListOf<Pair<YouTubeMusicTrack, Boolean>>()
                 shelf.items.forEach { item ->
                     when (item) {
-                        is HomeShelfItem.Track -> candidates += item.track to isFamiliarityShelf
+                        is HomeShelfItem.Track -> tracksForShelf += item.track to isFamiliarityShelf
                         is HomeShelfItem.Playlist -> {
                             if (!isFamiliarityShelf && item.playlist.id.isNotBlank() && queuedPlaylists.add(item.playlist.id)) {
                                 playlists.addLast(item.playlist.id)
                             }
-                            item.previewSongs.forEach { candidates += it to isFamiliarityShelf }
+                            item.previewSongs.forEach { tracksForShelf += it to isFamiliarityShelf }
                         }
                         else -> Unit
+                    }
+                }
+                tracksForShelf
+            }
+            // Interleave round-robin across shelves so every batch blends diverse moods and charts
+            // rather than emptying one shelf before reaching the next.
+            val maxItems = perShelf.maxOfOrNull { it.size } ?: 0
+            for (index in 0 until maxItems) {
+                for (shelfItems in perShelf) {
+                    if (index < shelfItems.size) {
+                        candidates += shelfItems[index]
                     }
                 }
             }
         }
 
         // Skip empty/fully-heard pages automatically, with bounded work per batch.
+        val targetBatchSize = batchSize.coerceAtLeast(1)
+        val maxChecks = maxOf(36, targetBatchSize * 3)
         repeat(6) {
             currentCoroutineContext().ensureActive()
             requestCount++
             when {
+                candidates.isNotEmpty() -> Unit
                 firstPage -> {
                     firstPage = false
-                    acceptPage(if (!chip.params.isNullOrBlank() || !chip.browseId.isNullOrBlank()) {
-                        api.fetchHomeChip(chip)
-                    } else api.fetchHomePage())
+                    val preloaded = initialPageProvider?.also { initialPageProvider = null }?.invoke()
+                    acceptPage(
+                        preloaded ?: if (!chip.params.isNullOrBlank() || !chip.browseId.isNullOrBlank()) {
+                            api.fetchHomeChip(chip)
+                        } else api.fetchHomePage(),
+                    )
                 }
                 playlists.isNotEmpty() -> {
-                    val id = playlists.removeFirst()
-                    val songs = try {
-                        api.fetchPlaylist(id, maxTracks = 80)?.tracks.orEmpty()
-                    } catch (_: Exception) {
-                        currentCoroutineContext().ensureActive()
-                        emptyList()
+                    val playlistBatch = buildList {
+                        while (playlists.isNotEmpty() && size < 2) add(playlists.removeFirst())
                     }
-                    songs.forEach { candidates += it to false }
+                    val expanded = coroutineScope {
+                        playlistBatch.map { id ->
+                            async {
+                                try {
+                                    api.fetchPlaylist(id, maxTracks = 80)?.tracks.orEmpty()
+                                } catch (_: Exception) {
+                                    currentCoroutineContext().ensureActive()
+                                    emptyList()
+                                }
+                            }
+                        }.awaitAll()
+                    }
+                    val maxSongs = expanded.maxOfOrNull { it.size } ?: 0
+                    for (idx in 0 until maxSongs) {
+                        for (list in expanded) {
+                            if (idx < list.size) candidates += list[idx] to false
+                        }
+                    }
                 }
                 homeContinuation != null -> {
                     val token = homeContinuation!!
@@ -178,13 +237,37 @@ internal class MusicRecommendationSession(
                 }
                 else -> return HomePage()
             }
-            val checked = coroutineScope {
-                candidates.distinctBy { it.first.videoId }.take(32).map { (track, seedOnly) ->
-                    async { Triple(track, seedOnly, hasMatchingMetadata(track)) }
-                }.awaitAll()
+            var checkedCount = 0
+            while (candidates.isNotEmpty() && tracks.size < targetBatchSize && checkedCount < maxChecks) {
+                val batch = mutableListOf<YouTubeMusicTrack>()
+                val remaining = targetBatchSize - tracks.size
+                val chunkCap = minOf(24, remaining)
+                while (candidates.isNotEmpty() && batch.size < chunkCap) {
+                    val (rawTrack, seedOnly) = candidates.removeFirst()
+                    if (seedOnly) {
+                        queueSeed(rawTrack.videoId)
+                        continue
+                    }
+                    val (title, artist) = cleanScrobbleMetadata(rawTrack.title, rawTrack.artist)
+                    val key = GeneratedTrack(title, artist).key
+                    val normalized = normalizedDiscoveryKey(title, artist)
+                    val primary = ArtistHelper.primaryArtist(artist).ifBlank { artist }.trim().lowercase()
+                    if (rawTrack.videoId.isBlank() || key in heardKeys || normalized in heardKeys ||
+                        rawTrack.videoId in heardVideoIds || key in excludedKeys || normalized in excludedKeys ||
+                        key in previouslyShown || normalized in previouslyShown || key in songKeys || normalized in songKeys ||
+                        rawTrack.videoId in videoIds || (artistCounts[primary] ?: 0) >= MAX_TRACKS_PER_ARTIST_IN_SESSION
+                    ) {
+                        queueSeed(rawTrack.videoId)
+                        continue
+                    }
+                    if (batch.none { it.videoId == rawTrack.videoId }) batch += rawTrack
+                }
+                checkedCount += batch.size
+                val checked = coroutineScope {
+                    batch.map { track -> async { track to hasMatchingMetadata(track) } }.awaitAll()
+                }
+                checked.filter { it.second }.forEach { (track, _) -> accept(track) }
             }
-            candidates.clear()
-            checked.filter { it.third }.forEach { (track, seedOnly, _) -> accept(track, seedOnly) }
             if (tracks.isNotEmpty()) {
                 return HomePage(
                     shelves = listOf(HomeShelf("Music", items = tracks.map { HomeShelfItem.Track(it) })),

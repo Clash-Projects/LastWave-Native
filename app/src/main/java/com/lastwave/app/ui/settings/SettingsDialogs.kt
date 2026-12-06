@@ -594,6 +594,7 @@ internal fun SeekbarStyleDialog(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
+                    .verticalScroll(rememberScrollState())
                     .padding(20.dp)
             ) {
                 Text(
@@ -1045,7 +1046,7 @@ internal fun NowPlayingDesignDialog(
 ) {
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("Now Playing Design") },
+        title = { Text("Playback Button Style") },
         text = {
             Column(
                 Modifier.verticalScroll(rememberScrollState()),

@@ -9,6 +9,7 @@ import com.lastwave.app.data.generate.GenerateRepository
 import com.lastwave.app.data.local.AccentMode
 import com.lastwave.app.data.local.ThemeMode
 import com.lastwave.app.data.local.AppIcon
+import com.lastwave.app.data.local.SavedAccentPreset
 import com.lastwave.app.data.local.AppLanguage
 import com.lastwave.app.data.local.EqualizerSettings
 import com.lastwave.app.data.local.MiscSettings
@@ -81,7 +82,6 @@ data class SettingsScreenState(
     val misc: MiscSettings = MiscSettings(),
     val recommendationExclusionCount: Int = 0,
     val toastMessage: String? = null,
-    val showColorWheel: Boolean = false,
     val showClearAllConfirm: Boolean = false,
     val showRestoreConfirm: Boolean = false,
     val pendingRestoreContent: String? = null,
@@ -272,6 +272,16 @@ class SettingsViewModel @Inject constructor(
             discordPresencePreferences.setEnabled(enabled)
         }
     }
+
+    val discordShowWhenPaused: StateFlow<Boolean> = discordPresencePreferences.showWhenPaused
+        .withSettingsFallback("Discord paused card preference", false)
+        .stateIn(viewModelScope, SettingsSharing, false)
+
+    fun setDiscordShowWhenPaused(show: Boolean) {
+        launchSettingsAction("update Discord paused card") {
+            discordPresencePreferences.setShowWhenPaused(show)
+        }
+    }
     val ytAccountPlaylists = ytMusicLibraryManager.accountPlaylists
     val hiddenYtLibraryPlaylistIds: StateFlow<Set<String>> = ytMusicPreferences.hiddenLibraryPlaylistIds
         .withSettingsFallback("YouTube library visibility", emptySet())
@@ -340,6 +350,7 @@ class SettingsViewModel @Inject constructor(
     }
 
     val theme: StateFlow<ThemeUiState> = themeRepository.uiState
+    val savedAccentPresets: StateFlow<List<SavedAccentPreset>> = themeRepository.savedAccentPresets
 
     val misc: StateFlow<MiscSettings> = settingsPreferences.settings
         .withSettingsFallback("misc preferences", MiscSettings())
@@ -630,13 +641,12 @@ class SettingsViewModel @Inject constructor(
     fun setUiHaptics(enabled: Boolean) = launchSettingsAction("update Haptic Feedback") { themeRepository.setUiHaptics(enabled) }
     fun setAccentMode(mode: AccentMode) = launchSettingsAction("update accent mode") { themeRepository.setMode(mode) }
     fun setManualAccent(color: Color) = launchSettingsAction("update accent color") { themeRepository.setManualAccent(color) }
-    fun openColorWheel() = _uiState.update { it.copy(showColorWheel = true) }
-    fun dismissColorWheel() = _uiState.update { it.copy(showColorWheel = false) }
-    fun applyCustomColor(color: Color) {
-        setManualAccent(color)
-        dismissColorWheel()
+    fun saveAccentPreset(name: String, hex: String) = launchSettingsAction("save accent preset") {
+        themeRepository.saveAccentPreset(SavedAccentPreset(name.trim(), hex))
     }
-
+    fun deleteAccentPreset(name: String) = launchSettingsAction("delete accent preset") {
+        themeRepository.deleteAccentPreset(name)
+    }
     fun setDynamicNowPlaying(enabled: Boolean) = launchSettingsAction("update dynamic theme") { themeRepository.setDynamicNowPlaying(enabled) }
     fun setUseCustomFont(enabled: Boolean) = launchSettingsAction("update the app font") { settingsPreferences.setUseCustomFont(enabled) }
     fun setUseBoldFont(enabled: Boolean) = launchSettingsAction("update font weight") { settingsPreferences.setUseBoldFont(enabled) }
@@ -705,6 +715,10 @@ class SettingsViewModel @Inject constructor(
 
     fun setButtonNowPlayingEnabled(enabled: Boolean) = launchSettingsAction("update button now playing setting") {
         settingsPreferences.setButtonNowPlayingEnabled(enabled)
+    }
+
+    fun setNowPlayingMiniLyricsEnabled(enabled: Boolean) = launchSettingsAction("update mini lyrics setting") {
+        settingsPreferences.setNowPlayingMiniLyricsEnabled(enabled)
     }
 
     // ── Music Haptics (Apple Music-style rhythm synchronization) ──

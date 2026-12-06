@@ -45,4 +45,31 @@ class TrackListeningStatsRepositoryTest {
         assertThat(result.plays).isEqualTo(0L)
         assertThat(result.lastPlayedMs).isNull()
     }
+
+    @Test fun publicPopularityQueriesListenBrainzWithoutConnectedAccount() = runTest {
+        coEvery { local.load() } returns aggregateLocalStats(emptyList(), emptyList())
+        coEvery { client.call(match { it.url.encodedPath.endsWith("/1/metadata/lookup/") }) } returns
+            ApiResponse(
+                200,
+                kotlinx.serialization.json.buildJsonObject {
+                    put("recording_mbid", kotlinx.serialization.json.JsonPrimitive("mbid-123"))
+                },
+            )
+        coEvery { client.call(match { it.url.encodedPath.endsWith("/1/popularity/recording") }) } returns
+            ApiResponse(
+                200,
+                null,
+                element = kotlinx.serialization.json.buildJsonArray {
+                    add(
+                        kotlinx.serialization.json.buildJsonObject {
+                            put("total_listen_count", kotlinx.serialization.json.JsonPrimitive(4200))
+                            put("total_user_count", kotlinx.serialization.json.JsonPrimitive(310))
+                        },
+                    )
+                },
+            )
+        val result = repo.load("Track Name", "Main Artist & Guest Artist")
+        assertThat(result.globalPlays).isEqualTo(4200L)
+        assertThat(result.listeners).isEqualTo(310L)
+    }
 }

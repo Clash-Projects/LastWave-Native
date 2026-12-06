@@ -49,13 +49,25 @@ class DiscordPresencePreferences @Inject constructor(
 ) {
     private object Keys {
         val ENABLED = booleanPreferencesKey("lw_discord_rich_presence")
+        val SHOW_WHEN_PAUSED = booleanPreferencesKey("lw_discord_show_paused")
     }
 
-    val enabled: Flow<Boolean> = dataStore.data
-        .recoverPreferences("DiscordPresencePreferences")
-        .map { prefs -> prefs.readSafely(Keys.ENABLED) ?: true }
+    private val prefs = dataStore.data.recoverPreferences("DiscordPresencePreferences")
+
+    val enabled: Flow<Boolean> = prefs.map { it.readSafely(Keys.ENABLED) ?: true }
+
+    /**
+     * Keep a "Paused" card up for a while after a pause. Default OFF: a frozen
+     * or killed app cannot clear the card, so paused cards outlived the session
+     * on OEMs that freeze paused apps (issue #707).
+     */
+    val showWhenPaused: Flow<Boolean> = prefs.map { it.readSafely(Keys.SHOW_WHEN_PAUSED) ?: false }
 
     suspend fun setEnabled(enabled: Boolean) {
         dataStore.edit { it[Keys.ENABLED] = enabled }
+    }
+
+    suspend fun setShowWhenPaused(show: Boolean) {
+        dataStore.edit { it[Keys.SHOW_WHEN_PAUSED] = show }
     }
 }

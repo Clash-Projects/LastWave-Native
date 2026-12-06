@@ -153,6 +153,9 @@ class LosslessMusicApi @Inject constructor(
         /** Ceiling for one lossless resolve while playback continues on another source. */
         private const val RESOLVE_BUDGET_MS = 30_000L
 
+        /** Order mode: how long one addon may take before the next one is asked. */
+        private const val ADDON_TURN_MS = 5_000L
+
         fun getQualityAttemptOrder(preferred: Int): List<Int> {
             // YouTube is strict: no lossless attempt, no upgrade. Empty = caller goes straight to YouTube.
             if (preferred == QUALITY_YOUTUBE) return emptyList()
@@ -813,49 +816,82 @@ class LosslessMusicApi @Inject constructor(
             return null
         }
 
-        if (allCreds.size == 1) {
-            Log.i(TAG, "resolveStream starting for '$title' by '$artist' via addon (preferredQuality=$preferredQuality, isDownload=$isDownload)")
+        // A lone addon keeps the backend back-off; with several, one dead addon must not cool down the others.
+        suspend fun from(creds: BackendCredentials) = resolveFromAddon(
+            title = title,
+            artist = artist,
+            expectedDurationSeconds = expectedDurationSeconds,
+            expectedAlbum = expectedAlbum,
+            preferredQuality = preferredQuality,
+            addonBaseUrl = creds.baseUrl,
+            excludedUrls = excludedUrls,
+            isDownload = isDownload,
+            noteFailures = allCreds.size == 1,
+        )
+
+        Log.i(TAG, "resolveStream starting for '$title' by '$artist' via ${allCreds.size} addon(s) (preferredQuality=$preferredQuality, isDownload=$isDownload)")
+        val winner = if (allCreds.size > 1 && settingsPreferences.addonRace.value) {
+            raceAddons(allCreds) { from(it) }
+        } else {
+            addonsInOrder(allCreds) { from(it) }
+        }
+        if (winner != null) {
+            consecutiveFailures = 0
+            failureCooldownUntilMs = 0L
+            return winner
+        }
+
+        // Atmos fallback: if Dolby Atmos was selected but not found across addons,
+        // fall back to stereo hi-res / lossless rather than failing and cooling down the backend.
+        if (preferredQuality == QUALITY_DOLBY_ATMOS) {
+            if (isCoolingDown) return null
+            Log.i(TAG, "resolveStream: Dolby Atmos not found across addons for '$title' by '$artist', falling back to stereo lossless")
+            return resolveStreamInternal(
+                title = title,
+                artist = artist,
+                expectedDurationSeconds = expectedDurationSeconds,
+                expectedAlbum = expectedAlbum,
+                preferredQuality = QUALITY_MAX_HI_RES,
+                excludedUrls = excludedUrls,
+                isDownload = isDownload,
+            )
+        }
+        return null
+    }
+
+    /**
+     * "Order" mode: addons are asked one after another in the user's order; each one but
+     * the last gets [ADDON_TURN_MS] before the next is asked. The first stream found plays.
+     */
+    private suspend fun addonsInOrder(
+        allCreds: List<BackendCredentials>,
+        resolve: suspend (BackendCredentials) -> LosslessAudioStream?,
+    ): LosslessAudioStream? {
+        for ((index, creds) in allCreds.withIndex()) {
+            val last = index == allCreds.lastIndex
             val resolved = try {
-                resolveFromAddon(
-                    title = title,
-                    artist = artist,
-                    expectedDurationSeconds = expectedDurationSeconds,
-                    expectedAlbum = expectedAlbum,
-                    preferredQuality = preferredQuality,
-                    addonBaseUrl = allCreds.first().baseUrl,
-                    excludedUrls = excludedUrls,
-                    isDownload = isDownload,
-                )
+                if (last) resolve(creds) else withTimeoutOrNull(ADDON_TURN_MS) { resolve(creds) }
             } catch (c: CancellationException) {
                 throw c
             } catch (e: Throwable) {
-                Log.w(TAG, "resolveFromAddon failed for '$title': ${e.message}")
+                Log.w(TAG, "resolveFromAddon failed for ${creds.baseUrl}: ${e.message}")
                 null
             }
             if (resolved != null) return resolved
-
-            // Atmos fallback: if Dolby Atmos was selected but not found on the track,
-            // fall back to stereo hi-res / lossless rather than failing and cooling down the backend.
-            if (preferredQuality == QUALITY_DOLBY_ATMOS) {
-                if (isCoolingDown) return null
-                Log.i(TAG, "resolveStream: Dolby Atmos not found for '$title' by '$artist', falling back to stereo lossless")
-                return resolveStreamInternal(
-                    title = title,
-                    artist = artist,
-                    expectedDurationSeconds = expectedDurationSeconds,
-                    expectedAlbum = expectedAlbum,
-                    preferredQuality = QUALITY_MAX_HI_RES,
-                    excludedUrls = excludedUrls,
-                    isDownload = isDownload,
-                )
-            }
-
-            return null
+            if (!last) Log.i(TAG, "resolveStream: no stream from ${creds.baseUrl}, asking the next addon")
         }
+        return null
+    }
 
-        // All enabled addons are queried in parallel and the first one that
-        // resolves a stream wins; the slower ones are cancelled. A dead or slow
-        // addon therefore never delays (or cools down) the working ones.
+    /**
+     * "Race" mode: all enabled addons are queried in parallel and the first one that
+     * resolves a stream wins; the slower ones are cancelled. A dead or slow addon
+     * therefore never delays (or cools down) the working ones.
+     */
+    private suspend fun raceAddons(
+        allCreds: List<BackendCredentials>,
+        resolve: suspend (BackendCredentials) -> LosslessAudioStream?,
+    ): LosslessAudioStream? {
         val raceAttempt = raceAttemptIds.incrementAndGet()
         val raceStartedAt = SystemClock.elapsedRealtime()
         var winnerSelectedAt = 0L
@@ -865,17 +901,7 @@ class LosslessMusicApi @Inject constructor(
             val jobs = allCreds.mapIndexed { providerIndex, creds ->
                 launch {
                     val resolved = try {
-                        resolveFromAddon(
-                            title = title,
-                            artist = artist,
-                            expectedDurationSeconds = expectedDurationSeconds,
-                            expectedAlbum = expectedAlbum,
-                            preferredQuality = preferredQuality,
-                            addonBaseUrl = creds.baseUrl,
-                            excludedUrls = excludedUrls,
-                            isDownload = isDownload,
-                            noteFailures = false,
-                        )
+                        resolve(creds)
                     } catch (c: CancellationException) {
                         throw c
                     } catch (e: Throwable) {
@@ -901,28 +927,7 @@ class LosslessMusicApi @Inject constructor(
         }
         val raceReturnedAt = SystemClock.elapsedRealtime()
         Log.i("LastWaveAddonRace", "event=race_returned attempt=$raceAttempt elapsedMs=${raceReturnedAt - raceStartedAt} winnerToReturnMs=${if (winnerSelectedAt > 0L) raceReturnedAt - winnerSelectedAt else -1L} outcome=${if (winner != null) "winner" else "no_match"}")
-        if (winner != null) {
-            consecutiveFailures = 0
-            failureCooldownUntilMs = 0L
-            return winner
-        }
-
-        // Atmos fallback: if Dolby Atmos was selected but not found across addons,
-        // fall back to stereo hi-res / lossless rather than failing and cooling down the backend.
-        if (preferredQuality == QUALITY_DOLBY_ATMOS) {
-            if (isCoolingDown) return null
-            Log.i(TAG, "resolveStream: Dolby Atmos not found across addons for '$title' by '$artist', falling back to stereo lossless")
-            return resolveStreamInternal(
-                title = title,
-                artist = artist,
-                expectedDurationSeconds = expectedDurationSeconds,
-                expectedAlbum = expectedAlbum,
-                preferredQuality = QUALITY_MAX_HI_RES,
-                excludedUrls = excludedUrls,
-                isDownload = isDownload,
-            )
-        }
-        return null
+        return winner
     }
 
     private fun isNetworkException(error: Throwable): Boolean {

@@ -92,12 +92,18 @@ class DiscoverRepository @Inject constructor(
     suspend fun filterRecommendationExclusions(tracks: List<GeneratedTrack>): List<GeneratedTrack> =
         generateRepository.filterRecommendationExclusions(tracks)
 
-    private suspend fun collectHeardSignals(profile: TasteProfile? = null): Pair<Set<String>, Set<String>> {
-        val resolvedProfile = profile ?: runCatching { tasteProfileProvider.get() }.getOrNull()
-        val history = runCatching { listeningHistoryDao.getAll() }.getOrDefault(emptyList())
-        val playStats = runCatching { songPlayStatsDao.getAll() }.getOrDefault(emptyList())
-        val downloads = runCatching { downloadedTrackDao.getAllList() }.getOrDefault(emptyList())
-        val playlists = runCatching { playlistRepository.getAll() }.getOrDefault(emptyList())
+    private suspend fun collectHeardSignals(profile: TasteProfile? = null): Pair<Set<String>, Set<String>> = coroutineScope {
+        val profileDef = async { profile ?: runCatching { tasteProfileProvider.get() }.getOrNull() }
+        val historyDef = async { runCatching { listeningHistoryDao.getTrackSummaries() }.getOrDefault(emptyList()) }
+        val playStatsDef = async { runCatching { songPlayStatsDao.getSummaries() }.getOrDefault(emptyList()) }
+        val downloadsDef = async { runCatching { downloadedTrackDao.getAllList() }.getOrDefault(emptyList()) }
+        val playlistsDef = async { runCatching { playlistRepository.getAll() }.getOrDefault(emptyList()) }
+
+        val resolvedProfile = profileDef.await()
+        val history = historyDef.await()
+        val playStats = playStatsDef.await()
+        val downloads = downloadsDef.await()
+        val playlists = playlistsDef.await()
 
         val keys = HashSet<String>(history.size + playStats.size + 128)
         val videoIds = HashSet<String>(playStats.size + 64)
@@ -119,8 +125,12 @@ class DiscoverRepository @Inject constructor(
                 it.youtubeVideoIdOrNull()?.let(videoIds::add)
             }
         }
-        history.forEach { addSong(it.title, it.artist) }
+        history.forEach {
+            if (it.trackKey.isNotBlank()) keys += it.trackKey
+            addSong(it.title, it.artist)
+        }
         playStats.forEach {
+            if (it.trackKey.isNotBlank()) keys += it.trackKey
             addSong(it.title, it.artist)
             it.videoId?.takeIf(String::isNotBlank)?.let(videoIds::add)
         }
@@ -131,12 +141,14 @@ class DiscoverRepository @Inject constructor(
                 it.youtubeVideoIdOrNull()?.let(videoIds::add)
             }
         }
-        return keys to videoIds
+        keys to videoIds
     }
 
     suspend fun heardDiscoveryKeys(): Set<String> = collectHeardSignals().first
 
     suspend fun heardDiscoveryVideoIds(): Set<String> = collectHeardSignals().second
+
+    suspend fun heardDiscoverySignals(): Pair<Set<String>, Set<String>> = collectHeardSignals()
 
     private suspend fun refillQueue() = coroutineScope {
         val profile = runCatching { tasteProfileProvider.get() }.getOrNull()

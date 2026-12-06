@@ -138,10 +138,13 @@
     <string name="settings_collapsing_nav_bar">Collapsing Navigation Bar</string>
     <string name="settings_collapsing_nav_bar_sub">Shrink the bar to a tab icon and dock the mini player beside it while scrolling</string>
     <string name="settings_section_accent">Accent</string>
+    <string name="settings_section_customization">Customization</string>
 
     <string name="settings_section_experimental">Experimental</string>
     <string name="settings_section_navigation_menus">Navigation &amp; menus</string>
     <string name="settings_discord_sub">Control how your listening appears on Discord</string>
+    <string name="settings_integrations">Integrations</string>
+    <string name="settings_integrations_sub">Discord Rich Presence &amp; Wear OS</string>
     <string name="settings_music_video">Music Video</string>
     <string name="settings_music_video_on">Watch synced music videos in Now Playing menu</string>
     <string name="settings_music_video_off">Disabled (enable to watch synced video in player menu)</string>
@@ -172,6 +175,8 @@
     <string name="settings_lyrics_settings_sub">Provider, style, sync offset, text size and display</string>
     <string name="settings_now_playing_title">Now Playing</string>
     <string name="settings_now_playing_player_sub">Background, Monet colors, seekbar and canvas</string>
+    <string name="settings_now_playing_mini_lyrics">Mini lyrics</string>
+    <string name="settings_now_playing_mini_lyrics_sub">Show the current synced lyric line above the song title</string>
     <string name="settings_lyrics_provider_desc">Tried first for every song. If it returns nothing, the app automatically falls through to the other providers.</string>
     <string name="settings_equalizer">Equalizer</string>
     <string name="settings_equalizer_sub">Shape your sound across 15 frequencies</string>
@@ -880,6 +885,8 @@
     <string name="feed_open_artist_cd">Open %1$s</string>
     <string name="feed_artist_radio">Artist radio</string>
     <string name="feed_shuffle_title_cd">Shuffle %1$s</string>
+    <string name="feed_add_queue_title_cd">Add %1$s to queue</string>
+    <string name="feed_added_to_queue_toast">Added %1$d song(s) to queue</string>
     <string name="feed_search_music">Search music</string>
 
     <!-- Home -->
@@ -988,6 +995,7 @@
     <string name="player_seek_back_cd">Seek rewind</string>
     <string name="player_seek_fwd_cd">Seek forward</string>
     <string name="player_show_lyrics_cd">Show lyrics</string>
+    <string name="player_mini_lyrics_open_cd">Open full lyrics</string>
     <string name="player_delete_cd">Delete</string>
     <string name="player_menu_cd">Menu</string>
 
@@ -1028,6 +1036,12 @@
     <string name="mod_test_cd">Test connection</string>
     <string name="mod_edit_cd">Edit Addon URL</string>
     <string name="mod_remove_cd">Remove Addon</string>
+    <string name="mod_move_up_cd">Move up</string>
+    <string name="mod_move_down_cd">Move down</string>
+    <string name="mod_addon_race">Race</string>
+    <string name="mod_addon_race_desc">Every addon is asked at once; the first one that has the track plays it</string>
+    <string name="mod_addon_order">Order</string>
+    <string name="mod_addon_order_desc">Addons are asked one after another, in the order above</string>
 
     <!-- External playlist import -->
     <string name="imp_clear_cd">Clear</string>
@@ -1109,6 +1123,9 @@
     <string name="set_discord_title">Discord Rich Presence</string>
     <string name="set_discord_on">On • your track, quality and cover show on your Discord profile</string>
     <string name="set_discord_off">Off • LastWave stays off your Discord profile</string>
+    <string name="set_discord_paused_title">Show When Paused</string>
+    <string name="set_discord_paused_on">On • a Paused card stays up for up to 10 minutes</string>
+    <string name="set_discord_paused_off">Off • the card clears as soon as you pause</string>
     <string name="set_tg_sub">Join @clashprojects on Telegram</string>
     <string name="set_discord_support">Discord Support</string>
     <string name="set_discord_support_sub">Join our Discord community</string>

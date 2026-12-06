@@ -25,6 +25,8 @@ import java.util.Locale
 import javax.inject.Inject
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.async
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -142,19 +144,36 @@ class ListeningStatsViewModel @Inject constructor(
                 val snapshot = withContext(Dispatchers.IO) {
                     when (source) {
                         HomeStatsSource.LOCAL -> {
-                            val loaded = localStatsRepository.load()
-                            val artMap = buildTrackArtMap(loaded.topTracks)
+                            val fast = localStatsRepository.loadFast(historyLimit = 120)
+                            val fastSnapshot = StatsSnapshot(
+                                generation = generation,
+                                source = source,
+                                history = fast.history,
+                                overall = fast.stats,
+                                tracks = fast.topTracks,
+                                artists = fast.topArtists,
+                                albums = fast.topAlbums,
+                                heatmap = activityHeatmap(fast.history),
+                                artworkByTrackKey = buildTrackArtMap(fast.topTracks),
+                                local = fast,
+                            )
+                            currentCoroutineContext().ensureActive()
+                            if (generation == loadGeneration && _uiState.value.selectedSource == source) {
+                                dataSnapshot = fastSnapshot
+                                recalculate()
+                            }
+                            val full = localStatsRepository.loadStatsScreenData()
                             StatsSnapshot(
                                 generation = generation,
                                 source = source,
-                                history = loaded.history,
-                                overall = loaded.stats,
-                                tracks = loaded.topTracks,
-                                artists = loaded.topArtists,
-                                albums = loaded.topAlbums,
-                                heatmap = activityHeatmap(loaded.history),
-                                artworkByTrackKey = artMap,
-                                local = loaded,
+                                history = full.history,
+                                overall = full.stats,
+                                tracks = full.topTracks,
+                                artists = full.topArtists,
+                                albums = full.topAlbums,
+                                heatmap = activityHeatmap(full.history),
+                                artworkByTrackKey = buildTrackArtMap(full.topTracks),
+                                local = full,
                             )
                         }
                         HomeStatsSource.LAST_FM -> {
@@ -181,7 +200,15 @@ class ListeningStatsViewModel @Inject constructor(
                         else -> {
                             val service = requireNotNull(source.service)
                             val account = accounts.current(service)
-                            val data = (if (forceRefresh) extraStats.fetchFresh(service, account) else extraStats.fetch(service, account)).getOrThrow()
+                            val (data, localBrainz) = coroutineScope {
+                                val remoteDef = async {
+                                    (if (forceRefresh) extraStats.fetchFresh(service, account) else extraStats.fetch(service, account)).getOrThrow()
+                                }
+                                val localDef = if (service == ExtraService.LISTENBRAINZ) {
+                                    async { runCatching { localStatsRepository.loadSourceSummary("listenbrainz", historyLimit = 5000) }.getOrNull() }
+                                } else null
+                                remoteDef.await() to localDef?.await()
+                            }
                             val recentEvents = data.recent.mapNotNull { row ->
                                 row.timestampMillis?.let {
                                     event(row.name, row.artist, it, source, album = row.album, durationMs = row.durationMs)
@@ -193,28 +220,45 @@ class ListeningStatsViewModel @Inject constructor(
                                         runCatching { listenBrainzImport.syncRecentTracks(account, data.recent) }
                                     }
                                 }
-                                val importedLb = runCatching {
-                                    localStatsRepository.load().history.filter { it.source == "listenbrainz" }
-                                }.getOrDefault(emptyList())
+                                val importedLb = localBrainz?.history.orEmpty()
                                 if (importedLb.isEmpty()) recentEvents
                                 else distinctListeningHistory(recentEvents + importedLb)
                             } else recentEvents
 
-                            val artMap = buildTrackArtMap(data.topTracks + data.recent)
+                            val enrichedTracks = if (localBrainz != null && (localBrainz.topTracks.size > data.topTracks.size || localBrainz.stats.trackCount > data.stats.trackCount)) {
+                                localBrainz.topTracks
+                            } else data.topTracks
+                            val enrichedArtists = if (localBrainz != null && (localBrainz.topArtists.size > data.topArtists.size || localBrainz.stats.artistCount > data.stats.artistCount)) {
+                                localBrainz.topArtists
+                            } else data.topArtists
+                            val enrichedAlbums = if (localBrainz != null && (localBrainz.topAlbums.size > data.topAlbums.size || localBrainz.stats.albumCount > data.stats.albumCount)) {
+                                localBrainz.topAlbums
+                            } else data.topAlbums
+
+                            val artMap = buildTrackArtMap(enrichedTracks + data.recent)
                             val knownSecondsFromLocal = mergedEvents.sumOf { it.durationMs.coerceAtLeast(0L) } / 1000L
-                            val mergedStats = if ((data.stats.knownListeningSeconds ?: 0L) <= 0L && knownSecondsFromLocal > 0L) {
-                                data.stats.copy(knownListeningSeconds = knownSecondsFromLocal)
-                            } else data.stats
+                            val mergedStats = data.stats.copy(
+                                scrobbles = maxOf(data.stats.scrobbles, localBrainz?.stats?.scrobbles ?: 0L),
+                                trackCount = maxOf(data.stats.trackCount, localBrainz?.stats?.trackCount ?: 0L, enrichedTracks.size.toLong()),
+                                artistCount = maxOf(data.stats.artistCount, localBrainz?.stats?.artistCount ?: 0L, enrichedArtists.size.toLong()),
+                                albumCount = maxOf(data.stats.albumCount, localBrainz?.stats?.albumCount ?: 0L, enrichedAlbums.size.toLong()),
+                                knownListeningSeconds = maxOf(
+                                    data.stats.knownListeningSeconds ?: 0L,
+                                    localBrainz?.stats?.knownListeningSeconds ?: 0L,
+                                    knownSecondsFromLocal,
+                                ).takeIf { it > 0L },
+                            )
                             StatsSnapshot(
                                 generation = generation,
                                 source = source,
                                 history = mergedEvents,
                                 overall = mergedStats,
-                                tracks = data.topTracks,
-                                artists = data.topArtists,
-                                albums = data.topAlbums,
+                                tracks = enrichedTracks,
+                                artists = enrichedArtists,
+                                albums = enrichedAlbums,
                                 heatmap = activityHeatmap(mergedEvents),
                                 artworkByTrackKey = artMap,
+                                local = localBrainz,
                             )
                         }
                     }
@@ -391,38 +435,84 @@ class ListeningStatsViewModel @Inject constructor(
         }
 
         val max = rows.maxOfOrNull { it.plays }?.coerceAtLeast(1) ?: 1
-        val eventDurationSum = events.sumOf { it.durationMs.coerceAtLeast(0L) }
-        val knownMs = if (allTime) {
-            maxOf(local?.knownListeningMs ?: 0L, eventDurationSum, (overall.knownListeningSeconds ?: 0L) * 1000L)
-        } else {
-            eventDurationSum
+        val knownDurByTrack = HashMap<String, Long>(minOf(history.size, 1024))
+        for (ev in history) {
+            if (ev.durationMs > 0L) knownDurByTrack.putIfAbsent(ev.trackKey, ev.durationMs)
         }
+        fun effectiveDurationMs(ev: ListeningHistoryEntity): Long =
+            if (ev.durationMs > 0L) ev.durationMs else knownDurByTrack[ev.trackKey] ?: 0L
+
+        var exactEventDurationMs = 0L
+        var eventsWithDuration = 0
+        for (ev in events) {
+            val dur = effectiveDurationMs(ev)
+            if (dur > 0L) {
+                exactEventDurationMs += dur
+                eventsWithDuration++
+            }
+        }
+        val resolvedPlays = if (allTime) {
+            maxOf(overall.scrobbles.coerceAtMost(Int.MAX_VALUE.toLong()).toInt(), events.size)
+        } else {
+            events.size
+        }
+        val legacyKnownMs = if (allTime) {
+            maxOf(local?.knownListeningMs ?: 0L, (overall.knownListeningSeconds ?: 0L) * 1000L)
+        } else 0L
+        val baseKnownMs = maxOf(legacyKnownMs, exactEventDurationMs)
+        val coveredByLegacy = if (legacyKnownMs > exactEventDurationMs) (legacyKnownMs / 180_000L).toInt() else 0
+        val unmeasuredPlays = (resolvedPlays - maxOf(eventsWithDuration, coveredByLegacy)).coerceAtLeast(0)
+        val totalDurationMs = baseKnownMs + unmeasuredPlays * ESTIMATED_TRACK_MS
+        val isDurationEstimated = unmeasuredPlays > 0 && resolvedPlays > 0
 
         val cal = Calendar.getInstance()
         val monthNames = arrayOf("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
         val dayNames = arrayOf("", "Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat")
+        val fullDayNames = arrayOf("", "Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday")
         val activeDayKeys = HashSet<Int>(minOf(events.size + 1, 512))
         val buckets = HashMap<Int, Triple<String, Int, Long>>(32)
+        val hourlyCounts = IntArray(24)
+        val dayOfWeekCounts = IntArray(8)
+        val dayTotals = HashMap<Long, Pair<Int, Long>>()
+        val weekTotals = HashMap<Int, Pair<Int, Long>>()
+        val monthTotals = HashMap<Int, Pair<Int, Long>>()
 
         for (i in events.indices) {
             if ((i and 255) == 0) context.ensureActive()
             val ev = events[i]
+            val dur = effectiveDurationMs(ev).takeIf { it > 0L } ?: ESTIMATED_TRACK_MS
             cal.timeInMillis = ev.listenedAtMillis
             val year = cal.get(Calendar.YEAR)
             val doy = cal.get(Calendar.DAY_OF_YEAR)
+            val dow = cal.get(Calendar.DAY_OF_WEEK)
+            val hour = cal.get(Calendar.HOUR_OF_DAY)
             activeDayKeys.add(year * 400 + doy)
+            hourlyCounts[hour]++
+            dayOfWeekCounts[dow]++
+
+            cal.set(Calendar.HOUR_OF_DAY, 0); cal.set(Calendar.MINUTE, 0); cal.set(Calendar.SECOND, 0); cal.set(Calendar.MILLISECOND, 0)
+            val dayStartMs = cal.timeInMillis
+            val dCur = dayTotals[dayStartMs]
+            dayTotals[dayStartMs] = ((dCur?.first ?: 0) + 1) to ((dCur?.second ?: 0L) + dur)
+
+            val weekKey = year * 100 + cal.get(Calendar.WEEK_OF_YEAR)
+            val wCur = weekTotals[weekKey]
+            weekTotals[weekKey] = ((wCur?.first ?: 0) + 1) to ((wCur?.second ?: 0L) + dur)
+
+            val monthKey = year * 12 + cal.get(Calendar.MONTH)
+            val mCur = monthTotals[monthKey]
+            monthTotals[monthKey] = ((mCur?.first ?: 0) + 1) to ((mCur?.second ?: 0L) + dur)
 
             val bucketKey: Int
             val label: String
             when (state.selectedRange) {
                 StatsTimeRange.TODAY -> {
-                    val hour = cal.get(Calendar.HOUR_OF_DAY)
                     bucketKey = hour
                     label = "%02d:00".format(Locale.US, hour)
                 }
                 StatsTimeRange.WEEK -> {
                     bucketKey = year * 400 + doy
-                    label = dayNames[cal.get(Calendar.DAY_OF_WEEK)]
+                    label = dayNames[dow]
                 }
                 StatsTimeRange.MONTH_TO_DATE -> {
                     val dom = cal.get(Calendar.DAY_OF_MONTH)
@@ -441,9 +531,9 @@ class ListeningStatsViewModel @Inject constructor(
             }
             val prev = buckets[bucketKey]
             buckets[bucketKey] = if (prev == null) {
-                Triple(label, 1, ev.durationMs.coerceAtLeast(0L))
+                Triple(label, 1, dur)
             } else {
-                Triple(prev.first, prev.second + 1, prev.third + ev.durationMs.coerceAtLeast(0L))
+                Triple(prev.first, prev.second + 1, prev.third + dur)
             }
         }
 
@@ -463,11 +553,14 @@ class ListeningStatsViewModel @Inject constructor(
 
         val scope = when {
             state.selectedSource != HomeStatsSource.LOCAL ->
-                "All-time totals come from ${state.selectedSource.label}. Timeline and range breakdowns combine ${history.size} dated listens."
+                "All-time totals come from ${state.selectedSource.label}. Timeline combines ${history.size} dated listens" +
+                    if (isDurationEstimated) " (~3.5m/play assumed where track duration wasn't provided)." else "."
             local?.hasLegacyTotals == true ->
-                "Local plays and imported ListenBrainz history, with their original dates. Listening time sums recorded durations."
+                "Local plays and imported history with original dates" +
+                    if (isDurationEstimated) " (unmeasured plays estimated at ~3.5m each)." else "."
             else ->
-                "Recorded local plays and imported history, with their original dates. Listening time sums recorded durations."
+                "Recorded local plays and imported history with original dates" +
+                    if (isDurationEstimated) " (unmeasured plays estimated at ~3.5m each)." else "."
         }
         context.ensureActive()
         val streak = longestListeningStreak(events.map { it.listenedAtMillis })
@@ -482,9 +575,184 @@ class ListeningStatsViewModel @Inject constructor(
             }
             set.size
         }
+
+        // Session clustering (gaps > 30 min start a new listening session)
+        var isDescending = true
+        for (i in 1 until events.size) {
+            if (events[i].listenedAtMillis > events[i - 1].listenedAtMillis) {
+                isDescending = false
+                break
+            }
+        }
+        val sortedAsc = if (isDescending) events.asReversed() else events.sortedBy { it.listenedAtMillis }
+        val sessionDurationsMs = ArrayList<Long>()
+        var curSessionDur = 0L
+        var lastEvMs = -1L
+        for (ev in sortedAsc) {
+            val dur = effectiveDurationMs(ev).takeIf { it > 0L } ?: ESTIMATED_TRACK_MS
+            if (lastEvMs >= 0L && ev.listenedAtMillis - lastEvMs > SESSION_GAP_MS) {
+                sessionDurationsMs += curSessionDur.coerceAtLeast(ESTIMATED_TRACK_MS)
+                curSessionDur = dur
+            } else {
+                curSessionDur += dur
+            }
+            lastEvMs = ev.listenedAtMillis
+        }
+        if (sortedAsc.isNotEmpty()) sessionDurationsMs += curSessionDur.coerceAtLeast(ESTIMATED_TRACK_MS)
+
+        val peakHour = hourlyCounts.indices.maxByOrNull { hourlyCounts[it] } ?: 0
+        val peakHourCount = hourlyCounts.getOrElse(peakHour) { 0 }.coerceAtLeast(1)
+        val hourlyRhythm = if (events.isNotEmpty()) {
+            (0 until 24).map { h ->
+                HourlyRhythmBar(
+                    hour = h,
+                    label = "%02d".format(Locale.US, h),
+                    count = hourlyCounts[h],
+                    fraction = hourlyCounts[h].toFloat() / peakHourCount,
+                    isPeak = h == peakHour && hourlyCounts[h] > 0,
+                )
+            }
+        } else emptyList()
+
+        val habits = if (sessionDurationsMs.isNotEmpty()) {
+            val avgSessMs = sessionDurationsMs.sum() / sessionDurationsMs.size
+            val longestSessMs = sessionDurationsMs.maxOrNull() ?: 0L
+            val activeDaysSafe = activeDayKeys.size.coerceAtLeast(1)
+            val bestDow = (1..7).maxByOrNull { dayOfWeekCounts[it] } ?: 1
+            ListeningHabitsData(
+                totalSessions = sessionDurationsMs.size,
+                avgSessionLabel = durationLabel(avgSessMs),
+                longestSessionLabel = durationLabel(longestSessMs),
+                sessionsPerDay = String.format(Locale.US, "%.1f", sessionDurationsMs.size.toDouble() / activeDaysSafe),
+                mostActiveDay = if (dayOfWeekCounts[bestDow] > 0) fullDayNames[bestDow] else "—",
+                peakTimelineSlot = "%02d:00".format(Locale.US, peakHour),
+            )
+        } else null
+
+        val records = if (dayTotals.isNotEmpty()) {
+            val bestDayEntry = dayTotals.entries.maxBy { it.value.first }
+            val bestWeek = weekTotals.values.maxByOrNull { it.first } ?: (0 to 0L)
+            val bestMonth = monthTotals.values.maxByOrNull { it.first } ?: (0 to 0L)
+            val bestDayStr = android.text.format.DateFormat.format("MMM d, yyyy", bestDayEntry.key).toString()
+            PersonalRecordsData(
+                bestDayPlays = bestDayEntry.value.first,
+                bestDayDurationLabel = durationLabel(bestDayEntry.value.second),
+                bestDayDate = bestDayStr,
+                bestWeekPlays = bestWeek.first,
+                bestWeekDurationLabel = durationLabel(bestWeek.second),
+                bestMonthPlays = bestMonth.first,
+                bestMonthDurationLabel = durationLabel(bestMonth.second),
+                longestStreakDays = streak,
+            )
+        } else null
+
+        val weeklyRhythm = if (events.isNotEmpty()) {
+            var wdPlays = 0
+            var wePlays = 0
+            val wdDays = HashSet<Long>()
+            val weDays = HashSet<Long>()
+            for ((dayMs, pair) in dayTotals) {
+                cal.timeInMillis = dayMs
+                val dow = cal.get(Calendar.DAY_OF_WEEK)
+                if (dow == Calendar.SATURDAY || dow == Calendar.SUNDAY) {
+                    wePlays += pair.first
+                    weDays.add(dayMs)
+                } else {
+                    wdPlays += pair.first
+                    wdDays.add(dayMs)
+                }
+            }
+            val wdAvg = if (wdDays.isNotEmpty()) wdPlays / wdDays.size else 0
+            val weAvg = if (weDays.isNotEmpty()) wePlays / weDays.size else 0
+            WeeklyRhythmData("$wdAvg plays/day", "$weAvg plays/day")
+        } else null
+
+        val nowCal = Calendar.getInstance()
+        val thisMonthKey = nowCal.get(Calendar.YEAR) * 12 + nowCal.get(Calendar.MONTH)
+        val lastMonthKey = thisMonthKey - 1
+        val monthComparison = if (history.isNotEmpty()) {
+            val thisMonthDur = monthTotals[thisMonthKey]?.second ?: 0L
+            val lastMonthDur = monthTotals[lastMonthKey]?.second ?: 0L
+            val thisPlays = monthTotals[thisMonthKey]?.first ?: 0
+            val lastPlays = monthTotals[lastMonthKey]?.first ?: 0
+            if (thisPlays > 0 || lastPlays > 0) {
+                val maxDur = maxOf(thisMonthDur, lastMonthDur, 1L)
+                MonthComparisonData(
+                    thisMonthLabel = "$thisPlays plays (${durationLabel(thisMonthDur)})",
+                    lastMonthLabel = "$lastPlays plays (${durationLabel(lastMonthDur)})",
+                    progress = (thisMonthDur.toFloat() / maxDur).coerceIn(0f, 1f),
+                )
+            } else null
+        } else null
+
+        val consistency = if (habits != null) {
+            val cutoff7d = System.currentTimeMillis() - 7L * 86_400_000L
+            val recentActiveDays = events.asSequence()
+                .filter { it.listenedAtMillis >= cutoff7d }
+                .map {
+                    cal.timeInMillis = it.listenedAtMillis
+                    cal.get(Calendar.YEAR) * 400 + cal.get(Calendar.DAY_OF_YEAR)
+                }.distinct().count()
+            val avgMin = ((sessionDurationsMs.sum() / sessionDurationsMs.size) / 60_000L).toInt().coerceAtLeast(1)
+            val rawScore = ((recentActiveDays * 9) + minOf(streak, 14) * 2 + minOf(avgMin / 3, 12)).coerceIn(10, 100)
+            val rating = when {
+                rawScore >= 85 -> "Locked In"
+                rawScore >= 65 -> "Steady Flow"
+                rawScore >= 40 -> "Warming Up"
+                else -> "Casual"
+            }
+            ConsistencyScoreData(
+                score = rawScore,
+                rating = rating,
+                subtitle = "$recentActiveDays active days this week · ${streak}d streak",
+                avgSessionMinutes = avgMin,
+                activeDaysThisWeek = recentActiveDays,
+                streakDays = streak,
+            )
+        } else null
+
+        val stages = if (sessionDurationsMs.isNotEmpty()) {
+            var deepMs = 0L; var flowMs = 0L; var discMs = 0L
+            for (d in sessionDurationsMs) {
+                when {
+                    d >= 45 * 60_000L -> deepMs += d
+                    d >= 15 * 60_000L -> flowMs += d
+                    else -> discMs += d
+                }
+            }
+            val totMs = (deepMs + flowMs + discMs).coerceAtLeast(1L)
+            val deepPct = ((deepMs * 100L) / totMs).toInt()
+            val flowPct = ((flowMs * 100L) / totMs).toInt()
+            val discPct = (100 - deepPct - flowPct).coerceAtLeast(0)
+            ListeningStagesData(
+                deepFocus = ListeningStage("Deep Immersion", deepPct, durationLabel(deepMs), "Sessions 45m+"),
+                flowState = ListeningStage("Steady Flow", flowPct, durationLabel(flowMs), "Sessions 15–45m"),
+                discovery = ListeningStage("Quick Hits", discPct, durationLabel(discMs), "Sessions under 15m"),
+            )
+        } else null
+
+        val concentration = if (ranked.isNotEmpty()) {
+            val totalRankedPlays = ranked.sumOf { it.playCount }.coerceAtLeast(1)
+            val top1 = ranked.first().playCount
+            val top2To3 = ranked.drop(1).take(2).sumOf { it.playCount }
+            val top3 = top1 + top2To3
+            val others = (totalRankedPlays - top3).coerceAtLeast(0)
+            TrackConcentrationData(
+                top3SharePercent = ((top3 * 100) / totalRankedPlays).coerceIn(0, 100),
+                avgPlaysPerTrack = String.format(Locale.US, "%.1f", totalRankedPlays.toDouble() / ranked.size),
+                uniqueTracksCount = ranked.size,
+                top1Percent = ((top1 * 100) / totalRankedPlays).coerceIn(0, 100),
+                top1DurationLabel = "$top1 plays",
+                top2To3Percent = ((top2To3 * 100) / totalRankedPlays).coerceIn(0, 100),
+                top2To3DurationLabel = "$top2To3 plays",
+                othersPercent = ((others * 100) / totalRankedPlays).coerceIn(0, 100),
+                othersDurationLabel = "$others plays",
+            )
+        } else null
+
         return state.copy(
-            totalListeningLabel = durationLabel(knownMs),
-            totalPlays = if (allTime) maxOf(overall.scrobbles.coerceAtMost(Int.MAX_VALUE.toLong()).toInt(), events.size) else events.size,
+            totalListeningLabel = durationLabel(totalDurationMs, estimated = isDurationEstimated),
+            totalPlays = resolvedPlays,
             totalsAreLowerBounds = allTime && overall.countsAreLowerBounds,
             activeDays = activeDayKeys.size,
             uniqueTracks = if (allTime) maxOf(overall.trackCount.toInt(), ranked.size) else ranked.size,
@@ -503,7 +771,15 @@ class ListeningStatsViewModel @Inject constructor(
                     artworkArtist = row.artworkArtist,
                 )
             },
+            habits = habits,
+            concentration = concentration,
+            records = records,
+            weeklyRhythm = weeklyRhythm,
+            monthComparison = monthComparison,
+            hourlyRhythm = hourlyRhythm,
             activityHeatmap = snapshot.heatmap,
+            consistency = consistency,
+            stages = stages,
             scopeLabel = scope,
         )
     }
@@ -585,8 +861,11 @@ private fun activityHeatmap(events: List<ListeningHistoryEntity>): List<HeatmapD
     }
 }
 
-private fun durationLabel(ms: Long): String = when {
-    ms <= 0L -> "—"
-    ms >= 3_600_000L -> "${ms / 3_600_000L}h ${(ms % 3_600_000L) / 60_000L}m"
-    else -> "${ms / 60_000L}m"
+private const val ESTIMATED_TRACK_MS = 210_000L
+private const val SESSION_GAP_MS = 30 * 60_000L
+
+private fun durationLabel(ms: Long, estimated: Boolean = false): String = when {
+    ms <= 0L -> "0m"
+    ms >= 3_600_000L -> "${if (estimated) "~" else ""}${ms / 3_600_000L}h ${(ms % 3_600_000L) / 60_000L}m"
+    else -> "${if (estimated) "~" else ""}${(ms / 60_000L).coerceAtLeast(1L)}m"
 }

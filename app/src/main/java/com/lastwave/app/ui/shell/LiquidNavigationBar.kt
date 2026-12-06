@@ -132,7 +132,7 @@ private fun LiquidNavigationBarContent(
             }
             settledPosition.animateTo(
                 liquidNavigationVisualIndex(selectedIndex, count, isRtl),
-                spring(dampingRatio = 0.95f, stiffness = 520f),
+                spring(dampingRatio = 0.92f, stiffness = 680f),
             )
         }
     }
@@ -153,15 +153,21 @@ private fun LiquidNavigationBarContent(
     val pressedScale = railHeight.value / (railHeight.value - 8f)
     val captionIndex = if (pressed) captionAtPress else selectedIndex
     val railMaxWidth = if (compact) {
-        val caption = rememberTextMeasurer().measure(
-            text = items[captionIndex.coerceIn(items.indices)].label,
-            style = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold),
-            softWrap = false,
-            maxLines = 1,
-        )
+        val textMeasurer = rememberTextMeasurer()
+        val labelStyle = MaterialTheme.typography.labelMedium.copy(fontWeight = FontWeight.SemiBold)
+        val maxCaptionPx = remember(items, labelStyle, textMeasurer) {
+            items.maxOf { item ->
+                textMeasurer.measure(
+                    text = item.label,
+                    style = labelStyle,
+                    softWrap = false,
+                    maxLines = 1,
+                ).size.width
+            }
+        }
         val captionSlotWidth = with(density) {
             // Match glyph padding and reserve a pixel for equal-slot rounding.
-            (caption.size.width + 24.dp.roundToPx() + 6.dp.roundToPx() + 2 * 4.dp.roundToPx() + 1).toDp()
+            (maxCaptionPx + 24.dp.roundToPx() + 6.dp.roundToPx() + 2 * 4.dp.roundToPx() + 1).toDp()
         }
         maxOf(280.dp, captionSlotWidth * count + 8.dp)
     } else 360.dp

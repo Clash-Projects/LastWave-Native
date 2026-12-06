@@ -871,14 +871,19 @@ class MusicPlayer @Inject constructor(
         val fresh = runBlocking(Dispatchers.IO) {
             withTimeoutOrNull(SEAMLESS_URL_REFRESH_TIMEOUT_MS) {
                 runCatching {
-                    // Cools down the client that minted the refused URL, so the
-                    // re-resolve lands on a different one.
-                    innerTube.reportPlaybackFailure(candidate.videoId, candidate)
+                    // First try re-minting on the same preferred client (VISIONOS)
+                    // so itag and contentLength match for seamless byte continuation;
+                    // only cool down the client if the fresh mint also differs/fails.
+                    innerTube.invalidateCache(candidate.videoId)
                     innerTube.resolveAudioStream(candidate.videoId)
                 }.getOrNull()
             }
-        } ?: return null
+        } ?: run {
+            innerTube.reportPlaybackFailure(candidate.videoId, candidate)
+            return null
+        }
         if (fresh.itag != itag || fresh.contentLength != contentLength || fresh.url == failedUrl) {
+            innerTube.reportPlaybackFailure(candidate.videoId, candidate)
             android.util.Log.i(
                 "MusicPlayer",
                 "[SEAMLESS] no same-file replacement for ${candidate.videoId} " +
@@ -890,9 +895,15 @@ class MusicPlayer @Inject constructor(
             "MusicPlayer",
             "[SEAMLESS] swapped refused URL for ${candidate.videoId}: ${candidate.clientProfile} -> ${fresh.clientProfile}",
         )
+        val replacementHeaders = buildMap {
+            putAll(fresh.requestHeaders)
+            if (keys.none { it.equals("User-Agent", ignoreCase = true) } && fresh.userAgent.isNotBlank()) {
+                put("User-Agent", fresh.userAgent)
+            }
+        }
         val replacement = ChunkedRangeDataSource.Replacement(
             uri = Uri.parse(fresh.url),
-            requestHeaders = fresh.requestHeaders + ("User-Agent" to fresh.userAgent),
+            requestHeaders = replacementHeaders,
         )
         if (refreshedYouTubeUrls.size > MAX_REFRESHED_URL_ENTRIES) refreshedYouTubeUrls.clear()
         refreshedYouTubeUrls[failedUrl] = replacement
@@ -4019,6 +4030,16 @@ class MusicPlayer @Inject constructor(
 
     /** The live play order: shuffle order when shuffling, list order otherwise. */
     fun toggleShuffle() = setShuffleEnabled(!state.value.shuffleEnabled)
+
+    fun queueDisplayNumbers(): List<Int> {
+        val queue = state.value.queue
+        val keys = if (!isCasting && playerDelegate.isInitialized() && player.mediaItemCount == queue.size) {
+            List(player.mediaItemCount) { index -> player.getMediaItemAt(index).mediaId }
+        } else {
+            queue.map { it.mediaIdKey() }
+        }
+        return queueDisplayNumbers(keys, unshuffledQueueOrder)
+    }
 
     fun setShuffleEnabled(enabled: Boolean) = onMain {
         if (logicalShuffleEnabled == enabled && _state.value.shuffleEnabled == enabled) return@onMain
@@ -7193,7 +7214,7 @@ class MusicPlayer @Inject constructor(
         }
     }
 
-    /** Rematch an unplayable stored ID once so callers can persist its replacement. */
+    /** Rematch an unplayable stored ID (up to 2 attempts, excluding failed IDs) so callers can persist its replacement. */
     private suspend fun resolveRematchedYoutubeStream(
         track: PlayableTrack,
         deadVideoId: String,
@@ -7201,35 +7222,57 @@ class MusicPlayer @Inject constructor(
         requestedQuality: Int,
         deadFailure: Throwable,
     ): ResolvedStream {
-        val deadIdentity = TrackIdentity(
+        var currentClaimIdentity = TrackIdentity(
             trackId = track.internalTrackId?.takeIf { it.isNotBlank() } ?: deadVideoId,
             youtubeVideoId = deadVideoId,
         )
-        val matchId = try {
-            findPlaybackVideoId(track, claimPlayback)
-        } catch (failure: Exception) {
-            if (failure is CancellationException) throw failure
-            null
-        }?.takeUnless { it == deadVideoId }
-            // Keep the original message: it may name the cause (age restriction).
-            ?: throw java.io.IOException(deadFailure.message ?: "Unable to resolve a playable audio stream for $deadVideoId", deadFailure)
-        val identity = TrackIdentity(matchId, matchId)
-        if (claimPlayback) streamResolver.playback.replaceClaim(deadIdentity, identity)
-        val entry = try {
-            resolveYoutubeEntry(identity, track.durationMs, claimPlayback, requestedQuality)
-        } catch (failure: Throwable) {
-            if (claimPlayback && streamResolver.playback.requested == identity) {
-                runCatching { streamResolver.playback.replaceClaim(identity, deadIdentity) }
+        val excluded = linkedSetOf(deadVideoId)
+        var lastError: Throwable = deadFailure
+        for (attempt in 0 until 2) {
+            val matchId = try {
+                if (claimPlayback && attempt == 0) PlaybackStartupLog.videoIdLookupStart()
+                innerTube.findBestMatch(
+                    title = track.title,
+                    artist = track.artist,
+                    prefetchStreams = false,
+                    excludedVideoId = deadVideoId,
+                    excludedVideoIds = excluded,
+                    expectedDurationMs = track.durationMs,
+                ).videoId.takeIf { it.isNotBlank() && it !in excluded }
+            } catch (failure: Exception) {
+                if (failure is CancellationException) throw failure
+                null
+            } finally {
+                if (claimPlayback && attempt == 0) PlaybackStartupLog.videoIdLookupEnd()
+            } ?: break
+            excluded += matchId
+            val identity = TrackIdentity(matchId, matchId)
+            if (claimPlayback) {
+                streamResolver.playback.replaceClaim(currentClaimIdentity, identity)
+                currentClaimIdentity = identity
             }
-            throw failure
+            try {
+                val entry = resolveYoutubeEntry(identity, track.durationMs, claimPlayback, requestedQuality)
+                return acceptResolvedIdentity(
+                    track = track,
+                    identity = identity,
+                    entry = entry,
+                    requestedIdOverride = matchId,
+                    claimPlayback = claimPlayback,
+                ).copy(rematchedFromVideoId = deadVideoId)
+            } catch (failure: Throwable) {
+                if (failure is CancellationException || failure is com.lastwave.app.playback.resolve.StaleResolveException) {
+                    throw failure
+                }
+                lastError = failure
+                innerTube.reportPlaybackFailure(matchId)
+                if (attempt == 1) throw failure
+            }
         }
-        return acceptResolvedIdentity(
-            track = track,
-            identity = identity,
-            entry = entry,
-            requestedIdOverride = matchId,
-            claimPlayback = claimPlayback,
-        ).copy(rematchedFromVideoId = deadVideoId)
+        throw java.io.IOException(
+            lastError.message ?: "Unable to resolve a playable audio stream for $deadVideoId",
+            lastError,
+        )
     }
 
     private suspend fun vpnYoutubeLoginRequiredExceptionOrNull(): VpnYoutubeLoginRequiredException? {
@@ -9498,17 +9541,15 @@ internal fun com.lastwave.app.playback.resolve.StreamCache.toPlayerStream(): Mus
     } ?: "WEBM"
     val codec = when {
         rawCodec.contains("OPUS") || rawCodec == "WEBM" -> "OPUS"
-        rawCodec.contains("M4A") || rawCodec.contains("MP4") || rawCodec.contains("MP4A") || rawCodec.contains("AAC") -> "AAC"
+        rawCodec.contains("M4A") || rawCodec.contains("MP4") || rawCodec.contains("MP4A") || rawCodec.contains("AAC") || rawCodec == "HLS" -> "AAC"
         else -> rawCodec
     }
     val cleanMime = ytStream.mimeType?.substringBefore(';')?.trim().orEmpty()
     val headers = buildMap {
         putAll(ytStream.requestHeaders)
-        if (!ytStream.userAgent.isNullOrBlank()) {
+        if (keys.none { it.equals("User-Agent", ignoreCase = true) } && !ytStream.userAgent.isNullOrBlank()) {
             put("User-Agent", ytStream.userAgent)
         }
-        put("Origin", "https://music.youtube.com")
-        put("Referer", "https://music.youtube.com/")
     }
     return MusicPlayer.ResolvedStream(
         url = ytStream.url,

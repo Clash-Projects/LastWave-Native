@@ -5,6 +5,14 @@ import com.lastwave.app.data.local.db.ListeningHistoryEntity
 import com.lastwave.app.data.local.db.SongPlayStatsEntity
 import com.lastwave.app.data.local.db.listeningEventId
 import com.lastwave.app.data.local.db.listeningTrackKey
+import com.lastwave.app.data.local.db.ListeningAlbumSummary
+import com.lastwave.app.data.local.db.ListeningHistoryDao
+import com.lastwave.app.data.local.db.ListeningTrackSummary
+import com.lastwave.app.data.local.db.SongPlayStatsDao
+import com.lastwave.app.data.local.db.SongPlayStatsSummary
+import io.mockk.coEvery
+import io.mockk.mockk
+import kotlinx.coroutines.runBlocking
 import org.junit.Test
 
 class LocalStatsRepositoryTest {
@@ -93,6 +101,61 @@ class LocalStatsRepositoryTest {
         val result = aggregateLocalStats(listOf(partial), emptyList())
         assertThat(result.topTracks).isEmpty()
         assertThat(result.stats.scrobbles).isEqualTo(0L)
+    }
+
+    @Test fun fastLoadKeepsLifetimeTotalsAndCapsRankings(): Unit = runBlocking {
+        val legacy = (1..25).map { index ->
+            SongPlayStatsSummary(
+                trackKey = "track$index",
+                title = if (index == 1) "Song" else "Song $index",
+                artist = if (index == 1) "Artist" else "Artist $index",
+                videoId = null,
+                artworkUrl = null,
+                totalPlayTimeMs = if (index == 1) 600_000L else 10_000L,
+                playCount = if (index == 1) 3L else 1L,
+                lastPlayedAtMillis = index.toLong(),
+            )
+        }
+        val listens = listOf(
+            ListeningTrackSummary(key, "Song", "Artist", "Album", 2, 400_000L, 42_000L),
+            ListeningTrackSummary("new|artist", "New", "Artist", "New Album", 2, 300_000L, 43_000L),
+        )
+        val history = ListeningHistoryEntity(
+            listeningEventId("listenbrainz", "user", 42_000L, key), key, "Song", "Artist", "Album", 42_000L,
+        )
+        val songDao = mockk<SongPlayStatsDao>()
+        val historyDao = mockk<ListeningHistoryDao>()
+        coEvery { songDao.getSummaries() } returns legacy
+        coEvery { historyDao.getTrackSummaries() } returns listens
+        coEvery { historyDao.getRecent(any()) } returns listOf(history)
+        coEvery { historyDao.getAlbumSummaries() } returns listOf(
+            ListeningAlbumSummary("Album", "Artist", 1),
+            ListeningAlbumSummary("New Album", "Artist", 2),
+        )
+
+        val result = LocalStatsRepository(songDao, historyDao).loadFast()
+
+        assertThat(result.stats.scrobbles).isEqualTo(29L)
+        assertThat(result.stats.trackCount).isEqualTo(26L)
+        assertThat(result.stats.artistCount).isEqualTo(25L)
+        assertThat(result.knownListeningMs).isEqualTo(1_140_000L)
+        assertThat(result.topTracks).hasSize(20)
+        assertThat(result.history).containsExactly(history)
+    }
+
+    @Test fun loadTrackStatsUsesIndexedTrackKeys(): Unit = runBlocking {
+        val songDao = mockk<SongPlayStatsDao>()
+        val historyDao = mockk<ListeningHistoryDao>()
+        val event = listen(55_000L, "local")
+        coEvery { songDao.findByTrackKeys(listOf(key)) } returns listOf(
+            SongPlayStatsEntity(key, "Song", "Artist", playCount = 4, lastPlayedAtMillis = 50_000L),
+        )
+        coEvery { historyDao.findByTrackKeys(listOf(key)) } returns listOf(event)
+
+        val (plays, lastPlayed) = LocalStatsRepository(songDao, historyDao).loadTrackStats("Song", "Artist")
+
+        assertThat(plays).isEqualTo(4)
+        assertThat(lastPlayed).isEqualTo(55_000L)
     }
 
 }

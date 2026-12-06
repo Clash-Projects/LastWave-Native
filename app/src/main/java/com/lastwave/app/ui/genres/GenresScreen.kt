@@ -1,6 +1,7 @@
 package com.lastwave.app.ui.genres
 
-import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -44,6 +45,8 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
@@ -89,55 +92,73 @@ fun GenresScreen(
         modifier = Modifier.fillMaxSize(),
         contentAlignment = Alignment.TopCenter,
     ) {
-        GlassHeaderLayout(
-            Modifier
-                .fillMaxSize()
-                .adaptiveContentWidth(maxWidth = 860.dp),
-            header = { headerModifier, headerBackdrop ->
-            ExpressiveHeader(
-                modifier = headerModifier,
-                backdrop = headerBackdrop,
-                title = stringResource(R.string.ge_title),
-                subtitle = stringResource(R.string.ge_sub),
-                onBack = onBack,
-                actions = { PeriodDropdown(state.period, viewModel::setPeriod) },
-            )
-            },
-        ) { headerInset ->
-        Column(Modifier.fillMaxSize()) {
-
-            when {
-                state.isLoading -> Box(
+        if (state.isLoading) {
+            Column(
+                modifier = Modifier.fillMaxSize().adaptiveContentWidth(maxWidth = 860.dp),
+            ) {
+                ExpressiveHeader(
+                    title = stringResource(R.string.ge_title),
+                    subtitle = stringResource(R.string.ge_sub),
+                    onBack = onBack,
+                    actions = { PeriodDropdown(state.period, viewModel::setPeriod) },
+                )
+                Box(
                     Modifier.fillMaxSize().safeHorizontalContentPadding(),
                     contentAlignment = Alignment.Center,
                 ) { com.lastwave.app.ui.common.ExpressiveLoadingIndicator() }
-                state.stats.isEmpty() -> Box(
-                    Modifier.fillMaxSize().safeHorizontalContentPadding(),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Text(stringResource(R.string.ge_empty), color = MaterialTheme.colorScheme.onSurfaceVariant)
+            }
+        } else {
+            val barReveal = remember { Animatable(0f) }
+            LaunchedEffect(state.stats) {
+                barReveal.snapTo(0f)
+                if (state.stats.isNotEmpty()) {
+                    barReveal.animateTo(1f, animationSpec = tween(360, easing = FastOutSlowInEasing))
                 }
-                else -> LazyColumn(
-                    contentPadding = PaddingValues(
-                        start = 16.dp,
-                        end = 16.dp,
-                        top = 8.dp + headerInset,
-                        bottom = 24.dp + LocalMiniPlayerScrollClearance.current + safeDrawingBottomPadding(),
-                    ),
-                    verticalArrangement = Arrangement.spacedBy(14.dp),
-                    modifier = Modifier.fillMaxSize().safeHorizontalContentPadding(),
-                ) {
-                    items(state.stats, key = { it.name }) { stat ->
-                        GenreBarRow(
-                            name = stat.name,
-                            percent = stat.percentOfTop,
-                            onClick = { viewModel.openDetail(stat.name) },
-                            modifier = Modifier.animateItem(),
-                        )
+            }
+            GlassHeaderLayout(
+                Modifier
+                    .fillMaxSize()
+                    .adaptiveContentWidth(maxWidth = 860.dp),
+                header = { headerModifier, headerBackdrop ->
+                    ExpressiveHeader(
+                        modifier = headerModifier,
+                        backdrop = headerBackdrop,
+                        title = stringResource(R.string.ge_title),
+                        subtitle = stringResource(R.string.ge_sub),
+                        onBack = onBack,
+                        actions = { PeriodDropdown(state.period, viewModel::setPeriod) },
+                    )
+                },
+            ) { headerInset ->
+                if (state.stats.isEmpty()) {
+                    Box(
+                        Modifier.fillMaxSize().safeHorizontalContentPadding().padding(top = headerInset),
+                        contentAlignment = Alignment.Center,
+                    ) {
+                        Text(stringResource(R.string.ge_empty), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                    }
+                } else {
+                    LazyColumn(
+                        contentPadding = PaddingValues(
+                            start = 16.dp,
+                            end = 16.dp,
+                            top = 8.dp + headerInset,
+                            bottom = 24.dp + LocalMiniPlayerScrollClearance.current + safeDrawingBottomPadding(),
+                        ),
+                        verticalArrangement = Arrangement.spacedBy(14.dp),
+                        modifier = Modifier.fillMaxSize().safeHorizontalContentPadding(),
+                    ) {
+                        items(state.stats, key = { it.name }) { stat ->
+                            GenreBarRow(
+                                name = stat.name,
+                                percent = stat.percentOfTop,
+                                revealProgress = barReveal.value,
+                                onClick = { viewModel.openDetail(stat.name) },
+                            )
+                        }
                     }
                 }
             }
-        }
         }
     }
 
@@ -150,6 +171,7 @@ fun GenresScreen(
             onStartMix = { viewModel.startMix(genre) },
             onDiscoverMore = { viewModel.discoverMore(genre) },
             onShowYourTracks = viewModel::showYourTracks,
+            onSelectSort = viewModel::setDetailSort,
             onExploreGenre = { viewModel.exploreGenre(it) },
         )
     }
@@ -182,10 +204,11 @@ private fun PeriodDropdown(period: String, onChange: (String) -> Unit) {
 private fun GenreBarRow(
     name: String,
     percent: Float,
+    revealProgress: Float,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val animated by animateFloatAsState(targetValue = percent.coerceIn(0.03f, 1f), animationSpec = tween(600), label = "genreBar")
+    val targetFraction = (percent.coerceIn(0.03f, 1f) * revealProgress).coerceIn(0.02f, 1f)
     Column(modifier.fillMaxWidth().clickable(onClick = onClick)) {
         Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
             Text(name.replaceFirstChar { it.uppercase() }, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium)
@@ -195,8 +218,12 @@ private fun GenreBarRow(
         Box(Modifier.fillMaxWidth().height(10.dp).clip(RoundedCornerShape(50)).background(MaterialTheme.colorScheme.surfaceContainerHighest)) {
             Box(
                 Modifier
-                    .fillMaxWidth(animated)
+                    .fillMaxWidth()
                     .height(10.dp)
+                    .graphicsLayer {
+                        scaleX = targetFraction
+                        transformOrigin = TransformOrigin(0f, 0.5f)
+                    }
                     .clip(RoundedCornerShape(50))
                     .background(MaterialTheme.colorScheme.primary),
             )
@@ -214,6 +241,7 @@ private fun GenreDetailSheet(
     onStartMix: () -> Unit,
     onDiscoverMore: () -> Unit,
     onShowYourTracks: () -> Unit,
+    onSelectSort: (GenreDetailSort) -> Unit,
     onExploreGenre: (String) -> Unit,
 ) {
     val sheetState = rememberModalBottomSheetState()
@@ -261,6 +289,24 @@ private fun GenreDetailSheet(
                 }
             }
 
+            if (state.detailTracks.isNotEmpty() && !state.isDiscoverMode) {
+                Row(
+                    modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 2.dp),
+                    horizontalArrangement = Arrangement.spacedBy(8.dp),
+                ) {
+                    FilterChip(
+                        selected = state.detailSort == GenreDetailSort.POPULAR,
+                        onClick = { onSelectSort(GenreDetailSort.POPULAR) },
+                        label = { Text("Popular") },
+                    )
+                    FilterChip(
+                        selected = state.detailSort == GenreDetailSort.AZ,
+                        onClick = { onSelectSort(GenreDetailSort.AZ) },
+                        label = { Text("A\u2013Z") },
+                    )
+                }
+            }
+
             LazyColumn(state = listState, modifier = Modifier.fillMaxSize().padding(bottom = 12.dp)) {
                 itemsIndexed(state.detailTracks, key = { index, track -> "${track.key}_$index" }) { _, track ->
                     GenreTrackRow(
@@ -268,7 +314,6 @@ private fun GenreDetailSheet(
                         allTracks = state.detailTracks,
                         genreTitle = "${genre.replaceFirstChar { it.uppercase() }}",
                         onMenu = { menuTrack = track },
-                        modifier = Modifier.animateItem(),
                     )
                 }
                 if (state.detailLoading) {

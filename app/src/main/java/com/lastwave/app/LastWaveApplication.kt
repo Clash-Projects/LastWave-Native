@@ -36,7 +36,6 @@ class LastWaveApplication : Application(), ImageLoaderFactory {
     @Inject lateinit var themeRepository: dagger.Lazy<ThemeRepository>
     @Inject lateinit var applicationScope: CoroutineScope
     @Inject lateinit var okHttpClient: dagger.Lazy<okhttp3.OkHttpClient>
-    @Inject lateinit var streamExtractor: dagger.Lazy<com.lastwave.app.data.music.YouTubeStreamExtractor>
     @Inject lateinit var innerTubeMusicApi: dagger.Lazy<com.lastwave.app.data.music.InnerTubeMusicApi>
     @Inject lateinit var ytMusicSyncManager: dagger.Lazy<com.lastwave.app.data.ytmusic.YtMusicSyncManager>
     @Inject lateinit var ytMusicHistorySyncManager: dagger.Lazy<com.lastwave.app.data.ytmusic.YtMusicHistorySyncManager>
@@ -78,7 +77,7 @@ class LastWaveApplication : Application(), ImageLoaderFactory {
         // On-demand lyric translation/romanization keeps its bounded result
         // cache under the app cache directory so Android may reclaim it.
         runCatching { com.lastwave.app.data.lyrics.LyricsTranslation.cacheDir = cacheDir }
-        // First-song OPUS warmup: visitorData + NewPipe + BotGuard must be
+        // First-song OPUS warmup: visitorData + BotGuard must be
         // ready before the first tap, not 2.5s after. Immediate and never
         // throws; the delayed block below keeps the rest lazy.
         // Duplicate launcher icons after an update or icon change: make sure only
@@ -87,9 +86,6 @@ class LastWaveApplication : Application(), ImageLoaderFactory {
             runCatching { themeRepository.get().reconcileAppIcon() }
         }
         applicationScope.launch(Dispatchers.IO) {
-            // NewPipe is optional fallback infrastructure. A broken extractor
-            // install must not escape an application-scope coroutine.
-            runCatching { streamExtractor.get().preWarm() }
             // Warm the InnerTube web config (visitor data) so the first
             // playback's direct-URL fast path can attach it immediately.
             runCatching { innerTubeMusicApi.get().preWarmPlayback() }

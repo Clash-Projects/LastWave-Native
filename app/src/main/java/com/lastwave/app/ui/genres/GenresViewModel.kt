@@ -10,6 +10,8 @@ import com.lastwave.app.data.generate.GenresRepository
 import com.lastwave.app.data.naming.PlaylistNamer
 import com.lastwave.app.data.playlist.PlaylistRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
+import java.util.concurrent.ConcurrentHashMap
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -54,6 +56,10 @@ class GenresViewModel @Inject constructor(
     val uiState: StateFlow<GenresUiState> = _uiState.asStateFlow()
     private var detailJob: Job? = null
     private var statsJob: Job? = null
+    private var prefetchJob: Job? = null
+    private val periodCache = ConcurrentHashMap<String, List<GenreStat>>()
+    private var detailPopularTracks: List<GeneratedTrack> = emptyList()
+    private var detailAzTracks: List<GeneratedTrack> = emptyList()
 
     init {
         loadGenres()
@@ -69,6 +75,12 @@ class GenresViewModel @Inject constructor(
 
     fun setPeriod(period: String) {
         if (period == _uiState.value.period) return
+        val cached = periodCache[period]
+        if (cached != null) {
+            statsJob?.cancel()
+            _uiState.update { it.copy(period = period, stats = cached, isLoading = false, error = null) }
+            return
+        }
         _uiState.update { it.copy(period = period) }
         loadGenres()
     }
@@ -76,12 +88,29 @@ class GenresViewModel @Inject constructor(
     private fun loadGenres() {
         statsJob?.cancel()
         val period = _uiState.value.period
-        _uiState.update { it.copy(isLoading = true, error = null) }
+        val cached = periodCache[period]
+        if (cached != null) {
+            _uiState.update { it.copy(isLoading = false, stats = cached, error = null) }
+            return
+        }
+        _uiState.update { it.copy(isLoading = it.stats.isEmpty(), error = null) }
         statsJob = viewModelScope.launch {
             try {
                 val stats = genresRepository.fetchGenreStats(period)
                 coroutineContext.ensureActive()
+                if (stats.isNotEmpty()) periodCache[period] = stats
                 _uiState.update { it.copy(isLoading = false, stats = stats) }
+                if (period == "overall" && stats.isNotEmpty() && prefetchJob?.isActive != true) {
+                    prefetchJob = viewModelScope.launch(Dispatchers.IO) {
+                        for ((p, _) in GENRE_PERIODS) {
+                            if (p == "overall" || periodCache.containsKey(p)) continue
+                            runCatching { genresRepository.fetchGenreStats(p) }
+                                .getOrNull()
+                                ?.takeIf { it.isNotEmpty() }
+                                ?.let { periodCache[p] = it }
+                        }
+                    }
+                }
             } catch (e: Exception) {
                 coroutineContext.ensureActive()
                 _uiState.update { it.copy(isLoading = false, error = e.message ?: "Couldn't load genres") }
@@ -90,6 +119,8 @@ class GenresViewModel @Inject constructor(
     }
 
     fun openDetail(genre: String) {
+        detailPopularTracks = emptyList()
+        detailAzTracks = emptyList()
         _uiState.update {
             it.copy(
                 detailGenre = genre,
@@ -106,18 +137,25 @@ class GenresViewModel @Inject constructor(
 
     fun closeDetail() {
         detailJob?.cancel()
+        detailPopularTracks = emptyList()
+        detailAzTracks = emptyList()
         _uiState.update { it.copy(detailGenre = null, detailTracks = emptyList(), isDiscoverMode = false, detailLoading = false) }
     }
 
     fun setDetailSort(sort: GenreDetailSort) {
         if (sort == _uiState.value.detailSort) return
-        _uiState.update { it.copy(detailSort = sort) }
-        if (sort == GenreDetailSort.AZ) {
-            _uiState.update { it.copy(detailTracks = it.detailTracks.sortedBy { t -> t.name.lowercase() }) }
+        val ordered = when (sort) {
+            GenreDetailSort.AZ -> detailAzTracks.ifEmpty {
+                detailPopularTracks.sortedBy { it.name.lowercase() }.also { detailAzTracks = it }
+            }
+            GenreDetailSort.POPULAR, GenreDetailSort.NEWEST -> detailPopularTracks
         }
+        _uiState.update { it.copy(detailSort = sort, detailTracks = ordered) }
     }
 
     fun showYourTracks() {
+        detailPopularTracks = emptyList()
+        detailAzTracks = emptyList()
         _uiState.update {
             it.copy(
                 isDiscoverMode = false,
@@ -142,9 +180,12 @@ class GenresViewModel @Inject constructor(
                 val fetched = genresRepository.fetchGenreTracks(genre, page)
                 // Repository fallbacks may swallow cancellation; a replaced sheet must never receive this result.
                 coroutineContext.ensureActive()
+                val popular = if (reset) fetched else detailPopularTracks + fetched
+                val az = popular.sortedBy { it.name.lowercase() }
+                detailPopularTracks = popular
+                detailAzTracks = az
                 _uiState.update { s ->
-                    val merged = if (reset) fetched else s.detailTracks + fetched
-                    val ordered = if (s.detailSort == GenreDetailSort.AZ) merged.sortedBy { it.name.lowercase() } else merged
+                    val ordered = if (s.detailSort == GenreDetailSort.AZ) az else popular
                     s.copy(detailTracks = ordered, detailLoading = false, detailPage = page + 1, detailHasMore = fetched.isNotEmpty())
                 }
             } catch (e: Exception) {
@@ -201,9 +242,13 @@ class GenresViewModel @Inject constructor(
             try {
                 val fresh = genresRepository.discoverMore(genre)
                 coroutineContext.ensureActive()
+                val tracks = fresh.ifEmpty { _uiState.value.detailTracks }
+                detailPopularTracks = tracks
+                detailAzTracks = tracks.sortedBy { it.name.lowercase() }
                 _uiState.update { s ->
+                    val ordered = if (s.detailSort == GenreDetailSort.AZ) detailAzTracks else tracks
                     s.copy(
-                        detailTracks = fresh.ifEmpty { s.detailTracks },
+                        detailTracks = ordered,
                         detailLoading = false,
                         detailHasMore = false,
                     )

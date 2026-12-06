@@ -10,6 +10,7 @@ import com.lastwave.app.data.network.LastFmApiService
 import com.lastwave.app.data.scrobbler.ExtraScrobblerPreferences
 import com.lastwave.app.data.scrobbler.ExtraService
 import com.lastwave.app.data.scrobbler.ExtraStatsRepository
+import com.lastwave.app.data.scrobbler.ListenBrainzClient
 import com.lastwave.app.data.ytmusic.YtMusicAuthManager
 import com.lastwave.app.util.ArtistHelper
 import kotlinx.coroutines.Dispatchers
@@ -42,6 +43,7 @@ class TasteProfileProvider @Inject constructor(
     private val songPlayStatsDao: SongPlayStatsDao,
     private val extraScrobblerPreferences: ExtraScrobblerPreferences,
     private val extraStatsRepository: ExtraStatsRepository,
+    private val listenBrainzClient: ListenBrainzClient,
 ) {
     private val json = Json { ignoreUnknownKeys = true }
     private val mutex = Mutex()
@@ -110,6 +112,7 @@ class TasteProfileProvider @Inject constructor(
         var localHistoryRecent: List<GeneratedTrack> = emptyList()
         var localHistoryTopTracks: List<GeneratedTrack> = emptyList()
         var localArtists: List<String> = emptyList()
+        var lbData: com.lastwave.app.data.scrobbler.ExtraStatsData? = null
 
         coroutineScope {
             val ytTasteDeferred = async(Dispatchers.IO) {
@@ -161,15 +164,16 @@ class TasteProfileProvider @Inject constructor(
             ytMusicLikedRaw = ytTaste?.likedTracks.orEmpty().map { it.toGeneratedTrack() }
             ytMusicFeedRaw = ytTaste?.feedTracks.orEmpty().map { it.toGeneratedTrack() }
 
-            val lbData = lbDeferred.await()
-            if (lbData != null) {
-                lbTopTracks = lbData.topTracks.map {
+            lbData = lbDeferred.await()
+            val lbSnapshot = lbData
+            if (lbSnapshot != null) {
+                lbTopTracks = lbSnapshot.topTracks.map {
                     GeneratedTrack(name = it.name, artist = it.artist, artworkUrl = it.artworkUrl, album = it.album, playcount = it.playCount.toLong())
                 }
-                lbRecentTracks = lbData.recent.map {
+                lbRecentTracks = lbSnapshot.recent.map {
                     GeneratedTrack(name = it.name, artist = it.artist, artworkUrl = it.artworkUrl, album = it.album)
                 }
-                lbTopArtists = lbData.topArtists.map { it.name }.filter { it.isNotBlank() }
+                lbTopArtists = lbSnapshot.topArtists.map { it.name }.filter { it.isNotBlank() }
             }
 
             val playStats = playStatsDeferred.await()
@@ -217,7 +221,7 @@ class TasteProfileProvider @Inject constructor(
             topArtistNames.isNotEmpty() || topTags.isNotEmpty()
         val hasPersonalSignals = hadLastFmTaste || ytMusicRecentRaw.isNotEmpty() ||
             ytMusicLikedRaw.isNotEmpty() || ytMusicFeedRaw.isNotEmpty() ||
-            lbTopTracks.isNotEmpty() || lbRecentTracks.isNotEmpty() ||
+            lbTopTracks.isNotEmpty() || lbRecentTracks.isNotEmpty() || lbTopArtists.isNotEmpty() ||
             localPlayTopTracks.isNotEmpty() || localHistoryRecent.isNotEmpty()
 
         // Seamless chart seeding fallback if user data is missing or user is a guest
@@ -309,10 +313,34 @@ class TasteProfileProvider @Inject constructor(
         val maxAffinity = affinity.values.maxOrNull()?.takeIf { it > 0.0 } ?: 1.0
         val normalizedAffinity = affinity.mapValues { (_, value) -> (value / maxAffinity).coerceIn(0.0, 1.0) }
 
+        val brainzData = lbData
+        val derivedBrainzTags = if (topTags.isEmpty() && brainzData != null && lbAccount?.connected == true) {
+            val tagCandidates: List<Pair<String, String?>> = brainzData.topArtists.take(10)
+                .map { Pair<String, String?>(it.name, it.mbid) }
+                .ifEmpty { lbRecentTracks.take(10).map { Pair<String, String?>(it.artist, null) } }
+            val hints = hashMapOf<String, String>()
+            (brainzData.recent + brainzData.topTracks).forEach { t ->
+                val ak = ArtistHelper.primaryArtist(t.artist).ifBlank { t.artist }.trim().lowercase()
+                if (ak.isNotBlank() && t.name.isNotBlank()) hints.putIfAbsent(ak, t.name)
+            }
+            val resolvedMap = runCatching {
+                listenBrainzClient.artistTagsBatch(tagCandidates, lbAccount, hints)
+            }.getOrDefault(emptyMap())
+            val tagScores = linkedMapOf<String, Int>()
+            tagCandidates.forEachIndexed { idx, (artistName, _) ->
+                val weight = (12 - idx).coerceAtLeast(1)
+                resolvedMap[artistName.trim().lowercase()].orEmpty().take(4).forEach { tag ->
+                    val cleanTag = tag.trim().lowercase()
+                    if (cleanTag.isNotBlank()) tagScores[cleanTag] = (tagScores[cleanTag] ?: 0) + weight
+                }
+            }
+            tagScores.entries.sortedByDescending { it.value }.take(12).map { it.key }.toSet()
+        } else emptySet()
+
         val recentArtists = recentRaw.map { it.artist.trim().lowercase() }.toSet()
         val topTrackKeys = (topTracksRaw + ytMusicLikedRaw + localPlayTopTracks).map { it.key }.toSet()
         val recentTrackKeys = (recentRaw + ytMusicRecentRaw + localHistoryRecent).map { it.key }.toSet()
-        val resolvedTags = topTags.ifEmpty {
+        val resolvedTags = topTags.ifEmpty { derivedBrainzTags }.ifEmpty {
             setOf("rock", "indie", "pop", "electronic", "hip-hop", "synthwave", "alternative", "rnb")
         }
 

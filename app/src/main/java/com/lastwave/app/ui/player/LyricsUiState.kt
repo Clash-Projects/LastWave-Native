@@ -14,6 +14,7 @@ sealed interface LyricsUiState {
         val plainLyrics: String? = null,
         val isInstrumental: Boolean = false,
         val source: String? = null,
+        val trackKey: String? = null,
     ) : LyricsUiState {
         val isRtl: Boolean get() = lines.any { it.isRtl } || isRtlText(plainLyrics)
     }

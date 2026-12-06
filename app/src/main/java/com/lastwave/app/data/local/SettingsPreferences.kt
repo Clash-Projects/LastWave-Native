@@ -142,11 +142,11 @@ enum class NowPlayingBackgroundStyle(val id: String, val title: String, val subt
 }
 
 enum class NowPlayingDesign(val id: String, val title: String, val subtitle: String) {
-    CLASSIC("classic", "Classic", "The original artwork player"),
-    ORBIT("orbit", "Orbit", "Circular artwork and a spacious centered stage"),
-    MOSAIC("mosaic", "Mosaic", "Asymmetric artwork with a bold editorial title"),
-    FOCUS("focus", "Focus", "A compact sleeve above a soft tonal control deck"),
-    GALLERY("gallery", "Gallery", "An arched artwork portrait with a quiet caption");
+    CLASSIC("classic", "Classic", "Wide play button with round skip buttons"),
+    ORBIT("orbit", "Orbit", "Circular playback buttons with a bold center"),
+    MOSAIC("mosaic", "Mosaic", "Asymmetric rounded playback buttons"),
+    FOCUS("focus", "Focus", "Compact tonal playback buttons"),
+    GALLERY("gallery", "Gallery", "Soft square playback buttons");
 
     companion object {
         fun fromId(id: String?): NowPlayingDesign = entries.firstOrNull { it.id == id } ?: CLASSIC
@@ -249,6 +249,8 @@ data class MiscSettings(
     val systemEffectsMode: Boolean = false,
     /** When true, shows floating button now playing instead of the bottom mini player card (Settings -> Experimental). */
     val buttonNowPlayingEnabled: Boolean = false,
+    /** Opt-in: show the active synced lyric line above the progress bar on Now Playing. */
+    val nowPlayingMiniLyricsEnabled: Boolean = false,
     /** When true, shows synced music video option in the Now Playing menu (Settings -> Experimental). On by default. */
     val musicVideoEnabled: Boolean = true,
     val musicVideoFullBleed: Boolean = false,
@@ -279,7 +281,7 @@ data class MiscSettings(
     /** Crossfade length in seconds; kept within the native settings slider range. */
     val crossfadeSeconds: Int = 5,
     /** Player seekbar visual style (Default, Wavy, Waveform). */
-    val lyricsStyle: LyricsStyle = LyricsStyle.DEFAULT,
+    val lyricsStyle: LyricsStyle = LyricsStyle.WAVE,
     val seekbarStyle: SeekbarStyle = SeekbarStyle.DEFAULT,
     /** Animated wavy seekbar in the player (kept for backward compatibility). */
     val wavySeekbarEnabled: Boolean = (seekbarStyle == SeekbarStyle.WAVY),
@@ -337,6 +339,8 @@ data class MiscSettings(
     val addonEnabled: Boolean = true,
     /** Configured HTTP addons supporting multiple concurrent servers. */
     val httpAddons: List<HttpAddonConfig> = emptyList(),
+    /** Several addons: ask them all at once (race) or one after another in list order. */
+    val addonRace: Boolean = true,
     /** Ids of Home tab sections the user hid ([HomeSection.id]).
      *  Empty = everything visible. Unknown ids are dropped on read. */
     val hiddenHomeSections: Set<String> = emptySet(),
@@ -580,6 +584,7 @@ class SettingsPreferences @Inject constructor(
         val STORAGE_CACHE_LAST_CLEAR_FREED_BYTES = longPreferencesKey("lw_storage_cache_last_clear_freed_bytes")
         val SYSTEM_EFFECTS_MODE = booleanPreferencesKey("lw_system_effects_mode")
         val BUTTON_NOW_PLAYING_ENABLED = booleanPreferencesKey("lw_button_now_playing_enabled")
+        val NOW_PLAYING_MINI_LYRICS_ENABLED = booleanPreferencesKey("lw_now_playing_mini_lyrics_enabled")
         val MUSIC_VIDEO_ENABLED = booleanPreferencesKey("lw_music_video_enabled")
         val MUSIC_VIDEO_FULL_BLEED = booleanPreferencesKey("lw_music_video_full_bleed")
         val NOW_PLAYING_DESIGN = stringPreferencesKey("lw_now_playing_design")
@@ -595,6 +600,7 @@ class SettingsPreferences @Inject constructor(
         val ADDON_NAME = stringPreferencesKey("lw_addon_name")
         val ADDON_ENABLED = booleanPreferencesKey("lw_addon_enabled")
         val HTTP_ADDONS_JSON = stringPreferencesKey("lw_http_addons_json")
+        val ADDON_RACE = booleanPreferencesKey("lw_addon_race")
         val CANVAS_ENABLED = booleanPreferencesKey("lw_canvas_enabled")
         val CANVAS_FULL_BLEED = booleanPreferencesKey("lw_canvas_full_bleed")
         val CANVAS_GRADIENT_BLUR_ENABLED = booleanPreferencesKey("lw_canvas_gradient_blur_enabled")
@@ -666,6 +672,7 @@ class SettingsPreferences @Inject constructor(
                 downloadQuality = p.readSafely(Keys.DOWNLOAD_QUALITY)?.takeIf { it in DOWNLOAD_QUALITIES } ?: 27,
                 systemEffectsMode = p.readSafely(Keys.SYSTEM_EFFECTS_MODE) ?: false,
                 buttonNowPlayingEnabled = p.readSafely(Keys.BUTTON_NOW_PLAYING_ENABLED) ?: false,
+                nowPlayingMiniLyricsEnabled = p.readSafely(Keys.NOW_PLAYING_MINI_LYRICS_ENABLED) ?: false,
                 musicVideoEnabled = p.readSafely(Keys.MUSIC_VIDEO_ENABLED) ?: true,
                 musicVideoFullBleed = p.readSafely(Keys.MUSIC_VIDEO_FULL_BLEED) ?: false,
                 nowPlayingDesign = NowPlayingDesign.fromId(p.readSafely(Keys.NOW_PLAYING_DESIGN)),
@@ -727,6 +734,7 @@ class SettingsPreferences @Inject constructor(
                 addonName = primaryAddon?.name ?: legacyName,
                 addonEnabled = primaryAddon?.enabled ?: legacyEnabled,
                 httpAddons = resolvedAddons,
+                addonRace = p.readSafely(Keys.ADDON_RACE) ?: true,
                 canvasEnabled = p.readSafely(Keys.CANVAS_ENABLED) ?: true,
                 canvasFullBleed = p.readSafely(Keys.CANVAS_FULL_BLEED) ?: true,
                 canvasGradientBlurEnabled = p.readSafely(Keys.CANVAS_GRADIENT_BLUR_ENABLED) ?: false,
@@ -804,6 +812,26 @@ class SettingsPreferences @Inject constructor(
     val httpAddons: StateFlow<List<HttpAddonConfig>> = settings
         .map { it.httpAddons }
         .stateIn(CoroutineScope(Dispatchers.IO + SupervisorJob()), SharingStarted.Eagerly, emptyList())
+
+    val addonRace: StateFlow<Boolean> = settings
+        .map { it.addonRace }
+        .stateIn(CoroutineScope(Dispatchers.IO + SupervisorJob()), SharingStarted.Eagerly, true)
+
+    suspend fun setAddonRace(enabled: Boolean) {
+        dataStore.edit { it[Keys.ADDON_RACE] = enabled }
+    }
+
+    suspend fun moveHttpAddon(id: String, offset: Int) {
+        dataStore.edit { prefs ->
+            val current = getCurrentAddons(prefs)
+            val from = current.indexOfFirst { it.id == id }
+            val to = from + offset
+            if (from < 0 || to !in current.indices) return@edit
+            val updated = current.toMutableList().apply { add(to, removeAt(from)) }
+            prefs[Keys.HTTP_ADDONS_JSON] = Json.encodeToString(updated)
+            syncLegacyAddonKeys(prefs, updated)
+        }
+    }
 
     suspend fun addHttpAddon(url: String, name: String): HttpAddonConfig {
         val trimmedUrl = url.trim()
@@ -1068,6 +1096,10 @@ class SettingsPreferences @Inject constructor(
 
     suspend fun setButtonNowPlayingEnabled(enabled: Boolean) {
         dataStore.edit { it[Keys.BUTTON_NOW_PLAYING_ENABLED] = enabled }
+    }
+
+    suspend fun setNowPlayingMiniLyricsEnabled(enabled: Boolean) {
+        dataStore.edit { it[Keys.NOW_PLAYING_MINI_LYRICS_ENABLED] = enabled }
     }
 
     suspend fun setStudioMasterClarity(enabled: Boolean) {

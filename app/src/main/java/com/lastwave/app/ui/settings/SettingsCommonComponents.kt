@@ -289,7 +289,7 @@ internal enum class GroupPosition { SINGLE, TOP, MIDDLE, BOTTOM }
 
 internal val GROUP_OUTER_RADIUS = 22.dp
 internal val GROUP_INNER_RADIUS = 6.dp
-internal val GROUP_GAP = 3.dp
+internal val GROUP_GAP = 2.dp
 
 internal fun groupShape(position: GroupPosition): RoundedCornerShape = when (position) {
     GroupPosition.SINGLE -> RoundedCornerShape(GROUP_OUTER_RADIUS)
@@ -356,7 +356,7 @@ internal fun SectionLabel(text: String) {
 internal fun IconBadge(icon: ImageVector, container: Color, tint: Color, modifier: Modifier = Modifier) {
     Box(
         modifier
-            .size(44.dp)
+            .size(46.dp)
             .clip(IconBadgeShape)
             .background(container),
         contentAlignment = Alignment.Center,
@@ -369,7 +369,7 @@ internal fun IconBadge(icon: ImageVector, container: Color, tint: Color, modifie
 internal fun IconBadge(painter: Painter, container: Color, tint: Color, modifier: Modifier = Modifier) {
     Box(
         modifier
-            .size(44.dp)
+            .size(46.dp)
             .clip(IconBadgeShape)
             .background(container),
         contentAlignment = Alignment.Center,

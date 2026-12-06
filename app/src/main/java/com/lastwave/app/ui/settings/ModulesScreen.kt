@@ -15,10 +15,13 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
 import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.ArrowDownward
+import androidx.compose.material.icons.rounded.ArrowUpward
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.Extension
 import androidx.compose.material3.Card
@@ -73,6 +76,7 @@ fun ModulesScreen(
     val notice by viewModel.notice.collectAsStateWithLifecycle()
     val preferModules by viewModel.preferModules.collectAsStateWithLifecycle()
     val httpAddons by viewModel.httpAddons.collectAsStateWithLifecycle()
+    val addonRace by viewModel.addonRace.collectAsStateWithLifecycle()
     val addonHealthMap by viewModel.addonHealthMap.collectAsStateWithLifecycle()
 
     var showAddonDialog by remember { mutableStateOf(false) }
@@ -168,7 +172,7 @@ fun ModulesScreen(
                 )
             }
 
-            items(httpAddons, key = { it.id }) { addon ->
+            itemsIndexed(httpAddons, key = { _, it -> it.id }) { index, addon ->
                 val health = addonHealthMap[addon.id]
                 Card(
                     shape = RoundedCornerShape(20.dp),
@@ -234,6 +238,15 @@ fun ModulesScreen(
                                 modifier = Modifier.weight(1f),
                             )
                             Row(verticalAlignment = Alignment.CenterVertically) {
+                                // Order only matters when addons are asked one after another.
+                                if (!addonRace && httpAddons.size > 1) {
+                                    IconButton(onClick = { viewModel.moveAddon(addon.id, -1) }, enabled = index > 0) {
+                                        Icon(Icons.Rounded.ArrowUpward, contentDescription = stringResource(R.string.mod_move_up_cd))
+                                    }
+                                    IconButton(onClick = { viewModel.moveAddon(addon.id, 1) }, enabled = index < httpAddons.lastIndex) {
+                                        Icon(Icons.Rounded.ArrowDownward, contentDescription = stringResource(R.string.mod_move_down_cd))
+                                    }
+                                }
                                 IconButton(
                                     onClick = { viewModel.testAddon(addon.id) },
                                     enabled = !busy,
@@ -255,6 +268,35 @@ fun ModulesScreen(
                                     Icon(Icons.Rounded.Delete, contentDescription = stringResource(R.string.mod_remove_cd))
                                 }
                             }
+                        }
+                    }
+                }
+            }
+
+            if (httpAddons.size > 1) {
+                item {
+                    Card(
+                        shape = RoundedCornerShape(20.dp),
+                        modifier = Modifier.fillMaxWidth(),
+                        colors = CardDefaults.cardColors(
+                            containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f),
+                        ),
+                    ) {
+                        Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
+                            Column(Modifier.weight(1f)) {
+                                Text(
+                                    stringResource(if (addonRace) R.string.mod_addon_race else R.string.mod_addon_order),
+                                    fontWeight = FontWeight.Bold,
+                                    style = MaterialTheme.typography.titleMedium,
+                                )
+                                Text(
+                                    stringResource(if (addonRace) R.string.mod_addon_race_desc else R.string.mod_addon_order_desc),
+                                    style = MaterialTheme.typography.bodySmall,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                )
+                            }
+                            Spacer(Modifier.width(12.dp))
+                            Switch(checked = addonRace, onCheckedChange = viewModel::setAddonRace)
                         }
                     }
                 }

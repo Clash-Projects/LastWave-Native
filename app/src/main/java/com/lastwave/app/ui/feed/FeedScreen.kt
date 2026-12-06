@@ -157,7 +157,6 @@ import com.lastwave.app.playback.PlayableTrack
 import com.lastwave.app.ui.common.ArtworkImage
 import com.lastwave.app.ui.common.ExpressiveHeader
 import com.lastwave.app.ui.common.ExpressiveGroupTrackRow
-import com.lastwave.app.ui.common.ExpressiveShuffleButton
 import com.lastwave.app.ui.common.groupPositionFor
 import com.lastwave.app.ui.common.HeaderActionIcon
 import com.lastwave.app.ui.common.TrackContextMenuSheet
@@ -901,6 +900,7 @@ fun FeedScreen(
                                             onPlayTrack = { track, title -> viewModel.playTrack(track, title) },
                                             onPlayTracksQueue = { tracks, idx, title -> viewModel.playTracksQueue(tracks, idx, title) },
                                             onShuffleTracksQueue = { tracks, title -> viewModel.shuffleTracksQueue(tracks, title) },
+                                            onEnqueueTracksQueue = { tracks, title -> viewModel.enqueueTracks(tracks, title) },
                                             onOpenFeedPlaylist = onOpenFeedPlaylist,
                                             onOpenAlbum = { title, artist, id -> artistAlbumNavigator.openAlbum(title, artist, id) },
                                             onTrackLongClick = { tray -> miniTrayTrack = tray },
@@ -994,6 +994,7 @@ fun FeedScreen(
                                                 onPlayTrack = { track, title -> viewModel.playTrack(track, title) },
                                                 onPlayTracksQueue = { tracks, idx, title -> viewModel.playTracksQueue(tracks, idx, title) },
                                                 onShuffleTracksQueue = { tracks, title -> viewModel.shuffleTracksQueue(tracks, title) },
+                                                onEnqueueTracksQueue = { tracks, title -> viewModel.enqueueTracks(tracks, title) },
                                                 onOpenFeedPlaylist = onOpenFeedPlaylist,
                                                 onOpenAlbum = { title, artist, id -> artistAlbumNavigator.openAlbum(title, artist, id) },
                                                 onTrackLongClick = { tray -> miniTrayTrack = tray },
@@ -1123,7 +1124,7 @@ fun FeedScreen(
                                             FeedSectionHeader(
                                                 title = stringResource(R.string.feed_quick_picks),
                                                 subtitle = stringResource(R.string.feed_trending_worth),
-                                                onShuffleClick = { viewModel.shuffleTracksQueue(sectionTracks, "Quick Picks") },
+                                                onAddToQueueClick = { viewModel.enqueueTracks(sectionTracks, "Quick Picks") },
                                                 onLongClick = { sectionMenuTarget = "quick_picks" to "Quick Picks" },
                                             )
                                             QuickPicksRows(
@@ -1163,7 +1164,7 @@ fun FeedScreen(
                                                 FeedSectionHeader(
                                                     title = section.title,
                                                     subtitle = section.subtitle,
-                                                    onShuffleClick = { viewModel.shuffleTracksQueue(section.items, section.title) },
+                                                    onAddToQueueClick = { viewModel.enqueueTracks(section.items, section.title) },
                                                     onLongClick = { sectionMenuTarget = "because_you_listen_to" to section.title },
                                                 )
                                                 FeedMediaRow(
@@ -1203,7 +1204,7 @@ fun FeedScreen(
                                             FeedSectionHeader(
                                                 title = stringResource(R.string.feed_fresh),
                                                 subtitle = stringResource(R.string.feed_fresh_sub),
-                                                onShuffleClick = { viewModel.shuffleTracksQueue(state.feedData.freshFinds, "Fresh Finds") },
+                                                onAddToQueueClick = { viewModel.enqueueTracks(state.feedData.freshFinds, "Fresh Finds") },
                                                 onLongClick = { sectionMenuTarget = "fresh_finds" to "Fresh Finds" },
                                             )
                                             FeedMediaRow(
@@ -1243,7 +1244,7 @@ fun FeedScreen(
                                             FeedSectionHeader(
                                                 title = stringResource(R.string.feed_jump),
                                                 subtitle = stringResource(R.string.feed_jump_sub),
-                                                onShuffleClick = { viewModel.playRecentQueue(state.feedData.jumpBackIn.shuffled(), 0) },
+                                                onAddToQueueClick = { viewModel.enqueueRecentTracks(state.feedData.jumpBackIn) },
                                                 onLongClick = { sectionMenuTarget = "jump_back_in" to "Jump Back In" },
                                             )
                                             FeedMediaRow(
@@ -1364,7 +1365,7 @@ fun FeedScreen(
                                             FeedSectionHeader(
                                                 title = stringResource(R.string.feed_favorites),
                                                 subtitle = stringResource(R.string.feed_favorites_sub),
-                                                onShuffleClick = { viewModel.playGeneratedQueue(state.feedData.heavyRotation.shuffled(), 0, "Heavy Rotation") },
+                                                onAddToQueueClick = { viewModel.enqueueGeneratedTracks(state.feedData.heavyRotation) },
                                                 onLongClick = { sectionMenuTarget = "heavy_rotation" to "Heavy Rotation" },
                                             )
                                             FeedMediaRow(
@@ -1437,7 +1438,7 @@ fun FeedScreen(
                                             FeedSectionHeader(
                                                 title = stringResource(R.string.feed_trending),
                                                 subtitle = stringResource(R.string.feed_trending_sub),
-                                                onShuffleClick = { viewModel.shuffleTracksQueue(state.feedData.charts, "Top Charts") },
+                                                onAddToQueueClick = { viewModel.enqueueTracks(state.feedData.charts, "Top Charts") },
                                                 onLongClick = { sectionMenuTarget = "trending_charts" to "Trending Charts" },
                                             )
                                             LazyRow(
@@ -1601,6 +1602,7 @@ fun FeedScreen(
                                                     onPlayTrack = { track, title -> viewModel.playTrack(track, title) },
                                                     onPlayTracksQueue = { tracks, idx, title -> viewModel.playTracksQueue(tracks, idx, title) },
                                                     onShuffleTracksQueue = { tracks, title -> viewModel.shuffleTracksQueue(tracks, title) },
+                                                    onEnqueueTracksQueue = { tracks, title -> viewModel.enqueueTracks(tracks, title) },
                                                     onOpenFeedPlaylist = onOpenFeedPlaylist,
                                                     onOpenAlbum = { title, artist, id -> artistAlbumNavigator.openAlbum(title, artist, id) },
                                                     onTrackLongClick = { tray -> miniTrayTrack = tray },

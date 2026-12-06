@@ -178,6 +178,12 @@ internal fun LyricsStateContent(
     modifier: Modifier = Modifier,
     content: @Composable (LyricsUiState) -> Unit,
 ) {
+    if (LocalLyricsStyleState.current.style == LyricsStyle.OLD) {
+        com.lastwave.app.ui.player.oldlyrics.OldLyricsStateContent(
+            lyricsState, signature, transitionSpec, label, modifier, content,
+        )
+        return
+    }
     SharedTransitionLayout(modifier) {
         AnimatedContent(
             targetState = lyricsState,
@@ -197,6 +203,10 @@ internal fun LyricsStateContent(
 /** The card centred in the lyrics area: while lyrics load, or when none were found. */
 @Composable
 internal fun LyricsSignatureStatus(mode: SignatureMode, onRetry: () -> Unit = {}) {
+    if (LocalLyricsStyleState.current.style == LyricsStyle.OLD) {
+        com.lastwave.app.ui.player.oldlyrics.OldLyricsSignatureStatus(mode, onRetry)
+        return
+    }
     Box(
         modifier = Modifier.fillMaxSize().padding(horizontal = 28.dp),
         contentAlignment = Alignment.Center,
@@ -217,6 +227,7 @@ internal fun LyricsSignatureCard(
 ) {
     val signature = LocalLyricsSignature.current ?: return
     val animate = !rememberReduceMotion()
+    val playerForeground = LocalPlayerForeground.current
     val useAppFont = MaterialTheme.typography.bodyLarge.fontFamily != FontFamily.Default
     val boldFont = LocalUseBoldFont.current
     val titleFont = if (useAppFont) lyricsLeadFontFamily(boldFont) else FontFamily.Default
@@ -240,7 +251,7 @@ internal fun LyricsSignatureCard(
                 letterSpacing = (-0.5).sp,
                 textAlign = TextAlign.Center,
             ),
-            color = Color.White,
+            color = playerForeground,
             maxLines = 2,
             overflow = TextOverflow.Ellipsis,
             modifier = Modifier.signatureShared("title"),
@@ -256,7 +267,7 @@ internal fun LyricsSignatureCard(
                     lineHeight = 22.sp,
                     textAlign = TextAlign.Center,
                 ),
-                color = Color.White.copy(alpha = 0.72f),
+                color = playerForeground.copy(alpha = 0.72f),
                 maxLines = 1,
                 overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.signatureShared("artist"),
@@ -283,6 +294,7 @@ internal fun LyricsSignatureCard(
         }
         SignatureWordmark(
             accent = signature.accent,
+            foreground = playerForeground,
             font = markFont,
             shine = animate,
             modifier = Modifier.signatureShared("wordmark"),
@@ -290,11 +302,11 @@ internal fun LyricsSignatureCard(
         when (mode) {
             SignatureMode.Loading -> {
                 Spacer(Modifier.height(18.dp))
-                SignatureLoadingLine(animate)
+                SignatureLoadingLine(animate, playerForeground)
             }
             SignatureMode.NotFound -> {
                 Spacer(Modifier.height(18.dp))
-                SignatureNotFound(trackKey = signature.trackKey, onRetry = onRetry)
+                SignatureNotFound(trackKey = signature.trackKey, foreground = playerForeground, onRetry = onRetry)
             }
             SignatureMode.Intro -> Unit
         }
@@ -309,11 +321,12 @@ internal fun LyricsSignatureCard(
 @Composable
 private fun SignatureWordmark(
     accent: Color,
+    foreground: Color,
     font: FontFamily,
     shine: Boolean,
     modifier: Modifier = Modifier,
 ) {
-    val glow = lerp(accent, Color.White, 0.45f)
+    val glow = lerp(accent, foreground, 0.45f)
     val style = TextStyle(
         fontFamily = font,
         fontWeight = FontWeight.Bold,
@@ -351,7 +364,7 @@ private fun SignatureWordmark(
         // offscreen layer keeps the sweep inside the letters (SrcAtop).
         Text(
             text = text,
-            style = style.copy(color = lerp(Color.White, accent, 0.30f)),
+            style = style.copy(color = lerp(foreground, accent, 0.30f)),
             maxLines = 1,
             modifier = Modifier
                 .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
@@ -363,7 +376,7 @@ private fun SignatureWordmark(
                     val x = -band + (size.width + 2f * band) * p
                     drawRect(
                         brush = Brush.linearGradient(
-                            listOf(Color.Transparent, Color.White, Color.White, Color.Transparent),
+                            listOf(Color.Transparent, foreground, foreground, Color.Transparent),
                             start = Offset(x - band / 2f, 0f),
                             end = Offset(x + band / 2f, size.height),
                         ),
@@ -424,7 +437,7 @@ private fun SignatureEqualizer(animate: Boolean, color: Color) {
 
 /** A short status line that rolls to the next phrase while lyrics load. */
 @Composable
-private fun SignatureLoadingLine(animate: Boolean) {
+private fun SignatureLoadingLine(animate: Boolean, foreground: Color) {
     val lines = stringArrayResource(R.array.ly_signature_loading)
     var step by remember { mutableIntStateOf(0) }
     LaunchedEffect(Unit) {
@@ -437,7 +450,7 @@ private fun SignatureLoadingLine(animate: Boolean) {
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(10.dp),
     ) {
-        SignatureEqualizer(animate = animate, color = Color.White.copy(alpha = 0.6f))
+        SignatureEqualizer(animate = animate, color = foreground.copy(alpha = 0.6f))
         AnimatedContent(
             targetState = lines[step % lines.size],
             transitionSpec = {
@@ -449,7 +462,7 @@ private fun SignatureLoadingLine(animate: Boolean) {
             Text(
                 text = line,
                 style = MaterialTheme.typography.bodyMedium,
-                color = Color.White.copy(alpha = 0.70f),
+                color = foreground.copy(alpha = 0.70f),
                 maxLines = 1,
             )
         }
@@ -458,27 +471,27 @@ private fun SignatureLoadingLine(animate: Boolean) {
 
 /** Warm apology, addressed differently each song, with the retry kept close. */
 @Composable
-private fun SignatureNotFound(trackKey: String, onRetry: () -> Unit) {
+private fun SignatureNotFound(trackKey: String, foreground: Color, onRetry: () -> Unit) {
     val addresses = stringArrayResource(R.array.ly_signature_address)
     val address = remember(trackKey) { addresses.random() }
     Column(horizontalAlignment = Alignment.CenterHorizontally) {
         Text(
             text = stringResource(R.string.ly_signature_not_found, address),
             style = MaterialTheme.typography.titleMedium.copy(fontWeight = FontWeight.SemiBold),
-            color = Color.White.copy(alpha = 0.92f),
+            color = foreground.copy(alpha = 0.92f),
             textAlign = TextAlign.Center,
         )
         Spacer(Modifier.height(4.dp))
         Text(
             text = stringResource(R.string.ly_signature_not_found_hint),
             style = MaterialTheme.typography.bodyMedium,
-            color = Color.White.copy(alpha = 0.62f),
+            color = foreground.copy(alpha = 0.62f),
             textAlign = TextAlign.Center,
         )
         Spacer(Modifier.height(10.dp))
         TextButton(
             onClick = onRetry,
-            colors = ButtonDefaults.textButtonColors(contentColor = Color.White.copy(alpha = 0.9f)),
+            colors = ButtonDefaults.textButtonColors(contentColor = foreground.copy(alpha = 0.9f)),
         ) {
             Icon(Icons.Rounded.Refresh, contentDescription = null, Modifier.size(18.dp))
             Spacer(Modifier.width(8.dp))

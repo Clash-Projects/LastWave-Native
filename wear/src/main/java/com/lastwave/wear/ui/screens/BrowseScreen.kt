@@ -22,21 +22,23 @@ import androidx.wear.compose.material3.*
 import com.lastwave.core.sync.WearPlaylistItem
 
 @Composable
-fun HomeScreen(connected: Boolean, onRetry: () -> Unit, onNowPlaying: () -> Unit,
-    onPlaylists: () -> Unit, onQueue: () -> Unit) {
+fun HomeScreen(connected: Boolean, outputOnWatch: Boolean, onRetry: () -> Unit, onNowPlaying: () -> Unit,
+    onToggleOutput: () -> Unit, onPlaylists: () -> Unit, onQueue: () -> Unit) {
     WatchList("LastWave") {
-        if (!connected) item { WatchAction("Phone not connected", "Retry connection", onRetry) }
-        item { WatchAction("Now Playing", "Control your phone", onNowPlaying) }
-        item { WatchAction("Playlists", "Chosen on your phone", onPlaylists) }
+        if (!connected && !outputOnWatch) item { WatchAction("Phone not connected", "Retry connection", onRetry) }
+        item { WatchAction("Now Playing", if (outputOnWatch) "Play independently" else "Control playback", onNowPlaying) }
+        item { WatchAction(if (outputOnWatch) "Playing on this watch" else "Playing on your phone",
+            if (outputOnWatch) "Tap to switch to phone" else "Tap to play independently", onToggleOutput) }
+        item { WatchAction("Playlists", "Synced for your watch", onPlaylists) }
         item { WatchAction("Queue", "Upcoming tracks", onQueue) }
     }
 }
 
 @Composable
 fun BrowseScreen(playlists: List<WearPlaylistItem>, connected: Boolean,
-    onRetry: () -> Unit, onOpenPlaylist: (WearPlaylistItem) -> Unit) {
+    onRetry: () -> Unit, onOpenPlaylist: (WearPlaylistItem) -> Unit, standalone: Boolean = false) {
     WatchList("Playlists") {
-        if (!connected) item { WatchAction("Phone not connected", "Retry connection", onRetry) }
+        if (!connected && !standalone) item { WatchAction("Phone not connected", "Retry connection", onRetry) }
         if (playlists.isEmpty()) item { WatchMessage("Choose playlists in LastWave phone settings > Wear OS") }
         items(playlists, key = { it.id }) { playlist ->
             FilledTonalButton(onClick = { onOpenPlaylist(playlist) }, modifier = Modifier.fillMaxWidth(),

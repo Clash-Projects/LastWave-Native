@@ -64,8 +64,8 @@ import javax.inject.Singleton
 
 /**
  * Client for the same private InnerTube endpoints used by the YouTube Music
- * web/mobile clients. Search uses WEB_REMIX; playback delegates first to
- * InnerTubeX and keeps the older direct/NewPipe extractors as bounded fallbacks.
+ * web/mobile clients. Search uses WEB_REMIX; playback resolves through direct
+ * InnerTube clients first (VISIONOS preferred) with InnerTubeX QuickJS as fallback.
  *
  * Anonymous by default — but when a YouTube Music account is connected via
  * [YtMusicAuthManager], requests can opt in to the account's cookies +
@@ -79,7 +79,6 @@ import javax.inject.Singleton
 @Singleton
 class InnerTubeMusicApi @Inject constructor(
     internal val http: OkHttpClient,
-    internal val streamExtractor: YouTubeStreamExtractor,
     internal val innerTubeXExtractor: InnerTubeXStreamExtractor,
     internal val ytAuth: YtMusicAuthManager,
     internal val settingsPreferences: SettingsPreferences,
@@ -174,14 +173,13 @@ class InnerTubeMusicApi @Inject constructor(
             true
         }
         matchCache.values.removeIf { it.videoId == videoId }
-        streamExtractor.invalidateCache(videoId)
     }
 
     /** Marks the exact extractor/client that produced a rejected URL, then
      * clears its state so the next attempt cannot pick the same stale result. */
     fun reportPlaybackFailure(videoId: String, rejected: YouTubeAudioStream? = null) {
         val stream = rejected ?: lastResolvedStreams[resolutionKey(videoId, playbackAuthScope())]
-        if (stream != null && stream.clientProfile != NEWPIPE_SOURCE) {
+        if (stream != null) {
             // A reused player script may be the cause; fetch a fresh one next time.
             if (stream.clientProfile.startsWith("WEB_REMIX")) cachedVideoCipherContext = null
             failedClientsUntil[clientFailureKey(videoId, stream.clientProfile, stream.authScope)] =
@@ -204,11 +202,6 @@ class InnerTubeMusicApi @Inject constructor(
             if (!key.startsWith("$videoId|")) return@removeIf false
             request.deferred.cancel()
             true
-        }
-        if (stream == null || stream.clientProfile == NEWPIPE_SOURCE) {
-            streamExtractor.invalidatePlayerState(videoId)
-        } else {
-            streamExtractor.invalidateCache(videoId)
         }
     }
 
@@ -1432,6 +1425,52 @@ class InnerTubeMusicApi @Inject constructor(
         finalResults
     }
 
+    /**
+     * Unfiltered YouTube Music search (mixed songs + official uploads/videos),
+     * matching LastWave-Desktop's search_mixed() when Songs-only search returns
+     * wrong covers/remixes or misses the upload.
+     */
+    suspend fun searchMixed(
+        query: String,
+        limit: Int = 20,
+    ): List<YouTubeMusicTrack> = withContext(Dispatchers.IO) {
+        if (query.isBlank()) return@withContext emptyList()
+        val config = getWebConfig()
+        val ytMusic = runCatching {
+            val body = buildJsonObject {
+                put("context", context("WEB_REMIX", config.clientVersion, config.visitorData))
+                put("query", query.trim())
+            }
+            val root = post(
+                url = "$MUSIC_API/search?key=${config.apiKey}&prettyPrint=false",
+                body = body,
+                clientName = "WEB_REMIX",
+                clientVersion = config.clientVersion,
+                userAgent = WEB_USER_AGENT,
+                callTimeoutMs = SEARCH_REQUEST_TIMEOUT_MS,
+            )
+            parseSongRenderers(root)
+        }.getOrDefault(emptyList())
+        val items = if (ytMusic.isNotEmpty()) ytMusic else runCatching {
+            val body = buildJsonObject {
+                put("context", context("WEB", "2.20261011.05.00", null))
+                put("query", query.trim())
+            }
+            val root = post(
+                url = "$YOUTUBE_API/search?key=AIzaSyAO_FJ2SlqAz8GlBg1fA54p0wDE7Xk80mU&prettyPrint=false",
+                body = body,
+                clientName = "WEB",
+                clientVersion = "2.20261011.05.00",
+                userAgent = WEB_USER_AGENT,
+                origin = YOUTUBE_ORIGIN,
+                referer = "$YOUTUBE_ORIGIN/",
+                callTimeoutMs = SEARCH_REQUEST_TIMEOUT_MS,
+            )
+            parseSongRenderers(root)
+        }.getOrDefault(emptyList())
+        items.distinctBy { it.videoId }.filter { it.videoId.isNotBlank() }.take(limit)
+    }
+
     suspend fun fetchPodcastHome(): List<PodcastShelf> = withContext(Dispatchers.IO) {
         val root = podcastBrowseRoot(PODCASTS_BROWSE_ID)
         PodcastParser.parseHome(root)
@@ -2587,7 +2626,7 @@ class InnerTubeMusicApi @Inject constructor(
                 val cachedPlaceholder = webConfig
                 if (cachedPlaceholder == null) {
                     // First config of the session: block — callers cannot
-                    // proceed without any visitor data at all.
+                    // proceed without visitor data (VISIONOS/ANDROID_VR reject empty visitorData).
                     val fetched = try {
                         fetchWebConfig()
                     } catch (cancellation: kotlinx.coroutines.CancellationException) {
@@ -2595,9 +2634,21 @@ class InnerTubeMusicApi @Inject constructor(
                     } catch (error: Exception) {
                         null
                     }
-                    if (fetched != null) {
-                        webConfig = fetched
-                        return@withLock fetched
+                    val resolved = if (fetched?.hasRealVisitorData() == true) {
+                        fetched
+                    } else {
+                        val freshVisitor = runCatching { fetchFreshVisitorData() }.getOrNull()
+                        if (isValidVisitorData(freshVisitor)) {
+                            WebConfig(
+                                apiKey = fetched?.apiKey ?: FALLBACK_WEB_KEY,
+                                clientVersion = fetched?.clientVersion ?: FALLBACK_WEB_VERSION,
+                                visitorData = freshVisitor,
+                            )
+                        } else fetched
+                    }
+                    if (resolved != null) {
+                        webConfig = resolved
+                        return@withLock resolved
                     }
                 } else {
                     // Placeholder in hand: refresh off the critical path so a
@@ -2658,7 +2709,7 @@ class InnerTubeMusicApi @Inject constructor(
         )
     }
 
-    private suspend fun fetchFreshVisitorData(): String? = withContext(Dispatchers.IO) {
+    internal suspend fun fetchFreshVisitorData(): String? = withContext(Dispatchers.IO) {
         val consentCookie = "CONSENT=YES+cb.20210328-17-p0.en+FX+100; SOCS=CAISEwgDEgk0ODE3Nzk3MjQaAmVuIAEaBgiA_LyaBg"
         // 1. Try /youtubei/v1/visitor_id
         try {
@@ -2779,9 +2830,9 @@ class InnerTubeMusicApi @Inject constructor(
                 val userCookies = ytAuth.cookieHeaderValue(account)
                 val fullCookies = if (userCookies.isNullOrBlank()) consentCookies else "$consentCookies; $userCookies"
                 builder.header("Cookie", fullCookies)
-                ytAuth.authorizationHeaderValue(account = account)?.let { builder.header("Authorization", it) }
-                builder.header("X-Origin", YOUTUBE_MUSIC_ORIGIN)
-                builder.header("Origin", YOUTUBE_MUSIC_ORIGIN)
+                ytAuth.authorizationHeaderValue(origin = origin, account = account)?.let { builder.header("Authorization", it) }
+                builder.header("X-Origin", origin)
+                builder.header("Origin", origin)
                 val pageId = account.pageId.takeIf { it.isNotBlank() }
                 if (pageId != null) {
                     builder.header("X-Goog-PageId", pageId)
@@ -2949,7 +3000,7 @@ class InnerTubeMusicApi @Inject constructor(
                 AppLanguage.PORTUGUESE_BRAZIL -> "BR"
                 AppLanguage.SPANISH -> if (sysCountry in LATIN_AMERICA_OR_SPAIN) sysCountry else "ES"
                 AppLanguage.INDONESIAN -> "ID"
-                AppLanguage.HINDI -> "IN"
+                AppLanguage.HINDI, AppLanguage.BENGALI -> "IN"
                 AppLanguage.GERMAN -> if (sysCountry in setOf("AT", "CH", "DE")) sysCountry else "DE"
                 AppLanguage.FRENCH -> if (sysCountry in setOf("BE", "CA", "CH", "FR")) sysCountry else "FR"
                 AppLanguage.ITALIAN -> if (sysCountry == "CH") sysCountry else "IT"
@@ -3003,44 +3054,6 @@ class InnerTubeMusicApi @Inject constructor(
 
     internal data class WebConfig(val apiKey: String, val clientVersion: String, val visitorData: String?)
 
-    internal data class PlayerClient(
-        val name: String,
-        val version: String,
-        val apiKey: String,
-        val userAgent: String,
-        val osName: String? = null,
-        val osVersion: String? = null,
-        val deviceMake: String? = null,
-        val deviceModel: String? = null,
-        val androidSdkVersion: String? = null,
-    ) {
-        val key = "$name@$version"
-        /** Web clients must present a signatureTimestamp in the player
-         *  request; app/TV clients resolve fine without one. */
-        val needsSignatureTimestamp: Boolean
-            get() = name == "WEB_REMIX" || name == "WEB_EMBEDDED_PLAYER" || name == "MWEB" || name == "TVHTML5_SIMPLY_EMBEDDED_PLAYER"
-        val needsPoToken: Boolean
-            get() = name == "WEB_REMIX" || name == "WEB_EMBEDDED_PLAYER" || name == "MWEB" || name == "ANDROID_MUSIC" || name == "ANDROID"
-        /** TVHTML5 mints readable URLs only when the media URL carries a GVS
-         *  `pot=` token (the player body itself needs none). */
-        val needsGvsPoToken: Boolean
-            get() = needsPoToken || name == "TVHTML5" || name == "TVHTML5_SIMPLY_EMBEDDED_PLAYER"
-        val origin = if (name == "WEB_REMIX") YOUTUBE_MUSIC_ORIGIN else YOUTUBE_ORIGIN
-        val referer = when (name) {
-            "WEB_REMIX" -> "$YOUTUBE_MUSIC_ORIGIN/"
-            "TVHTML5", "TVHTML5_SIMPLY_EMBEDDED_PLAYER" -> "$YOUTUBE_ORIGIN/tv"
-            "WEB_EMBEDDED_PLAYER" -> "$YOUTUBE_ORIGIN/embed"
-            else -> "$YOUTUBE_ORIGIN/"
-        }
-        val streamRequestHeaders = buildMap {
-            put("User-Agent", userAgent)
-            put("X-YouTube-Client-Name", CLIENT_IDS[name] ?: name)
-            put("X-YouTube-Client-Version", version)
-            put("Origin", origin)
-            put("Referer", referer)
-        }
-    }
-
     companion object {
         /** Continuation pages followed for a full artist release grid. */
         const val ARTIST_RELEASE_MAX_PAGES = 10
@@ -3050,23 +3063,6 @@ class InnerTubeMusicApi @Inject constructor(
         val ARABIC_COUNTRIES = setOf("SA", "EG", "AE", "IQ", "MA", "DZ", "SD", "YE", "SY", "TN", "JO", "LY", "LB", "OM", "KW", "QA", "BH")
         val ENGLISH_COUNTRIES = setOf("US", "GB", "CA", "AU", "NZ", "IE", "ZA")
         val JSON_MEDIA_TYPE = "application/json; charset=utf-8".toMediaType()
-        val CLIENT_IDS = mapOf(
-            "WEB" to "1",
-            "WEB_REMIX" to "67",
-            "IOS" to "5",
-            "IOS_MUSIC" to "26",
-            "IOS_CREATOR" to "15",
-            "ANDROID" to "3",
-            "ANDROID_MUSIC" to "21",
-            "ANDROID_VR" to "28",
-            "ANDROID_TESTSUITE" to "30",
-            "ANDROID_CREATOR" to "14",
-            "TVHTML5" to "7",
-            "TVHTML5_SIMPLY_EMBEDDED_PLAYER" to "85",
-            "VISIONOS" to "101",
-            "WEB_EMBEDDED_PLAYER" to "56",
-            "MWEB" to "62",
-        )
         const val YOUTUBE_MUSIC_ORIGIN = "https://music.youtube.com"
         const val YOUTUBE_ORIGIN = "https://www.youtube.com"
         const val MUSIC_API = "https://music.youtube.com/youtubei/v1"
@@ -3086,52 +3082,33 @@ class InnerTubeMusicApi @Inject constructor(
         /** Per-client bound for the direct-URL fast path (single POST, no
          *  extras). Relaxed for slow devices: a fast first success still
          *  wins the race, only the worst case waits longer. */
-        const val DIRECT_FAST_CLIENT_TIMEOUT_MS = 4_000L
+        const val DIRECT_FAST_CLIENT_TIMEOUT_MS = 8_000L
         /** Bound for the mandatory visitor-data bootstrap on the fast path.
          *  VISIONOS/ANDROID_VR answer LOGIN_REQUIRED with zero formats when
          *  visitor data is missing, so a resolve without it burns the whole
          *  fast-path budget on guaranteed misses. */
-        const val VISITOR_BOOTSTRAP_BUDGET_MS = 3_000L
+        const val VISITOR_BOOTSTRAP_BUDGET_MS = 4_000L
         /** Cooldown before the fast path retries a failed visitor bootstrap. */
         const val VISITOR_BOOTSTRAP_RETRY_COOLDOWN_MS = 60_000L
-        /** Bound for a warm PoToken mint on the fast path. The engine is
-         *  pre-warmed at startup, so a cache hit lands in milliseconds;
-         *  anything slower proceeds without a token. */
-        const val POTOKEN_FAST_BUDGET_MS = 1_000L
+        const val POTOKEN_FAST_BUDGET_MS = 8_000L
         /** Whole fast path must settle inside this budget before heavier stages run. */
-        const val DIRECT_FAST_PATH_BUDGET_MS = 6_000L
+        const val DIRECT_FAST_PATH_BUDGET_MS = 16_000L
         // A signed-in web response may require a cold local JS solver; anonymous clients keep their short budget.
         const val AUTHENTICATED_CIPHER_PATH_BUDGET_MS = 24_000L
         const val AUTHENTICATED_CIPHER_CLIENT_BUDGET_MS = 20_000L
         /** Whole-call cap for one player-API POST (connect + read + body). */
         const val PLAYER_REQUEST_CALL_TIMEOUT_MS = 20_000L
-        /** Max wait on the direct-client/NewPipe race before the last-resort stage. */
-        const val CLIENT_RACE_TIMEOUT_MS = 8_000L
         /** Hard cap for one full stream resolution; callers retry with fresh state. */
         const val STREAM_RESOLVE_TOTAL_TIMEOUT_MS = 40_000L
         /** Bound for the InnerTubeX cipher stage so a hung resolve fails fast. */
-        const val INNERTUBEX_STAGE_TIMEOUT_MS = 7_000L
+        const val INNERTUBEX_STAGE_TIMEOUT_MS = 10_000L
         /** Signed-in budget: covers the age-gate retry on the account's clients. */
         const val SIGNED_IN_INNERTUBEX_STAGE_TIMEOUT_MS = 16_000L
-        /** Bound for the last-resort NewPipe stage. */
-        const val NEWPIPE_FALLBACK_TIMEOUT_MS = 9_000L
         /** Overall budget for promoting a staged YouTube stream from MusicPlayer. */
         const val YOUTUBE_PROMOTE_BUDGET_MS = 12_000L
-        /** No-cipher clients tried first, in order (mirrors limusic's fallback order). */
-        /**
-         * Audio clients for the direct fast path. IOS is deliberately absent:
-         * its googlevideo URLs require an iOS-attested GVS PO token (see
-         * InnerTubeX PlaybackClientCatalog: gvs = iosGvsRequired) which this
-         * app cannot mint, so YouTube serves ~60s of audio and then answers
-         * 403 — the "song stops at 1:00" bug. ANDROID_VR / VISIONOS need no
-         * PO token and play the whole file when fetched in bounded <=512 KB
-         * ranges (ChunkedRangeDataSource). IOS stays in VIDEO_CLIENT_ORDER,
-         * where clips are short and muted.
-         */
-        val DIRECT_FAST_CLIENT_ORDER = listOf("TVHTML5", "VISIONOS", "ANDROID_TESTSUITE", "ANDROID_VR", "WEB_REMIX")
         const val VIDEO_LOG_TAG = "InnerTubeVideo"
         /** Clients that return video formats without a signed-in session. */
-        val VIDEO_CLIENT_ORDER = listOf("ANDROID_VR", "VISIONOS", "IOS", "TVHTML5")
+        val VIDEO_CLIENT_ORDER = listOf("VISIONOS", "ANDROID_VR", "IOS", "TVHTML5")
         val ALIGNMENT_AUDIO_CLIENT_ORDER = listOf("VISIONOS", "ANDROID_VR")
         const val VIDEO_CLIENT_TIMEOUT_MS = 6_000L
         const val VIDEO_CIPHER_CONTEXT_TTL_MS = 30 * 60 * 1000L
@@ -3153,8 +3130,6 @@ class InnerTubeMusicApi @Inject constructor(
         const val URL_EXPIRY_MARGIN_MS = 2 * 60 * 1000L
         const val REQUEST_RETRY_BASE_DELAY_MS = 250L
         const val REQUEST_RETRY_JITTER_MS = 180L
-        const val NEWPIPE_RETRY_BASE_DELAY_MS = 300L
-        const val NEWPIPE_RETRY_JITTER_MS = 220L
         const val UNKNOWN_STREAM_EXPIRY_TTL_MS = 5 * 60 * 1000L
 
         val CONFIRMED_UNAVAILABLE_REASONS = listOf(
@@ -3177,7 +3152,6 @@ class InnerTubeMusicApi @Inject constructor(
         const val STREAM_TTL_MS = 4 * 60 * 60 * 1000L
         const val MAX_MATCH_CACHE_ENTRIES = 1024
         const val FALLBACK_TOKEN_SESSION = "lastwave_session"
-        const val NEWPIPE_SOURCE = "NEWPIPE"
         const val ANONYMOUS_AUTH_SCOPE = "anonymous"
         const val STREAM_LOG_TAG = "LastWaveStream"
         const val PLAYLIST_LOG_TAG = "LastWavePlaylist"
@@ -3190,122 +3164,6 @@ class InnerTubeMusicApi @Inject constructor(
         const val PODCASTS_BROWSE_ID = "FEmusic_podcasts"
         const val PODCAST_EPISODES_SEARCH_FILTER = "EgWKAQJIAWoSEBEQAxAQEAUQChAOEAkQBBAV"
         val CODEC_PATTERN = Regex("""codecs?=[\"']([^\"']+)[\"']""", RegexOption.IGNORE_CASE)
-        internal val PLAYER_CLIENTS = listOf(
-            PlayerClient(
-                name = "ANDROID_VR",
-                version = "1.60.19",
-                apiKey = "AIzaSyD-p045F_WzU-vA_YgX20SCx4KAo",
-                userAgent = "com.google.android.apps.youtube.vr.oculus/1.60.19 (Linux; U; Android 12; en_US; Quest 3; Build/SQ3A.220605.009.A1) gzip",
-                osName = "Android",
-                osVersion = "12",
-                deviceMake = "Oculus",
-                deviceModel = "Quest 3",
-                androidSdkVersion = "32",
-            ),
-            PlayerClient(
-                name = "VISIONOS",
-                version = "0.1",
-                apiKey = "AIzaSyB-63vPrdThhKuerbB2N_l7Kwwcxj6yUAc",
-                userAgent = "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/18.0 Safari/605.1.15",
-                osName = "visionOS",
-                osVersion = "1.3.21O771",
-                deviceMake = "Apple",
-                deviceModel = "RealityDevice14,1",
-            ),
-            PlayerClient(
-                name = "TVHTML5",
-                version = "7.20260308.08.00",
-                apiKey = "AIzaSyAO_FJ2SlqAz8GlBg1fA54p0wDE7Xk80mU",
-                userAgent = "Mozilla/5.0 (SMART-TV; Linux; Tizen 6.0) AppleWebKit/537.36 (KHTML, like Gecko) SamsungBrowser/4.0 Chrome/76.0.3809.146 TV Safari/537.36",
-            ),
-            PlayerClient(
-                name = "TVHTML5_SIMPLY_EMBEDDED_PLAYER",
-                version = "2.0",
-                apiKey = "AIzaSyAO_FJ2SlqAz8GlBg1fA54p0wDE7Xk80mU",
-                userAgent = "Mozilla/5.0 (SMART-TV; Linux; Tizen 6.0) AppleWebKit/537.36 (KHTML, like Gecko) SamsungBrowser/4.0 Chrome/76.0.3809.146 TV Safari/537.36",
-            ),
-            PlayerClient(
-                name = "ANDROID_TESTSUITE",
-                version = "1.9",
-                apiKey = "AIzaSyD-p045F_WzU-vA_YgX20SCx4KAo",
-                userAgent = "com.google.android.youtube/1.9 (Linux; U; Android 12) gzip",
-                osName = "Android",
-                osVersion = "12",
-            ),
-            PlayerClient(
-                name = "IOS_MUSIC",
-                version = "7.27.0",
-                apiKey = "AIzaSyB-63vPrdThhKuerbB2N_l7Kwwcxj6yUAc",
-                userAgent = "com.google.ios.youtubemusic/7.27.0 (iPhone16,2; U; CPU iOS 17_5_1 like Mac OS X;)",
-                osName = "iOS",
-                osVersion = "17.5.1.21F90",
-                deviceMake = "Apple",
-                deviceModel = "iPhone16,2",
-            ),
-            PlayerClient(
-                name = "ANDROID_MUSIC",
-                version = "7.27.52",
-                apiKey = "AIzaSyA8eiZmM1FaDVjRy-df2KTyQ_vz_yYM39w",
-                userAgent = "com.google.android.apps.youtube.music/7.27.52 (Linux; U; Android 14; en_US; Pixel 8; Build/UD1A.230803.041) gzip",
-                osName = "Android",
-                osVersion = "14",
-                deviceMake = "Google",
-                deviceModel = "Pixel 8",
-                androidSdkVersion = "34",
-            ),
-            PlayerClient(
-                name = "IOS",
-                version = "20.03.02",
-                apiKey = "AIzaSyB-63vPrdThhKuerbB2N_l7Kwwcxj6yUAc",
-                userAgent = "com.google.ios.youtube/20.03.02 (iPhone16,2; U; CPU iOS 18_2 like Mac OS X;)",
-                osName = "iPhone",
-                osVersion = "18.2",
-                deviceMake = "Apple",
-                deviceModel = "iPhone16,2",
-            ),
-            PlayerClient(
-                name = "ANDROID",
-                version = "21.26.364",
-                apiKey = "AIzaSyA8eiZmM1FaDVjRy-df2KTyQ_vz_yYM39w",
-                userAgent = "com.google.android.youtube/21.26.364 (Linux; U; Android 11) gzip",
-                osName = "Android",
-                osVersion = "11",
-            ),
-            PlayerClient(
-                name = "ANDROID_CREATOR",
-                version = "24.32.100",
-                apiKey = "AIzaSyA8eiZmM1FaDVjRy-df2KTyQ_vz_yYM39w",
-                userAgent = "com.google.android.apps.youtube.creator/24.32.100 (Linux; U; Android 13; en_US) gzip",
-                osName = "Android",
-                osVersion = "13",
-            ),
-            PlayerClient(
-                name = "IOS_CREATOR",
-                version = "24.32.100",
-                apiKey = "AIzaSyB-63vPrdThhKuerbB2N_l7Kwwcxj6yUAc",
-                userAgent = "com.google.ios.creator/24.32.100 (iPhone16,2; U; CPU iOS 17_5_1 like Mac OS X;)",
-                osName = "iOS",
-                osVersion = "17.5.1.21F90",
-            ),
-            PlayerClient(
-                name = "WEB_REMIX",
-                version = FALLBACK_WEB_VERSION,
-                apiKey = "AIzaSyC9XL3ZjWddXya6X74dJoCTL-WEYFDNX30",
-                userAgent = WEB_USER_AGENT,
-            ),
-            PlayerClient(
-                name = "WEB_EMBEDDED_PLAYER",
-                version = FALLBACK_WEB_VERSION,
-                apiKey = "AIzaSyC9XL3ZjWddXya6X74dJoCTL-WEYFDNX30",
-                userAgent = WEB_USER_AGENT,
-            ),
-            PlayerClient(
-                name = "MWEB",
-                version = "2.20260707.01.00",
-                apiKey = "AIzaSyC9XL3ZjWddXya6X74dJoCTL-WEYFDNX30",
-                userAgent = "Mozilla/5.0 (iPhone; CPU iPhone OS 17_5_1 like Mac OS X) AppleWebKit/605.1.15 (KHTML, like Gecko) Version/17.5 Mobile/15E148 Safari/604.1",
-            ),
-        )
     }
 }
 

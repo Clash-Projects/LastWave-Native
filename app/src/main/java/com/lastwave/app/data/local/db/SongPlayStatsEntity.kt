@@ -31,10 +31,24 @@ data class SongPlayStatsEntity(
     val lastPlayedAtMillis: Long = 0L,
 )
 
+data class SongPlayStatsSummary(
+    val trackKey: String,
+    val title: String,
+    val artist: String,
+    val videoId: String?,
+    val artworkUrl: String?,
+    val totalPlayTimeMs: Long,
+    val playCount: Long,
+    val lastPlayedAtMillis: Long,
+)
+
 @Dao
 interface SongPlayStatsDao {
     @Query("SELECT * FROM song_play_stats WHERE trackKey = :trackKey LIMIT 1")
     suspend fun find(trackKey: String): SongPlayStatsEntity?
+
+    @Query("SELECT * FROM song_play_stats WHERE trackKey IN (:trackKeys)")
+    suspend fun findByTrackKeys(trackKeys: List<String>): List<SongPlayStatsEntity>
 
     @Upsert
     suspend fun upsert(entity: SongPlayStatsEntity)
@@ -42,6 +56,12 @@ interface SongPlayStatsDao {
     /** Most-listened tracks within a recency window — Nocturne's mostPlayedSongs(fromTimeStamp). */
     @Query("SELECT * FROM song_play_stats WHERE lastPlayedAtMillis >= :sinceMillis ORDER BY totalPlayTimeMs DESC LIMIT :limit")
     suspend fun mostPlayedSince(sinceMillis: Long, limit: Int): List<SongPlayStatsEntity>
+
+    @Query("SELECT * FROM song_play_stats WHERE lastPlayedAtMillis >= :sinceMillis")
+    suspend fun getAllSince(sinceMillis: Long): List<SongPlayStatsEntity>
+
+    @Query("SELECT trackKey, MAX(title) AS title, MAX(artist) AS artist, MAX(videoId) AS videoId, MAX(artworkUrl) AS artworkUrl, SUM(totalPlayTimeMs) AS totalPlayTimeMs, SUM(playCount) AS playCount, MAX(lastPlayedAtMillis) AS lastPlayedAtMillis FROM song_play_stats WHERE lastPlayedAtMillis >= :sinceMillis GROUP BY trackKey")
+    suspend fun getSummariesSince(sinceMillis: Long): List<SongPlayStatsSummary>
 
     @Query("SELECT * FROM song_play_stats ORDER BY lastPlayedAtMillis DESC LIMIT :limit")
     suspend fun recentlyPlayed(limit: Int): List<SongPlayStatsEntity>
@@ -55,11 +75,11 @@ interface SongPlayStatsDao {
     @Query("SELECT * FROM song_play_stats")
     suspend fun getAll(): List<SongPlayStatsEntity>
 
+    @Query("SELECT trackKey, MAX(title) AS title, MAX(artist) AS artist, MAX(videoId) AS videoId, MAX(artworkUrl) AS artworkUrl, SUM(totalPlayTimeMs) AS totalPlayTimeMs, SUM(playCount) AS playCount, MAX(lastPlayedAtMillis) AS lastPlayedAtMillis FROM song_play_stats GROUP BY trackKey")
+    suspend fun getSummaries(): List<SongPlayStatsSummary>
+
     @Query("SELECT COALESCE(SUM(playCount), 0) + COALESCE(SUM(totalPlayTimeMs), 0) + COUNT(*) FROM song_play_stats")
     fun observeChangeToken(): Flow<Long>
-
-    @Query("SELECT * FROM song_play_stats WHERE lastPlayedAtMillis >= :sinceMillis")
-    suspend fun getAllSince(sinceMillis: Long): List<SongPlayStatsEntity>
 
     @Query("DELETE FROM song_play_stats")
     suspend fun clearAll()

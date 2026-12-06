@@ -28,6 +28,7 @@ internal fun CommunityDiscoverShelf(
     onOpenPlaylist: (String) -> Unit,
     onTrackMenu: (YouTubeMusicTrack) -> Unit,
     onTrackLongClick: (YouTubeMusicTrack) -> Unit,
+    onEnqueueTracksQueue: ((List<YouTubeMusicTrack>, String) -> Unit)? = null,
     onHeaderLongClick: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
     fallback: @Composable (HomeShelfItem) -> Unit,
@@ -40,7 +41,12 @@ internal fun CommunityDiscoverShelf(
         ShelfHeaderV2(
             title = shelf.title, eyebrow = shelf.strapline, subtitle = shelf.subtitle,
             showMore = moreId != null, onMoreClick = moreId?.let { { onOpenPlaylist(it) } },
-            onShuffle = if (tracks.isNotEmpty()) { { onPlayTracksQueue(tracks.shuffled(), 0, shelf.title) } } else null,
+            onAddToQueue = if (tracks.isNotEmpty() && onEnqueueTracksQueue != null) {
+                { onEnqueueTracksQueue(tracks, shelf.title) }
+            } else null,
+            onShuffle = if (tracks.isNotEmpty() && onEnqueueTracksQueue == null) {
+                { onPlayTracksQueue(tracks.shuffled(), 0, shelf.title) }
+            } else null,
             onLongClick = onHeaderLongClick,
         )
         BoxWithConstraints(Modifier.fillMaxWidth()) {
