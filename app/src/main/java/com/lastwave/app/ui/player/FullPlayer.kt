@@ -412,7 +412,15 @@ internal fun FullPlayer(
     )
     val haptics = LocalHapticFeedback.current
     val windowActive = rememberPlayerWindowActive()
-    val onDoubleTapLike = hapticClick(HapticFeedbackType.Confirm, onDoubleTapLike)
+    var likeAnimationTrigger by remember(lyricsTrackKey(track)) { mutableIntStateOf(0) }
+    val onArtworkLike = hapticClick(HapticFeedbackType.Confirm) {
+        likeAnimationTrigger++
+        onDoubleTapLike()
+    }
+    val onHeartClick = {
+        if (!isLiked) likeAnimationTrigger++
+        onToggleLiked()
+    }
     var showLyricsOffsetDialog by remember { mutableStateOf(false) }
     val configuration = LocalConfiguration.current
     val isLandscape = configuration.orientation == android.content.res.Configuration.ORIENTATION_LANDSCAPE
@@ -1391,7 +1399,8 @@ internal fun FullPlayer(
                                         player = player,
                                         canvas = if (showSleeveCanvas) activeCanvas ?: canvas else null,
                                         resolvedArtworkUrl = resolvedAmbientUrl,
-                                        onDoubleTapLike = onDoubleTapLike,
+                                        onDoubleTapLike = onArtworkLike,
+                                        likeAnimationTrigger = likeAnimationTrigger,
                                         shownDismissY = shownDismissY,
                                         swipeThreshold = swipeThreshold,
                                         isVideoActive = isVideoActive,
@@ -1496,8 +1505,9 @@ internal fun FullPlayer(
                                     ambientCompanion = ambientCompanion,
                                     ambientDeep = ambientDeep,
                                     isLiked = isLiked,
-                                    onToggleLiked = onToggleLiked,
-                                    onDoubleTapLike = onDoubleTapLike,
+                                    onToggleLiked = onHeartClick,
+                                    onDoubleTapLike = onArtworkLike,
+                                    likeAnimationTrigger = likeAnimationTrigger,
                                     youTubeLiked = youTubeLiked,
                                     onToggleYouTubeLike = onToggleYouTubeLike,
                                     onOpenArtist = onOpenArtist,
@@ -1596,7 +1606,7 @@ internal fun FullPlayer(
                                                                     lastTapTimestamp = 0L
                                                                     if (lastLikeTapTimestamp != 0L && now - lastLikeTapTimestamp < 450L) {
                                                                         lastLikeTapTimestamp = 0L
-                                                                        onDoubleTapLike()
+                                                                        onArtworkLike()
                                                                     } else {
                                                                         lastLikeTapTimestamp = now
                                                                     }
@@ -1778,6 +1788,14 @@ internal fun FullPlayer(
                                                 )
                                             }
                                             }
+                                        }
+
+                                        if (!playerLyricsActive && !isVideoActive) {
+                                            PlayerLikeAnimation(
+                                                trigger = likeAnimationTrigger,
+                                                trackKey = lyricsTrackKey(track),
+                                                modifier = Modifier.align(Alignment.Center),
+                                            )
                                         }
 
                                         androidx.compose.animation.AnimatedVisibility(
@@ -2023,7 +2041,7 @@ internal fun FullPlayer(
                                             ) {
                                                 PlayerLikeButton(
                                                     liked = isLiked,
-                                                    onClick = hapticClick(if (isLiked) HapticFeedbackType.ToggleOff else HapticFeedbackType.Confirm, onToggleLiked),
+                                                    onClick = hapticClick(if (isLiked) HapticFeedbackType.ToggleOff else HapticFeedbackType.Confirm, onHeartClick),
                                                     size = 48.dp,
                                                 )
                                                 val lyricsInteraction = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
