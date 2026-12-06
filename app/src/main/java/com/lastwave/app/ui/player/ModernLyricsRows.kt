@@ -236,10 +236,12 @@ internal fun ModernSyncedLyricsList(
                             sourceLines.getOrNull(item.subLineIndex)?.transliteration
                         } else null
                     val waveEnds = remember(stage, sourceLines, index, lyricsStyle) {
-                        if (lyricsStyle == LyricsStyle.WAVE) {
-                            listOf(item.lead?.let { waveLyricsEndMs(stage, sourceLines, index, it, false) }) +
-                                item.backgrounds.map { waveLyricsEndMs(stage, sourceLines, index, it, true) }
-                        } else emptyList()
+                        val wave = lyricsStyle == LyricsStyle.WAVE
+                        listOf(item.lead?.takeIf { wave || !it.isWordSynced }
+                            ?.let { waveLyricsEndMs(stage, sourceLines, index, it, false) }) +
+                            item.backgrounds.map {
+                                if (wave || !it.isWordSynced) waveLyricsEndMs(stage, sourceLines, index, it, true) else null
+                            }
                     }
                     val overlapEndMs = if (lyricsStyle == LyricsStyle.WAVE) {
                         minOf(item.endMs, waveEnds.filterNotNull().maxOrNull() ?: item.endMs)

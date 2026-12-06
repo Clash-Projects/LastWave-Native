@@ -32,7 +32,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.snapshotFlow
+import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -56,12 +56,7 @@ import com.lastwave.app.R
 import com.lastwave.app.data.lyrics.LyricLine
 import com.lastwave.app.playback.PlaybackProgressState
 import com.lastwave.app.ui.common.ExpressiveMotion
-import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.StateFlow
-import kotlinx.coroutines.flow.collectLatest
-
-/** Covers the 250 ms Now Playing ticker cadence plus minor frame jitter. */
-internal const val MINI_LYRICS_BOUNDARY_WAKE_WINDOW_MS = 300L
 
 @Immutable
 internal data class MiniLyricsLine(
@@ -114,7 +109,8 @@ internal fun NowPlayingMiniLyrics(
     onOpenFullLyrics: () -> Unit,
     modifier: Modifier = Modifier,
     textColor: Color = LocalPlayerForeground.current.copy(alpha = 0.88f),
-    textAlign: TextAlign = TextAlign.Start,
+    textAlign: TextAlign = if (LocalLyricsAlignment.current.centered) TextAlign.Center else TextAlign.Start,
+    playbackSpeed: Float = 1f,
 ) {
     if (!enabled) return
     // Keying by track discards the outgoing track's exit state immediately so
@@ -123,39 +119,39 @@ internal fun NowPlayingMiniLyrics(
         val lines = eligibleSyncedLines(lyricsState, trackKey)
         val stage = remember(lines) { lines?.let(::buildLyricsStage) }
 
-        val latestSample = remember { mutableLongStateOf(progressState.value.positionMs) }
+        val clock = remember(progressState, stage) {
+            LyricsPlaybackClock(progressState.value.positionMs, System.nanoTime())
+        }
+        val framePositionMs = remember(clock) { mutableLongStateOf(progressState.value.positionMs) }
+        val offsetState by rememberUpdatedState(lyricsOffsetMs)
+        val clockActive = isPlaying && stage != null && rememberPlayerWindowActive()
+        val clockActiveState by rememberUpdatedState(clockActive)
+        val speedState by rememberUpdatedState(playbackSpeed)
         val lifecycleOwner = LocalLifecycleOwner.current
-        LaunchedEffect(progressState, lifecycleOwner, stage != null) {
+        LaunchedEffect(clock, progressState, lifecycleOwner) {
             if (stage == null) return@LaunchedEffect
             lifecycleOwner.repeatOnLifecycle(Lifecycle.State.STARTED) {
-                progressState.collect { latestSample.longValue = it.positionMs }
-            }
-        }
-
-        val offsetState by rememberUpdatedState(lyricsOffsetMs)
-        val framePositionMs = remember { mutableLongStateOf(progressState.value.positionMs) }
-        val clockActive = isPlaying && stage != null && rememberPlayerWindowActive()
-        LaunchedEffect(clockActive, stage) {
-            val activeStage = stage ?: return@LaunchedEffect
-            if (!clockActive) {
-                snapshotFlow { latestSample.longValue }.collect { framePositionMs.longValue = it }
-                return@LaunchedEffect
-            }
-            snapshotFlow { latestSample.longValue to offsetState }.collectLatest { (sample, offset) ->
-                val shown = framePositionMs.longValue
-                framePositionMs.longValue =
-                    if (sample < shown && shown - sample <= MINI_LYRICS_BOUNDARY_WAKE_WINDOW_MS) shown else sample
-                val shifted = framePositionMs.longValue + offset
-                val nextStart = activeStage.nextStartAfter(shifted) ?: return@collectLatest
-                val waitMs = nextStart - shifted
-                if (waitMs in 1L..MINI_LYRICS_BOUNDARY_WAKE_WINDOW_MS) {
-                    delay(waitMs)
-                    framePositionMs.longValue = sample + waitMs
+                progressState.collect { sample ->
+                    val now = System.nanoTime()
+                    clock.setPlayback(clockActiveState, speedState, now)
+                    clock.observe(sample.positionMs, now)
+                    if (!clockActiveState) framePositionMs.longValue = clock.frame(now)
                 }
             }
         }
+        LaunchedEffect(clock, clockActive, playbackSpeed) {
+            val now = System.nanoTime()
+            clock.setPlayback(clockActive, playbackSpeed, now)
+            if (!clockActive) {
+                framePositionMs.longValue = clock.frame(now)
+                return@LaunchedEffect
+            }
+            while (true) {
+                withFrameNanos { frame -> framePositionMs.longValue = clock.frame(frame) }
+            }
+        }
 
-        val activeLine by remember(stage) {
+        val activeLine by remember(stage, clock) {
             derivedStateOf {
                 stage?.let { resolveMiniLyricsLine(it, framePositionMs.longValue, offsetState) }
             }
