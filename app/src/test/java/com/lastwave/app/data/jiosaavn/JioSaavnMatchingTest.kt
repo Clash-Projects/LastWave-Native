@@ -55,6 +55,22 @@ class JioSaavnMatchingTest {
     }
 
     @Test
+    fun rejectsFemaleVersionWhenOriginalUnforgettableWasRequested() {
+        assertNull(
+            scoreJioSaavnMatch(
+                wantedTitle = "Unforgettable",
+                wantedArtist = "French Montana Swae Lee",
+                candidateTitle = "Unforgettable (Female Version)",
+                candidateArtist = "French Montana Swae Lee",
+                candidateAlbum = "Unforgettable Female Version",
+                expectedAlbum = "Jungle Rules",
+                expectedDurationSeconds = 233,
+                candidateDurationSeconds = 233,
+            ),
+        )
+    }
+
+    @Test
     fun acceptsRequestedLiveVersionAndRejectsDifferentRecordingLength() {
         val requestedLive = scoreJioSaavnMatch(
             wantedTitle = "Song Name Live",
