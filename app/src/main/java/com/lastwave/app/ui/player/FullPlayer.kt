@@ -152,8 +152,6 @@ import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.GraphicEq
 import androidx.compose.material.icons.rounded.Headphones
 import androidx.compose.material.icons.rounded.MoreVert
-import androidx.compose.material.icons.rounded.Lock
-import androidx.compose.material.icons.rounded.LockOpen
 import androidx.compose.material.icons.rounded.MusicNote
 import androidx.compose.material.icons.rounded.Pause
 import androidx.compose.material.icons.rounded.PlayArrow
@@ -1261,30 +1259,6 @@ internal fun FullPlayer(
                                         Icon(
                                             Icons.Rounded.Timer,
                                             contentDescription = stringResource(com.lastwave.app.R.string.player_lyrics_offset_cd),
-                                            modifier = Modifier.size(22.dp),
-                                        )
-                                    }
-                                }
-                                if (currentTab == FullPlayerTab.QUEUE) {
-                                    LiquidGlassSurface(
-                                        onClick = hapticClick {
-                                            isQueueLockedState = !isQueueLockedState
-                                        },
-                                        shape = CircleShape,
-                                        color = if (isQueueLockedState) MaterialTheme.colorScheme.primary.copy(alpha = 0.35f)
-                                        else liquidGlassContainerColor(if (isThemeLight) Color.Black.copy(alpha = 0.12f) else Color.White.copy(alpha = 0.14f)),
-                                        contentColor = if (isQueueLockedState) MaterialTheme.colorScheme.primary
-                                        else (if (isThemeLight) Color(0xFF222226) else Color.White.copy(alpha = 0.94f)),
-                                        glassModifier = Modifier.liquidGlassChrome(
-                                            CircleShape,
-                                            LocalLiquidGlass.current,
-                                            LiquidGlassPreset.FloatingControls,
-                                        ),
-                                        modifier = Modifier.size(44.dp),
-                                    ) {
-                                        Icon(
-                                            imageVector = if (isQueueLockedState) Icons.Rounded.Lock else Icons.Rounded.LockOpen,
-                                            contentDescription = if (isQueueLockedState) "Unlock queue" else "Lock queue",
                                             modifier = Modifier.size(22.dp),
                                         )
                                     }
