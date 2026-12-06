@@ -191,6 +191,7 @@
     <string name="settings_home_sections">Secciones de inicio</string>
     <string name="home_sections_visible">%1$d de %2$d secciones visibles</string>
     <string name="home_sections_show_all">Mostrar todo</string>
+    <string name="home_sections_hide_all">Ocultar todo</string>
     <string name="home_sections_desc">Las secciones ocultas desaparecen de tu pestaña de inicio. Las secciones nuevas de futuras actualizaciones seguirán visibles hasta que las ocultes.</string>
     <string name="home_section_hero_title">Bienvenida</string>
     <string name="home_section_hero_sub">Saludo y radio infinita</string>

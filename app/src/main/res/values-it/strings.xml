@@ -172,6 +172,7 @@
     <string name="settings_home_sections">Sezioni della Home</string>
     <string name="home_sections_visible">%1$d di %2$d sezioni visibili</string>
     <string name="home_sections_show_all">Mostra tutte</string>
+    <string name="home_sections_hide_all">Nascondi tutte</string>
     <string name="home_sections_desc">Le sezioni nascoste spariscono dalla scheda Home. Le sezioni nuove degli aggiornamenti restano visibili finché non le nascondi.</string>
     <string name="home_section_hero_title">Intestazione di benvenuto</string>
     <string name="home_section_hero_sub">Saluto e radio infinita</string>

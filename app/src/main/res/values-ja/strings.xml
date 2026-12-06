@@ -125,6 +125,7 @@
     <string name="settings_home_sections">ホームセクション</string>
     <string name="home_sections_visible">%2$d 件中 %1$d 件を表示</string>
     <string name="home_sections_show_all">すべて表示</string>
+    <string name="home_sections_hide_all">すべて非表示</string>
     <string name="home_sections_desc">非表示のセクションはホームタブから消えます。今後のアップデートで追加されるセクションは、非表示にするまで表示されたままです。</string>
     <string name="home_section_hero_title">ウェルカムヒーロー</string>
     <string name="home_section_hero_sub">あいさつと無限ラジオ</string>
