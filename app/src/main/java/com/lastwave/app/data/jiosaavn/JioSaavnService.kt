@@ -93,7 +93,7 @@ internal fun scoreJioSaavnMatch(
     )
     fun hasVersionTerm(text: String, term: String): Boolean {
         val normalizedTerm = norm(term)
-        return Regex("""(?:^|\\s)${Regex.escape(normalizedTerm)}(?:\\s|$)""").containsMatchIn(text)
+        return Regex("""(?:^|\s)${Regex.escape(normalizedTerm)}(?:\s|$)""").containsMatchIn(text)
     }
     val requestedIdentity = norm("$wantedTitle ${expectedAlbum.orEmpty()}")
     val requestedVariants = versionTerms.filter { hasVersionTerm(requestedIdentity, it) }.map(::norm).toSet()
