@@ -1268,7 +1268,7 @@ object SettingsSearchIndex {
                     icon = Icons.Rounded.Watch,
                     iconContainer = { MaterialTheme.colorScheme.primaryContainer },
                     iconTint = { MaterialTheme.colorScheme.onPrimaryContainer },
-                    parentTab = SettingsTab.WEAR_OS,
+                    parentTab = SettingsTab.INTEGRATIONS,
                     section = "Watch",
                     type = EntryType.ACTION,
                 )
@@ -1282,7 +1282,7 @@ object SettingsSearchIndex {
                     icon = Icons.Rounded.CloudSync,
                     iconContainer = { MaterialTheme.colorScheme.secondaryContainer },
                     iconTint = { MaterialTheme.colorScheme.onSecondaryContainer },
-                    parentTab = SettingsTab.WEAR_OS,
+                    parentTab = SettingsTab.INTEGRATIONS,
                     section = "Sync",
                     type = EntryType.ACTION,
                 )
@@ -1372,7 +1372,7 @@ object SettingsSearchIndex {
                     icon = SettingsServiceGlyphs.Discord,
                     iconContainer = { MaterialTheme.colorScheme.secondaryContainer },
                     iconTint = { MaterialTheme.colorScheme.onSecondaryContainer },
-                    parentTab = SettingsTab.DISCORD,
+                    parentTab = SettingsTab.INTEGRATIONS,
                     section = "Services & Add-ons",
                     type = EntryType.ACTION,
                 )
@@ -1389,7 +1389,7 @@ object SettingsSearchIndex {
                     icon = Icons.Rounded.Pause,
                     iconContainer = { MaterialTheme.colorScheme.secondaryContainer },
                     iconTint = { MaterialTheme.colorScheme.onSecondaryContainer },
-                    parentTab = SettingsTab.DISCORD,
+                    parentTab = SettingsTab.INTEGRATIONS,
                     section = "Services & Add-ons",
                     type = EntryType.TOGGLE,
                 )

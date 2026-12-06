@@ -47,7 +47,6 @@ import androidx.compose.ui.text.SpanStyle
 import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.withStyle
-import androidx.compose.material.icons.filled.Watch
 import com.lastwave.app.ui.common.HeaderActionIcon
 import android.content.Intent
 import android.net.Uri
@@ -114,6 +113,7 @@ import androidx.compose.material.icons.rounded.CloudSync
 import androidx.compose.material.icons.rounded.Colorize
 import androidx.compose.material.icons.rounded.Contrast
 import androidx.compose.material.icons.rounded.Delete
+import androidx.compose.material.icons.rounded.Devices
 import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.FilterTiltShift
@@ -335,13 +335,6 @@ enum class SettingsTab(
         subtitle = "Presets and custom color controls",
         icon = Icons.Rounded.ColorLens,
     ),
-    WEAR_OS(
-        titleRes = R.string.set_cat_wear,
-        subtitleRes = R.string.set_cat_wear_sub,
-        title = "Wear OS Watch",
-        subtitle = "Remote playback and selected playlists",
-        icon = Icons.Filled.Watch,
-    ),
     CONNECTORS(
         titleRes = R.string.settings_connectors,
         subtitleRes = R.string.settings_connectors_sub,
@@ -370,12 +363,12 @@ enum class SettingsTab(
         subtitle = "ListenBrainz, Libre.fm & Last.fm",
         icon = SettingsServiceGlyphs.Scrobblers,
     ),
-    DISCORD(
-        titleRes = R.string.set_discord_title,
-        subtitleRes = R.string.settings_discord_sub,
-        title = "Discord Rich Presence",
-        subtitle = "Control how your listening appears on Discord",
-        icon = SettingsServiceGlyphs.Discord,
+    INTEGRATIONS(
+        titleRes = R.string.settings_integrations,
+        subtitleRes = R.string.settings_integrations_sub,
+        title = "Integrations",
+        subtitle = "Discord Rich Presence & Wear OS",
+        icon = Icons.Rounded.Devices,
     ),
     LIBRARY(
         titleRes = R.string.set_cat_lib,
@@ -780,7 +773,7 @@ fun SettingsScreen(
                         item {
                             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                                 SectionLabel("Services & Add-ons")
-                                SettingsGroup(rowCount = 4) { index, position ->
+                                SettingsGroup(rowCount = 3) { index, position ->
                                     when (index) {
                                         0 -> SettingsActionCard(
                                             icon = Icons.Rounded.Extension,
@@ -802,27 +795,13 @@ fun SettingsScreen(
                                             position = position,
                                         )
                                         2 -> SettingsActionCard(
-                                            icon = Icons.Filled.Watch,
-                                            iconContainer = MaterialTheme.colorScheme.primaryContainer,
-                                            iconTint = MaterialTheme.colorScheme.onPrimaryContainer,
-                                            title = stringResource(R.string.set_cat_wear),
-                                            subtitle = stringResource(R.string.set_cat_wear_sub),
-                                            onClick = { activeTab = SettingsTab.WEAR_OS },
-                                            position = position,
-                                        )
-                                        3 -> SettingsActionCard(
-                                            icon = SettingsServiceGlyphs.Discord,
+                                            icon = SettingsTab.INTEGRATIONS.icon,
                                             iconContainer = MaterialTheme.colorScheme.secondaryContainer,
                                             iconTint = MaterialTheme.colorScheme.onSecondaryContainer,
-                                            title = stringResource(R.string.set_discord_title),
-                                            subtitle = if (discordPresenceEnabled) {
-                                                stringResource(R.string.set_discord_on)
-                                            } else {
-                                                stringResource(R.string.set_discord_off)
-                                            },
-                                            onClick = { activeTab = SettingsTab.DISCORD },
+                                            title = stringResource(R.string.settings_integrations),
+                                            subtitle = stringResource(R.string.settings_integrations_sub),
+                                            onClick = { activeTab = SettingsTab.INTEGRATIONS },
                                             position = position,
-                                            isHighlighted = (highlightedSettingId == "discord.presence"),
                                         )
                                     }
                                 }
@@ -922,7 +901,7 @@ fun SettingsScreen(
                         }
                     }
 
-                    SettingsTab.DISCORD -> {
+                    SettingsTab.INTEGRATIONS -> {
                         item {
                             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                                 SectionLabel(stringResource(R.string.set_discord_title))
@@ -956,6 +935,12 @@ fun SettingsScreen(
                                         )
                                     }
                                 }
+                            }
+                        }
+                        item {
+                            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                SectionLabel(stringResource(R.string.set_cat_wear))
+                                WearOsSettingsPanel(viewModel)
                             }
                         }
                     }
@@ -2088,9 +2073,6 @@ fun SettingsScreen(
 
         }
 
-                    SettingsTab.WEAR_OS -> {
-                        item { WearOsSettingsPanel(viewModel) }
-                    }
                     SettingsTab.SPOTIFY -> {
                         item {
                             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
