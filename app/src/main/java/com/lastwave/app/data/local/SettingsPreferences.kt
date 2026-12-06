@@ -338,6 +338,8 @@ data class MiscSettings(
     val addonEnabled: Boolean = true,
     /** Configured HTTP addons supporting multiple concurrent servers. */
     val httpAddons: List<HttpAddonConfig> = emptyList(),
+    /** Built-in JioSaavn playback fallback. */
+    val jioSaavnEnabled: Boolean = true,
     /** Several addons: ask them all at once (race) or one after another in list order. */
     val addonRace: Boolean = true,
     /** Ids of Home tab sections the user hid ([HomeSection.id]).
@@ -599,6 +601,7 @@ class SettingsPreferences @Inject constructor(
         val ADDON_NAME = stringPreferencesKey("lw_addon_name")
         val ADDON_ENABLED = booleanPreferencesKey("lw_addon_enabled")
         val HTTP_ADDONS_JSON = stringPreferencesKey("lw_http_addons_json")
+        val JIOSAAVN_ENABLED = booleanPreferencesKey("lw_jiosaavn_enabled")
         val ADDON_RACE = booleanPreferencesKey("lw_addon_race")
         val CANVAS_ENABLED = booleanPreferencesKey("lw_canvas_enabled")
         val CANVAS_FULL_BLEED = booleanPreferencesKey("lw_canvas_full_bleed")
@@ -733,6 +736,7 @@ class SettingsPreferences @Inject constructor(
                 addonName = primaryAddon?.name ?: legacyName,
                 addonEnabled = primaryAddon?.enabled ?: legacyEnabled,
                 httpAddons = resolvedAddons,
+                jioSaavnEnabled = p.readSafely(Keys.JIOSAAVN_ENABLED) ?: true,
                 addonRace = p.readSafely(Keys.ADDON_RACE) ?: true,
                 canvasEnabled = p.readSafely(Keys.CANVAS_ENABLED) ?: true,
                 canvasFullBleed = p.readSafely(Keys.CANVAS_FULL_BLEED) ?: true,
@@ -816,8 +820,16 @@ class SettingsPreferences @Inject constructor(
         .map { it.addonRace }
         .stateIn(CoroutineScope(Dispatchers.IO + SupervisorJob()), SharingStarted.Eagerly, true)
 
+    val jioSaavnEnabled: StateFlow<Boolean> = settings
+        .map { it.jioSaavnEnabled }
+        .stateIn(CoroutineScope(Dispatchers.IO + SupervisorJob()), SharingStarted.Eagerly, true)
+
     suspend fun setAddonRace(enabled: Boolean) {
         dataStore.edit { it[Keys.ADDON_RACE] = enabled }
+    }
+
+    suspend fun setJioSaavnEnabled(enabled: Boolean) {
+        dataStore.edit { it[Keys.JIOSAAVN_ENABLED] = enabled }
     }
 
     suspend fun moveHttpAddon(id: String, offset: Int) {

@@ -85,13 +85,23 @@ jobs:
             app/build/automix-renders/
           if-no-files-found: ignore
 
+      - name: Generate temporary release signing key when no key is configured
+        if: env.SIGNING_KEY == ''
+        run: |
+          STORE_PASSWORD="$(openssl rand -hex 24)"
+          keytool -genkeypair -v -storetype PKCS12 -keystore "$RUNNER_TEMP/temporary-release.p12" -storepass "$STORE_PASSWORD" -keypass "$STORE_PASSWORD" -alias release_key -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Temporary LastWave Build, OU=CI, O=LastWave, L=Unknown, ST=Unknown, C=IN"
+          echo "SIGNING_KEY=$(base64 -w0 "$RUNNER_TEMP/temporary-release.p12")" >> "$GITHUB_ENV"
+          echo "RELEASE_STORE_PASSWORD=$STORE_PASSWORD" >> "$GITHUB_ENV"
+          echo "RELEASE_KEY_PASSWORD=$STORE_PASSWORD" >> "$GITHUB_ENV"
+          echo "RELEASE_KEY_ALIAS=release_key" >> "$GITHUB_ENV"
+
       - name: Build Release APK
+        # Inherit signing variables from the job environment. The preceding
+        # key-generation step writes fresh values to GITHUB_ENV; step-level
+        # expressions here are evaluated before those values exist and can
+        # overwrite the generated passwords with empty strings.
         env:
           ADDON_CLIENT_SECRET: ${{ secrets.ADDON_CLIENT_SECRET }}
-          SIGNING_KEY: ${{ secrets.SIGNING_KEY }}
-          RELEASE_STORE_PASSWORD: ${{ secrets.KEY_STORE_PASSWORD || secrets.RELEASE_STORE_PASSWORD }}
-          RELEASE_KEY_ALIAS: ${{ secrets.ALIAS || secrets.RELEASE_KEY_ALIAS || 'release_key' }}
-          RELEASE_KEY_PASSWORD: ${{ secrets.KEY_PASSWORD || secrets.RELEASE_KEY_PASSWORD }}
         run: ./gradlew :app:assembleRelease --stacktrace
 
       - name: Stage Final APK
