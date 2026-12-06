@@ -165,6 +165,8 @@ import com.lastwave.app.ui.theme.LocalLiquidGlass
 import com.lastwave.app.ui.theme.LocalMd3NavBar
 import com.lastwave.app.ui.theme.LiquidGlassPreset
 import com.lastwave.app.ui.theme.liquidGlassChrome
+import com.lastwave.app.ui.theme.GlassEdge
+import com.lastwave.app.ui.theme.hideGlassEdgeRim
 import com.lastwave.app.ui.theme.liquidGlassContainerColor
 import com.lastwave.app.ui.theme.LayerBackdrop
 import com.lastwave.app.ui.theme.SquircleShape
@@ -933,6 +935,8 @@ private fun FloatingNavBar(
         Surface(
             modifier = modifier
                 .fillMaxWidth()
+                // Let the vertical glass rails extend into the screen above the dock.
+                .graphicsLayer { clip = false }
                 .then(
                     if (liquidGlass) {
                         // Zero-radius CornerBasedShape, NOT RectangleShape: the
@@ -945,6 +949,13 @@ private fun FloatingNavBar(
                             backdrop,
                             interactionSource = dockInteraction,
                         )
+                    } else {
+                        Modifier
+                    }
+                )
+                .then(
+                    if (liquidGlass) {
+                        Modifier.hideGlassEdgeRim(GlassEdge.Bottom, navContainerColor)
                     } else {
                         Modifier
                     }
