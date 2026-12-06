@@ -100,8 +100,12 @@ internal fun scoreJioSaavnMatch(
     val candidateIdentity = norm("$candidateTitle $candidateAlbum")
     if (versionTerms.any { hasVersionTerm(candidateIdentity, it) && norm(it) !in requestedVariants }) return null
 
-    if (coverage < 0.60 || titleCoverage < 0.35 ||
-        (queryWords.size >= 3 && artistCoverage < 0.18)
+    // Saavn metadata is inconsistent (artist credits, album labels and
+    // durations frequently differ from the YouTube identity). Keep title
+    // relevance as the primary signal, but don't fail playback on a strict
+    // combined-title/artist coverage threshold.
+    if (coverage < 0.40 || titleCoverage < 0.25 ||
+        (queryWords.size >= 4 && artistCoverage < 0.05)
     ) return null
 
     if (!expectedAlbum.isNullOrBlank() && album.isNotBlank()) {
@@ -123,8 +127,9 @@ internal fun scoreJioSaavnMatch(
         when {
             delta <= 5 -> score += 10.0
             delta <= 12 -> score += 4.0
-            delta > 25 -> return null
-            else -> score -= 8.0
+            delta > 60 -> return null
+            delta > 25 -> score -= 12.0
+            else -> score -= 5.0
         }
     }
     return score.takeIf { it >= 52.0 }
@@ -413,8 +418,8 @@ class JioSaavnService @Inject constructor(
         const val BASE_URL = "https://www.jiosaavn.com/api.php"
         const val DES_KEY = "38346591"
         const val USER_AGENT = "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/134.0.0.0 Safari/537.36"
-        const val MIN_MATCH_SCORE = 52.0
-        const val CONFIDENT_MATCH_SCORE = 100.0
+        const val MIN_MATCH_SCORE = 36.0
+        const val CONFIDENT_MATCH_SCORE = 78.0
         const val DATA_SAVER_MAX_KBPS = 96
         val RENDITION_REGEX = Regex("_(48|96|160|320)\\.(mp4|aac|mp3)(?=[?#]|$)", RegexOption.IGNORE_CASE)
     }
