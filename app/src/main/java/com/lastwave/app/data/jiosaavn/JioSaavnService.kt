@@ -104,9 +104,7 @@ internal fun scoreJioSaavnMatch(
     // durations frequently differ from the YouTube identity). Keep title
     // relevance as the primary signal, but don't fail playback on a strict
     // combined-title/artist coverage threshold.
-    if (coverage < 0.40 || titleCoverage < 0.25 ||
-        (queryWords.size >= 4 && artistCoverage < 0.05)
-    ) return null
+    if (coverage < 0.40 || titleCoverage < 0.25 || artistCoverage < 0.05) return null
 
     if (!expectedAlbum.isNullOrBlank() && album.isNotBlank()) {
         val expected = norm(expectedAlbum)
@@ -132,7 +130,7 @@ internal fun scoreJioSaavnMatch(
             else -> score -= 5.0
         }
     }
-    return score.takeIf { it >= 52.0 }
+    return score.takeIf { it >= 36.0 }
 }
 
 @Singleton
