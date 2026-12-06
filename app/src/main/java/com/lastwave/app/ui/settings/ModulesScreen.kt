@@ -37,6 +37,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import com.lastwave.app.ui.common.ExpressiveInlineLoadingIndicator
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
@@ -46,6 +47,9 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.lastwave.app.R
 import com.lastwave.app.data.plugin.InstalledProviderModule
@@ -54,6 +58,7 @@ import com.lastwave.app.ui.player.MiniPlayerAwareSnackbarHost
 import androidx.compose.material.icons.rounded.Cloud
 import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.Refresh
+import androidx.compose.material.icons.rounded.MusicNote
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.TextButton
@@ -78,6 +83,8 @@ fun ModulesScreen(
     val httpAddons by viewModel.httpAddons.collectAsStateWithLifecycle()
     val addonRace by viewModel.addonRace.collectAsStateWithLifecycle()
     val addonHealthMap by viewModel.addonHealthMap.collectAsStateWithLifecycle()
+    val jioSaavnEnabled by viewModel.jioSaavnEnabled.collectAsStateWithLifecycle()
+    val lifecycleOwner = LocalLifecycleOwner.current
 
     var showAddonDialog by remember { mutableStateOf(false) }
     var editingAddonId by remember { mutableStateOf<String?>(null) }
@@ -88,6 +95,14 @@ fun ModulesScreen(
     // happens in ModuleManager.install after the file is read.
     val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) viewModel.install(uri)
+    }
+
+    DisposableEffect(lifecycleOwner, viewModel) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) viewModel.refreshAddonStatuses()
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
     }
 
     LaunchedEffect(notice) {
@@ -215,7 +230,8 @@ fun ModulesScreen(
                         Spacer(Modifier.height(8.dp))
 
                         val statusText = when (health) {
-                            is AddonHealth.Ok -> health.info ?: "Connected"
+                            is AddonHealth.Ok -> health.info?.takeIf { it.isNotBlank() }
+                                ?.let { "Active and connected • $it" } ?: "Active and connected"
                             is AddonHealth.Unreachable -> "Unreachable: ${health.reason}"
                             is AddonHealth.Rejected -> "Rejected: ${health.reason}"
                             null -> if (addon.enabled) "Enabled" else "Disabled"
@@ -269,6 +285,43 @@ fun ModulesScreen(
                                 }
                             }
                         }
+                    }
+                }
+            }
+
+
+            item {
+                Card(
+                    shape = RoundedCornerShape(20.dp),
+                    colors = CardDefaults.cardColors(
+                        containerColor = MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.6f),
+                    ),
+                    modifier = Modifier.fillMaxWidth(),
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 16.dp, vertical = 16.dp).fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                    ) {
+                        Icon(
+                            Icons.Rounded.MusicNote,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.size(28.dp),
+                        )
+                        Spacer(Modifier.width(14.dp))
+                        Column(Modifier.weight(1f)) {
+                            Text("JioSaavn", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium)
+                            Text(
+                                if (jioSaavnEnabled) "Enabled • native JioSaavn fallback"
+                                else "Disabled • JioSaavn will not be used",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            )
+                        }
+                        Switch(
+                            checked = jioSaavnEnabled,
+                            onCheckedChange = viewModel::setJioSaavnEnabled,
+                        )
                     }
                 }
             }
