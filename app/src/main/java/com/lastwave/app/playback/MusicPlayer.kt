@@ -346,6 +346,7 @@ class MusicPlayer @Inject constructor(
     internal var activeUpgradeTargetQuality: Int? = null
     internal var activeUpgradeDeferred: Deferred<ResolvedStream?>? = null
     @Volatile private var currentResolvedStream: ResolvedStream? = null
+    @Volatile private var currentResolvedMediaId: String? = null
     /** Verified source-master offsets, so a repeat upgrade skips the silent probe. */
     private val swapOffsetCache = SwapOffsetCache()
     /**
@@ -7393,6 +7394,7 @@ class MusicPlayer @Inject constructor(
                 expectedMediaId == activeTrack.videoId ||
                 (playerDelegate.isInitialized() && expectedMediaId == player.currentMediaItem?.mediaId))) {
             currentResolvedStream = resolved
+            currentResolvedMediaId = activeTrack.mediaIdKey()
         }
         android.util.Log.i(
             "MusicPlayer",
@@ -7642,6 +7644,7 @@ class MusicPlayer @Inject constructor(
         val track = _state.value.current ?: return false
         val mediaItem = player.currentMediaItem ?: return false
         val stream = currentResolvedStream ?: return false
+        if (currentResolvedMediaId != track.mediaIdKey()) return false
         if (stream.youtubeCandidate != null) return false
         if (mediaItem.mediaId != track.mediaIdKey() && mediaItem.mediaId != track.videoId) return false
         return scheduleQualityUpgrade(
