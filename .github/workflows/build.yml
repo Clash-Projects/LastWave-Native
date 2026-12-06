@@ -91,8 +91,8 @@ jobs:
         if: env.SIGNING_KEY == ''
         run: |
           STORE_PASSWORD="$(openssl rand -hex 24)"
-          keytool -genkeypair -v -keystore "$RUNNER_TEMP/temporary-release.jks" -storepass "$STORE_PASSWORD" -keypass "$STORE_PASSWORD" -alias release_key -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Temporary LastWave Build, OU=CI, O=LastWave, L=Unknown, ST=Unknown, C=IN"
-          echo "SIGNING_KEY=$(base64 -w0 "$RUNNER_TEMP/temporary-release.jks")" >> "$GITHUB_ENV"
+          keytool -genkeypair -v -storetype PKCS12 -keystore "$RUNNER_TEMP/temporary-release.p12" -storepass "$STORE_PASSWORD" -keypass "$STORE_PASSWORD" -alias release_key -keyalg RSA -keysize 2048 -validity 10000 -dname "CN=Temporary LastWave Build, OU=CI, O=LastWave, L=Unknown, ST=Unknown, C=IN"
+          echo "SIGNING_KEY=$(base64 -w0 "$RUNNER_TEMP/temporary-release.p12")" >> "$GITHUB_ENV"
           echo "RELEASE_STORE_PASSWORD=$STORE_PASSWORD" >> "$GITHUB_ENV"
           echo "RELEASE_KEY_PASSWORD=$STORE_PASSWORD" >> "$GITHUB_ENV"
           echo "RELEASE_KEY_ALIAS=release_key" >> "$GITHUB_ENV"
