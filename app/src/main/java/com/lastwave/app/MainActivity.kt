@@ -21,6 +21,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.lastwave.app.ui.common.ArtworkViewModel
 import com.lastwave.app.ui.common.LocalArtworkViewModel
 import com.lastwave.app.ui.common.LocalArtworkCellular
+import com.lastwave.app.ui.common.LaunchBrandHost
+import com.lastwave.app.ui.common.launchBrandVisible
 import com.lastwave.app.util.AppLocaleManager
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.distinctUntilChanged
@@ -120,14 +122,8 @@ open class MainShellActivity : androidx.fragment.app.FragmentActivity() {
         runCatching {
             splashScreen?.setOnExitAnimationListener { provider ->
                 runCatching {
-                    provider.view.animate()
-                        .alpha(0f)
-                        .scaleX(1.025f)
-                        .scaleY(1.025f)
-                        .setDuration(260L)
-                        .setInterpolator(android.view.animation.PathInterpolator(0.2f, 0f, 0f, 1f))
-                        .withEndAction { runCatching { provider.remove() } }
-                        .start()
+                    // Compose owns the logo motion; a second exit animation would overlap it.
+                    provider.remove()
                 }.onFailure {
                     android.util.Log.w(STARTUP_TAG, "Splash exit animation skipped", it)
                     runCatching { provider.remove() }
@@ -212,16 +208,23 @@ open class MainShellActivity : androidx.fragment.app.FragmentActivity() {
                         LocalArtworkViewModel provides artworkVm,
                         LocalArtworkCellular provides artworkCellular,
                     ) {
-                        PlayerHost(
-                            hasBottomNavigation = hasBottomNavigation,
-                            material3NavigationEnabled = themeState.md3NavBar,
-                            hideMiniPlayer = isJamScreen,
-                            webContentScreen = isWebLoginScreen,
+                        LaunchBrandHost(
+                            isLoading = currentRoute == null || currentRoute == Screen.Splash.route,
+                            hasHeader = currentRoute == Screen.MainShell.route,
                         ) {
-                            LastWaveNavHost(navController)
+                            PlayerHost(
+                                hasBottomNavigation = hasBottomNavigation,
+                                material3NavigationEnabled = themeState.md3NavBar,
+                                hideMiniPlayer = isJamScreen,
+                                webContentScreen = isWebLoginScreen,
+                            ) {
+                                LastWaveNavHost(navController)
+                            }
+                            // Dialog windows would cover the splash even above the overlay.
+                            if (!launchBrandVisible()) {
+                                com.lastwave.app.ui.update.AppUpdateDialogHost()
+                            }
                         }
-                        // Desktop-style in-app update dialog, shared by every screen.
-                        com.lastwave.app.ui.update.AppUpdateDialogHost()
                     }
                 }
             }

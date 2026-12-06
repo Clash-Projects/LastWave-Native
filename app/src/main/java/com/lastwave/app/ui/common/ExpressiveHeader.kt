@@ -83,6 +83,7 @@ fun ExpressiveHeader(
     /** Extra row drawn inside the same glass pane, under the title row
      *  (e.g. Home's chip strip), full width with no side padding. */
     bottomContent: (@Composable ColumnScope.() -> Unit)? = null,
+    titleContent: (@Composable () -> Unit)? = null,
     actions: @Composable RowScope.() -> Unit = {},
 ) {
     val liquidGlass = LocalLiquidGlass.current
@@ -173,16 +174,20 @@ fun ExpressiveHeader(
                     }
 
                     Column(Modifier.weight(1f)) {
-                        Text(
-                            title,
-                            style = MaterialTheme.typography.headlineMedium,
-                            fontWeight = FontWeight.Bold,
-                            color = if (useGlass) (if (isDark) Color.White else Color.Black)
-                            else MaterialTheme.colorScheme.onSurface,
-                            maxLines = 1,
-                            softWrap = false,
-                            overflow = TextOverflow.Ellipsis,
-                        )
+                        if (titleContent != null) {
+                            titleContent()
+                        } else {
+                            Text(
+                                title,
+                                style = MaterialTheme.typography.headlineMedium,
+                                fontWeight = FontWeight.Bold,
+                                color = if (useGlass) (if (isDark) Color.White else Color.Black)
+                                else MaterialTheme.colorScheme.onSurface,
+                                maxLines = 1,
+                                softWrap = false,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
                         subtitle?.let {
                             Text(
                                 it,
