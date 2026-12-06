@@ -3,7 +3,6 @@ package com.lastwave.app.ui.common
 import android.widget.Toast
 import androidx.compose.foundation.border
 import androidx.compose.material.icons.rounded.Add
-import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Cast
 import androidx.compose.material.icons.rounded.ContentCopy
 import androidx.compose.ui.draw.alpha
@@ -690,13 +689,11 @@ fun TrackContextMenuSheet(
             RedesignedTrackMenuContent(
                 target = target,
                 playableTrack = playableTrack,
-                playbackSourceLabel = playbackSourceLabel,
                 capabilities = capabilities,
                 musicPlayer = musicPlayer,
                 addToPlaylist = addToPlaylist,
                 dismissing = dismissing,
                 dismissMenu = { dismissMenu() },
-                onPlayInLastWave = onPlayInLastWave,
                 onStartMix = onStartMix,
                 onRefreshArtwork = onRefreshArtwork,
                 onRemoveFromPlaylist = onRemoveFromPlaylist,
@@ -728,13 +725,11 @@ fun TrackContextMenuSheet(
 private fun ColumnScope.RedesignedTrackMenuContent(
     target: TrackMenuTarget,
     playableTrack: PlayableTrack?,
-    playbackSourceLabel: String,
     capabilities: TrackMenuCapabilities,
     musicPlayer: MusicPlayer,
     addToPlaylist: (PlayableTrack) -> Unit,
     dismissing: Boolean,
     dismissMenu: () -> Unit,
-    onPlayInLastWave: (() -> Unit)?,
     onStartMix: ((String, String) -> Unit)?,
     onRefreshArtwork: (() -> Unit)?,
     onRemoveFromPlaylist: (() -> Unit)?,
@@ -833,18 +828,15 @@ private fun ColumnScope.RedesignedTrackMenuContent(
                 }
                 QuickActionsRow(
                     enabled = !dismissing,
-                    onPlay = {
-                        onPlayInLastWave?.invoke() ?: musicPlayer.play(playable, sourceLabel = playbackSourceLabel)
-                        dismissMenu()
-                    },
+                    onJam = openJam,
                     onPlayNext = { musicPlayer.playNext(playable); dismissMenu() },
                     onAddToPlaylist = { addToPlaylist(playable); dismissMenu() },
                 )
                 val actions = buildList<@Composable () -> Unit> {
-                    // Row 1: Jam | Add to queue
+                    // Row 1: Sleep timer | Add to queue
                     add {
-                        MenuActionRow(Icons.Rounded.Group, stringResource(R.string.menu_quick_jam), enabled = !dismissing) {
-                            openJam()
+                        MenuActionRow(Icons.Rounded.Timer, stringResource(R.string.menu_sleep_timer), enabled = !dismissing) {
+                            openTimer()
                         }
                     }
                     add {
@@ -943,11 +935,6 @@ private fun ColumnScope.RedesignedTrackMenuContent(
                         MenuActionRow(Icons.Rounded.Refresh, stringResource(R.string.menu_refresh_artwork), quiet = true, enabled = !dismissing) {
                             onRefreshArtwork()
                             dismissMenu()
-                        }
-                    }
-                    add {
-                        MenuActionRow(Icons.Rounded.Timer, stringResource(R.string.menu_sleep_timer), quiet = true, enabled = !dismissing) {
-                            openTimer()
                         }
                     }
                     add {
@@ -1499,12 +1486,12 @@ private fun StartMixCard(enabled: Boolean, onClick: () -> Unit) {
 @Composable
 private fun QuickActionsRow(
     enabled: Boolean,
-    onPlay: () -> Unit,
+    onJam: () -> Unit,
     onPlayNext: () -> Unit,
     onAddToPlaylist: () -> Unit,
 ) {
     Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        QuickActionCard(Icons.Rounded.PlayArrow, stringResource(R.string.menu_quick_play), Modifier.weight(1f), enabled, onPlay)
+        QuickActionCard(Icons.Rounded.Group, stringResource(R.string.menu_quick_jam), Modifier.weight(1f), enabled, onJam)
         QuickActionCard(Icons.Rounded.QueuePlayNext, stringResource(R.string.menu_quick_play_next), Modifier.weight(1f), enabled, onPlayNext)
         QuickActionCard(Icons.Rounded.PlaylistAdd, stringResource(R.string.menu_quick_add_playlist), Modifier.weight(1f), enabled, onAddToPlaylist)
     }

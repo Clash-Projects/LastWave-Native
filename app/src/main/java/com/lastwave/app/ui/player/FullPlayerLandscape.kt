@@ -415,6 +415,10 @@ internal fun FullPlayerLandscape(
         ) {
             val resolvedProgressState = progressState ?: player.progressState
 
+            Column(
+                modifier = Modifier.fillMaxWidth().offset(y = (-8).dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+            ) {
             NowPlayingMiniLyrics(
                 enabled = nowPlayingMiniLyricsEnabled,
                 trackKey = lyricsTrackKey(track),
@@ -570,8 +574,9 @@ internal fun FullPlayerLandscape(
             Spacer(Modifier.height(if (nowPlayingMiniLyricsEnabled) 10.dp else 14.dp))
 
             MainControls(state, player, isTranslucent = LocalLiquidGlass.current, design = nowPlayingDesign)
+            }
 
-            Spacer(Modifier.height(if (nowPlayingMiniLyricsEnabled) 16.dp else 26.dp))
+            Spacer(Modifier.height(if (nowPlayingMiniLyricsEnabled) 8.dp else 18.dp))
 
             PlayerUtilityControls(
                 state = state,

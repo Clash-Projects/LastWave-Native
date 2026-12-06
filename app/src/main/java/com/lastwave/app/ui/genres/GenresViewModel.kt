@@ -24,7 +24,7 @@ import javax.inject.Inject
 /** Exact period options from genres.html's dropdown. */
 val GENRE_PERIODS = listOf("7day" to "Past 7 Days", "1month" to "This Month", "12month" to "Last 12 Months", "overall" to "Overall")
 
-enum class GenreDetailSort { POPULAR, NEWEST, AZ }
+enum class GenreDetailSort { POPULAR, AZ }
 
 @Immutable
 data class GenresUiState(
@@ -148,7 +148,7 @@ class GenresViewModel @Inject constructor(
             GenreDetailSort.AZ -> detailAzTracks.ifEmpty {
                 detailPopularTracks.sortedBy { it.name.lowercase() }.also { detailAzTracks = it }
             }
-            GenreDetailSort.POPULAR, GenreDetailSort.NEWEST -> detailPopularTracks
+            GenreDetailSort.POPULAR -> detailPopularTracks
         }
         _uiState.update { it.copy(detailSort = sort, detailTracks = ordered) }
     }
@@ -180,7 +180,7 @@ class GenresViewModel @Inject constructor(
                 val fetched = genresRepository.fetchGenreTracks(genre, page)
                 // Repository fallbacks may swallow cancellation; a replaced sheet must never receive this result.
                 coroutineContext.ensureActive()
-                val popular = if (reset) fetched else detailPopularTracks + fetched
+                val popular = (if (reset) fetched else detailPopularTracks + fetched).byPopularity()
                 val az = popular.sortedBy { it.name.lowercase() }
                 detailPopularTracks = popular
                 detailAzTracks = az
@@ -242,7 +242,7 @@ class GenresViewModel @Inject constructor(
             try {
                 val fresh = genresRepository.discoverMore(genre)
                 coroutineContext.ensureActive()
-                val tracks = fresh.ifEmpty { _uiState.value.detailTracks }
+                val tracks = fresh.ifEmpty { _uiState.value.detailTracks }.byPopularity()
                 detailPopularTracks = tracks
                 detailAzTracks = tracks.sortedBy { it.name.lowercase() }
                 _uiState.update { s ->
@@ -278,3 +278,9 @@ class GenresViewModel @Inject constructor(
     fun consumeNavigateToPlaylist() = _uiState.update { it.copy(navigateToPlaylist = false) }
     fun dismissError() = _uiState.update { it.copy(error = null) }
 }
+
+private fun List<GeneratedTrack>.byPopularity(): List<GeneratedTrack> =
+    distinctBy { it.key }.sortedWith(
+        compareByDescending<GeneratedTrack> { it.playcount ?: 0L }
+            .thenByDescending { it.listeners ?: 0L },
+    )

@@ -214,6 +214,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.TransformOrigin
@@ -606,7 +607,8 @@ internal fun PlayerUtilityControls(
 ) {
     val pillForeground = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.88f)
     val iconSize = if (isTranslucent) 19.dp else 20.dp
-    val pillHeight = if (isTranslucent) 50.dp else 54.dp
+    val pillHeight = if (isTranslucent) 58.dp else 62.dp
+    val dividerColor = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.24f)
 
     Surface(
         shape = CircleShape,
@@ -621,8 +623,19 @@ internal fun PlayerUtilityControls(
         Row(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(4.dp),
-            horizontalArrangement = Arrangement.spacedBy(4.dp),
+                .drawWithContent {
+                    drawContent()
+                    for (segment in 1..2) {
+                        val x = size.width * segment / 3f
+                        drawLine(
+                            color = dividerColor,
+                            start = Offset(x, 12.dp.toPx()),
+                            end = Offset(x, size.height - 12.dp.toPx()),
+                            strokeWidth = 1.dp.toPx(),
+                        )
+                    }
+                }
+                .padding(vertical = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
             PlayerModeButton(
@@ -632,7 +645,7 @@ internal fun PlayerUtilityControls(
                 onClick = player::toggleShuffle,
                 background = Color.Transparent,
                 foreground = pillForeground,
-                shape = CircleShape,
+                shape = RectangleShape,
                 iconSize = iconSize,
                 useGlass = false,
                 modifier = Modifier.weight(1f).fillMaxHeight(),
@@ -655,7 +668,7 @@ internal fun PlayerUtilityControls(
                 onClick = onOpenAudioControls,
                 background = Color.Transparent,
                 foreground = pillForeground,
-                shape = CircleShape,
+                shape = RectangleShape,
                 iconSize = iconSize,
                 useGlass = false,
                 modifier = Modifier.weight(1f).fillMaxHeight(),
@@ -672,7 +685,7 @@ internal fun PlayerUtilityControls(
                 onClick = player::cycleRepeatMode,
                 background = Color.Transparent,
                 foreground = pillForeground,
-                shape = CircleShape,
+                shape = RectangleShape,
                 iconSize = iconSize,
                 useGlass = false,
                 modifier = Modifier.weight(1f).fillMaxHeight(),

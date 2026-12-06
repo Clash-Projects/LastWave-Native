@@ -248,6 +248,10 @@ private fun GenreDetailSheet(
     var menuTrack by remember { mutableStateOf<GeneratedTrack?>(null) }
     val listState = rememberLazyListState()
 
+    LaunchedEffect(genre, state.detailSort, state.isDiscoverMode) {
+        listState.scrollToItem(0)
+    }
+
     val shouldLoadMore by remember(listState, state.detailTracks.size) {
         derivedStateOf {
             val last = listState.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: 0
@@ -308,7 +312,7 @@ private fun GenreDetailSheet(
             }
 
             LazyColumn(state = listState, modifier = Modifier.fillMaxSize().padding(bottom = 12.dp)) {
-                itemsIndexed(state.detailTracks, key = { index, track -> "${track.key}_$index" }) { _, track ->
+                itemsIndexed(state.detailTracks, key = { _, track -> track.key }) { _, track ->
                     GenreTrackRow(
                         track = track,
                         allTracks = state.detailTracks,

@@ -128,4 +128,37 @@ class GenresDetailRequestsTest {
         coVerify(exactly = 1) { repository.fetchGenreTracks("rock", 2) }
         assertThat(vm.uiState.value.detailPage).isEqualTo(3)
     }
+
+    @Test
+    fun popularSortUsesPlayCountsAndCanBeRestoredAfterAlphabeticalSort() = runTest(dispatcher) {
+        val top = GeneratedTrack("Zulu", "Artist", playcount = 500)
+        val middle = GeneratedTrack("Beta", "Artist", playcount = 50)
+        val last = GeneratedTrack("Alpha", "Artist", playcount = 5)
+        coEvery { repository.fetchGenreTracks("rock", 1) } returns listOf(last, top, middle)
+        val vm = viewModel()
+        vm.openDetail("rock")
+        runCurrent()
+        assertThat(vm.uiState.value.detailTracks).containsExactly(top, middle, last).inOrder()
+        vm.setDetailSort(GenreDetailSort.AZ)
+        assertThat(vm.uiState.value.detailTracks).containsExactly(last, middle, top).inOrder()
+        vm.setDetailSort(GenreDetailSort.POPULAR)
+        assertThat(vm.uiState.value.detailTracks).containsExactly(top, middle, last).inOrder()
+    }
+
+    @Test
+    fun alphabeticalSortSurvivesPaginationWithoutDuplicateTracks() = runTest(dispatcher) {
+        val alpha = GeneratedTrack("Alpha", "Artist")
+        val beta = GeneratedTrack("Beta", "Artist")
+        val zulu = GeneratedTrack("Zulu", "Artist")
+        coEvery { repository.fetchGenreTracks("rock", 1) } returns listOf(zulu, beta)
+        coEvery { repository.fetchGenreTracks("rock", 2) } returns listOf(zulu, alpha)
+        val vm = viewModel()
+        vm.openDetail("rock")
+        runCurrent()
+        vm.setDetailSort(GenreDetailSort.AZ)
+        vm.loadDetailPage()
+        runCurrent()
+        assertThat(vm.uiState.value.detailTracks).containsExactly(alpha, beta, zulu).inOrder()
+        assertThat(vm.uiState.value.detailSort).isEqualTo(GenreDetailSort.AZ)
+    }
 }
