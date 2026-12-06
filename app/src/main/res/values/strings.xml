@@ -1034,6 +1034,7 @@
     <!-- Provider modules screen -->
     <string name="mod_addon_url">Addon URL</string>
     <string name="mod_test_cd">Test connection</string>
+    <string name="mod_test">Test</string>
     <string name="mod_edit_cd">Edit Addon URL</string>
     <string name="mod_remove_cd">Remove Addon</string>
     <string name="mod_move_up_cd">Move up</string>

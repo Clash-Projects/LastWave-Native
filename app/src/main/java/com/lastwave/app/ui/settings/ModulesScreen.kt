@@ -57,7 +57,6 @@ import com.lastwave.app.ui.player.MiniPlayerAwareSnackbarHost
 
 import androidx.compose.material.icons.rounded.Cloud
 import androidx.compose.material.icons.rounded.Edit
-import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.MusicNote
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.OutlinedTextField
@@ -242,17 +241,17 @@ fun ModulesScreen(
                             null -> MaterialTheme.colorScheme.onSurfaceVariant
                         }
 
+                        // Status on its own line: with the HTTP code it no longer fits beside the buttons.
+                        Text(
+                            statusText,
+                            style = MaterialTheme.typography.labelMedium,
+                            color = statusColor,
+                        )
                         Row(
                             modifier = Modifier.fillMaxWidth(),
                             verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.SpaceBetween,
+                            horizontalArrangement = Arrangement.End,
                         ) {
-                            Text(
-                                statusText,
-                                style = MaterialTheme.typography.labelMedium,
-                                color = statusColor,
-                                modifier = Modifier.weight(1f),
-                            )
                             Row(verticalAlignment = Alignment.CenterVertically) {
                                 // Order only matters when addons are asked one after another.
                                 if (!addonRace && httpAddons.size > 1) {
@@ -263,11 +262,11 @@ fun ModulesScreen(
                                         Icon(Icons.Rounded.ArrowDownward, contentDescription = stringResource(R.string.mod_move_down_cd))
                                     }
                                 }
-                                IconButton(
+                                TextButton(
                                     onClick = { viewModel.testAddon(addon.id) },
                                     enabled = !busy,
                                 ) {
-                                    Icon(Icons.Rounded.Refresh, contentDescription = stringResource(R.string.mod_test_cd))
+                                    Text(stringResource(R.string.mod_test))
                                 }
                                 IconButton(
                                     onClick = {

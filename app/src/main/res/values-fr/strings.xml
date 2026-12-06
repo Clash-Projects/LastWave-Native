@@ -759,6 +759,7 @@
     <string name="dl_view_album">Voir l\'album (%1$s)</string>
     <string name="mod_addon_url">URL du module complémentaire</string>
     <string name="mod_test_cd">Tester la connexion</string>
+    <string name="mod_test">Tester</string>
     <string name="mod_edit_cd">Modifier l\'URL du module complémentaire</string>
     <string name="mod_remove_cd">Supprimer le module complémentaire</string>
     <string name="mod_move_up_cd">Monter</string>
