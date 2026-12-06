@@ -238,7 +238,7 @@ internal fun InfiniteRadioLoadingSkeleton() {
     ) {
         val placeholderColor = MaterialTheme.colorScheme.surfaceContainerHighest
         Column(
-            modifier = Modifier.fillMaxWidth().height(224.dp).padding(horizontal = 20.dp, vertical = 18.dp),
+            modifier = Modifier.fillMaxWidth().height(212.dp).padding(horizontal = 20.dp, vertical = 18.dp),
             verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
             Box(Modifier.size(96.dp, 24.dp).background(placeholderColor, CircleShape))
@@ -311,13 +311,13 @@ internal fun InfiniteRadioHero(
                     alpha = 0.32f,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(224.dp),
+                        .height(212.dp),
                 )
             }
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(224.dp)
+                    .height(212.dp)
                     .background(
                         Brush.verticalGradient(
                             colors = listOf(
