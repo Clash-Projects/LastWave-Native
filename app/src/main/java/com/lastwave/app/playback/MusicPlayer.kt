@@ -7723,7 +7723,7 @@ class MusicPlayer @Inject constructor(
                     val liveSettings = latestPlaybackSettings
                     return !candidate.isExpired() &&
                         isStreamAllowedForQuality(candidate, requestedQuality, misc) &&
-                        (explicitlyChanging ||
+                        (requestedQuality == LosslessMusicApi.QUALITY_YOUTUBE ||
                             isStreamAllowedForQuality(candidate, selectedStreamingQuality(liveSettings), liveSettings))
                 }
                 suspend fun resolveYoutubeCandidate(): ResolvedStream? = try {
