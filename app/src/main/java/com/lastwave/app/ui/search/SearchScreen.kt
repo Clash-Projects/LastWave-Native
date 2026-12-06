@@ -743,6 +743,7 @@ private fun TopResultCard(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
+                .then(if (tab == SearchTab.TRACKS) Modifier.topSongBackground(item) else Modifier)
                 .padding(14.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -761,7 +762,7 @@ private fun TopResultCard(
             }
             Box(
                 modifier = Modifier
-                    .size(68.dp)
+                    .size(if (tab == SearchTab.TRACKS) 72.dp else 68.dp)
                     .clip(if (tab == SearchTab.ARTISTS) CircleShape else RoundedCornerShape(6.dp)),
             ) {
                 ArtworkImage(
