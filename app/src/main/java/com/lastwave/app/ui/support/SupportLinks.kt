@@ -5,7 +5,6 @@ import com.lastwave.app.R
 
 internal object SupportLinks {
     const val GITHUB_REPO_URL = "https://github.com/Clash-Projects/LastWave-Native"
-    const val BUY_ME_A_CHAI_URL = "https://buymeachai.ezee.li/ajisth69"
     const val BUY_ME_A_COFFEE_URL = "https://buymeacoffee.com/ajisth"
 
     data class CryptoNetwork(@param:StringRes val network: Int, val address: String)
