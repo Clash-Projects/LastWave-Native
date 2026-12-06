@@ -413,6 +413,7 @@ internal fun FullPlayer(
     val haptics = LocalHapticFeedback.current
     val windowActive = rememberPlayerWindowActive()
     var likeAnimationTrigger by remember(lyricsTrackKey(track)) { mutableIntStateOf(0) }
+    val likeMotion = remember { PlayerLikeMotion() }
     val onArtworkLike = hapticClick(HapticFeedbackType.Confirm) {
         likeAnimationTrigger++
         onDoubleTapLike()
@@ -748,6 +749,7 @@ internal fun FullPlayer(
         LocalLiquidGlassOverlayBackdrop provides if (fullGlass) playerBackdrop else null,
         LocalIsDarkTheme provides !isThemeLight,
         LocalPlayerForeground provides playerForeground,
+        LocalPlayerLikeMotion provides likeMotion,
         LocalLyricsAlignment provides LyricsAlignment(lyricsCentered, onSetLyricsCentered),
         LocalLyricsStyleState provides LyricsStyleState(lyricsStyle, onSetLyricsStyle),
     ) {
@@ -1400,7 +1402,6 @@ internal fun FullPlayer(
                                         canvas = if (showSleeveCanvas) activeCanvas ?: canvas else null,
                                         resolvedArtworkUrl = resolvedAmbientUrl,
                                         onDoubleTapLike = onArtworkLike,
-                                        likeAnimationTrigger = likeAnimationTrigger,
                                         shownDismissY = shownDismissY,
                                         swipeThreshold = swipeThreshold,
                                         isVideoActive = isVideoActive,
@@ -1507,7 +1508,6 @@ internal fun FullPlayer(
                                     isLiked = isLiked,
                                     onToggleLiked = onHeartClick,
                                     onDoubleTapLike = onArtworkLike,
-                                    likeAnimationTrigger = likeAnimationTrigger,
                                     youTubeLiked = youTubeLiked,
                                     onToggleYouTubeLike = onToggleYouTubeLike,
                                     onOpenArtist = onOpenArtist,
@@ -1560,6 +1560,7 @@ internal fun FullPlayer(
                                     BoxWithConstraints(
                                         modifier = Modifier
                                             .fillMaxSize()
+                                            .playerLikeArtwork()
                                             .onGloballyPositioned { coordinates ->
                                                 val rootPos = coordinates.positionInRoot()
                                                 val bottom = rootPos.y + coordinates.size.height
@@ -1788,14 +1789,6 @@ internal fun FullPlayer(
                                                 )
                                             }
                                             }
-                                        }
-
-                                        if (!playerLyricsActive && !isVideoActive) {
-                                            PlayerLikeAnimation(
-                                                trigger = likeAnimationTrigger,
-                                                trackKey = lyricsTrackKey(track),
-                                                modifier = Modifier.align(Alignment.Center),
-                                            )
                                         }
 
                                         androidx.compose.animation.AnimatedVisibility(
@@ -2158,6 +2151,11 @@ internal fun FullPlayer(
                     }
                 }
             }
+            PlayerLikeAnimation(
+                trigger = likeAnimationTrigger,
+                trackKey = lyricsTrackKey(track),
+                modifier = Modifier.fillMaxSize(),
+            )
         }
     }
     if (showTrackMenu) {
