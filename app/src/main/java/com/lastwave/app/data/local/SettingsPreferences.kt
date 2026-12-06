@@ -56,7 +56,7 @@ data class CacheClearHistory(
  *  proper nouns — no localization needed. */
 enum class LyricsProvider(val id: String, val title: String, val subtitle: String) {
     AUTO("auto", "Auto", "Fastest word-sync wins, LRCLIB fallback"),
-    LASTWAVE("lastwave", "LastWave", "Syllable & line-synced Apple lyrics first"),
+    LASTWAVE("lastwave", "LastWave Originals", "Word & line-synced lyrics from the official LastWave API"),
     LRC_RED("lrc_red", "lrc.red", "ISRC-indexed syllable TTML & LRC first"),
     APPLE_MUSIC("apple_music", "Apple Music", "Syllable-synced Apple Music lyrics first"),
     BETTER_LYRICS("better_lyrics", "BetterLyrics", "Word-synced lyrics first"),
@@ -72,15 +72,14 @@ enum class LyricsProvider(val id: String, val title: String, val subtitle: Strin
     SPOTIFY("spotify", "Spotify", "Spotify Color Lyrics time-synced lyrics first"),
     GENIUS("genius", "Genius", "Plain-text web catalogue, tried last"),
     YOULYPLUS("youlyplus", "YouLyPlus", "Word-synced lyrics with line and plain fallbacks"),
-    NETEASE("netease", "NetEase", "Word-synced lyrics with line-synced fallback"),
-    PAXSENIX("paxsenix", "Paxsenix", "Word-synced lyrics with line and plain fallbacks");
+    NETEASE("netease", "NetEase", "Word-synced lyrics with line-synced fallback");
 
     val isWordProvider: Boolean get() =
         this == LASTWAVE || this == LRC_RED || this == APPLE_MUSIC || this == BETTER_LYRICS || this == KUGOU ||
             this == BINI_LYRICS || this == SPOTIFY ||
             this == BETTER_LYRICS_PORTATO || this == LYRICS_PLUS || this == UNISON ||
             this == YOUTUBE_CAPTIONS || this == YOUTUBE_MUSIC || this == MEGALOBIZ || this == GENIUS ||
-            this == YOULYPLUS || this == NETEASE || this == PAXSENIX
+            this == YOULYPLUS || this == NETEASE
 
     companion object {
         fun fromId(id: String?): LyricsProvider =
