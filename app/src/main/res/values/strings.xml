@@ -882,6 +882,8 @@
     <string name="feed_open_artist_cd">Open %1$s</string>
     <string name="feed_artist_radio">Artist radio</string>
     <string name="feed_shuffle_title_cd">Shuffle %1$s</string>
+    <string name="feed_add_queue_title_cd">Add %1$s to queue</string>
+    <string name="feed_added_to_queue_toast">Added %1$d song(s) to queue</string>
     <string name="feed_search_music">Search music</string>
 
     <!-- Home -->

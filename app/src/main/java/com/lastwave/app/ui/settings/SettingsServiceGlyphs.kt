@@ -3,6 +3,8 @@ package com.lastwave.app.ui.settings
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.PathFillType
 import androidx.compose.ui.graphics.SolidColor
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.graphics.vector.path
 import androidx.compose.ui.unit.dp
@@ -74,39 +76,29 @@ internal object SettingsServiceGlyphs {
         }.build()
     }
 
-    /** Custom scrobbler pulse-and-disc mark used for Connectors -> Scrobblers. */
+    /** Rounded radio-wave scrobble mark (pulse wave with broadcast rings) matching Material Rounded icons. */
     val Scrobblers: ImageVector by lazy {
         ImageVector.Builder("Scrobblers", 24.dp, 24.dp, 24f, 24f).apply {
+            // Smooth rounded activity wave matching LastWave scrobble tracking
             path(
-                fill = SolidColor(Color.Black),
-                pathFillType = PathFillType.EvenOdd,
+                stroke = SolidColor(Color.Black),
+                strokeLineWidth = 2.3f,
+                strokeLineCap = StrokeCap.Round,
+                strokeLineJoin = StrokeJoin.Round,
             ) {
-                // Outer vinyl ring (center 11,12 r=8.5, cutout r=3.2)
-                moveTo(11f, 3.5f)
-                arcTo(8.5f, 8.5f, 0f, true, false, 11f, 20.5f)
-                arcTo(8.5f, 8.5f, 0f, true, false, 11f, 3.5f)
-                close()
-                moveTo(11f, 8.8f)
-                arcTo(3.2f, 3.2f, 0f, true, true, 11f, 15.2f)
-                arcTo(3.2f, 3.2f, 0f, true, true, 11f, 8.8f)
-                close()
+                moveTo(2.8f, 13.5f)
+                lineTo(6.2f, 13.5f)
+                lineTo(8.6f, 6.2f)
+                lineTo(12.2f, 18.0f)
+                lineTo(15.6f, 9.2f)
+                lineTo(17.8f, 13.5f)
+                lineTo(21.2f, 13.5f)
             }
-            // Center spindle dot
-            path(fill = SolidColor(Color.Black)) {
-                moveTo(11f, 10.6f)
-                arcTo(1.4f, 1.4f, 0f, true, false, 11f, 13.4f)
-                arcTo(1.4f, 1.4f, 0f, true, false, 11f, 10.6f)
-                close()
-            }
-            // Broadcast / scrobble sync bolt accent on top-right
-            path(fill = SolidColor(Color.Black)) {
-                moveTo(18.5f, 3.5f)
-                lineTo(22f, 3.5f)
-                lineTo(20.2f, 7.5f)
-                lineTo(22.5f, 7.5f)
-                lineTo(18f, 13.5f)
-                lineTo(19.2f, 9f)
-                lineTo(17.2f, 9f)
+            // Subtle accent pulse dot at the peak of the activity wave
+            path(fill = SolidColor(Color.Black.copy(alpha = 0.68f))) {
+                moveTo(19.2f, 5.2f)
+                arcTo(1.7f, 1.7f, 0f, true, false, 19.2f, 8.6f)
+                arcTo(1.7f, 1.7f, 0f, true, false, 19.2f, 5.2f)
                 close()
             }
         }.build()

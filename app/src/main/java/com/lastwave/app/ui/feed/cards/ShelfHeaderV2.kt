@@ -40,6 +40,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.lastwave.app.R
+import com.lastwave.app.ui.common.ExpressiveAddToQueueButton
 import com.lastwave.app.ui.common.ExpressiveShuffleButton
 
 /**
@@ -57,6 +58,7 @@ fun ShelfHeaderV2(
     showMore: Boolean = false,
     onMoreClick: (() -> Unit)? = null,
     onShuffle: (() -> Unit)? = null,
+    onAddToQueue: (() -> Unit)? = null,
     onLongClick: (() -> Unit)? = null,
 ) {
     val haptics = LocalHapticFeedback.current
@@ -121,7 +123,12 @@ fun ShelfHeaderV2(
             }
         }
 
-        if (onShuffle != null) {
+        if (onAddToQueue != null) {
+            ExpressiveAddToQueueButton(
+                onClick = onAddToQueue,
+                contentDescription = stringResource(R.string.feed_add_queue_title_cd, title),
+            )
+        } else if (onShuffle != null) {
             ExpressiveShuffleButton(
                 onClick = onShuffle,
                 contentDescription = stringResource(R.string.feed_shuffle_title_cd, title),

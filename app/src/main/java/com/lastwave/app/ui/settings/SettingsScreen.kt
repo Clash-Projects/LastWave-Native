@@ -2956,7 +2956,7 @@ fun SettingsScreen(
                                             AppLanguage.VIETNAMESE -> "🇻🇳"
                                             else -> "🌐"
                                         }
-                                        if (language != AppLanguage.BENGALI) Text(
+                                        Text(
                                             flag,
                                             style = MaterialTheme.typography.titleMedium,
                                         )
@@ -2970,10 +2970,6 @@ fun SettingsScreen(
                                                else MaterialTheme.colorScheme.onSurfaceVariant,
                                         modifier = Modifier.weight(1f),
                                     )
-                                    if (language == AppLanguage.BENGALI) {
-                                        Text("🇮🇳", style = MaterialTheme.typography.titleMedium)
-                                        Spacer(Modifier.width(12.dp))
-                                    }
                                     RadioButton(
                                         selected = isSelected,
                                         onClick = { selectedLanguage = language },

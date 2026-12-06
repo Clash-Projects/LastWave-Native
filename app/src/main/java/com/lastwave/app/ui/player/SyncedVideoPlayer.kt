@@ -427,9 +427,10 @@ fun SyncedCoverVideoPlayer(
         videoPlayer.addListener(listener)
         onDispose {
             videoPlayer.removeListener(listener)
-            videoPlayer.clearVideoSurfaceView(null)
-            videoPlayer.clearVideoTextureView(null)
-            // Do NOT release – the ViewModel owns the player's lifecycle
+            // Do NOT release or clear(null) globally: swapping 16:9 <-> fullBleed
+            // mounts the incoming AndroidView on the same frame and clear*(null)
+            // could wipe the newly attached surface. Individual onRelease hooks clear
+            // only their own view instance.
             videoPlayer.playWhenReady = false
         }
     }
@@ -446,7 +447,10 @@ fun SyncedCoverVideoPlayer(
             val stream = state.activeStream
             val currentMediaUri = videoPlayer.currentMediaItem?.localConfiguration?.uri?.toString()
             // Idle means the last attempt failed, so the same URI still needs loading.
-            if (currentMediaUri == state.playbackUri && videoPlayer.playbackState != Player.STATE_IDLE) return@LaunchedEffect
+            if (currentMediaUri == state.playbackUri && videoPlayer.playbackState != Player.STATE_IDLE) {
+                videoPlayer.playWhenReady = syncActive
+                return@LaunchedEffect
+            }
 
             val streamUa = stream.requestHeaders["User-Agent"]
                 ?: "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:140.0) Gecko/20100101 Firefox/140.0"
@@ -611,6 +615,7 @@ fun SyncedCoverVideoPlayer(
                                 TextureView(viewContext).also(videoPlayer::setVideoTextureView)
                             },
                             update = videoPlayer::setVideoTextureView,
+                            onRelease = { tv -> videoPlayer.clearVideoTextureView(tv) },
                         )
                     }
                     Box(
@@ -638,6 +643,7 @@ fun SyncedCoverVideoPlayer(
                             }
                         },
                         update = { surfaceView -> videoPlayer.setVideoSurfaceView(surfaceView) },
+                        onRelease = { sv -> videoPlayer.clearVideoSurfaceView(sv) },
                     )
                 }
                 if (isBuffering) {
@@ -923,34 +929,12 @@ fun SyncedCoverVideoPlayer(
  */
 @OptIn(UnstableApi::class)
 @Composable
-fun FullscreenPortraitVideoStage(
-    track: PlayableTrack,
-    musicPlayer: MusicPlayer,
-    onMinimize: () -> Unit,
-    onCloseVideo: () -> Unit,
-    modifier: Modifier = Modifier,
-    viewModel: SyncedVideoViewModel = hiltViewModel(),
-) {
-    FullscreenLandscapeVideoStage(
-        track = track,
-        musicPlayer = musicPlayer,
-        onMinimize = onMinimize,
-        onCloseVideo = onCloseVideo,
-        modifier = modifier,
-        portraitFullBleed = true,
-        viewModel = viewModel,
-    )
-}
-
-@OptIn(UnstableApi::class)
-@Composable
 fun FullscreenLandscapeVideoStage(
     track: PlayableTrack,
     musicPlayer: MusicPlayer,
     onMinimize: () -> Unit,
     onCloseVideo: () -> Unit,
     modifier: Modifier = Modifier,
-    portraitFullBleed: Boolean = false,
     viewModel: SyncedVideoViewModel = hiltViewModel(),
 ) {
     val context = LocalContext.current
@@ -1058,7 +1042,10 @@ fun FullscreenLandscapeVideoStage(
             val stream = state.activeStream
             val currentMediaUri = videoPlayer.currentMediaItem?.localConfiguration?.uri?.toString()
             // Idle means the last attempt failed, so the same URI still needs loading.
-            if (currentMediaUri == state.playbackUri && videoPlayer.playbackState != Player.STATE_IDLE) return@LaunchedEffect
+            if (currentMediaUri == state.playbackUri && videoPlayer.playbackState != Player.STATE_IDLE) {
+                videoPlayer.playWhenReady = syncActive
+                return@LaunchedEffect
+            }
 
             val streamUa = stream.requestHeaders["User-Agent"]
                 ?: "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:140.0) Gecko/20100101 Firefox/140.0"
@@ -1189,60 +1176,22 @@ fun FullscreenLandscapeVideoStage(
                 }
             }
             is SyncedVideoUiState.Ready -> {
-                if (portraitFullBleed) {
-                    BoxWithConstraints(
-                        modifier = Modifier.fillMaxSize(),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        val containerModifier = if (maxWidth > maxHeight) {
-                            Modifier.fillMaxHeight().aspectRatio(9f / 16f).clipToBounds()
-                        } else {
-                            Modifier.fillMaxSize().clipToBounds()
-                        }
-                        BoxWithConstraints(
-                            modifier = containerModifier,
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            val cropWidth = maxOf(this.maxWidth, this.maxHeight * videoAspectRatio)
-                            val cropHeight = cropWidth / videoAspectRatio
-                            AndroidView(
-                                modifier = Modifier.requiredSize(cropWidth, cropHeight),
-                                factory = { viewContext ->
-                                    TextureView(viewContext).also(videoPlayer::setVideoTextureView)
-                                },
-                                update = videoPlayer::setVideoTextureView,
-                                onRelease = { tv -> videoPlayer.clearVideoTextureView(tv) },
+                AndroidView(
+                    modifier = Modifier.aspectRatio(videoAspectRatio),
+                    factory = { viewContext ->
+                        SurfaceView(viewContext).apply {
+                            layoutParams = FrameLayout.LayoutParams(
+                                ViewGroup.LayoutParams.MATCH_PARENT,
+                                ViewGroup.LayoutParams.MATCH_PARENT,
                             )
+                            videoPlayer.setVideoSurfaceView(this)
                         }
-                    }
-                    Box(
-                        Modifier.fillMaxSize().background(
-                            Brush.verticalGradient(
-                                0f to Color.Black.copy(alpha = 0.28f),
-                                0.30f to Color.Transparent,
-                                0.65f to Color.Transparent,
-                                1f to Color.Black.copy(alpha = 0.65f),
-                            )
-                        )
-                    )
-                } else {
-                    AndroidView(
-                        modifier = Modifier.aspectRatio(videoAspectRatio),
-                        factory = { viewContext ->
-                            SurfaceView(viewContext).apply {
-                                layoutParams = FrameLayout.LayoutParams(
-                                    ViewGroup.LayoutParams.MATCH_PARENT,
-                                    ViewGroup.LayoutParams.MATCH_PARENT,
-                                )
-                                videoPlayer.setVideoSurfaceView(this)
-                            }
-                        },
-                        update = { surfaceView ->
-                            videoPlayer.setVideoSurfaceView(surfaceView)
-                        },
-                        onRelease = { sv -> videoPlayer.clearVideoSurfaceView(sv) },
-                    )
-                }
+                    },
+                    update = { surfaceView ->
+                        videoPlayer.setVideoSurfaceView(surfaceView)
+                    },
+                    onRelease = { sv -> videoPlayer.clearVideoSurfaceView(sv) },
+                )
                 if (isBuffering) {
                     CircularProgressIndicator(
                         color = MaterialTheme.colorScheme.primary,

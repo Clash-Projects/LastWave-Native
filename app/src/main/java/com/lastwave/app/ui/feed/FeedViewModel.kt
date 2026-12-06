@@ -3,6 +3,7 @@ package com.lastwave.app.ui.feed
 import androidx.compose.runtime.Immutable
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.lastwave.app.R
 import com.lastwave.app.data.feed.FeedMix
 import com.lastwave.app.data.feed.FeedArtist
 import com.lastwave.app.data.feed.FeedData
@@ -699,17 +700,49 @@ class FeedViewModel @Inject constructor(
         )
     }
 
+    private fun RecentTrack.toRecentPlayableTrack() = PlayableTrack(
+        title = name,
+        artist = artist.displayName,
+        album = album.displayName,
+        artworkUrl = artworkUrl,
+        videoId = GeneratedTrack(name, artist.displayName, artworkUrl, url).youtubeVideoIdOrNull(),
+    )
+
+    private fun GeneratedTrack.toFeedPlayableTrack() = PlayableTrack(
+        title = name,
+        artist = artist,
+        album = album,
+        artworkUrl = artworkUrl,
+        videoId = youtubeVideoIdOrNull(),
+    )
+
+    fun enqueueTracks(tracks: List<YouTubeMusicTrack>, @Suppress("UNUSED_PARAMETER") sourceLabel: String = "Feed") {
+        enqueuePlayableTracks(tracks.map { it.toPlayableTrack() })
+    }
+
+    fun enqueueRecentTracks(tracks: List<RecentTrack>) {
+        enqueuePlayableTracks(tracks.map { it.toRecentPlayableTrack() })
+    }
+
+    fun enqueueGeneratedTracks(tracks: List<GeneratedTrack>) {
+        enqueuePlayableTracks(tracks.map { it.toFeedPlayableTrack() })
+    }
+
+    private fun enqueuePlayableTracks(playable: List<PlayableTrack>) {
+        if (playable.isEmpty()) return
+        musicPlayer.appendTracksToQueue(playable)
+        android.os.Handler(android.os.Looper.getMainLooper()).post {
+            android.widget.Toast.makeText(
+                appContext,
+                appContext.getString(R.string.feed_added_to_queue_toast, playable.size),
+                android.widget.Toast.LENGTH_SHORT,
+            ).show()
+        }
+    }
+
     fun playRecentQueue(tracks: List<RecentTrack>, startIndex: Int = 0) {
         if (tracks.isEmpty()) return
-        val playable = tracks.map {
-            PlayableTrack(
-                title = it.name,
-                artist = it.artist.displayName,
-                album = it.album.displayName,
-                artworkUrl = it.artworkUrl,
-                videoId = GeneratedTrack(it.name, it.artist.displayName, it.artworkUrl, it.url).youtubeVideoIdOrNull(),
-            )
-        }
+        val playable = tracks.map { it.toRecentPlayableTrack() }
         musicPlayer.playQueue(
             playable,
             startIndex = startIndex.coerceIn(0, playable.lastIndex.coerceAtLeast(0)),
@@ -720,15 +753,7 @@ class FeedViewModel @Inject constructor(
 
     fun playGeneratedQueue(tracks: List<GeneratedTrack>, startIndex: Int = 0, sourceLabel: String = "Heavy Rotation") {
         if (tracks.isEmpty()) return
-        val playable = tracks.map {
-            PlayableTrack(
-                title = it.name,
-                artist = it.artist,
-                album = it.album,
-                artworkUrl = it.artworkUrl,
-                videoId = it.youtubeVideoIdOrNull(),
-            )
-        }
+        val playable = tracks.map { it.toFeedPlayableTrack() }
         musicPlayer.playQueue(
             playable,
             startIndex = startIndex.coerceIn(0, playable.lastIndex.coerceAtLeast(0)),

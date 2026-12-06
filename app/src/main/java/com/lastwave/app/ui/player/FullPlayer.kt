@@ -147,6 +147,7 @@ import androidx.compose.material.icons.rounded.ExpandMore
 import androidx.compose.material.icons.rounded.FastForward
 import androidx.compose.material.icons.rounded.FastRewind
 import androidx.compose.material.icons.rounded.FormatQuote
+import androidx.compose.material.icons.rounded.FullscreenExit
 import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.GraphicEq
 import androidx.compose.material.icons.rounded.Headphones
@@ -435,13 +436,16 @@ internal fun FullPlayer(
         durationMs = track.durationMs,
         state = syncedVideoState,
     )
-    val onToggleSyncedVideo: () -> Unit = { syncedVideoVm.setVideoActive(!showSyncedVideo) }
-    var isVideoPortraitFullscreen by remember(track.videoId, track.title) { mutableStateOf(false) }
+    var videoFullBleedOverride by remember(musicVideoFullBleed) { mutableStateOf<Boolean?>(null) }
+    val effectiveVideoFullBleed = videoFullBleedOverride ?: musicVideoFullBleed
+    val onToggleSyncedVideo: () -> Unit = {
+        if (showSyncedVideo) videoFullBleedOverride = null
+        syncedVideoVm.setVideoActive(!showSyncedVideo)
+    }
     var isVideoFullscreen by remember(track.videoId, track.title) { mutableStateOf(false) }
     val videoFullscreenActive = isVideoFullscreen && showSyncedVideo
-    val videoPortraitFullscreenActive = isVideoPortraitFullscreen && showSyncedVideo && !isVideoFullscreen
-    val isFullBleedVideo = showSyncedVideo && musicVideoFullBleed && !videoFullscreenActive && !videoPortraitFullscreenActive
-    val isVideoActive = showSyncedVideo && !musicVideoFullBleed && !videoFullscreenActive && !videoPortraitFullscreenActive
+    val isFullBleedVideo = showSyncedVideo && effectiveVideoFullBleed && !videoFullscreenActive
+    val isVideoActive = showSyncedVideo && !effectiveVideoFullBleed && !videoFullscreenActive
     LaunchedEffect(track.videoId, track.title, track.durationMs) {
         if (track.artworkUrl?.startsWith("file://") == true) return@LaunchedEffect
         // Waits out rapid skips, so only a song the user stays on spends the lookup.
@@ -524,22 +528,6 @@ internal fun FullPlayer(
                 if (originalOrientation != null) {
                     activity?.requestedOrientation = originalOrientation
                 }
-            }
-        }
-    }
-    DisposableEffect(view, videoPortraitFullscreenActive) {
-        val activity = generateSequence(view.context) { (it as? android.content.ContextWrapper)?.baseContext }
-            .filterIsInstance<android.app.Activity>().firstOrNull()
-        val controller = activity?.window?.let { WindowCompat.getInsetsController(it, view) }
-        val previousBehavior = controller?.systemBarsBehavior
-        if (videoPortraitFullscreenActive) {
-            controller?.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
-            controller?.hide(WindowInsetsCompat.Type.systemBars())
-        }
-        onDispose {
-            if (videoPortraitFullscreenActive) {
-                controller?.show(WindowInsetsCompat.Type.systemBars())
-                previousBehavior?.let { controller?.systemBarsBehavior = it }
             }
         }
     }
@@ -738,26 +726,11 @@ internal fun FullPlayer(
             onMinimize = { isVideoFullscreen = false },
             onCloseVideo = {
                 isVideoFullscreen = false
+                videoFullBleedOverride = null
                 syncedVideoVm.setVideoActive(false)
             },
             modifier = Modifier.fillMaxSize(),
         )
-        }
-        return
-    }
-    if (videoPortraitFullscreenActive) {
-        BackHandler { isVideoPortraitFullscreen = false }
-        SupportPromptArtwork(Modifier.fillMaxSize(), accent = ambientColor) {
-            FullscreenPortraitVideoStage(
-                track = track,
-                musicPlayer = player,
-                onMinimize = { isVideoPortraitFullscreen = false },
-                onCloseVideo = {
-                    isVideoPortraitFullscreen = false
-                    syncedVideoVm.setVideoActive(false)
-                },
-                modifier = Modifier.fillMaxSize(),
-            )
         }
         return
     }
@@ -1138,7 +1111,10 @@ internal fun FullPlayer(
                 SyncedCoverVideoPlayer(
                     track = track,
                     musicPlayer = player,
-                    onCloseVideo = { syncedVideoVm.setVideoActive(false) },
+                    onCloseVideo = {
+                        videoFullBleedOverride = null
+                        syncedVideoVm.setVideoActive(false)
+                    },
                     onEnterFullscreen = { isVideoFullscreen = true },
                     fullBleed = true,
                     modifier = Modifier.fillMaxSize().graphicsLayer { alpha = supportArtworkAlpha },
@@ -1303,6 +1279,26 @@ internal fun FullPlayer(
                                         )
                                     }
                                 }
+                                if (currentTab == FullPlayerTab.NOW_PLAYING && isFullBleedVideo) {
+                                    LiquidGlassSurface(
+                                        onClick = hapticClick { videoFullBleedOverride = false },
+                                        shape = CircleShape,
+                                        color = liquidGlassContainerColor(if (isThemeLight) Color.Black.copy(alpha = 0.12f) else Color.White.copy(alpha = 0.14f)),
+                                        contentColor = if (isThemeLight) Color(0xFF222226) else Color.White.copy(alpha = 0.94f),
+                                        glassModifier = Modifier.liquidGlassChrome(
+                                            CircleShape,
+                                            LocalLiquidGlass.current,
+                                            LiquidGlassPreset.FloatingControls,
+                                        ),
+                                        modifier = Modifier.size(44.dp),
+                                    ) {
+                                        Icon(
+                                            Icons.Rounded.FullscreenExit,
+                                            contentDescription = "Minimize video to 16:9",
+                                            modifier = Modifier.size(22.dp),
+                                        )
+                                    }
+                                }
                                 LiquidGlassSurface(
                                     onClick = hapticClick { showTrackMenu = true },
                                     shape = CircleShape,
@@ -1399,7 +1395,10 @@ internal fun FullPlayer(
                                         shownDismissY = shownDismissY,
                                         swipeThreshold = swipeThreshold,
                                         isVideoActive = isVideoActive,
-                                        onCloseVideo = { syncedVideoVm.setVideoActive(false) },
+                                        onCloseVideo = {
+                                            videoFullBleedOverride = null
+                                            syncedVideoVm.setVideoActive(false)
+                                        },
                                         onEnterFullscreen = { isVideoFullscreen = true },
                                         fullBleed = canvasFullBleedEnabled,
                                         modifier = Modifier.weight(1f),
@@ -1509,7 +1508,10 @@ internal fun FullPlayer(
                                     autoMixUi = autoMixUi,
                                     onOpenAudioControls = { showAudioControls = true },
                                     isVideoActive = isVideoActive,
-                                    onCloseVideo = { syncedVideoVm.setVideoActive(false) },
+                                    onCloseVideo = {
+                                        videoFullBleedOverride = null
+                                        syncedVideoVm.setVideoActive(false)
+                                    },
                                     onEnterFullscreen = { isVideoFullscreen = true },
                                     resolvedArtworkUrl = resolvedAmbientUrl,
                                 )
@@ -1709,9 +1711,12 @@ internal fun FullPlayer(
                                                     SyncedCoverVideoPlayer(
                                                         track = track,
                                                         musicPlayer = player,
-                                                        onCloseVideo = { syncedVideoVm.setVideoActive(false) },
+                                                        onCloseVideo = {
+                                                            videoFullBleedOverride = null
+                                                            syncedVideoVm.setVideoActive(false)
+                                                        },
                                                         onEnterFullscreen = { isVideoFullscreen = true },
-                                                        onEnterPortraitFullscreen = { isVideoPortraitFullscreen = true },
+                                                        onEnterPortraitFullscreen = { videoFullBleedOverride = true },
                                                         modifier = Modifier.fillMaxSize(),
                                                     )
                                                 }
@@ -1901,49 +1906,27 @@ internal fun FullPlayer(
                                         }
                                     }
                                     }
-                                    var miniLyricsVisible by remember { mutableStateOf(false) }
-                                    val miniLyricsShowing = nowPlayingMiniLyricsEnabled && !playerLyricsActive && miniLyricsVisible
-                                    val miniLyricsLayoutDuration = if (miniLyricsShowing) 220 else 180
-                                    val artworkBottomGap by animateDpAsState(
-                                        targetValue = if (miniLyricsShowing) 8.dp else 4.dp,
-                                        animationSpec = tween(miniLyricsLayoutDuration, easing = FastOutSlowInEasing),
-                                        label = "miniLyricsArtworkGap",
-                                    )
-                                    val controlsTranslationY by animateDpAsState(
-                                        targetValue = if (miniLyricsShowing) 0.dp else (-10).dp,
-                                        animationSpec = tween(miniLyricsLayoutDuration, easing = FastOutSlowInEasing),
-                                        label = "miniLyricsControlsTranslationY",
-                                    )
-                                    val miniLyricsBottomGap by animateDpAsState(
-                                        targetValue = if (miniLyricsShowing) 8.dp else 0.dp,
-                                        animationSpec = tween(miniLyricsLayoutDuration, easing = FastOutSlowInEasing),
-                                        label = "miniLyricsBottomGap",
-                                    )
-                                    val utilityControlsGap by animateDpAsState(
-                                        targetValue = if (miniLyricsShowing) 18.dp else 30.dp,
-                                        animationSpec = tween(miniLyricsLayoutDuration, easing = FastOutSlowInEasing),
-                                        label = "miniLyricsUtilityGap",
-                                    )
-                                    Spacer(Modifier.height(artworkBottomGap))
+                                    val showMiniLyricsSlot = nowPlayingMiniLyricsEnabled && !playerLyricsActive
+                                    Spacer(Modifier.height(if (showMiniLyricsSlot) 4.dp else 8.dp))
                                     Column(
                                         modifier = Modifier
                                             .fillMaxWidth()
-                                            .padding(horizontal = if (isVideoActive) 20.dp else 0.dp)
-                                            .graphicsLayer { translationY = controlsTranslationY.toPx() },
+                                            .padding(horizontal = if (isVideoActive) 20.dp else 0.dp),
                                         horizontalAlignment = Alignment.CenterHorizontally,
                                     ) {
                                     NowPlayingMiniLyrics(
-                                        enabled = nowPlayingMiniLyricsEnabled && !playerLyricsActive,
+                                        enabled = showMiniLyricsSlot,
                                         trackKey = lyricsTrackKey(track),
                                         lyricsState = lyricsState,
                                         progressState = progressState,
                                         isPlaying = state.isPlaying,
                                         lyricsOffsetMs = lyricsOffsetMs,
                                         onOpenFullLyrics = { onTabChange(FullPlayerTab.LYRICS) },
-                                        onVisibilityChange = { miniLyricsVisible = it },
                                         modifier = Modifier.fillMaxWidth().padding(horizontal = 4.dp),
                                     )
-                                    Spacer(Modifier.height(miniLyricsBottomGap))
+                                    if (showMiniLyricsSlot) {
+                                        Spacer(Modifier.height(6.dp))
+                                    }
                                     Row(
                                         Modifier
                                             .fillMaxWidth()
@@ -2104,7 +2087,7 @@ internal fun FullPlayer(
                                     )
                                     Spacer(Modifier.height(12.dp))
                                     MainControls(state, player, isTranslucent = LocalLiquidGlass.current || showFullBleed, design = nowPlayingDesign)
-                                    Spacer(Modifier.height(utilityControlsGap))
+                                    Spacer(Modifier.height(22.dp))
                                     PlayerUtilityControls(
                                         state = state,
                                         player = player,

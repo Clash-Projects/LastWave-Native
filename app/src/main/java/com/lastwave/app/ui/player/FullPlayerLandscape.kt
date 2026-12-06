@@ -414,8 +414,6 @@ internal fun FullPlayerLandscape(
             horizontalAlignment = Alignment.CenterHorizontally,
         ) {
             val resolvedProgressState = progressState ?: player.progressState
-            val miniLyricsCandidate = nowPlayingMiniLyricsEnabled &&
-                eligibleSyncedLines(lyricsState, lyricsTrackKey(track)) != null
 
             NowPlayingMiniLyrics(
                 enabled = nowPlayingMiniLyricsEnabled,
@@ -429,7 +427,7 @@ internal fun FullPlayerLandscape(
                     .fillMaxWidth()
                     .padding(horizontal = 4.dp),
             )
-            if (miniLyricsCandidate) {
+            if (nowPlayingMiniLyricsEnabled) {
                 Spacer(Modifier.height(6.dp))
             }
 

@@ -6,10 +6,8 @@ import androidx.compose.animation.SizeTransform
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
-import androidx.compose.animation.expandVertically
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
@@ -17,14 +15,13 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.defaultMinSize
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.Immutable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.derivedStateOf
@@ -48,6 +45,7 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -117,16 +115,12 @@ internal fun NowPlayingMiniLyrics(
     modifier: Modifier = Modifier,
     textColor: Color = LocalPlayerForeground.current.copy(alpha = 0.88f),
     textAlign: TextAlign = TextAlign.Start,
-    onVisibilityChange: (Boolean) -> Unit = {},
 ) {
-    val latestOnVisibilityChange by rememberUpdatedState(onVisibilityChange)
-    DisposableEffect(Unit) {
-        onDispose { latestOnVisibilityChange(false) }
-    }
+    if (!enabled) return
     // Keying by track discards the outgoing track's exit state immediately so
     // stale lines from the previous song never flash over the next track.
     key(trackKey) {
-        val lines = if (enabled) eligibleSyncedLines(lyricsState, trackKey) else null
+        val lines = eligibleSyncedLines(lyricsState, trackKey)
         val stage = remember(lines) { lines?.let(::buildLyricsStage) }
 
         val latestSample = remember { mutableLongStateOf(progressState.value.positionMs) }
@@ -169,19 +163,19 @@ internal fun NowPlayingMiniLyrics(
         var shownLine by remember { mutableStateOf<MiniLyricsLine?>(null) }
         if (activeLine != null) shownLine = activeLine
         val isVisible = activeLine != null
-        LaunchedEffect(isVisible) {
-            latestOnVisibilityChange(isVisible)
-        }
 
+        // Reserve fixed height so sliders and buttons below never jump when lyrics appear or pause.
+        Box(
+            modifier = modifier.height(48.dp),
+            contentAlignment = if (textAlign == TextAlign.Center) Alignment.BottomCenter else Alignment.BottomStart,
+        ) {
         AnimatedVisibility(
             visible = isVisible,
-            enter = fadeIn(tween(240, easing = FastOutSlowInEasing)) +
-                slideInVertically(tween(280, easing = FastOutSlowInEasing)) { (it * 0.6f).toInt().coerceAtLeast(16) } +
-                expandVertically(tween(240, easing = FastOutSlowInEasing)),
+            enter = fadeIn(tween(220, easing = FastOutSlowInEasing)) +
+                slideInVertically(tween(260, easing = FastOutSlowInEasing)) { (it * 0.6f).toInt().coerceAtLeast(16) },
             exit = fadeOut(tween(180, easing = FastOutSlowInEasing)) +
-                slideOutVertically(tween(200, easing = FastOutSlowInEasing)) { -(it / 3).coerceAtLeast(10) } +
-                shrinkVertically(tween(180, easing = FastOutSlowInEasing)),
-            modifier = modifier,
+                slideOutVertically(tween(200, easing = FastOutSlowInEasing)) { -(it / 3).coerceAtLeast(10) },
+            modifier = Modifier.fillMaxWidth(),
         ) {
             val displayLine = activeLine ?: shownLine ?: return@AnimatedVisibility
             val interactionSource = remember { MutableInteractionSource() }
@@ -206,7 +200,6 @@ internal fun NowPlayingMiniLyrics(
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .defaultMinSize(minHeight = 48.dp)
                     .graphicsLayer {
                         scaleX = pressScale
                         scaleY = pressScale
@@ -218,8 +211,8 @@ internal fun NowPlayingMiniLyrics(
                         role = Role.Button,
                         onClick = hapticClick(action = onOpenFullLyrics),
                     )
-                    .padding(vertical = 6.dp),
-                contentAlignment = if (textAlign == TextAlign.Center) Alignment.Center else Alignment.CenterStart,
+                    .padding(vertical = 4.dp),
+                contentAlignment = if (textAlign == TextAlign.Center) Alignment.BottomCenter else Alignment.BottomStart,
             ) {
                 AnimatedContent(
                     targetState = displayLine,
@@ -251,11 +244,14 @@ internal fun NowPlayingMiniLyrics(
                             style = textStyle,
                             color = textColor,
                             textAlign = textAlign,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis,
                             modifier = Modifier.fillMaxWidth(),
                         )
                     }
                 }
             }
+        }
         }
     }
 }
