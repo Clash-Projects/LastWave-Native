@@ -170,6 +170,58 @@ internal const val PREF_VIDEO_LAST_USED_MS = "video_last_used_ms"
 internal const val VIDEO_PRELOAD_DELAY_MS = 1_500L
 internal const val MAX_LINK_REFRESHES_PER_SONG = 2
 
+/**
+ * Fraction of the frame height taken by black bars baked into the video (cinematic films in a
+ * 16:9 file), per side, from ARGB pixels of a small snapshot. 0 when there are none or the
+ * frame is too dark to tell (a black scene is not a letterbox).
+ */
+internal fun letterboxBarFraction(pixels: IntArray, width: Int, height: Int): Float {
+    if (width <= 0 || height < 8 || pixels.size < width * height) return 0f
+    fun rowIsBlack(y: Int): Boolean {
+        var sum = 0
+        for (x in 0 until width) {
+            val c = pixels[y * width + x]
+            val luma = (((c shr 16) and 0xFF) * 3 + ((c shr 8) and 0xFF) * 6 + (c and 0xFF)) / 10
+            if (luma > 40) return false
+            sum += luma
+        }
+        return sum / width <= 16
+    }
+    var top = 0
+    while (top < height / 2 && rowIsBlack(top)) top++
+    var bottom = 0
+    while (bottom < height / 2 && rowIsBlack(height - 1 - bottom)) bottom++
+    if (top >= height / 2 || bottom >= height / 2) return 0f
+    // Bars sit on both sides: the smaller one is what can be cropped evenly.
+    val bar = minOf(top, bottom).toFloat() / height
+    return if (bar < 0.03f) 0f else bar.coerceAtMost(0.25f)
+}
+
+/**
+ * Letterbox bar fraction of the video in [textureView], measured a few times early in each video
+ * and kept at the smallest value seen, so one dark scene can't over-crop. Animated so the zoom eases in.
+ */
+@Composable
+internal fun rememberLetterboxBar(textureView: TextureView?, key: Any?): Float {
+    var bar by remember(key) { mutableFloatStateOf(0f) }
+    LaunchedEffect(textureView, key) {
+        val tv = textureView ?: return@LaunchedEffect
+        var seen = Float.MAX_VALUE
+        for ((i, wait) in listOf(1_500L, 2_500L, 4_000L).withIndex()) {
+            delay(wait)
+            if (!tv.isAvailable) continue
+            val bmp = tv.getBitmap(32, 90) ?: continue
+            val px = IntArray(bmp.width * bmp.height)
+            bmp.getPixels(px, 0, bmp.width, 0, 0, bmp.width, bmp.height)
+            val sample = letterboxBarFraction(px, bmp.width, bmp.height)
+            bmp.recycle()
+            seen = minOf(seen, sample)
+            if (i >= 1) bar = seen
+        }
+    }
+    return animateFloatAsState(bar, label = "letterboxBar").value
+}
+
 internal fun videoAspectRatio(videoSize: VideoSize): Float? {
     if (videoSize.width <= 0 || videoSize.height <= 0) return null
     val w = videoSize.width * videoSize.pixelWidthHeightRatio
@@ -377,6 +429,8 @@ fun SyncedCoverVideoPlayer(
     val httpFactory = viewModel.httpFactory
     val videoPlayer = viewModel.player
 
+    var fullBleedTexture by remember { mutableStateOf<TextureView?>(null) }
+    val letterboxBar = rememberLetterboxBar(fullBleedTexture, activeStream)
     var videoAspectRatio by remember(activeStream) {
         val initial = videoAspectRatio(videoPlayer.videoSize)
             ?: activeStream?.let { s ->
@@ -607,12 +661,17 @@ fun SyncedCoverVideoPlayer(
                         },
                         contentAlignment = Alignment.Center,
                     ) {
-                        val cropWidth = maxOf(maxWidth, maxHeight * videoAspectRatio)
+                        // Fill with the picture inside any baked-in black bars; the bars land outside the clip.
+                        val contentAspect = videoAspectRatio / (1f - 2f * letterboxBar)
+                        val cropWidth = maxOf(maxWidth, maxHeight * contentAspect)
                         val cropHeight = cropWidth / videoAspectRatio
                         AndroidView(
                             modifier = Modifier.requiredSize(cropWidth, cropHeight),
                             factory = { viewContext ->
-                                TextureView(viewContext).also(videoPlayer::setVideoTextureView)
+                                TextureView(viewContext).also {
+                                    videoPlayer.setVideoTextureView(it)
+                                    fullBleedTexture = it
+                                }
                             },
                             update = videoPlayer::setVideoTextureView,
                             onRelease = { tv -> videoPlayer.clearVideoTextureView(tv) },

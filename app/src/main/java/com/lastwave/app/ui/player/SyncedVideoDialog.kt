@@ -267,6 +267,8 @@ fun SyncedVideoPlayerDialog(
             }
     }
 
+    var portraitTexture by remember { mutableStateOf<TextureView?>(null) }
+    val letterboxBar = rememberLetterboxBar(portraitTexture, (uiState as? SyncedVideoUiState.Ready)?.activeStream)
     var videoAspectRatio by remember(uiState) {
         val stream = (uiState as? SyncedVideoUiState.Ready)?.activeStream
         val initial = videoAspectRatio(videoPlayer.videoSize)
@@ -588,12 +590,17 @@ fun SyncedVideoPlayerDialog(
                                     modifier = containerModifier,
                                     contentAlignment = Alignment.Center,
                                 ) {
-                                    val cropWidth = maxOf(this.maxWidth, this.maxHeight * videoAspectRatio)
+                                    // Fill with the picture inside any baked-in black bars (see rememberLetterboxBar).
+                                    val contentAspect = videoAspectRatio / (1f - 2f * letterboxBar)
+                                    val cropWidth = maxOf(this.maxWidth, this.maxHeight * contentAspect)
                                     val cropHeight = cropWidth / videoAspectRatio
                                     AndroidView(
                                         modifier = Modifier.requiredSize(cropWidth, cropHeight),
                                         factory = { viewContext ->
-                                            TextureView(viewContext).also(videoPlayer::setVideoTextureView)
+                                            TextureView(viewContext).also {
+                                                videoPlayer.setVideoTextureView(it)
+                                                portraitTexture = it
+                                            }
                                         },
                                         update = videoPlayer::setVideoTextureView,
                                         onRelease = { textureView ->
