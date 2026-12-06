@@ -45,6 +45,7 @@ internal fun KaraokeVocal(
     themeSpec: LyricsThemeSpec? = null,
     activation: () -> Float = { if (lit) 1f else 0f },
     completionMs: Long? = null,
+    motionScale: Float = 1f,
 ) {
     val playerForeground = LocalPlayerForeground.current
     // The bundled Latin font's fallback does not honour bold in Hindi/CJK/Arabic.
@@ -55,12 +56,13 @@ internal fun KaraokeVocal(
     CompositionLocalProvider(LocalLayoutDirection provides direction) {
         if (vocal.isWordSynced) {
             // Keep the same shaped text before, during and after focus changes.
-            KaraokeFillText(vocal, currentPositionMs, resolvedStyle, textAlign, emphasis, glow, modifier, themeSpec, activation, completionMs)
+            KaraokeFillText(vocal, currentPositionMs, resolvedStyle, textAlign, emphasis, glow, modifier, themeSpec, activation, completionMs, motionScale)
         } else {
             val drawStyle = remember(resolvedStyle, themeSpec) {
                 resolvedStyle.copy(
                     fontFamily = themeSpec?.fontFamily ?: resolvedStyle.fontFamily,
                     fontWeight = themeSpec?.activeFontWeight ?: resolvedStyle.fontWeight,
+                    shadow = null,
                 )
             }
             val color = textColorOverride ?: playerForeground.copy(alpha = emphasis)
@@ -69,7 +71,7 @@ internal fun KaraokeVocal(
             Text(
                 text = vocal.text,
                 style = drawStyle,
-                color = color,
+                color = color.copy(alpha = color.alpha * 0.45f),
                 textAlign = textAlign,
                 onTextLayout = { if (lineLayout != it) lineLayout = it },
                 modifier = modifier.fillMaxWidth().graphicsLayer {
@@ -77,7 +79,8 @@ internal fun KaraokeVocal(
                 }.drawWithContent {
                     val measured = lineLayout
                     val position = currentPositionMs()
-                    if (measured == null || !lit || position < vocal.startMs) {
+                    // Future rows start at the wipe's dim baseline; focus must not pre-light them.
+                    if (measured == null || position < vocal.startMs) {
                         drawContent()
                     } else {
                         val duration = endMs - vocal.startMs
@@ -126,6 +129,7 @@ internal fun KaraokeFillText(
     themeSpec: LyricsThemeSpec? = null,
     activation: () -> Float = { 1f },
     completionMs: Long? = null,
+    motionScale: Float = 1f,
 ) {
     val foreground = LocalPlayerForeground.current
     val fillStyle = remember(style, themeSpec) {
@@ -141,8 +145,8 @@ internal fun KaraokeFillText(
         } else fillStyle
     }
     var layout by remember(vocal, fillStyle) { mutableStateOf<TextLayoutResult?>(null) }
-    val wave = remember(vocal, layout, themeSpec, completionMs) {
-        layout?.let { LyricsLetterWave(vocal, it, smoothMotion = themeSpec == null, endMs = completionMs) }
+    val wave = remember(vocal, layout, themeSpec, completionMs, motionScale) {
+        layout?.let { LyricsLetterWave(vocal, it, smoothMotion = themeSpec == null, endMs = completionMs, motionScale = motionScale) }
     }
     val drawActivation = remember(wave, themeSpec, activation, currentPositionMs) {
         if (themeSpec == null) {

@@ -17,6 +17,7 @@ internal class LyricsLetterWave(
     layout: TextLayoutResult,
     smoothMotion: Boolean = false,
     endMs: Long? = null,
+    private val motionScale: Float = 1f,
 ) {
     private val timing = LyricsWordTiming(vocal.units, vocal.endMs)
     private val glyphs = cacheGlyphs(vocal, layout)
@@ -97,7 +98,7 @@ internal class LyricsLetterWave(
             }
             if (opacity <= 0f) continue
             val saved = canvas.save()
-            val envelope = if (glyph.canMove) glyph.envelope * strength else 0f
+            val envelope = if (glyph.canMove) glyph.envelope * strength * motionScale else 0f
             val scale = 1f + 0.035f * envelope
             canvas.translate(0f, -liftPx * envelope)
             canvas.scale(scale, scale, glyph.pivotX, glyph.baseline)
