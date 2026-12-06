@@ -2,12 +2,14 @@ package com.lastwave.app.ui.player
 
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.AnimatedVisibilityScope
+import androidx.compose.animation.EnterExitState
 import androidx.compose.animation.SizeTransform
-import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.FastOutLinearInEasing
+import androidx.compose.animation.core.LinearOutSlowInEasing
+import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
@@ -15,6 +17,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -37,15 +40,20 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.Role
+import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.rememberTextMeasurer
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -61,10 +69,12 @@ import kotlinx.coroutines.flow.StateFlow
 @Immutable
 internal data class MiniLyricsLine(
     val stageIndex: Int,
-    val lineIndex: Int,
-    val text: String,
-    val isRtl: Boolean,
-)
+    val vocal: StagedVocal,
+) {
+    val lineIndex: Int get() = vocal.lineIndex
+    val text: String get() = vocal.text
+    val isRtl: Boolean get() = vocal.isRtl
+}
 
 internal fun eligibleSyncedLines(
     lyricsState: LyricsUiState,
@@ -92,9 +102,7 @@ internal fun resolveMiniLyricsLine(
         ?: return null
     return MiniLyricsLine(
         stageIndex = idx,
-        lineIndex = vocal.lineIndex,
-        text = vocal.text,
-        isRtl = vocal.isRtl,
+        vocal = vocal,
     )
 }
 
@@ -160,94 +168,174 @@ internal fun NowPlayingMiniLyrics(
         if (activeLine != null) shownLine = activeLine
         val isVisible = activeLine != null
 
-        // Reserve fixed height so sliders and buttons below never jump when lyrics appear or pause.
-        Box(
-            modifier = modifier.height(48.dp),
-            contentAlignment = if (textAlign == TextAlign.Center) Alignment.BottomCenter else Alignment.BottomStart,
-        ) {
-        AnimatedVisibility(
-            visible = isVisible,
-            enter = fadeIn(tween(220, easing = FastOutSlowInEasing)) +
-                slideInVertically(tween(260, easing = FastOutSlowInEasing)) { (it * 0.6f).toInt().coerceAtLeast(16) },
-            exit = fadeOut(tween(180, easing = FastOutSlowInEasing)) +
-                slideOutVertically(tween(200, easing = FastOutSlowInEasing)) { -(it / 3).coerceAtLeast(10) },
-            modifier = Modifier.fillMaxWidth(),
-        ) {
-            val displayLine = activeLine ?: shownLine ?: return@AnimatedVisibility
-            val interactionSource = remember { MutableInteractionSource() }
-            val pressed by interactionSource.collectIsPressedAsState()
-            val pressScale by animateFloatAsState(
-                targetValue = if (pressed) 0.98f else 1f,
-                animationSpec = ExpressiveMotion.spatialSpring(),
-                label = "miniLyricsPressScale",
+        val baseStyle = MaterialTheme.typography.bodyMedium
+        val density = LocalDensity.current
+        val glowRadius = with(density) { 6.dp.toPx() }
+        val textStyle = remember(baseStyle, glowRadius, textColor) {
+            baseStyle.copy(
+                fontSize = 15.sp,
+                lineHeight = 20.sp,
+                fontWeight = FontWeight.Bold,
+                letterSpacing = (-0.1).sp,
+                shadow = Shadow(textColor.copy(alpha = 0.4f), Offset.Zero, glowRadius),
             )
-            val baseStyle = MaterialTheme.typography.bodyMedium
-            val glowRadius = with(LocalDensity.current) { 12.dp.toPx() }
-            val textStyle = remember(baseStyle, glowRadius, textColor) {
-                baseStyle.copy(
-                    fontSize = 15.sp,
-                    lineHeight = 20.sp,
-                    fontWeight = FontWeight.Bold,
-                    letterSpacing = (-0.1).sp,
-                    shadow = Shadow(textColor.copy(alpha = 0.55f), Offset.Zero, glowRadius),
-                )
-            }
-
-            Box(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .graphicsLayer {
-                        scaleX = pressScale
-                        scaleY = pressScale
-                    }
-                    .clickable(
-                        interactionSource = interactionSource,
-                        indication = null,
-                        onClickLabel = stringResource(R.string.player_mini_lyrics_open_cd),
-                        role = Role.Button,
-                        onClick = hapticClick(action = onOpenFullLyrics),
-                    )
-                    .padding(vertical = 4.dp),
-                contentAlignment = if (textAlign == TextAlign.Center) Alignment.BottomCenter else Alignment.BottomStart,
+        }
+        val positionMs = remember(clock) { { framePositionMs.longValue + offsetState } }
+        val alignment = if (textAlign == TextAlign.Center) Alignment.BottomCenter else Alignment.BottomStart
+        // Reserve both rows at the user's font scale so line changes cannot move the controls.
+        val slotHeight = (with(density) { textStyle.lineHeight.toDp() * 2 } + 8.dp).coerceAtLeast(48.dp)
+        Box(modifier = modifier.height(slotHeight), contentAlignment = alignment) {
+            AnimatedVisibility(
+                visible = isVisible,
+                enter = slideInVertically(ExpressiveMotion.effectsSlow()) { it / 4 },
+                exit = slideOutVertically(ExpressiveMotion.effectsDefault()) { -it / 4 },
+                modifier = Modifier.fillMaxWidth(),
             ) {
-                AnimatedContent(
-                    targetState = displayLine,
-                    transitionSpec = {
-                        val forward = targetState.stageIndex >= initialState.stageIndex
-                        val slideOffset: (Int) -> Int = { fullHeight ->
-                            val delta = (fullHeight * 0.65f).toInt().coerceAtLeast(18)
-                            if (forward) delta else -delta
+                val displayLine = activeLine ?: shownLine ?: return@AnimatedVisibility
+                val interactionSource = remember { MutableInteractionSource() }
+                val pressed by interactionSource.collectIsPressedAsState()
+                val pressScale by animateFloatAsState(
+                    targetValue = if (pressed) 0.98f else 1f,
+                    animationSpec = ExpressiveMotion.spatialSpring(),
+                    label = "miniLyricsPressScale",
+                )
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .then(miniLyricsFade())
+                        .graphicsLayer {
+                            scaleX = pressScale
+                            scaleY = pressScale
                         }
-                        val transform = (fadeIn(tween(260, easing = FastOutSlowInEasing)) +
-                            slideInVertically(tween(280, easing = FastOutSlowInEasing), initialOffsetY = slideOffset)) togetherWith
-                            (fadeOut(tween(180, easing = FastOutSlowInEasing)) +
-                                slideOutVertically(tween(220, easing = FastOutSlowInEasing)) { fullHeight ->
-                                    val delta = (fullHeight * 0.65f).toInt().coerceAtLeast(18)
-                                    if (forward) -delta else delta
-                                })
-                        transform using SizeTransform(
-                            clip = false,
-                            sizeAnimationSpec = { _, _ -> tween(240, easing = FastOutSlowInEasing) },
+                        .clickable(
+                            interactionSource = interactionSource,
+                            indication = null,
+                            onClickLabel = stringResource(R.string.player_mini_lyrics_open_cd),
+                            role = Role.Button,
+                            onClick = hapticClick(action = onOpenFullLyrics),
                         )
-                    },
-                    label = "nowPlayingMiniLyricsLine",
-                ) { line ->
-                    CompositionLocalProvider(
-                        LocalLayoutDirection provides if (line.isRtl) LayoutDirection.Rtl else LayoutDirection.Ltr,
-                    ) {
-                        Text(
-                            text = line.text,
-                            style = textStyle,
-                            color = textColor,
-                            textAlign = textAlign,
-                            maxLines = 2,
-                            overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.fillMaxWidth(),
-                        )
+                        .padding(vertical = 4.dp),
+                    contentAlignment = alignment,
+                ) {
+                    AnimatedContent(
+                        targetState = displayLine,
+                        contentAlignment = alignment,
+                        transitionSpec = {
+                            val direction = if (targetState.stageIndex >= initialState.stageIndex) 1 else -1
+                            (slideInVertically(ExpressiveMotion.effectsSlow()) { direction * it / 4 } togetherWith
+                                slideOutVertically(ExpressiveMotion.effectsDefault()) { -direction * it / 4 }) using
+                                SizeTransform(clip = false, sizeAnimationSpec = { _, _ -> ExpressiveMotion.effectsDefault() })
+                        },
+                        label = "nowPlayingMiniLyricsLine",
+                    ) { line ->
+                        val completionMs = remember(stage, lines, line) {
+                            stage?.let {
+                                val group = it.items.getOrNull(line.stageIndex) as? LyricLineGroup
+                                waveLyricsEndMs(it, lines.orEmpty(), line.stageIndex, line.vocal, group?.lead != line.vocal)
+                            }
+                        }
+                        CompositionLocalProvider(
+                            LocalLayoutDirection provides if (line.isRtl) LayoutDirection.Rtl else LayoutDirection.Ltr,
+                            LocalPlayerForeground provides textColor.copy(alpha = 1f),
+                        ) {
+                            MiniLyricsText(
+                                vocal = line.vocal,
+                                currentPositionMs = positionMs,
+                                style = textStyle,
+                                textColor = textColor,
+                                textAlign = textAlign,
+                                completionMs = completionMs,
+                                modifier = miniLyricsFade(),
+                            )
+                        }
                     }
                 }
             }
         }
+    }
+}
+
+@Composable
+private fun AnimatedVisibilityScope.miniLyricsFade(): Modifier {
+    val opacity = transition.animateFloat(
+        transitionSpec = {
+            if (targetState == EnterExitState.Visible) {
+                tween(ExpressiveMotion.Standard, delayMillis = 40, easing = LinearOutSlowInEasing)
+            } else {
+                tween(220, easing = FastOutLinearInEasing)
+            }
+        },
+        label = "miniLyricsOpacity",
+    ) { if (it == EnterExitState.Visible) 1f else 0f }
+    // Offscreen alpha layers crop the glyph halos into a visible rectangular glow.
+    return Modifier.graphicsLayer {
+        alpha = opacity.value
+        compositingStrategy = CompositingStrategy.ModulateAlpha
+    }
+}
+
+@Composable
+private fun MiniLyricsText(
+    vocal: StagedVocal,
+    currentPositionMs: () -> Long,
+    style: TextStyle,
+    textColor: Color,
+    textAlign: TextAlign,
+    completionMs: Long?,
+    modifier: Modifier = Modifier,
+) {
+    val measurer = rememberTextMeasurer()
+    BoxWithConstraints(modifier.fillMaxWidth()) {
+        val width = constraints.maxWidth
+        val fittedStyle = remember(vocal, style, measurer, width) {
+            // Measure the same fallback font KaraokeVocal uses to keep non-Latin lyrics bold.
+            val nonLatin = vocal.text.any {
+                when (Character.UnicodeScript.of(it.code)) {
+                    Character.UnicodeScript.LATIN, Character.UnicodeScript.COMMON, Character.UnicodeScript.INHERITED,
+                    Character.UnicodeScript.CYRILLIC, Character.UnicodeScript.GREEK -> false
+                    else -> true
+                }
+            }
+            val drawStyle = if (vocal.isWordSynced && nonLatin) style.copy(fontFamily = FontFamily.Default) else style
+            fun scaled(scale: Float) = drawStyle.copy(fontSize = drawStyle.fontSize * scale, lineHeight = drawStyle.lineHeight * scale)
+            fun fits(candidate: TextStyle) = !measurer.measure(
+                text = vocal.text,
+                style = candidate,
+                maxLines = 2,
+                constraints = Constraints(maxWidth = width),
+            ).hasVisualOverflow
+            if (fits(drawStyle)) drawStyle else {
+                // Only unusually long rows shrink; the full shaped line and its word timing stay intact.
+                var low = 0f
+                var high = 1f
+                repeat(10) {
+                    val mid = (low + high) / 2f
+                    if (fits(scaled(mid))) low = mid else high = mid
+                }
+                scaled(low)
+            }
+        }
+        if (vocal.isWordSynced) {
+            KaraokeVocal(
+                vocal = vocal,
+                lit = true,
+                currentPositionMs = currentPositionMs,
+                style = fittedStyle,
+                textAlign = textAlign,
+                emphasis = textColor.alpha,
+                glow = true,
+                completionMs = completionMs,
+                modifier = Modifier.fillMaxWidth(),
+            )
+        } else {
+            Text(
+                text = vocal.text,
+                style = fittedStyle,
+                color = textColor,
+                textAlign = textAlign,
+                overflow = TextOverflow.Visible,
+                modifier = Modifier.fillMaxWidth(),
+            )
         }
     }
 }
