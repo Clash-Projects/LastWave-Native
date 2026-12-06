@@ -161,6 +161,7 @@ import androidx.compose.material.icons.rounded.PlaylistAdd
 import androidx.compose.material.icons.rounded.QueueMusic
 import androidx.compose.material.icons.rounded.Repeat
 import androidx.compose.material.icons.rounded.RepeatOne
+import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material.icons.rounded.Shuffle
 import androidx.compose.material.icons.rounded.SkipNext
 import androidx.compose.material.icons.rounded.SkipPrevious
@@ -315,6 +316,7 @@ import com.lastwave.app.ui.support.LocalSupportPrompt
 import com.lastwave.app.ui.support.SupportPromptArtwork
 import com.lastwave.app.ui.common.PlaylistCover
 import com.lastwave.app.ui.common.TrackContextMenuSheet
+import com.lastwave.app.ui.common.TrackLinkViewModel
 import com.lastwave.app.ui.common.TrackMenuCapabilities
 import com.lastwave.app.ui.common.TrackMenuTarget
 import com.lastwave.app.ui.common.GroupGap
@@ -542,6 +544,7 @@ internal fun FullPlayer(
         }
     }
     var showTrackMenu by remember(track.videoId, track.title) { mutableStateOf(false) }
+    val trackLinkViewModel: TrackLinkViewModel = hiltViewModel()
     var showSignalPath by remember { mutableStateOf(false) }
     val autoMixUi = remember { AutoMixPopupState() }
     val autoMixTracks = remember(state.queue, track) {
@@ -1308,6 +1311,33 @@ internal fun FullPlayer(
                                         Icon(
                                             Icons.Rounded.SmartDisplay,
                                             contentDescription = stringResource(if (showSyncedVideo) R.string.menu_stop_video else R.string.menu_watch_video),
+                                            modifier = Modifier.size(22.dp),
+                                        )
+                                    }
+                                }
+                                if (currentTab == FullPlayerTab.NOW_PLAYING) {
+                                    LiquidGlassSurface(
+                                        onClick = hapticClick {
+                                            trackLinkViewModel.shareYouTubeLink(
+                                                title = track.title,
+                                                artist = track.artist,
+                                                existingVideoId = track.videoId,
+                                                url = track.playbackUrl,
+                                            )
+                                        },
+                                        shape = CircleShape,
+                                        color = liquidGlassContainerColor(if (isThemeLight) Color.Black.copy(alpha = 0.12f) else Color.White.copy(alpha = 0.14f)),
+                                        contentColor = if (isThemeLight) Color(0xFF222226) else Color.White.copy(alpha = 0.94f),
+                                        glassModifier = Modifier.liquidGlassChrome(
+                                            CircleShape,
+                                            LocalLiquidGlass.current,
+                                            LiquidGlassPreset.FloatingControls,
+                                        ),
+                                        modifier = Modifier.size(44.dp),
+                                    ) {
+                                        Icon(
+                                            Icons.Rounded.Share,
+                                            stringResource(com.lastwave.app.R.string.common_share),
                                             modifier = Modifier.size(22.dp),
                                         )
                                     }
