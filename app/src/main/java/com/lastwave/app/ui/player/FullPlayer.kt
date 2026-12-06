@@ -2,6 +2,8 @@
 
 package com.lastwave.app.ui.player
 
+import com.lastwave.app.R
+
 import com.lastwave.app.data.local.NowPlayingDesign
 import com.lastwave.app.data.local.NowPlayingBackgroundStyle
 import com.lastwave.app.data.local.NowPlayingMonetMode
@@ -443,6 +445,7 @@ internal fun FullPlayer(
         durationMs = track.durationMs,
         state = syncedVideoState,
     )
+    val showVideoAction = track.mediaType == com.lastwave.app.playback.MediaType.SONG && (canWatchVideo || showSyncedVideo)
     var videoFullBleedOverride by remember(musicVideoFullBleed) { mutableStateOf<Boolean?>(null) }
     val effectiveVideoFullBleed = videoFullBleedOverride ?: musicVideoFullBleed
     val onToggleSyncedVideo: () -> Unit = {
@@ -1207,10 +1210,14 @@ internal fun FullPlayer(
                                 animationSpec = tween(400),
                                 label = "headerLabelAlpha",
                             )
+                            val headerEndPadding = if (!showVideoAction) 96.dp else if (
+                                (currentTab == FullPlayerTab.LYRICS && onSetLyricsOffsetMs != null) ||
+                                (currentTab == FullPlayerTab.NOW_PLAYING && isFullBleedVideo)
+                            ) 160.dp else 108.dp
                             Column(
                                 Modifier
                                     .align(Alignment.Center)
-                                    .padding(horizontal = 96.dp)
+                                    .padding(start = if (showVideoAction) 56.dp else 96.dp, end = headerEndPadding)
                                     .graphicsLayer { alpha = headerLabelAlpha },
                                 horizontalAlignment = Alignment.CenterHorizontally,
                             ) {
@@ -1224,6 +1231,8 @@ internal fun FullPlayer(
                                     color = if (isThemeLight) Color(0xFF222226) else Color.White.copy(alpha = 0.95f),
                                     fontWeight = FontWeight.Bold,
                                     letterSpacing = 0.9.sp,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis,
                                 )
                                 Text(
                                     if (currentTab == FullPlayerTab.LYRICS) {
@@ -1279,6 +1288,26 @@ internal fun FullPlayer(
                                         Icon(
                                             Icons.Rounded.FullscreenExit,
                                             contentDescription = "Minimize video to 16:9",
+                                            modifier = Modifier.size(22.dp),
+                                        )
+                                    }
+                                }
+                                if (showVideoAction) {
+                                    LiquidGlassSurface(
+                                        onClick = hapticClick(action = onToggleSyncedVideo),
+                                        shape = CircleShape,
+                                        color = liquidGlassContainerColor(if (isThemeLight) Color.Black.copy(alpha = 0.12f) else Color.White.copy(alpha = 0.14f)),
+                                        contentColor = if (isThemeLight) Color(0xFF222226) else Color.White.copy(alpha = 0.94f),
+                                        glassModifier = Modifier.liquidGlassChrome(
+                                            CircleShape,
+                                            LocalLiquidGlass.current,
+                                            LiquidGlassPreset.FloatingControls,
+                                        ),
+                                        modifier = Modifier.size(48.dp).semantics { selected = showSyncedVideo },
+                                    ) {
+                                        Icon(
+                                            Icons.Rounded.SmartDisplay,
+                                            contentDescription = stringResource(if (showSyncedVideo) R.string.menu_stop_video else R.string.menu_watch_video),
                                             modifier = Modifier.size(22.dp),
                                         )
                                     }
@@ -2143,9 +2172,7 @@ internal fun FullPlayer(
             playableTrack = track,
             onDismiss = { showTrackMenu = false },
             onPlayInLastWave = { player.play(track, sourceLabel = state.sourceLabel) },
-            canWatchVideo = canWatchVideo,
-            isVideoActive = showSyncedVideo,
-            onWatchVideo = onToggleSyncedVideo,
+            canWatchVideo = false,
         )
     }
 

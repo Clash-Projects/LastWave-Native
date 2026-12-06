@@ -333,7 +333,6 @@ private fun StaggeredSupportItem(index: Int, motion: Boolean, content: @Composab
 @Composable
 private fun DonationOptions(openLink: (String) -> Unit) {
     var cryptoExpanded by rememberSaveable { mutableStateOf(false) }
-    DonationRow(Icons.Rounded.Coffee, stringResource(R.string.support_chai)) { openLink(SupportLinks.BUY_ME_A_CHAI_URL) }
     DonationRow(Icons.Rounded.Coffee, stringResource(R.string.support_coffee)) { openLink(SupportLinks.BUY_ME_A_COFFEE_URL) }
     FilledTonalButton(onClick = { cryptoExpanded = !cryptoExpanded }, modifier = Modifier.fillMaxWidth(), contentPadding = PaddingValues(16.dp)) {
         Icon(Icons.Rounded.Payments, null, Modifier.size(20.dp))

@@ -17,7 +17,6 @@
     <string name="support_donate_title">Keep the waves coming</string>
     <string name="support_donate_body">Choose a way to support LastWave. Every little bit means a lot.</string>
     <string name="support_back">Back to support options</string>
-    <string name="support_chai">Buy Me a Chai</string>
     <string name="support_coffee">Buy Me a Coffee</string>
     <string name="support_crypto">Crypto</string>
     <string name="support_crypto_network_hint">USDT only. Choose the matching network before sending.</string>
