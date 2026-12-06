@@ -135,7 +135,16 @@ fun GenresScreen(
                         Modifier.fillMaxSize().safeHorizontalContentPadding().padding(top = headerInset),
                         contentAlignment = Alignment.Center,
                     ) {
-                        Text(stringResource(R.string.ge_empty), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Column(
+                            modifier = Modifier.padding(24.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(12.dp),
+                        ) {
+                            Text(state.error ?: stringResource(R.string.ge_empty), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            if (state.error != null) {
+                                TextButton(onClick = viewModel::retryGenres) { Text(stringResource(R.string.feed_retry)) }
+                            }
+                        }
                     }
                 } else {
                     LazyColumn(

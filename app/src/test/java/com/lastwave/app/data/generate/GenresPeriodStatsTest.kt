@@ -15,10 +15,12 @@ import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
+import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.runTest
 import kotlinx.serialization.json.Json
 import kotlinx.serialization.json.jsonObject
+import kotlin.time.Duration.Companion.seconds
 import org.junit.Before
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -219,5 +221,42 @@ class GenresPeriodStatsTest {
             json("""{"topartists":{"artist":[{"name":"Week artist","playcount":"9"}]}}""")
         assertThat(repository.fetchGenreStats("1month").map { it.name })
             .containsExactly("one", "two", "three", "four", "five")
+    }
+
+    @Test
+    fun validAccountArtistTagsDoNotWaitForTheFirstArtistsResponse() = runTest(timeout = 10.seconds) {
+        val secondStarted = CompletableDeferred<Unit>()
+        coEvery { generator.call(match { it["method"] == "user.gettopartists" }) } returns
+            json("""{"topartists":{"artist":[{"name":"First","playcount":"2"},{"name":"Second","playcount":"1"}]}}""")
+        coEvery { generator.call(match { it["method"] == "artist.gettoptags" }) } coAnswers {
+            val artist = firstArg<Map<String, String>>()["artist"]
+            if (artist == "First") secondStarted.await() else secondStarted.complete(Unit)
+            json("""{"toptags":{"tag":[{"name":"rock"}]}}""")
+        }
+        assertThat(repository.fetchGenreStats("7day")).containsExactly(GenreStat("rock", 3, 1f))
+    }
+
+    @Test
+    fun youtubeFallbackStartsWhileMusicBrainzArtistsAreStillLoading() = runTest(timeout = 10.seconds) {
+        val youtubeStarted = CompletableDeferred<Unit>()
+        coEvery { generator.call(match { it["method"] == "tag.gettoptracks" }) } returns
+            json("""{"tracks":{"track":[]}}""")
+        coEvery { innerTube.searchSongs(any(), any(), prefetchStreams = false) } coAnswers {
+            youtubeStarted.complete(Unit)
+            emptyList()
+        }
+        coEvery { listenBrainzClient.genreArtists(any(), any()) } coAnswers {
+            youtubeStarted.await()
+            emptyList()
+        }
+        assertThat(repository.fetchGenreTracks("rock", 2)).isEmpty()
+    }
+
+    @Test
+    fun failedDatedPeriodWithoutAnyFallbackHistoryReportsTheFailure() = runTest {
+        coEvery { generator.call(match { it["method"] == "user.gettopartists" }) } throws
+            IllegalStateException("Network unavailable")
+        assertThat(runCatching { repository.fetchGenreStats("7day") }.exceptionOrNull())
+            .hasMessageThat().contains("Network unavailable")
     }
 }
