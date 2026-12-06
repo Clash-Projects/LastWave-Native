@@ -345,6 +345,7 @@ class MusicPlayer @Inject constructor(
     internal var activeUpgradeMediaId: String? = null
     internal var activeUpgradeTargetQuality: Int? = null
     internal var activeUpgradeDeferred: Deferred<ResolvedStream?>? = null
+    @Volatile private var currentResolvedStream: ResolvedStream? = null
     /** Verified source-master offsets, so a repeat upgrade skips the silent probe. */
     private val swapOffsetCache = SwapOffsetCache()
     /**
@@ -7387,6 +7388,12 @@ class MusicPlayer @Inject constructor(
                 return
             }
         }
+        val activeTrack = _state.value.current
+        if (activeTrack != null && (expectedMediaId == null || expectedMediaId == activeTrack.mediaIdKey() ||
+                expectedMediaId == activeTrack.videoId ||
+                (playerDelegate.isInitialized() && expectedMediaId == player.currentMediaItem?.mediaId))) {
+            currentResolvedStream = resolved
+        }
         android.util.Log.i(
             "MusicPlayer",
             "Quality Pill: publishResolvedQuality(codec=${resolved.audioCodec}, depth=${resolved.bitDepth}, rate=${resolved.samplingRateKHz}kHz, kbps=${resolved.bitrateKbps}, isLossless=${resolved.isLossless})",
@@ -7628,6 +7635,24 @@ class MusicPlayer @Inject constructor(
         ).joinToString("|")
     }
 
+    /** Explicitly replace the active addon/lossless source with YouTube without changing the queue or quality preference. */
+    @MainThread
+    fun downgradeCurrentToYoutube(): Boolean {
+        if (!playerDelegate.isInitialized()) return false
+        val track = _state.value.current ?: return false
+        val mediaItem = player.currentMediaItem ?: return false
+        val stream = currentResolvedStream ?: return false
+        if (stream.youtubeCandidate != null) return false
+        if (mediaItem.mediaId != track.mediaIdKey() && mediaItem.mediaId != track.videoId) return false
+        return scheduleQualityUpgrade(
+            track = track,
+            expectedMediaId = mediaItem.mediaId,
+            generation = playRequestGeneration.get(),
+            currentStream = stream,
+            requestedQualityOverride = LosslessMusicApi.QUALITY_YOUTUBE,
+        )
+    }
+
     internal fun scheduleQualityUpgrade(
         track: PlayableTrack,
         expectedMediaId: String,
@@ -7698,7 +7723,8 @@ class MusicPlayer @Inject constructor(
                     val liveSettings = latestPlaybackSettings
                     return !candidate.isExpired() &&
                         isStreamAllowedForQuality(candidate, requestedQuality, misc) &&
-                        isStreamAllowedForQuality(candidate, selectedStreamingQuality(liveSettings), liveSettings)
+                        (explicitlyChanging ||
+                            isStreamAllowedForQuality(candidate, selectedStreamingQuality(liveSettings), liveSettings))
                 }
                 suspend fun resolveYoutubeCandidate(): ResolvedStream? = try {
                     resolveYoutubeTrackAudioStream(
