@@ -15,22 +15,21 @@ import androidx.compose.ui.draw.BlurredEdgeTreatment
 import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.dp
 
 @Composable
 internal fun KaraokeVocal(
@@ -65,58 +64,55 @@ internal fun KaraokeVocal(
                 )
             }
             val color = textColorOverride ?: playerForeground.copy(alpha = emphasis)
-            val endMs = completionMs ?: vocal.endMs ?: (vocal.startMs + 1_200L)
-            Box(modifier) {
-                Text(
-                    text = vocal.text,
-                    style = drawStyle,
-                    color = color,
-                    textAlign = textAlign,
-                    modifier = Modifier.fillMaxWidth().graphicsLayer { alpha = LYRIC_IDLE_TEXT_ALPHA },
-                )
-                Box(Modifier.fillMaxWidth().lineSyncedReveal(vocal.startMs, endMs, currentPositionMs)) {
-                    if (themeSpec == null && glow) {
-                        val glowColor = textColorOverride ?: playerForeground
-                        val innerRadius = with(LocalDensity.current) { (12f * 0.28f * 1.1f).toDp() }
-                        LyricLetterGlow(vocal, null, currentPositionMs, drawStyle, textAlign, glowColor,
-                            LYRIC_GLOW_RADIUS, 0.58f * emphasis, activation, persistentGlow = true)
-                        LyricLetterGlow(vocal, null, currentPositionMs, drawStyle, textAlign, glowColor,
-                            innerRadius, 0.74f * emphasis, activation, persistentGlow = true)
+            val endMs = completionMs ?: vocal.endMs ?: (vocal.startMs + 4_000L)
+            var lineLayout by remember(vocal, drawStyle) { mutableStateOf<TextLayoutResult?>(null) }
+            Text(
+                text = vocal.text,
+                style = drawStyle,
+                color = color,
+                textAlign = textAlign,
+                onTextLayout = { if (lineLayout != it) lineLayout = it },
+                modifier = modifier.fillMaxWidth().graphicsLayer {
+                    alpha = LYRIC_IDLE_TEXT_ALPHA + (1f - LYRIC_IDLE_TEXT_ALPHA) * activation()
+                }.drawWithContent {
+                    val measured = lineLayout
+                    val position = currentPositionMs()
+                    if (measured == null || !lit || position < vocal.startMs) {
+                        drawContent()
+                    } else {
+                        val duration = endMs - vocal.startMs
+                        val progress = if (duration <= 0L) 1f else
+                            ((position - vocal.startMs).toDouble() / duration).toFloat().coerceIn(0f, 1f)
+                        val height = measured.size.height.toFloat()
+                        val edge = (progress * 1.2f - 0.2f) * height
+                        val bloom = if (glow) lineSyncedGlow(progress) else 0f
+                        // Repaint the same shaped layout: a second bright layer would hide the descending fill.
+                        drawText(
+                            textLayoutResult = measured,
+                            alpha = 1f,
+                            brush = Brush.verticalGradient(
+                                colors = listOf(color, color.copy(alpha = color.alpha * 0.45f)),
+                                startY = edge,
+                                endY = edge + (height * 0.2f).coerceAtLeast(1f),
+                            ),
+                            shadow = if (bloom > 0.01f) Shadow(
+                                color = color.copy(alpha = color.alpha * 0.35f * bloom),
+                                offset = Offset.Zero,
+                                blurRadius = (4f + 2f * bloom).dp.toPx(),
+                            ) else Shadow.None,
+                        )
                     }
-                    Text(
-                        text = vocal.text,
-                        style = drawStyle,
-                        color = color,
-                        textAlign = textAlign,
-                        modifier = Modifier.fillMaxWidth().clearAndSetSemantics { }.graphicsLayer { alpha = activation() },
-                    )
-                }
-            }
+                },
+            )
         }
     }
 }
 
-// Mask the shaped run instead of slicing glyphs, preserving joins in Indic and Arabic text.
-private fun Modifier.lineSyncedReveal(startMs: Long, endMs: Long, positionMs: () -> Long): Modifier =
-    drawWithContent {
-        val progress = lyricSmoothStep(((positionMs() - startMs).toDouble() / (endMs - startMs).coerceAtLeast(1L)).toFloat())
-        if (progress >= 1f) drawContent()
-        else if (progress > 0f) {
-            val feather = (size.height * 0.3f).coerceAtLeast(1f)
-            val edge = (size.height + feather) * progress - feather
-            val pad = LYRIC_GLOW_RADIUS.toPx() * 2f
-            val canvas = drawContext.canvas.nativeCanvas
-            val checkpoint = canvas.saveLayer(-pad, -pad, size.width + pad, size.height + pad, null)
-            drawContent()
-            drawRect(
-                brush = Brush.verticalGradient(listOf(Color.White, Color.Transparent), edge, edge + feather),
-                topLeft = Offset(-pad, -pad),
-                size = Size(size.width + pad * 2f, size.height + pad * 2f),
-                blendMode = BlendMode.DstIn,
-            )
-            canvas.restoreToCount(checkpoint)
-        }
-    }
+private fun lineSyncedGlow(progress: Float): Float = when {
+    progress < 0.15f -> progress / 0.15f
+    progress < 0.6f -> 1f
+    else -> ((1f - progress) / 0.4f).coerceAtLeast(0f)
+}
 
 @Composable
 internal fun KaraokeFillText(
