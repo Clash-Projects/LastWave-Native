@@ -7,6 +7,7 @@ import com.lastwave.app.data.generate.GenerateRepository
 import com.lastwave.app.data.generate.GeneratedTrack
 import com.lastwave.app.data.generate.GenreStat
 import com.lastwave.app.data.generate.GenresRepository
+import com.lastwave.app.data.generate.mergeGenreTrackPopularity
 import com.lastwave.app.data.naming.PlaylistNamer
 import com.lastwave.app.data.playlist.PlaylistRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -81,7 +82,7 @@ class GenresViewModel @Inject constructor(
             _uiState.update { it.copy(period = period, stats = cached, isLoading = false, error = null) }
             return
         }
-        _uiState.update { it.copy(period = period) }
+        _uiState.update { it.copy(period = period, stats = emptyList(), isLoading = true, error = null) }
         loadGenres()
     }
 
@@ -93,21 +94,20 @@ class GenresViewModel @Inject constructor(
             _uiState.update { it.copy(isLoading = false, stats = cached, error = null) }
             return
         }
-        _uiState.update { it.copy(isLoading = it.stats.isEmpty(), error = null) }
+        _uiState.update { it.copy(isLoading = true, error = null) }
         statsJob = viewModelScope.launch {
             try {
                 val stats = genresRepository.fetchGenreStats(period)
                 coroutineContext.ensureActive()
-                if (stats.isNotEmpty()) periodCache[period] = stats
+                periodCache[period] = stats
                 _uiState.update { it.copy(isLoading = false, stats = stats) }
                 if (period == "overall" && stats.isNotEmpty() && prefetchJob?.isActive != true) {
                     prefetchJob = viewModelScope.launch(Dispatchers.IO) {
                         for ((p, _) in GENRE_PERIODS) {
                             if (p == "overall" || periodCache.containsKey(p)) continue
-                            runCatching { genresRepository.fetchGenreStats(p) }
-                                .getOrNull()
-                                ?.takeIf { it.isNotEmpty() }
-                                ?.let { periodCache[p] = it }
+                            val prefetched = runCatching { genresRepository.fetchGenreStats(p) }.getOrNull()
+                            coroutineContext.ensureActive()
+                            if (prefetched != null) periodCache[p] = prefetched
                         }
                     }
                 }
@@ -116,6 +116,10 @@ class GenresViewModel @Inject constructor(
                 _uiState.update { it.copy(isLoading = false, error = e.message ?: "Couldn't load genres") }
             }
         }
+    }
+
+    fun retryGenres() {
+        if (!_uiState.value.isLoading) loadGenres()
     }
 
     fun openDetail(genre: String) {
@@ -280,7 +284,8 @@ class GenresViewModel @Inject constructor(
 }
 
 private fun List<GeneratedTrack>.byPopularity(): List<GeneratedTrack> =
-    distinctBy { it.key }.sortedWith(
+    mergeGenreTrackPopularity().sortedWith(
         compareByDescending<GeneratedTrack> { it.playcount ?: 0L }
-            .thenByDescending { it.listeners ?: 0L },
+            .thenByDescending { it.listeners ?: 0L }
+            .thenBy { it.sourceRank ?: Int.MAX_VALUE },
     )

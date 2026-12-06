@@ -5,9 +5,11 @@ import com.google.common.truth.Truth.assertThat
 import com.lastwave.app.data.generate.GenreStat
 import com.lastwave.app.data.generate.GenresRepository
 import io.mockk.coEvery
+import io.mockk.coVerify
 import io.mockk.mockk
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.cancel
+import kotlinx.coroutines.awaitCancellation
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.NonCancellable
@@ -79,5 +81,60 @@ class GenresStatsRequestsTest {
         runCurrent()
         assertThat(vm.uiState.value.error).isNull()
         assertThat(vm.uiState.value.stats.first().name).isEqualTo("jazz")
+    }
+
+    @Test
+    fun uncachedPeriodShowsLoadingWithoutPreviousPeriodsBars() = runTest(dispatcher) {
+        val monthResponse = CompletableDeferred<List<GenreStat>>()
+        coEvery { repository.fetchGenreStats("overall") } returns listOf(GenreStat("rock", 100, 1f))
+        coEvery { repository.fetchGenreStats("7day") } coAnswers { awaitCancellation() }
+        coEvery { repository.fetchGenreStats("1month") } coAnswers { monthResponse.await() }
+        val vm = viewModel()
+        runCurrent()
+        vm.setPeriod("1month")
+        assertThat(vm.uiState.value.period).isEqualTo("1month")
+        assertThat(vm.uiState.value.isLoading).isTrue()
+        assertThat(vm.uiState.value.stats).isEmpty()
+        runCurrent()
+        monthResponse.complete(listOf(GenreStat("jazz", 20, 1f)))
+        runCurrent()
+        assertThat(vm.uiState.value.isLoading).isFalse()
+        assertThat(vm.uiState.value.stats.first().name).isEqualTo("jazz")
+    }
+
+    @Test
+    fun failedPeriodClearsOldBarsAndCanBeRetried() = runTest(dispatcher) {
+        coEvery { repository.fetchGenreStats("overall") } returns listOf(GenreStat("rock", 100, 1f))
+        coEvery { repository.fetchGenreStats("7day") } coAnswers { awaitCancellation() }
+        coEvery { repository.fetchGenreStats("1month") } throws IllegalStateException("Month unavailable")
+        val vm = viewModel()
+        runCurrent()
+        vm.setPeriod("1month")
+        runCurrent()
+        assertThat(vm.uiState.value.stats).isEmpty()
+        assertThat(vm.uiState.value.error).isEqualTo("Month unavailable")
+        assertThat(vm.uiState.value.isLoading).isFalse()
+        coEvery { repository.fetchGenreStats("1month") } returns listOf(GenreStat("jazz", 20, 1f))
+        vm.retryGenres()
+        runCurrent()
+        assertThat(vm.uiState.value.error).isNull()
+        assertThat(vm.uiState.value.stats.first().name).isEqualTo("jazz")
+    }
+
+    @Test
+    fun returningToKnownEmptyPeriodDoesNotFetchItAgain() = runTest(dispatcher) {
+        coEvery { repository.fetchGenreStats("overall") } returns listOf(GenreStat("rock", 100, 1f))
+        coEvery { repository.fetchGenreStats("7day") } coAnswers { awaitCancellation() }
+        coEvery { repository.fetchGenreStats("1month") } returns emptyList()
+        val vm = viewModel()
+        runCurrent()
+        vm.setPeriod("1month")
+        runCurrent()
+        vm.setPeriod("overall")
+        vm.setPeriod("1month")
+        runCurrent()
+        assertThat(vm.uiState.value.stats).isEmpty()
+        assertThat(vm.uiState.value.isLoading).isFalse()
+        coVerify(exactly = 1) { repository.fetchGenreStats("1month") }
     }
 }
