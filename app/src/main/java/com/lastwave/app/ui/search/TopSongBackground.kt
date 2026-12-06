@@ -2,8 +2,7 @@ package com.lastwave.app.ui.search
 
 import android.graphics.drawable.BitmapDrawable
 import android.util.LruCache
-import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.LinearEasing
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.tween
 import androidx.compose.material.icons.Icons
@@ -44,6 +43,9 @@ import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.withContext
+import kotlin.math.PI
+import kotlin.math.cos
+import kotlin.math.sin
 
 private val topSongTints = LruCache<String, Color>(32)
 
@@ -86,24 +88,35 @@ internal fun Modifier.topSongBackground(
     }
     val note = rememberVectorPainter(Icons.Rounded.MusicNote)
     val ink = MaterialTheme.colorScheme.onSurface
-    val drift = rememberAmbientFloat(-1f, 1f,
-        infiniteRepeatable(tween(4200, easing = FastOutSlowInEasing), RepeatMode.Reverse), "top song notes")
+    val drift = rememberAmbientFloat(0f, (2 * PI).toFloat(),
+        infiniteRepeatable(tween(8000, easing = LinearEasing)), "top song notes")
     return drawBehind {
         val color = tint ?: return@drawBehind
         drawRect(Brush.horizontalGradient(listOf(color.copy(alpha = 0.30f), color.copy(alpha = 0.14f))))
-        val noteSize = 24.dp.toPx()
+        val noteSize = 32.dp.toPx()
+        val noteColor = lerp(color, ink, 0.55f)
         repeat(9) { index ->
             val column = index % 3
             val row = index / 3
-            val motion = drift.value * if (index % 2 == 0) 1f else -1f
-            val x = size.width * (0.53f + column * 0.18f) + if (row % 2 == 0) 10.dp.toPx() else 0f
-            val y = size.height * (row * 0.48f) - noteSize / 3 + motion * 3.dp.toPx()
+            val phase = drift.value + index * 0.9f
+            val motion = sin(phase)
+            val x = size.width * (0.53f + column * 0.18f) +
+                (if (row % 2 == 0) 10.dp.toPx() else 0f) + cos(phase) * 4.dp.toPx()
+            val y = size.height * (row * 0.48f) - noteSize / 3 + motion * 6.dp.toPx()
+            val center = Offset(noteSize / 2, noteSize / 2)
             withTransform({
                 translate(x, y)
-                rotate(motion * 7f, Offset(noteSize / 2, noteSize / 2))
+                rotate(motion * 9f, center)
             }) {
+                drawCircle(
+                    brush = Brush.radialGradient(
+                        listOf(noteColor.copy(alpha = 0.10f + motion * 0.02f), Color.Transparent),
+                        center = center, radius = noteSize * 0.8f,
+                    ),
+                    radius = noteSize * 0.8f, center = center,
+                )
                 with(note) {
-                    draw(Size(noteSize, noteSize), alpha = 0.12f, colorFilter = ColorFilter.tint(lerp(color, ink, 0.5f)))
+                    draw(Size(noteSize, noteSize), alpha = 0.23f + motion * 0.02f, colorFilter = ColorFilter.tint(noteColor))
                 }
             }
         }
