@@ -90,23 +90,27 @@ fun Modifier.hideGlassEdgeRim(edge: GlassEdge, backgroundColor: Color): Modifier
     drawWithContent {
         drawContent()
         val edgeMask = 2.dp.toPx()
+        // Mask the horizontal rim at the physical edge only.
         drawRect(
             color = backgroundColor,
             topLeft = Offset(0f, if (edge == GlassEdge.Top) 0f else size.height - edgeMask),
             size = Size(size.width, edgeMask),
         )
+        // Keep both vertical rails and let them extend into screen content.
         val sideRim = Color.White.copy(alpha = 0.20f)
-        val sideInset = 10.dp.toPx()
+        val extension = 112.dp.toPx()
+        val yStart = if (edge == GlassEdge.Top) 0f else -extension
+        val yEnd = if (edge == GlassEdge.Top) size.height + extension else size.height
         drawLine(
             color = sideRim,
-            start = Offset(sideInset, 0f),
-            end = Offset(sideInset, size.height),
+            start = Offset(0f, yStart),
+            end = Offset(0f, yEnd),
             strokeWidth = 1.dp.toPx(),
         )
         drawLine(
             color = sideRim,
-            start = Offset(size.width - sideInset, 0f),
-            end = Offset(size.width - sideInset, size.height),
+            start = Offset(size.width, yStart),
+            end = Offset(size.width, yEnd),
             strokeWidth = 1.dp.toPx(),
         )
     }
