@@ -91,10 +91,14 @@ internal fun scoreJioSaavnMatch(
         "female", "male", "gender swap", "female version", "male version",
         "mashup", "acoustic", "remastered", "radio edit", "extended",
     )
+    fun hasVersionTerm(text: String, term: String): Boolean {
+        val normalizedTerm = norm(term)
+        return Regex("""(?:^|\\s)${Regex.escape(normalizedTerm)}(?:\\s|$)""").containsMatchIn(text)
+    }
     val requestedIdentity = norm("$wantedTitle ${expectedAlbum.orEmpty()}")
-    val requestedVariants = versionTerms.filter { requestedIdentity.contains(norm(it)) }.map(::norm).toSet()
+    val requestedVariants = versionTerms.filter { hasVersionTerm(requestedIdentity, it) }.map(::norm).toSet()
     val candidateIdentity = norm("$candidateTitle $candidateAlbum")
-    if (versionTerms.map(::norm).any { candidateIdentity.contains(it) && it !in requestedVariants }) return null
+    if (versionTerms.any { hasVersionTerm(candidateIdentity, it) && norm(it) !in requestedVariants }) return null
 
     if (coverage < 0.60 || titleCoverage < 0.35 ||
         (queryWords.size >= 3 && artistCoverage < 0.18)
