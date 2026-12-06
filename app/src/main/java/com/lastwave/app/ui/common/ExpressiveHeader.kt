@@ -31,6 +31,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.RectangleShape
@@ -44,6 +45,8 @@ import com.lastwave.app.ui.theme.LocalIsDarkTheme
 import com.lastwave.app.ui.theme.LocalLiquidGlass
 import com.lastwave.app.ui.theme.isLiquidGlassBackdropSupported
 import com.lastwave.app.ui.theme.headerLiquidGlass
+import com.lastwave.app.ui.theme.GlassEdge
+import com.lastwave.app.ui.theme.hideGlassEdgeRim
 import com.lastwave.app.ui.theme.liquidGlassSource
 import com.lastwave.app.ui.theme.rememberLayerBackdrop
 
@@ -128,12 +131,21 @@ fun ExpressiveHeader(
             shadowElevation = if (useGlass || isTransparent) 0.dp else 4.dp,
             modifier = Modifier
                 .fillMaxWidth()
+                // Let the glass side rails paint into the screen, beyond the header bounds.
+                .graphicsLayer { clip = false }
                 .then(
                     if (useGlass && effectiveBackdrop != null) {
                         Modifier.headerLiquidGlass(
                             backdrop = effectiveBackdrop,
                             shape = HeaderShape,
                         )
+                    } else {
+                        Modifier
+                    }
+                )
+                .then(
+                    if (useGlass && !isTransparent) {
+                        Modifier.hideGlassEdgeRim(GlassEdge.Top, backgroundColor)
                     } else {
                         Modifier
                     }
