@@ -324,6 +324,7 @@ private fun MiniLyricsText(
                 textAlign = textAlign,
                 emphasis = textColor.alpha,
                 glow = true,
+                motionScale = 0.75f,
                 completionMs = completionMs,
                 modifier = Modifier.fillMaxWidth(),
             )
