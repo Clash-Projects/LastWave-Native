@@ -25,7 +25,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.snapshotFlow
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.runtime.withFrameNanos
 import androidx.compose.ui.Alignment
@@ -58,8 +57,6 @@ import androidx.compose.ui.unit.toSize
 import androidx.core.splashscreen.SplashScreenViewProvider
 import com.lastwave.app.R
 import kotlinx.coroutines.delay
-import kotlinx.coroutines.flow.filterNotNull
-import kotlinx.coroutines.flow.first
 
 @Stable
 private class LaunchBrandState(val visible: MutableState<Boolean>) {
@@ -126,8 +123,6 @@ private fun flightFraction(progress: Float) =
 @Composable
 internal fun LaunchBrandHost(
     splash: SplashScreenViewProvider?,
-    waitForSplash: Boolean,
-    isLoading: Boolean,
     hasHeader: Boolean,
     content: @Composable () -> Unit,
 ) {
@@ -141,53 +136,55 @@ internal fun LaunchBrandHost(
     val headerForeground = MaterialTheme.colorScheme.onSurface
     val glyph = painterResource(R.drawable.ic_launcher_logo)
     val glyphLayer = rememberGraphicsLayer()
-    val nativeSplash by rememberUpdatedState(splash)
-    val loading by rememberUpdatedState(isLoading)
     val home by rememberUpdatedState(hasHeader)
     var landOnHeader by remember { mutableStateOf(false) }
     var sourceBounds by remember { mutableStateOf<Rect?>(null) }
     var initialBounds by remember { mutableStateOf<Rect?>(null) }
 
     DisposableEffect(splash, visible.value) {
-        if (!visible.value) splash?.remove()
-        onDispose { splash?.remove() }
+        val provider = splash
+        val view = provider?.view
+        if (provider != null && visible.value && progress.value == 0f) {
+            val icon = provider.iconView
+            if (icon.width > 0 && icon.height > 0) {
+                val location = IntArray(2)
+                icon.getLocationInWindow(location)
+                // Android 12+ expands a nonadaptive splash vector by 1.5 before masking.
+                val viewportScale = if (Build.VERSION.SDK_INT >= 31) 1.5f else 1f
+                val width = icon.width * viewportScale * icon.scaleX
+                val height = icon.height * viewportScale * icon.scaleY
+                val center = Offset(
+                    location[0] + icon.width * icon.scaleX / 2f,
+                    location[1] + icon.height * icon.scaleY / 2f,
+                )
+                // ic_splash_logo puts the header glyph in the middle half of its viewport.
+                initialBounds = Rect(
+                    center - Offset(width / 4f, height / 4f),
+                    Size(width / 2f, height / 2f),
+                )
+            }
+        }
+        // Hand off after Compose draws the measured artwork, independently of its frame clock.
+        val remove = Runnable { provider?.remove() }
+        val prepare = Runnable { view?.postOnAnimation(remove) }
+        if (visible.value && progress.value == 0f) view?.postOnAnimation(prepare) else provider?.remove()
+        onDispose {
+            view?.removeCallbacks(prepare)
+            view?.removeCallbacks(remove)
+            provider?.remove()
+        }
     }
     LaunchedEffect(Unit) {
         if (!visible.value) return@LaunchedEffect
-        val provider = if (waitForSplash) snapshotFlow { nativeSplash }.filterNotNull().first() else null
-        if (provider != null) {
-            try {
-                val icon = provider.iconView
-                if (icon.width > 0 && icon.height > 0) {
-                    val location = IntArray(2)
-                    icon.getLocationInWindow(location)
-                    // Android 12+ expands a nonadaptive splash vector by 1.5 before masking.
-                    val viewportScale = if (Build.VERSION.SDK_INT >= 31) 1.5f else 1f
-                    val width = icon.width * viewportScale
-                    val height = icon.height * viewportScale
-                    val center = Offset(location[0] + icon.width / 2f, location[1] + icon.height / 2f)
-                    // ic_splash_logo puts the header glyph in the middle half of its viewport.
-                    initialBounds = Rect(
-                        center - Offset(width / 4f, height / 4f),
-                        Size(width / 2f, height / 2f),
-                    )
-                }
-                // Let Compose draw the identical square and glyph before removing the system copy.
-                withFrameNanos { }
-                withFrameNanos { }
-            } finally {
-                provider.remove()
-            }
+        try {
+            withFrameNanos { }
+            delay(750)
+            // A restored tab or deep link may never place the Home logo. Launch must still finish.
+            landOnHeader = home && launch.targetBounds != null
+            progress.animateTo(1f, tween(MorphDuration + FlightDuration, easing = LinearEasing))
+        } finally {
+            visible.value = false
         }
-        withFrameNanos { }
-        delay(750)
-        // Login and deep links may have no Home header to land on.
-        snapshotFlow { !loading && (!home || launch.targetBounds != null) }.first { it }
-        // Keep the flight continuous if a new intent opens another screen mid-animation.
-        landOnHeader = home
-        progress.animateTo(1f, tween(MorphDuration + FlightDuration, easing = LinearEasing))
-        // The overlay and header switch in one snapshot, at identical bounds.
-        visible.value = false
     }
 
     CompositionLocalProvider(LocalLaunchBrand provides launch) {
@@ -241,6 +238,9 @@ internal fun LaunchBrandHost(
                         )
                         Box(
                             Modifier.fillMaxSize().graphicsLayer {
+                                // The glyph occupies half the square viewport even before first layout.
+                                scaleX = 0.5f
+                                scaleY = 0.5f
                                 val fraction = flightFraction(progress.value)
                                 val source = sourceBounds
                                 val initial = initialBounds ?: source

@@ -124,14 +124,12 @@ open class MainShellActivity : androidx.fragment.app.FragmentActivity() {
             handlePlaybackIntent(intent)
             handleNavigationIntent(intent)
         }
-        var waitForSplash = splashScreen != null && savedInstanceState == null
-        if (waitForSplash) {
+        if (savedInstanceState == null) {
             runCatching {
                 splashScreen?.setOnExitAnimationListener { provider ->
                     launchSplash = provider
                 }
             }.onFailure {
-                waitForSplash = false
                 android.util.Log.w(STARTUP_TAG, "Splash exit listener unavailable", it)
             }
         }
@@ -215,8 +213,6 @@ open class MainShellActivity : androidx.fragment.app.FragmentActivity() {
                     ) {
                         LaunchBrandHost(
                             splash = launchSplash,
-                            waitForSplash = waitForSplash,
-                            isLoading = currentRoute == null || currentRoute == Screen.Splash.route,
                             hasHeader = currentRoute == Screen.MainShell.route,
                         ) {
                             PlayerHost(
