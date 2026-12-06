@@ -881,22 +881,23 @@ class LyricsRepository @Inject constructor(
         videoId: String? = null,
     ): LyricsResult.Success? {
         return try {
-            val (foundIsrc, res) = lastWaveLyricsApi.fetchLyricsWithIsrc(
+            val result = lastWaveLyricsApi.fetchLyrics(
                 forSearchTitle(title),
                 forSearchArtist(artist),
                 album,
                 durationSeconds,
                 isrc,
-            ) ?: lastWaveLyricsApi.fetchLyricsWithIsrc(
+                videoId,
+            ) ?: lastWaveLyricsApi.fetchLyrics(
                 title,
                 artist,
                 album,
                 durationSeconds,
                 isrc,
+                videoId,
             ) ?: return null
 
-            foundIsrc?.takeIf { it.isNotBlank() }?.let { rememberIsrc(videoId, it) }
-            res.takeIf { it.isInstrumental || plausibleDuration(it.lines, durationSeconds) }
+            result.takeIf { it.isInstrumental || plausibleDuration(it.lines, durationSeconds) }
         } catch (cancellation: kotlinx.coroutines.CancellationException) {
             throw cancellation
         } catch (_: Exception) {
