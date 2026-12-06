@@ -88,6 +88,7 @@ internal fun scoreJioSaavnMatch(
     val versionTerms = listOf(
         "live", "remix", "cover", "karaoke", "instrumental", "slowed", "reverb",
         "sped", "nightcore", "8d", "lofi", "lo fi", "tribute", "version",
+        "female", "male", "gender swap", "female version", "male version",
         "mashup", "acoustic", "remastered", "radio edit", "extended",
     )
     val requestedIdentity = norm("$wantedTitle ${expectedAlbum.orEmpty()}")
