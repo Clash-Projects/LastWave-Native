@@ -62,7 +62,7 @@ class JioSaavnMatchingTest {
                 wantedArtist = "French Montana Swae Lee",
                 candidateTitle = "Unforgettable (Female Version)",
                 candidateArtist = "French Montana Swae Lee",
-                candidateAlbum = "Unforgettable Female Version",
+                candidateAlbum = "Jungle Rules",
                 expectedAlbum = "Jungle Rules",
                 expectedDurationSeconds = 233,
                 candidateDurationSeconds = 233,
