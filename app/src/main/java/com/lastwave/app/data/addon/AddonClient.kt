@@ -31,8 +31,10 @@ class AddonClient(
         .build(),
     private val clientSecret: String? = null,
     private val nativeSecrets: NativeSecrets? = null,
+    configuredDisplayName: String = "",
 ) {
     val baseUrl: String = normalizeBase(rawBaseUrl)
+    val displayName: String = configuredDisplayName.trim().ifBlank { "HTTP Addon" }
 
     private val json = Json {
         isLenient = true
