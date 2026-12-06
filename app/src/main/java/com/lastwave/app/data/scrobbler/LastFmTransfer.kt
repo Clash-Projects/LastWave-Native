@@ -129,6 +129,21 @@ internal fun importListen(columns: Map<String, String>, nowSec: Long): String? {
 internal fun importPayload(listens: List<String>): String =
     listens.joinToString(",", "{\"listen_type\":\"import\",\"payload\":[", "]}")
 
+internal fun transferAuthorizationError(response: ApiResponse): String {
+    val reason = response.body?.get("error").text().orEmpty()
+    return when {
+        reason.contains("verified email", ignoreCase = true) ->
+            "ListenBrainz requires a verified email address. Verify your email at https://metabrainz.org/profile, then run the transfer again."
+        reason.contains("paused", ignoreCase = true) ->
+            "Your ListenBrainz account is paused and cannot accept listens. Contact https://metabrainz.org/contact before retrying."
+        reason == "Invalid authorization token." || reason == "Invalid access token." ->
+            "ListenBrainz no longer accepts your token. Reconnect ListenBrainz and run the transfer again."
+        reason.contains("Insufficient scope", ignoreCase = true) ->
+            "This token cannot submit listens. Connect with your ListenBrainz user token and run the transfer again."
+        else -> "ListenBrainz refused permission to import (HTTP ${response.code}). Check your account at https://listenbrainz.org/settings/ before retrying."
+    }
+}
+
 private class TransferStopped(message: String) : Exception(message)
 
 /**
@@ -166,6 +181,7 @@ class LastFmTransfer @Inject constructor(
                 val account = accounts.current(ExtraService.LISTENBRAINZ)
                 if (!account.connected) throw TransferStopped("Connect ListenBrainz first.")
                 validateToken(account)
+                validateImportPermission(account)
                 val total = download(user) { page, pages ->
                     _state.value = progress.copy(message = "Downloading Last.fm scrobbles: page $page of $pages")
                 }
@@ -202,14 +218,44 @@ class LastFmTransfer @Inject constructor(
     private fun listenBrainzUrl(account: ScrobblerAccount, path: String) =
         "${normalizeServer(account.server, ListenBrainzClient.DEFAULT_SERVER)}/1/$path"
 
-    private suspend fun validateToken(account: ScrobblerAccount) {
-        val response = listenBrainz.call(Request.Builder().url(listenBrainzUrl(account, "validate-token"))
-            .header("Authorization", "Token ${account.credential}").cacheControl(CacheControl.FORCE_NETWORK).build())
-            ?: throw TransferStopped("No network connection. Connect to the internet and try again.")
-        if (response.code == 401 || (response.successful && (response.body?.get("valid") as? JsonPrimitive)?.booleanOrNull != true)) {
-            throw TransferStopped("ListenBrainz no longer accepts your token. Reconnect ListenBrainz and try again.")
+    private suspend fun brainzRequest(account: ScrobblerAccount, path: String, listens: List<String>? = null): ApiResponse {
+        val request = Request.Builder().url(listenBrainzUrl(account, path))
+            .header("Authorization", "Token ${account.credential}").cacheControl(CacheControl.FORCE_NETWORK)
+            .apply { if (listens != null) post(importPayload(listens).toRequestBody("application/json".toMediaType())) }
+            .build()
+        var attempt = 0
+        while (true) {
+            currentCoroutineContext().ensureActive()
+            val response = listenBrainz.call(request)
+            if (response?.code == 401 || response?.code == 403) {
+                throw TransferStopped(transferAuthorizationError(response))
+            }
+            if (response != null && response.code != 408 && response.code != 429 && response.code !in 500..599) return response
+            if (++attempt > 6) throw TransferStopped(
+                if (response == null) "No network connection. Reconnect and run the transfer again; imported listens are not duplicated."
+                else "ListenBrainz is unavailable (HTTP ${response.code}). Try again later; imported listens are not duplicated.")
+            // call() also waits out server rate limits, including long reset windows.
+            delay(minOf(60_000L, 1_000L shl attempt))
         }
+    }
+
+    private suspend fun validateToken(account: ScrobblerAccount) {
+        val response = brainzRequest(account, "validate-token")
         if (!response.successful) throw IOException("validate-token HTTP ${response.code}")
+        when ((response.body?.get("valid") as? JsonPrimitive)?.booleanOrNull) {
+            true -> Unit
+            false -> throw TransferStopped("ListenBrainz no longer accepts your token. Reconnect ListenBrainz and run the transfer again.")
+            null -> throw IOException("Invalid token validation response")
+        }
+    }
+
+    private suspend fun validateImportPermission(account: ScrobblerAccount) {
+        // Token validation skips email/pause checks. An empty import checks those first,
+        // then rejects the empty payload without storing any listens (server api.py).
+        val response = brainzRequest(account, "submit-listens", emptyList())
+        if (response.successful || (response.code == 400 &&
+                response.body?.get("error").text() == "JSON document does not contain any listens")) return
+        throw TransferStopped("ListenBrainz could not check upload permission (HTTP ${response.code}). Try again later.")
     }
 
     /** Writes every dated scrobble to the private export file and returns how many were written. */
@@ -329,27 +375,15 @@ class LastFmTransfer @Inject constructor(
      * batch is halved until the bad listen is isolated and counted as skipped.
      */
     private suspend fun submit(account: ScrobblerAccount, listens: List<String>): Int {
-        var attempt = 0
-        while (true) {
-            currentCoroutineContext().ensureActive()
-            // call() serializes writes and waits out X-RateLimit-Reset-In / Retry-After before sending.
-            val response = listenBrainz.call(Request.Builder().url(listenBrainzUrl(account, "submit-listens"))
-                .header("Authorization", "Token ${account.credential}")
-                .post(importPayload(listens).toRequestBody("application/json".toMediaType())).build())
-            when {
-                response?.successful == true -> return listens.size
-                response?.code == 401 -> throw TransferStopped("ListenBrainz no longer accepts your token. Reconnect ListenBrainz and run the transfer again.")
-                response?.code == 400 -> {
-                    if (listens.size == 1) return 0
-                    val half = listens.size / 2
-                    return submit(account, listens.subList(0, half)) + submit(account, listens.subList(half, listens.size))
-                }
-                response?.code == 429 && response.retryAfterMs > 0L -> Unit
-                ++attempt > 6 -> throw TransferStopped(
-                    if (response == null) "No network connection. Reconnect and run the transfer again; imported listens are not duplicated."
-                    else "ListenBrainz is unavailable (HTTP ${response.code}). Try again later; imported listens are not duplicated.")
-                else -> delay(minOf(60_000L, 1_000L shl attempt))
+        val response = brainzRequest(account, "submit-listens", listens)
+        return when {
+            response.successful -> listens.size
+            response.code == 400 -> {
+                if (listens.size == 1) return 0
+                val half = listens.size / 2
+                submit(account, listens.subList(0, half)) + submit(account, listens.subList(half, listens.size))
             }
+            else -> throw TransferStopped("ListenBrainz rejected the import (HTTP ${response.code}). Try again later; imported listens are not duplicated.")
         }
     }
 }
