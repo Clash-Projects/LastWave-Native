@@ -127,6 +127,7 @@ import androidx.compose.material.icons.rounded.GraphicEq
 import androidx.compose.material.icons.rounded.Headphones
 import androidx.compose.material.icons.rounded.Dashboard
 import androidx.compose.material.icons.rounded.Lyrics
+import androidx.compose.material.icons.rounded.CloudUpload
 import androidx.compose.material.icons.rounded.Mic
 import androidx.compose.material.icons.rounded.NotificationsActive
 import androidx.compose.material.icons.rounded.Waves
@@ -1560,7 +1561,7 @@ fun SettingsScreen(
                         item {
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     SectionLabel("Lyrics & Sync")
-                    SettingsGroup(rowCount = 7) { index, position ->
+                    SettingsGroup(rowCount = 8) { index, position ->
                         when (index) {
                             0 -> SettingsActionCard(
                                 icon = Icons.Rounded.Lyrics,
@@ -1636,7 +1637,7 @@ fun SettingsScreen(
                                 position = position,
                                 isHighlighted = (highlightedSettingId == "appearance.lyrics_offset"),
                             )
-                            else -> SettingsActionCard(
+                            6 -> SettingsActionCard(
                                 icon = Icons.Rounded.Translate,
                                 iconContainer = MaterialTheme.colorScheme.primaryContainer,
                                 iconTint = MaterialTheme.colorScheme.onPrimaryContainer,
@@ -1649,6 +1650,21 @@ fun SettingsScreen(
                                 onClick = { showTranslationLanguageDialog = true },
                                 position = position,
                                 isHighlighted = (highlightedSettingId == "appearance.translation_language"),
+                            )
+                            else -> SettingsToggleCard(
+                                icon = Icons.Rounded.CloudUpload,
+                                iconContainer = MaterialTheme.colorScheme.secondaryContainer,
+                                iconTint = MaterialTheme.colorScheme.onSecondaryContainer,
+                                title = "Contribute lyrics",
+                                subtitle = if (misc.contributeLyrics) {
+                                    "Share synced lyrics and song codes the app finds with LastWave Lyrics"
+                                } else {
+                                    "Nothing is shared"
+                                },
+                                checked = misc.contributeLyrics,
+                                onCheckedChange = viewModel::setContributeLyrics,
+                                position = position,
+                                isHighlighted = (highlightedSettingId == "appearance.contribute_lyrics"),
                             )
                         }
                     }

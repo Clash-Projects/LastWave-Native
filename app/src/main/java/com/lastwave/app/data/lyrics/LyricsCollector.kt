@@ -1,9 +1,11 @@
 package com.lastwave.app.data.lyrics
 
 import com.lastwave.app.BuildConfig
+import com.lastwave.app.data.local.SettingsPreferences
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.serialization.json.JsonObject
 import kotlinx.serialization.json.addJsonObject
@@ -26,6 +28,7 @@ import javax.inject.Singleton
 @Singleton
 class LyricsCollector @Inject constructor(
     private val http: OkHttpClient,
+    private val settingsPreferences: SettingsPreferences,
 ) {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val sent = object : LinkedHashMap<String, Boolean>(256, 0.75f, true) {
@@ -51,6 +54,8 @@ class LyricsCollector @Inject constructor(
             sent[key] = true
         }
         scope.launch {
+            // Off in Settings → Lyrics → Contribute lyrics.
+            if (!settingsPreferences.settings.first().contributeLyrics) return@launch
             runCatching {
                 val body = payload(title, artist, album, durationMs, cleanIsrc, lyrics).toString()
                     .toRequestBody("application/json".toMediaType())
