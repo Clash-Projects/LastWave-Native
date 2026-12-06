@@ -308,7 +308,7 @@ internal fun InfiniteRadioHero(
                     contentScale = ContentScale.Crop,
                     // Paint alpha, not Modifier.alpha: a layer alpha re-rendered the
                     // full-width card offscreen on every frame Home was drawn.
-                    alpha = 0.32f,
+                    alpha = 0.38f,
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(212.dp),

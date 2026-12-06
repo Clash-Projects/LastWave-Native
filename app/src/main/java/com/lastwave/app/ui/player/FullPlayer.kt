@@ -152,8 +152,6 @@ import androidx.compose.material.icons.rounded.Favorite
 import androidx.compose.material.icons.rounded.GraphicEq
 import androidx.compose.material.icons.rounded.Headphones
 import androidx.compose.material.icons.rounded.MoreVert
-import androidx.compose.material.icons.rounded.Lock
-import androidx.compose.material.icons.rounded.LockOpen
 import androidx.compose.material.icons.rounded.MusicNote
 import androidx.compose.material.icons.rounded.Pause
 import androidx.compose.material.icons.rounded.PlayArrow
@@ -413,6 +411,7 @@ internal fun FullPlayer(
     val haptics = LocalHapticFeedback.current
     val windowActive = rememberPlayerWindowActive()
     var likeAnimationTrigger by remember(lyricsTrackKey(track)) { mutableIntStateOf(0) }
+    val likeMotion = remember { PlayerLikeMotion() }
     val onArtworkLike = hapticClick(HapticFeedbackType.Confirm) {
         likeAnimationTrigger++
         onDoubleTapLike()
@@ -748,6 +747,7 @@ internal fun FullPlayer(
         LocalLiquidGlassOverlayBackdrop provides if (fullGlass) playerBackdrop else null,
         LocalIsDarkTheme provides !isThemeLight,
         LocalPlayerForeground provides playerForeground,
+        LocalPlayerLikeMotion provides likeMotion,
         LocalLyricsAlignment provides LyricsAlignment(lyricsCentered, onSetLyricsCentered),
         LocalLyricsStyleState provides LyricsStyleState(lyricsStyle, onSetLyricsStyle),
     ) {
@@ -1263,30 +1263,6 @@ internal fun FullPlayer(
                                         )
                                     }
                                 }
-                                if (currentTab == FullPlayerTab.QUEUE) {
-                                    LiquidGlassSurface(
-                                        onClick = hapticClick {
-                                            isQueueLockedState = !isQueueLockedState
-                                        },
-                                        shape = CircleShape,
-                                        color = if (isQueueLockedState) MaterialTheme.colorScheme.primary.copy(alpha = 0.35f)
-                                        else liquidGlassContainerColor(if (isThemeLight) Color.Black.copy(alpha = 0.12f) else Color.White.copy(alpha = 0.14f)),
-                                        contentColor = if (isQueueLockedState) MaterialTheme.colorScheme.primary
-                                        else (if (isThemeLight) Color(0xFF222226) else Color.White.copy(alpha = 0.94f)),
-                                        glassModifier = Modifier.liquidGlassChrome(
-                                            CircleShape,
-                                            LocalLiquidGlass.current,
-                                            LiquidGlassPreset.FloatingControls,
-                                        ),
-                                        modifier = Modifier.size(44.dp),
-                                    ) {
-                                        Icon(
-                                            imageVector = if (isQueueLockedState) Icons.Rounded.Lock else Icons.Rounded.LockOpen,
-                                            contentDescription = if (isQueueLockedState) "Unlock queue" else "Lock queue",
-                                            modifier = Modifier.size(22.dp),
-                                        )
-                                    }
-                                }
                                 if (currentTab == FullPlayerTab.NOW_PLAYING && isFullBleedVideo) {
                                     LiquidGlassSurface(
                                         onClick = hapticClick { videoFullBleedOverride = false },
@@ -1400,7 +1376,6 @@ internal fun FullPlayer(
                                         canvas = if (showSleeveCanvas) activeCanvas ?: canvas else null,
                                         resolvedArtworkUrl = resolvedAmbientUrl,
                                         onDoubleTapLike = onArtworkLike,
-                                        likeAnimationTrigger = likeAnimationTrigger,
                                         shownDismissY = shownDismissY,
                                         swipeThreshold = swipeThreshold,
                                         isVideoActive = isVideoActive,
@@ -1507,7 +1482,6 @@ internal fun FullPlayer(
                                     isLiked = isLiked,
                                     onToggleLiked = onHeartClick,
                                     onDoubleTapLike = onArtworkLike,
-                                    likeAnimationTrigger = likeAnimationTrigger,
                                     youTubeLiked = youTubeLiked,
                                     onToggleYouTubeLike = onToggleYouTubeLike,
                                     onOpenArtist = onOpenArtist,
@@ -1560,6 +1534,7 @@ internal fun FullPlayer(
                                     BoxWithConstraints(
                                         modifier = Modifier
                                             .fillMaxSize()
+                                            .playerLikeArtwork()
                                             .onGloballyPositioned { coordinates ->
                                                 val rootPos = coordinates.positionInRoot()
                                                 val bottom = rootPos.y + coordinates.size.height
@@ -1788,14 +1763,6 @@ internal fun FullPlayer(
                                                 )
                                             }
                                             }
-                                        }
-
-                                        if (!playerLyricsActive && !isVideoActive) {
-                                            PlayerLikeAnimation(
-                                                trigger = likeAnimationTrigger,
-                                                trackKey = lyricsTrackKey(track),
-                                                modifier = Modifier.align(Alignment.Center),
-                                            )
                                         }
 
                                         androidx.compose.animation.AnimatedVisibility(
@@ -2158,6 +2125,11 @@ internal fun FullPlayer(
                     }
                 }
             }
+            PlayerLikeAnimation(
+                trigger = likeAnimationTrigger,
+                trackKey = lyricsTrackKey(track),
+                modifier = Modifier.fillMaxSize(),
+            )
         }
     }
     if (showTrackMenu) {

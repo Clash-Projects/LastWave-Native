@@ -129,7 +129,6 @@ import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Remove
 import androidx.compose.material.icons.rounded.ClearAll
 import androidx.compose.material.icons.rounded.Close
-import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.DeleteOutline
 import androidx.compose.material.icons.rounded.DragHandle
 import androidx.compose.material.icons.rounded.ErrorOutline
@@ -336,6 +335,7 @@ internal fun QueuePanel(
     modifier: Modifier = Modifier,
 ) {
     val isQueueLocked = isQueueLockedState
+    val isThemeLight = !LocalIsDarkTheme.current
     val listState = rememberLazyListState()
     val haptics = LocalHapticFeedback.current
     val scope = rememberCoroutineScope()
@@ -476,21 +476,26 @@ internal fun QueuePanel(
                 )
             }
             Spacer(Modifier.width(8.dp))
-            IconButton(
-                onClick = {
-                    haptics.performHapticFeedback(HapticFeedbackType.ContextClick)
-                    player.clearQueueKeepCurrent()
+            LiquidGlassSurface(
+                onClick = hapticClick {
+                    isQueueLockedState = !isQueueLockedState
                 },
-                enabled = state.queue.size > 1 && !isQueueLocked,
-                modifier = Modifier
-                    .size(44.dp)
-                    .clip(RoundedCornerShape(16.dp))
-                    .background(Color.White.copy(alpha = 0.14f)),
+                shape = CircleShape,
+                color = if (isQueueLocked) MaterialTheme.colorScheme.primary.copy(alpha = 0.35f)
+                else liquidGlassContainerColor(if (isThemeLight) Color.Black.copy(alpha = 0.12f) else Color.White.copy(alpha = 0.14f)),
+                contentColor = if (isQueueLocked) MaterialTheme.colorScheme.primary
+                else (if (isThemeLight) Color(0xFF222226) else Color.White.copy(alpha = 0.94f)),
+                glassModifier = Modifier.liquidGlassChrome(
+                    CircleShape,
+                    LocalLiquidGlass.current,
+                    LiquidGlassPreset.FloatingControls,
+                ),
+                modifier = Modifier.size(44.dp),
             ) {
                 Icon(
-                    imageVector = Icons.Rounded.Delete,
-                    contentDescription = "Clear queue except playing song",
-                    tint = if (state.queue.size > 1 && !isQueueLocked) Color.White.copy(alpha = 0.90f) else Color.White.copy(alpha = 0.35f),
+                    imageVector = if (isQueueLocked) Icons.Rounded.Lock else Icons.Rounded.LockOpen,
+                    contentDescription = if (isQueueLocked) "Unlock queue" else "Lock queue",
+                    modifier = Modifier.size(22.dp),
                 )
             }
 
