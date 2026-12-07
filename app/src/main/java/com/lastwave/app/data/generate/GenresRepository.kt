@@ -61,6 +61,18 @@ class GenresRepository @Inject constructor(
     private val artistTagsCache = ConcurrentHashMap<String, List<String>>()
     private val detailTracksCache = ConcurrentHashMap<String, Pair<List<GeneratedTrack>, Long>>()
 
+    /** Returns cached Statistics genre rankings for [period] if fresh within the 5-minute TTL. */
+    fun peekCachedGenreStats(period: String): List<GenreStat>? {
+        val now = System.currentTimeMillis()
+        val prefix = "$period|"
+        return statsCache.entries
+            .firstOrNull { (k, v) -> k.startsWith(prefix) && now - v.second < 300_000L && v.first.isNotEmpty() }
+            ?.value?.first
+    }
+
+    /** Returns an immutable snapshot of artist -> tags already cached by Statistics genre lookups. */
+    fun snapshotArtistTagsCache(): Map<String, List<String>> = artistTagsCache.toMap()
+
     /** Whichever profile is currently being viewed on Home (a friend's, via
      *  the friend-switcher, or your own by default) — same ViewingProfileState
      *  GenerateRepository already reads, so tapping the stats card's arrow

@@ -41,6 +41,13 @@ class GenreResolver @Inject constructor(
     }
     private val lock = Any()
 
+    /** Returns an already-cached genre string for ([name], [artist]) without performing network I/O. */
+    fun peekCached(name: String, artist: String): String? {
+        if (name.isBlank() || artist.isBlank()) return null
+        val key = "$name|$artist".lowercase()
+        return synchronized(lock) { cache[key]?.takeIf(String::isNotBlank) }
+    }
+
     suspend fun resolve(name: String, artist: String): String {
         if (name.isBlank() || artist.isBlank()) return ""
         val key = "$name|$artist".lowercase()
