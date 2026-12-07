@@ -502,6 +502,15 @@ internal fun FullPlayer(
     )
     var lyricsFullscreen by remember(currentTab) { mutableStateOf(false) }
     var lyricsControlsVisible by remember(currentTab) { mutableStateOf(true) }
+    var headerControlsVisible by remember(track.videoId, track.title, currentTab) { mutableStateOf(true) }
+    var headerControlsInteraction by remember(track.videoId, track.title, currentTab) { mutableIntStateOf(0) }
+    LaunchedEffect(track.videoId, track.title, currentTab, state.isPlaying, headerControlsInteraction) {
+        if (currentTab == FullPlayerTab.NOW_PLAYING) {
+            headerControlsVisible = true
+            delay(5_000L)
+            headerControlsVisible = false
+        }
+    }
     val view = LocalView.current
     DisposableEffect(view, lyricsFullscreen) {
         val fullscreenActive = lyricsFullscreen
@@ -765,7 +774,13 @@ internal fun FullPlayer(
             }
             // Lyrics too: its list claims vertical drags first, so swiping down
             // anywhere else (art pane, empty state, controls) closes the player.
-            .playerVerticalSwipe(enabled = currentTab != FullPlayerTab.QUEUE),
+            .playerVerticalSwipe(enabled = currentTab != FullPlayerTab.QUEUE)
+            .pointerInput(track.videoId, track.title, currentTab) {
+                awaitEachGesture {
+                    awaitFirstDown(requireUnconsumed = false)
+                    if (currentTab == FullPlayerTab.NOW_PLAYING) headerControlsInteraction++
+                }
+            },
     ) {
         BoxWithConstraints(Modifier.fillMaxSize()) {
             val bgWidth = constraints.maxWidth.toFloat()
@@ -1142,7 +1157,8 @@ internal fun FullPlayer(
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 // â”€â”€ Header: slimmer, calmer, premium â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
-                val showHeader = !lyricsFullscreen && (currentTab != FullPlayerTab.LYRICS || lyricsControlsVisible || showLyricsOffsetDialog || showTrackMenu)
+                val showHeader = !lyricsFullscreen && (currentTab != FullPlayerTab.LYRICS || lyricsControlsVisible || showLyricsOffsetDialog || showTrackMenu) &&
+                    (currentTab != FullPlayerTab.NOW_PLAYING || headerControlsVisible)
                 AnimatedVisibility(
                     visible = showHeader,
                     enter = fadeIn(tween(200)) + expandVertically(tween(200)),
@@ -1196,29 +1212,11 @@ internal fun FullPlayer(
                                     modifier = Modifier.size(26.dp),
                                 )
                             }
-                            // The Now Playing label fades after 10 s so the artwork stays clean;
-                            // a new song or tab brings it back.
-                            var headerLabelShown by remember(track.videoId, currentTab) { mutableStateOf(true) }
-                            if (currentTab == FullPlayerTab.NOW_PLAYING) {
-                                LaunchedEffect(track.videoId) {
-                                    delay(10_000L)
-                                    headerLabelShown = false
-                                }
-                            }
-                            val headerLabelAlpha by animateFloatAsState(
-                                targetValue = if (headerLabelShown) 1f else 0f,
-                                animationSpec = tween(400),
-                                label = "headerLabelAlpha",
-                            )
-                            val headerEndPadding = if (!showVideoAction) 96.dp else if (
-                                (currentTab == FullPlayerTab.LYRICS && onSetLyricsOffsetMs != null) ||
-                                (currentTab == FullPlayerTab.NOW_PLAYING && isFullBleedVideo)
-                            ) 160.dp else 108.dp
                             Column(
                                 Modifier
                                     .align(Alignment.Center)
-                                    .padding(start = if (showVideoAction) 56.dp else 96.dp, end = headerEndPadding)
-                                    .graphicsLayer { alpha = headerLabelAlpha },
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 96.dp),
                                 horizontalAlignment = Alignment.CenterHorizontally,
                             ) {
                                 Text(
