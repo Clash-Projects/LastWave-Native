@@ -166,7 +166,7 @@ class StartMixMenuViewModel @Inject constructor(
         if (trackName.isBlank() || artistName.isBlank()) return
         viewModelScope.launch {
             runCatching {
-                android.widget.Toast.makeText(appContext, "Finding similar songs for $trackName…", android.widget.Toast.LENGTH_SHORT).show()
+                android.widget.Toast.makeText(appContext, com.lastwave.app.util.AppLocaleManager.wrap(appContext).getString(com.lastwave.app.R.string.player_finding_related, (trackName).toString()), android.widget.Toast.LENGTH_SHORT).show()
                 val similar = generateRepository.fetchSimilarTracks(
                     track = trackName,
                     artist = artistName,
@@ -176,9 +176,9 @@ class StartMixMenuViewModel @Inject constructor(
                 if (similar.isNotEmpty()) {
                     val playable = similar.map { it.toPlayableTrack() }
                     musicPlayer.replaceUpcoming(playable)
-                    android.widget.Toast.makeText(appContext, "Queue switched to a mix of ${playable.size} songs", android.widget.Toast.LENGTH_SHORT).show()
+                    android.widget.Toast.makeText(appContext, com.lastwave.app.util.AppLocaleManager.wrap(appContext).getString(com.lastwave.app.R.string.player_queue_mix_count, (playable.size).toString()), android.widget.Toast.LENGTH_SHORT).show()
                 } else {
-                    android.widget.Toast.makeText(appContext, "Could not find related tracks", android.widget.Toast.LENGTH_SHORT).show()
+                    android.widget.Toast.makeText(appContext, com.lastwave.app.util.AppLocaleManager.wrap(appContext).getString(com.lastwave.app.R.string.player_no_related), android.widget.Toast.LENGTH_SHORT).show()
                 }
             }.onFailure { error ->
                 android.util.Log.e("StartMix", "Failed to append mix tracks", error)

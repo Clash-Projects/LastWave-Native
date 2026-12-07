@@ -387,6 +387,8 @@ internal fun AutoMixControlsCard(
     onSecondsChange: (Int) -> Unit,
     position: GroupPosition = GroupPosition.SINGLE,
 ) {
+    val textContext = LocalContext.current
+
     val haptic = androidx.compose.ui.platform.LocalHapticFeedback.current
     val shape = groupShape(position)
 
@@ -439,7 +441,7 @@ internal fun AutoMixControlsCard(
                 Spacer(Modifier.width(16.dp))
                 Column(Modifier.weight(1f)) {
                     Text(
-                        "Transition Duration",
+                        textContext.getString(R.string.set_transition_duration),
                         style = MaterialTheme.typography.bodyLarge,
                         fontWeight = FontWeight.Medium,
                     )
@@ -468,7 +470,7 @@ internal fun AutoMixControlsCard(
                 ) {
                     Icon(
                         imageVector = if (isExpanded) Icons.Rounded.KeyboardArrowUp else Icons.Rounded.KeyboardArrowDown,
-                        contentDescription = if (isExpanded) "Collapse transition duration" else "Expand transition duration",
+                        contentDescription = if (isExpanded) textContext.getString(R.string.set_collapse_transition_duration) else textContext.getString(R.string.set_expand_transition_duration),
                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.size(20.dp),
                     )
@@ -522,9 +524,9 @@ internal fun AutoMixControlsCard(
                         modifier = Modifier.fillMaxWidth(),
                         horizontalArrangement = Arrangement.SpaceBetween,
                     ) {
-                        Text("Auto", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.outline)
-                        Text("20s", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.outline)
-                        Text("30s", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.outline)
+                        Text(textContext.getString(R.string.video_quality_auto), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.outline)
+                        Text(textContext.getString(R.string.set_20s), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.outline)
+                        Text(textContext.getString(R.string.set_30s), style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.outline)
                     }
                 }
             }
@@ -544,6 +546,8 @@ internal fun MusicHapticsControlsCard(
     onBatterySaverChange: (Boolean) -> Unit,
     position: GroupPosition = GroupPosition.SINGLE,
 ) {
+    val textContext = LocalContext.current
+
     val shape = groupShape(position)
 
     Card(
@@ -569,7 +573,7 @@ internal fun MusicHapticsControlsCard(
                     ) {
                         Icon(Icons.Rounded.Info, contentDescription = null, modifier = Modifier.size(18.dp))
                         Text(
-                            text = "Paused while Bit-Perfect USB DAC bypass is active",
+                            text = textContext.getString(R.string.haptics_paused),
                             style = MaterialTheme.typography.bodySmall,
                         )
                     }
@@ -578,7 +582,7 @@ internal fun MusicHapticsControlsCard(
 
             // 1. Mode Selector Chips
             Text(
-                text = "Haptic Mode",
+                text = textContext.getString(R.string.set_haptic_mode),
                 style = MaterialTheme.typography.labelLarge,
                 fontWeight = FontWeight.SemiBold,
                 color = MaterialTheme.colorScheme.primary,
@@ -615,7 +619,7 @@ internal fun MusicHapticsControlsCard(
 
             // 2. Intensity Segmented Button Chips
             Text(
-                text = "Vibration Intensity",
+                text = textContext.getString(R.string.set_vibration_intensity),
                 style = MaterialTheme.typography.labelLarge,
                 fontWeight = FontWeight.SemiBold,
                 color = MaterialTheme.colorScheme.primary,
@@ -642,9 +646,9 @@ internal fun MusicHapticsControlsCard(
             }
             Text(
                 text = when (config.intensity) {
-                    MusicHapticsIntensity.LIGHT -> "Subtle 35% pulse for relaxed listening"
-                    MusicHapticsIntensity.MEDIUM -> "Balanced 65% pulse tuned for standard rhythm"
-                    MusicHapticsIntensity.STRONG -> "Full 100% kick for heavy bass drops & transients"
+                    MusicHapticsIntensity.LIGHT -> textContext.getString(R.string.set_haptics_light_sub)
+                    MusicHapticsIntensity.MEDIUM -> textContext.getString(R.string.haptics_medium_sub)
+                    MusicHapticsIntensity.STRONG -> textContext.getString(R.string.haptics_strong_sub)
                 },
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -656,7 +660,7 @@ internal fun MusicHapticsControlsCard(
 
             // 3. Engine Routing Selector
             Text(
-                text = "Engine Routing",
+                text = textContext.getString(R.string.set_engine_routing),
                 style = MaterialTheme.typography.labelLarge,
                 fontWeight = FontWeight.SemiBold,
                 color = MaterialTheme.colorScheme.primary,
@@ -675,9 +679,9 @@ internal fun MusicHapticsControlsCard(
                         label = {
                             Text(
                                 when (engine) {
-                                    MusicHapticsEngineMode.AUTO -> "Auto"
-                                    MusicHapticsEngineMode.DSP_PRECISION -> "DSP"
-                                    MusicHapticsEngineMode.HARDWARE_NATIVE -> "Hardware"
+                                    MusicHapticsEngineMode.AUTO -> textContext.getString(R.string.video_quality_auto)
+                                    MusicHapticsEngineMode.DSP_PRECISION -> textContext.getString(R.string.sig_node_dsp)
+                                    MusicHapticsEngineMode.HARDWARE_NATIVE -> textContext.getString(R.string.set_hardware)
                                 },
                                 style = MaterialTheme.typography.labelMedium,
                                 fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Normal,
@@ -688,9 +692,9 @@ internal fun MusicHapticsControlsCard(
                 }
             }
             val engineDesc = when (config.engineMode) {
-                MusicHapticsEngineMode.AUTO -> if (isHardwareAvailable) "Hardware HapticGenerator for Whole Song; DSP for filtered modes" else "Precision Media3 DSP engine active"
-                MusicHapticsEngineMode.DSP_PRECISION -> "Precision Media3 transient analyzer (consistent across all devices)"
-                MusicHapticsEngineMode.HARDWARE_NATIVE -> if (isHardwareAvailable) "Android 12+ hardware HapticGenerator coupled to audio HAL" else "Unavailable on this hardware (falling back to DSP)"
+                MusicHapticsEngineMode.AUTO -> if (isHardwareAvailable) textContext.getString(R.string.haptics_auto_sub) else textContext.getString(R.string.set_haptics_dsp)
+                MusicHapticsEngineMode.DSP_PRECISION -> textContext.getString(R.string.haptics_dsp_sub)
+                MusicHapticsEngineMode.HARDWARE_NATIVE -> if (isHardwareAvailable) textContext.getString(R.string.haptics_native_sub) else textContext.getString(R.string.haptics_fallback)
             }
             Text(
                 text = engineDesc,
@@ -710,12 +714,12 @@ internal fun MusicHapticsControlsCard(
             ) {
                 Column(Modifier.weight(1f)) {
                     Text(
-                        "Pause on Battery Saver",
+                        textContext.getString(R.string.set_pause_on_battery_saver),
                         style = MaterialTheme.typography.bodyMedium,
                         fontWeight = FontWeight.Medium,
                     )
                     Text(
-                        "Preserves battery when Android Power Saver is active",
+                        textContext.getString(R.string.haptics_battery_sub),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -884,16 +888,18 @@ internal fun DsdOutputModeDialog(
     onSelect: (DsdOutputMode) -> Unit,
     onDismiss: () -> Unit,
 ) {
+    val textContext = LocalContext.current
+
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("DSD Output Mode") },
+        title = { Text(textContext.getString(R.string.set_dsd_output_mode)) },
         text = {
             Column(
                 modifier = Modifier.verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {
                 Text(
-                    "Choose how 1-bit DSD audio streams to your playback device:",
+                    textContext.getString(R.string.dsd_mode_hint),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -939,6 +945,8 @@ internal fun ClarityPresetDialog(
     onSelect: (Int) -> Unit,
     onDismiss: () -> Unit,
 ) {
+    val textContext = LocalContext.current
+
     AlertDialog(
         onDismissRequest = onDismiss,
         title = { Text(stringResource(R.string.set_clarity_title)) },
@@ -948,7 +956,7 @@ internal fun ClarityPresetDialog(
                 verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {
                 Text(
-                    "Tunes the Studio Master Clarity chain to the output. Reference is the unmodified shipping curve.",
+                    textContext.getString(R.string.set_clarity_desc),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -993,16 +1001,18 @@ internal fun UsbVolumeModeDialog(
     onSelect: (com.lastwave.app.playback.usb.UsbVolumeMode) -> Unit,
     onDismiss: () -> Unit,
 ) {
+    val textContext = LocalContext.current
+
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text("USB DAC Volume Mode") },
+        title = { Text(textContext.getString(R.string.set_usb_dac_volume_mode)) },
         text = {
             Column(
                 modifier = Modifier.verticalScroll(rememberScrollState()),
                 verticalArrangement = Arrangement.spacedBy(4.dp),
             ) {
                 Text(
-                    "Choose how volume is controlled during Exclusive USB playback:",
+                    textContext.getString(R.string.usb_volume_hint),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )

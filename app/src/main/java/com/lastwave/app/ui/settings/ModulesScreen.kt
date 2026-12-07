@@ -1,5 +1,6 @@
 package com.lastwave.app.ui.settings
 
+import androidx.compose.ui.platform.LocalContext
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.layout.Arrangement
@@ -75,6 +76,8 @@ fun ModulesScreen(
     onBack: () -> Unit = {},
     viewModel: ModulesViewModel = hiltViewModel(),
 ) {
+    val textContext = LocalContext.current
+
     val modules by viewModel.modules.collectAsStateWithLifecycle()
     val busy by viewModel.busy.collectAsStateWithLifecycle()
     val notice by viewModel.notice.collectAsStateWithLifecycle()
@@ -114,11 +117,11 @@ fun ModulesScreen(
     if (showAddonDialog) {
         AlertDialog(
             onDismissRequest = { showAddonDialog = false },
-            title = { Text(if (editingAddonId == null) "Add Streaming Addon" else "Edit Streaming Addon") },
+            title = { Text(if (editingAddonId == null) textContext.getString(R.string.set_add_streaming_addon) else textContext.getString(R.string.set_edit_streaming_addon)) },
             text = {
                 Column {
                     Text(
-                        "Enter the URL of your personal Addon service (e.g. http://10.0.2.2:8787/a/<token>/ or custom host):",
+                        textContext.getString(R.string.mod_service_url_hint),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -143,7 +146,7 @@ fun ModulesScreen(
                         }
                     },
                 ) {
-                    Text(if (editingAddonId == null) "Connect" else "Save")
+                    Text(if (editingAddonId == null) textContext.getString(R.string.cookie_login_connect) else textContext.getString(R.string.common_save))
                 }
             },
             dismissButton = {
@@ -175,12 +178,12 @@ fun ModulesScreen(
             // --- Section 1: HTTP Addons ---
             item {
                 Text(
-                    "Streaming Addons",
+                    textContext.getString(R.string.set_streaming_addons),
                     style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold,
                 )
                 Text(
-                    "Take requests directly from personal or community Addon services. Multiple enabled addons query concurrently for the best audio stream.",
+                    textContext.getString(R.string.mod_parallel_sources_sub),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -209,7 +212,7 @@ fun ModulesScreen(
                             Spacer(Modifier.width(14.dp))
                             Column(Modifier.weight(1f)) {
                                 Text(
-                                    addon.name.ifBlank { "HTTP Addon" },
+                                    addon.name.ifBlank { textContext.getString(R.string.set_http_addon) },
                                     fontWeight = FontWeight.Bold,
                                     style = MaterialTheme.typography.titleMedium,
                                 )
@@ -230,10 +233,10 @@ fun ModulesScreen(
 
                         val statusText = when (health) {
                             is AddonHealth.Ok -> health.info?.takeIf { it.isNotBlank() }
-                                ?.let { "Active and connected • $it" } ?: "Active and connected"
-                            is AddonHealth.Unreachable -> "Unreachable: ${health.reason}"
-                            is AddonHealth.Rejected -> "Rejected: ${health.reason}"
-                            null -> if (addon.enabled) "Enabled" else "Disabled"
+                                ?.let { textContext.getString(R.string.addon_active_connected_info, it) } ?: textContext.getString(R.string.addon_active_connected)
+                            is AddonHealth.Unreachable -> textContext.getString(R.string.set_unreachable_value, health.reason)
+                            is AddonHealth.Rejected -> textContext.getString(R.string.set_rejected_value, health.reason)
+                            null -> if (addon.enabled) textContext.getString(R.string.set_enabled) else textContext.getString(R.string.set_disabled)
                         }
                         val statusColor = when (health) {
                             is AddonHealth.Ok -> MaterialTheme.colorScheme.primary
@@ -311,8 +314,8 @@ fun ModulesScreen(
                         Column(Modifier.weight(1f)) {
                             Text("JioSaavn", fontWeight = FontWeight.Bold, style = MaterialTheme.typography.titleMedium)
                             Text(
-                                if (jioSaavnEnabled) "Enabled • native JioSaavn fallback"
-                                else "Disabled • JioSaavn will not be used",
+                                if (jioSaavnEnabled) textContext.getString(R.string.jiosaavn_enabled_sub)
+                                else textContext.getString(R.string.jiosaavn_disabled_sub),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
@@ -375,12 +378,12 @@ fun ModulesScreen(
                         Spacer(Modifier.width(16.dp))
                         Column(Modifier.weight(1f)) {
                             Text(
-                                "Add Streaming Addon",
+                                textContext.getString(R.string.set_add_streaming_addon),
                                 style = MaterialTheme.typography.titleMedium,
                                 fontWeight = FontWeight.Bold,
                             )
                             Text(
-                                if (httpAddons.isEmpty()) "Connect to your personal or custom Addon server URL" else "Add another concurrent streaming addon server",
+                                if (httpAddons.isEmpty()) textContext.getString(R.string.mod_connect_sub) else textContext.getString(R.string.mod_add_server_sub),
                                 style = MaterialTheme.typography.bodySmall,
                             )
                         }
@@ -472,6 +475,8 @@ private fun ModuleRow(
     onToggle: (Boolean) -> Unit,
     onRemove: () -> Unit,
 ) {
+    val textContext = LocalContext.current
+
     val manifest = module.manifest
     Card(
         shape = RoundedCornerShape(18.dp),
@@ -486,7 +491,7 @@ private fun ModuleRow(
             Column(Modifier.weight(1f)) {
                 Text(manifest.name.ifBlank { manifest.id }, fontWeight = FontWeight.Bold)
                 Text(
-                    "${manifest.version.ifBlank { "?" }} • ${manifest.capabilities.take(4).joinToString(", ")}",
+                    textContext.getString(R.string.set_clarity_row, (manifest.version.ifBlank { "?" }).toString(), (manifest.capabilities.take(4).joinToString(", ")).toString()),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
