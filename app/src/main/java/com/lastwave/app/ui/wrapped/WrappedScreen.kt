@@ -3,12 +3,19 @@ package com.lastwave.app.ui.wrapped
 import android.app.Activity
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.SizeTransform
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.keyframes
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
@@ -31,7 +38,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ContainedLoadingIndicator
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
@@ -49,6 +57,8 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.ImageBitmap
+import androidx.compose.ui.graphics.TransformOrigin
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.PointerEventPass
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.platform.LocalDensity
@@ -56,6 +66,7 @@ import androidx.compose.ui.platform.LocalView
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.tooling.preview.Preview
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -71,6 +82,7 @@ import com.lastwave.app.R
 import com.lastwave.app.ui.theme.LocalIsDarkTheme
 import com.lastwave.app.ui.wrapped.animation.WrappedMotionSpec
 import com.lastwave.app.ui.wrapped.animation.isSystemAnimatorEnabled
+import com.lastwave.app.ui.wrapped.animation.rememberWrappedMotionPolicy
 import com.lastwave.app.ui.wrapped.components.AnimatedMeshGradient
 import com.lastwave.app.ui.wrapped.components.WrappedFooterNav
 import com.lastwave.app.ui.wrapped.components.WrappedHeader
@@ -96,6 +108,7 @@ import com.lastwave.app.ui.wrapped.theme.WrappedTheme
 import com.lastwave.app.ui.wrapped.theme.WrappedType
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.launch
 import kotlin.math.abs
 import kotlin.math.hypot
 
@@ -252,65 +265,184 @@ fun WrappedRoute(
     viewModel: WrappedViewModel = hiltViewModel(),
 ) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
-    when (val state = uiState) {
-        is WrappedUiState.Preparing -> WrappedPreparationScreen(
-            stage = state.stage,
-            onCancel = onClose,
-        )
-        is WrappedUiState.Empty -> WrappedEmptyScreen(
-            year = state.year,
-            onRetry = viewModel::retry,
-            onClose = onClose,
-            onDebugPreview = if (BuildConfig.DEBUG) viewModel::openDebugPrototype else null,
-        )
-        is WrappedUiState.Error -> WrappedErrorScreen(
-            message = state.message,
-            onRetry = viewModel::retry,
-            onClose = onClose,
-        )
-        is WrappedUiState.Ready -> WrappedScreen(
-            onClose = onClose,
-            stats = state.stats,
-            legacyBlurBitmap = state.legacyBlurBitmap,
-        )
+    val motionPolicy = rememberWrappedMotionPolicy()
+    var closed by remember { mutableStateOf(false) }
+    val handleClose: () -> Unit = {
+        viewModel.cancel()
+        if (!closed) {
+            closed = true
+            onClose()
+        }
+    }
+
+    AnimatedContent(
+        targetState = uiState,
+        contentKey = { it::class },
+        transitionSpec = {
+            if (!motionPolicy.entranceAnimated) {
+                EnterTransition.None togetherWith ExitTransition.None
+            } else {
+                fadeIn(tween(240, delayMillis = 40, easing = WrappedMotionSpec.EditorialSettleEase)) togetherWith
+                    fadeOut(tween(140, easing = WrappedMotionSpec.EditorialSettleEase))
+            }
+        },
+        label = "wrappedRouteTransition",
+    ) { state ->
+        when (state) {
+            is WrappedUiState.Preparing -> WrappedPreparationScreen(
+                message = state.message,
+                onCancel = handleClose,
+            )
+            is WrappedUiState.Empty -> WrappedEmptyScreen(
+                year = state.year,
+                onRetry = viewModel::retry,
+                onClose = handleClose,
+                onDebugPreview = if (BuildConfig.DEBUG) viewModel::openDebugPrototype else null,
+            )
+            is WrappedUiState.Error -> WrappedErrorScreen(
+                message = state.message,
+                onRetry = viewModel::retry,
+                onClose = handleClose,
+            )
+            is WrappedUiState.Ready -> WrappedScreen(
+                onClose = handleClose,
+                stats = state.stats,
+                legacyBlurBitmap = state.legacyBlurBitmap,
+            )
+        }
     }
 }
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-private fun WrappedPreparationScreen(
-    stage: com.lastwave.app.data.wrapped.WrappedPreparationStage,
+fun WrappedPreparationScreen(
+    message: String,
     onCancel: () -> Unit,
+    motionEnabled: Boolean = true,
 ) {
     val palette = WrappedPalettes.forSlide(0, ArchetypeId.NIGHT_RIDER)
-    WrappedTheme(palette = palette, animated = true) {
+    val motionPolicy = rememberWrappedMotionPolicy(motionEnabled = motionEnabled)
+    var ambientElapsedMs by remember { mutableLongStateOf(0L) }
+
+    LaunchedEffect(motionPolicy.ambientAnimated) {
+        if (!motionPolicy.ambientAnimated) return@LaunchedEffect
+        var lastNs = 0L
+        while (true) {
+            withFrameNanos { nowNs ->
+                if (lastNs != 0L) {
+                    ambientElapsedMs += ((nowNs - lastNs).coerceAtLeast(0L) / 1_000_000L).coerceAtMost(100L)
+                }
+                lastNs = nowNs
+            }
+        }
+    }
+
+    // One-shot logo expansion + staggered indicator fade; message changes never restart this.
+    val logoScale = remember { Animatable(if (motionPolicy.entranceAnimated) 0.005f else 1f) }
+    val logoAlpha = remember { Animatable(if (motionPolicy.entranceAnimated) 0f else 1f) }
+    val indicatorAlpha = remember { Animatable(if (motionPolicy.entranceAnimated) 0f else 1f) }
+
+    LaunchedEffect(Unit) {
+        if (!motionPolicy.entranceAnimated) return@LaunchedEffect
+        launch { logoAlpha.animateTo(1f, tween(520, easing = WrappedMotionSpec.EditorialEaseOut)) }
+        launch {
+            logoScale.animateTo(
+                targetValue = 1f,
+                animationSpec = keyframes {
+                    durationMillis = 1000
+                    0.005f at 0 using FastOutSlowInEasing
+                    1.08f at 660 using WrappedMotionSpec.EditorialEaseOut
+                    1.0f at 1000 using WrappedMotionSpec.EditorialSettleEase
+                },
+            )
+        }
+        delay(620)
+        indicatorAlpha.animateTo(1f, tween(380, easing = WrappedMotionSpec.EditorialEaseOut))
+    }
+
+    LaunchedEffect(motionPolicy.entranceAnimated) {
+        if (!motionPolicy.entranceAnimated) {
+            logoScale.snapTo(1f)
+            logoAlpha.snapTo(1f)
+            indicatorAlpha.snapTo(1f)
+        }
+    }
+
+    val density = LocalDensity.current
+    val slideOffsetPx = remember(density) { with(density) { 6.dp.toPx().toInt() } }
+
+    WrappedTheme(palette = palette, animated = motionPolicy.ambientAnimated) {
         Box(
             modifier = Modifier
                 .fillMaxSize()
                 .background(palette.base),
             contentAlignment = Alignment.Center,
         ) {
-            AnimatedMeshGradient(palette = palette, animated = true)
+            AnimatedMeshGradient(
+                palette = palette,
+                animated = motionPolicy.ambientAnimated,
+                elapsedMsProvider = { ambientElapsedMs },
+            )
             Column(
                 modifier = Modifier.padding(horizontal = 32.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
-                verticalArrangement = Arrangement.spacedBy(18.dp),
             ) {
                 Image(
                     painter = painterResource(R.drawable.wrapped_logo_default),
                     contentDescription = "LastWave",
-                    modifier = Modifier.size(44.dp),
+                    modifier = Modifier
+                        .size(56.dp)
+                        .graphicsLayer {
+                            transformOrigin = TransformOrigin.Center
+                            scaleX = logoScale.value
+                            scaleY = logoScale.value
+                            alpha = logoAlpha.value
+                        },
                 )
-                CircularProgressIndicator(
-                    modifier = Modifier.size(26.dp),
-                    strokeWidth = 2.dp,
-                    color = WrappedColors.ArcticCyan,
+                Spacer(Modifier.height(22.dp))
+                ContainedLoadingIndicator(
+                    modifier = Modifier
+                        .size(44.dp)
+                        .graphicsLayer { alpha = indicatorAlpha.value },
+                    containerColor = WrappedColors.ArcticCyan.copy(alpha = 0.18f),
+                    indicatorColor = WrappedColors.ArcticCyan,
                 )
-                Text(
-                    text = stage.message,
-                    style = WrappedType.bodyLg,
-                    color = WrappedColors.IridescentPlatinum,
-                    textAlign = TextAlign.Center,
-                )
+                Spacer(Modifier.height(18.dp))
+                // Fixed height keeps 1-line and 2-line messages from shifting logo, spinner, or Cancel.
+                Box(
+                    modifier = Modifier
+                        .widthIn(max = 310.dp)
+                        .height(56.dp),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    AnimatedContent(
+                        targetState = message,
+                        transitionSpec = {
+                            if (!motionPolicy.entranceAnimated) {
+                                EnterTransition.None togetherWith ExitTransition.None
+                            } else {
+                                (fadeIn(tween(400, easing = WrappedMotionSpec.EditorialSettleEase)) +
+                                    slideInVertically(tween(400, easing = WrappedMotionSpec.EditorialSettleEase)) { slideOffsetPx })
+                                    .togetherWith(
+                                        fadeOut(tween(400, easing = WrappedMotionSpec.EditorialSettleEase)) +
+                                            slideOutVertically(tween(400, easing = WrappedMotionSpec.EditorialSettleEase)) { -slideOffsetPx },
+                                    )
+                                    .using(SizeTransform(clip = false))
+                            }
+                        },
+                        label = "prepMessage",
+                    ) { currentMessage ->
+                        Text(
+                            text = currentMessage,
+                            style = WrappedType.bodyLg,
+                            color = WrappedColors.IridescentPlatinum,
+                            textAlign = TextAlign.Center,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis,
+                        )
+                    }
+                }
+                Spacer(Modifier.height(18.dp))
                 WrappedStatusPillButton(
                     label = "Cancel",
                     accent = WrappedColors.IridescentPlatinum.copy(alpha = 0.78f),

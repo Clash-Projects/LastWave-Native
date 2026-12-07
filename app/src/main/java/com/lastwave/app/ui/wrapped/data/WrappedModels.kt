@@ -96,6 +96,7 @@ data class WrappedStats(
     val topGenreAvailable: Boolean = true,
     val sourceStatusNote: String? = null,
     val audit: com.lastwave.app.data.wrapped.WrappedAuditReport? = null,
+    val musicAgeResult: com.lastwave.app.data.wrapped.WrappedMusicAgeResult? = null,
 )
 
 fun com.lastwave.app.data.wrapped.WrappedSnapshot.toWrappedStats(): WrappedStats {
@@ -158,7 +159,8 @@ fun com.lastwave.app.data.wrapped.WrappedSnapshot.toWrappedStats(): WrappedStats
         topGenre = genre.topGenre ?: "Unavailable",
         opening = mock.opening.copy(exhibitionLabel = "Exhibition 01 / 10"),
         listeningTimeHeadline = mock.listeningTimeHeadline,
-        topSongCaption = "Your most-played track across ${period.year}, reconciled from your listening history.",
+        topSongCaption = topSongCaption?.takeIf(String::isNotBlank)
+            ?: com.lastwave.app.data.wrapped.WrappedListeningAggregator.TOP_SONG_CAPTIONS.first(),
         songs = mappedSongs,
         artists = mappedArtists,
         habits = mappedHabits,
@@ -169,6 +171,7 @@ fun com.lastwave.app.data.wrapped.WrappedSnapshot.toWrappedStats(): WrappedStats
         topGenreAvailable = genre.topGenre != null,
         sourceStatusNote = note,
         audit = audit,
+        musicAgeResult = musicAgeResult,
     )
 }
 
