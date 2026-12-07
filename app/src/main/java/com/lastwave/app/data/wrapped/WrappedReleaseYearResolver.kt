@@ -211,14 +211,27 @@ class WrappedReleaseYearResolver @Inject constructor(
 
         if (pendingTracks.isNotEmpty() && !alreadyWellCovered && enrichmentBudgetMs > 0L) {
             val deadlineNs = startNs + enrichmentBudgetMs * 1_000_000L
-            val prioritized = pendingTracks.sortedByDescending { weightByKey[it.track.canonicalTrackKey] ?: 0.0 }
+            // Prioritize Top 25 tracks (ranked by play count) before long-tail tracks so fallback tiers succeed quickly.
+            val top25Keys = tracks.sortedWith(
+                compareByDescending<MusicAgeTrackInput> { it.playCount }
+                    .thenByDescending { it.totalDurationMs }
+                    .thenBy { it.canonicalTrackKey },
+            ).take(WrappedMusicAgeConfig.FALLBACK_TOP_25_LIMIT)
+                .mapTo(HashSet()) { it.canonicalTrackKey }
+            val prioritized = pendingTracks.sortedWith(
+                compareByDescending<YtWorkingCandidate> { it.track.canonicalTrackKey in top25Keys }
+                    .thenByDescending { it.track.playCount }
+                    .thenByDescending { weightByKey[it.track.canonicalTrackKey] ?: 0.0 },
+            )
+            // Focus Stage 1 YT discovery on Top 25 + next 35 influential tracks instead of burning budget on 200+ tail songs.
+            val ytScopeCandidates = prioritized.take(60)
 
             // Stage 1: Fast concurrent YouTube Music track/album pass (kept independent of MB mutex so YT never starves).
             val ytBudgetMs = (enrichmentBudgetMs / 2L).coerceAtLeast(1L)
-            val stageOneCandidates = prioritized.map { it.track.canonicalTrackKey to it }.toMap(LinkedHashMap())
+            val stageOneCandidates = ytScopeCandidates.map { it.track.canonicalTrackKey to it }.toMap(LinkedHashMap())
             withTimeoutOrNull(ytBudgetMs) {
                 resolveYouTubeMusicBatch(
-                    candidates = prioritized,
+                    candidates = ytScopeCandidates,
                     diskAlbums = diskState.albums,
                     wrappedYear = wrappedYear,
                     nowMs = nowMs,
@@ -233,7 +246,8 @@ class WrappedReleaseYearResolver @Inject constructor(
                 )
             }
 
-            // Stage 2: MusicBrainz recording verification (for ambiguous/compilation/unresolved tracks) + iTunes fallback.
+            // Stage 2: Split remaining budget between MusicBrainz verification and a reserved fast iTunes pass
+            // so a slow MusicBrainz rate-limiter cannot starve iTunes on Top 25 unresolved tracks.
             val stageTwoTargets = prioritized.filter { item ->
                 val current = resolved[item.track.canonicalTrackKey]
                 current == null || current.confidence == ReleaseYearConfidence.LOW || current.confidence == ReleaseYearConfidence.UNRESOLVED
@@ -246,58 +260,41 @@ class WrappedReleaseYearResolver @Inject constructor(
             }
 
             val remainingMs = ((deadlineNs - System.nanoTime()) / 1_000_000L).coerceAtLeast(0L)
+            val transientErrorKeys = ConcurrentHashMap.newKeySet<String>()
+            val completedMbKeys = ConcurrentHashMap.newKeySet<String>()
             if ((stageTwoTargets.isNotEmpty() || upgradeTargets.isNotEmpty()) && remainingMs > 0L) {
                 val brainzAccount = runCatching { extraPrefs.current(ExtraService.LISTENBRAINZ) }.getOrDefault(ScrobblerAccount())
                 val sem = Semaphore(4)
-                withTimeoutOrNull(remainingMs) {
+                val itunesReserveMs = if (stageTwoTargets.isNotEmpty()) {
+                    if (remainingMs >= 2_500L) 1_500L else (remainingMs / 3L).coerceAtLeast(1L)
+                } else 0L
+                val mbBudgetMs = (remainingMs - itunesReserveMs).coerceAtLeast(1L)
+
+                withTimeoutOrNull(mbBudgetMs) {
                     coroutineScope {
                         stageTwoTargets.map { candidate ->
                             async {
                                 sem.withPermit {
                                     val track = candidate.track
-                                    val (meta, hadTransientError) = resolveSingleRemote(
+                                    val key = track.canonicalTrackKey
+                                    val (meta, hadTransientError) = resolveMusicBrainzOnly(
                                         track = track,
                                         wrappedYear = wrappedYear,
                                         brainzAccount = brainzAccount,
                                         nowMs = nowMs,
                                     )
-                                    val key = track.canonicalTrackKey
-                                    val ytFallback = ytFallbackByKey[key]
-                                    when {
-                                        meta != null && meta.confidence != ReleaseYearConfidence.UNRESOLVED -> {
-                                            resolved[key] = meta
-                                            remoteCount.incrementAndGet()
-                                            recordProviderMetric(meta.source, mbResolutions, iTunesResolutions)
-                                            trackUpdates[buildCacheKey(track)] = toCacheEntry(track, meta, ytMusicAttempted = true)
-                                        }
-                                        ytFallback != null -> {
-                                            resolved[key] = ytFallback
-                                            remoteCount.incrementAndGet()
-                                            ytResolutions.incrementAndGet()
-                                            if (!hadTransientError) {
-                                                trackUpdates[buildCacheKey(track)] = toCacheEntry(track, ytFallback, ytMusicAttempted = true)
-                                            }
-                                        }
-                                        !hadTransientError -> {
-                                            val unresolvedMeta = WrappedTrackReleaseMetadata(
-                                                canonicalTrackKey = key,
-                                                releaseYear = null,
-                                                source = ReleaseYearSource.NONE,
-                                                provenance = ReleaseYearProvenance.UNRESOLVED,
-                                                confidence = ReleaseYearConfidence.UNRESOLVED,
-                                                resolvedAtMillis = nowMs,
-                                                recordingMbid = track.recordingMbid,
-                                                videoId = track.videoId,
-                                            )
-                                            resolved[key] = unresolvedMeta
-                                            trackUpdates[buildCacheKey(track)] = toCacheEntry(track, unresolvedMeta, ytMusicAttempted = true)
-                                        }
+                                    if (hadTransientError) transientErrorKeys.add(key)
+                                    completedMbKeys.add(key)
+                                    if (meta != null && meta.confidence != ReleaseYearConfidence.UNRESOLVED) {
+                                        resolved[key] = meta
+                                        remoteCount.incrementAndGet()
+                                        mbResolutions.incrementAndGet()
+                                        trackUpdates[buildCacheKey(track)] = toCacheEntry(track, meta, ytMusicAttempted = true)
                                     }
                                 }
                             }
                         }.awaitAll()
 
-                        // Verify explicit MBID recordings only if unresolved/compilation tracks finished with budget left.
                         if (upgradeTargets.isNotEmpty() && deadlineNs - System.nanoTime() > 300_000_000L) {
                             upgradeTargets.map { candidate ->
                                 async {
@@ -325,9 +322,76 @@ class WrappedReleaseYearResolver @Inject constructor(
                         }
                     }
                 }
+
+                // Stage 2B: Fast concurrent iTunes fallback on Top 25 targets (then tail) still missing credible years.
+                val itunesTargets = stageTwoTargets.filter { item ->
+                    val current = resolved[item.track.canonicalTrackKey]
+                    current == null || current.confidence == ReleaseYearConfidence.LOW || current.confidence == ReleaseYearConfidence.UNRESOLVED
+                }
+                val itunesRemainingMs = ((deadlineNs - System.nanoTime()) / 1_000_000L).coerceAtLeast(0L)
+                val completedItunesKeys = ConcurrentHashMap.newKeySet<String>()
+                if (itunesTargets.isNotEmpty() && itunesRemainingMs > 0L) {
+                    withTimeoutOrNull(itunesRemainingMs) {
+                        coroutineScope {
+                            itunesTargets.map { candidate ->
+                                async {
+                                    sem.withPermit {
+                                        val track = candidate.track
+                                        val key = track.canonicalTrackKey
+                                        val meta = resolveItunesOnly(track, wrappedYear, nowMs)
+                                        completedItunesKeys.add(key)
+                                        if (meta != null && meta.confidence != ReleaseYearConfidence.UNRESOLVED) {
+                                            // Keep existing YT fallback if iTunes also only gave LOW album fallback unless missing.
+                                            val existingFallback = ytFallbackByKey[key]
+                                            val chosen = if (meta.confidence == ReleaseYearConfidence.MEDIUM || existingFallback == null) meta else null
+                                            if (chosen != null) {
+                                                resolved[key] = chosen
+                                                remoteCount.incrementAndGet()
+                                                iTunesResolutions.incrementAndGet()
+                                                trackUpdates[buildCacheKey(track)] = toCacheEntry(track, chosen, ytMusicAttempted = true)
+                                            }
+                                        }
+                                    }
+                                }
+                            }.awaitAll()
+                        }
+                    }
+                }
+
+                // Persist definitive UNRESOLVED or YT compilation LOW fallback only when lookup completed without timeout/network failure.
+                for (candidate in stageTwoTargets) {
+                    val track = candidate.track
+                    val key = track.canonicalTrackKey
+                    if (resolved.containsKey(key)) continue
+                    val ytFallback = ytFallbackByKey[key]
+                    val hadError = transientErrorKeys.contains(key) ||
+                        !completedMbKeys.contains(key) ||
+                        !completedItunesKeys.contains(key)
+                    if (ytFallback != null) {
+                        resolved[key] = ytFallback
+                        remoteCount.incrementAndGet()
+                        ytResolutions.incrementAndGet()
+                        if (!hadError) {
+                            trackUpdates[buildCacheKey(track)] = toCacheEntry(track, ytFallback, ytMusicAttempted = true)
+                        }
+                    } else if (!hadError) {
+                        val unresolvedMeta = WrappedTrackReleaseMetadata(
+                            canonicalTrackKey = key,
+                            releaseYear = null,
+                            source = ReleaseYearSource.NONE,
+                            provenance = ReleaseYearProvenance.UNRESOLVED,
+                            confidence = ReleaseYearConfidence.UNRESOLVED,
+                            resolvedAtMillis = nowMs,
+                            recordingMbid = track.recordingMbid,
+                            videoId = track.videoId,
+                        )
+                        resolved[key] = unresolvedMeta
+                        trackUpdates[buildCacheKey(track)] = toCacheEntry(track, unresolvedMeta, ytMusicAttempted = true)
+                    }
+                }
             }
 
-            // Preserve YT Music compilation/reissue LOW fallback for any Stage 2 track that timed out without MB/iTunes match.
+            // Preserve YT Music compilation/reissue LOW fallback for any Stage 1 candidate left unresolved.
             for (key in stageOneCandidates.keys) {
                 if (!resolved.containsKey(key)) {
                     ytFallbackByKey[key]?.let { resolved[key] = it }
@@ -717,6 +781,19 @@ class WrappedReleaseYearResolver @Inject constructor(
         brainzAccount: ScrobblerAccount,
         nowMs: Long,
     ): Pair<WrappedTrackReleaseMetadata?, Boolean> {
+        val (mbMeta, hadTransientError) = resolveMusicBrainzOnly(track, wrappedYear, brainzAccount, nowMs)
+        if (mbMeta != null) return mbMeta to false
+        val iTunesMeta = resolveItunesOnly(track, wrappedYear, nowMs)
+        if (iTunesMeta != null) return iTunesMeta to false
+        return null to hadTransientError
+    }
+
+    private suspend fun resolveMusicBrainzOnly(
+        track: MusicAgeTrackInput,
+        wrappedYear: Int,
+        brainzAccount: ScrobblerAccount,
+        nowMs: Long,
+    ): Pair<WrappedTrackReleaseMetadata?, Boolean> {
         var hadTransientError = false
         val primaryArtist = ArtistHelper.primaryArtist(track.artist).ifBlank { track.artist }.trim()
         val normalizedMbid = WrappedIdentityResolver.normalizeMbid(track.recordingMbid)
@@ -777,33 +854,36 @@ class WrappedReleaseYearResolver @Inject constructor(
         )
         if (mappedSearch != null) return mappedSearch to false
 
-        // Priority 4: Verified iTunes match (lower confidence than recording-level MB; compilation matches excluded via LOW)
+        return null to hadTransientError
+    }
+
+    private suspend fun resolveItunesOnly(
+        track: MusicAgeTrackInput,
+        wrappedYear: Int,
+        nowMs: Long,
+    ): WrappedTrackReleaseMetadata? {
+        val primaryArtist = ArtistHelper.primaryArtist(track.artist).ifBlank { track.artist }.trim()
+        val normalizedMbid = WrappedIdentityResolver.normalizeMbid(track.recordingMbid)
         val expectedDurationSec = if (track.playCount > 0 && track.totalDurationMs > 0L) {
             ((track.totalDurationMs / track.playCount) / 1_000L).toInt().takeIf { it > 0 }
         } else null
         val iTunesSong = runCatching {
             iTunesSearchClient.searchBestMatch(track.title, primaryArtist, durationSeconds = expectedDurationSec)
-        }.onFailure { if (it is CancellationException) throw it }.getOrNull()
+        }.onFailure { if (it is CancellationException) throw it }.getOrNull() ?: return null
 
-        if (iTunesSong != null) {
-            val year = parseValidatedReleaseYear(iTunesSong.releaseDate, wrappedYear, track.earliestListenedYear)
-            if (year != null) {
-                val isCompilationOrReissue = compilationOrReissueRegex.containsMatchIn(iTunesSong.collectionName.orEmpty())
-                val confidence = if (isCompilationOrReissue) ReleaseYearConfidence.LOW else ReleaseYearConfidence.MEDIUM
-                val provenance = if (isCompilationOrReissue) ReleaseYearProvenance.ALBUM_FALLBACK else ReleaseYearProvenance.TRACK_METADATA
-                return WrappedTrackReleaseMetadata(
-                    canonicalTrackKey = track.canonicalTrackKey,
-                    releaseYear = year,
-                    source = ReleaseYearSource.ITUNES,
-                    provenance = provenance,
-                    confidence = confidence,
-                    resolvedAtMillis = nowMs,
-                    recordingMbid = normalizedMbid,
-                ) to false
-            }
-        }
-
-        return null to hadTransientError
+        val year = parseValidatedReleaseYear(iTunesSong.releaseDate, wrappedYear, track.earliestListenedYear) ?: return null
+        val isCompilationOrReissue = compilationOrReissueRegex.containsMatchIn(iTunesSong.collectionName.orEmpty())
+        val confidence = if (isCompilationOrReissue) ReleaseYearConfidence.LOW else ReleaseYearConfidence.MEDIUM
+        val provenance = if (isCompilationOrReissue) ReleaseYearProvenance.ALBUM_FALLBACK else ReleaseYearProvenance.TRACK_METADATA
+        return WrappedTrackReleaseMetadata(
+            canonicalTrackKey = track.canonicalTrackKey,
+            releaseYear = year,
+            source = ReleaseYearSource.ITUNES,
+            provenance = provenance,
+            confidence = confidence,
+            resolvedAtMillis = nowMs,
+            recordingMbid = normalizedMbid,
+        )
     }
 
     private fun mapMusicBrainzRelease(

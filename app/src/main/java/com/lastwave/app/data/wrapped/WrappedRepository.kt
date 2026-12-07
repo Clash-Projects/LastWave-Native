@@ -154,6 +154,10 @@ class WrappedRepository @Inject constructor(
             )
         }
 
+        val localContribCount = dedup.canonicalEvents.count { WrappedSourceId.LOCAL in it.contributingSources }
+        val scrobblerContribCount = dedup.canonicalEvents.count { ev ->
+            ev.contributingSources.any { it != WrappedSourceId.LOCAL }
+        }
         val artistMbidByKey = prelimSnapshot.topArtists
             .mapNotNull { artist -> artist.mbid?.takeIf(String::isNotBlank)?.let { artist.canonicalArtistKey to it } }
             .toMap()
@@ -166,10 +170,21 @@ class WrappedRepository @Inject constructor(
                         topTracks = prelimSnapshot.topTracks,
                         totalQualifyingPlays = prelimSnapshot.totalQualifyingPlays,
                         artistMbidByKey = artistMbidByKey,
+                        topArtists = prelimSnapshot.topArtists,
+                        localContributionCount = localContribCount,
+                        scrobblerContributionCount = scrobblerContribCount,
                     )
                 }.getOrElse {
                     if (it is CancellationException) throw it
-                    WrappedGenreResult(null, 0, prelimSnapshot.uniqueTracks, 0.0)
+                    WrappedGenreResult(
+                        topGenre = null,
+                        genresResolvedTrackCount = 0,
+                        totalTrackCount = prelimSnapshot.uniqueTracks,
+                        weightedEventCoverage = 0.0,
+                        localContributionCount = localContribCount,
+                        scrobblerContributionCount = scrobblerContribCount,
+                        unavailableReason = "GenreAggregationException(${it.javaClass.simpleName})",
+                    )
                 }
             }
             val artDef = async {
@@ -193,6 +208,14 @@ class WrappedRepository @Inject constructor(
             audit = visualSnapshot.audit.copy(
                 topGenre = genreResult.topGenre,
                 genreEventCoverage = genreResult.weightedEventCoverage,
+                localGenreContributions = genreResult.localContributionCount,
+                scrobblerGenreContributions = genreResult.scrobblerContributionCount,
+                genreMethod = genreResult.method,
+                genreScope = genreResult.scope,
+                genreSourcesUsed = genreResult.sourcesUsed,
+                genreResolvedArtists = genreResult.resolvedArtistCount,
+                genreStatisticsAvailable = genreResult.statisticsGenresAvailable,
+                genreUnavailableReason = genreResult.unavailableReason,
             ),
             musicAgeResult = musicAgePair.first,
             musicAgeAudit = musicAgePair.second,
@@ -223,17 +246,9 @@ class WrappedRepository @Inject constructor(
                 eligibleUniqueTracks = 0,
                 resolvedTrackCount = 0,
                 unresolvedTrackCount = 0,
+                selectedTier = MusicAgeResultTier.UNAVAILABLE,
+                fullEligibilityRejectedReason = "EmptyTrackList",
                 unavailableReason = "InsufficientListeningHistory(tracks=0, plays=0)",
-            )
-        }
-
-        val preCalc = WrappedMusicAgeCalculator.calculate(wrappedYear, inputs)
-        if (preCalc.result is WrappedMusicAgeResult.InsufficientListeningHistory) {
-            return preCalc.result to MusicAgeAuditReport(
-                eligibleUniqueTracks = preCalc.eligibleUniqueTracks,
-                resolvedTrackCount = 0,
-                unresolvedTrackCount = preCalc.eligibleUniqueTracks,
-                unavailableReason = "InsufficientListeningHistory(tracks=${preCalc.result.eligibleUniqueTracks}/${preCalc.result.minRequiredUniqueTracks}, plays=${preCalc.result.eligibleQualifyingPlays}/${preCalc.result.minRequiredQualifyingPlays})",
             )
         }
 
@@ -247,7 +262,7 @@ class WrappedRepository @Inject constructor(
             val meta = resolution.metadataByTrackKey[track.canonicalTrackKey] ?: track.metadata
             track.copy(metadata = meta)
         }
-        val calc = WrappedMusicAgeCalculator.calculate(wrappedYear, enrichedInputs)
+        val calc = WrappedMusicAgeCalculator.calculateWithFallbacks(wrappedYear, enrichedInputs)
         val sourceDistribution = LinkedHashMap<String, Int>()
         for (track in enrichedInputs) {
             val meta = track.metadata
@@ -287,6 +302,9 @@ class WrappedRepository @Inject constructor(
                 albumMetadataReuseCount = resolution.albumMetadataReuseCount,
                 releaseYearCacheRevision = resolution.cacheRevision,
                 metadataPipelineVersion = WrappedReleaseYearResolver.METADATA_PIPELINE_VERSION,
+                selectedTier = res.resultTier,
+                fullEligibilityRejectedReason = calc.fullEligibilityRejectedReason,
+                topTracksResolvedCount = calc.topTracksResolvedCount,
             )
             is WrappedMusicAgeResult.InsufficientListeningHistory -> MusicAgeAuditReport(
                 eligibleUniqueTracks = calc.eligibleUniqueTracks,
@@ -304,6 +322,9 @@ class WrappedRepository @Inject constructor(
                 albumMetadataReuseCount = resolution.albumMetadataReuseCount,
                 releaseYearCacheRevision = resolution.cacheRevision,
                 metadataPipelineVersion = WrappedReleaseYearResolver.METADATA_PIPELINE_VERSION,
+                selectedTier = MusicAgeResultTier.UNAVAILABLE,
+                fullEligibilityRejectedReason = calc.fullEligibilityRejectedReason,
+                topTracksResolvedCount = calc.topTracksResolvedCount,
             )
             is WrappedMusicAgeResult.InsufficientReleaseYearMetadata -> MusicAgeAuditReport(
                 eligibleUniqueTracks = calc.eligibleUniqueTracks,
@@ -327,6 +348,9 @@ class WrappedRepository @Inject constructor(
                 albumMetadataReuseCount = resolution.albumMetadataReuseCount,
                 releaseYearCacheRevision = resolution.cacheRevision,
                 metadataPipelineVersion = WrappedReleaseYearResolver.METADATA_PIPELINE_VERSION,
+                selectedTier = MusicAgeResultTier.UNAVAILABLE,
+                fullEligibilityRejectedReason = calc.fullEligibilityRejectedReason,
+                topTracksResolvedCount = calc.topTracksResolvedCount,
             )
         }
         return calc.result to audit
@@ -359,6 +383,9 @@ class WrappedRepository @Inject constructor(
             if ((audit?.metadataPipelineVersion ?: 1) < WrappedReleaseYearResolver.METADATA_PIPELINE_VERSION) return false
             if (releaseYearResolver.currentCacheRevision() != (audit?.releaseYearCacheRevision ?: 0L)) return false
             if ((nowMs - cached.period.generatedAtMs) >= WrappedMusicAgeConfig.UNRESOLVED_RETRY_TTL_MS) return false
+        }
+        if (cached.genre.topGenre == null && (nowMs - cached.period.generatedAtMs) >= WrappedMusicAgeConfig.UNRESOLVED_RETRY_TTL_MS) {
+            return false
         }
         val hasRemote = (accounts.lastFmSession.isAuthenticated && accounts.lastFmSession.hasApiKey) ||
             accounts.listenBrainzAccount.connected ||
@@ -402,7 +429,7 @@ class WrappedRepository @Inject constructor(
                 append("dedupRemoved=${audit.duplicatesRemovedCount} canonical=${audit.finalCanonicalEventCount} plays=${audit.finalQualifyingPlayCount} | ")
                 append("durMs=${audit.totalListeningDurationMs} (measured=${audit.measuredDurationMs}, est=${audit.estimatedDurationMs}, unknown=${audit.unknownDurationEventCount}) | ")
                 append("tracks=${audit.uniqueTracks} artists=${audit.uniqueArtists} activeDays=${audit.activeDays} streak=${audit.longestStreakDays} peak=${audit.peakHour24}h/${audit.peakMonth} | ")
-                append("genre=${audit.topGenre ?: "none"}(cov=${"%.2f".format(audit.genreEventCoverage)}) art=${audit.artworkResolvedTracks}/${audit.artworkTotalTracks} portraits=${audit.portraitResolvedArtists}/${audit.portraitTotalArtists} | ")
+                append("genre=${audit.topGenre ?: "none"}(cov=${"%.2f".format(audit.genreEventCoverage)}, method=${audit.genreMethod}, scope=${audit.genreScope}, statsAvail=${audit.genreStatisticsAvailable}, artists=${audit.genreResolvedArtists}, localContrib=${audit.localGenreContributions}, scrobblerContrib=${audit.scrobblerGenreContributions}, src=${audit.genreSourcesUsed}${audit.genreUnavailableReason?.let { ", reason=$it" }.orEmpty()}) art=${audit.artworkResolvedTracks}/${audit.artworkTotalTracks} portraits=${audit.portraitResolvedArtists}/${audit.portraitTotalArtists} | ")
                 append("sources=[$srcSummary]")
             },
         )
@@ -410,7 +437,8 @@ class WrappedRepository @Inject constructor(
             Log.d(
                 AUDIT_TAG,
                 buildString {
-                    append("MusicAgeAudit: eligibleTracks=${musicAgeAudit.eligibleUniqueTracks} resolvedTracks=${musicAgeAudit.resolvedTrackCount} unresolvedTracks=${musicAgeAudit.unresolvedTrackCount} ")
+                    append("MusicAgeAudit: tier=${musicAgeAudit.selectedTier} eligibleTracks=${musicAgeAudit.eligibleUniqueTracks} top25Resolved=${musicAgeAudit.topTracksResolvedCount} resolvedTracks=${musicAgeAudit.resolvedTrackCount} unresolvedTracks=${musicAgeAudit.unresolvedTrackCount} ")
+                    musicAgeAudit.fullEligibilityRejectedReason?.let { append("fullRejected=\"$it\" ") }
                     append("sources=${musicAgeAudit.sourceDistribution} cacheHits=${musicAgeAudit.cacheHits} remote=${musicAgeAudit.remoteResolutions} ")
                     append("yt=${musicAgeAudit.ytMusicResolutions} mb=${musicAgeAudit.musicBrainzResolutions} itunes=${musicAgeAudit.iTunesResolutions} albums=${musicAgeAudit.uniqueAlbumsQueried} albumReuse=${musicAgeAudit.albumMetadataReuseCount} ")
                     append("weightedCov=${"%.2f".format(musicAgeAudit.weightedCoverage)} postCapCov=${"%.2f".format(musicAgeAudit.postCapCoverage)} ")

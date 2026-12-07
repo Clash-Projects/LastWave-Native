@@ -63,6 +63,14 @@ enum class MusicAgeConfidence {
     UNAVAILABLE,
 }
 
+@Serializable
+enum class MusicAgeResultTier {
+    FULL_ANALYSIS,
+    TOP_TRACKS_ESTIMATE,
+    LIMITED_DATA_ESTIMATE,
+    UNAVAILABLE,
+}
+
 /** Centralized Music Age policy & thresholds (algorithm v1). */
 object WrappedMusicAgeConfig {
     const val ALGORITHM_VERSION = 1
@@ -78,6 +86,12 @@ object WrappedMusicAgeConfig {
     const val MIN_RESOLVED_UNIQUE_TRACKS = 20
     const val MIN_RESOLVED_QUALIFYING_PLAYS = 50
     const val MIN_WEIGHTED_COVERAGE = 0.60
+
+    const val FALLBACK_TOP_25_LIMIT = 25
+    const val FALLBACK_TOP_25_MIN_TRACKS = 5
+    const val FALLBACK_TOP_10_LIMIT = 10
+    const val FALLBACK_TOP_10_MIN_TRACKS = 3
+    const val FALLBACK_LIMITED_MIN_TRACKS = 1
 
     const val MIN_DOMINANT_ERA_CONCENTRATION = 0.35
 
@@ -128,7 +142,11 @@ sealed interface WrappedMusicAgeResult {
         val resolvedQualifyingPlays: Int,
         val confidence: MusicAgeConfidence,
         override val algorithmVersion: Int = WrappedMusicAgeConfig.ALGORITHM_VERSION,
-    ) : WrappedMusicAgeResult
+        val resultTier: MusicAgeResultTier = MusicAgeResultTier.FULL_ANALYSIS,
+        val metadataProvenance: String = "",
+    ) : WrappedMusicAgeResult {
+        val isEstimate: Boolean get() = resultTier != MusicAgeResultTier.FULL_ANALYSIS
+    }
 
     @Serializable
     data class InsufficientListeningHistory(
@@ -192,4 +210,7 @@ data class MusicAgeAuditReport(
     val albumMetadataReuseCount: Int = 0,
     val releaseYearCacheRevision: Long = 0L,
     val metadataPipelineVersion: Int = 1,
+    val selectedTier: MusicAgeResultTier = MusicAgeResultTier.UNAVAILABLE,
+    val fullEligibilityRejectedReason: String? = null,
+    val topTracksResolvedCount: Int = 0,
 )

@@ -125,11 +125,36 @@ data class WrappedHabitsSummary(
 )
 
 @Serializable
+enum class WrappedGenreMethod {
+    UNIFIED_TRACKS,
+    TOP_TRACKS_AND_ARTISTS_APPROXIMATE,
+    STATISTICS_ANNUAL,
+    STATISTICS_ALL_TIME,
+    UNAVAILABLE,
+}
+
+@Serializable
+enum class WrappedGenreScope {
+    ANNUAL,
+    ALL_TIME,
+    NONE,
+}
+
+@Serializable
 data class WrappedGenreResult(
     val topGenre: String?,
     val genresResolvedTrackCount: Int,
     val totalTrackCount: Int,
     val weightedEventCoverage: Double,
+    val method: WrappedGenreMethod = WrappedGenreMethod.UNAVAILABLE,
+    val scope: WrappedGenreScope = WrappedGenreScope.NONE,
+    val isApproximate: Boolean = false,
+    val resolvedArtistCount: Int = 0,
+    val sourcesUsed: List<String> = emptyList(),
+    val localContributionCount: Int = 0,
+    val scrobblerContributionCount: Int = 0,
+    val statisticsGenresAvailable: Boolean = false,
+    val unavailableReason: String? = null,
 )
 
 @Serializable
@@ -162,6 +187,14 @@ data class WrappedAuditReport(
     val portraitResolvedArtists: Int,
     val portraitTotalArtists: Int,
     val sourceCoverage: List<WrappedSourceCoverage>,
+    val localGenreContributions: Int = 0,
+    val scrobblerGenreContributions: Int = 0,
+    val genreMethod: WrappedGenreMethod = WrappedGenreMethod.UNAVAILABLE,
+    val genreScope: WrappedGenreScope = WrappedGenreScope.NONE,
+    val genreSourcesUsed: List<String> = emptyList(),
+    val genreResolvedArtists: Int = 0,
+    val genreStatisticsAvailable: Boolean = false,
+    val genreUnavailableReason: String? = null,
 )
 
 @Serializable
@@ -197,6 +230,6 @@ data class WrappedSnapshot(
 
     companion object {
         const val CURRENT_SCHEMA_VERSION = 3
-        const val CURRENT_ALGORITHM_VERSION = 1
+        const val CURRENT_ALGORITHM_VERSION = 2
     }
 }

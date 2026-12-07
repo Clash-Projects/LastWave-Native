@@ -3,6 +3,7 @@ package com.lastwave.app.data.wrapped
 import kotlin.math.abs
 import kotlin.math.max
 import kotlin.math.roundToInt
+import kotlin.math.sqrt
 
 data class MusicAgeTrackInput(
     val canonicalTrackKey: String,
@@ -29,6 +30,8 @@ data class MusicAgeCalculationOutput(
     val qualifyingPlayCoverage: Double,
     val listeningDurationCoverage: Double,
     val highConfidenceCoverage: Double,
+    val fullEligibilityRejectedReason: String? = null,
+    val topTracksResolvedCount: Int = 0,
 )
 
 /**
@@ -102,12 +105,7 @@ object WrappedMusicAgeCalculator {
 
         for (i in eligible.indices) {
             val track = eligible[i]
-            val meta = track.metadata
-            val year = meta?.releaseYear
-            val validYear = year != null &&
-                year in WrappedMusicAgeConfig.MIN_VALID_RELEASE_YEAR..wrappedYear &&
-                (track.earliestListenedYear == null || year <= track.earliestListenedYear)
-            if (meta != null && meta.isEligibleForMusicAge && validYear) {
+            if (isTrackResolvedForMusicAge(track, wrappedYear)) {
                 resolvedIndices += i
                 resolvedPlays += track.playCount.coerceAtLeast(0)
                 resolvedDurationMs += track.totalDurationMs.coerceAtLeast(0L)
@@ -288,6 +286,8 @@ object WrappedMusicAgeCalculator {
             resolvedUniqueTracks = resolvedCount,
             resolvedQualifyingPlays = resolvedPlays,
             confidence = confidence,
+            resultTier = MusicAgeResultTier.FULL_ANALYSIS,
+            metadataProvenance = summarizeProvenance(resolvedIndices.map { eligible[it] }),
         )
 
         return MusicAgeCalculationOutput(
@@ -301,8 +301,207 @@ object WrappedMusicAgeCalculator {
             qualifyingPlayCoverage = qualifyingPlayCoverage.coerceIn(0.0, 1.0),
             listeningDurationCoverage = listeningDurationCoverage.coerceIn(0.0, 1.0),
             highConfidenceCoverage = highConfCov,
+            topTracksResolvedCount = countTopTracksResolved(eligible, wrappedYear),
         )
     }
+
+    /**
+     * Preserves Phase 5C full analysis when eligible, falling back sequentially to Top 25 (>=5),
+     * Top 10 (>=3), and any credible annual track metadata (>=1) before returning unavailable.
+     */
+    fun calculateWithFallbacks(
+        wrappedYear: Int,
+        eligibleTracks: List<MusicAgeTrackInput>,
+    ): MusicAgeCalculationOutput {
+        val full = calculate(wrappedYear, eligibleTracks)
+        if (full.result is WrappedMusicAgeResult.Available) return full
+
+        val rejectionReason = when (val res = full.result) {
+            is WrappedMusicAgeResult.InsufficientListeningHistory ->
+                "InsufficientListeningHistory(tracks=${res.eligibleUniqueTracks}/${res.minRequiredUniqueTracks}, plays=${res.eligibleQualifyingPlays}/${res.minRequiredQualifyingPlays})"
+            is WrappedMusicAgeResult.InsufficientReleaseYearMetadata ->
+                "InsufficientReleaseYearMetadata(tracks=${res.resolvedUniqueTracks}/${res.minRequiredUniqueTracks}, plays=${res.resolvedQualifyingPlays}/${res.minRequiredQualifyingPlays}, cov=${"%.2f".format(res.weightedCoverage)}/${res.minRequiredWeightedCoverage})"
+            is WrappedMusicAgeResult.Available -> null
+        }
+
+        val activeTracks = eligibleTracks.filter { it.playCount > 0 || it.totalDurationMs > 0L }
+        if (activeTracks.isEmpty()) {
+            return full.copy(fullEligibilityRejectedReason = rejectionReason, topTracksResolvedCount = 0)
+        }
+
+        val ranked = activeTracks.sortedWith(
+            compareByDescending<MusicAgeTrackInput> { it.playCount }
+                .thenByDescending { it.totalDurationMs }
+                .thenBy { it.canonicalTrackKey },
+        )
+        val top25 = ranked.take(WrappedMusicAgeConfig.FALLBACK_TOP_25_LIMIT)
+        val top25Dated = top25.filter { isTrackResolvedForMusicAge(it, wrappedYear) }
+        val top10Dated = ranked.take(WrappedMusicAgeConfig.FALLBACK_TOP_10_LIMIT)
+            .filter { isTrackResolvedForMusicAge(it, wrappedYear) }
+        val allDated = ranked.filter { isTrackResolvedForMusicAge(it, wrappedYear) }
+
+        return when {
+            top25Dated.size >= WrappedMusicAgeConfig.FALLBACK_TOP_25_MIN_TRACKS -> buildFallbackOutput(
+                wrappedYear = wrappedYear,
+                allTracks = ranked,
+                subsetDated = top25Dated,
+                tier = MusicAgeResultTier.TOP_TRACKS_ESTIMATE,
+                top25ResolvedCount = top25Dated.size,
+                rejectionReason = rejectionReason,
+            )
+            top10Dated.size >= WrappedMusicAgeConfig.FALLBACK_TOP_10_MIN_TRACKS -> buildFallbackOutput(
+                wrappedYear = wrappedYear,
+                allTracks = ranked,
+                subsetDated = top10Dated,
+                tier = MusicAgeResultTier.LIMITED_DATA_ESTIMATE,
+                top25ResolvedCount = top25Dated.size,
+                rejectionReason = rejectionReason,
+            )
+            allDated.size >= WrappedMusicAgeConfig.FALLBACK_LIMITED_MIN_TRACKS -> buildFallbackOutput(
+                wrappedYear = wrappedYear,
+                allTracks = ranked,
+                subsetDated = allDated,
+                tier = MusicAgeResultTier.LIMITED_DATA_ESTIMATE,
+                top25ResolvedCount = top25Dated.size,
+                rejectionReason = rejectionReason,
+            )
+            else -> full.copy(
+                fullEligibilityRejectedReason = rejectionReason,
+                topTracksResolvedCount = top25Dated.size,
+            )
+        }
+    }
+
+    private fun buildFallbackOutput(
+        wrappedYear: Int,
+        allTracks: List<MusicAgeTrackInput>,
+        subsetDated: List<MusicAgeTrackInput>,
+        tier: MusicAgeResultTier,
+        top25ResolvedCount: Int,
+        rejectionReason: String?,
+    ): MusicAgeCalculationOutput {
+        val totalPlays = allTracks.sumOf { it.playCount.coerceAtLeast(0) }
+        val totalDur = allTracks.sumOf { it.totalDurationMs.coerceAtLeast(0L) }
+        val fullWeights = computeTrackInfluenceWeights(allTracks)
+        val postCapWeights = applyInfluenceCap(fullWeights)
+        val indexByKey = allTracks.mapIndexed { idx, t -> t.canonicalTrackKey to idx }.toMap()
+
+        var weightedYearSum = 0.0
+        var weightSum = 0.0
+        var subsetPlays = 0
+        var subsetDur = 0L
+        var annualWeightedCov = 0.0
+        var annualPostCapCov = 0.0
+        var highConfWeightSum = 0.0
+        val yearWeights = HashMap<Int, Double>()
+        var minYear = Int.MAX_VALUE
+        var maxYear = Int.MIN_VALUE
+
+        for (track in subsetDated) {
+            val year = track.metadata!!.releaseYear!!
+            val w = sqrt(max(track.playCount, 1).toDouble())
+            weightedYearSum += year.toDouble() * w
+            weightSum += w
+            yearWeights[year] = (yearWeights[year] ?: 0.0) + w
+            if (track.metadata.confidence == ReleaseYearConfidence.HIGH) {
+                highConfWeightSum += w
+            }
+            if (year < minYear) minYear = year
+            if (year > maxYear) maxYear = year
+            subsetPlays += track.playCount.coerceAtLeast(0)
+            subsetDur += track.totalDurationMs.coerceAtLeast(0L)
+            indexByKey[track.canonicalTrackKey]?.let { idx ->
+                annualWeightedCov += fullWeights[idx]
+                annualPostCapCov += postCapWeights[idx]
+            }
+        }
+
+        val repYear = (weightedYearSum / weightSum.coerceAtLeast(WrappedMusicAgeConfig.FLOAT_TIE_EPSILON))
+        val rawAge = wrappedYear.toDouble() - repYear + WrappedMusicAgeConfig.FORMATIVE_REFERENCE_AGE.toDouble()
+        val roundedAge = rawAge.roundToInt()
+        val displayedAge = roundedAge.coerceIn(WrappedMusicAgeConfig.MIN_DISPLAYED_AGE, WrappedMusicAgeConfig.MAX_DISPLAYED_AGE)
+        val highConfCov = (highConfWeightSum / weightSum.coerceAtLeast(WrappedMusicAgeConfig.FLOAT_TIE_EPSILON)).coerceIn(0.0, 1.0)
+
+        val uniqueCov = (subsetDated.size.toDouble() / allTracks.size.toDouble()).coerceIn(0.0, 1.0)
+        val playCov = if (totalPlays > 0) (subsetPlays.toDouble() / totalPlays.toDouble()).coerceIn(0.0, 1.0) else 0.0
+        val durCov = if (totalDur > 0L) (subsetDur.toDouble() / totalDur.toDouble()).coerceIn(0.0, 1.0) else 0.0
+
+        val repYearRounded = repYear.roundToInt().coerceIn(minYear, minOf(maxYear, wrappedYear))
+        val eraStart = (repYearRounded - 2).coerceAtLeast(WrappedMusicAgeConfig.MIN_VALID_RELEASE_YEAR)
+        val eraEnd = (eraStart + WrappedMusicAgeConfig.ROLLING_ERA_WINDOW_YEARS - 1).coerceAtMost(wrappedYear)
+        var eraScore = 0.0
+        for (y in eraStart..eraEnd) {
+            eraScore += (yearWeights[y] ?: 0.0) / weightSum.coerceAtLeast(WrappedMusicAgeConfig.FLOAT_TIE_EPSILON)
+        }
+
+        val confidence = when {
+            tier == MusicAgeResultTier.TOP_TRACKS_ESTIMATE &&
+                subsetDated.size >= WrappedMusicAgeConfig.FALLBACK_TOP_25_MIN_TRACKS &&
+                highConfCov >= 0.50 -> MusicAgeConfidence.MEDIUM
+            else -> MusicAgeConfidence.LOW
+        }
+
+        val res = WrappedMusicAgeResult.Available(
+            displayedMusicAge = displayedAge,
+            rawMusicAge = rawAge,
+            isClamped = displayedAge != roundedAge,
+            wrappedYear = wrappedYear,
+            formativeReferenceAge = WrappedMusicAgeConfig.FORMATIVE_REFERENCE_AGE,
+            representativeReleaseYear = repYear,
+            dominantEraStart = eraStart,
+            dominantEraEnd = eraEnd,
+            dominantEraConcentration = eraScore.coerceIn(0.0, 1.0),
+            calculationMethod = MusicAgeCalculationMethod.DISTRIBUTED_TASTE,
+            weightedCoverage = annualWeightedCov.coerceIn(0.0, 1.0),
+            postCapCoverage = annualPostCapCov.coerceIn(0.0, 1.0),
+            uniqueTrackCoverage = uniqueCov,
+            qualifyingPlayCoverage = playCov,
+            listeningDurationCoverage = durCov,
+            highConfidenceCoverage = highConfCov,
+            resolvedUniqueTracks = subsetDated.size,
+            resolvedQualifyingPlays = subsetPlays,
+            confidence = confidence,
+            resultTier = tier,
+            metadataProvenance = summarizeProvenance(subsetDated),
+        )
+
+        return MusicAgeCalculationOutput(
+            result = res,
+            eligibleUniqueTracks = allTracks.size,
+            resolvedTrackCount = subsetDated.size,
+            unresolvedTrackCount = (allTracks.size - subsetDated.size).coerceAtLeast(0),
+            weightedCoverage = res.weightedCoverage,
+            postCapCoverage = res.postCapCoverage,
+            uniqueTrackCoverage = uniqueCov,
+            qualifyingPlayCoverage = playCov,
+            listeningDurationCoverage = durCov,
+            highConfidenceCoverage = highConfCov,
+            fullEligibilityRejectedReason = rejectionReason,
+            topTracksResolvedCount = top25ResolvedCount,
+        )
+    }
+
+    private fun isTrackResolvedForMusicAge(track: MusicAgeTrackInput, wrappedYear: Int): Boolean {
+        val meta = track.metadata ?: return false
+        val year = meta.releaseYear ?: return false
+        return meta.isEligibleForMusicAge &&
+            year in WrappedMusicAgeConfig.MIN_VALID_RELEASE_YEAR..wrappedYear &&
+            (track.earliestListenedYear == null || year <= track.earliestListenedYear)
+    }
+
+    private fun countTopTracksResolved(tracks: List<MusicAgeTrackInput>, wrappedYear: Int): Int =
+        tracks.sortedWith(
+            compareByDescending<MusicAgeTrackInput> { it.playCount }
+                .thenByDescending { it.totalDurationMs }
+                .thenBy { it.canonicalTrackKey },
+        ).take(WrappedMusicAgeConfig.FALLBACK_TOP_25_LIMIT)
+            .count { isTrackResolvedForMusicAge(it, wrappedYear) }
+
+    private fun summarizeProvenance(tracks: List<MusicAgeTrackInput>): String =
+        tracks.mapNotNull { it.metadata?.source?.name }
+            .distinct()
+            .sorted()
+            .joinToString(",")
 
     /**
      * Computes pre-cap influence weights (50% duration / 30% plays / 20% unique tracks),
