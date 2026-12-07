@@ -205,4 +205,66 @@ class WrappedMusicAgeCalculatorTest {
         assertThat(decoded.musicAgeResult).isEqualTo(medRes)
         assertThat(decoded.toWrappedStats().musicAgeResult).isEqualTo(medRes)
     }
+
+    @Test
+    fun top25FallbackResolvesAgeFromFewerThan20TracksUsingSqrtPlayWeights() {
+        // 5 dated tracks out of 25 (with 35 total tracks) fails strict full thresholds (<20)
+        // but succeeds via Top 25 fallback with sqrt(playCount) weights.
+        val dated = listOf(
+            track(1, year = 1990, plays = 16, durMs = 3_200_000L), // sqrt = 4
+            track(2, year = 1990, plays = 9, durMs = 1_800_000L),  // sqrt = 3
+            track(3, year = 2000, plays = 4, durMs = 800_000L),    // sqrt = 2
+            track(4, year = 2000, plays = 4, durMs = 800_000L),    // sqrt = 2
+            track(5, year = 2010, plays = 1, durMs = 200_000L),    // sqrt = 1
+        )
+        val undatedTail = (6..35).map { track(it, year = null, plays = 1, durMs = 180_000L) }
+
+        val out = WrappedMusicAgeCalculator.calculateWithFallbacks(2026, dated + undatedTail)
+        val res = out.result as WrappedMusicAgeResult.Available
+        assertThat(res.resultTier).isEqualTo(MusicAgeResultTier.TOP_TRACKS_ESTIMATE)
+        assertThat(res.isEstimate).isTrue()
+        // Weighted year = (1990*4 + 1990*3 + 2000*2 + 2000*2 + 2010*1) / (4+3+2+2+1) = 23940 / 12 = 1995.0
+        assertThat(res.representativeReleaseYear).isWithin(0.01).of(1995.0)
+        assertThat(res.displayedMusicAge).isEqualTo(50) // 2026 - 1995 + 19
+        assertThat(out.fullEligibilityRejectedReason).isNotNull()
+        assertThat(out.topTracksResolvedCount).isEqualTo(5)
+    }
+
+    @Test
+    fun top10AndSingleTrackLimitedDataFallbacksProduceLowConfidenceEstimates() {
+        // 3 dated tracks in Top 10 (fewer than 5 required for Top 25 fallback)
+        val top10Case = listOf(
+            track(1, year = 2006, plays = 16, durMs = 2_000_000L),
+            track(2, year = 2010, plays = 9, durMs = 1_200_000L),
+            track(3, year = 2014, plays = 4, durMs = 600_000L),
+        ) + (4..12).map { track(it, year = null, plays = 3, durMs = 400_000L) }
+
+        val resTop10 = WrappedMusicAgeCalculator.calculateWithFallbacks(2026, top10Case).result as WrappedMusicAgeResult.Available
+        assertThat(resTop10.resultTier).isEqualTo(MusicAgeResultTier.LIMITED_DATA_ESTIMATE)
+        assertThat(resTop10.confidence).isEqualTo(MusicAgeConfidence.LOW)
+        assertThat(resTop10.displayedMusicAge).isEqualTo(36) // repYear ~ 2009.11 -> 35.89 -> 36
+
+        // Single credible dated track outside Top 10 still gives limited-data estimate
+        val top10Undated = (1..10).map { track(it, year = null, plays = 10, durMs = 1_000_000L) }
+        val singleElsewhere = listOf(track(11, year = 2001, plays = 1, durMs = 200_000L, conf = ReleaseYearConfidence.MEDIUM))
+        val resLimited = WrappedMusicAgeCalculator.calculateWithFallbacks(2026, top10Undated + singleElsewhere)
+            .result as WrappedMusicAgeResult.Available
+        assertThat(resLimited.resultTier).isEqualTo(MusicAgeResultTier.LIMITED_DATA_ESTIMATE)
+        assertThat(resLimited.confidence).isEqualTo(MusicAgeConfidence.LOW)
+        assertThat(resLimited.displayedMusicAge).isEqualTo(44) // 2026 - 2001 + 19
+
+        // Completely missing or only invalid / low-confidence dates remains UNAVAILABLE
+        val onlyInvalid = listOf(
+            track(1, year = 2030, plays = 10, durMs = 1_000_000L),
+            track(2, year = 1800, plays = 10, durMs = 1_000_000L),
+            track(3, year = 2018, plays = 10, durMs = 1_000_000L, conf = ReleaseYearConfidence.LOW),
+            track(4, year = 2025, plays = 5, durMs = 500_000L, earliestListenedYear = 2023),
+        )
+        assertThat(WrappedMusicAgeCalculator.calculateWithFallbacks(2026, onlyInvalid).result)
+            .isNotInstanceOf(WrappedMusicAgeResult.Available::class.java)
+
+        val twentyUndated = (1..20).map { track(it, year = null, plays = 3, durMs = 200_000L) }
+        assertThat(WrappedMusicAgeCalculator.calculateWithFallbacks(2026, twentyUndated).result)
+            .isInstanceOf(WrappedMusicAgeResult.InsufficientReleaseYearMetadata::class.java)
+    }
 }

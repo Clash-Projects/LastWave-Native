@@ -281,7 +281,9 @@ class WrappedProviderAdapterTest {
         )
 
         val genreAgg = mockk<WrappedGenreAggregator>(relaxed = true)
-        coEvery { genreAgg.aggregateTopGenre(any(), any(), any(), any()) } returns WrappedGenreResult("Indie", 1, 1, 1.0)
+        coEvery {
+            genreAgg.aggregateTopGenre(any(), any(), any(), any(), any(), any(), any())
+        } returns WrappedGenreResult("Indie", 1, 1, 1.0, WrappedGenreMethod.UNIFIED_TRACKS, WrappedGenreScope.ANNUAL)
         val artPrep = mockk<WrappedArtworkPreparer>(relaxed = true)
         coEvery { artPrep.enrichSnapshotVisuals(any()) } answers { firstArg() }
 
@@ -318,23 +320,12 @@ class WrappedProviderAdapterTest {
 
     @Test
     fun genreAggregatorFallsBackToArtistTagsWithMbidWhenTrackLookupMisses() = runTest {
-        val genreResolver = mockk<com.lastwave.app.data.genre.GenreResolver>(relaxed = true)
-        coEvery { genreResolver.resolve(any(), any()) } returns ""
-
         val lbClient = mockk<ListenBrainzClient>(relaxed = true)
         coEvery {
             lbClient.artistTagsBatch(any(), any(), any())
         } returns mapOf("mitraz" to listOf("indie pop", "indian pop"))
 
-        val extraPrefs = mockk<ExtraScrobblerPreferences>(relaxed = true)
-        coEvery { extraPrefs.current(any()) } returns ScrobblerAccount()
-
-        val lastFmApi = mockk<LastFmApiService>(relaxed = true)
-        val sessionPrefs = mockk<SessionPreferences>(relaxed = true)
-        every { sessionPrefs.session } returns MutableStateFlow(SessionData(isLoaded = true))
-        val iTunes = mockk<com.lastwave.app.data.network.ITunesSearchClient>(relaxed = true)
-
-        val agg = WrappedGenreAggregator(genreResolver, lbClient, extraPrefs, lastFmApi, sessionPrefs, iTunes)
+        val agg = buildGenreAggregator(lbClient = lbClient)
         val tracks = listOf(
             WrappedRankedTrack(1, "gulaab|mitraz", "Gulaab", "Mitraz, Anubhav", "", 12, 2_000_000L),
         )
@@ -345,6 +336,8 @@ class WrappedProviderAdapterTest {
         )
         assertThat(result.topGenre).isEqualTo("Indian Pop")
         assertThat(result.weightedEventCoverage).isWithin(0.01).of(1.0)
+        assertThat(result.method).isEqualTo(WrappedGenreMethod.UNIFIED_TRACKS)
+        assertThat(result.scope).isEqualTo(WrappedGenreScope.ANNUAL)
         coVerify {
             lbClient.artistTagsBatch(
                 match { pairs -> pairs.any { it.first == "Mitraz" && it.second == "mbid-mitraz" } },
@@ -352,6 +345,156 @@ class WrappedProviderAdapterTest {
                 any(),
             )
         }
+    }
+
+    @Test
+    fun genreAggregatorReusesCachedStatsAndFiltersNoiseAndNormalizesEquivalents() = runTest {
+        // 1. Reuses cached GenreResolver & artist tags without hitting network clients
+        val resolver = mockk<com.lastwave.app.data.genre.GenreResolver>()
+        every { resolver.peekCached(any(), any()) } returns null
+        every { resolver.peekCached("Song A", "Artist One") } returns "hip hop, seen live, 2024, Artist One, my favorite"
+        every { resolver.peekCached("Song B", "Artist Two") } returns "rap, 90s"
+        coEvery { resolver.resolve(any(), any()) } returns ""
+
+        val genresRepo = mockk<com.lastwave.app.data.generate.GenresRepository>()
+        every { genresRepo.peekCachedGenreStats(any()) } returns null
+        every { genresRepo.snapshotArtistTagsCache() } returns mapOf("artist three" to listOf("hip-hop", "favorites"))
+        coEvery { genresRepo.fetchGenreStats(any()) } returns emptyList()
+
+        val agg = buildGenreAggregator(genreResolver = resolver, genresRepository = genresRepo)
+        val tracks = listOf(
+            WrappedRankedTrack(1, "song a|artist one", "Song A", "Artist One", "", 4, 800_000L),
+            WrappedRankedTrack(2, "song b|artist two", "Song B", "Artist Two", "", 3, 600_000L),
+            WrappedRankedTrack(3, "song c|artist three", "Song C", "Artist Three", "", 3, 600_000L),
+        )
+        val res = agg.aggregateTopGenre(
+            topTracks = tracks,
+            totalQualifyingPlays = 10,
+            localContributionCount = 7,
+            scrobblerContributionCount = 3,
+        )
+        assertThat(res.topGenre).isEqualTo("Hip-Hop")
+        assertThat(res.method).isEqualTo(WrappedGenreMethod.UNIFIED_TRACKS)
+        assertThat(res.isApproximate).isFalse()
+        assertThat(res.sourcesUsed).contains("GENRE_RESOLVER_CACHE")
+        assertThat(res.sourcesUsed).contains("STATISTICS_CACHE")
+        assertThat(res.localContributionCount).isEqualTo(7)
+        assertThat(res.scrobblerContributionCount).isEqualTo(3)
+        coVerify(exactly = 0) { resolver.resolve(any(), any()) }
+    }
+
+    @Test
+    fun genreAggregatorHandlesLowCoverageTopArtistsAnnualAndAllTimeStatisticsAndUnavailable() = runTest {
+        // Case A: Track coverage < 15% (1 play out of 100), falls back to approximate Top Artists weighting without failing
+        val genresRepoApprox = mockk<com.lastwave.app.data.generate.GenresRepository>()
+        every { genresRepoApprox.peekCachedGenreStats(any()) } returns null
+        every { genresRepoApprox.snapshotArtistTagsCache() } returns mapOf(
+            "artist a" to listOf("Synthwave", "Electronic"),
+            "artist b" to listOf("Electronic"),
+        )
+        coEvery { genresRepoApprox.fetchGenreStats(any()) } returns emptyList()
+
+        val approxAgg = buildGenreAggregator(genresRepository = genresRepoApprox)
+        val lowCovRes = approxAgg.aggregateTopGenre(
+            topTracks = listOf(WrappedRankedTrack(1, "t1|other", "T1", "Other", "", 1, 180_000L)),
+            totalQualifyingPlays = 100,
+            topArtists = listOf(
+                WrappedRankedArtist(1, "artist a", "Artist A", 40, 8_000_000L, 40.0), // 20 Synthwave + 20 Electronic
+                WrappedRankedArtist(2, "artist b", "Artist B", 30, 6_000_000L, 30.0), // 30 Electronic => 50 Electronic > 20 Synthwave
+            ),
+        )
+        assertThat(lowCovRes.topGenre).isEqualTo("Electronic")
+        assertThat(lowCovRes.method).isEqualTo(WrappedGenreMethod.TOP_TRACKS_AND_ARTISTS_APPROXIMATE)
+        assertThat(lowCovRes.scope).isEqualTo(WrappedGenreScope.ANNUAL)
+        assertThat(lowCovRes.isApproximate).isTrue()
+
+        // Case B: No track/artist tags at all -> reuses annual Statistics ("12month")
+        val annualStatsRepo = mockk<com.lastwave.app.data.generate.GenresRepository>()
+        every { annualStatsRepo.peekCachedGenreStats("12month") } returns listOf(
+            com.lastwave.app.data.generate.GenreStat("90s", 10L, 1.0f),
+            com.lastwave.app.data.generate.GenreStat("indie rock", 8L, 0.8f),
+        )
+        every { annualStatsRepo.peekCachedGenreStats("overall") } returns null
+        every { annualStatsRepo.snapshotArtistTagsCache() } returns emptyMap()
+        coEvery { annualStatsRepo.fetchGenreStats(any()) } returns emptyList()
+
+        val statsAgg = buildGenreAggregator(genresRepository = annualStatsRepo)
+        val annualRes = statsAgg.aggregateTopGenre(
+            topTracks = listOf(WrappedRankedTrack(1, "unknown|artist", "Unknown", "Artist", "", 5, 1_000_000L)),
+            totalQualifyingPlays = 5,
+        )
+        assertThat(annualRes.topGenre).isEqualTo("Indie Rock")
+        assertThat(annualRes.method).isEqualTo(WrappedGenreMethod.STATISTICS_ANNUAL)
+        assertThat(annualRes.scope).isEqualTo(WrappedGenreScope.ANNUAL)
+        assertThat(annualRes.isApproximate).isTrue()
+
+        // Case C: Only all-time Statistics ("overall") available -> marked ALL_TIME approximate
+        val overallStatsRepo = mockk<com.lastwave.app.data.generate.GenresRepository>()
+        every { overallStatsRepo.peekCachedGenreStats(any()) } returns null
+        every { overallStatsRepo.snapshotArtistTagsCache() } returns emptyMap()
+        coEvery { overallStatsRepo.fetchGenreStats("12month") } returns emptyList()
+        coEvery { overallStatsRepo.fetchGenreStats("overall") } returns listOf(
+            com.lastwave.app.data.generate.GenreStat("rnb", 50L, 1.0f),
+        )
+        val allTimeAgg = buildGenreAggregator(genresRepository = overallStatsRepo)
+        val allTimeRes = allTimeAgg.aggregateTopGenre(
+            topTracks = listOf(WrappedRankedTrack(1, "unknown|artist", "Unknown", "Artist", "", 5, 1_000_000L)),
+            totalQualifyingPlays = 5,
+        )
+        assertThat(allTimeRes.topGenre).isEqualTo("R&B")
+        assertThat(allTimeRes.method).isEqualTo(WrappedGenreMethod.STATISTICS_ALL_TIME)
+        assertThat(allTimeRes.scope).isEqualTo(WrappedGenreScope.ALL_TIME)
+        assertThat(allTimeRes.isApproximate).isTrue()
+
+        // Case D: Zero credible tags anywhere -> UNAVAILABLE
+        val emptyAgg = buildGenreAggregator()
+        val unavailRes = emptyAgg.aggregateTopGenre(
+            topTracks = listOf(WrappedRankedTrack(1, "unknown|artist", "Unknown", "Artist", "", 5, 1_000_000L)),
+            totalQualifyingPlays = 5,
+        )
+        assertThat(unavailRes.topGenre).isNull()
+        assertThat(unavailRes.method).isEqualTo(WrappedGenreMethod.UNAVAILABLE)
+        assertThat(unavailRes.scope).isEqualTo(WrappedGenreScope.NONE)
+    }
+
+    private fun buildGenreAggregator(
+        genreResolver: com.lastwave.app.data.genre.GenreResolver = mockk<com.lastwave.app.data.genre.GenreResolver>().also {
+            every { it.peekCached(any(), any()) } returns null
+            coEvery { it.resolve(any(), any()) } returns ""
+        },
+        lbClient: ListenBrainzClient = mockk<ListenBrainzClient>(relaxed = true).also {
+            coEvery { it.artistTagsBatch(any(), any(), any()) } returns emptyMap()
+        },
+        genresRepository: com.lastwave.app.data.generate.GenresRepository = mockk<com.lastwave.app.data.generate.GenresRepository>().also {
+            every { it.peekCachedGenreStats(any()) } returns null
+            every { it.snapshotArtistTagsCache() } returns emptyMap()
+            coEvery { it.fetchGenreStats(any()) } returns emptyList()
+        },
+    ): WrappedGenreAggregator {
+        val extraPrefs = mockk<ExtraScrobblerPreferences>(relaxed = true)
+        coEvery { extraPrefs.current(any()) } returns ScrobblerAccount()
+        val lastFmApi = mockk<LastFmApiService>(relaxed = true)
+        val sessionPrefs = mockk<SessionPreferences>(relaxed = true)
+        every { sessionPrefs.session } returns MutableStateFlow(SessionData(isLoaded = true))
+        val iTunes = mockk<com.lastwave.app.data.network.ITunesSearchClient>(relaxed = true).also {
+            coEvery { it.searchBestMatch(any(), any(), any(), any()) } returns null
+            coEvery { it.searchSongs(any(), any()) } returns emptyList()
+        }
+        val extraStats = mockk<com.lastwave.app.data.scrobbler.ExtraStatsRepository>(relaxed = true).also {
+            every { it.cachedStats(any(), any()) } returns null
+        }
+        val libreClient = mockk<LibreFmClient>(relaxed = true)
+        return WrappedGenreAggregator(
+            genreResolver = genreResolver,
+            listenBrainzClient = lbClient,
+            extraPrefs = extraPrefs,
+            lastFmApi = lastFmApi,
+            sessionPreferences = sessionPrefs,
+            iTunesSearchClient = iTunes,
+            genresRepository = genresRepository,
+            extraStatsRepository = extraStats,
+            libreFmClient = libreClient,
+        )
     }
 
     @Test
@@ -391,9 +534,20 @@ class WrappedProviderAdapterTest {
             videoIdByTrackKey = emptyMap(),
             revisionToken = "rev-1",
         )
+        coEvery { sourceAdapters.fetchLastFmHistory(any(), any()) } returns WrappedProviderFetchResult(
+            WrappedSourceId.LASTFM, emptyList(), WrappedSourceCoverage(WrappedSourceId.LASTFM, SourceCompleteness.NOT_CONNECTED),
+        )
+        coEvery { sourceAdapters.fetchListenBrainzHistory(any(), any(), any()) } returns WrappedProviderFetchResult(
+            WrappedSourceId.LISTENBRAINZ, emptyList(), WrappedSourceCoverage(WrappedSourceId.LISTENBRAINZ, SourceCompleteness.NOT_CONNECTED),
+        )
+        coEvery { sourceAdapters.fetchLibreFmHistory(any(), any()) } returns WrappedProviderFetchResult(
+            WrappedSourceId.LIBREFM, emptyList(), WrappedSourceCoverage(WrappedSourceId.LIBREFM, SourceCompleteness.NOT_CONNECTED),
+        )
 
         val genreAgg = mockk<WrappedGenreAggregator>(relaxed = true)
-        coEvery { genreAgg.aggregateTopGenre(any(), any(), any(), any()) } returns WrappedGenreResult("Indie", 20, 20, 1.0)
+        coEvery {
+            genreAgg.aggregateTopGenre(any(), any(), any(), any(), any(), any(), any())
+        } returns WrappedGenreResult("Indie", 20, 20, 1.0, WrappedGenreMethod.UNIFIED_TRACKS, WrappedGenreScope.ANNUAL)
         val artPrep = mockk<WrappedArtworkPreparer>(relaxed = true)
         coEvery { artPrep.enrichSnapshotVisuals(any()) } answers { firstArg() }
 
@@ -442,6 +596,16 @@ class WrappedProviderAdapterTest {
         val snap3 = repo.loadOrBuild()
         assertThat(snap3.musicAgeResult).isInstanceOf(WrappedMusicAgeResult.Available::class.java)
         assertThat(resolveAllCalls).isEqualTo(2)
+
+        // Obsolete algorithmVersion = 1 cached snapshot on disk invalidates automatically on next load
+        val obsolete = snap3.copy(algorithmVersion = 1)
+        File(dir, "wrapped_snapshot_cache_v1.json").writeText(
+            kotlinx.serialization.json.Json { encodeDefaults = true }.encodeToString(WrappedSnapshot.serializer(), obsolete),
+        )
+        val coldRepo = WrappedRepository(ctx, sourceAdapters, genreAgg, artPrep, releaseYearResolver)
+        val refreshed = coldRepo.loadOrBuild()
+        assertThat(refreshed.algorithmVersion).isEqualTo(WrappedSnapshot.CURRENT_ALGORITHM_VERSION)
+        assertThat(resolveAllCalls).isEqualTo(3)
     }
 
     private fun buildAdapters(
