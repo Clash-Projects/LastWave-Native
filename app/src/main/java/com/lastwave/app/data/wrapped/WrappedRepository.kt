@@ -34,6 +34,7 @@ class WrappedRepository @Inject constructor(
     private val sourceAdapters: WrappedSourceAdapters,
     private val genreAggregator: WrappedGenreAggregator,
     private val artworkPreparer: WrappedArtworkPreparer,
+    private val releaseYearResolver: WrappedReleaseYearResolver? = null,
 ) {
     private val json = Json {
         ignoreUnknownKeys = true
@@ -66,7 +67,7 @@ class WrappedRepository @Inject constructor(
             val cached = memorySnapshot ?: readCachedSnapshot()
             if (cached != null && isCacheValid(cached, year, zoneId, accountSig, localRev, nowMs, accounts)) {
                 memorySnapshot = cached
-                logAudit(cached.audit, fromCache = true)
+                logAudit(cached.audit, cached.musicAgeAudit, fromCache = true)
                 return@withLock cached
             }
         }
@@ -153,13 +154,18 @@ class WrappedRepository @Inject constructor(
             )
         }
 
+        val artistMbidByKey = prelimSnapshot.topArtists
+            .mapNotNull { artist -> artist.mbid?.takeIf(String::isNotBlank)?.let { artist.canonicalArtistKey to it } }
+            .toMap()
         onStage(WrappedPreparationStage.PREPARING)
-        val (genreResult, visualSnapshot) = coroutineScope {
+        val musicAgeInputs = WrappedListeningAggregator.toMusicAgeInputs(prelimSnapshot.topTracks)
+        val (genreResult, visualSnapshot, musicAgePair) = coroutineScope {
             val genreDef = async {
                 runCatching {
                     genreAggregator.aggregateTopGenre(
                         topTracks = prelimSnapshot.topTracks,
                         totalQualifyingPlays = prelimSnapshot.totalQualifyingPlays,
+                        artistMbidByKey = artistMbidByKey,
                     )
                 }.getOrElse {
                     if (it is CancellationException) throw it
@@ -173,7 +179,13 @@ class WrappedRepository @Inject constructor(
                         prelimSnapshot
                     }
             }
-            genreDef.await() to artDef.await()
+            val ageDef = async {
+                computeMusicAgeAndAudit(
+                    wrappedYear = year,
+                    inputs = musicAgeInputs,
+                )
+            }
+            Triple(genreDef.await(), artDef.await(), ageDef.await())
         }
 
         val finalSnapshot = visualSnapshot.copy(
@@ -182,6 +194,8 @@ class WrappedRepository @Inject constructor(
                 topGenre = genreResult.topGenre,
                 genreEventCoverage = genreResult.weightedEventCoverage,
             ),
+            musicAgeResult = musicAgePair.first,
+            musicAgeAudit = musicAgePair.second,
         )
 
         // Do not overwrite good cached remote data if a force/auto run ended with empty offline failure when remote existed
@@ -189,8 +203,133 @@ class WrappedRepository @Inject constructor(
             memorySnapshot = finalSnapshot
             writeCachedSnapshot(finalSnapshot)
         }
-        logAudit(finalSnapshot.audit, fromCache = false)
+        logAudit(finalSnapshot.audit, finalSnapshot.musicAgeAudit, fromCache = false)
         finalSnapshot
+    }
+
+    private suspend fun computeMusicAgeAndAudit(
+        wrappedYear: Int,
+        inputs: List<MusicAgeTrackInput>,
+    ): Pair<WrappedMusicAgeResult, MusicAgeAuditReport> {
+        if (inputs.isEmpty()) {
+            val emptyResult = WrappedMusicAgeResult.InsufficientListeningHistory(
+                wrappedYear = wrappedYear,
+                eligibleUniqueTracks = 0,
+                eligibleQualifyingPlays = 0,
+                minRequiredUniqueTracks = WrappedMusicAgeConfig.MIN_RESOLVED_UNIQUE_TRACKS,
+                minRequiredQualifyingPlays = WrappedMusicAgeConfig.MIN_RESOLVED_QUALIFYING_PLAYS,
+            )
+            return emptyResult to MusicAgeAuditReport(
+                eligibleUniqueTracks = 0,
+                resolvedTrackCount = 0,
+                unresolvedTrackCount = 0,
+                unavailableReason = "InsufficientListeningHistory(tracks=0, plays=0)",
+            )
+        }
+
+        val preCalc = WrappedMusicAgeCalculator.calculate(wrappedYear, inputs)
+        if (preCalc.result is WrappedMusicAgeResult.InsufficientListeningHistory) {
+            return preCalc.result to MusicAgeAuditReport(
+                eligibleUniqueTracks = preCalc.eligibleUniqueTracks,
+                resolvedTrackCount = 0,
+                unresolvedTrackCount = preCalc.eligibleUniqueTracks,
+                unavailableReason = "InsufficientListeningHistory(tracks=${preCalc.result.eligibleUniqueTracks}/${preCalc.result.minRequiredUniqueTracks}, plays=${preCalc.result.eligibleQualifyingPlays}/${preCalc.result.minRequiredQualifyingPlays})",
+            )
+        }
+
+        val resolution = runCatching {
+            releaseYearResolver?.resolveAll(wrappedYear = wrappedYear, tracks = inputs)
+        }.onFailure {
+            if (it is CancellationException) throw it
+        }.getOrNull() ?: WrappedReleaseResolutionSummary(emptyMap(), 0, 0, 0L)
+
+        val enrichedInputs = inputs.map { track ->
+            val meta = resolution.metadataByTrackKey[track.canonicalTrackKey] ?: track.metadata
+            track.copy(metadata = meta)
+        }
+        val calc = WrappedMusicAgeCalculator.calculate(wrappedYear, enrichedInputs)
+        val sourceDistribution = LinkedHashMap<String, Int>()
+        for (track in enrichedInputs) {
+            val meta = track.metadata
+            if (meta != null && meta.isEligibleForMusicAge) {
+                sourceDistribution[meta.source.name] = (sourceDistribution[meta.source.name] ?: 0) + 1
+            }
+        }
+        val audit = when (val res = calc.result) {
+            is WrappedMusicAgeResult.Available -> MusicAgeAuditReport(
+                eligibleUniqueTracks = calc.eligibleUniqueTracks,
+                resolvedTrackCount = calc.resolvedTrackCount,
+                unresolvedTrackCount = calc.unresolvedTrackCount,
+                sourceDistribution = sourceDistribution,
+                cacheHits = resolution.cacheHits,
+                remoteResolutions = resolution.remoteResolutions,
+                weightedCoverage = res.weightedCoverage,
+                postCapCoverage = res.postCapCoverage,
+                uniqueTrackCoverage = res.uniqueTrackCoverage,
+                qualifyingPlayCoverage = res.qualifyingPlayCoverage,
+                listeningDurationCoverage = res.listeningDurationCoverage,
+                highConfidenceCoverage = res.highConfidenceCoverage,
+                dominantEraStart = res.dominantEraStart,
+                dominantEraEnd = res.dominantEraEnd,
+                dominantEraConcentration = res.dominantEraConcentration,
+                representativeReleaseYear = res.representativeReleaseYear,
+                calculationMethod = res.calculationMethod,
+                rawMusicAge = res.rawMusicAge,
+                displayedMusicAge = res.displayedMusicAge,
+                confidence = res.confidence,
+                enrichmentDurationMs = resolution.enrichmentDurationMs,
+                algorithmVersion = res.algorithmVersion,
+                unavailableReason = null,
+                ytMusicResolutions = resolution.ytMusicResolutions,
+                musicBrainzResolutions = resolution.musicBrainzResolutions,
+                iTunesResolutions = resolution.iTunesResolutions,
+                uniqueAlbumsQueried = resolution.uniqueAlbumsQueried,
+                albumMetadataReuseCount = resolution.albumMetadataReuseCount,
+                releaseYearCacheRevision = resolution.cacheRevision,
+                metadataPipelineVersion = WrappedReleaseYearResolver.METADATA_PIPELINE_VERSION,
+            )
+            is WrappedMusicAgeResult.InsufficientListeningHistory -> MusicAgeAuditReport(
+                eligibleUniqueTracks = calc.eligibleUniqueTracks,
+                resolvedTrackCount = calc.resolvedTrackCount,
+                unresolvedTrackCount = calc.unresolvedTrackCount,
+                sourceDistribution = sourceDistribution,
+                cacheHits = resolution.cacheHits,
+                remoteResolutions = resolution.remoteResolutions,
+                enrichmentDurationMs = resolution.enrichmentDurationMs,
+                unavailableReason = "InsufficientListeningHistory(tracks=${res.eligibleUniqueTracks}/${res.minRequiredUniqueTracks}, plays=${res.eligibleQualifyingPlays}/${res.minRequiredQualifyingPlays})",
+                ytMusicResolutions = resolution.ytMusicResolutions,
+                musicBrainzResolutions = resolution.musicBrainzResolutions,
+                iTunesResolutions = resolution.iTunesResolutions,
+                uniqueAlbumsQueried = resolution.uniqueAlbumsQueried,
+                albumMetadataReuseCount = resolution.albumMetadataReuseCount,
+                releaseYearCacheRevision = resolution.cacheRevision,
+                metadataPipelineVersion = WrappedReleaseYearResolver.METADATA_PIPELINE_VERSION,
+            )
+            is WrappedMusicAgeResult.InsufficientReleaseYearMetadata -> MusicAgeAuditReport(
+                eligibleUniqueTracks = calc.eligibleUniqueTracks,
+                resolvedTrackCount = calc.resolvedTrackCount,
+                unresolvedTrackCount = calc.unresolvedTrackCount,
+                sourceDistribution = sourceDistribution,
+                cacheHits = resolution.cacheHits,
+                remoteResolutions = resolution.remoteResolutions,
+                weightedCoverage = res.weightedCoverage,
+                postCapCoverage = res.postCapCoverage,
+                uniqueTrackCoverage = res.uniqueTrackCoverage,
+                qualifyingPlayCoverage = res.qualifyingPlayCoverage,
+                listeningDurationCoverage = res.listeningDurationCoverage,
+                highConfidenceCoverage = res.highConfidenceCoverage,
+                enrichmentDurationMs = resolution.enrichmentDurationMs,
+                unavailableReason = "InsufficientReleaseYearMetadata(tracks=${res.resolvedUniqueTracks}/${res.minRequiredUniqueTracks}, plays=${res.resolvedQualifyingPlays}/${res.minRequiredQualifyingPlays}, cov=${"%.2f".format(res.weightedCoverage)}/${res.minRequiredWeightedCoverage})",
+                ytMusicResolutions = resolution.ytMusicResolutions,
+                musicBrainzResolutions = resolution.musicBrainzResolutions,
+                iTunesResolutions = resolution.iTunesResolutions,
+                uniqueAlbumsQueried = resolution.uniqueAlbumsQueried,
+                albumMetadataReuseCount = resolution.albumMetadataReuseCount,
+                releaseYearCacheRevision = resolution.cacheRevision,
+                metadataPipelineVersion = WrappedReleaseYearResolver.METADATA_PIPELINE_VERSION,
+            )
+        }
+        return calc.result to audit
     }
 
     suspend fun clearCache() {
@@ -200,7 +339,7 @@ class WrappedRepository @Inject constructor(
         }
     }
 
-    private fun isCacheValid(
+    private suspend fun isCacheValid(
         cached: WrappedSnapshot,
         year: Int,
         zoneId: ZoneId,
@@ -211,9 +350,16 @@ class WrappedRepository @Inject constructor(
     ): Boolean {
         if (cached.schemaVersion != WrappedSnapshot.CURRENT_SCHEMA_VERSION) return false
         if (cached.algorithmVersion != WrappedSnapshot.CURRENT_ALGORITHM_VERSION) return false
+        if (cached.musicAgeResult != null && cached.musicAgeResult.algorithmVersion != WrappedMusicAgeConfig.ALGORITHM_VERSION) return false
         if (cached.period.year != year || cached.period.timezoneId != zoneId.id) return false
         if (cached.accountSignature != accountSignature) return false
         if (cached.localDataRevision != localRevision) return false
+        if (cached.musicAgeResult is WrappedMusicAgeResult.InsufficientReleaseYearMetadata && releaseYearResolver != null) {
+            val audit = cached.musicAgeAudit
+            if ((audit?.metadataPipelineVersion ?: 1) < WrappedReleaseYearResolver.METADATA_PIPELINE_VERSION) return false
+            if (releaseYearResolver.currentCacheRevision() != (audit?.releaseYearCacheRevision ?: 0L)) return false
+            if ((nowMs - cached.period.generatedAtMs) >= WrappedMusicAgeConfig.UNRESOLVED_RETRY_TTL_MS) return false
+        }
         val hasRemote = (accounts.lastFmSession.isAuthenticated && accounts.lastFmSession.hasApiKey) ||
             accounts.listenBrainzAccount.connected ||
             accounts.libreFmAccount.connected
@@ -239,7 +385,11 @@ class WrappedRepository @Inject constructor(
         }
     }
 
-    private fun logAudit(audit: WrappedAuditReport, fromCache: Boolean) {
+    private fun logAudit(
+        audit: WrappedAuditReport,
+        musicAgeAudit: MusicAgeAuditReport?,
+        fromCache: Boolean,
+    ) {
         val srcSummary = audit.sourceCoverage.joinToString(", ") {
             "${it.source.name}=${it.completeness.name}(${it.rawEventCount})"
         }
@@ -256,5 +406,25 @@ class WrappedRepository @Inject constructor(
                 append("sources=[$srcSummary]")
             },
         )
+        if (musicAgeAudit != null) {
+            Log.d(
+                AUDIT_TAG,
+                buildString {
+                    append("MusicAgeAudit: eligibleTracks=${musicAgeAudit.eligibleUniqueTracks} resolvedTracks=${musicAgeAudit.resolvedTrackCount} unresolvedTracks=${musicAgeAudit.unresolvedTrackCount} ")
+                    append("sources=${musicAgeAudit.sourceDistribution} cacheHits=${musicAgeAudit.cacheHits} remote=${musicAgeAudit.remoteResolutions} ")
+                    append("yt=${musicAgeAudit.ytMusicResolutions} mb=${musicAgeAudit.musicBrainzResolutions} itunes=${musicAgeAudit.iTunesResolutions} albums=${musicAgeAudit.uniqueAlbumsQueried} albumReuse=${musicAgeAudit.albumMetadataReuseCount} ")
+                    append("weightedCov=${"%.2f".format(musicAgeAudit.weightedCoverage)} postCapCov=${"%.2f".format(musicAgeAudit.postCapCoverage)} ")
+                    append("trackCov=${"%.2f".format(musicAgeAudit.uniqueTrackCoverage)} playCov=${"%.2f".format(musicAgeAudit.qualifyingPlayCoverage)} durCov=${"%.2f".format(musicAgeAudit.listeningDurationCoverage)} highMetaCov=${"%.2f".format(musicAgeAudit.highConfidenceCoverage)} ")
+                    if (musicAgeAudit.displayedMusicAge != null) {
+                        append("era=${musicAgeAudit.dominantEraStart}..${musicAgeAudit.dominantEraEnd} conc=${"%.2f".format(musicAgeAudit.dominantEraConcentration ?: 0.0)} ")
+                        append("repYear=${"%.2f".format(musicAgeAudit.representativeReleaseYear ?: 0.0)} method=${musicAgeAudit.calculationMethod} ")
+                        append("rawAge=${"%.2f".format(musicAgeAudit.rawMusicAge ?: 0.0)} displayedAge=${musicAgeAudit.displayedMusicAge} conf=${musicAgeAudit.confidence} ")
+                    } else {
+                        append("unavailable=${musicAgeAudit.unavailableReason ?: "UNKNOWN"} conf=${musicAgeAudit.confidence} ")
+                    }
+                    append("enrichMs=${musicAgeAudit.enrichmentDurationMs} algorithmVersion=${musicAgeAudit.algorithmVersion}")
+                },
+            )
+        }
     }
 }

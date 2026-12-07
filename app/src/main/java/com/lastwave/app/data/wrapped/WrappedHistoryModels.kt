@@ -98,6 +98,7 @@ data class WrappedRankedTrack(
     val artworkUrl: String? = null,
     val recordingMbid: String? = null,
     val videoId: String? = null,
+    val earliestListenedYear: Int? = null,
 )
 
 @Serializable
@@ -187,12 +188,15 @@ data class WrappedSnapshot(
     val audit: WrappedAuditReport,
     val accountSignature: String = "",
     val localDataRevision: String = "",
+    val topSongCaption: String? = null,
+    val musicAgeResult: WrappedMusicAgeResult? = null,
+    val musicAgeAudit: MusicAgeAuditReport? = null,
 ) {
     val isEmpty: Boolean get() = totalQualifyingPlays <= 0
     val hasEstimatedDuration: Boolean get() = estimatedDurationMs > 0L
 
     companion object {
-        const val CURRENT_SCHEMA_VERSION = 1
+        const val CURRENT_SCHEMA_VERSION = 3
         const val CURRENT_ALGORITHM_VERSION = 1
     }
 }

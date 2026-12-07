@@ -6,12 +6,29 @@ import java.time.Month
 import java.time.format.TextStyle
 import java.util.Locale
 import kotlin.math.floor
+import kotlin.random.Random
 
 /**
  * Pure, deterministic aggregator producing a single immutable [WrappedSnapshot]
  * from normalized, deduplicated, duration-resolved annual listening events.
  */
 object WrappedListeningAggregator {
+
+    val TOP_SONG_CAPTIONS: List<String> = listOf(
+        "You and this song had better chemistry than you had with her. The difference? She left. This track stayed.",
+        "You gave this song more attention than most people in your life. Judging by the results, it was a wise investment.",
+        "At this point, it's no longer your favourite song. It's an emotionally dependent relationship with an audio file.",
+        "You memorised every second of this song, yet somehow forgot what you walked into the room for.",
+        "If loyalty earned royalties, this artist would owe you a considerable amount of money.",
+        "We analysed your listening history. We were looking for patterns, not unresolved feelings. Nevertheless, we found both.",
+        "Most people move on. You pressed repeat.",
+        "Commitment issues? Apparently, they don't apply to music.",
+        "You had millions of songs to choose from. Free will is clearly overrated.",
+        "We considered recommending something new. Your listening history advised against it.",
+    )
+
+    fun pickTopSongCaption(random: Random = Random.Default): String =
+        TOP_SONG_CAPTIONS[random.nextInt(TOP_SONG_CAPTIONS.size)]
 
     fun aggregate(
         period: WrappedListeningPeriod,
@@ -22,6 +39,7 @@ object WrappedListeningAggregator {
         genreResult: WrappedGenreResult,
         accountSignature: String = "",
         localDataRevision: String = "",
+        topSongCaption: String = pickTopSongCaption(),
     ): WrappedSnapshot {
         val eligible = resolvedEvents.filter { it.qualifiedPlay && period.contains(it.listenedAtMillis) }
         val zone = period.zoneId
@@ -41,6 +59,7 @@ object WrappedListeningAggregator {
             var artworkUrl: String? = null,
             var recordingMbid: String? = null,
             var videoId: String? = null,
+            var earliestListenedYear: Int? = null,
         )
 
         data class ArtistAccum(
@@ -103,6 +122,9 @@ object WrappedListeningAggregator {
             }
 
             val zdt = Instant.ofEpochMilli(ev.listenedAtMillis).atZone(zone)
+            if (trackAcc.earliestListenedYear == null || zdt.year < trackAcc.earliestListenedYear!!) {
+                trackAcc.earliestListenedYear = zdt.year
+            }
             activeDates += zdt.toLocalDate()
             hourlyCounts[zdt.hour]++
             monthCounts[zdt.monthValue]++
@@ -126,6 +148,7 @@ object WrappedListeningAggregator {
                     artworkUrl = acc.artworkUrl,
                     recordingMbid = acc.recordingMbid,
                     videoId = acc.videoId,
+                    earliestListenedYear = acc.earliestListenedYear,
                 )
             }
 
@@ -231,6 +254,7 @@ object WrappedListeningAggregator {
             audit = audit,
             accountSignature = accountSignature,
             localDataRevision = localDataRevision,
+            topSongCaption = topSongCaption,
         )
     }
 
@@ -285,4 +309,19 @@ object WrappedListeningAggregator {
         val unit = if (wholeDays == 1) "DAY" else "DAYS"
         return "OVER $wholeDays $unit IMMERSED IN SOUND."
     }
+
+    fun toMusicAgeInputs(tracks: List<WrappedRankedTrack>): List<MusicAgeTrackInput> =
+        tracks.map { track ->
+            MusicAgeTrackInput(
+                canonicalTrackKey = track.canonicalTrackKey,
+                title = track.title,
+                artist = track.artist,
+                album = track.album,
+                recordingMbid = track.recordingMbid,
+                playCount = track.playCount,
+                totalDurationMs = track.totalDurationMs,
+                earliestListenedYear = track.earliestListenedYear,
+                videoId = track.videoId,
+            )
+        }
 }
