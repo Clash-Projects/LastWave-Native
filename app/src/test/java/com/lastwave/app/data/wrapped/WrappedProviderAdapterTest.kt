@@ -281,20 +281,28 @@ class WrappedProviderAdapterTest {
         )
 
         val genreAgg = mockk<WrappedGenreAggregator>(relaxed = true)
-        coEvery { genreAgg.aggregateTopGenre(any(), any(), any()) } returns WrappedGenreResult("Indie", 1, 1, 1.0)
+        coEvery { genreAgg.aggregateTopGenre(any(), any(), any(), any()) } returns WrappedGenreResult("Indie", 1, 1, 1.0)
         val artPrep = mockk<WrappedArtworkPreparer>(relaxed = true)
         coEvery { artPrep.enrichSnapshotVisuals(any()) } answers { firstArg() }
 
         val repo = WrappedRepository(ctx, sourceAdapters, genreAgg, artPrep)
 
-        // First load populates disk + memory cache
+        // First load populates disk + memory cache with a snapshot-persisted Card 03 caption
         val snap1 = repo.loadOrBuild()
         assertThat(snap1.totalQualifyingPlays).isEqualTo(1)
+        assertThat(WrappedListeningAggregator.TOP_SONG_CAPTIONS).contains(snap1.topSongCaption)
         coVerify(exactly = 1) { sourceAdapters.fetchLastFmHistory(any(), any()) }
 
-        // Second load with matching revision & account hits cache (no remote call)
+        // Second load (and cold disk cache read) preserves exact persisted caption without re-fetching
         val snap2 = repo.loadOrBuild()
         assertThat(snap2.totalQualifyingPlays).isEqualTo(1)
+        assertThat(snap2.topSongCaption).isEqualTo(snap1.topSongCaption)
+        coVerify(exactly = 1) { sourceAdapters.fetchLastFmHistory(any(), any()) }
+
+        // Cold instance reading disk cache still preserves caption identically
+        val coldRepo = WrappedRepository(ctx, sourceAdapters, genreAgg, artPrep)
+        val coldSnap = coldRepo.loadOrBuild()
+        assertThat(coldSnap.topSongCaption).isEqualTo(snap1.topSongCaption)
         coVerify(exactly = 1) { sourceAdapters.fetchLastFmHistory(any(), any()) }
 
         // Changing local data revision invalidates cache cleanly
@@ -306,6 +314,134 @@ class WrappedProviderAdapterTest {
         currentAccountSig = "lfm=bob|lb=|lf="
         repo.loadOrBuild()
         coVerify(exactly = 3) { sourceAdapters.fetchLastFmHistory(any(), any()) }
+    }
+
+    @Test
+    fun genreAggregatorFallsBackToArtistTagsWithMbidWhenTrackLookupMisses() = runTest {
+        val genreResolver = mockk<com.lastwave.app.data.genre.GenreResolver>(relaxed = true)
+        coEvery { genreResolver.resolve(any(), any()) } returns ""
+
+        val lbClient = mockk<ListenBrainzClient>(relaxed = true)
+        coEvery {
+            lbClient.artistTagsBatch(any(), any(), any())
+        } returns mapOf("mitraz" to listOf("indie pop", "indian pop"))
+
+        val extraPrefs = mockk<ExtraScrobblerPreferences>(relaxed = true)
+        coEvery { extraPrefs.current(any()) } returns ScrobblerAccount()
+
+        val lastFmApi = mockk<LastFmApiService>(relaxed = true)
+        val sessionPrefs = mockk<SessionPreferences>(relaxed = true)
+        every { sessionPrefs.session } returns MutableStateFlow(SessionData(isLoaded = true))
+        val iTunes = mockk<com.lastwave.app.data.network.ITunesSearchClient>(relaxed = true)
+
+        val agg = WrappedGenreAggregator(genreResolver, lbClient, extraPrefs, lastFmApi, sessionPrefs, iTunes)
+        val tracks = listOf(
+            WrappedRankedTrack(1, "gulaab|mitraz", "Gulaab", "Mitraz, Anubhav", "", 12, 2_000_000L),
+        )
+        val result = agg.aggregateTopGenre(
+            topTracks = tracks,
+            totalQualifyingPlays = 12,
+            artistMbidByKey = mapOf("mitraz" to "mbid-mitraz"),
+        )
+        assertThat(result.topGenre).isEqualTo("Indian Pop")
+        assertThat(result.weightedEventCoverage).isWithin(0.01).of(1.0)
+        coVerify {
+            lbClient.artistTagsBatch(
+                match { pairs -> pairs.any { it.first == "Mitraz" && it.second == "mbid-mitraz" } },
+                any(),
+                any(),
+            )
+        }
+    }
+
+    @Test
+    fun cachedInsufficientMusicAgeSnapshotRefreshesWhenNewReleaseYearCacheBecomesAvailable() = runTest {
+        val dir = tempFolder.newFolder("wrapped_age_refresh_test")
+        val ctx = mockk<Context>(relaxed = true).also {
+            every { it.filesDir } returns dir
+        }
+        val zone = ZoneId.systemDefault()
+        val baseTs = ZonedDateTime.of(WrappedListeningPeriod.DEFAULT_WRAPPED_YEAR, 3, 15, 12, 0, 0, 0, zone)
+            .toInstant().toEpochMilli()
+        val accounts = WrappedSourceAdapters.ConnectedAccountsSnapshot(
+            lastFmSession = SessionData(),
+            listenBrainzAccount = ScrobblerAccount(),
+            libreFmAccount = ScrobblerAccount(),
+        )
+        val localEvents = (1..20).flatMap { idx ->
+            (0..2).map { rep ->
+                RawWrappedEvent(
+                    source = WrappedSourceId.LOCAL,
+                    sourceEventId = "ev-$idx-$rep",
+                    title = "Song $idx",
+                    artist = "Artist $idx",
+                    album = "Album $idx",
+                    listenedAtMillis = baseTs + ((idx * 3 + rep) * 240_000L),
+                    measuredDurationMs = 200_000L,
+                )
+            }
+        }
+        val sourceAdapters = mockk<WrappedSourceAdapters>(relaxed = true)
+        coEvery { sourceAdapters.loadConnectedAccounts() } returns accounts
+        coEvery { sourceAdapters.loadLocalHistory(any()) } returns WrappedLocalLoad(
+            localEvents = localEvents,
+            dbImportedListenBrainzEvents = emptyList(),
+            knownTrackDurationsMs = emptyMap(),
+            artworkByTrackKey = emptyMap(),
+            videoIdByTrackKey = emptyMap(),
+            revisionToken = "rev-1",
+        )
+
+        val genreAgg = mockk<WrappedGenreAggregator>(relaxed = true)
+        coEvery { genreAgg.aggregateTopGenre(any(), any(), any(), any()) } returns WrappedGenreResult("Indie", 20, 20, 1.0)
+        val artPrep = mockk<WrappedArtworkPreparer>(relaxed = true)
+        coEvery { artPrep.enrichSnapshotVisuals(any()) } answers { firstArg() }
+
+        var cacheRev = 0L
+        var resolveAllCalls = 0
+        val releaseYearResolver = mockk<WrappedReleaseYearResolver>(relaxed = true)
+        coEvery { releaseYearResolver.currentCacheRevision() } answers { cacheRev }
+        coEvery { releaseYearResolver.resolveAll(any(), any(), any(), any()) } answers {
+            resolveAllCalls++
+            val tracks = secondArg<List<MusicAgeTrackInput>>()
+            val map = if (cacheRev == 0L) {
+                emptyMap()
+            } else {
+                tracks.associate { t ->
+                    t.canonicalTrackKey to WrappedTrackReleaseMetadata(
+                        canonicalTrackKey = t.canonicalTrackKey,
+                        releaseYear = 2005,
+                        source = ReleaseYearSource.YTMUSIC_ALBUM,
+                        provenance = ReleaseYearProvenance.RELEASE_GROUP_ORIGINAL,
+                        confidence = ReleaseYearConfidence.MEDIUM,
+                    )
+                }
+            }
+            WrappedReleaseResolutionSummary(
+                metadataByTrackKey = map,
+                cacheHits = 0,
+                remoteResolutions = map.size,
+                enrichmentDurationMs = 10L,
+                ytMusicResolutions = map.size,
+                cacheRevision = cacheRev,
+            )
+        }
+
+        val repo = WrappedRepository(ctx, sourceAdapters, genreAgg, artPrep, releaseYearResolver)
+        val snap1 = repo.loadOrBuild()
+        assertThat(snap1.musicAgeResult).isInstanceOf(WrappedMusicAgeResult.InsufficientReleaseYearMetadata::class.java)
+        assertThat(resolveAllCalls).isEqualTo(1)
+
+        // With unchanged release-year cache revision, cached insufficient snapshot is reused cleanly
+        val snap2 = repo.loadOrBuild()
+        assertThat(snap2.musicAgeResult).isInstanceOf(WrappedMusicAgeResult.InsufficientReleaseYearMetadata::class.java)
+        assertThat(resolveAllCalls).isEqualTo(1)
+
+        // When release-year cache gains entries, repository invalidates stale insufficient snapshot and recomputes
+        cacheRev = 1L
+        val snap3 = repo.loadOrBuild()
+        assertThat(snap3.musicAgeResult).isInstanceOf(WrappedMusicAgeResult.Available::class.java)
+        assertThat(resolveAllCalls).isEqualTo(2)
     }
 
     private fun buildAdapters(

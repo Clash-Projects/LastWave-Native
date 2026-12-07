@@ -237,4 +237,45 @@ class WrappedAggregationTest {
         )
         assertThat(insufficient.topGenre).isNull()
     }
+
+    @Test
+    fun wittyCard03CaptionPoolHasAllTenLinesAndPersistsAcrossMapping() {
+        val pool = WrappedListeningAggregator.TOP_SONG_CAPTIONS
+        assertThat(pool).hasSize(10)
+        assertThat(pool.distinct()).hasSize(10)
+        assertThat(pool.all { it.isNotBlank() }).isTrue()
+
+        val period = WrappedListeningPeriod.forYear(2026, ZoneId.of("UTC"), 1_780_000_000_000L)
+        val chosen = pool[5]
+        val snapshot = WrappedListeningAggregator.aggregate(
+            period = period,
+            rawCountsBySource = mapOf(WrappedSourceId.LOCAL to 1),
+            duplicatesRemoved = 0,
+            resolvedEvents = listOf(
+                CanonicalWrappedEvent(
+                    canonicalEventId = "e1",
+                    canonicalTrackKey = "song|artist",
+                    metadataTrackKey = "song|artist",
+                    canonicalArtistKey = "artist",
+                    title = "Song",
+                    artist = "Artist",
+                    primaryArtist = "Artist",
+                    album = "",
+                    listenedAtMillis = 1_775_000_000_000L,
+                    contributingSources = setOf(WrappedSourceId.LOCAL),
+                    sourceEventIds = mapOf(WrappedSourceId.LOCAL to listOf("1")),
+                    measuredDurationMs = 180_000L,
+                    estimatedDurationMs = 0L,
+                    trackDurationMs = 180_000L,
+                    durationProvenance = DurationProvenance.MEASURED_LOCAL,
+                ),
+            ),
+            sourceCoverage = listOf(WrappedSourceCoverage(WrappedSourceId.LOCAL, SourceCompleteness.COMPLETE, 1)),
+            genreResult = WrappedGenreResult("Indie", 1, 1, 1.0),
+            topSongCaption = chosen,
+        )
+
+        assertThat(snapshot.topSongCaption).isEqualTo(chosen)
+        assertThat(snapshot.toWrappedStats().topSongCaption).isEqualTo(chosen)
+    }
 }
