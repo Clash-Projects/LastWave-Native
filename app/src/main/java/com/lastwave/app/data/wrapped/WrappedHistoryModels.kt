@@ -232,7 +232,7 @@ data class WrappedSnapshot(
     val hasEstimatedDuration: Boolean get() = estimatedDurationMs > 0L
 
     companion object {
-        const val CURRENT_SCHEMA_VERSION = 4
+        const val CURRENT_SCHEMA_VERSION = 6
         const val CURRENT_ALGORITHM_VERSION = 3
     }
 }
