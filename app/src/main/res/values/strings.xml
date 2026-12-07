@@ -483,6 +483,8 @@
     <!-- Queue + notification accessibility -->
     <string name="queue_rearrange_hint">Long-press ⋮⋮ to rearrange</string>
     <string name="queue_drag_hint">Drag to reorder</string>
+    <string name="queue_clear_title">Clear queue?</string>
+    <string name="queue_clear_message">Remove all songs except the one currently playing?</string>
     <string name="desc_shuffle">Shuffle</string>
     <string name="desc_repeat">Repeat</string>
     <string name="desc_play_pause">Play or pause</string>
