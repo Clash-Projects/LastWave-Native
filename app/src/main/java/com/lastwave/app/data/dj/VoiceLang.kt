@@ -7,13 +7,18 @@ object VoiceLang {
     /** [("en", "Up next,"), ("ru", "Кино"), ("en", "with")]. Neutral words (numbers, punctuation) stay with the run before. */
     fun runs(text: String): List<Pair<String, String>> {
         val out = ArrayList<Pair<String, StringBuilder>>()
-        for (word in text.split(' ').filter { it.isNotEmpty() }) {
-            val letters = word.filter { it.isLetter() }
-            val lang = when {
+        val words = text.split(' ').filter { it.isNotEmpty() }
+        fun own(w: String): String? {
+            val letters = w.filter { it.isLetter() }
+            return when {
                 letters.any { cyr(it) } -> "ru"
-                letters.isEmpty() -> out.lastOrNull()?.first ?: "en"
+                letters.isEmpty() -> null
                 else -> "en"
             }
+        }
+        for ((i, word) in words.withIndex()) {
+            // Numbers and symbols join a Russian word next to them ("22 раза" stays in one language), else the run before.
+            val lang = own(word) ?: if (words.drop(i + 1).firstNotNullOfOrNull { own(it) } == "ru" && out.lastOrNull()?.first != "ru") "ru" else (out.lastOrNull()?.first ?: "en")
             val last = out.lastOrNull()
             if (last != null && last.first == lang) last.second.append(' ').append(word) else out += lang to StringBuilder(word)
         }

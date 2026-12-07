@@ -18,7 +18,15 @@ object DjScript {
         .replace(Regex("\\s+-\\s+(remaster|remastered|live|mono|stereo|single|radio|deluxe|\\d{4}).*", RegexOption.IGNORE_CASE), "")
         .trim().ifBlank { title }
 
-    private fun sayArtist(a: String): String = a.replace(" & ", " and ").replace(Regex("\\s*;\\s*"), ", ")
+    /** "A, B, C" or "A & B" read as "A, B and C". */
+    private fun sayArtist(a: String): String {
+        val names = a.split(Regex("\\s*[;,]\\s*|\\s+&\\s+|\\s+and\\s+", RegexOption.IGNORE_CASE)).map { it.trim() }.filter { it.isNotEmpty() }
+        return when {
+            names.size <= 1 -> a
+            names.size == 2 -> "${names[0]} and ${names[1]}"
+            else -> names.dropLast(1).joinToString(", ") + " and " + names.last()
+        }
+    }
 
     private fun <T> pick(vararg options: T): T = options.random()
 

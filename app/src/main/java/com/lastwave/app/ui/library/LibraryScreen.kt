@@ -31,6 +31,11 @@ import androidx.compose.material.icons.filled.Add
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.compose.foundation.background
+import androidx.compose.foundation.gestures.detectDragGestures
+import androidx.compose.foundation.gestures.scrollBy
+import androidx.compose.material.icons.filled.DragHandle
+import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.zIndex
 import androidx.compose.ui.focus.focusRequester
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -69,7 +74,11 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBack
+import androidx.compose.material.icons.filled.DownloadDone
 import androidx.compose.material.icons.filled.Favorite
+import androidx.compose.material.icons.filled.LibraryAddCheck
+import androidx.compose.material.icons.filled.NotificationsActive
+import androidx.compose.material.icons.filled.NotificationsNone
 import androidx.compose.material.icons.filled.FavoriteBorder
 import androidx.compose.material.icons.filled.MusicNote
 import androidx.compose.material.icons.filled.PlayArrow
@@ -376,6 +385,7 @@ private fun JellyfinTabContent(session: JellyfinSession, tab: LibraryTab, viewMo
         }
         LibraryTab.ALBUMS -> {
             val state by viewModel.albums.collectAsStateWithLifecycle()
+            val dlIds = viewModel.downloadedCollections.collectAsStateWithLifecycle().value.map { it.id }.toSet()
             CoverGrid(
                 session = session,
                 state = state,
@@ -386,10 +396,14 @@ private fun JellyfinTabContent(session: JellyfinSession, tab: LibraryTab, viewMo
                 onRetry = viewModel::refresh,
                 onClick = { viewModel.open(LibraryDetail.Album(it)) },
                 subtitleOf = { it.albumArtist },
+                badgeOf = { if (it.id in dlIds) CoverBadge.DOWNLOADED else CoverBadge.NONE },
             )
         }
         LibraryTab.ARTISTS -> {
             val state by viewModel.artists.collectAsStateWithLifecycle()
+            val followedView = rememberFollowedView()
+            var onlineSheet by remember { mutableStateOf<String?>(null) }
+            onlineSheet?.let { OnlineArtistSheet(it, onOpenAlbum = { al -> onlineSheet = null; viewModel.open(LibraryDetail.Album(al)) }) { onlineSheet = null } }
             CoverGrid(
                 session = session,
                 state = state,
@@ -400,6 +414,7 @@ private fun JellyfinTabContent(session: JellyfinSession, tab: LibraryTab, viewMo
                 onRetry = viewModel::refresh,
                 onClick = { viewModel.open(LibraryDetail.Artist(it)) },
                 subtitleOf = { null },
+                header = { followedSections(session, viewModel, followedView) { onlineSheet = it } },
             )
         }
         LibraryTab.SONGS -> AllSongsList(viewModel)
@@ -471,6 +486,7 @@ private fun DownloadedGrid(session: JellyfinSession, viewModel: LibraryViewModel
 @Composable
 private fun PlaylistsGrid(session: JellyfinSession, state: ListState, viewModel: LibraryViewModel) {
     val pins by viewModel.pins.collectAsStateWithLifecycle()
+    val dlIds = viewModel.downloadedCollections.collectAsStateWithLifecycle().value.map { it.id }.toSet()
     LazyVerticalGrid(
         state = viewModel.gridState("playlists"),
         columns = GridCells.Adaptive(150.dp),
@@ -497,6 +513,7 @@ private fun PlaylistsGrid(session: JellyfinSession, state: ListState, viewModel:
                 onClick = { viewModel.open(LibraryDetail.Playlist(item)) },
                 onLongClick = { viewModel.showActions(LibraryDetail.Playlist(item)) },
                 pinned = item.id in pins,
+                badge = if (item.id in dlIds) CoverBadge.DOWNLOADED else CoverBadge.NONE,
             )
         }
         if (state.loading) {
@@ -593,6 +610,8 @@ internal fun CoverGrid(
     onRetry: () -> Unit,
     onClick: (JfItem) -> Unit,
     subtitleOf: (JfItem) -> String?,
+    header: (androidx.compose.foundation.lazy.grid.LazyGridScope.() -> Unit)? = null,
+    badgeOf: (JfItem) -> CoverBadge = { CoverBadge.NONE },
 ) {
     val gridState = viewModel.gridState(emptyText)
     val pins by viewModel.pins.collectAsStateWithLifecycle()
@@ -620,6 +639,7 @@ internal fun CoverGrid(
         horizontalArrangement = Arrangement.spacedBy(8.dp),
         modifier = Modifier.fillMaxSize(),
     ) {
+        header?.invoke(this)
         val ordered = state.items.sortedBy { if (it.id in pins) 0 else 1 }
         items(ordered, key = { it.id }) { item ->
             CoverCard(
@@ -631,6 +651,7 @@ internal fun CoverGrid(
                 onLongClick = { viewModel.showActions(if (round) LibraryDetail.Artist(item) else LibraryDetail.Album(item)) },
                 pinned = item.id in pins,
                 artistName = item.name.takeIf { round },
+                badge = badgeOf(item),
             )
         }
         if (state.loading) {
@@ -688,6 +709,7 @@ internal fun CoverCard(
     onLongClick: (() -> Unit)? = null,
     pinned: Boolean = false,
     artistName: String? = null,
+    badge: CoverBadge = CoverBadge.NONE,
 ) {
     val haptics = androidx.compose.ui.platform.LocalHapticFeedback.current
     Column(
@@ -713,6 +735,18 @@ internal fun CoverCard(
                 shape = if (round) CircleShape else RoundedCornerShape(12.dp),
                 modifier = Modifier.fillMaxWidth().aspectRatio(1f),
             )
+            if (badge != CoverBadge.NONE) {
+                Box(
+                    Modifier.align(Alignment.BottomEnd).padding(6.dp).size(24.dp).clip(CircleShape).background(Color.Black.copy(alpha = 0.6f)),
+                    contentAlignment = Alignment.Center,
+                ) {
+                    Icon(
+                        if (badge == CoverBadge.DOWNLOADED) Icons.Filled.DownloadDone else Icons.Filled.LibraryAddCheck,
+                        contentDescription = if (badge == CoverBadge.DOWNLOADED) "Downloaded" else "In your library",
+                        tint = Color.White, modifier = Modifier.size(15.dp),
+                    )
+                }
+            }
             if (pinned) {
                 Icon(
                     Icons.Filled.PushPin,
@@ -735,6 +769,9 @@ internal fun CoverCard(
         }
     }
 }
+
+/** Small mark on a cover: downloaded to the phone, or in your library (downloaded implies in library, so only one shows). */
+internal enum class CoverBadge { NONE, LIBRARY, DOWNLOADED }
 
 @Composable
 internal fun CoverImage(url: String?, shape: androidx.compose.ui.graphics.Shape, modifier: Modifier) {
@@ -880,23 +917,6 @@ private fun DetailPage(session: JellyfinSession, detail: LibraryDetail, viewMode
                 )
             }
         } else null
-    val editTrailing: (@Composable (Int) -> Unit)? =
-        if (editing && detail is LibraryDetail.Playlist) {
-            @Composable { index: Int ->
-                Row {
-                    IconButton(onClick = { viewModel.moveInPlaylist(index, -1) }, enabled = index > 0) {
-                        Icon(Icons.Filled.KeyboardArrowUp, contentDescription = "Move up")
-                    }
-                    IconButton(onClick = { viewModel.moveInPlaylist(index, 1) }, enabled = index < tracksNow.tracks.lastIndex) {
-                        Icon(Icons.Filled.KeyboardArrowDown, contentDescription = "Move down")
-                    }
-                    IconButton(onClick = { viewModel.removeFromPlaylist(index) }) {
-                        Icon(Icons.Filled.Delete, contentDescription = "Remove")
-                    }
-                }
-            }
-        } else null
-
     if (confirmRemoveDownload) {
         AlertDialog(
             onDismissRequest = { confirmRemoveDownload = false },
@@ -1032,6 +1052,18 @@ val overCover = (detail is LibraryDetail.Playlist && heroCoverUrl != null) || (d
                     Icon(Icons.Filled.Search, contentDescription = "Search this list", tint = barTint)
                 }
             }
+            if (detail is LibraryDetail.Artist) {
+                val followEntry = remember(context) { com.lastwave.app.data.follow.followEntry(context) }
+                val followNames by followEntry.followed().names.collectAsStateWithLifecycle()
+                val following = remember(followNames) { followEntry.followed().isFollowing(item.name.orEmpty()) }
+                IconButton(onClick = { followEntry.followed().toggle(item.name.orEmpty()) }, modifier = if (overCover) Modifier.size(42.dp) else Modifier) {
+                    Icon(
+                        if (following) Icons.Filled.NotificationsActive else Icons.Filled.NotificationsNone,
+                        contentDescription = if (following) "Unfollow artist" else "Follow artist",
+                        tint = barTint,
+                    )
+                }
+            }
             if (canFavourite || detail is LibraryDetail.Album || detail is LibraryDetail.Playlist) {
                 IconButton(onClick = { viewModel.toggleFavourite(item) }, modifier = if (overCover) Modifier.size(42.dp) else Modifier) {
                     Icon(
@@ -1056,9 +1088,17 @@ val overCover = (detail is LibraryDetail.Playlist && heroCoverUrl != null) || (d
                             )
                         } else if (detail is LibraryDetail.Album) {
                             DropdownMenuItem(
+                                text = { Text("Go to artist") },
+                                onClick = { menuOpen = false; viewModel.openArtistOf(item) },
+                            )
+                            DropdownMenuItem(
                                 text = { Text("Add album to playlist") },
                                 enabled = tracksNow.tracks.isNotEmpty(),
                                 onClick = { menuOpen = false; addToPlaylist(tracksNow.tracks) },
+                            )
+                            DropdownMenuItem(
+                                text = { Text("More options…") },
+                                onClick = { menuOpen = false; viewModel.showActions(detail) },
                             )
                         } else {
                             DropdownMenuItem(
@@ -1159,7 +1199,8 @@ val overCover = (detail is LibraryDetail.Playlist && heroCoverUrl != null) || (d
                     showNumbers = detail is LibraryDetail.Album,
                     emptyText = if (detail is LibraryDetail.LikedSongs) "Heart a song to see it here" else "No songs here",
                     onRetry = viewModel::reloadDetail,
-                    trailing = editTrailing,
+                    reorder = if (editing && detail is LibraryDetail.Playlist) { from, to -> viewModel.moveInPlaylist(from, to - from) } else null,
+                    onRemoveAt = if (editing && detail is LibraryDetail.Playlist) { index -> viewModel.removeFromPlaylist(index) } else null,
                     query = query,
                     onPlayed = { viewModel.recordPlay(detail) },
                     heroBackdrop = if (overCover) heroCoverUrl else null,
@@ -1171,10 +1212,6 @@ val overCover = (detail is LibraryDetail.Playlist && heroCoverUrl != null) || (d
                             add(RowAction("Add to playlist") { addToPlaylist(listOf(track)) })
                             when (detail) {
                                 is LibraryDetail.Playlist -> {
-                                    if (index > 0) add(RowAction("Move up", Icons.Filled.KeyboardArrowUp) { viewModel.moveInPlaylist(index, -1) })
-                                    if (index < tracksState.tracks.lastIndex) {
-                                        add(RowAction("Move down", Icons.Filled.KeyboardArrowDown) { viewModel.moveInPlaylist(index, 1) })
-                                    }
                                     add(RowAction("Remove from playlist", Icons.Filled.Delete) { viewModel.removeFromPlaylist(index) })
                                 }
                                 is LibraryDetail.LikedSongs ->
@@ -1187,6 +1224,7 @@ val overCover = (detail is LibraryDetail.Playlist && heroCoverUrl != null) || (d
                         DetailHeader(
                             title = item.name.orEmpty(),
                             subtitle = subtitle,
+                            onSubtitleClick = if (detail is LibraryDetail.Album) ({ viewModel.openArtistOf(item) }) else null,
                             coverUrl = viewModel.coverUrl(session, item, 600),
                             heart = detail is LibraryDetail.LikedSongs,
                             hero = detail !is LibraryDetail.Album,
@@ -1236,6 +1274,14 @@ val overCover = (detail is LibraryDetail.Playlist && heroCoverUrl != null) || (d
 @Composable
 private fun ArtistAlbums(session: JellyfinSession, detail: LibraryDetail.Artist, viewModel: LibraryViewModel) {
     val state by viewModel.artistAlbums.collectAsStateWithLifecycle()
+    var online by androidx.compose.runtime.saveable.rememberSaveable(detail.item.id) { mutableStateOf(false) }
+    // A combined credit ("A & B", "A feat. B") that isn't a real artist of its own splits into its artists.
+    val credit = detail.item.name.orEmpty()
+    val briefs by androidx.compose.runtime.produceState<List<ArtistBrief>?>(null, credit) {
+        val parts = splitArtistNames(credit)
+        value = if (parts.size >= 2) parts.map { viewModel.artistBrief(it) } else null
+    }
+    val multi = briefs?.takeIf { l -> l.count { it.item != null } >= 2 && state.albums.size <= 2 }
     Column(Modifier.fillMaxSize()) {
         DetailHeader(
             title = detail.item.name.orEmpty(),
@@ -1243,7 +1289,9 @@ private fun ArtistAlbums(session: JellyfinSession, detail: LibraryDetail.Artist,
             coverUrl = viewModel.coverUrl(session, detail.item, 600),
             round = true,
         )
+        ArtistSourceTabs(online) { online = it }
         when {
+            online -> OnlineArtistProfile(detail.item.name.orEmpty()) { viewModel.open(LibraryDetail.Album(it)) }
             state.loading -> CenteredProgress()
             state.error != null -> Box(Modifier.fillMaxSize().padding(24.dp), contentAlignment = Alignment.Center) {
                 ErrorWithRetry(state.error!!, viewModel::reloadDetail)
@@ -1258,6 +1306,12 @@ private fun ArtistAlbums(session: JellyfinSession, detail: LibraryDetail.Artist,
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
                 modifier = Modifier.fillMaxSize(),
             ) {
+                if (multi != null) {
+                    multiArtistSections(session, viewModel, multi)
+                    if (state.albums.isNotEmpty()) item(span = { GridItemSpan(maxLineSpan) }, key = "ma-together") {
+                        Text("Together", style = MaterialTheme.typography.titleMedium, modifier = Modifier.padding(start = 4.dp, top = 12.dp))
+                    }
+                }
                 items(state.albums, key = { it.id }) { album ->
                     CoverCard(
                         title = album.name.orEmpty(),
@@ -1278,6 +1332,7 @@ private fun DetailHeader(
     title: String,
     subtitle: String,
     coverUrl: String?,
+    onSubtitleClick: (() -> Unit)? = null,
     round: Boolean = false,
     heart: Boolean = false,
     caption: String? = null,
@@ -1404,7 +1459,7 @@ private fun DetailHeader(
         Column(Modifier.weight(1f)) {
             Text(title, style = MaterialTheme.typography.titleLarge, color = titleColor, maxLines = 3, overflow = TextOverflow.Ellipsis)
             if (subtitle.isNotBlank()) {
-                Text(subtitle, style = MaterialTheme.typography.bodyMedium, color = subColor)
+                Text(subtitle, style = MaterialTheme.typography.bodyMedium, color = subColor, modifier = if (onSubtitleClick != null) Modifier.clickable { onSubtitleClick() } else Modifier)
             }
             if (actions != null) {
                 Spacer(Modifier.height(10.dp))
@@ -1520,6 +1575,9 @@ private fun TrackList(
     onRetry: () -> Unit,
     rowActions: (index: Int, track: PlayableTrack) -> List<RowAction>,
     trailing: (@Composable (Int) -> Unit)? = null,
+    /** Edit mode on a playlist: grab the handle and drag a row; (from, to) are real positions in the playlist. */
+    reorder: ((Int, Int) -> Unit)? = null,
+    onRemoveAt: ((Int) -> Unit)? = null,
     downloadSlot: (@Composable () -> Unit)? = null,
     query: String = "",
     onPlayed: () -> Unit = {},
@@ -1542,6 +1600,14 @@ private fun TrackList(
         }
     }
     val shownTracks = remember(shown) { shown.map { it.value } }
+
+    // Drag-to-reorder state (edit mode on a playlist).
+    var dragFrom by remember { androidx.compose.runtime.mutableIntStateOf(-1) }
+    var dragTarget by remember { androidx.compose.runtime.mutableIntStateOf(-1) }
+    var dragDy by remember { androidx.compose.runtime.mutableFloatStateOf(0f) }
+    var dragSize by remember { androidx.compose.runtime.mutableFloatStateOf(0f) }
+    var edgeJob by remember { mutableStateOf<kotlinx.coroutines.Job?>(null) }
+    androidx.compose.runtime.DisposableEffect(Unit) { onDispose { edgeJob?.cancel() } }
 
     val actionsRow: @Composable () -> Unit = {
         // Same action row as the original playlist screen: shuffle, play, locate; download on the right.
@@ -1623,15 +1689,86 @@ private fun TrackList(
                 }
             }
             else -> itemsIndexed(shown, key = { _, iv -> "${iv.index}_${iv.value.internalTrackId}" }) { pos, iv ->
-                JellyTrackRow(
-                    iv.value,
-                    groupPositionFor(pos, shown.size),
-                    number = if (showNumbers) iv.value.trackNumber else null,
-                    actions = rowActions(iv.index, iv.value),
-                    trailing = if (trailing != null) { @Composable { trailing(iv.index) } } else null,
+                val canDrag = reorder != null && query.isBlank()
+                val shift = if (!canDrag || dragFrom < 0 || pos == dragFrom) 0f else when {
+                    dragFrom < dragTarget && pos in (dragFrom + 1)..dragTarget -> -dragSize
+                    dragFrom > dragTarget && pos in dragTarget until dragFrom -> dragSize
+                    else -> 0f
+                }
+                val dragging = canDrag && pos == dragFrom
+                Box(
+                    Modifier
+                        .zIndex(if (dragging) 1f else 0f)
+                        .graphicsLayer {
+                            translationY = if (dragging) dragDy else shift
+                            if (dragging) { scaleX = 1.02f; scaleY = 1.02f; shadowElevation = 16f }
+                        },
                 ) {
-                    onPlayed()
-                    player.playQueue(shownTracks, pos, sourceLabel, startShuffled = false)
+                    JellyTrackRow(
+                        iv.value,
+                        groupPositionFor(pos, shown.size),
+                        number = if (showNumbers) iv.value.trackNumber else null,
+                        actions = rowActions(iv.index, iv.value),
+                        trailing = if (reorder != null) {
+                            @Composable {
+                                Row(verticalAlignment = Alignment.CenterVertically) {
+                                    if (onRemoveAt != null) IconButton(onClick = { onRemoveAt(iv.index) }) { Icon(Icons.Filled.Delete, contentDescription = "Remove") }
+                                    if (canDrag) Icon(
+                                        Icons.Filled.DragHandle, contentDescription = "Hold and drag to move",
+                                        tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = if (dragging) 1f else 0.7f),
+                                        modifier = Modifier
+                                            .padding(horizontal = 6.dp)
+                                            .size(40.dp)
+                                            .clip(RoundedCornerShape(12.dp))
+                                            .background(if (dragging) MaterialTheme.colorScheme.primary.copy(alpha = 0.18f) else Color.Transparent)
+                                            .padding(8.dp)
+                                            .pointerInput(iv.index, shown.size) {
+                                                detectDragGestures(
+                                                    onDragStart = {
+                                                        dragFrom = pos; dragTarget = pos; dragDy = 0f
+                                                        dragSize = (listState.layoutInfo.visibleItemsInfo.firstOrNull { it.key == "${iv.index}_${iv.value.internalTrackId}" }?.size ?: 0).toFloat()
+                                                        haptics.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.LongPress)
+                                                        edgeJob?.cancel()
+                                                        edgeJob = scope.launch {
+                                                            while (true) {
+                                                                kotlinx.coroutines.delay(16)
+                                                                val info = listState.layoutInfo
+                                                                val me = info.visibleItemsInfo.firstOrNull { it.key == "${iv.index}_${iv.value.internalTrackId}" } ?: continue
+                                                                val center = me.offset + me.size / 2f + dragDy
+                                                                val dir = when {
+                                                                    center < info.viewportStartOffset + 160 -> -1f
+                                                                    center > info.viewportEndOffset - 160 -> 1f
+                                                                    else -> 0f
+                                                                }
+                                                                if (dir != 0f) { val moved = listState.scrollBy(dir * 22f); dragDy += moved; dragTarget = targetFor(info, shown, pos, dragDy) }
+                                                            }
+                                                        }
+                                                    },
+                                                    onDrag = { change, amount ->
+                                                        change.consume()
+                                                        dragDy += amount.y
+                                                        dragTarget = targetFor(listState.layoutInfo, shown, pos, dragDy)
+                                                    },
+                                                    onDragEnd = {
+                                                        edgeJob?.cancel()
+                                                        val from = shown.getOrNull(dragFrom)?.index
+                                                        val to = shown.getOrNull(dragTarget)?.index
+                                                        dragFrom = -1; dragDy = 0f
+                                                        if (from != null && to != null && from != to) reorder?.invoke(from, to)
+                                                    },
+                                                    onDragCancel = { edgeJob?.cancel(); dragFrom = -1; dragDy = 0f },
+                                                )
+                                            },
+                                    )
+                                }
+                            }
+                        } else if (trailing != null) {
+                            @Composable { trailing(iv.index) }
+                        } else null,
+                    ) {
+                        onPlayed()
+                        player.playQueue(shownTracks, pos, sourceLabel, startShuffled = false)
+                    }
                 }
             }
         }
@@ -1645,6 +1782,22 @@ private fun TrackList(
             ),
         )
     }
+}
+
+/** The position (in the shown list) the dragged row's centre is over; keeps the start position when over nothing. */
+private fun targetFor(
+    info: androidx.compose.foundation.lazy.LazyListLayoutInfo,
+    shown: List<IndexedValue<PlayableTrack>>,
+    from: Int,
+    dy: Float,
+): Int {
+    val keyOf = { p: Int -> "${shown[p].index}_${shown[p].value.internalTrackId}" }
+    val me = info.visibleItemsInfo.firstOrNull { it.key == keyOf(from) } ?: return from
+    val center = me.offset + me.size / 2f + dy
+    val rows = info.visibleItemsInfo.mapNotNull { v -> shown.indices.firstOrNull { keyOf(it) == v.key }?.let { it to v } }
+    if (rows.isEmpty()) return from
+    rows.firstOrNull { (_, v) -> center >= v.offset && center <= v.offset + v.size }?.let { return it.first }
+    return if (center < rows.first().second.offset) rows.first().first else rows.last().first
 }
 
 // ---- playlist dialogs ---------------------------------------------------------------------------

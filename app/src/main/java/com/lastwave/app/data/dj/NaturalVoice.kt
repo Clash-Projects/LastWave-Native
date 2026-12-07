@@ -234,17 +234,21 @@ class SherpaDjVoice(private val context: Context, private val kind: VoiceKind, p
             for ((lang, chunk) in VoiceLang.runs(text)) {
                 val spoken = if (lang == "en") SpeechText.userRespell(chunk) else chunk
                 val gc = SherpaLib.make("GenerationConfig", "sid" to sid.coerceIn(0, 9), "speed" to speed, "numSteps" to 8, "extra" to mapOf("lang" to lang))
+                // If the library silently ignored the language setting, Russian would come out read as English. Say so instead.
+                val applied = runCatching { (gc.javaClass.getMethod("getExtra").invoke(gc) as? Map<*, *>)?.get("lang") }.getOrNull()
+                if (lang != "en" && applied != lang) error("this sherpa-onnx library can't choose a language (GenerationConfig has no working 'extra'): use a newer AAR in app/libs")
                 val s = generate(e, spoken, gc) ?: continue
                 if (s.isEmpty()) continue
-                if (parts.isNotEmpty()) parts += FloatArray((sampleRate * 0.08f).toInt())
-                parts += s
+                if (parts.isNotEmpty()) parts += FloatArray((sampleRate * 0.11f).toInt())
+                parts += trimSilence(s)
             }
             val all = FloatArray(parts.sumOf { it.size }).also { out -> var p = 0; for (x in parts) { x.copyInto(out, p); p += x.size } }
             if (all.isNotEmpty()) cache[key] = all
             return all
         }
         val gen = e.javaClass.getMethod("generate", String::class.java, Int::class.javaPrimitiveType, Float::class.javaPrimitiveType)
-        val spoken = if (kind == VoiceKind.KOKORO) SpeechText.fix(text, File(dir, "lexicon-us-en.txt")) else text
+        // These voices only speak English (Russian would be skipped or garbled), so Russian is written out in Latin letters.
+        val spoken = VoiceLang.translit(if (kind == VoiceKind.KOKORO) SpeechText.fix(text, File(dir, "lexicon-us-en.txt")) else text)
         var audioObj = gen.invoke(e, spoken, sid, speed) ?: return null
         var samples = audioObj.javaClass.getMethod("getSamples").invoke(audioObj) as FloatArray
         if (samples.isEmpty() && sid != 0) {
@@ -254,6 +258,16 @@ class SherpaDjVoice(private val context: Context, private val kind: VoiceKind, p
         sampleRate = audioObj.javaClass.getMethod("getSampleRate").invoke(audioObj) as Int
         if (samples.isNotEmpty()) cache[key] = samples
         return samples
+    }
+
+    /** Cuts the quiet lead-in and tail the voice puts around each piece, leaving a hair of air, so language swaps don't gap. */
+    private fun trimSilence(x: FloatArray): FloatArray {
+        val th = 0.012f
+        var a = 0; while (a < x.size && kotlin.math.abs(x[a]) < th) a++
+        var b = x.size; while (b > a && kotlin.math.abs(x[b - 1]) < th) b--
+        if (a >= b) return x
+        val pad = (sampleRate * 0.025f).toInt()
+        return x.copyOfRange((a - pad).coerceAtLeast(0), (b + pad).coerceAtMost(x.size))
     }
 
     private fun diagnose(): String {

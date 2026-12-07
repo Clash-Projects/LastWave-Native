@@ -18,6 +18,9 @@ class CanvasToggle(val on: Boolean, val toggle: () -> Unit)
 
 val LocalCanvasToggle = compositionLocalOf<CanvasToggle?> { null }
 
+/** Extra rows a list screen wants in its songs' menu (set around the menu by JellyTrackRow). */
+val LocalJellyExtraRows = compositionLocalOf<List<JellyMenuRow>> { emptyList() }
+
 class JellyMenuRow(val icon: ImageVector, val label: String, val onClick: () -> Unit)
 
 /**
@@ -29,6 +32,7 @@ fun jellyMenuRows(playable: PlayableTrack, name: String, artist: String, isSong:
     val canvas = LocalCanvasToggle.current
     val find = LocalFindOnServer.current
     val request = LocalRequestAlbum.current
+    val extra = LocalJellyExtraRows.current
     val onServer = playable.internalTrackId?.startsWith("jf:") == true
     val a = playable.artist.ifBlank { artist }
     return buildList {
@@ -39,5 +43,6 @@ fun jellyMenuRows(playable: PlayableTrack, name: String, artist: String, isSong:
                 request(listOf(a, playable.album?.takeIf { it.isNotBlank() } ?: name).joinToString(" "))
             })
         }
+        addAll(extra)
     }
 }

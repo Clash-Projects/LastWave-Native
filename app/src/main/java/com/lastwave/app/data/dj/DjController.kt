@@ -176,6 +176,15 @@ class DjController @Inject constructor(
     private fun watch(player: MusicPlayer) {
         watchJob?.cancel()
         watchJob = scope.launch {
+            // While the music is lowered for the DJ, keep re-applying that level: a new song (or a blend) resets the player to
+            // full volume, which made it start loud, drop when the fade-up began, then climb back.
+            launch {
+                while (true) {
+                    kotlinx.coroutines.delay(30)
+                    val v = curVol
+                    if (v >= 0f) player.setSpeechVolume(v)
+                }
+            }
             player.stateWithoutProgress.collect { st -> onState(player, st) }
         }
         progressJob?.cancel()

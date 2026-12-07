@@ -281,6 +281,29 @@ class ListenBrainzClient @Inject constructor(
         }
     }
 
+    data class PastListen(val ts: Long, val artist: String, val title: String, val album: String?, val cover: String?)
+
+    /** One page (up to 1000) of your listens older than [beforeSec], newest first. Null on failure or when not connected. */
+    suspend fun listensBefore(beforeSec: Long?, count: Int = 1000): List<PastListen>? {
+        val u = _user.value ?: return null
+        val path = "/user/${android.net.Uri.encode(u)}/listens?count=$count" + (beforeSec?.let { "&max_ts=$it" } ?: "")
+        val arr = getJson(path)?.optJSONObject("payload")?.optJSONArray("listens") ?: return null
+        return (0 until arr.length()).mapNotNull { i ->
+            val o = arr.getJSONObject(i)
+            val m = o.optJSONObject("track_metadata") ?: return@mapNotNull null
+            val map = m.optJSONObject("mbid_mapping")
+            val rel = map?.optString("caa_release_mbid").orEmpty(); val id = map?.optLong("caa_id", 0L) ?: 0L
+            val cover = if (rel.isNotBlank() && id > 0) "https://archive.org/download/mbid-$rel/mbid-$rel-$id.jpg" else null
+            val ts = o.optLong("listened_at", 0L)
+            if (ts <= 0L) null else PastListen(ts, m.optString("artist_name"), m.optString("track_name"), m.optString("release_name").takeIf { it.isNotBlank() }, cover)
+        }
+    }
+
+    suspend fun listenCount(): Long? {
+        val u = _user.value ?: return null
+        return getJson("/user/${android.net.Uri.encode(u)}/listen-count")?.optJSONObject("payload")?.optLong("count")
+    }
+
     /** Your all-time stats from ListenBrainz in the shape Home's Stats page shows. Null when not connected or unreachable. */
     suspend fun stats(): com.lastwave.app.data.repository.LocalStatsRepository.LocalStats? {
         val u = _user.value ?: return null

@@ -257,6 +257,10 @@ private fun FeedSections(feedViewModel: JellyfinFeedViewModel, libraryViewModel:
                 item(key = "offline-shelf") {
                     AlbumShelf("Available offline", state.offlineItems, feedViewModel, session, libraryViewModel)
                 }
+                item(key = "offline-releases") { NewReleasesShelf() }
+                items(state.offlineShelves, key = { "offs_" + it.key }) { shelf ->
+                    AlbumShelf(shelf.title, shelf.items, feedViewModel, session, libraryViewModel)
+                }
             } else if (state.error != null && state.recentlyAdded.isEmpty()) {
                 item(key = "error") {
                     Box(Modifier.fillMaxWidth().padding(24.dp), contentAlignment = Alignment.Center) {
@@ -273,6 +277,7 @@ private fun FeedSections(feedViewModel: JellyfinFeedViewModel, libraryViewModel:
                     state.shelves.filter { it.order < 50 && !it.artists }.forEach { shelf ->
                         add(FeedSection("s_${shelf.key}", shelf.title) { AlbumShelf(shelf.title, shelf.items, feedViewModel, session, libraryViewModel, round = shelf.artists) })
                     }
+                    add(FeedSection("new_releases", "New releases") { NewReleasesShelf() })
                     add(FeedSection("recent", "Recently added") { AlbumShelf("Recently added", state.recentlyAdded, feedViewModel, session, libraryViewModel) })
                     state.shelves.filter { it.order >= 50 && !it.artists }.forEach { shelf ->
                         add(FeedSection("s_${shelf.key}", shelf.title) { AlbumShelf(shelf.title, shelf.items, feedViewModel, session, libraryViewModel, round = shelf.artists) })

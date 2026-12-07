@@ -5833,6 +5833,7 @@ class MusicPlayer @Inject constructor(
             return
         }
         if (failedIndex == C.INDEX_UNSET || failedMediaId == null) return
+        if (tryJellyStreamFallback(failedIndex, failedMediaId)) return
         // No premature 1-2s skip: first transient failure holds with
         // tap-to-retry; only proven-dead or repeatedly failing items
         // auto-advance. Player-error retries already exhausted

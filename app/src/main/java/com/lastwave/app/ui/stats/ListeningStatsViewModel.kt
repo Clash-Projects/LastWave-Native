@@ -33,12 +33,33 @@ class ListeningStatsViewModel @Inject constructor(
     private val homeRepository: HomeRepository,
     private val sessionPreferences: SessionPreferences,
     private val tasteProfileProvider: TasteProfileProvider,
+    private val playHistory: com.lastwave.app.data.stats.PlayHistory,
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(ListeningStatsUiState())
     val uiState: StateFlow<ListeningStatsUiState> = _uiState.asStateFlow()
 
     private var rawStatsList: List<SongPlayStatsEntity> = emptyList()
+    /** One entry per play from the shared [com.lastwave.app.data.stats.PlayHistory] (the same data Home's Stats page uses). */
+    private var perPlayAll: List<SongPlayStatsEntity> = emptyList()
+    private var historyTotal: Long = 0L
+
+    private suspend fun loadHistory() {
+        perPlayAll = playHistory.all().map {
+            SongPlayStatsEntity(
+                trackKey = "${it.title}|${it.artist}".lowercase(), title = it.title, artist = it.artist, artworkUrl = it.cover,
+                totalPlayTimeMs = 210_000L, playCount = 1, lastPlayedAtMillis = it.ts,
+            )
+        }
+        historyTotal = runCatching { playHistory.totalPlays() }.getOrDefault(perPlayAll.size.toLong())
+    }
+
+    private fun aggregate(l: List<SongPlayStatsEntity>) = l.groupBy { it.trackKey }.map { (_, v) ->
+        v.first().copy(
+            totalPlayTimeMs = v.sumOf { it.totalPlayTimeMs }, playCount = v.sumOf { it.playCount },
+            lastPlayedAtMillis = v.maxOf { it.lastPlayedAtMillis }, artworkUrl = v.firstNotNullOfOrNull { it.artworkUrl },
+        )
+    }
     private var localStatsCache: LocalStatsRepository.LocalStats? = null
     private var tasteTags: List<String> = emptyList()
     private var downloadedFallbackList: List<com.lastwave.app.data.local.db.DownloadedTrackEntity> = emptyList()
@@ -72,6 +93,12 @@ class ListeningStatsViewModel @Inject constructor(
             _uiState.update { it.copy(isLoading = rawStatsList.isEmpty()) }
             runCatching {
                 rawStatsList = songPlayStatsDao.getAll()
+                val sync = playHistory.syncAsync()
+                kotlinx.coroutines.withTimeoutOrNull(6000L) { sync.await() }
+                loadHistory()
+                if (!sync.isCompleted) viewModelScope.launch(Dispatchers.IO) {
+                    if (sync.await()) { loadHistory(); recalculate() }
+                }
                 localStatsCache = runCatching { localStatsRepository.load() }.getOrNull()
                 tasteTags = runCatching { tasteProfileProvider.get().topTags.toList() }.getOrNull().orEmpty()
                 downloadedFallbackList = runCatching { downloadedTrackDao.getAllList() }.getOrNull().orEmpty()
@@ -120,15 +147,14 @@ class ListeningStatsViewModel @Inject constructor(
         val cutoff = getCutoffMillis(state.selectedRange)
 
         // 1. Filter tracks within the selected time window
-        var tracks = if (cutoff > 0L) {
-            rawStatsList.filter { it.lastPlayedAtMillis >= cutoff }
-        } else {
-            rawStatsList
-        }
+        val hist = perPlayAll.isNotEmpty()
+        val source = if (hist) perPlayAll else rawStatsList
+        val perRange = if (cutoff > 0L) source.filter { it.lastPlayedAtMillis >= cutoff } else source
+        var tracks = if (hist) aggregate(perRange) else perRange
 
         // Fallback: If DB song_play_stats is empty for the requested range,
         // fall back to raw stats, localStatsCache, or downloads so the user sees real library insights
-        if (tracks.isEmpty()) {
+        if (tracks.isEmpty() && !hist) {
             if (rawStatsList.isNotEmpty()) {
                 tracks = rawStatsList
             } else if (localStatsCache != null) {
@@ -163,11 +189,14 @@ class ListeningStatsViewModel @Inject constructor(
         val totalListeningMs = tracks.sumOf {
             if (it.totalPlayTimeMs > 0L) it.totalPlayTimeMs else it.playCount * 210_000L
         }
-        val totalPlays = tracks.sumOf { it.playCount.coerceAtLeast(1) }
+        val totalPlays = tracks.sumOf { it.playCount.coerceAtLeast(1) }.let {
+            // All time: use the same total Home shows (ListenBrainz's own count when connected).
+            if (hist && state.selectedRange == StatsTimeRange.ALL_TIME) maxOf(it.toLong(), historyTotal).toInt() else it
+        }
         val totalListeningLabel = formatHoursMins(totalListeningMs)
 
         // 2. Timeline Bars & Peak Segment
-        val (bars, peakName, peakDuration) = computeTimelineBars(tracks, state.selectedRange, state.selectedTimelineMetric)
+        val (bars, peakName, peakDuration) = computeTimelineBars(if (hist) perRange else tracks, state.selectedRange, state.selectedTimelineMetric)
 
         // 3. Category Items (Song / Album / Artist / Genre)
         val categoryItems = computeCategoryItems(tracks, state.selectedCategory)
@@ -179,11 +208,11 @@ class ListeningStatsViewModel @Inject constructor(
         val concentration = computeConcentration(tracks, totalListeningMs, totalPlays)
 
         // 6. Detailed Rhythm & Insights
-        val records = computePersonalRecords(rawStatsList.ifEmpty { tracks })
-        val weeklyRhythm = computeWeeklyRhythm(rawStatsList.ifEmpty { tracks })
-        val monthComparison = computeMonthComparison(rawStatsList.ifEmpty { tracks })
-        val hourlyRhythm = computeHourlyRhythm(rawStatsList.ifEmpty { tracks })
-        val activityHeatmap = computeActivityHeatmap(rawStatsList.ifEmpty { tracks })
+        val records = computePersonalRecords(source.ifEmpty { tracks })
+        val weeklyRhythm = computeWeeklyRhythm(source.ifEmpty { tracks })
+        val monthComparison = computeMonthComparison(source.ifEmpty { tracks })
+        val hourlyRhythm = computeHourlyRhythm(source.ifEmpty { tracks })
+        val activityHeatmap = computeActivityHeatmap(source.ifEmpty { tracks })
 
         // Sleep-tracker-inspired: Consistency Score & Listening Stages
         val streak = records?.longestStreakDays ?: 1

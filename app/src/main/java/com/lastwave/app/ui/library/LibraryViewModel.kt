@@ -133,7 +133,21 @@ class LibraryViewModel @Inject constructor(
     private val jellyPins: com.lastwave.app.data.jellyfin.JellyPins,
     private val connectivity: com.lastwave.app.data.jellyfin.JellyConnectivity,
     private val jellyRecents: com.lastwave.app.data.jellyfin.JellyRecents,
+    private val snapshot: com.lastwave.app.data.jellyfin.LibrarySnapshot,
 ) : ViewModel() {
+
+    /** The server's answer, or the phone's saved copy of the library when there is no connection (or the server doesn't answer). */
+    private suspend fun <T : Any> orOffline(online: suspend () -> T, offline: suspend () -> T?): T {
+        if (!connectivity.online.value) offline()?.let { return it }
+        return try {
+            online()
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            offline() ?: throw e
+        }
+    }
+
 
     // ---- long-press menu for albums / playlists / artists and pins ------------------------
 
@@ -154,8 +168,8 @@ class LibraryViewModel @Inject constructor(
         is LibraryDetail.Album -> repository.albumTracks(detail.item.id)
         is LibraryDetail.Playlist -> repository.playlistTracks(detail.item.id)
         is LibraryDetail.LikedSongs -> repository.favoriteTracks()
-        is LibraryDetail.Artist -> repository.artistAlbums(detail.item.id).items.take(30)
-            .flatMap { runCatching { repository.albumTracks(it.id) }.getOrDefault(emptyList()) }
+        is LibraryDetail.Artist -> orOffline({ repository.artistAlbums(detail.item.id).items }, { snapshot.artistAlbums(detail.item) }).take(30)
+            .flatMap { runCatching { albumTracks(it.id) }.getOrDefault(emptyList()) }
     }
 
     /** Remember that you played from this album/playlist (drives the Feed's tiles). */
@@ -169,6 +183,13 @@ class LibraryViewModel @Inject constructor(
         viewModelScope.launch {
             runCatching { jellyRecents.record(item.id, type, item.name.orEmpty(), item.albumArtist) }
         }
+    }
+
+    /** An artist of a combined credit: their library entry and first three albums (null item when not in your library). */
+    internal suspend fun artistBrief(name: String): ArtistBrief {
+        val item = runCatching { repository.findArtist(name) }.getOrNull() ?: snapshot.findArtist(name)
+        val albums = item?.let { a -> orOffline({ repository.artistAlbums(a.id).items }, { snapshot.artistAlbums(a) }) }.orEmpty().take(3)
+        return ArtistBrief(name, item, albums)
     }
 
     /** "Go to artist" from an album's menu. */
@@ -252,9 +273,9 @@ class LibraryViewModel @Inject constructor(
         }
     }
 
-    private val albumsPaged = Paged { start -> repository.albums(start, PAGE, savedOnly) }
-    private val artistsPaged = Paged { start -> repository.artists(start, PAGE, savedOnly) }
-    private val playlistsPaged = Paged { repository.playlists() }
+    private val albumsPaged = Paged { start -> orOffline({ repository.albums(start, PAGE, savedOnly) }, { snapshot.albumsPage(start, PAGE, savedOnly) }) }
+    private val artistsPaged = Paged { start -> orOffline({ repository.artists(start, PAGE, savedOnly) }, { snapshot.artistsPage(start, PAGE, savedOnly) }) }
+    private val playlistsPaged = Paged { orOffline({ repository.playlists() }, { snapshot.playlistsPage() }) }
 
     val albums: StateFlow<ListState> = albumsPaged.state.asStateFlow()
     val artists: StateFlow<ListState> = artistsPaged.state.asStateFlow()
@@ -284,7 +305,10 @@ class LibraryViewModel @Inject constructor(
         _songs.update { it.copy(loading = true, error = null) }
         songsJob = viewModelScope.launch {
             try {
-                val (page, total) = repository.songsPage(current.tracks.size, SONG_PAGE)
+                val (page, total) = orOffline(
+                    { repository.songsPage(current.tracks.size, SONG_PAGE) },
+                    { snapshot.songsPage(current.tracks.size, SONG_PAGE)?.let { p -> repository.playablePairs(p.items).map { it.second } to p.total } },
+                )
                 _songs.update { it.copy(tracks = it.tracks + page, total = total, loading = false, loaded = true) }
             } catch (e: CancellationException) {
                 throw e
@@ -359,12 +383,15 @@ class LibraryViewModel @Inject constructor(
     private suspend fun albumTracks(id: String): List<PlayableTrack> {
         val (local, complete) = repository.localCollection(id)
         if (complete) return local
+        suspend fun saved(): List<PlayableTrack>? =
+            snapshot.albumSongs(id).takeIf { it.isNotEmpty() }?.let { items -> repository.playablePairs(items).map { it.second } }
+        if (!connectivity.online.value) saved()?.let { return it }
         return try {
             repository.albumTracks(id)
         } catch (e: CancellationException) {
             throw e
         } catch (e: Exception) {
-            if (local.isNotEmpty()) local else throw e
+            if (local.isNotEmpty()) local else saved() ?: throw e
         }
     }
 
@@ -384,7 +411,7 @@ class LibraryViewModel @Inject constructor(
                             ?.takeIf { it.isNotEmpty() }
                             ?.let { local -> _detailTracks.value = TracksState(tracks = local, entryIds = local.map { null }, refreshing = true) }
                         val entries = try {
-                            withTimeoutOrNull(8_000) { repository.playlistEntries(id) }
+                            if (!connectivity.online.value) null else withTimeoutOrNull(8_000) { repository.playlistEntries(id) }
                         } catch (e: CancellationException) {
                             throw e
                         } catch (e: Exception) {
@@ -400,14 +427,18 @@ class LibraryViewModel @Inject constructor(
                         } else {
                             // Server slow or unreachable: show the downloaded copy (not editable).
                             val (local, _) = repository.localCollection(id)
-                            if (local.isEmpty()) throw JellyfinException("Couldn't reach the server")
-                            _detailTracks.value = TracksState(tracks = local, entryIds = local.map { null })
+                            val saved = if (local.isEmpty()) snapshot.playlistSongs(id) else emptyList()
+                            val shown = if (local.isNotEmpty()) local else repository.playablePairs(saved).map { it.second }
+                            if (shown.isEmpty()) throw JellyfinException("Couldn't reach the server")
+                            _detailTracks.value = TracksState(tracks = shown, entryIds = shown.map { null })
                         }
                     }
                     is LibraryDetail.LikedSongs ->
                         _detailTracks.value = TracksState(tracks = repository.favoriteTracks())
                     is LibraryDetail.Artist ->
-                        _artistAlbums.value = ArtistAlbumsState(albums = repository.artistAlbums(detail.item.id).items)
+                        _artistAlbums.value = ArtistAlbumsState(
+                            albums = orOffline({ repository.artistAlbums(detail.item.id).items }, { snapshot.artistAlbums(detail.item).takeIf { it.isNotEmpty() } }),
+                        )
                 }
             } catch (e: CancellationException) {
                 throw e
@@ -441,10 +472,20 @@ class LibraryViewModel @Inject constructor(
             delay(300)
             _search.update { it.copy(loading = true, error = null) }
             try {
-                val hits = if (_mode.value == LibraryMode.SAVED) {
-                    (savedCache ?: repository.savedHits().also { savedCache = it }).matching(query.trim())
-                } else {
-                    repository.searchHits(query.trim())
+                val q = query.trim()
+                // No connection (or the server doesn't answer): search what's downloaded on the phone instead.
+                val hits = try {
+                    if (!connectivity.online.value) {
+                        savedSearch(q)
+                    } else if (_mode.value == LibraryMode.SAVED) {
+                        (savedCache ?: repository.savedHits().also { savedCache = it }).matching(q)
+                    } else {
+                        repository.searchHits(q)
+                    }
+                } catch (e: CancellationException) {
+                    throw e
+                } catch (e: Exception) {
+                    savedSearch(q)
                 }
                 _search.update { it.copy(hits = hits, loading = false) }
             } catch (e: CancellationException) {
@@ -453,6 +494,15 @@ class LibraryViewModel @Inject constructor(
                 _search.update { it.copy(loading = false, error = e.message ?: "Search failed") }
             }
         }
+    }
+
+    /** Search with no server: the saved copy of the library if there is one, otherwise just the downloads. */
+    private suspend fun savedSearch(q: String): SearchHits {
+        val r = snapshot.search(q) ?: return com.lastwave.app.data.jellyfin.offlineHits(downloads, q)
+        return SearchHits(
+            albums = r.albums, artists = r.artists, playlists = r.playlists,
+            tracks = repository.playablePairs(r.songs).map { it.second },
+        )
     }
 
     fun clearSearch() {
@@ -579,6 +629,35 @@ class LibraryViewModel @Inject constructor(
             repository.deletePlaylist(id)
             runCatching { downloads.remove(id) }
             back()
+            playlistsPaged.reset()
+            _events.tryEmit("Playlist deleted")
+        }
+    }
+
+    // Rename / delete from a playlist's hold menu (works on any playlist, not just the open one).
+    private val _playlistOp = MutableStateFlow<Pair<Boolean, JfItem>?>(null)
+    /** (true = rename, false = delete) for the playlist being asked about. */
+    val playlistOp: StateFlow<Pair<Boolean, JfItem>?> = _playlistOp.asStateFlow()
+    fun askPlaylistOp(rename: Boolean, item: JfItem) { _playlistOp.value = rename to item }
+    fun clearPlaylistOp() { _playlistOp.value = null }
+
+    fun renamePlaylistItem(item: JfItem, name: String) {
+        val clean = name.trim()
+        if (clean.isEmpty()) return
+        launchEdit("Couldn't rename playlist") {
+            repository.renamePlaylist(item.id, clean)
+            _detailStack.update { stack ->
+                stack.map { if (it is LibraryDetail.Playlist && it.item.id == item.id) LibraryDetail.Playlist(it.item.copy(name = clean)) else it }
+            }
+            playlistsPaged.reset()
+        }
+    }
+
+    fun deletePlaylistItem(item: JfItem) {
+        launchEdit("Couldn't delete playlist") {
+            repository.deletePlaylist(item.id)
+            runCatching { downloads.remove(item.id) }
+            _detailStack.update { stack -> stack.filterNot { it is LibraryDetail.Playlist && it.item.id == item.id } }
             playlistsPaged.reset()
             _events.tryEmit("Playlist deleted")
         }

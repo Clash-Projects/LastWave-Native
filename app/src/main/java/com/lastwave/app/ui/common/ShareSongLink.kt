@@ -35,6 +35,32 @@ object ShareSongLink {
         }
     }
 
+    /** Same as [share], for an album (Apple's album page wrapped in a song.link page). */
+    fun shareAlbum(context: Context, album: String, artist: String) {
+        Toast.makeText(context, "Making a link…", Toast.LENGTH_SHORT).show()
+        scope.launch {
+            val url = withContext(Dispatchers.IO) { runCatching { findAlbum(album, artist) }.getOrNull() }
+            val text = if (url != null) "$album – $artist\nhttps://song.link/$url" else "$album – $artist"
+            val send = Intent(Intent.ACTION_SEND).apply { type = "text/plain"; putExtra(Intent.EXTRA_TEXT, text) }
+            context.startActivity(Intent.createChooser(send, "Share album").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+        }
+    }
+
+    private fun findAlbum(album: String, artist: String): String? {
+        val term = URLEncoder.encode("$album $artist", "UTF-8")
+        val req = Request.Builder().url("https://itunes.apple.com/search?media=music&entity=album&limit=10&term=$term").build()
+        val body = http.newCall(req).execute().use { if (it.isSuccessful) it.body?.string() else null } ?: return null
+        val arr = JSONObject(body).optJSONArray("results") ?: return null
+        val t = norm(album); val a = norm(artist)
+        for (i in 0 until arr.length()) {
+            val o = arr.getJSONObject(i)
+            val link = o.optString("collectionViewUrl").ifBlank { continue }
+            val cn = norm(o.optString("collectionName")); val an = norm(o.optString("artistName"))
+            if ((cn == t || cn.contains(t) || t.contains(cn)) && (a.isBlank() || an.contains(a) || a.contains(an))) return link
+        }
+        return null
+    }
+
     private fun find(title: String, artist: String): String? {
         val term = URLEncoder.encode("$title $artist", "UTF-8")
         val req = Request.Builder().url("https://itunes.apple.com/search?media=music&entity=song&limit=10&term=$term").build()

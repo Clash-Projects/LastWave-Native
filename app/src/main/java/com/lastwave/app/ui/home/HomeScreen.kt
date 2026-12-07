@@ -248,7 +248,7 @@ fun HomeScreen(
             )
             Spacer(Modifier.height(2.dp))
 
-            val showLocalBanner = uiState.isLocalStatsMode && !uiState.isViewingFriend
+            val showLocalBanner = uiState.isLocalStatsMode && !uiState.isViewingFriend && uiState.statsSource != "ListenBrainz"
             val localBanner: @Composable () -> Unit = {
                 LocalStatsBanner(
                     isOfflineFallback = uiState.isLastFmConnected,

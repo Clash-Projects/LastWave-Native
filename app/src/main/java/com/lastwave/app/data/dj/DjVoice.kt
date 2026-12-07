@@ -52,9 +52,10 @@ class AndroidDjVoice(private val context: Context) : DjVoice {
 
     override suspend fun speak(text: String) {
         val t = engine() ?: return
-        val request = AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN_TRANSIENT_MAY_DUCK).setAudioAttributes(attrs).build()
-        // The DJ controller fades the music itself, so no audio-focus request (which would duck it abruptly).
-        try {
+        // Each run in its own language (Russian names in a Russian voice if the phone has one), one after another.
+        for ((lang, chunk) in VoiceLang.runs(text)) {
+            val loc = if (lang == "ru") Locale("ru", "RU") else Locale.getDefault()
+            runCatching { t.language = loc }
             val id = UUID.randomUUID().toString()
             suspendCancellableCoroutine<Unit> { cont ->
                 t.setOnUtteranceProgressListener(object : UtteranceProgressListener() {
@@ -64,10 +65,9 @@ class AndroidDjVoice(private val context: Context) : DjVoice {
                     override fun onError(utteranceId: String?) { if (utteranceId == id && cont.isActive) cont.resume(Unit) }
                 })
                 cont.invokeOnCancellation { t.stop() }
-                if (t.speak(text, TextToSpeech.QUEUE_FLUSH, android.os.Bundle().apply { putFloat(TextToSpeech.Engine.KEY_PARAM_VOLUME, if (level == 0) 0.55f else 1f) }, id) != TextToSpeech.SUCCESS && cont.isActive) cont.resume(Unit)
+                val bundle = android.os.Bundle().apply { putFloat(TextToSpeech.Engine.KEY_PARAM_VOLUME, if (level == 0) 0.55f else 1f) }
+                if (t.speak(chunk, TextToSpeech.QUEUE_FLUSH, bundle, id) != TextToSpeech.SUCCESS && cont.isActive) cont.resume(Unit)
             }
-        } finally {
-
         }
     }
 

@@ -238,6 +238,8 @@ class HomeViewModel @Inject constructor(
     private val settingsPreferences: com.lastwave.app.data.local.SettingsPreferences,
     private val scrobbleRepository: com.lastwave.app.data.repository.ScrobbleRepository,
     private val artworkRepository: com.lastwave.app.data.artwork.ArtworkRepository,
+    private val playHistory: com.lastwave.app.data.stats.PlayHistory,
+    @dagger.hilt.android.qualifiers.ApplicationContext private val appContext: android.content.Context,
 ) : ViewModel() {
 
     companion object {
@@ -283,7 +285,7 @@ class HomeViewModel @Inject constructor(
                 .map { SessionWatchKey(username = it.username, apiKey = it.apiKey) }
                 .distinctUntilChanged()
                 .collect { sess ->
-                    val connected = isLastFmUsername(sess.username) && sess.apiKey.isNotBlank()
+                    val connected = isLastFmUsername(sess.username) && sess.apiKey.isNotBlank() && useLastFm()
                     val isViewingFriend = _uiState.value.isViewingFriend
                     _uiState.update { state ->
                         state.copy(
@@ -437,8 +439,49 @@ class HomeViewModel @Inject constructor(
      * time directly from the local Room database (saved playlists + liked +
      * downloads). Used when Last.fm is disconnected or temporarily unreachable.
      */
+    private fun useLastFm() = com.lastwave.app.data.stats.StatsSource.isLastFm(appContext)
+
+    private class HistoryBits(val recent: List<HomeTrack>, val d7: List<HomeTrack>, val d30: List<HomeTrack>, val total: Long)
+
+    /** Recents and last-7/30-day tops from the shared play history (ListenBrainz listens + the app's own log). */
+    private suspend fun historyBits(): HistoryBits? = withContext(Dispatchers.IO) {
+        val sync = playHistory.syncAsync()
+        if (kotlinx.coroutines.withTimeoutOrNull(6000L) { sync.await() } == null) {
+            // Still catching up: show what there is now and refresh when it lands.
+            viewModelScope.launch(Dispatchers.IO) {
+                if (sync.await()) historyBitsNow()?.let { applyHistory(it) }
+            }
+        }
+        historyBitsNow()
+    }
+
+    private suspend fun historyBitsNow(): HistoryBits? {
+        val all = playHistory.all()
+        if (all.isEmpty()) return null
+        val now = System.currentTimeMillis()
+        fun top(since: Long) = all.filter { it.ts >= since }
+            .groupBy { it.title.lowercase() + "|" + it.artist.lowercase() }.values
+            .map { l -> val f = l.first(); HomeTrack(f.title, f.artist, l.firstNotNullOfOrNull { it.cover }, null, l.size) }
+            .sortedByDescending { it.playCount }.take(50)
+        return HistoryBits(
+            all.take(300).map { HomeTrack(it.title, it.artist, it.cover, it.ts, 1) },
+            top(now - 7 * 86_400_000L), top(now - 30 * 86_400_000L), playHistory.totalPlays(),
+        )
+    }
+
+    private fun applyHistory(h: HistoryBits) {
+        _uiState.update { st ->
+            if (!st.isLocalStatsMode) return@update st
+            st.copy(
+                allTracks = h.recent, topTracks7Days = h.d7, topTracks30Days = h.d30,
+                stats = st.stats?.let { s -> if (h.total > s.scrobbles) s.copy(scrobbles = h.total) else s },
+            )
+        }
+    }
+
     private suspend fun tryLoadLocalStats(username: String, isConnected: Boolean): Boolean {
         val local = runCatching { localStatsRepository.load() }.getOrNull() ?: return false
+        val hist = runCatching { historyBits() }.getOrNull()
         cachedTopTracks = local.topTracks
         fallbackForcedMostPlayed = true
         _uiState.update {
@@ -446,15 +489,15 @@ class HomeViewModel @Inject constructor(
                 isLoading = false,
                 isRefreshing = false,
                 viewingUsername = username,
-                stats = local.stats,
+                stats = if (hist != null && hist.total > local.stats.scrobbles) local.stats.copy(scrobbles = hist.total) else local.stats,
                 nowPlaying = null,
                 // Local tracks carry no timestamps, so default to Most Played
                 // (Recent would filter everything out).
-                sortMode = HomeSortMode.MOST_PLAYED,
-                allTracks = local.topTracks,
+                sortMode = if (hist != null) HomeSortMode.RECENT else HomeSortMode.MOST_PLAYED,
+                allTracks = hist?.recent ?: local.topTracks,
                 topTracksOverall = local.topTracks,
-                topTracks7Days = emptyList(),
-                topTracks30Days = emptyList(),
+                topTracks7Days = hist?.d7 ?: emptyList(),
+                topTracks30Days = hist?.d30 ?: emptyList(),
                 topArtists = local.topArtists.take(10),
                 topAlbums = local.topAlbums.take(10),
                 page = 1,
@@ -561,7 +604,7 @@ class HomeViewModel @Inject constructor(
             viewModelScope.launch(Dispatchers.IO) {
                 _uiState.update { it.copy(isRefreshing = true) }
                 val session = sessionPreferences.awaitLoadedSession()
-                val connected = isLastFmUsername(session.username) && session.apiKey.isNotBlank()
+                val connected = isLastFmUsername(session.username) && session.apiKey.isNotBlank() && useLastFm()
                 if (connected) {
                     var recovered = false
                     homeRepository.fetchInitialData(username = session.username, forceRefresh = true)
@@ -576,14 +619,17 @@ class HomeViewModel @Inject constructor(
                 }
                 try {
                     val local = localStatsRepository.load()
+                    val hist = runCatching { historyBits() }.getOrNull()
                     cachedTopTracks = local.topTracks
                     val tags = runCatching { tasteProfileProvider.get().topTags.toList() }
                         .getOrDefault(emptyList()).take(8)
                     _uiState.update {
                         it.copy(
                             isRefreshing = false,
-                            stats = local.stats,
-                            allTracks = local.topTracks,
+                            stats = if (hist != null && hist.total > local.stats.scrobbles) local.stats.copy(scrobbles = hist.total) else local.stats,
+                            allTracks = hist?.recent ?: local.topTracks,
+                            topTracks7Days = hist?.d7 ?: it.topTracks7Days,
+                            topTracks30Days = hist?.d30 ?: it.topTracks30Days,
                             topTracksOverall = local.topTracks,
                             topArtists = local.topArtists.take(10),
                             topAlbums = local.topAlbums.take(10),
@@ -680,6 +726,7 @@ class HomeViewModel @Inject constructor(
             preloadTopMeta(target, period)
         }
         
+        if (_uiState.value.isLocalStatsMode) return
         if (mode == HomeSortMode.LAST_7_DAYS && _uiState.value.topTracks7Days.isEmpty()) {
             viewModelScope.launch(Dispatchers.IO) {
                 homeRepository.fetchTopTracksForPeriod("7day", 50, username = target).onSuccess { tracks ->
@@ -738,7 +785,7 @@ class HomeViewModel @Inject constructor(
         profileLoadJob = viewModelScope.launch(Dispatchers.IO) {
             val connected = isConnectedSession ?: run {
                 val session = sessionPreferences.awaitLoadedSession()
-                isLastFmUsername(session.username) && session.apiKey.isNotBlank()
+                isLastFmUsername(session.username) && session.apiKey.isNotBlank() && useLastFm()
             }
             val currentOwn = _uiState.value.username
             val isOwnProfile = !isLastFmUsername(username) || username == currentOwn
@@ -808,7 +855,7 @@ class HomeViewModel @Inject constructor(
         if (_uiState.value.isLocalStatsMode && !_uiState.value.isViewingFriend) {
             viewModelScope.launch(Dispatchers.IO) {
                 val session = sessionPreferences.awaitLoadedSession()
-                val connected = isLastFmUsername(session.username) && session.apiKey.isNotBlank()
+                val connected = isLastFmUsername(session.username) && session.apiKey.isNotBlank() && useLastFm()
                 if (connected) {
                     val result = runCatching {
                         homeRepository.fetchInitialData(username = session.username, forceRefresh = true)
@@ -823,11 +870,14 @@ class HomeViewModel @Inject constructor(
                     if (recovered) return@launch
                 }
                 runCatching { localStatsRepository.load() }.onSuccess { local ->
+                    val hist = runCatching { historyBits() }.getOrNull()
                     cachedTopTracks = local.topTracks
                     _uiState.update {
                         it.copy(
-                            stats = local.stats,
-                            allTracks = local.topTracks,
+                            stats = if (hist != null && hist.total > local.stats.scrobbles) local.stats.copy(scrobbles = hist.total) else local.stats,
+                            allTracks = hist?.recent ?: local.topTracks,
+                            topTracks7Days = hist?.d7 ?: it.topTracks7Days,
+                            topTracks30Days = hist?.d30 ?: it.topTracks30Days,
                             topTracksOverall = local.topTracks,
                             topArtists = local.topArtists.take(10),
                             topAlbums = local.topAlbums.take(10),

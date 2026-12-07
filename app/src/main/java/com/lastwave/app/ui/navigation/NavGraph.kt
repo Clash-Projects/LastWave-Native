@@ -274,7 +274,8 @@ private fun KeptShell(
                 },
                 onOpenSearch = { navController.navigate(Screen.Search.createRoute()) },
                 onOpenDiscover = { navController.navigate(Screen.Discover.route) },
-                onOpenGenres = { navController.navigate(Screen.Genres.route) },
+                // Genres needs Last.fm tags; on ListenBrainz the Listening Stats page (which has a Genre view) opens instead.
+                onOpenGenres = { navController.navigate(if (com.lastwave.app.data.stats.StatsSource.isLastFm(navController.context)) Screen.Genres.route else Screen.ListeningStats.route) },
                 onOpenListeningStats = { navController.navigate(Screen.ListeningStats.route) },
                 onOpenFriends = { navController.navigate(Screen.Friends.route) },
                 onOpenFriendProfile = { username, displayName, avatarUrl ->

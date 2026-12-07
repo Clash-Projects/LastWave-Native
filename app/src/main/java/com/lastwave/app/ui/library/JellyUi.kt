@@ -123,6 +123,9 @@ internal fun JellyTrackRow(
     val haptics = LocalHapticFeedback.current
     var menu by remember { mutableStateOf(false) }
     val context = androidx.compose.ui.platform.LocalContext.current
+    // Songs that need the server look dimmed (and say so on tap) while there is no connection.
+    val online = com.lastwave.app.ui.common.rememberJellyOnline()
+    val needsServer = !online && track.playbackUrl?.startsWith("http") == true
     // Swipe right and let go: add to "play next", in the order swiped. Fires once per swipe, on release.
     val swipeScope = androidx.compose.runtime.rememberCoroutineScope()
     val swipeX = remember { androidx.compose.animation.core.Animatable(0f) }
@@ -167,13 +170,12 @@ internal fun JellyTrackRow(
             Row(
                 Modifier
                     .fillMaxWidth()
+                    .alpha(if (needsServer) 0.45f else 1f)
                     .combinedClickable(
-                        onClick = { if (com.lastwave.app.ui.player.JwPlayerPrefs.lyricsOnlyTap) com.lastwave.app.ui.lyricsonly.JwLyricsOnly.open(track) else onClick() },
+                        onClick = { if (needsServer) android.widget.Toast.makeText(context, "Not downloaded, needs your server", android.widget.Toast.LENGTH_SHORT).show() else if (com.lastwave.app.ui.player.JwPlayerPrefs.lyricsOnlyTap) com.lastwave.app.ui.lyricsonly.JwLyricsOnly.open(track) else onClick() },
                         onLongClick = {
-                            if (actions.isNotEmpty()) {
-                                haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-                                menu = true
-                            }
+                            haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                            menu = true
                         },
                     )
                     .padding(horizontal = 12.dp, vertical = 10.dp),
@@ -235,23 +237,23 @@ internal fun JellyTrackRow(
                 trailing?.invoke()
             }
             if (menu) {
-                // Same bottom tray as long-pressing a track on the Stats page.
-                TrackMiniTraySheet(
-                    data = TrackMiniTrayData(
-                        title = track.title,
-                        artist = track.artist,
-                        album = track.album,
-                        artworkUrl = track.artworkUrl,
-                        durationMs = track.durationMs,
-                    ),
-                    customRows = buildList {
-                        add(MiniTrayCustomRow(Icons.Filled.PlayArrow, "Play", onClick))
-                        add(MiniTrayCustomRow(Icons.Filled.QueuePlayNext, "Play next") { player.playNext(track) })
-                        add(MiniTrayCustomRow(Icons.Filled.QueueMusic, "Add to queue") { player.addToQueue(track) })
-                        actions.forEach { add(MiniTrayCustomRow(it.icon, it.label, it.onClick)) }
-                    },
-                    onDismiss = { menu = false },
-                )
+                // The same menu as everywhere else in the app. Row-specific actions and the Jellyfin extras ride along as extra rows.
+                val onServer = track.internalTrackId?.startsWith("jf:") == true
+                val extra = com.lastwave.app.ui.common.rememberJellySongRows(track, player) +
+                    actions.map { a ->
+                        com.lastwave.app.ui.common.JellyMenuRow(
+                            a.icon, if (onServer && a.label == "Add to playlist") "Add to Jellyfin playlist" else a.label, a.onClick,
+                        )
+                    }
+                androidx.compose.runtime.CompositionLocalProvider(com.lastwave.app.ui.common.LocalJellyExtraRows provides extra) {
+                    com.lastwave.app.ui.common.TrackContextMenuSheet(
+                        target = com.lastwave.app.ui.common.TrackMenuTarget.Track(track.title, track.artist, ""),
+                        capabilities = com.lastwave.app.ui.common.TrackMenuCapabilities(showDeleteScrobble = false),
+                        playableTrack = track,
+                        playbackSourceLabel = "Library",
+                        onDismiss = { menu = false },
+                    )
+                }
             }
         }
     }

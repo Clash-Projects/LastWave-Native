@@ -238,6 +238,12 @@ class TasteEngine @Inject constructor(
 
     fun restoreForgotten() { tastePrefs.edit().remove("forgotten").apply() }
 
+    // Read-only hooks for the detailed "What I've learned" cards (TasteInsights.kt).
+    internal fun insightDb() = db.readableDatabase
+    internal fun forgottenKeys(): Set<String> = tastePrefs.getStringSet("forgotten", emptySet()).orEmpty()
+    internal fun learnFromTs(): Long = tastePrefs.getLong("learnFrom", 0L)
+    internal fun genreLabel(g: String): String = raw(g)
+
     /** A readable summary of what has been learned and why. Cheap enough to call when the screen opens. */
     suspend fun learned(): Learned {
         genreList()

@@ -48,6 +48,7 @@ class ScrobbleRepository @Inject constructor(
     private val sessionPreferences: SessionPreferences,
     private val rateGuard: LastFmRateGuard,
     private val extras: ExtraScrobblers,
+    private val playHistory: com.lastwave.app.data.stats.PlayHistory,
 ) {
     private val json = Json { ignoreUnknownKeys = true }
     private val callMutex = Mutex()
@@ -111,6 +112,7 @@ class ScrobbleRepository @Inject constructor(
         }
         // ListenBrainz / Libre.fm get every listen whether or not Last.fm is set up.
         extras.submit(Listen(artist, track, album, timestampSec))
+        runCatching { playHistory.record(artist, track, album, timestampSec) }
         // Try flushing any previously queued offline scrobbles first
         flushPendingScrobbles()
 

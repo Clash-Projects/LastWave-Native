@@ -60,7 +60,7 @@ fun rememberListen(prompt: String, onText: (String) -> Unit): () -> Unit {
         recognizer[0] = rec
         val intent = Intent(RecognizerIntent.ACTION_RECOGNIZE_SPEECH).apply {
             putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
-            putExtra(RecognizerIntent.EXTRA_LANGUAGE, Locale.getDefault().toLanguageTag())
+            putExtra(RecognizerIntent.EXTRA_LANGUAGE, OfflineSpeech.tag(context))
             putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, false)
             putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 1)
         }
@@ -99,19 +99,8 @@ fun rememberListen(prompt: String, onText: (String) -> Unit): () -> Unit {
 
 /** The offline speech pack isn't installed: ask Android to download it (once), then use the system pop-up meanwhile. */
 private fun downloadPack(context: Context, rec: SpeechRecognizer, intent: Intent, fallback: () -> Unit) {
-    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-        runCatching {
-            rec.checkRecognitionSupport(intent, ContextCompat.getMainExecutor(context), object : RecognitionSupportCallback {
-                override fun onSupportResult(recognitionSupport: RecognitionSupport) {
-                    val tag = Locale.getDefault().toLanguageTag()
-                    val needs = recognitionSupport.supportedOnDeviceLanguages.contains(tag) || recognitionSupport.installedOnDeviceLanguages.isEmpty()
-                    if (needs) {
-                        Toast.makeText(context, "Downloading the offline speech pack… try again in a moment.", Toast.LENGTH_LONG).show()
-                        rec.triggerModelDownload(intent)
-                    } else fallback()
-                }
-                override fun onError(error: Int) { fallback() }
-            })
-        }.onFailure { fallback() }
-    } else fallback()
+    // The pack check also fixes the language (e.g. en-NZ -> en-US) for the next try; the pop-up covers this one.
+    Toast.makeText(context, "Setting up offline speech. Progress: Settings > Player look. Using the pop-up meanwhile.", Toast.LENGTH_LONG).show()
+    OfflineSpeech.download(context)
+    fallback()
 }

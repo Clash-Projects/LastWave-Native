@@ -405,12 +405,16 @@ class JellyfinRepository @Inject constructor(
         )
     }.filter { it.playbackUrl != null }
 
+    /** Tags that hold several artists as one text ("A; B", "A feat. B") read as "A, B". Commas and "&" are left alone (real band names use them). */
+    private fun tidyArtists(raw: String): String =
+        raw.replace(Regex("\\s*;\\s*"), ", ").replace(Regex("\\s+(?:feat\\.?|ft\\.?|featuring)\\s+", RegexOption.IGNORE_CASE), ", ")
+
     fun toPlayable(session: JellyfinSession, item: JfItem, maxKbps: Int): PlayableTrack {
         val source = item.mediaSources.firstOrNull()
         val sourceKbps = source?.bitrate?.let { (it / 1000L).toInt() }
         playTime.remember(item.id, sourceKbps)
         val target = api.streamTarget(session, item.id, maxKbps, sourceKbps)
-        val artistText = item.artists.joinToString(", ").ifBlank { item.albumArtist.orEmpty() }
+        val artistText = tidyArtists(item.artists.joinToString(", ").ifBlank { item.albumArtist.orEmpty() })
         // Tracks without their own cover use the album's.
         val artId = if (item.imageTags.containsKey("Primary")) item.id else (item.albumId ?: item.id)
         val artTag = item.imageTags["Primary"] ?: item.albumPrimaryImageTag

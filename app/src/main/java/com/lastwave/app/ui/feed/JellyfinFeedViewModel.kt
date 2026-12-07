@@ -30,6 +30,8 @@ data class JellyfinFeedState(
     val online: Boolean = true,
     /** Downloaded albums and playlists, offered when there's no connection. */
     val offlineItems: List<JfItem> = emptyList(),
+    /** Shelves built only from downloads and your history, for when there's no connection. */
+    val offlineShelves: List<FeedShelf> = emptyList(),
     /** Albums/playlists you play most (at least twice), and the ones you played last. */
     val mostPlayed: List<JfItem> = emptyList(),
     val recentlyPlayed: List<JfItem> = emptyList(),
@@ -44,6 +46,8 @@ class JellyfinFeedViewModel @Inject constructor(
     private val downloads: com.lastwave.app.data.jellyfin.download.JellyDownloads,
     private val recents: com.lastwave.app.data.jellyfin.JellyRecents,
     private val taste: TasteShelves,
+    private val offlineShelfBuilder: OfflineShelves,
+    private val librarySnapshot: com.lastwave.app.data.jellyfin.LibrarySnapshot,
 ) : ViewModel() {
 
     private val _state = MutableStateFlow(JellyfinFeedState())
@@ -106,6 +110,7 @@ class JellyfinFeedViewModel @Inject constructor(
                 _state.update { it.copy(online = on) }
                 val s = _state.value
                 if (on && s.session != null && s.recentlyAdded.isEmpty() && !s.loading) refresh()
+                if (on && s.session != null) launch { runCatching { librarySnapshot.syncIfDue() } }
             }
         }
         viewModelScope.launch {
@@ -116,12 +121,14 @@ class JellyfinFeedViewModel @Inject constructor(
                         type = if (it.type == com.lastwave.app.data.jellyfin.download.COLLECTION_PLAYLIST) "Playlist" else "MusicAlbum",
                     ) })
                 }
+                runCatching { offlineShelfBuilder.build() }.onSuccess { shelves -> _state.update { it.copy(offlineShelves = shelves) } }
             }
         }
         viewModelScope.launch {
             repository.session.distinctUntilChanged().collect { session ->
                 _state.update { it.copy(sessionLoaded = true, session = session) }
                 if (session != null) refresh()
+                if (session != null) launch { runCatching { librarySnapshot.syncIfDue() } }
             }
         }
     }
