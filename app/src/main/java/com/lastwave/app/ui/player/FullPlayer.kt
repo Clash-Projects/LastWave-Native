@@ -1173,7 +1173,7 @@ internal fun FullPlayer(
                         Modifier.height(58.dp)
                     } else Modifier,
                 )) {
-                AnimatedVisibility(
+                androidx.compose.animation.AnimatedVisibility(
                     visible = showHeader,
                     enter = fadeIn(tween(200)) + expandVertically(tween(200)),
                     exit = fadeOut(tween(200)) + shrinkVertically(tween(200)),
