@@ -11,7 +11,6 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.weight
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
@@ -100,6 +99,7 @@ private fun AppUpdateDialog(
     ) {
         BoxWithConstraints(Modifier.fillMaxWidth()) {
             val dialogMaxHeight = maxHeight * 0.92f
+            val releaseNotesMaxHeight = (maxHeight * 0.42f).coerceAtMost(340.dp)
             Surface(
                 shape = RoundedCornerShape(28.dp),
                 color = MaterialTheme.colorScheme.surfaceContainerHigh,
@@ -156,7 +156,7 @@ private fun AppUpdateDialog(
                                 notes,
                                 style = MaterialTheme.typography.bodyMedium,
                                 modifier = Modifier
-                                    .heightIn(max = (maxHeight * 0.42f).coerceAtMost(340.dp))
+                                    .heightIn(max = releaseNotesMaxHeight)
                                     .verticalScroll(rememberScrollState())
                                     .padding(16.dp),
                             )

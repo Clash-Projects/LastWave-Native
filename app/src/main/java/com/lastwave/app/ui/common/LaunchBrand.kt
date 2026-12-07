@@ -31,7 +31,6 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.draw.drawWithCache
-import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.geometry.Size
@@ -227,12 +226,10 @@ internal fun LaunchBrandHost(
                                 }
                                 alpha = 1f - morphFraction(progress.value)
                             }.drawBehind {
-                                // Same 23..85 square and 20-unit corners as the splash vector.
-                                drawRoundRect(
+                                // Match the circle in the system splash during the handoff.
+                                drawCircle(
                                     iconBackground,
-                                    topLeft = Offset(size.width * 23f / 108f, size.height * 23f / 108f),
-                                    size = Size(size.width * 62f / 108f, size.height * 62f / 108f),
-                                    cornerRadius = CornerRadius(size.width * 20f / 108f, size.height * 20f / 108f),
+                                    radius = size.minDimension * 31f / 108f,
                                 )
                             },
                         )

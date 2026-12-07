@@ -100,6 +100,15 @@ fun CanvasArtworkPlayer(
 
     val exoPlayer = remember { buildCanvasExoPlayer(appContext) }
 
+    val motionSource = LocalCanvasMotionSource.current
+    DisposableEffect(motionSource, videoSurfaceView, frameRendered) {
+        val surface = videoSurfaceView?.takeIf { frameRendered }
+        if (surface != null) motionSource?.surface = surface
+        onDispose {
+            if (motionSource != null && motionSource.surface === surface) motionSource.surface = null
+        }
+    }
+
     DisposableEffect(exoPlayer) {
         val playbackListener = object : Player.Listener {
             override fun onVideoSizeChanged(size: VideoSize) {
@@ -262,6 +271,7 @@ fun CanvasArtworkPlayer(
         },
         update = { container ->
             val surfaceView = container.getChildAt(0) as TextureView
+            videoSurfaceView = surfaceView
             surfaceView.alpha = if (contentMode == CanvasContentMode.FIT_PORTRAIT && videoAspect <= 0f) {
                 0f
             } else {

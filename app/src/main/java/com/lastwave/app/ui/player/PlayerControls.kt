@@ -7,7 +7,6 @@ import androidx.compose.material.icons.rounded.CheckCircle
 import com.lastwave.app.data.playlist.isLikedIn
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.border
-import androidx.compose.ui.graphics.luminance
 import androidx.compose.foundation.combinedClickable
 import android.content.Context
 import android.content.Intent
@@ -56,7 +55,6 @@ import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.runtime.derivedStateOf
-import androidx.compose.ui.graphics.lerp
 import kotlin.math.cos
 import kotlin.math.sin
 import androidx.compose.foundation.layout.defaultMinSize
@@ -605,10 +603,9 @@ internal fun PlayerUtilityControls(
     modifier: Modifier = Modifier,
 ) {
     val colors = MaterialTheme.colorScheme
-    val accent = if (colors.primary.luminance() > colors.inversePrimary.luminance()) colors.primary else colors.inversePrimary
-    val pillForeground = if (colors.onSurface.luminance() > colors.inverseOnSurface.luminance()) colors.onSurface else colors.inverseOnSurface
-    val railColor = lerp(colors.scrim, accent, 0.16f)
-    val segmentColor = lerp(colors.scrim, accent, 0.24f)
+    val pillForeground = colors.onSecondaryContainer
+    val railColor = colors.surfaceContainerLow
+    val segmentColor = colors.secondaryContainer
     val iconSize = if (isTranslucent) 19.dp else 20.dp
     val pillHeight = if (isTranslucent) 58.dp else 62.dp
 

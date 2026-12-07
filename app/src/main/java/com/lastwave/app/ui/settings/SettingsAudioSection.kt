@@ -116,7 +116,6 @@ import androidx.compose.material.icons.rounded.Contrast
 import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.Favorite
-import androidx.compose.material.icons.rounded.FilterTiltShift
 import androidx.compose.material.icons.rounded.Key
 import androidx.compose.material.icons.rounded.Public
 import androidx.compose.material.icons.rounded.Apps
@@ -386,7 +385,6 @@ internal fun AutoMixControlsCard(
     settings: com.lastwave.app.playback.automix.api.AutoMixSettings,
     onDurationModeChange: (com.lastwave.app.playback.automix.api.TransitionDurationMode) -> Unit,
     onSecondsChange: (Int) -> Unit,
-    onSpectralSweepsChange: (Boolean) -> Unit,
     position: GroupPosition = GroupPosition.SINGLE,
 ) {
     val haptic = androidx.compose.ui.platform.LocalHapticFeedback.current
@@ -529,55 +527,6 @@ internal fun AutoMixControlsCard(
                         Text("30s", style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.outline)
                     }
                 }
-            }
-
-            Spacer(Modifier.height(12.dp))
-
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .clip(RoundedCornerShape(8.dp))
-                    .clickable { onSpectralSweepsChange(!settings.spectralFilterSweepsEnabled) }
-                    .padding(vertical = 4.dp),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Icon(
-                    imageVector = Icons.Rounded.FilterTiltShift,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.size(24.dp),
-                )
-                Spacer(Modifier.width(16.dp))
-                Column(Modifier.weight(1f)) {
-                    Text(
-                        "Bass swap",
-                        style = MaterialTheme.typography.bodyLarge,
-                        fontWeight = FontWeight.Medium,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                    Text(
-                        "Hands the low end over on the beat so basslines never stack",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
-                Spacer(Modifier.width(8.dp))
-                Switch(
-                    checked = settings.spectralFilterSweepsEnabled,
-                    onCheckedChange = onSpectralSweepsChange,
-                    colors = lastWaveSwitchColors(),
-                    thumbContent = {
-                        Icon(
-                            imageVector = if (settings.spectralFilterSweepsEnabled) Icons.Rounded.Check else Icons.Rounded.Close,
-                            contentDescription = null,
-                            modifier = Modifier.size(androidx.compose.material3.SwitchDefaults.IconSize),
-                        )
-                    },
-                )
             }
         }
     }

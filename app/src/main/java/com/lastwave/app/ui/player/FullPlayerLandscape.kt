@@ -377,6 +377,7 @@ internal fun FullPlayerLandscape(
     resolvedArtworkUrl: String? = null,
 ) {
     val playerForeground = LocalPlayerForeground.current
+    val overlayControls = LocalLiquidGlass.current || LocalCanvasMotionSource.current != null
     val windowActive = rememberPlayerWindowActive()
 
     Row(
@@ -551,7 +552,7 @@ internal fun FullPlayerLandscape(
                 seekbarStyle = seekbarStyle,
                 wavyEnabled = wavySeekbarEnabled,
                 onSeek = player::seekTo,
-                isTranslucent = LocalLiquidGlass.current,
+                isTranslucent = overlayControls,
                 fallbackDurationMs = track.durationMs ?: state.durationMs,
                 primaryColor = ambientColor,
                 secondaryColor = ambientCompanion,
@@ -565,7 +566,7 @@ internal fun FullPlayerLandscape(
             AppleMusicQualityBadge(
                 state = state,
                 signalPath = signalPath,
-                isTranslucent = LocalLiquidGlass.current,
+                isTranslucent = overlayControls,
                 autoMixUi = autoMixUi,
                 progressState = progressState,
                 onClick = onOpenSignalPath,
@@ -573,7 +574,7 @@ internal fun FullPlayerLandscape(
             )
             Spacer(Modifier.height(if (nowPlayingMiniLyricsEnabled) 10.dp else 14.dp))
 
-            MainControls(state, player, isTranslucent = LocalLiquidGlass.current, design = nowPlayingDesign)
+            MainControls(state, player, isTranslucent = overlayControls, design = nowPlayingDesign)
             }
 
             Spacer(Modifier.height(if (nowPlayingMiniLyricsEnabled) 8.dp else 18.dp))
@@ -581,7 +582,7 @@ internal fun FullPlayerLandscape(
             PlayerUtilityControls(
                 state = state,
                 player = player,
-                isTranslucent = LocalLiquidGlass.current,
+                isTranslucent = overlayControls,
                 onOpenAudioControls = onOpenAudioControls,
                 modifier = Modifier.padding(top = 4.dp),
             )
