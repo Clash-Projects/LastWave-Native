@@ -224,12 +224,15 @@ data class WrappedSnapshot(
     val topSongCaption: String? = null,
     val musicAgeResult: WrappedMusicAgeResult? = null,
     val musicAgeAudit: MusicAgeAuditReport? = null,
+    val characterMatch: WrappedCharacterMatchResult? = null,
+    val editorialResult: WrappedEditorialResult? = null,
+    val characterAudit: WrappedCharacterAudit? = null,
 ) {
     val isEmpty: Boolean get() = totalQualifyingPlays <= 0
     val hasEstimatedDuration: Boolean get() = estimatedDurationMs > 0L
 
     companion object {
-        const val CURRENT_SCHEMA_VERSION = 3
-        const val CURRENT_ALGORITHM_VERSION = 2
+        const val CURRENT_SCHEMA_VERSION = 4
+        const val CURRENT_ALGORITHM_VERSION = 3
     }
 }

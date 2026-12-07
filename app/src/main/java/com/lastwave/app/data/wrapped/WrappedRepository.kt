@@ -35,6 +35,8 @@ class WrappedRepository @Inject constructor(
     private val genreAggregator: WrappedGenreAggregator,
     private val artworkPreparer: WrappedArtworkPreparer,
     private val releaseYearResolver: WrappedReleaseYearResolver? = null,
+    private val characterCatalogRepository: WrappedCharacterCatalogRepository? = null,
+    private val characterArtworkResolver: WrappedCharacterArtworkResolver? = null,
 ) {
     private val json = Json {
         ignoreUnknownKeys = true
@@ -67,7 +69,7 @@ class WrappedRepository @Inject constructor(
             val cached = memorySnapshot ?: readCachedSnapshot()
             if (cached != null && isCacheValid(cached, year, zoneId, accountSig, localRev, nowMs, accounts)) {
                 memorySnapshot = cached
-                logAudit(cached.audit, cached.musicAgeAudit, fromCache = true)
+                logAudit(cached.audit, cached.musicAgeAudit, cached.characterAudit, cached.editorialResult, fromCache = true)
                 return@withLock cached
             }
         }
@@ -203,7 +205,7 @@ class WrappedRepository @Inject constructor(
             Triple(genreDef.await(), artDef.await(), ageDef.await())
         }
 
-        val finalSnapshot = visualSnapshot.copy(
+        val baseSnapshot = visualSnapshot.copy(
             genre = genreResult,
             audit = visualSnapshot.audit.copy(
                 topGenre = genreResult.topGenre,
@@ -221,13 +223,67 @@ class WrappedRepository @Inject constructor(
             musicAgeAudit = musicAgePair.second,
         )
 
+        val finalSnapshot = resolveCinematicIdentityAndCaption(baseSnapshot)
+
         // Do not overwrite good cached remote data if a force/auto run ended with empty offline failure when remote existed
         if (!finalSnapshot.isEmpty || !hasAnyRemote || coverages.all { it.completeness != SourceCompleteness.UNAVAILABLE }) {
             memorySnapshot = finalSnapshot
             writeCachedSnapshot(finalSnapshot)
         }
-        logAudit(finalSnapshot.audit, finalSnapshot.musicAgeAudit, fromCache = false)
+        logAudit(finalSnapshot.audit, finalSnapshot.musicAgeAudit, finalSnapshot.characterAudit, finalSnapshot.editorialResult, fromCache = false)
         finalSnapshot
+    }
+
+    private suspend fun resolveCinematicIdentityAndCaption(snapshot: WrappedSnapshot): WrappedSnapshot {
+        val identityStartNs = System.nanoTime()
+        val bundle = runCatching { characterCatalogRepository?.loadBundle() }
+            .onFailure { if (it is CancellationException) throw it }
+            .getOrNull()
+
+        val matchEval = if (bundle != null) {
+            WrappedCharacterMatcher.match(snapshot, bundle.characters)
+        } else {
+            CharacterMatchEvaluation(
+                result = WrappedCharacterMatchResult(
+                    character = null,
+                    matchingMethod = CharacterMatchingMethod.UNAVAILABLE,
+                    confidence = CharacterMatchConfidence.UNAVAILABLE,
+                ),
+                audit = WrappedCharacterAudit(
+                    matchingMethod = CharacterMatchingMethod.UNAVAILABLE,
+                    artworkFallbackReason = "CatalogUnavailable",
+                ),
+            )
+        }
+
+        val editorialCatalog = bundle?.editorial ?: WrappedEditorialCatalogDocument()
+        val editorial = WrappedEditorialEngine.selectCaption(snapshot, matchEval.result, editorialCatalog)
+
+        val seedKey = "${snapshot.period.year}|${snapshot.totalQualifyingPlays}|${matchEval.result.character?.id.orEmpty()}"
+        val artResult = runCatching {
+            characterArtworkResolver?.resolveAndWarm(
+                character = matchEval.result.character,
+                tmdbImageBaseUrl = bundle?.characters?.tmdbImageBaseUrl ?: "https://image.tmdb.org/t/p/",
+                seedKey = seedKey,
+            )
+        }.onFailure { if (it is CancellationException) throw it }.getOrNull()
+            ?: WrappedCharacterArtworkResult(fallbackReason = "ArtworkResolverUnavailable")
+
+        val totalIdentityMs = ((System.nanoTime() - identityStartNs) / 1_000_000L).coerceAtLeast(0L)
+        val updatedMatch = matchEval.result.copy(artwork = artResult)
+        val updatedAudit = matchEval.audit.copy(
+            captionEligibilityCount = editorial.eligibleCount,
+            selectedCaptionId = editorial.captionId,
+            artworkSource = artResult.sourceKind,
+            artworkCacheHit = artResult.cacheHit,
+            artworkFallbackReason = artResult.fallbackReason,
+            additionalPreparationMs = totalIdentityMs,
+        )
+        return snapshot.copy(
+            characterMatch = updatedMatch,
+            editorialResult = editorial,
+            characterAudit = updatedAudit,
+        )
     }
 
     private suspend fun computeMusicAgeAndAudit(
@@ -375,6 +431,8 @@ class WrappedRepository @Inject constructor(
         if (cached.schemaVersion != WrappedSnapshot.CURRENT_SCHEMA_VERSION) return false
         if (cached.algorithmVersion != WrappedSnapshot.CURRENT_ALGORITHM_VERSION) return false
         if (cached.musicAgeResult != null && cached.musicAgeResult.algorithmVersion != WrappedMusicAgeConfig.ALGORITHM_VERSION) return false
+        if (cached.characterMatch == null || cached.editorialResult == null) return false
+        if (cached.characterMatch.matcherAlgorithmVersion != WrappedCharacterMatcher.MATCHER_ALGORITHM_VERSION) return false
         if (cached.period.year != year || cached.period.timezoneId != zoneId.id) return false
         if (cached.accountSignature != accountSignature) return false
         if (cached.localDataRevision != localRevision) return false
@@ -415,6 +473,8 @@ class WrappedRepository @Inject constructor(
     private fun logAudit(
         audit: WrappedAuditReport,
         musicAgeAudit: MusicAgeAuditReport?,
+        characterAudit: WrappedCharacterAudit? = null,
+        editorialResult: WrappedEditorialResult? = null,
         fromCache: Boolean,
     ) {
         val srcSummary = audit.sourceCoverage.joinToString(", ") {
@@ -451,6 +511,21 @@ class WrappedRepository @Inject constructor(
                         append("unavailable=${musicAgeAudit.unavailableReason ?: "UNKNOWN"} conf=${musicAgeAudit.confidence} ")
                     }
                     append("enrichMs=${musicAgeAudit.enrichmentDurationMs} algorithmVersion=${musicAgeAudit.algorithmVersion}")
+                },
+            )
+        }
+        if (characterAudit != null) {
+            Log.d(
+                AUDIT_TAG,
+                buildString {
+                    append("CharacterAudit: total=${characterAudit.totalCatalogueEntries} valid=${characterAudit.validatedCatalogueEntries} missingAge=${characterAudit.excludedMissingAge} ")
+                    append("age=${characterAudit.musicAgeInput}(${characterAudit.musicAgeConfidence}) tol=${characterAudit.ageFilterTolerance} ")
+                    append("pool=${characterAudit.initialCandidateCount}->${characterAudit.expandedCandidateCount} features=${characterAudit.availableFeatures} ")
+                    append("method=${characterAudit.matchingMethod} char=${characterAudit.selectedCharacterId ?: "none"}(${characterAudit.selectedCharacterName ?: "none"}) ")
+                    append("topScores=${characterAudit.topCandidateScores} genreContrib=${"%.3f".format(characterAudit.genreAffinityContribution)} ")
+                    append("captionsEligible=${characterAudit.captionEligibilityCount} captionId=${characterAudit.selectedCaptionId ?: "none"} ")
+                    append("layer=${editorialResult?.layer ?: "NONE"} artwork=${characterAudit.artworkSource}(hit=${characterAudit.artworkCacheHit}, fallback=${characterAudit.artworkFallbackReason ?: "none"}) ")
+                    append("matchMs=${characterAudit.matchingDurationMs} prepTotalMs=${characterAudit.additionalPreparationMs}")
                 },
             )
         }
