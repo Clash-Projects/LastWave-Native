@@ -1153,23 +1153,11 @@ internal fun FullPlayer(
                 Box(Modifier.fillMaxSize().drawBehind { drawRect(Color.Black, alpha = playerLyricsScrim.value) })
 
             }
-            if (isFullBleedVideo && currentTab == FullPlayerTab.NOW_PLAYING) {
-                SyncedCoverVideoPlayer(
-                    track = track,
-                    musicPlayer = player,
-                    onCloseVideo = {
-                        videoFullBleedOverride = null
-                        syncedVideoVm.setVideoActive(false)
-                    },
-                    onEnterFullscreen = { isVideoFullscreen = true },
-                    fullBleed = true,
-                    modifier = Modifier.fillMaxSize().graphicsLayer { alpha = supportArtworkAlpha },
-                )
-            }
             // Bottom inset is applied per tab below, so the queue can run under the gesture pill.
             val showError = state.error != null && !lyricsFullscreen
             val bottomInset = WindowInsets.safeDrawing.asPaddingValues().calculateBottomPadding()
             val tabBottomInset = if (showError) 0.dp else bottomInset
+            val playerContent: @Composable () -> Unit = {
             Column(
                 Modifier
                     .fillMaxSize()
@@ -1179,6 +1167,12 @@ internal fun FullPlayer(
                 // â”€â”€ Header: slimmer, calmer, premium â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
                 val showHeader = !lyricsFullscreen && (currentTab != FullPlayerTab.LYRICS || lyricsControlsVisible || showLyricsOffsetDialog || showTrackMenu) &&
                     (currentTab != FullPlayerTab.NOW_PLAYING || headerControlsVisible)
+                // Keep the compact artwork's measured area stable while the header fades.
+                Box(Modifier.then(
+                    if (currentTab == FullPlayerTab.NOW_PLAYING && !canvasFullBleedEnabled) {
+                        Modifier.height(58.dp)
+                    } else Modifier,
+                )) {
                 AnimatedVisibility(
                     visible = showHeader,
                     enter = fadeIn(tween(200)) + expandVertically(tween(200)),
@@ -1332,6 +1326,7 @@ internal fun FullPlayer(
                         }
                         Spacer(Modifier.height(6.dp))
                     }
+                }
                 }
 
                 AnimatedContent(
@@ -1570,10 +1565,10 @@ internal fun FullPlayer(
                                                 }
                                                 if (rootPos.y != heroTopPx) heroTopPx = rootPos.y
                                             }
-                                            .pointerInput(track.videoId, track.title, isVideoActive, playerLyricsActive) {
+                                            .pointerInput(track.videoId, track.title, isVideoActive, isFullBleedVideo, playerLyricsActive) {
                                                 // Lyric rows own taps in Player Lyrics: a double tap
                                                 // there must not seek 5 s or like the song.
-                                                if (isVideoActive || playerLyricsActive) return@pointerInput
+                                                if (isVideoActive || isFullBleedVideo || playerLyricsActive) return@pointerInput
                                                 awaitEachGesture {
                                                     val down = awaitFirstDown(requireUnconsumed = false)
                                                     var isDrag = false
@@ -1926,9 +1921,12 @@ internal fun FullPlayer(
                                             .padding(horizontal = if (isVideoActive) 20.dp else 0.dp),
                                         horizontalAlignment = Alignment.CenterHorizontally,
                                     ) {
-                                    // Consume only the existing gap so lyrics cannot overlap the artwork.
+                                    // Keep artwork and utility pills fixed while lifting compact-player controls.
                                     Column(
-                                        modifier = Modifier.fillMaxWidth().offset(y = if (showMiniLyricsSlot) (-4).dp else (-8).dp),
+                                        modifier = Modifier.fillMaxWidth().offset(
+                                            y = (if (showMiniLyricsSlot) (-4).dp else (-8).dp) -
+                                                (if (canvasFullBleedEnabled) 0.dp else 12.dp),
+                                        ),
                                         horizontalAlignment = Alignment.CenterHorizontally,
                                     ) {
                                     NowPlayingMiniLyrics(
@@ -2158,6 +2156,25 @@ internal fun FullPlayer(
                     }
                 }
             }
+            }
+            if (isFullBleedVideo && currentTab == FullPlayerTab.NOW_PLAYING) {
+                SyncedCoverVideoPlayer(
+                    track = track,
+                    musicPlayer = player,
+                    onCloseVideo = {
+                        videoFullBleedOverride = null
+                        syncedVideoVm.setVideoActive(false)
+                    },
+                    onEnterFullscreen = { isVideoFullscreen = true },
+                    onEnterPortraitFullscreen = { videoFullBleedOverride = false },
+                    fullBleed = true,
+                    modifier = Modifier.fillMaxSize(),
+                    artworkAlpha = supportArtworkAlpha,
+                    overlay = playerContent,
+                )
+            } else {
+                playerContent()
+            }
             PlayerLikeAnimation(
                 trigger = likeAnimationTrigger,
                 trackKey = lyricsTrackKey(track),
@@ -2177,6 +2194,12 @@ internal fun FullPlayer(
             onDismiss = { showTrackMenu = false },
             onPlayInLastWave = { player.play(track, sourceLabel = state.sourceLabel) },
             canWatchVideo = canWatchVideo,
+            onWatchVideo = {
+                videoFullBleedOverride = false
+                isVideoFullscreen = false
+                onTabChange(FullPlayerTab.NOW_PLAYING)
+                syncedVideoVm.setVideoActive(true)
+            },
         )
     }
 

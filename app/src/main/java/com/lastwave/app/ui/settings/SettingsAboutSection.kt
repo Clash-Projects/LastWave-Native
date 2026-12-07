@@ -309,11 +309,10 @@ internal fun AppIconSelectorCard(
                     .clickable { isExpanded = !isExpanded },
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Icon(
-                    imageVector = Icons.Rounded.Apps,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.size(24.dp),
+                IconBadge(
+                    icon = Icons.Rounded.Apps,
+                    container = MaterialTheme.colorScheme.primaryContainer,
+                    tint = MaterialTheme.colorScheme.onPrimaryContainer,
                 )
                 Spacer(Modifier.width(16.dp))
                 Column(Modifier.weight(1f)) {
@@ -355,7 +354,10 @@ internal fun AppIconSelectorCard(
                                 horizontalAlignment = Alignment.CenterHorizontally,
                                 modifier = Modifier
                                     .clip(RoundedCornerShape(14.dp))
-                                    .clickable { onSelectAppIcon(icon) }
+                                    .clickable {
+                                        com.lastwave.app.data.local.AppIconManager.updateSplashTheme(textContext, icon)
+                                        onSelectAppIcon(icon)
+                                    }
                                     .padding(vertical = 6.dp, horizontal = 4.dp),
                             ) {
                                 Box(

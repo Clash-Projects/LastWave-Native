@@ -58,7 +58,6 @@ import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.Group
 import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.Language
-import androidx.compose.material.icons.rounded.Link
 import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material.icons.rounded.PlayCircle
 import androidx.compose.material.icons.rounded.PlaylistAdd
@@ -66,7 +65,6 @@ import androidx.compose.material.icons.automirrored.rounded.QueueMusic
 import androidx.compose.material.icons.rounded.QueuePlayNext
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Sell
-import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material.icons.rounded.Shuffle
 import androidx.compose.material.icons.rounded.SmartDisplay
 import androidx.compose.material.icons.rounded.ThumbDown
@@ -485,12 +483,12 @@ fun TrackContextMenuSheet(
     onRemoveFromPlaylist: (() -> Unit)? = null,
     onRemoveFromQueue: (() -> Unit)? = null,
     canWatchVideo: Boolean = true,
+    onWatchVideo: (() -> Unit)? = null,
     genreResolverViewModel: GenreRowViewModel = hiltViewModel(),
     startMixViewModel: StartMixMenuViewModel = hiltViewModel(),
     exploreGenreViewModel: ExploreGenreMenuViewModel = hiltViewModel(),
     downloadViewModel: DownloadMenuViewModel = hiltViewModel(),
     artistAlbumViewModel: ArtistAlbumMenuViewModel = hiltViewModel(),
-    trackLinkViewModel: TrackLinkViewModel = hiltViewModel(),
     exclusionViewModel: RecommendationExclusionMenuViewModel = hiltViewModel(),
 ) {
     val context = LocalContext.current
@@ -516,6 +514,14 @@ fun TrackContextMenuSheet(
     var showDetailsSheet by remember { mutableStateOf(false) }
     var showJamSheet by remember { mutableStateOf(false) }
     var showSyncedVideoDialog by remember { mutableStateOf(false) }
+    val openSyncedVideo = {
+        if (onWatchVideo != null) {
+            onWatchVideo()
+            dismissMenu()
+        } else {
+            showSyncedVideoDialog = true
+        }
+    }
     var showTimerDialog by remember { mutableStateOf(false) }
     var resolvedGenre by remember(target) { mutableStateOf<String?>(null) }
     var resolvingGenre by remember(target) { mutableStateOf(false) }
@@ -714,11 +720,10 @@ fun TrackContextMenuSheet(
                 downloadViewModel = downloadViewModel,
                 startMixViewModel = startMixViewModel,
                 artistAlbumViewModel = artistAlbumViewModel,
-                trackLinkViewModel = trackLinkViewModel,
                 exclusionViewModel = exclusionViewModel,
                 openDetails = { showDetailsSheet = true },
                 openJam = { showJamSheet = true },
-                openSyncedVideo = { showSyncedVideoDialog = true },
+                openSyncedVideo = openSyncedVideo,
                 openTimer = { showTimerDialog = true },
             )
         } else {
@@ -745,11 +750,10 @@ fun TrackContextMenuSheet(
                 downloadViewModel = downloadViewModel,
                 startMixViewModel = startMixViewModel,
                 artistAlbumViewModel = artistAlbumViewModel,
-                trackLinkViewModel = trackLinkViewModel,
                 exclusionViewModel = exclusionViewModel,
                 openDetails = { showDetailsSheet = true },
                 openJam = { showJamSheet = true },
-                openSyncedVideo = { showSyncedVideoDialog = true },
+                openSyncedVideo = openSyncedVideo,
                 openTimer = { showTimerDialog = true },
             )
         }
@@ -781,7 +785,6 @@ private fun ColumnScope.RedesignedTrackMenuContent(
     downloadViewModel: DownloadMenuViewModel,
     startMixViewModel: StartMixMenuViewModel,
     artistAlbumViewModel: ArtistAlbumMenuViewModel,
-    trackLinkViewModel: TrackLinkViewModel,
     exclusionViewModel: RecommendationExclusionMenuViewModel,
     openDetails: () -> Unit,
     openJam: () -> Unit,
@@ -935,20 +938,7 @@ private fun ColumnScope.RedesignedTrackMenuContent(
                         }
                     }
 
-                    add {
-                        MenuActionRow(Icons.Rounded.Link, stringResource(R.string.menu_copy_link), enabled = !dismissing) {
-                            trackLinkViewModel.copyYouTubeLink(t.name, t.artist, playable.videoId, t.url)
-                            dismissMenu()
-                        }
-                    }
-                    add {
-                        MenuActionRow(Icons.Rounded.Share, stringResource(R.string.common_share), enabled = !dismissing) {
-                            trackLinkViewModel.shareYouTubeLink(t.name, t.artist, playable.videoId, t.url)
-                            dismissMenu()
-                        }
-                    }
-
-                    // Row 4: Go to Artist | Go to Album
+                    // Go to Artist | Go to Album
                     add {
                         MenuActionRow(Icons.Rounded.Person, stringResource(R.string.menu_go_to_artist), enabled = !dismissing) {
                             val artist = t.artist.ifBlank { playable.artist }
@@ -973,7 +963,6 @@ private fun ColumnScope.RedesignedTrackMenuContent(
                                 enabled = !dismissing,
                             ) {
                                 openSyncedVideo()
-                                dismissMenu()
                             }
                         }
                     }
@@ -1077,7 +1066,6 @@ private fun ColumnScope.ClassicTrackMenuContent(
     downloadViewModel: DownloadMenuViewModel,
     startMixViewModel: StartMixMenuViewModel,
     artistAlbumViewModel: ArtistAlbumMenuViewModel,
-    trackLinkViewModel: TrackLinkViewModel,
     exclusionViewModel: RecommendationExclusionMenuViewModel,
     openDetails: () -> Unit,
     openJam: () -> Unit,
@@ -1254,28 +1242,6 @@ private fun ColumnScope.ClassicTrackMenuContent(
                     ) {
                         clipboard.setText(AnnotatedString(t.name + " \u2014 " + t.artist))
                         Toast.makeText(context, context.getString(R.string.song_copied), Toast.LENGTH_SHORT).show()
-                        dismissMenu()
-                    }
-                }
-                add { pos ->
-                    ClassicMenuActionRow(
-                        icon = Icons.Rounded.Link,
-                        label = stringResource(R.string.menu_copy_link),
-                        position = pos,
-                        enabled = !dismissing,
-                    ) {
-                        trackLinkViewModel.copyYouTubeLink(t.name, t.artist, playable.videoId, t.url)
-                        dismissMenu()
-                    }
-                }
-                add { pos ->
-                    ClassicMenuActionRow(
-                        icon = Icons.Rounded.Share,
-                        label = stringResource(R.string.common_share),
-                        position = pos,
-                        enabled = !dismissing,
-                    ) {
-                        trackLinkViewModel.shareYouTubeLink(t.name, t.artist, playable.videoId, t.url)
                         dismissMenu()
                     }
                 }

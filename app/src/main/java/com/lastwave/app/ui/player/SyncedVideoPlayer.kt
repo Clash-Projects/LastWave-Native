@@ -19,6 +19,11 @@ import android.view.SurfaceView
 import android.view.TextureView
 import android.os.Build
 import androidx.compose.foundation.layout.BoxWithConstraints
+import androidx.compose.foundation.layout.WindowInsets
+import androidx.compose.foundation.layout.WindowInsetsSides
+import androidx.compose.foundation.layout.only
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.graphics.graphicsLayer
@@ -391,6 +396,8 @@ fun SyncedCoverVideoPlayer(
     onEnterPortraitFullscreen: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
     fullBleed: Boolean = false,
+    artworkAlpha: Float = 1f,
+    overlay: @Composable () -> Unit = {},
     viewModel: SyncedVideoViewModel = hiltViewModel(),
 ) {
     val textContext = LocalContext.current
@@ -600,9 +607,8 @@ fun SyncedCoverVideoPlayer(
             .clipToBounds()
             .background(if (fullBleed && uiState !is SyncedVideoUiState.Ready) Color.Black.copy(alpha = 0.35f) else Color.Black)
             .videoTapGestures(
-                onTap = { if (!fullBleed) controlsVisible = !controlsVisible },
+                onTap = { controlsVisible = !controlsVisible },
                 onDoubleTap = { offset, width ->
-                    if (fullBleed) return@videoTapGestures
                     val isRightSide = offset.x > width / 2f
                     val delta = if (isRightSide) 10_000L else -10_000L
                     val newPos = (musicPlayer.currentPositionMs() + delta)
@@ -620,6 +626,7 @@ fun SyncedCoverVideoPlayer(
             ),
         contentAlignment = Alignment.Center,
     ) {
+        Box(Modifier.matchParentSize().graphicsLayer { alpha = artworkAlpha }, contentAlignment = Alignment.Center) {
         when (uiState) {
             is SyncedVideoUiState.Loading -> {
                 CircularProgressIndicator(
@@ -719,6 +726,10 @@ fun SyncedCoverVideoPlayer(
             }
         }
 
+        }
+        // Keep video controls above the player while its text and buttons stay usable.
+        overlay()
+
         // Animated double-tap seek side bubbles
         AnimatedVisibility(
             visible = doubleTapSide == VideoSeekSide.REWIND,
@@ -770,12 +781,15 @@ fun SyncedCoverVideoPlayer(
 
         // Top controls bar with sleek glass styling
         AnimatedVisibility(
-            visible = controlsVisible && !fullBleed,
+            visible = controlsVisible,
             enter = fadeIn(),
             exit = fadeOut(),
             modifier = Modifier
                 .align(Alignment.TopCenter)
-                .fillMaxWidth(),
+                .fillMaxWidth()
+                .then(if (fullBleed) Modifier
+                    .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal))
+                    .padding(top = 64.dp) else Modifier),
         ) {
             Row(
                 modifier = Modifier
@@ -908,14 +922,17 @@ fun SyncedCoverVideoPlayer(
             }
         }
 
-        // Bottom 9:16 portrait fullscreen button on 16:9 Now Playing video
+        // Switch between the inline video and the portrait artwork background.
         if (onEnterPortraitFullscreen != null) {
             AnimatedVisibility(
-                visible = controlsVisible && !fullBleed,
+                visible = controlsVisible,
                 enter = fadeIn(),
                 exit = fadeOut(),
                 modifier = Modifier
-                    .align(Alignment.BottomEnd)
+                    .align(if (fullBleed) Alignment.TopEnd else Alignment.BottomEnd)
+                    .then(if (fullBleed) Modifier
+                        .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal))
+                        .padding(top = 116.dp) else Modifier)
                     .padding(10.dp),
             ) {
                 Surface(
@@ -937,7 +954,7 @@ fun SyncedCoverVideoPlayer(
                         )
                         Spacer(Modifier.width(4.dp))
                         Text(
-                            text = "9:16",
+                            text = if (fullBleed) "16:9" else "9:16",
                             style = MaterialTheme.typography.labelSmall,
                             fontWeight = FontWeight.Bold,
                             color = Color.White,

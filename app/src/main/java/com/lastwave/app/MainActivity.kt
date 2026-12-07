@@ -32,6 +32,7 @@ import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
+import com.lastwave.app.data.local.AppIconManager
 import com.lastwave.app.data.repository.LastFmAuthCallbackCoordinator
 import com.lastwave.app.ui.navigation.LastWaveNavHost
 import com.lastwave.app.ui.navigation.Screen
@@ -67,6 +68,7 @@ open class MainShellActivity : androidx.fragment.app.FragmentActivity() {
     lateinit var musicPlayer: dagger.Lazy<com.lastwave.app.playback.MusicPlayer>
 
     private var launchSplash by mutableStateOf<SplashScreenViewProvider?>(null)
+    private val launchIcon by lazy { AppIconManager.currentIcon(this) }
 
     private val audioPermissionLauncher = registerForActivityResult(ActivityResultContracts.RequestPermission()) { isGranted ->
         if (isGranted) {
@@ -88,11 +90,13 @@ open class MainShellActivity : androidx.fragment.app.FragmentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         StartupTrail.mark("activity.onCreate.start")
+        setTheme(launchIcon.splashThemeRes)
         // Must be called before super.onCreate() and before setContent().
         val splashScreen = runCatching { installSplashScreen() }
             .onFailure { android.util.Log.e(STARTUP_TAG, "Splash compatibility layer unavailable", it) }
             .getOrNull()
         super.onCreate(savedInstanceState)
+        AppIconManager.updateSplashTheme(this, launchIcon)
         volumeControlStream = android.media.AudioManager.STREAM_MUSIC
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             // Adopt choices made via system Settings -> App languages so the
@@ -213,6 +217,7 @@ open class MainShellActivity : androidx.fragment.app.FragmentActivity() {
                     ) {
                         LaunchBrandHost(
                             splash = launchSplash,
+                            appIcon = launchIcon,
                             hasHeader = currentRoute == Screen.MainShell.route,
                         ) {
                             PlayerHost(
