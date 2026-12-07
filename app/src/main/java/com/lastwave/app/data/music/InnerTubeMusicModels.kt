@@ -72,6 +72,7 @@ data class YouTubeMusicTrack(
     val album: String? = null,
     val artworkUrl: String? = null,
     val durationSeconds: Int? = null,
+    val albumBrowseId: String? = null,
 )
 
 /**

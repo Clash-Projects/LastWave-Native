@@ -51,4 +51,5 @@ data class AlbumPageData(
     val genres: List<String> = emptyList(),
     val tracks: List<PlayableTrack> = emptyList(),
     val otherAlbums: List<ArtistAlbumItem> = emptyList(),
+    val releaseType: String? = null,
 )
