@@ -485,7 +485,7 @@ internal fun LastFmIntegrationCard(
                 Spacer(Modifier.width(14.dp))
                 Column(Modifier.weight(1f)) {
                     Text(
-                        textContext.getString(R.string.set_cat_lfm),
+                        "Last.fm",
                         style = MaterialTheme.typography.labelSmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )

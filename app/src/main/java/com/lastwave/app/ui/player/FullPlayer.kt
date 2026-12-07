@@ -1256,7 +1256,7 @@ internal fun FullPlayer(
                                     if (currentTab == FullPlayerTab.LYRICS) {
                                         textContext.getString(R.string.set_clarity_row, (track.title).toString(), (track.artist).toString())
                                     } else {
-                                        state.sourceLabel.takeIf { it.isNotBlank() } ?: textContext.getString(R.string.app_name)
+                                        state.sourceLabel.takeIf { it.isNotBlank() } ?: "LastWave"
                                     },
                                     style = MaterialTheme.typography.bodySmall,
                                     color = if (isThemeLight) Color(0xFF444448) else Color.White.copy(alpha = 0.70f),

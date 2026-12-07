@@ -1027,7 +1027,7 @@ fun SettingsScreen(
                                 icon = QualityGlyphs.AutoMix,
                                 iconContainer = MaterialTheme.colorScheme.primaryContainer,
                                 iconTint = MaterialTheme.colorScheme.onPrimaryContainer,
-                                title = textContext.getString(R.string.set_automix),
+                                title = "AutoMix",
                                 subtitle = if (hfSettings.autoMixEnabled) {
                                     if (hfSettings.durationMode == com.lastwave.app.playback.automix.api.TransitionDurationMode.AUTO) {
                                         textContext.getString(R.string.set_automix_auto)
@@ -2104,7 +2104,7 @@ fun SettingsScreen(
                     SettingsTab.SPOTIFY -> {
                         item {
                             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                                SectionLabel(textContext.getString(R.string.pl_filter_spotify))
+                                SectionLabel("Spotify")
                                 val spotifyCanvasEnabled by viewModel.spotifyCanvasEnabled.collectAsStateWithLifecycle()
                                 val spotifyPreferCanvas by viewModel.spotifyPreferCanvas.collectAsStateWithLifecycle()
                                 SettingsGroup(rowCount = if (spotifyConnected) 5 else 3) { index, position ->
@@ -3281,7 +3281,7 @@ fun SettingsScreen(
                 textContext.getString(R.string.video_quality_auto),
                 textContext.getString(R.string.set_auto_quality_sub) to "AUTO",
             ).takeIf { editingCellularQuality },
-            Triple(28, textContext.getString(R.string.menu_quality_atmos), textContext.getString(R.string.set_spatial_audio_sub) to "ATMOS"),
+            Triple(28, "Dolby Atmos", textContext.getString(R.string.set_spatial_audio_sub) to "ATMOS"),
             Triple(27, textContext.getString(R.string.set_hi_res_lossless), textContext.getString(R.string.dl_hires_quality_sub) to "HI-RES"),
             Triple(6, textContext.getString(R.string.menu_quality_cd), "16-bit / 44.1 kHz • Lossless FLAC" to "CD"),
             Triple(5, textContext.getString(R.string.set_standard_quality), textContext.getString(R.string.set_up_to_320_kbps_mp3_aac) to "320 kbps"),
@@ -3462,7 +3462,7 @@ fun SettingsScreen(
     if (showDownloadQualityDialog) {
         val downloadTiers = listOf(
             Triple(DOWNLOAD_QUALITY_SELECT_AT_DOWNLOAD_TIME, stringResource(R.string.settings_download_quality_select), textContext.getString(R.string.dl_quality_ask_sub) to "SELECT"),
-            Triple(28, textContext.getString(R.string.menu_quality_atmos), textContext.getString(R.string.set_spatial_audio_sub) to "ATMOS"),
+            Triple(28, "Dolby Atmos", textContext.getString(R.string.set_spatial_audio_sub) to "ATMOS"),
             Triple(27, textContext.getString(R.string.set_hi_res_audio_max), textContext.getString(R.string.dl_studio_quality_sub) to "24-BIT / 192k"),
             Triple(7, textContext.getString(R.string.set_hi_res_audio), "24-bit / 96 kHz • Studio FLAC" to "24-BIT / 96k"),
             Triple(6, textContext.getString(R.string.menu_quality_cd), "16-bit / 44.1 kHz • Bit-Exact CD FLAC" to "16-BIT / 44.1k"),
