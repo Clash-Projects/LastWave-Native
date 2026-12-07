@@ -33,7 +33,7 @@ class WrappedCharacterArtworkResolver @Inject constructor(
         character: WrappedCharacterProfile?,
         tmdbImageBaseUrl: String = DEFAULT_TMDB_IMAGE_BASE,
         seedKey: String = "",
-        timeoutMs: Long = 3_500L,
+        timeoutMs: Long = 5_000L,
     ): WrappedCharacterArtworkResult = withContext(Dispatchers.IO) {
         if (character == null) {
             return@withContext WrappedCharacterArtworkResult(fallbackReason = "NoMatchedCharacter")
@@ -97,10 +97,10 @@ class WrappedCharacterArtworkResolver @Inject constructor(
                 }
             }
 
-            // Prefer portrait profile imagery first for Card 10's vertical portrait mask, then stills & backdrops.
-            pickOrdered(artwork.profilePaths, "w780", "TMDB_PROFILE")
+            // Preferred order: 1. Movie/TV still or scene image -> 2. Backdrop image -> 3. Actor profile image.
             pickOrdered(artwork.stillPaths, "w780", "TMDB_STILL")
             pickOrdered(artwork.backdropPaths, "w1280", "TMDB_BACKDROP")
+            pickOrdered(artwork.profilePaths, "w780", "TMDB_PROFILE")
             return ordered.distinctBy { it.second.lowercase(Locale.ROOT) }
         }
     }

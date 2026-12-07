@@ -291,6 +291,7 @@ fun FinalVerdictSlide(
                                 AsyncImage(
                                     model = ImageRequest.Builder(context)
                                         .data(portraitUrl)
+                                        .allowHardware(false)
                                         .crossfade(false)
                                         .build(),
                                     contentDescription = v.characterName,

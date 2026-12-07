@@ -47,16 +47,17 @@ class WrappedCharacterArtworkResolverTest {
             backdropPaths = listOf("/backdrop1.jpg"),
         )
         val ordered = WrappedCharacterArtworkResolver.buildOrderedCandidates(artwork)
-        assertThat(ordered.map { it.first }).containsExactly("TMDB_PROFILE", "TMDB_STILL", "TMDB_BACKDROP").inOrder()
-        assertThat(ordered[0].second).isEqualTo("https://image.tmdb.org/t/p/w780/profile1.jpg")
-        assertThat(ordered[2].second).isEqualTo("https://image.tmdb.org/t/p/w1280/backdrop1.jpg")
+        assertThat(ordered.map { it.first }).containsExactly("TMDB_STILL", "TMDB_BACKDROP", "TMDB_PROFILE").inOrder()
+        assertThat(ordered[0].second).isEqualTo("https://image.tmdb.org/t/p/w780/still1.jpg")
+        assertThat(ordered[1].second).isEqualTo("https://image.tmdb.org/t/p/w1280/backdrop1.jpg")
+        assertThat(ordered[2].second).isEqualTo("https://image.tmdb.org/t/p/w780/profile1.jpg")
 
-        // First profile fails, second backdrop succeeds via offline DISK cache
+        // First still fails, second backdrop succeeds via offline DISK cache
         val imageLoader = mockk<ImageLoader>()
         coEvery { imageLoader.execute(any()) } coAnswers {
             val req = firstArg<ImageRequest>()
             val data = req.data.toString()
-            if (data.contains("profile1")) {
+            if (data.contains("still1")) {
                 ErrorResult(drawable = null, request = req, throwable = RuntimeException("404"))
             } else {
                 SuccessResult(drawable = ColorDrawable(0), request = req, dataSource = DataSource.DISK)
@@ -66,7 +67,7 @@ class WrappedCharacterArtworkResolverTest {
 
         val resolver = WrappedCharacterArtworkResolver(ctx, imageLoader)
         val res = resolver.resolveAndWarm(
-            testChar(profiles = listOf("/profile1.jpg"), backdrops = listOf("/backdrop1.jpg")),
+            testChar(stills = listOf("/still1.jpg"), backdrops = listOf("/backdrop1.jpg"), profiles = listOf("/profile1.jpg")),
         )
         assertThat(res.selectedUrl).isEqualTo("https://image.tmdb.org/t/p/w1280/backdrop1.jpg")
         assertThat(res.sourceKind).isEqualTo("TMDB_BACKDROP")
