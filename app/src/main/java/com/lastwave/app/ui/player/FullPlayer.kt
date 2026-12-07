@@ -2101,9 +2101,9 @@ internal fun FullPlayer(
                                         autoMixUi = autoMixUi,
                                         progressState = progressState,
                                         onClick = openBadge,
-                                        modifier = Modifier.offset(y = (-2).dp),
+                                        modifier = Modifier.offset(y = (-8).dp),
                                     )
-                                    Spacer(Modifier.height(12.dp))
+                                    Spacer(Modifier.height(6.dp))
                                     MainControls(state, player, isTranslucent = LocalLiquidGlass.current || showFullBleed, design = nowPlayingDesign)
                                     }
                                     Spacer(Modifier.height(14.dp))
