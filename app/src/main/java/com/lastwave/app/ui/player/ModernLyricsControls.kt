@@ -81,11 +81,11 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.layout
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.lastwave.app.data.lyrics.LyricLine
 import com.lastwave.app.playback.MusicPlayer
 import com.lastwave.app.playback.MusicPlayerState
@@ -194,87 +194,10 @@ internal fun SyncedLyricsProgressHost(
     )
 }
 
-/**
-
- * Leaf host for transport controls: owns the 60ms seekbar clock so the panel
- * above stays static. No behavior change, strictly fewer recompositions.
- */
-@Composable
-internal fun ModernLyricsControlsHost(
-    state: MusicPlayerState,
-    progressFlow: StateFlow<PlaybackProgressState>,
-    progressInitial: PlaybackProgressState,
-    player: MusicPlayer,
-    seekbarStyle: SeekbarStyle = SeekbarStyle.DEFAULT,
-    wavySeekbarEnabled: Boolean = (seekbarStyle == SeekbarStyle.WAVY),
-    onToggleFullscreen: (() -> Unit)? = null,
-    isFullscreen: Boolean = false,
-    lyricsOffsetMs: Long = 0L,
-    onOpenLyricsOffset: (() -> Unit)? = null,
-    controlsVisible: Boolean = true,
-    displayMode: LyricsDisplayMode = LyricsDisplayMode.Original,
-    translationLoading: Boolean = false,
-    romanizationLoading: Boolean = false,
-    translationAvailable: Boolean = false,
-    onToggleTranslation: () -> Unit = {},
-    onToggleRomanization: () -> Unit = {},
-    showFontSlider: Boolean = false,
-    onShowFontSliderChange: (Boolean) -> Unit = {},
-    onOpenLyricsSource: (() -> Unit)? = null,
-    lyricsFontScale: Float = 1f,
-    onLyricsFontScaleChange: (Float) -> Unit = {},
-    onLyricsFontScalePreview: (Float) -> Unit = {},
-    primaryColor: Color = MaterialTheme.colorScheme.primary,
-    secondaryColor: Color = MaterialTheme.colorScheme.secondary,
-    tertiaryColor: Color = MaterialTheme.colorScheme.tertiary,
-    canShareLyrics: Boolean = false,
-    onShareLyrics: () -> Unit = {},
-    lyricsStyle: LyricsStyle = LocalLyricsStyleState.current.style,
-    onLyricsStyleChange: (LyricsStyle) -> Unit = {},
-    modifier: Modifier = Modifier,
-) {
-    val progress by progressFlow.collectAsStateWithLifecycle(initialValue = progressInitial)
-    ModernLyricsControls(
-        state = state,
-        currentPositionMs = progress.positionMs,
-        totalDurationMs = if (progress.durationMs > 0) progress.durationMs else state.durationMs,
-        player = player,
-        seekbarStyle = seekbarStyle,
-        wavySeekbarEnabled = wavySeekbarEnabled,
-        onToggleFullscreen = onToggleFullscreen,
-        isFullscreen = isFullscreen,
-        lyricsOffsetMs = lyricsOffsetMs,
-        onOpenLyricsOffset = onOpenLyricsOffset,
-        controlsVisible = controlsVisible,
-        displayMode = displayMode,
-        translationLoading = translationLoading,
-        romanizationLoading = romanizationLoading,
-        translationAvailable = translationAvailable,
-        onToggleTranslation = onToggleTranslation,
-        onToggleRomanization = onToggleRomanization,
-        showFontSlider = showFontSlider,
-        onShowFontSliderChange = onShowFontSliderChange,
-        onOpenLyricsSource = onOpenLyricsSource,
-        lyricsFontScale = lyricsFontScale,
-        onLyricsFontScaleChange = onLyricsFontScaleChange,
-        onLyricsFontScalePreview = onLyricsFontScalePreview,
-        primaryColor = primaryColor,
-        secondaryColor = secondaryColor,
-        tertiaryColor = tertiaryColor,
-        canShareLyrics = canShareLyrics,
-        onShareLyrics = onShareLyrics,
-        lyricsStyle = lyricsStyle,
-        onLyricsStyleChange = onLyricsStyleChange,
-        modifier = modifier,
-    )
-}
-
-
 @Composable
 internal fun ModernLyricsControls(
     state: MusicPlayerState,
-    currentPositionMs: Long,
-    totalDurationMs: Long,
+    progressFlow: StateFlow<PlaybackProgressState>,
     player: MusicPlayer,
     seekbarStyle: SeekbarStyle = SeekbarStyle.DEFAULT,
     wavySeekbarEnabled: Boolean = (seekbarStyle == SeekbarStyle.WAVY),
@@ -542,15 +465,14 @@ internal fun ModernLyricsControls(
                 lastSeekValue = null
             }
         }
+        // Bar moves per pixel inside the slider; this scope reads only the 1 s labels.
+        val progress = rememberThrottledProgress(progressFlow, state.durationMs)
+        val totalDurationMs = progress.durationMs.longValue
         val end = totalDurationMs.coerceAtLeast(1).toFloat()
-        val shown = dragValue ?: if (totalDurationMs > 0L) {
-            currentPositionMs.coerceIn(0L, totalDurationMs).toFloat()
-        } else {
-            currentPositionMs.coerceAtLeast(0L).toFloat()
-        }
+        val shown = dragValue ?: (progress.elapsedSeconds.longValue * 1000L).toFloat()
 
         PlayerProgressSlider(
-            value = shown.coerceIn(0f, end),
+            value = { (dragValue ?: progress.fraction.floatValue * totalDurationMs).coerceIn(0f, end) },
             onValueChange = {
                 dragValue = it
                 lastSeekValue = it
@@ -564,7 +486,7 @@ internal fun ModernLyricsControls(
             },
             valueRange = 0f..end,
             enabled = totalDurationMs > 0,
-            modifier = Modifier.fillMaxWidth(),
+            modifier = Modifier.fillMaxWidth().onSizeChanged { progress.barWidthPx.intValue = it.width },
             interactionSource = seekInteraction,
             primaryColor = primaryColor,
             tertiaryColor = tertiaryColor,

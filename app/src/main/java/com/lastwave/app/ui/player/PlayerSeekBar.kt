@@ -195,6 +195,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.MutableState
+import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableIntStateOf
@@ -341,7 +342,8 @@ internal enum class SeekDirection { REWIND, FORWARD }
 
 @Composable
 internal fun PlayerProgressSlider(
-    value: Float,
+    /** Read here, not at the call site, so the ticking position recomposes only the slider. */
+    value: () -> Float,
     onValueChange: (Float) -> Unit,
     onValueChangeFinished: () -> Unit,
     valueRange: ClosedFloatingPointRange<Float>,
@@ -366,7 +368,8 @@ internal fun PlayerProgressSlider(
     }
     val inactive = playerForeground.copy(alpha = if (enabled) 0.24f else 0.14f)
     val range = (valueRange.endInclusive - valueRange.start).coerceAtLeast(0.0001f)
-    val fraction = ((value - valueRange.start) / range).coerceIn(0f, 1f)
+    val current = value()
+    val fraction = ((current - valueRange.start) / range).coerceIn(0f, 1f)
     val thumbColor = if (enabled) primary else playerForeground.copy(alpha = 0.34f)
 
     CompositionLocalProvider(LocalLayoutDirection provides LayoutDirection.Ltr) {
@@ -376,7 +379,7 @@ internal fun PlayerProgressSlider(
         ) {
             if (effectiveStyle == SeekbarStyle.WAVEFORM) {
                 WaveformSlider(
-                    value = value,
+                    value = current,
                     valueRange = valueRange,
                     onValueChange = onValueChange,
                     onValueChangeFinished = onValueChangeFinished,
@@ -510,7 +513,7 @@ internal fun PlayerProgressSlider(
 
             // Transparent Material Slider preserves seeking and accessibility.
             Slider(
-                value = value,
+                value = current,
                 onValueChange = onValueChange,
                 onValueChangeFinished = onValueChangeFinished,
                 valueRange = valueRange,
@@ -597,6 +600,56 @@ internal fun Color.ensureLuminousForDarkBackground(minLuminance: Float = 0.38f):
     return Color(ColorUtils.HSLToColor(hsl))
 }
 
+/** The 60 ms progress ticker, thinned to what a seek bar can show. */
+@Stable
+internal class ThrottledProgress {
+    /** Moves only when the bar would move a pixel ([barWidthPx] wide). */
+    val fraction = mutableFloatStateOf(0f)
+    /** Once per second: labels and the invisible slider's semantics. */
+    val sliderFraction = mutableFloatStateOf(0f)
+    val elapsedSeconds = mutableLongStateOf(0L)
+    val durationMs = mutableLongStateOf(0L)
+    val barWidthPx = mutableIntStateOf(0)
+}
+
+// Collecting the ticker from composition recomposed the whole player and
+// redrew the full screen on every tick (~17 fps all song), heating the device.
+@Composable
+internal fun rememberThrottledProgress(
+    progressState: StateFlow<PlaybackProgressState>,
+    fallbackDurationMs: Long,
+): ThrottledProgress {
+    val progress = remember { ThrottledProgress() }
+    val currentFallbackDurationMs by rememberUpdatedState(fallbackDurationMs)
+    // Keep collecting while obscured (tracking must not stop), but do not publish
+    // state that invalidates the full-player window behind the shade/dialog.
+    val windowActive = rememberPlayerWindowActive()
+    LaunchedEffect(progressState, windowActive) {
+        var lastSliderSecond = -1L
+        progressState.collect { s ->
+            val duration = if (s.durationMs > 0L) s.durationMs else currentFallbackDurationMs.coerceAtLeast(0L)
+            val fraction = if (duration > 0L) {
+                (s.positionMs.toDouble() / duration.toDouble()).toFloat().coerceIn(0f, 1f)
+            } else {
+                0f
+            }
+            val second = s.positionMs / 1000L
+            if (!windowActive) return@collect
+            val width = progress.barWidthPx.intValue
+            if (abs(fraction - progress.fraction.floatValue) * width >= 1f || width == 0) {
+                progress.fraction.floatValue = fraction
+            }
+            progress.durationMs.longValue = duration
+            if (second != progress.elapsedSeconds.longValue) progress.elapsedSeconds.longValue = second
+            if (second != lastSliderSecond) {
+                lastSliderSecond = second
+                progress.sliderFraction.floatValue = fraction
+            }
+        }
+    }
+    return progress
+}
+
 @Composable
 internal fun SeekBar(
     progressState: StateFlow<PlaybackProgressState>,
@@ -614,49 +667,12 @@ internal fun SeekBar(
 ) {
     val playerForeground = LocalPlayerForeground.current
     val effectiveStyle = if (seekbarStyle != SeekbarStyle.DEFAULT) seekbarStyle else if (wavyEnabled) SeekbarStyle.WAVY else SeekbarStyle.DEFAULT
-    // The 60 ms ticker is read in the draw phase (bar) and at 1 s (labels +
-    // invisible slider semantics). Collecting it from composition recomposed
-    // this whole subtree and re-recorded the full player on every tick.
-    val progressFraction = remember { mutableFloatStateOf(0f) }
-    val sliderFraction = remember { mutableFloatStateOf(0f) }
-    val progressDurationMs = remember { mutableLongStateOf(0L) }
-    val elapsedSeconds = remember { mutableLongStateOf(0L) }
-    val barWidthPx = remember { mutableIntStateOf(0) }
-    val currentFallbackDurationMs by rememberUpdatedState(fallbackDurationMs)
-    // Keep collecting while obscured (tracking must not stop), but do not publish
-    // state that invalidates the full-player window behind the shade/dialog.
-    val windowActive = rememberPlayerWindowActive()
-    LaunchedEffect(progressState, windowActive) {
-        var lastSliderSecond = -1L
-        progressState.collect { s ->
-            val duration = if (s.durationMs > 0L) {
-                s.durationMs
-            } else {
-                currentFallbackDurationMs.coerceAtLeast(0L)
-            }
-            val fraction = if (duration > 0L) {
-                (s.positionMs.toDouble() / duration.toDouble()).toFloat().coerceIn(0f, 1f)
-            } else {
-                0f
-            }
-            val second = s.positionMs / 1000L
-            if (!windowActive) return@collect
-            // A 60 ms tick moves the bar well under a pixel; redrawing the full
-            // player for it kept the GPU busy (~17 fps) the whole song and heated the device.
-            if (abs(fraction - progressFraction.floatValue) * barWidthPx.intValue >= 1f || barWidthPx.intValue == 0) {
-                progressFraction.floatValue = fraction
-            }
-            progressDurationMs.longValue = duration
-            if (second != elapsedSeconds.longValue) elapsedSeconds.longValue = second
-            // The Material slider is visually transparent and only feeds
-            // accessibility/gesture semantics; second precision is enough and
-            // avoids a composition pass on every 60 ms tick.
-            if (second != lastSliderSecond) {
-                lastSliderSecond = second
-                sliderFraction.floatValue = fraction
-            }
-        }
-    }
+    val progress = rememberThrottledProgress(progressState, fallbackDurationMs)
+    val progressFraction = progress.fraction
+    val sliderFraction = progress.sliderFraction
+    val progressDurationMs = progress.durationMs
+    val elapsedSeconds = progress.elapsedSeconds
+    val barWidthPx = progress.barWidthPx
     val boundedDurationMs = (if (progressDurationMs.longValue > 0L) {
         progressDurationMs.longValue
     } else {

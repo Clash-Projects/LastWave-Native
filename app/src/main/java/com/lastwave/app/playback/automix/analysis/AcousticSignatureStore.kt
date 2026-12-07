@@ -15,8 +15,8 @@ const val ANALYSIS_VERSION = 2
 data class VocalSpan(val startMs: Long, val endMs: Long)
 
 /**
- * Analysis of one exact stream. Only the windows a transition uses are
- * decoded: the first and last [AcousticSignatureExtractor.WINDOW_MS].
+ * Analysis of one window of an exact stream: the first or last
+ * [AcousticSignatureExtractor.WINDOW_MS], the only audio a transition uses.
  * A null field means "not known", never a guessed default.
  */
 @Serializable

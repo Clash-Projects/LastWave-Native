@@ -206,7 +206,6 @@ fun ModernLyricsPanel(
     // (lyrics list + controls). Collecting it here would recompose the whole
     // panel incl. AnimatedContent + badge ~16x/sec. Other players isolate it.
     val progressFlow = progressState ?: player.progressState
-    val progressInitial = PlaybackProgressState(positionMs = state.positionMs, durationMs = state.durationMs)
     var effectiveFontScale by remember(lyricsFontScale) { mutableFloatStateOf(lyricsFontScale) }
 
     // Floating buttons over the lyrics stay only while the user is active:
@@ -579,10 +578,9 @@ fun ModernLyricsPanel(
             }
         }
 
-        ModernLyricsControlsHost(
+        ModernLyricsControls(
             state = state,
             progressFlow = progressFlow,
-            progressInitial = progressInitial,
             player = player,
             seekbarStyle = seekbarStyle,
             wavySeekbarEnabled = wavySeekbarEnabled,

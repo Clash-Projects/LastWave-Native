@@ -8,6 +8,7 @@ import androidx.media3.common.Player
 import androidx.media3.exoplayer.ExoPlayer
 import com.lastwave.app.playback.PlayableTrack
 import com.lastwave.app.playback.automix.analysis.AcousticSignatureExtractor
+import com.lastwave.app.playback.automix.analysis.AcousticSignatureExtractor.Part
 import com.lastwave.app.playback.automix.analysis.AcousticSignature
 import com.lastwave.app.playback.automix.analysis.AnalysisInput
 import com.lastwave.app.playback.automix.analysis.WindowAnalysis
@@ -208,15 +209,15 @@ class DualDeckTransportCoordinator @Inject constructor(
         val remaining = tick.durationMs - tick.positionMs
         if (tick.positionMs < tick.durationMs / 4 && remaining > LOOK_AHEAD_MS) return
 
-        requestAnalysis(outKey, current, currentItem)
-        requestAnalysis(inKey, next, nextItem)
-        val outSignature = analyzer.signature(outKey)
-        val inSignature = analyzer.signature(inKey)
+        requestAnalysis(outKey, Part.OUTRO, current, currentItem)
+        requestAnalysis(inKey, Part.INTRO, next, nextItem)
+        val outSignature = analyzer.signature(outKey, Part.OUTRO)
+        val inSignature = analyzer.signature(inKey, Part.INTRO)
         // Mid-glide after a beatmix the deck runs at the matched tempo, not the user's.
         val userParameters = userParametersFor(tick.primary) ?: tick.primary.playbackParameters
         val inputs = "${outSignature != null}|${inSignature != null}|${tick.durationMs / 1_000}|" +
             "${userParameters.speed}|${userParameters.pitch}"
-        val settled = analyzer.isSettled(outKey) && analyzer.isSettled(inKey)
+        val settled = analyzer.isSettled(outKey, Part.OUTRO) && analyzer.isSettled(inKey, Part.INTRO)
         if (inputs != decisionInputs && (settled || remaining <= DECIDE_BY_REMAINING_MS)) {
             decisionInputs = inputs
             decision = TransitionPlanner.plan(
@@ -479,10 +480,10 @@ class DualDeckTransportCoordinator @Inject constructor(
         runCatching { owned.first.playbackParameters = owned.second }
     }
 
-    private fun requestAnalysis(key: String, track: PlayableTrack, item: MediaItem) {
-        if (analyzer.isSettled(key)) return
+    private fun requestAnalysis(key: String, part: Part, track: PlayableTrack, item: MediaItem) {
+        if (analyzer.isSettled(key, part)) return
         val input = analysisInput?.invoke(item) ?: return
-        analyzer.request(key, track, input)
+        analyzer.request(key, part, track, input)
     }
 
     private fun publishPlan(next: PlayableTrack) {

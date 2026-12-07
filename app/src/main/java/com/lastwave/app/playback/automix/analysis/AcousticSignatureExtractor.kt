@@ -19,10 +19,15 @@ import javax.inject.Inject
 import javax.inject.Singleton
 
 /**
- * Decodes and analyses the intro and outro of a stream once, off the main
- * thread, one stream at a time. Callers poll [signature] / [isSettled]: a
- * stream that fails or times out settles with no signature, and the planner
- * then picks a plain fade instead of inventing a tempo or key.
+ * Decodes and analyses one window of a stream once, off the main thread, one
+ * at a time. Callers poll [signature] / [isSettled]: a window that fails or
+ * times out settles with no signature, and the planner then picks a plain
+ * fade instead of inventing a tempo or key.
+ *
+ * A transition uses only the outgoing outro and the incoming intro, so each
+ * [Part] is requested on its own: decoding both windows of every queued
+ * song kept the analyser busy 16-23 s per song and heated the device, and a
+ * skipped song never needs its outro.
  */
 @Singleton
 class AcousticSignatureExtractor @Inject constructor(
@@ -41,49 +46,53 @@ class AcousticSignatureExtractor @Inject constructor(
     private val inFlight = ConcurrentHashMap.newKeySet<String>()
     private val failed = ConcurrentHashMap.newKeySet<String>()
 
-    fun signature(key: String): AcousticSignature? = store.get(key)
+    enum class Part { INTRO, OUTRO }
 
-    /** True once [key] is analysed or has failed; false while pending or never requested. */
-    fun isSettled(key: String): Boolean = key in failed || store.get(key) != null
+    /** The analysis of [part] only; the other window is always null. */
+    fun signature(key: String, part: Part): AcousticSignature? = store.get(partKey(key, part))
 
-    fun request(key: String, track: PlayableTrack, input: AnalysisInput) {
-        if (key in failed || key in inFlight || store.get(key) != null) return
-        if (!inFlight.add(key)) return
+    /** True once [part] is analysed or has failed; false while pending or never requested. */
+    fun isSettled(key: String, part: Part): Boolean = partKey(key, part).let { it in failed || store.get(it) != null }
+
+    fun request(key: String, part: Part, track: PlayableTrack, input: AnalysisInput) {
+        val stored = partKey(key, part)
+        if (stored in failed || stored in inFlight || store.get(stored) != null) return
+        if (!inFlight.add(stored)) return
         scope.launch {
             try {
-                val signature = withTimeoutOrNull(ANALYSIS_TIMEOUT_MS) { analyze(key, track, input) }
-                if (signature != null) store.put(signature) else failed += key
+                val signature = withTimeoutOrNull(ANALYSIS_TIMEOUT_MS) { analyze(stored, part, track, input) }
+                if (signature != null) store.put(signature) else failed += stored
             } catch (error: Throwable) {
                 if (error is kotlinx.coroutines.CancellationException) throw error
                 Log.w(TAG, "Analysis failed for '${track.title}'", error)
-                failed += key
+                failed += stored
             } finally {
-                inFlight -= key
+                inFlight -= stored
             }
         }
     }
 
-    private suspend fun analyze(key: String, track: PlayableTrack, input: AnalysisInput): AcousticSignature? {
+    private fun partKey(key: String, part: Part) = "$key#$part"
+
+    private suspend fun analyze(key: String, part: Part, track: PlayableTrack, input: AnalysisInput): AcousticSignature? {
         val started = System.currentTimeMillis()
         val signature = PcmWindowDecoder(input).use { decoder ->
             val durationMs = decoder.durationMs.takeIf { it > 0L } ?: track.durationMs ?: return null
-            val intro = decoder.decode(0L, WINDOW_MS)?.let { TrackAnalyzer.analyze(it.pcm, it.sampleRate, it.startMs) }
-            val outroStart = (durationMs - WINDOW_MS).coerceAtLeast(0L)
-            val outro = decoder.decode(outroStart, WINDOW_MS)?.let { TrackAnalyzer.analyze(it.pcm, it.sampleRate, it.startMs) }
-            if (intro == null && outro == null) return null
+            val fromMs = if (part == Part.INTRO) 0L else (durationMs - WINDOW_MS).coerceAtLeast(0L)
+            val window = decoder.decode(fromMs, WINDOW_MS)?.let { TrackAnalyzer.analyze(it.pcm, it.sampleRate, it.startMs) }
+                ?: return null
             AcousticSignature(
                 key = key,
                 durationMs = durationMs,
-                intro = intro,
-                outro = outro,
+                intro = window.takeIf { part == Part.INTRO },
+                outro = window.takeIf { part == Part.OUTRO },
                 vocals = vocalSpans(track, durationMs),
             )
         }
         Log.i(
             TAG,
-            "'${track.title}' in ${System.currentTimeMillis() - started}ms: " +
-                "intro=${signature.intro?.describe()} outro=${signature.outro?.describe()} " +
-                "vocals=${signature.vocals?.size ?: "unknown"}",
+            "'${track.title}' $part in ${System.currentTimeMillis() - started}ms: " +
+                "${(signature.intro ?: signature.outro)?.describe()} vocals=${signature.vocals?.size ?: "unknown"}",
         )
         return signature
     }
