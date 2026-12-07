@@ -62,6 +62,9 @@ import com.lastwave.app.ui.wrapped.data.WrappedMockData
 import com.lastwave.app.ui.wrapped.data.WrappedStats
 import com.lastwave.app.ui.wrapped.theme.PlayfairDisplayFont
 import com.lastwave.app.ui.wrapped.theme.WrappedType
+import io.github.fletchmckee.liquid.LiquidState
+import io.github.fletchmckee.liquid.liquefiable
+import io.github.fletchmckee.liquid.rememberLiquidState
 
 @Composable
 fun YearSummarySlide(
@@ -75,8 +78,11 @@ fun YearSummarySlide(
     val topSong = stats.songs.firstOrNull()
     val variant: ArchetypeVariant = stats.archetypes[archetype] ?: stats.archetypes.getValue(ArchetypeId.NIGHT_RIDER)
     val isSun = archetype == ArchetypeId.SUN_BRINGER
+    val glassCapable = isDeviceGlassCapable()
+    val useLiquidPlaque = glassCapable && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
+    val plaqueLiquidState = if (useLiquidPlaque) rememberLiquidState() else null
     val rawBackdrop = rememberLayerBackdrop()
-    val plaqueBackdrop = if (isDeviceGlassCapable()) rawBackdrop else null
+    val plaqueBackdrop = if (glassCapable && !useLiquidPlaque) rawBackdrop else null
 
     Box(modifier = modifier.fillMaxSize()) {
         // Layer 02: Recognizable Top-Song Artwork Atmosphere (50-60% blur reduction + sibling capture)
@@ -92,7 +98,14 @@ fun YearSummarySlide(
                         animated = animated,
                     )
                 }
-                .then(if (plaqueBackdrop != null) Modifier.layerBackdropCompat(plaqueBackdrop) else Modifier),
+                .then(
+                    when {
+                        plaqueLiquidState != null -> Modifier.liquefiable(plaqueLiquidState)
+                        plaqueBackdrop != null -> Modifier.layerBackdropCompat(plaqueBackdrop)
+                        else -> Modifier
+                    },
+                )
+                .background(WrappedColors.AfterHoursBase),
         ) {
             val saturateMatrix = remember { ColorMatrix().apply { setToSaturation(1.25f) } }
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
@@ -177,6 +190,7 @@ fun YearSummarySlide(
                 variant = variant,
                 animated = animated,
                 elapsedMsProvider = elapsedMsProvider,
+                liquidState = plaqueLiquidState,
                 backdrop = plaqueBackdrop,
                 modifier = Modifier.fillMaxSize(),
             )
@@ -190,6 +204,7 @@ fun YearSummaryPosterCard(
     variant: ArchetypeVariant,
     animated: Boolean,
     elapsedMsProvider: () -> Long = { 0L },
+    liquidState: LiquidState? = null,
     backdrop: LayerBackdrop? = null,
     modifier: Modifier = Modifier,
 ) {
@@ -199,6 +214,7 @@ fun YearSummaryPosterCard(
     val sectionRisePx = with(density) { 8.dp.toPx() }
 
     WrappedGlassPlaque(
+        liquidState = liquidState,
         backdrop = backdrop,
         modifier = modifier.graphicsLayer {
             val plaqueProgress = WrappedTimeMath.finiteProgress(

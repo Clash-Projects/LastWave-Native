@@ -29,14 +29,17 @@ import com.kyant.backdrop.backdrops.LayerBackdrop
 import com.kyant.backdrop.drawBackdrop
 import com.kyant.backdrop.effects.blur
 import com.kyant.backdrop.effects.colorControls
+import com.lastwave.app.ui.theme.frostedNavigationGlass
+import com.lastwave.app.ui.theme.navigationRailTint
+import io.github.fletchmckee.liquid.LiquidState
 import kotlin.math.max
 import org.intellij.lang.annotations.Language
 
 @Language("AGSL")
-private const val SMOKED_GLASS_GRAIN_AGSL = """
+private const val FROSTED_GLASS_GRAIN_AGSL = """
     half4 main(float2 fragCoord) {
         float n = fract(sin(dot(fragCoord, float2(12.9898, 78.233))) * 43758.5453);
-        float grain = (n - 0.5) * 0.052;
+        float grain = (n - 0.5) * 0.092;
         float a = abs(grain);
         half c = grain >= 0.0 ? 1.0 : 0.0;
         return half4(c * a, c * a, c * a, a);
@@ -44,19 +47,19 @@ private const val SMOKED_GLASS_GRAIN_AGSL = """
 """
 
 @RequiresApi(Build.VERSION_CODES.TIRAMISU)
-private fun createAgslGrainPaint(): Paint = Paint().apply {
-    shader = RuntimeShader(SMOKED_GLASS_GRAIN_AGSL)
+private fun createFrostedGrainPaint(): Paint = Paint().apply {
+    shader = RuntimeShader(FROSTED_GLASS_GRAIN_AGSL)
     isDither = false
 }
 
 /**
- * Smoked frosted-glass archive plaque replicating dark charcoal/graphite physical glass.
- * On API 31+ with [backdrop], applies strong localized frosted diffusion strictly within the
- * rounded plaque bounds while leaving fullscreen artwork recognizable around it.
- * Falls back cleanly on pre-API 31 and software-rendered surfaces.
+ * Card 09 frosted glass archive plaque sharing the floating navigation bar's frosted rail
+ * material (fletchmckee.liquid on API 33+, kyant.backdrop blur on API 31-32, and static
+ * frosted dark glass fallback on older devices) with soft grain, milky diffusion, and rim lighting.
  */
 @Composable
 fun WrappedGlassPlaque(
+    liquidState: LiquidState? = null,
     backdrop: LayerBackdrop? = null,
     modifier: Modifier = Modifier,
     content: @Composable BoxScope.() -> Unit,
@@ -64,62 +67,92 @@ fun WrappedGlassPlaque(
     val shape = remember { RoundedCornerShape(24.dp) }
     val grainPaint = remember {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
-            createAgslGrainPaint()
+            createFrostedGrainPaint()
         } else {
             Paint().apply {
                 shader = WrappedNoiseShaderCache.getOrCreate()
-                alpha = 10
+                alpha = 16
             }
         }
     }
 
-    val surfaceModifier = if (backdrop != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-        Modifier.drawBackdrop(
-            backdrop = backdrop,
-            shape = { shape },
-            effects = {
-                colorControls(
-                    brightness = -0.02f,
-                    contrast = 1.06f,
+    val surfaceModifier = when {
+        liquidState != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU -> {
+            Modifier
+                .frostedNavigationGlass(
+                    state = liquidState,
+                    shape = shape,
+                    tint = navigationRailTint(isDark = true, alpha = 0.42f),
+                    blurRadius = 22.dp,
+                    refraction = 0.07f,
+                    curve = 0.11f,
+                    edge = 0.015f,
                     saturation = 1.12f,
+                    dispersion = 0.012f,
+                    contrast = 1.04f,
                 )
-                blur(26.dp.toPx())
-            },
-            onDrawBackdrop = { drawBackdrop -> drawBackdrop() },
-            onDrawSurface = {
-                drawSmokedCharcoalGlassSurface(
-                    hasLiveBackdrop = true,
-                    grainPaint = grainPaint,
-                )
-            },
-        )
-    } else {
-        Modifier
-            .clip(shape)
-            .drawBehind {
-                drawSmokedCharcoalGlassSurface(
-                    hasLiveBackdrop = false,
-                    grainPaint = grainPaint,
-                )
-            }
+                .clip(shape)
+                .drawBehind {
+                    drawFrostedPlaqueFinish(
+                        usesLiquidShader = true,
+                        hasLiveBlur = true,
+                        grainPaint = grainPaint,
+                    )
+                }
+        }
+        backdrop != null && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S -> {
+            Modifier.drawBackdrop(
+                backdrop = backdrop,
+                shape = { shape },
+                effects = {
+                    colorControls(
+                        brightness = -0.01f,
+                        contrast = 1.05f,
+                        saturation = 1.12f,
+                    )
+                    blur(24.dp.toPx())
+                },
+                onDrawBackdrop = { drawBackdrop -> drawBackdrop() },
+                onDrawSurface = {
+                    drawFrostedPlaqueFinish(
+                        usesLiquidShader = false,
+                        hasLiveBlur = true,
+                        grainPaint = grainPaint,
+                    )
+                },
+            )
+        }
+        else -> {
+            Modifier
+                .clip(shape)
+                .drawBehind {
+                    drawFrostedPlaqueFinish(
+                        usesLiquidShader = false,
+                        hasLiveBlur = false,
+                        grainPaint = grainPaint,
+                    )
+                }
+        }
     }
 
     Box(
         modifier = modifier
             .fillMaxWidth()
             .shadow(
-                elevation = 22.dp,
+                elevation = 18.dp,
                 shape = shape,
-                ambientColor = Color(0xA6000000),
-                spotColor = Color(0xBA000000),
+                clip = false,
+                ambientColor = Color.Black.copy(alpha = 0.24f),
+                spotColor = Color.Black.copy(alpha = 0.38f),
             )
             .then(surfaceModifier),
         content = content,
     )
 }
 
-private fun DrawScope.drawSmokedCharcoalGlassSurface(
-    hasLiveBackdrop: Boolean,
+private fun DrawScope.drawFrostedPlaqueFinish(
+    usesLiquidShader: Boolean,
+    hasLiveBlur: Boolean,
     grainPaint: Paint,
 ) {
     val w = size.width
@@ -128,20 +161,24 @@ private fun DrawScope.drawSmokedCharcoalGlassSurface(
     val maxDim = max(w, h)
     val outerCornerPx = 24.dp.toPx()
 
-    // 1. Deep smoked charcoal/graphite optical absorption over the blurred artwork.
+    // 1. Dark glass absorption matching the nav rail tone; kept lighter when liquid's tint is active.
     drawRect(
         brush = Brush.linearGradient(
-            colors = if (hasLiveBackdrop) {
-                listOf(
-                    Color(0x7824252A),
-                    Color(0x8A17181C),
-                    Color(0x9C101114),
+            colors = when {
+                usesLiquidShader -> listOf(
+                    Color(0x30171A23),
+                    Color(0x46111319),
+                    Color(0x5A0D0F15),
                 )
-            } else {
-                listOf(
-                    Color(0xA624262B),
-                    Color(0xB8181A1F),
-                    Color(0xC7111216),
+                hasLiveBlur -> listOf(
+                    Color(0x681A1D26),
+                    Color(0x7A111319),
+                    Color(0x8E0D0F15),
+                )
+                else -> listOf(
+                    Color(0x9E191C25),
+                    Color(0xB0111319),
+                    Color(0xC20D0F15),
                 )
             },
             start = Offset.Zero,
@@ -149,32 +186,24 @@ private fun DrawScope.drawSmokedCharcoalGlassSurface(
         ),
     )
 
-    // 2. Broad, soft studio diffusion reflections across upper-left and lower-right regions.
-    drawRect(
-        brush = Brush.radialGradient(
-            0.0f to Color(0x1CF8FAFC),
-            0.38f to Color(0x0DE2E8F0),
-            0.78f to Color.Transparent,
-            center = Offset(w * 0.16f, h * 0.08f),
-            radius = maxDim * 0.85f,
-        ),
-        blendMode = BlendMode.Screen,
-    )
-    drawRect(
-        brush = Brush.linearGradient(
-            0.0f to Color(0x12FFFFFF),
-            0.30f to Color(0x07FFFFFF),
-            0.65f to Color.Transparent,
-            start = Offset.Zero,
-            end = Offset(w * 0.92f, h * 0.56f),
-        ),
-    )
+    // 2. Subtle milky diffusion + luminous polished nav-bar surface glow.
     drawRect(
         brush = Brush.verticalGradient(
-            0.0f to Color(0x18FFFFFF),
-            0.07f to Color(0x08FFFFFF),
-            0.22f to Color.Transparent,
+            0.0f to Color(0x18F8FAFC),
+            0.28f to Color(0x09F1F5F9),
+            0.70f to Color(0x06E2E8F0),
+            1.0f to Color(0x12F1F5F9),
         ),
+    )
+    drawRect(
+        brush = Brush.radialGradient(
+            0.0f to Color(0x1AF8FAFC),
+            0.40f to Color(0x0AE2E8F0),
+            0.80f to Color.Transparent,
+            center = Offset(w * 0.16f, h * 0.10f),
+            radius = maxDim * 0.82f,
+        ),
+        blendMode = BlendMode.Screen,
     )
     drawRect(
         brush = Brush.radialGradient(
@@ -187,41 +216,23 @@ private fun DrawScope.drawSmokedCharcoalGlassSurface(
         blendMode = BlendMode.Screen,
     )
 
-    // Subtle lower tonal anchor for depth and crisp footer contrast.
-    drawRect(
-        brush = Brush.verticalGradient(
-            0.64f to Color.Transparent,
-            1.0f to Color(0x28000000),
-        ),
-    )
-
-    // 3. Static, ultra-subtle monochromatic micro-grain (frosted surface tooth).
+    // 3. Tactile monochromatic frosted grain across the pane.
     drawIntoCanvas { canvas ->
         canvas.nativeCanvas.drawRect(0f, 0f, w, h, grainPaint)
     }
 
-    // 4. Inner bevel highlight lip + subtle bottom thickness shadow trough.
+    // 4. Inner soft highlight rim and refined directional outer border (nav-bar capsule cues).
     val bevelInset = 1.25.dp.toPx()
-    val bevelStroke = 1.dp.toPx()
+    val bevelStroke = 0.9.dp.toPx()
     val bevelRadius = (outerCornerPx - bevelInset).coerceAtLeast(0f)
     val bevelSize = Size((w - bevelInset * 2f).coerceAtLeast(0f), (h - bevelInset * 2f).coerceAtLeast(0f))
     drawRoundRect(
         brush = Brush.verticalGradient(
-            0.0f to Color(0x36FFFFFF),
-            0.16f to Color(0x10FFFFFF),
-            0.52f to Color.Transparent,
+            0.0f to Color(0x3EFFFFFF),
+            0.18f to Color(0x14FFFFFF),
+            0.55f to Color.Transparent,
             0.90f to Color.Transparent,
-            1.0f to Color(0x14E2E8F0),
-        ),
-        topLeft = Offset(bevelInset, bevelInset),
-        size = bevelSize,
-        cornerRadius = CornerRadius(bevelRadius),
-        style = Stroke(width = bevelStroke),
-    )
-    drawRoundRect(
-        brush = Brush.verticalGradient(
-            0.78f to Color.Transparent,
-            1.0f to Color(0x36000000),
+            1.0f to Color(0x16E2E8F0),
         ),
         topLeft = Offset(bevelInset, bevelInset),
         size = bevelSize,
@@ -229,17 +240,16 @@ private fun DrawScope.drawSmokedCharcoalGlassSurface(
         style = Stroke(width = bevelStroke),
     )
 
-    // 5. Refined directional outer hairline rim catching light asymmetrically.
-    val edgeStroke = 1.dp.toPx()
+    val edgeStroke = 0.9.dp.toPx()
     val edgeHalf = edgeStroke / 2f
     val edgeRadius = (outerCornerPx - edgeHalf).coerceAtLeast(0f)
     drawRoundRect(
         brush = Brush.linearGradient(
-            0.0f to Color(0x6AF8FAFC),
-            0.24f to Color(0x38E2E8F0),
-            0.56f to Color(0x14CBD5E1),
-            0.84f to Color(0x2AE2E8F0),
-            1.0f to Color(0x3CF1F5F9),
+            0.0f to Color(0x70F8FAFC),
+            0.24f to Color(0x3AE2E8F0),
+            0.56f to Color(0x18CBD5E1),
+            0.84f to Color(0x2EE2E8F0),
+            1.0f to Color(0x42F1F5F9),
             start = Offset.Zero,
             end = Offset(w, h),
         ),
