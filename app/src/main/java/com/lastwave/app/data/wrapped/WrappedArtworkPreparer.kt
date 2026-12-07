@@ -133,14 +133,15 @@ class WrappedArtworkPreparer @Inject constructor(
                 val res = context.imageLoader.execute(
                     ImageRequest.Builder(context)
                         .data(artworkUrl)
-                        .size(160)
+                        .size(220)
                         .allowHardware(false)
                         .build(),
                 )
                 ((res as? SuccessResult)?.drawable as? BitmapDrawable)?.bitmap
             }.getOrNull()
         } ?: return@withContext null
-        val blurred = runCatching { fastBoxBlur(bitmap, radius = 14) }.getOrNull()?.asImageBitmap()
+        // Match Card 09's ~55-60% fullscreen blur reduction on pre-API 31 devices.
+        val blurred = runCatching { fastBoxBlur(bitmap, radius = 6) }.getOrNull()?.asImageBitmap()
         if (blurred != null) {
             cachedBlurKey = artworkUrl
             cachedBlurBitmap = blurred
@@ -150,8 +151,8 @@ class WrappedArtworkPreparer @Inject constructor(
 }
 
 private fun fastBoxBlur(source: Bitmap, radius: Int): Bitmap {
-    val w = source.width.coerceIn(16, 180)
-    val h = source.height.coerceIn(16, 180)
+    val w = source.width.coerceIn(16, 220)
+    val h = source.height.coerceIn(16, 220)
     val scaled = if (source.width != w || source.height != h) {
         Bitmap.createScaledBitmap(source, w, h, true)
     } else {

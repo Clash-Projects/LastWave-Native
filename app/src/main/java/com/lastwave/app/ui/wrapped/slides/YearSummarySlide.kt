@@ -45,6 +45,10 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.lastwave.app.R
+import com.lastwave.app.ui.theme.LayerBackdrop
+import com.lastwave.app.ui.theme.isDeviceGlassCapable
+import com.lastwave.app.ui.theme.layerBackdropCompat
+import com.lastwave.app.ui.theme.rememberLayerBackdrop
 import com.lastwave.app.ui.wrapped.animation.WrappedMotionSpec
 import com.lastwave.app.ui.wrapped.animation.WrappedTimeMath
 import com.lastwave.app.ui.wrapped.components.WrappedGlassPlaque
@@ -71,9 +75,11 @@ fun YearSummarySlide(
     val topSong = stats.songs.firstOrNull()
     val variant: ArchetypeVariant = stats.archetypes[archetype] ?: stats.archetypes.getValue(ArchetypeId.NIGHT_RIDER)
     val isSun = archetype == ArchetypeId.SUN_BRINGER
+    val rawBackdrop = rememberLayerBackdrop()
+    val plaqueBackdrop = if (isDeviceGlassCapable()) rawBackdrop else null
 
     Box(modifier = modifier.fillMaxSize()) {
-        // Layer 02: Full-Screen Blurred Top-Song Artwork Atmosphere
+        // Layer 02: Recognizable Top-Song Artwork Atmosphere (50-60% blur reduction + sibling capture)
         Box(
             modifier = Modifier
                 .fillMaxSize()
@@ -85,7 +91,8 @@ fun YearSummarySlide(
                         WrappedMotionSpec.EditorialEaseOut,
                         animated = animated,
                     )
-                },
+                }
+                .then(if (plaqueBackdrop != null) Modifier.layerBackdropCompat(plaqueBackdrop) else Modifier),
         ) {
             val saturateMatrix = remember { ColorMatrix().apply { setToSaturation(1.25f) } }
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
@@ -95,11 +102,11 @@ fun YearSummarySlide(
                     modifier = Modifier
                         .fillMaxSize()
                         .graphicsLayer {
-                            scaleX = 1.18f
-                            scaleY = 1.18f
-                            alpha = 0.80f
+                            scaleX = 1.14f
+                            scaleY = 1.14f
+                            alpha = 0.86f
                         }
-                        .blur(28.dp, BlurredEdgeTreatment.Unbounded),
+                        .blur(12.dp, BlurredEdgeTreatment.Unbounded),
                 )
             } else if (legacyBlurBitmap != null) {
                 Image(
@@ -110,9 +117,9 @@ fun YearSummarySlide(
                     modifier = Modifier
                         .fillMaxSize()
                         .graphicsLayer {
-                            scaleX = 1.18f
-                            scaleY = 1.18f
-                            alpha = 0.84f
+                            scaleX = 1.14f
+                            scaleY = 1.14f
+                            alpha = 0.88f
                         },
                 )
             } else if (!stats.isRealData) {
@@ -124,9 +131,9 @@ fun YearSummarySlide(
                     modifier = Modifier
                         .fillMaxSize()
                         .graphicsLayer {
-                            scaleX = 1.18f
-                            scaleY = 1.18f
-                            alpha = 0.84f
+                            scaleX = 1.14f
+                            scaleY = 1.14f
+                            alpha = 0.88f
                         },
                 )
             }
@@ -136,9 +143,9 @@ fun YearSummarySlide(
                     .fillMaxSize()
                     .background(
                         Brush.verticalGradient(
-                            0.0f to WrappedColors.DarkSurfaceLowest.copy(alpha = 0.25f),
-                            0.5f to Color.Transparent,
-                            1.0f to WrappedColors.DarkSurfaceLowest.copy(alpha = 0.35f),
+                            0.0f to WrappedColors.DarkSurfaceLowest.copy(alpha = 0.34f),
+                            0.5f to WrappedColors.DarkSurfaceLowest.copy(alpha = 0.14f),
+                            1.0f to WrappedColors.DarkSurfaceLowest.copy(alpha = 0.44f),
                         ),
                     ),
             )
@@ -148,9 +155,9 @@ fun YearSummarySlide(
                     .background(
                         Brush.linearGradient(
                             if (isSun) {
-                                listOf(WrappedColors.GoldenAmber.copy(alpha = 0.20f), Color.Transparent, Color(0x2EF97316))
+                                listOf(WrappedColors.GoldenAmber.copy(alpha = 0.16f), Color.Transparent, Color(0x26F97316))
                             } else {
-                                listOf(Color(0x385E0B15), Color.Transparent, Color(0x29F97316))
+                                listOf(Color(0x285E0B15), Color.Transparent, Color(0x20F97316))
                             },
                         ),
                     ),
@@ -170,6 +177,7 @@ fun YearSummarySlide(
                 variant = variant,
                 animated = animated,
                 elapsedMsProvider = elapsedMsProvider,
+                backdrop = plaqueBackdrop,
                 modifier = Modifier.fillMaxSize(),
             )
         }
@@ -182,6 +190,7 @@ fun YearSummaryPosterCard(
     variant: ArchetypeVariant,
     animated: Boolean,
     elapsedMsProvider: () -> Long = { 0L },
+    backdrop: LayerBackdrop? = null,
     modifier: Modifier = Modifier,
 ) {
     val topSong = stats.songs.firstOrNull()
@@ -190,6 +199,7 @@ fun YearSummaryPosterCard(
     val sectionRisePx = with(density) { 8.dp.toPx() }
 
     WrappedGlassPlaque(
+        backdrop = backdrop,
         modifier = modifier.graphicsLayer {
             val plaqueProgress = WrappedTimeMath.finiteProgress(
                 elapsedMsProvider(),

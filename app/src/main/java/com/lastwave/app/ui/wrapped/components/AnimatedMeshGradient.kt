@@ -22,7 +22,7 @@ import com.lastwave.app.ui.wrapped.data.SlidePalette
 import kotlin.math.max
 import kotlin.math.roundToInt
 
-private object WrappedNoiseShaderCache {
+internal object WrappedNoiseShaderCache {
     @Volatile
     private var shader: BitmapShader? = null
 
@@ -30,7 +30,7 @@ private object WrappedNoiseShaderCache {
         shader?.let { return it }
         synchronized(this) {
             shader?.let { return it }
-            val size = 128
+            val size = 256
             val pixels = IntArray(size * size)
             var state = 0x51a7f319
             for (i in pixels.indices) {
