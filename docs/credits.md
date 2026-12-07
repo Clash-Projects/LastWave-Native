@@ -37,20 +37,13 @@ Everyone and everything LastWave builds on, in one place.
 - **[jsoup](https://github.com/jhy/jsoup)**: HTML parsing
 - **[NanoHTTPD](https://github.com/NanoHttpd/nanohttpd)**: local server for Cast
 - **[Guava](https://github.com/google/guava)**
-- **[Google Cast SDK](https://developers.google.com/cast)**
 
-## Services & data sources
+## Free & community services
 
-- **[YouTube Music](https://music.youtube.com/)**: catalog & streams
-- **[Last.fm](https://www.last.fm/)** & **[Libre.fm](https://libre.fm/)**: scrobbling & stats
 - **[ListenBrainz](https://listenbrainz.org/)**, **[MusicBrainz](https://musicbrainz.org/)** & **[Cover Art Archive](https://coverartarchive.org/)**: listening history, metadata & covers
-- **[lastfm.ghan.nl](https://lastfm.ghan.nl/)** & **[mainstream.ghan.nl](https://mainstream.ghan.nl/)**: Last.fm scrobble CSV exports
-- **[Spotify](https://open.spotify.com/)**: playlist imports & Canvas
-- **[Apple Music / iTunes](https://music.apple.com/)**, **[TIDAL](https://tidal.com/)** & **[Deezer](https://www.deezer.com/)**: artwork & metadata
-- **[JioSaavn](https://www.jiosaavn.com/)**: alternate catalog source
-- **[Shazam](https://www.shazam.com/)**: song recognition
-- **[NetEase Cloud Music](https://music.163.com/)**, **[KuGou](https://www.kugou.com/)**, **[lrc.red](https://lrc.red/)**, **[Megalobiz](https://www.megalobiz.com/)** & **[Genius](https://genius.com/)**: lyrics sources
-- **[Discord](https://discord.com/)**: Rich Presence
+- **[Libre.fm](https://libre.fm/)**: open scrobbling
+- **[lastfm.ghan.nl](https://lastfm.ghan.nl/)** & **[mainstream.ghan.nl](https://mainstream.ghan.nl/)**: scrobble CSV exports
+- **[lrc.red](https://lrc.red/)**: community synced lyrics
 
 ## Sister projects
 
