@@ -557,11 +557,13 @@ internal suspend fun InnerTubeMusicApi.resolveAudioStreamInternal(
         kotlinx.coroutines.coroutineScope {
         val now = System.currentTimeMillis()
 
-        // Try direct InnerTube clients first (VISIONOS -> VISIONOS_1_02 -> WEB_REMIX -> ...);
-        // fall back to InnerTubeX, and if the track is unavailable, check Metrolist's
+        // Premium accounts try the 256 kbps Premium path first (null otherwise); then direct
+        // InnerTube clients (VISIONOS -> VISIONOS_1_02 -> WEB_REMIX -> ...); fall back to
+        // InnerTubeX, and if the track is unavailable, check Metrolist's
         // navigation/resolve_url for re-released catalog replacements.
         val resolved = try {
-            resolveDirectUrlFastPath(videoId, authScope, maxBitrateBps)
+            resolvePremiumFirst(videoId, authScope, maxBitrateBps)
+                ?: resolveDirectUrlFastPath(videoId, authScope, maxBitrateBps)
                 ?: resolveInnerTubeXFallback(videoId, authScope, now, startedAt, maxBitrateBps)
                 ?: resolveReReleasedCatalogTrack(videoId, authScope, now, startedAt, maxBitrateBps)
         } catch (unplayable: ConfirmedUnplayableMediaException) {
@@ -591,6 +593,7 @@ internal suspend fun InnerTubeMusicApi.resolveAudioStreamInternal(
         }
         cacheResolvedStream(resolved, now, authScope, maxBitrateBps)
         lastResolvedStreams[resolutionKey(videoId, authScope, maxBitrateBps)] = resolved
+        observePremiumStream(resolved, authScope)
 
         logResolveAttempts(videoId, failed = false)
         resolved
