@@ -61,6 +61,11 @@ interface ListeningHistoryDao {
     @Query("SELECT * FROM listening_history ORDER BY listenedAtMillis DESC")
     suspend fun getAll(): List<ListeningHistoryEntity>
 
+    @Query(
+        "SELECT * FROM listening_history WHERE listenedAtMillis >= :startInclusiveMs AND listenedAtMillis < :endExclusiveMs ORDER BY listenedAtMillis DESC",
+    )
+    suspend fun getInRange(startInclusiveMs: Long, endExclusiveMs: Long): List<ListeningHistoryEntity>
+
     @Query("SELECT * FROM listening_history WHERE trackKey IN (:keys) ORDER BY listenedAtMillis DESC")
     suspend fun findByTrackKeys(keys: List<String>): List<ListeningHistoryEntity>
 
@@ -103,13 +108,13 @@ interface ListeningHistoryDao {
 
 /** Kept public so the real upgrade path can be exercised without deleting user data. */
 val LISTENING_HISTORY_MIGRATION = object : Migration(15, 16) {
-    override fun migrate(database: SupportSQLiteDatabase) {
-        database.execSQL("""CREATE TABLE IF NOT EXISTS `listening_history` (
+    override fun migrate(db: SupportSQLiteDatabase) {
+        db.execSQL("""CREATE TABLE IF NOT EXISTS `listening_history` (
             `eventId` TEXT NOT NULL, `trackKey` TEXT NOT NULL, `title` TEXT NOT NULL,
             `artist` TEXT NOT NULL, `album` TEXT NOT NULL, `listenedAtMillis` INTEGER NOT NULL,
             `durationMs` INTEGER NOT NULL, `source` TEXT NOT NULL, `sourceAccount` TEXT NOT NULL,
             PRIMARY KEY(`eventId`))""")
-        database.execSQL("CREATE INDEX IF NOT EXISTS `index_listening_history_listenedAtMillis` ON `listening_history` (`listenedAtMillis`)")
-        database.execSQL("CREATE INDEX IF NOT EXISTS `index_listening_history_trackKey` ON `listening_history` (`trackKey`)")
+        db.execSQL("CREATE INDEX IF NOT EXISTS `index_listening_history_listenedAtMillis` ON `listening_history` (`listenedAtMillis`)")
+        db.execSQL("CREATE INDEX IF NOT EXISTS `index_listening_history_trackKey` ON `listening_history` (`trackKey`)")
     }
 }
