@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="playback_button_style">Playback Button Style</string>
+    <string name="lyrics_style_wave">Wave</string>
+    <string name="lyrics_style_old">Old</string>
+    <string name="profile_picture_change">Change profile picture</string>
+    <string name="player_buttons_classic_desc">Wide play button with round skip buttons</string>
+    <string name="player_buttons_orbit_desc">Circular playback buttons with a bold center</string>
+    <string name="player_buttons_mosaic_desc">Asymmetric rounded playback buttons</string>
+    <string name="player_buttons_focus_desc">Compact tonal playback buttons</string>
+    <string name="player_buttons_gallery_desc">Soft square playback buttons</string>
+    <string name="player_minimize_video_to_16_9">Minimize video to 16:9</string>
+    <string name="settings_accent_color_label">Accent color</string>
+    <string name="settings_value_presets_and_custom_colors">%1$s · presets and custom colors</string>
+    <string name="settings_value_with_detail">%1$s (%2$s)</string>
+    <string name="settings_import_last_fm_scrobbles_into_listenbrainz">Import Last.fm scrobbles into ListenBrainz</string>
+    <string name="settings_mini_lyrics">Mini lyrics</string>
+    <string name="settings_show_the_current_synced_lyric_line_above_the_song_title">Show the current synced lyric line above the song title</string>
+    <string name="settings_show_when_paused">Show When Paused</string>
+    <string name="settings_keep_a_paused_card_on_your_discord_profile_for_up_to_10_minutes">Keep a Paused card on your Discord profile for up to 10 minutes</string>
+    <string name="stats_weekly_active_days_streak">%1$s active days this week · %2$sd streak</string>
+</resources>

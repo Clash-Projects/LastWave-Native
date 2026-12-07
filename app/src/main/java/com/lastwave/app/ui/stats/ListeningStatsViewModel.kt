@@ -45,6 +45,8 @@ class ListeningStatsViewModel @Inject constructor(
     private val accounts: ExtraScrobblerPreferences,
     private val extraStats: ExtraStatsRepository,
     private val listenBrainzImport: ListenBrainzHistoryImport,
+
+    @dagger.hilt.android.qualifiers.ApplicationContext private val localizationContext: android.content.Context,
 ) : ViewModel() {
     private val _uiState = MutableStateFlow(ListeningStatsUiState())
     val uiState = _uiState.asStateFlow()
@@ -271,7 +273,7 @@ class ListeningStatsViewModel @Inject constructor(
                 currentCoroutineContext().ensureActive()
                 if (generation == loadGeneration && _uiState.value.selectedSource == source) {
                     _uiState.update { it.copy(isLoading = false, isRefreshing = false,
-                        error = "Couldn't load ${source.label} statistics. Check the connection and try again.") }
+                        error = com.lastwave.app.util.AppLocaleManager.wrap(localizationContext).getString(com.lastwave.app.R.string.ui_couldn_t_load_1_s_statistics_check_the_connection_and_try_ag, (com.lastwave.app.util.AppLocaleManager.wrap(localizationContext).getString(source.labelRes)).toString())) }
                 }
             }
         }
@@ -376,7 +378,7 @@ class ListeningStatsViewModel @Inject constructor(
                 overallArtists.map { artist ->
                     CategoryRow(
                         title = artist.name,
-                        subtitle = "${artist.playCount} plays",
+                        subtitle = com.lastwave.app.util.AppLocaleManager.wrap(localizationContext).getString(com.lastwave.app.R.string.details_plays_count, (artist.playCount).toString()),
                         plays = artist.playCount.coerceAtMost(Int.MAX_VALUE.toLong()).toInt(),
                         artworkUrl = artist.artworkUrl,
                         artworkName = "artist:${artist.name}",
@@ -466,7 +468,7 @@ class ListeningStatsViewModel @Inject constructor(
         val isDurationEstimated = unmeasuredPlays > 0 && resolvedPlays > 0
 
         val cal = Calendar.getInstance()
-        val monthNames = arrayOf("Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec")
+        val monthNames = arrayOf(com.lastwave.app.util.AppLocaleManager.wrap(localizationContext).getString(com.lastwave.app.R.string.fr_month_jan), com.lastwave.app.util.AppLocaleManager.wrap(localizationContext).getString(com.lastwave.app.R.string.fr_month_feb), com.lastwave.app.util.AppLocaleManager.wrap(localizationContext).getString(com.lastwave.app.R.string.fr_month_mar), com.lastwave.app.util.AppLocaleManager.wrap(localizationContext).getString(com.lastwave.app.R.string.fr_month_apr), com.lastwave.app.util.AppLocaleManager.wrap(localizationContext).getString(com.lastwave.app.R.string.fr_month_may), com.lastwave.app.util.AppLocaleManager.wrap(localizationContext).getString(com.lastwave.app.R.string.fr_month_jun), com.lastwave.app.util.AppLocaleManager.wrap(localizationContext).getString(com.lastwave.app.R.string.fr_month_jul), com.lastwave.app.util.AppLocaleManager.wrap(localizationContext).getString(com.lastwave.app.R.string.fr_month_aug), com.lastwave.app.util.AppLocaleManager.wrap(localizationContext).getString(com.lastwave.app.R.string.fr_month_sep), com.lastwave.app.util.AppLocaleManager.wrap(localizationContext).getString(com.lastwave.app.R.string.fr_month_oct), com.lastwave.app.util.AppLocaleManager.wrap(localizationContext).getString(com.lastwave.app.R.string.fr_month_nov), com.lastwave.app.util.AppLocaleManager.wrap(localizationContext).getString(com.lastwave.app.R.string.fr_month_dec))
         val dayNames = arrayOf("", "Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat")
         val fullDayNames = arrayOf("", "Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday")
         val activeDayKeys = HashSet<Int>(minOf(events.size + 1, 512))
@@ -553,7 +555,7 @@ class ListeningStatsViewModel @Inject constructor(
 
         val scope = when {
             state.selectedSource != HomeStatsSource.LOCAL ->
-                "All-time totals come from ${state.selectedSource.label}. Timeline combines ${history.size} dated listens" +
+                "All-time totals come from ${com.lastwave.app.util.AppLocaleManager.wrap(localizationContext).getString(state.selectedSource.labelRes)}. Timeline combines ${history.size} dated listens" +
                     if (isDurationEstimated) " (~3.5m/play assumed where track duration wasn't provided)." else "."
             local?.hasLegacyTotals == true ->
                 "Local plays and imported history with original dates" +
@@ -704,7 +706,7 @@ class ListeningStatsViewModel @Inject constructor(
             ConsistencyScoreData(
                 score = rawScore,
                 rating = rating,
-                subtitle = "$recentActiveDays active days this week · ${streak}d streak",
+                subtitle = com.lastwave.app.util.AppLocaleManager.wrap(localizationContext).getString(com.lastwave.app.R.string.stats_weekly_active_days_streak, (recentActiveDays).toString(), (streak).toString()),
                 avgSessionMinutes = avgMin,
                 activeDaysThisWeek = recentActiveDays,
                 streakDays = streak,

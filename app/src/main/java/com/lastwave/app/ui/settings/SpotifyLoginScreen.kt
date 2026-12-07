@@ -83,6 +83,8 @@ fun SpotifyLoginScreen(
     openManualEntryInitially: Boolean = false,
     viewModel: SpotifyLoginViewModel = hiltViewModel(),
 ) {
+    val localizationContext = androidx.compose.ui.platform.LocalContext.current
+
     val context = LocalContext.current
     val isConnected by viewModel.isConnected.collectAsStateWithLifecycle()
     var isLoading by remember { mutableStateOf(true) }
@@ -109,20 +111,20 @@ fun SpotifyLoginScreen(
             SpotifyLoginViewModel.Outcome.CONNECTED -> {
                 if (captured) return
                 captured = true
-                Toast.makeText(context, "Spotify Canvas connected!", Toast.LENGTH_SHORT).show()
+                Toast.makeText(context, localizationContext.getString(com.lastwave.app.R.string.settings_spotify_canvas_connected), Toast.LENGTH_SHORT).show()
                 onConnected()
             }
             SpotifyLoginViewModel.Outcome.SESSION_REFUSED -> {
                 Log.w(LOG_TAG, "Spotify refused the session cookie")
                 Toast.makeText(
                     context,
-                    "Signed in, but Spotify refused the session. Sign in again, or paste a fresh cookie.",
+                    localizationContext.getString(com.lastwave.app.R.string.spotify_login_session_rejected_hint),
                     Toast.LENGTH_LONG,
                 ).show()
             }
             SpotifyLoginViewModel.Outcome.FAILED -> {
                 Log.w(LOG_TAG, "Failed to store sp_dc")
-                Toast.makeText(context, "Couldn't save the Spotify session.", Toast.LENGTH_SHORT).show()
+                Toast.makeText(context, localizationContext.getString(com.lastwave.app.R.string.settings_could_not_save_the_spotify_session), Toast.LENGTH_SHORT).show()
             }
         }
     }
@@ -216,8 +218,8 @@ fun SpotifyLoginScreen(
                 .padding(bottom = with(density) { keyboardClearancePx.toDp() }),
         ) {
             ExpressiveHeader(
-                title = "Connect Spotify",
-                subtitle = "Sign in to unlock Spotify Canvas video loops",
+                title = localizationContext.getString(com.lastwave.app.R.string.settings_connect_spotify),
+                subtitle = localizationContext.getString(com.lastwave.app.R.string.settings_sign_in_to_unlock_spotify_canvas_video_loops),
                 onBack = onBack,
                 actions = {
                     if (isConnected) {
@@ -240,7 +242,7 @@ fun SpotifyLoginScreen(
                                 captured = false
                                 capturedSpdc = null
                                 webViewRef?.loadUrl(SpotifyLoginUrls.LOGIN_URL)
-                                android.widget.Toast.makeText(context, "Spotify disconnected", android.widget.Toast.LENGTH_SHORT).show()
+                                android.widget.Toast.makeText(context, localizationContext.getString(com.lastwave.app.R.string.settings_spotify_disconnected), android.widget.Toast.LENGTH_SHORT).show()
                             },
                             colors = IconButtonDefaults.filledTonalIconButtonColors(
                                 containerColor = MaterialTheme.colorScheme.errorContainer,
@@ -249,7 +251,7 @@ fun SpotifyLoginScreen(
                         ) {
                             Icon(
                                 imageVector = Icons.Rounded.Logout,
-                                contentDescription = "Log out of Spotify",
+                                contentDescription = localizationContext.getString(com.lastwave.app.R.string.settings_log_out_of_spotify),
                                 tint = MaterialTheme.colorScheme.onErrorContainer,
                             )
                         }
@@ -263,7 +265,7 @@ fun SpotifyLoginScreen(
                     ) {
                         Icon(
                             imageVector = Icons.Rounded.Key,
-                            contentDescription = "Manual sp_dc cookie entry",
+                            contentDescription = localizationContext.getString(com.lastwave.app.R.string.settings_manual_sp_dc_cookie_entry),
                             tint = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
@@ -471,13 +473,13 @@ fun SpotifyLoginScreen(
                             verticalArrangement = Arrangement.Center,
                         ) {
                             Text(
-                                "Unable to load Spotify login page directly.",
+                                localizationContext.getString(com.lastwave.app.R.string.settings_unable_to_load_spotify_login_page_directly),
                                 style = MaterialTheme.typography.titleMedium,
                                 color = MaterialTheme.colorScheme.onSurface,
                             )
                             Spacer(Modifier.height(8.dp))
                             Text(
-                                "You can reload the page or paste your sp_dc cookie manually.",
+                                localizationContext.getString(com.lastwave.app.R.string.settings_you_can_reload_the_page_or_paste_your_sp_dc_cookie_manually),
                                 style = MaterialTheme.typography.bodyMedium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
@@ -491,14 +493,14 @@ fun SpotifyLoginScreen(
                                 ) {
                                     Icon(Icons.Rounded.Refresh, contentDescription = null, modifier = Modifier.size(18.dp))
                                     Spacer(Modifier.size(6.dp))
-                                    Text("Reload")
+                                    Text(localizationContext.getString(com.lastwave.app.R.string.settings_reload))
                                 }
                                 OutlinedButton(
                                     onClick = { showManualDialog = true },
                                 ) {
                                     Icon(Icons.Rounded.Key, contentDescription = null, modifier = Modifier.size(18.dp))
                                     Spacer(Modifier.size(6.dp))
-                                    Text("Enter Cookie")
+                                    Text(localizationContext.getString(com.lastwave.app.R.string.settings_enter_cookie))
                                 }
                             }
                         }
@@ -528,13 +530,13 @@ fun SpotifyLoginScreen(
                             // post-login page has loaded.
                             val found = captureSpDc(lastUrl ?: webViewRef?.url)
                             if (!found) {
-                                Toast.makeText(context, "No Spotify session detected. Log in above first.", Toast.LENGTH_SHORT).show()
+                                Toast.makeText(context, localizationContext.getString(com.lastwave.app.R.string.settings_no_spotify_session_detected_log_in_above_first), Toast.LENGTH_SHORT).show()
                             }
                         },
                     ) {
                         Icon(Icons.Rounded.Check, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(Modifier.size(6.dp))
-                        Text("Check Login")
+                        Text(localizationContext.getString(com.lastwave.app.R.string.settings_check_login))
                     }
 
                     OutlinedButton(
@@ -551,7 +553,7 @@ fun SpotifyLoginScreen(
                     ) {
                         Icon(Icons.Rounded.ContentPaste, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(Modifier.size(6.dp))
-                        Text("Paste sp_dc")
+                        Text(localizationContext.getString(com.lastwave.app.R.string.settings_paste_sp_dc))
                     }
 
                     FilledTonalIconButton(
@@ -562,7 +564,7 @@ fun SpotifyLoginScreen(
                             }
                         },
                     ) {
-                        Icon(Icons.AutoMirrored.Rounded.OpenInNew, contentDescription = "Open in Browser")
+                        Icon(Icons.AutoMirrored.Rounded.OpenInNew, contentDescription = localizationContext.getString(com.lastwave.app.R.string.settings_open_in_browser))
                     }
                 }
             }
@@ -571,11 +573,11 @@ fun SpotifyLoginScreen(
         if (showManualDialog) {
             AlertDialog(
                 onDismissRequest = { showManualDialog = false },
-                title = { Text("Manual sp_dc Entry") },
+                title = { Text(localizationContext.getString(com.lastwave.app.R.string.settings_manual_sp_dc_entry)) },
                 text = {
                     Column {
                         Text(
-                            "Paste your Spotify 'sp_dc' cookie value from your web browser developer tools:",
+                            localizationContext.getString(com.lastwave.app.R.string.settings_paste_your_spotify_sp_dc_cookie_value_from_your_web_browser_developer_tools),
                             style = MaterialTheme.typography.bodyMedium,
                         )
                         Spacer(Modifier.height(12.dp))
@@ -604,12 +606,12 @@ fun SpotifyLoginScreen(
                             }
                         },
                     ) {
-                        Text("Save")
+                        Text(localizationContext.getString(com.lastwave.app.R.string.common_save))
                     }
                 },
                 dismissButton = {
                     TextButton(onClick = { showManualDialog = false }) {
-                        Text("Cancel")
+                        Text(localizationContext.getString(com.lastwave.app.R.string.common_cancel))
                     }
                 },
             )

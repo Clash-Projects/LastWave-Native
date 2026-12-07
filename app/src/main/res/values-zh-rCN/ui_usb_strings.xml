@@ -1,0 +1,21 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_usb_volume_auto_title" formatted="false">"硬件音量，软件备用"</string>
+    <string name="settings_usb_volume_auto_desc" formatted="false">"DAC 支持时使用硬件音量，否则使用软件音量"</string>
+    <string name="settings_usb_volume_software_title" formatted="false">"软件音量"</string>
+    <string name="settings_audio_pcm_scaled_by_the_app_dac_hardware_level_parked_at_0_db" formatted="false">"由应用调节 PCM 音量 • DAC 硬件音量保持 0 dB"</string>
+    <string name="settings_usb_volume_fixed_title" formatted="false">"固定 100%（位完美）"</string>
+    <string name="settings_usb_volume_fixed_desc" formatted="false">"绕过应用的所有音量缩放 • 请使用 DAC 的实体音量按钮"</string>
+    <string name="settings_haptics_mode_whole_song_title" formatted="false">"整首歌曲"</string>
+    <string name="settings_haptics_mode_whole_song_desc" formatted="false">"全频段轻触、低频冲击与节奏触感"</string>
+    <string name="settings_audio_bass_and_beats" formatted="false">"低音与节拍"</string>
+    <string name="settings_haptics_mode_bass_and_beats_desc" formatted="false">"深沉超低音与鼓点瞬态（40–130 Hz）"</string>
+    <string name="settings_haptics_mode_vocals_only_title" formatted="false">"仅人声"</string>
+    <string name="settings_haptics_mode_vocals_only_desc" formatted="false">"跟随主唱的乐句与重音（300–3,200 Hz）"</string>
+    <string name="settings_audio_light" formatted="false">"轻柔"</string>
+    <string name="settings_haptics_intensity_medium_title" formatted="false">"适中"</string>
+    <string name="settings_haptics_intensity_strong_title" formatted="false">"强烈"</string>
+    <string name="settings_haptics_engine_auto_title" formatted="false">"自动（精密 DSP）"</string>
+    <string name="settings_haptics_engine_dsp_precision_title" formatted="false">"精密 DSP（推荐）"</string>
+    <string name="settings_haptics_engine_hardware_native_title" formatted="false">"Android 原生触感生成器"</string>
+</resources>

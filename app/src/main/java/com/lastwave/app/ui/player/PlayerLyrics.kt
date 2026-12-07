@@ -196,6 +196,8 @@ internal fun PlayerInlineLyrics(
     accentColor: Color = MaterialTheme.colorScheme.primary,
     onLongClickShare: ((Int) -> Unit)? = null,
 ) {
+    val localizationContext = androidx.compose.ui.platform.LocalContext.current
+
     val track = state.current ?: return
     // Sub-lines grow in and out together, as on the lyrics screen.
     val subReveal = remember { Animatable(if (subLines != null) 1f else 0f) }
@@ -230,7 +232,7 @@ internal fun PlayerInlineLyrics(
                         meaningful.isNotEmpty() && meaningful.count { it.isRtl } > meaningful.size / 2
                     }
                     val isAppleMusic = remember(target.source) {
-                        target.source?.contains("Apple Music", ignoreCase = true) == true
+                        target.source?.contains(localizationContext.getString(com.lastwave.app.R.string.lyrics_provider_apple_music_title), ignoreCase = true) == true
                     }
                     val currentTextStyle = LocalTextStyle.current
                     val useAppFont = MaterialTheme.typography.bodyLarge.fontFamily != FontFamily.Default
@@ -327,6 +329,8 @@ internal fun PlayerLyricsActions(
     onSelectLyricsProvider: ((LyricsProvider) -> Unit)?,
     onTryAnotherLyricsSource: (() -> Unit)?,
 ) {
+    val localizationContext = androidx.compose.ui.platform.LocalContext.current
+
     var showOptions by remember { mutableStateOf(false) }
     var showSource by rememberSaveable { mutableStateOf(false) }
     var showShare by rememberSaveable { mutableStateOf(false) }
@@ -338,9 +342,9 @@ internal fun PlayerLyricsActions(
         ui.shareRequestLineIndex = null
     }
     Row(verticalAlignment = Alignment.CenterVertically) {
-        LyricsGlassButton(Icons.Rounded.Fullscreen, "Fullscreen lyrics", onOpenFullLyrics)
+        LyricsGlassButton(Icons.Rounded.Fullscreen, localizationContext.getString(com.lastwave.app.R.string.player_fullscreen_lyrics), onOpenFullLyrics)
         Spacer(Modifier.width(10.dp))
-        LyricsGlassButton(Icons.Rounded.MoreVert, "Lyrics options") { showOptions = true }
+        LyricsGlassButton(Icons.Rounded.MoreVert, localizationContext.getString(com.lastwave.app.R.string.player_lyrics_options)) { showOptions = true }
     }
     if (showOptions) {
         LyricsOptionsMenuDialog(

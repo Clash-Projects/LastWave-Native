@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="lyrics_provider_lrc_red_title">lrc.red</string>
+    <string name="lyrics_provider_apple_music_title">Apple Music</string>
+    <string name="lyrics_provider_better_lyrics_title">BetterLyrics</string>
+    <string name="lyrics_provider_better_lyrics_portato_title">QQ Karaoke</string>
+    <string name="lyrics_provider_kugou_title">Kugou</string>
+    <string name="lyrics_provider_bini_lyrics_title">Syllable-Sync</string>
+    <string name="lyrics_provider_lrclib_title">LRCLIB</string>
+    <string name="lyrics_provider_lyrics_plus_title">LyricsPlus</string>
+    <string name="lyrics_provider_unison_title">Unison</string>
+    <!-- Translators: keep the YouTube brand name; translate only Captions. -->
+    <string name="lyrics_provider_youtube_captions_title">YouTube Captions</string>
+    <string name="lyrics_provider_youtube_music_desc">Time-synced &amp; plain lyrics from the video\'s Lyrics tab first</string>
+    <string name="lyrics_provider_megalobiz_title">Megalobiz</string>
+    <string name="lyrics_provider_genius_title">Genius</string>
+    <string name="lyrics_provider_youlyplus_title">YouLyPlus</string>
+    <string name="lyrics_provider_youlyplus_desc">Word-synced lyrics with line and plain fallbacks</string>
+    <string name="lyrics_provider_netease_title">NetEase</string>
+    <string name="lyrics_provider_netease_desc">Word-synced lyrics with line-synced fallback</string>
+    <string name="common_paxsenix">Paxsenix</string>
+    <string name="player_button_style_classic_title">Classic</string>
+    <string name="common_the_original_artwork_player">The original artwork player</string>
+    <string name="player_button_style_orbit_title">Orbit</string>
+    <string name="common_circular_artwork_and_a_spacious_centered_stage">Circular artwork and a spacious centered stage</string>
+    <string name="player_button_style_mosaic_title">Mosaic</string>
+    <string name="common_asymmetric_artwork_with_a_bold_editorial_title">Asymmetric artwork with a bold editorial title</string>
+    <string name="common_a_compact_sleeve_above_a_soft_tonal_control_deck">A compact sleeve above a soft tonal control deck</string>
+    <string name="player_button_style_gallery_title">Gallery</string>
+    <string name="common_an_arched_artwork_portrait_with_a_quiet_caption">An arched artwork portrait with a quiet caption</string>
+</resources>

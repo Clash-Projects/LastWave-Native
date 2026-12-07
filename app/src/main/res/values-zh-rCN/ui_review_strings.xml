@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="playback_button_style">播放按钮样式</string>
+    <string name="lyrics_style_wave">波浪</string>
+    <string name="lyrics_style_old">经典</string>
+    <string name="profile_picture_change">更换头像</string>
+    <string name="player_buttons_classic_desc">宽幅播放按钮与圆形切歌按钮</string>
+    <string name="player_buttons_orbit_desc">圆形播放按钮与醒目的中心布局</string>
+    <string name="player_buttons_mosaic_desc">不对称圆角播放按钮</string>
+    <string name="player_buttons_focus_desc">紧凑的柔和色调播放按钮</string>
+    <string name="player_buttons_gallery_desc">柔和的方形播放按钮</string>
+    <string name="player_minimize_video_to_16_9">将视频缩小为16:9</string>
+    <string name="settings_accent_color_label">强调色</string>
+    <string name="settings_value_presets_and_custom_colors">%1$s · 预设和自定义颜色</string>
+    <string name="settings_value_with_detail">%1$s（%2$s）</string>
+    <string name="settings_import_last_fm_scrobbles_into_listenbrainz">将 Last.fm 听歌记录导入 ListenBrainz</string>
+    <string name="settings_mini_lyrics">迷你歌词</string>
+    <string name="settings_show_the_current_synced_lyric_line_above_the_song_title">在歌名上方显示当前同步歌词</string>
+    <string name="settings_show_when_paused">暂停时显示</string>
+    <string name="settings_keep_a_paused_card_on_your_discord_profile_for_up_to_10_minutes">暂停后在 Discord 个人资料中保留卡片，最长10分钟</string>
+    <string name="stats_weekly_active_days_streak">本周活跃%1$s天 · 连续%2$s天</string>
+</resources>

@@ -1,0 +1,76 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ui_1_s_is_now_available_locally">"%1$s is now available locally"</string>
+    <string name="ui_1_s_songs_moved_to_2_s">"%1$s songs moved to %2$s"</string>
+    <string name="ui_active_days" formatted="false">"Active days"</string>
+    <string name="ui_bit_perfect_mode_bypasses_eq_processing_turn_it_off_in_audio" formatted="false">"Bit-Perfect Mode bypasses EQ processing. Turn it off in Audio &amp; Playback to hear these adjustments."</string>
+    <string name="ui_choose_a_preset" formatted="false">"Choose a preset"</string>
+    <string name="ui_choose_playlists_1_s">"Choose playlists (%1$s)"</string>
+    <string name="ui_choose_preferred_synced_lyrics_provider_lrclib_apple_music_e" formatted="false">"Choose preferred synced lyrics provider (LRCLIB, Apple Music, etc.)"</string>
+    <string name="ui_choose_profile_image" formatted="false">"Choose profile image"</string>
+    <string name="ui_choose_whether_statistics_shows_local_last_fm_listenbrainz_o" formatted="false">"Choose whether Statistics shows Local, Last.fm, ListenBrainz or Libre.fm"</string>
+    <string name="ui_choose_which_phone_playlists_appear_on_the_watch" formatted="false">"Choose which phone playlists appear on the watch"</string>
+    <string name="ui_choose_which_source_powers_the_statistics_tab" formatted="false">"Choose which source powers the Statistics tab."</string>
+    <string name="ui_choose_your_headphones_and_hear_a_balanced_response" formatted="false">"Choose your headphones and hear a balanced response"</string>
+    <string name="ui_classic_orbit_mosaic_focus_and_gallery_experimental_players" formatted="false">"Classic, Orbit, Mosaic, Focus and Gallery experimental players"</string>
+    <string name="ui_connected_watch" formatted="false">"Connected watch"</string>
+    <string name="ui_consecutive_days_with_a_dated_listen" formatted="false">"Consecutive days with a dated listen"</string>
+    <string name="ui_copied_to_1_s_but_couldn_t_remove_them_here">"Copied to %1$s, but couldn\'t remove them here"</string>
+    <string name="ui_could_not_refresh_watch_playlists" formatted="false">"Could not refresh watch playlists"</string>
+    <string name="ui_couldn_t_load_1_s_statistics_check_the_connection_and_try_ag">"Couldn\'t load %1$s statistics. Check the connection and try again."</string>
+    <string name="ui_couldn_t_load_1_s_stats_pull_down_to_retry">"Couldn\'t load %1$s stats. Pull down to retry."</string>
+    <string name="ui_couldn_t_load_more_1_s_listens_pull_down_to_retry">"Couldn\'t load more %1$s listens. Pull down to retry."</string>
+    <string name="ui_couldn_t_move_songs" formatted="false">"Couldn\'t move songs"</string>
+    <string name="ui_crop_music_videos_to_fill_the_player_with_a_soft_blur_below_" formatted="false">"Crop music videos to fill the player, with a soft blur below the artwork"</string>
+    <string name="ui_crop_synced_videos_to_fill_now_playing_with_a_soft_lower_blu" formatted="false">"Crop synced videos to fill Now Playing with a soft lower blur"</string>
+    <string name="ui_edits_save_automatically" formatted="false">"Edits save automatically"</string>
+    <string name="ui_failed_to_discover_genre_tracks" formatted="false">"Failed to discover genre tracks"</string>
+    <string name="ui_failed_to_load_playlist_preview" formatted="false">"Failed to load playlist preview"</string>
+    <string name="ui_failed_to_search_playlists" formatted="false">"Failed to search playlists"</string>
+    <string name="ui_find_your_sound" formatted="false">"Find your sound"</string>
+    <string name="ui_follows_now_playing_1_s">"Follows Now Playing • %1$s"</string>
+    <string name="ui_full_screen_music_video" formatted="false">"Full Screen Music Video"</string>
+    <string name="ui_headphone_correction" formatted="false">"Headphone correction"</string>
+    <string name="ui_in_focus" formatted="false">"IN FOCUS"</string>
+    <string name="ui_import_your_listenbrainz_listens_directly_into_local_stats" formatted="false">"Import your ListenBrainz listens directly into Local stats."</string>
+    <string name="ui_importing_listening_history" formatted="false">"Importing listening history"</string>
+    <string name="ui_install_lastwave_on_your_paired_wear_os_watch_music_plays_on" formatted="false">"Install LastWave on your paired Wear OS watch. Music plays on your phone; the watch controls playback."</string>
+    <string name="ui_listenbrainz_local_data" formatted="false">"ListenBrainz -&gt; Local data"</string>
+    <string name="ui_listenbrainz_history_on_this_device" formatted="false">"ListenBrainz history on this device"</string>
+    <string name="ui_longest_recorded_streak" formatted="false">"Longest recorded streak"</string>
+    <string name="ui_lyrics_background" formatted="false">"Lyrics Background"</string>
+    <string name="ui_music" formatted="false">"Music"</string>
+    <string name="ui_now_playing" formatted="false">"NOW\nPLAYING"</string>
+    <string name="ui_no_1_s_rankings_available_for_this_range">"No %1$s rankings available for this range."</string>
+    <string name="ui_no_playlists_available_yet" formatted="false">"No playlists available yet."</string>
+    <string name="ui_no_watch_connected" formatted="false">"No watch connected"</string>
+    <string name="ui_now_playing_design" formatted="false">"Now Playing Design"</string>
+    <string name="ui_now_playing_design_experimental" formatted="false">"Now Playing Design (Experimental)"</string>
+    <string name="ui_on_repeat" formatted="false">"On repeat"</string>
+    <string name="ui_only_selected_playlists_appear_on_the_watch_changes_sync_whi" formatted="false">"Only selected playlists appear on the watch. Changes sync while the watch app is open."</string>
+    <string name="ui_open_direct_pcm_out_via_private_android_audiotrack_c_api_fla" formatted="false">"Open direct_pcm_out via private Android AudioTrack C++ API (flag DIRECT, Android 10+)"</string>
+    <string name="ui_play_music_in_lastwave_or_save_your_listenbrainz_history_fro" formatted="false">"Play music in LastWave, or save your ListenBrainz history from Settings → Scrobblers → ListenBrainz."</string>
+    <string name="ui_reading_your_listening_history" formatted="false">"Reading your listening history"</string>
+    <string name="ui_recorded_time" formatted="false">"Recorded time"</string>
+    <string name="ui_refresh_connection" formatted="false">"Refresh connection"</string>
+    <string name="ui_reset_to_youtube_music_image" formatted="false">"Reset to YouTube Music image"</string>
+    <string name="ui_resume_import" formatted="false">"Resume import"</string>
+    <string name="ui_save_your_complete_listening_history_for_offline_local_stati" formatted="false">"Save your complete listening history for offline Local statistics. Original dates are preserved; syncing again skips duplicates."</string>
+    <string name="ui_shape_your_sound" formatted="false">"Shape your sound"</string>
+    <string name="ui_statistics_provider" formatted="false">"Statistics provider"</string>
+    <string name="ui_sync_history_to_local" formatted="false">"Sync history to Local"</string>
+    <string name="ui_syncing_listenbrainz_history" formatted="false">"Syncing ListenBrainz history"</string>
+    <string name="ui_tap_a_bar_to_see_its_value" formatted="false">"Tap a bar to see its value"</string>
+    <string name="ui_the_current_sound_stays_active_as_custom" formatted="false">"The current sound stays active as Custom."</string>
+    <string name="ui_there_are_no_dated_listens_in_this_range_try_all_time_or_cho" formatted="false">"There are no dated listens in this range. Try All Time or choose another source."</string>
+    <string name="ui_unable_to_read_this_image" formatted="false">"Unable to read this image"</string>
+    <string name="ui_uses_the_same_background_selected_for_now_playing" formatted="false">"Uses the same background selected for Now Playing"</string>
+    <string name="ui_view_paired_wear_os_watch_status_and_sync" formatted="false">"View paired Wear OS watch status and sync"</string>
+    <string name="ui_watch" formatted="false">"Watch"</string>
+    <string name="ui_watch_playlist_selection_saved" formatted="false">"Watch playlist selection saved"</string>
+    <string name="ui_watch_playlists" formatted="false">"Watch playlists"</string>
+    <string name="ui_your_listening_space" formatted="false">"Your listening space"</string>
+    <string name="ui_your_listening_in_focus" formatted="false">"Your listening, in focus"</string>
+    <string name="ui_your_next_listen_starts_the_story" formatted="false">"Your next listen starts the story"</string>
+    <string name="ui_1_s_db_drag_a_band_to_fine_tune">"±%1$s dB • drag a band to fine-tune"</string>
+</resources>

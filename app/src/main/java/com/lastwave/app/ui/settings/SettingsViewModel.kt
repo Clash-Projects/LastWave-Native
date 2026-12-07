@@ -151,7 +151,7 @@ class SettingsViewModel @Inject constructor(
         viewModelScope.launch(kotlinx.coroutines.NonCancellable) {
             settingsPreferences.setWatchSyncedPlaylistIds(ids)
             phoneWearableBridge.get().pushSyncedPlaylistsToWatch()
-            showToast("Watch playlist selection saved")
+            showToast(com.lastwave.app.util.AppLocaleManager.wrap(context).getString(com.lastwave.app.R.string.ui_watch_playlist_selection_saved))
         }
     }
 
@@ -162,7 +162,7 @@ class SettingsViewModel @Inject constructor(
                 _availableWatchPlaylists.value = phoneWearableBridge.get().getAvailableWatchPlaylists()
             } catch (error: Exception) {
                 kotlinx.coroutines.currentCoroutineContext().ensureActive()
-                showToast("Could not refresh watch playlists")
+                showToast(com.lastwave.app.util.AppLocaleManager.wrap(context).getString(com.lastwave.app.R.string.ui_could_not_refresh_watch_playlists))
             }
         }
     }
@@ -268,7 +268,7 @@ class SettingsViewModel @Inject constructor(
         .stateIn(viewModelScope, SettingsSharing, true)
 
     fun setDiscordPresenceEnabled(enabled: Boolean) {
-        launchSettingsAction("update Discord presence") {
+        launchSettingsAction(com.lastwave.app.util.AppLocaleManager.wrap(context).getString(com.lastwave.app.R.string.settings_update_discord_presence)) {
             discordPresencePreferences.setEnabled(enabled)
         }
     }
@@ -341,7 +341,7 @@ class SettingsViewModel @Inject constructor(
                         _searchResults.value = emptyList()
                     } else {
                         val results = withContext(Dispatchers.Default) {
-                            FuzzyMatcher.search(query, SettingsSearchIndex.allEntries)
+                            FuzzyMatcher.search(query, SettingsSearchIndex.allEntries(context))
                         }
                         _searchResults.value = results
                     }
@@ -390,7 +390,7 @@ class SettingsViewModel @Inject constructor(
                 android.util.Log.e(SETTINGS_TAG, "Failed to $action", error)
                 val toast = runCatching {
                     appContext.getString(com.lastwave.app.R.string.toast_action_fail, action)
-                }.getOrDefault("Couldn't $action. Please try again.")
+                }.getOrDefault(com.lastwave.app.util.AppLocaleManager.wrap(context).getString(com.lastwave.app.R.string.toast_action_fail, (action).toString()))
                 _uiState.update { state ->
                     state.copy(toastMessage = toast)
                 }
@@ -400,7 +400,7 @@ class SettingsViewModel @Inject constructor(
                 android.util.Log.e(SETTINGS_TAG, "Unsupported platform action: $action", error)
                 val toast = runCatching {
                     appContext.getString(com.lastwave.app.R.string.toast_unsupported)
-                }.getOrDefault("This action isn't supported on this device.")
+                }.getOrDefault(com.lastwave.app.util.AppLocaleManager.wrap(context).getString(com.lastwave.app.R.string.toast_unsupported))
                 _uiState.update { state ->
                     state.copy(toastMessage = toast)
                 }
@@ -444,7 +444,7 @@ class SettingsViewModel @Inject constructor(
     }
 
     fun refreshRecommendationExclusionCount() {
-        launchSettingsAction("refresh exclusions") {
+        launchSettingsAction(com.lastwave.app.util.AppLocaleManager.wrap(context).getString(com.lastwave.app.R.string.settings_refresh_exclusions)) {
             val count = generateRepository.recommendationExclusionCount()
             _uiState.update { it.copy(recommendationExclusionCount = count) }
         }
@@ -458,12 +458,12 @@ class SettingsViewModel @Inject constructor(
 
     val listenBrainzAccount: StateFlow<ScrobblerAccount> = extraScrobblerPreferences
         .account(ExtraService.LISTENBRAINZ)
-        .withSettingsFallback("ListenBrainz account", ScrobblerAccount())
+        .withSettingsFallback(com.lastwave.app.util.AppLocaleManager.wrap(context).getString(com.lastwave.app.R.string.settings_listenbrainz_account), ScrobblerAccount())
         .stateIn(viewModelScope, SettingsSharing, ScrobblerAccount())
 
     val libreFmAccount: StateFlow<ScrobblerAccount> = extraScrobblerPreferences
         .account(ExtraService.LIBREFM)
-        .withSettingsFallback("Libre.fm account", ScrobblerAccount())
+        .withSettingsFallback(com.lastwave.app.util.AppLocaleManager.wrap(context).getString(com.lastwave.app.R.string.settings_libre_fm_account), ScrobblerAccount())
         .stateIn(viewModelScope, SettingsSharing, ScrobblerAccount())
 
     private val _scrobblerConnections = MutableStateFlow<Map<ExtraService, ScrobblerConnectionState>>(emptyMap())
@@ -533,7 +533,7 @@ class SettingsViewModel @Inject constructor(
             _uiState.update { it.copy(toastMessage = appContext.getString(com.lastwave.app.R.string.toast_key_short)) }
             return
         }
-        launchSettingsAction("save API credentials") {
+        launchSettingsAction(com.lastwave.app.util.AppLocaleManager.wrap(context).getString(com.lastwave.app.R.string.settings_save_api_credentials)) {
             authRepository.saveApiCredentials(key, secret)
             _uiState.update { it.copy(toastMessage = appContext.getString(com.lastwave.app.R.string.toast_key_saved)) }
         }
@@ -541,7 +541,7 @@ class SettingsViewModel @Inject constructor(
 
     /** Forgets the saved key (e.g. it was revoked). Reconnecting needs a key again. */
     fun clearApiKey() {
-        launchSettingsAction("remove the API key") {
+        launchSettingsAction(com.lastwave.app.util.AppLocaleManager.wrap(context).getString(com.lastwave.app.R.string.settings_remove_the_api_key)) {
             sessionPreferences.setApiCredentials("", "")
             _uiState.update { it.copy(toastMessage = appContext.getString(com.lastwave.app.R.string.toast_key_removed)) }
         }
@@ -568,7 +568,7 @@ class SettingsViewModel @Inject constructor(
                     val result = authRepository.completeWebAuth(token)
                     if (result.isFailure) {
                         _uiState.update {
-                            it.copy(toastMessage = result.exceptionOrNull()?.message ?: "Could not connect Last.fm")
+                            it.copy(toastMessage = result.exceptionOrNull()?.message ?: com.lastwave.app.util.AppLocaleManager.wrap(context).getString(com.lastwave.app.R.string.settings_could_not_connect_last_fm))
                         }
                     } else {
                         runCatching { sessionPreferences.exitGuestMode() }
@@ -604,7 +604,7 @@ class SettingsViewModel @Inject constructor(
     }
 
     fun disconnectLastFm() {
-        launchSettingsAction("disconnect Last.fm") {
+        launchSettingsAction(com.lastwave.app.util.AppLocaleManager.wrap(context).getString(com.lastwave.app.R.string.settings_disconnect_last_fm)) {
             authRepository.signOut()
             if (misc.value.statsProvider == "LAST_FM") {
                 settingsPreferences.setStatsProvider(null)
@@ -615,14 +615,14 @@ class SettingsViewModel @Inject constructor(
     }
 
     fun logOut(onComplete: () -> Unit) {
-        launchSettingsAction("log out") {
+        launchSettingsAction(com.lastwave.app.util.AppLocaleManager.wrap(context).getString(com.lastwave.app.R.string.settings_log_out)) {
             sessionPreferences.logOutApiCredentials()
             onComplete()
         }
     }
 
     fun clearSession(onComplete: () -> Unit) {
-        launchSettingsAction("clear the session") {
+        launchSettingsAction(com.lastwave.app.util.AppLocaleManager.wrap(context).getString(com.lastwave.app.R.string.settings_clear_the_session)) {
             sessionPreferences.clearAll()
             onComplete()
         }
@@ -660,7 +660,7 @@ class SettingsViewModel @Inject constructor(
     fun setDownloadQuality(quality: Int) = launchSettingsAction("update download quality") { settingsPreferences.setDownloadQuality(quality) }
     fun setStudioMasterClarity(enabled: Boolean) {
         // Apply immediately; DataStore persists the same state for future engine instances.
-        launchSettingsAction("update Studio Master Clarity") {
+        launchSettingsAction(com.lastwave.app.util.AppLocaleManager.wrap(context).getString(com.lastwave.app.R.string.settings_update_studio_master_clarity)) {
             applyNativeAudio { it.setStudioMasterClarity(enabled) }
             settingsPreferences.setStudioMasterClarity(enabled)
             if (enabled) {
@@ -672,7 +672,7 @@ class SettingsViewModel @Inject constructor(
         }
     }
     fun setBitPerfectEnabled(enabled: Boolean) {
-        launchSettingsAction("update Bit-Perfect mode") {
+        launchSettingsAction(com.lastwave.app.util.AppLocaleManager.wrap(context).getString(com.lastwave.app.R.string.settings_update_bit_perfect_mode)) {
             applyNativeAudio { it.setBitPerfect(enabled) }
             settingsPreferences.setBitPerfectEnabled(enabled)
             UsbExclusivePrefs.setEnabled(context, enabled)
@@ -764,7 +764,7 @@ class SettingsViewModel @Inject constructor(
 
     val usbExclusiveEnabled: StateFlow<Boolean> =
         UsbExclusivePrefs.enabledFlow(context)
-            .withSettingsFallback("USB exclusive output", false)
+            .withSettingsFallback(com.lastwave.app.util.AppLocaleManager.wrap(context).getString(com.lastwave.app.R.string.settings_usb_exclusive_output), false)
             .stateIn(viewModelScope, SettingsSharing, false)
 
     val usbBufferDurationMs = UsbExclusivePrefs.bufferDurationFlow(context)
@@ -867,19 +867,19 @@ class SettingsViewModel @Inject constructor(
         .stateIn(viewModelScope, SettingsSharing, com.lastwave.app.playback.LoudnessSettings())
 
     fun setLoudnessMode(mode: com.lastwave.app.playback.LoudnessMode) =
-        launchSettingsAction("update loudness mode") { loudnessPrefs.setMode(mode) }
+        launchSettingsAction(com.lastwave.app.util.AppLocaleManager.wrap(context).getString(com.lastwave.app.R.string.settings_update_loudness_mode)) { loudnessPrefs.setMode(mode) }
 
     fun setLoudnessPreamp(preampDb: Float) =
-        launchSettingsAction("update loudness preamp") { loudnessPrefs.setPreampDb(preampDb) }
+        launchSettingsAction(com.lastwave.app.util.AppLocaleManager.wrap(context).getString(com.lastwave.app.R.string.settings_update_loudness_preamp)) { loudnessPrefs.setPreampDb(preampDb) }
     fun setPodcastsEnabled(enabled: Boolean) = launchSettingsAction("update podcasts setting") {
         settingsPreferences.setPodcastsEnabled(enabled)
     }
     fun setStopPlaybackOnTaskRemoved(enabled: Boolean) =
-        launchSettingsAction("update stop playback on recents setting") {
+        launchSettingsAction(com.lastwave.app.util.AppLocaleManager.wrap(context).getString(com.lastwave.app.R.string.settings_update_stop_playback_on_recents_setting)) {
             settingsPreferences.setStopPlaybackOnTaskRemoved(enabled)
         }
     fun setPauseOnZeroVolume(enabled: Boolean) =
-        launchSettingsAction("update pause on zero volume setting") {
+        launchSettingsAction(com.lastwave.app.util.AppLocaleManager.wrap(context).getString(com.lastwave.app.R.string.settings_update_pause_on_zero_volume_setting)) {
             settingsPreferences.setPauseOnZeroVolume(enabled)
         }
     fun setWordByWordLyrics(enabled: Boolean) = launchSettingsAction("update word-by-word lyrics") { settingsPreferences.setWordByWordLyrics(enabled) }
@@ -904,7 +904,7 @@ class SettingsViewModel @Inject constructor(
     }
 
     fun setAutoMixDurationMode(mode: com.lastwave.app.playback.automix.api.TransitionDurationMode) =
-        launchSettingsAction("update automix mode") {
+        launchSettingsAction(com.lastwave.app.util.AppLocaleManager.wrap(context).getString(com.lastwave.app.R.string.settings_update_automix_mode)) {
             autoMixPreferences.setDurationMode(mode)
         }
 
@@ -918,7 +918,7 @@ class SettingsViewModel @Inject constructor(
 
 
     fun setAutoMixThermalProfile(profile: com.lastwave.app.playback.automix.api.ThermalProfile) =
-        launchSettingsAction("update automix thermal profile") {
+        launchSettingsAction(com.lastwave.app.util.AppLocaleManager.wrap(context).getString(com.lastwave.app.R.string.settings_update_automix_thermal_profile)) {
             autoMixPreferences.setThermalProfile(profile)
         }
 
@@ -1003,7 +1003,7 @@ class SettingsViewModel @Inject constructor(
     fun setEqualizerEnabled(enabled: Boolean) {
         immediateEqEnabled = enabled
         eqPreviews.trySend(enabled to immediateEqGains.copyOf())
-        launchSettingsAction("update the equalizer") { equalizerPreferences.setEnabled(enabled) }
+        launchSettingsAction(com.lastwave.app.util.AppLocaleManager.wrap(context).getString(com.lastwave.app.R.string.settings_update_the_equalizer)) { equalizerPreferences.setEnabled(enabled) }
     }
 
     /** Selecting a preset also switches the EQ on — an off equalizer with a
@@ -1016,7 +1016,7 @@ class SettingsViewModel @Inject constructor(
             immediateEqEnabled = true
             immediateEqGains = preset.gainsDb.toFloatArray()
             eqPreviews.trySend(true to immediateEqGains.copyOf())
-            launchSettingsAction("apply the equalizer preset") { equalizerPreferences.applyPreset(preset) }
+            launchSettingsAction(com.lastwave.app.util.AppLocaleManager.wrap(context).getString(com.lastwave.app.R.string.settings_apply_the_equalizer_preset)) { equalizerPreferences.applyPreset(preset) }
         }
     }
 
@@ -1034,28 +1034,28 @@ class SettingsViewModel @Inject constructor(
 
     /** Saves the current curve as one of the listener's own named presets (max 20). */
     fun saveEqPreset(name: String) {
-        launchSettingsAction("save the equalizer preset") { equalizerPreferences.saveUserPreset(name) }
+        launchSettingsAction(com.lastwave.app.util.AppLocaleManager.wrap(context).getString(com.lastwave.app.R.string.settings_save_the_equalizer_preset)) { equalizerPreferences.saveUserPreset(name) }
     }
 
     fun renameEqPreset(oldName: String, newName: String) {
-        launchSettingsAction("rename the equalizer preset") { equalizerPreferences.renameUserPreset(oldName, newName) }
+        launchSettingsAction(com.lastwave.app.util.AppLocaleManager.wrap(context).getString(com.lastwave.app.R.string.settings_rename_the_equalizer_preset)) { equalizerPreferences.renameUserPreset(oldName, newName) }
     }
 
     fun deleteEqPreset(name: String) {
-        launchSettingsAction("delete the equalizer preset") { equalizerPreferences.deleteUserPreset(name) }
+        launchSettingsAction(com.lastwave.app.util.AppLocaleManager.wrap(context).getString(com.lastwave.app.R.string.settings_delete_the_equalizer_preset)) { equalizerPreferences.deleteUserPreset(name) }
     }
 
     /** Manual band drag → saved into the active own preset, otherwise the curve becomes Custom. */
     fun setEqBandGain(bandIndex: Int, gainDb: Float) {
         if (bandIndex !in immediateEqGains.indices) return
         previewEqBandGain(bandIndex, gainDb)
-        launchSettingsAction("update the equalizer band") { equalizerPreferences.setBandGain(bandIndex, gainDb) }
+        launchSettingsAction(com.lastwave.app.util.AppLocaleManager.wrap(context).getString(com.lastwave.app.R.string.settings_update_the_equalizer_band)) { equalizerPreferences.setBandGain(bandIndex, gainDb) }
     }
 
     // ── Data management (§8.5) ──
 
     fun clearRecommendationExclusions() {
-        launchSettingsAction("clear exclusions") {
+        launchSettingsAction(com.lastwave.app.util.AppLocaleManager.wrap(context).getString(com.lastwave.app.R.string.settings_clear_exclusions)) {
             discoverRepository.clearRecommendationExclusions()
             refreshRecommendationExclusionCount()
             _uiState.update { it.copy(toastMessage = appContext.getString(com.lastwave.app.R.string.toast_excl_cleared)) }
@@ -1065,7 +1065,7 @@ class SettingsViewModel @Inject constructor(
     fun requestClearAllData() = _uiState.update { it.copy(showClearAllConfirm = true) }
     fun dismissClearAllConfirm() = _uiState.update { it.copy(showClearAllConfirm = false) }
     fun confirmClearAllData(onComplete: () -> Unit) {
-        launchSettingsAction("clear saved data") {
+        launchSettingsAction(com.lastwave.app.util.AppLocaleManager.wrap(context).getString(com.lastwave.app.R.string.settings_clear_saved_data)) {
             // MusicPlayer.stopAndClear posts through Dispatchers.Main.immediate.
             // Invoke it on the main dispatcher before any suspension so queue,
             // service, cast, and widget state are reset before sign-out can
@@ -1133,9 +1133,9 @@ class SettingsViewModel @Inject constructor(
                     context.contentResolver.query(uri, arrayOf(android.provider.OpenableColumns.DISPLAY_NAME), null, null, null)?.use {
                         if (it.moveToFirst()) it.getString(0) else null
                     }
-                }.getOrNull() ?: uri.lastPathSegment?.substringAfterLast('/') ?: "Imported Playlist.csv"
+                }.getOrNull() ?: uri.lastPathSegment?.substringAfterLast('/') ?: com.lastwave.app.util.AppLocaleManager.wrap(context).getString(com.lastwave.app.R.string.ytimp_default_csv)
 
-                val fileType = displayName.substringAfterLast('.', "File").uppercase()
+                val fileType = displayName.substringAfterLast('.', com.lastwave.app.util.AppLocaleManager.wrap(context).getString(com.lastwave.app.R.string.settings_file)).uppercase()
                 _uiState.update { it.copy(toastMessage = appContext.getString(com.lastwave.app.R.string.toast_import_matching, fileType)) }
 
                 val inputStream = context.contentResolver.openInputStream(uri)
@@ -1157,7 +1157,7 @@ class SettingsViewModel @Inject constructor(
      *  stages the restore, showing a confirm dialog with the item count
      *  before actually applying anything (§8.6). */
     fun stagePendingRestore(content: String, uri: android.net.Uri) {
-        launchSettingsAction("stage the restore") {
+        launchSettingsAction(com.lastwave.app.util.AppLocaleManager.wrap(context).getString(com.lastwave.app.R.string.settings_stage_the_restore)) {
             val backup = try {
                 kotlinx.serialization.json.Json { ignoreUnknownKeys = true }
                     .decodeFromString(com.lastwave.app.data.backup.BackupFile.serializer(), content)
@@ -1193,7 +1193,7 @@ class SettingsViewModel @Inject constructor(
     fun confirmRestore(onComplete: () -> Unit) {
         val pending = _uiState.value
         val content = pending.pendingRestoreContent ?: return
-        launchSettingsAction("restore the backup") {
+        launchSettingsAction(com.lastwave.app.util.AppLocaleManager.wrap(context).getString(com.lastwave.app.R.string.settings_restore_the_backup)) {
             if (pending.pendingRestoreKind == PendingRestoreKind.PLAYLIST_MIRROR) {
                 pending.pendingRestoreUri?.let(fileExportHelper::rememberPlaylistMirrorUri)
                 playlistRepository.importPublicMirror(content)
@@ -1254,7 +1254,7 @@ class SettingsViewModel @Inject constructor(
      *  export path. Runs off the main thread; failures surface as a toast
      *  through [launchSettingsAction]. */
     fun exportDiagnostics() {
-        launchSettingsAction("export diagnostics") {
+        launchSettingsAction(com.lastwave.app.util.AppLocaleManager.wrap(context).getString(com.lastwave.app.R.string.settings_export_diagnostics)) {
             val report = withContext(Dispatchers.IO) { buildDiagnosticsReport() }
             val filename = "lastwave-diagnostics-${System.currentTimeMillis()}.txt"
             fileExportHelper.shareFile(filename, report, "text/plain")
@@ -1369,7 +1369,7 @@ class SettingsViewModel @Inject constructor(
             _uiState.update { it.copy(showSessionKeyDialog = true) }
             return
         }
-        launchSettingsAction("update scrobbling") { scrobblerPreferences.setEnabled(enabled) }
+        launchSettingsAction(com.lastwave.app.util.AppLocaleManager.wrap(context).getString(com.lastwave.app.R.string.settings_update_scrobbling)) { scrobblerPreferences.setEnabled(enabled) }
     }
 
     fun setSubmitNowPlaying(enabled: Boolean) = launchSettingsAction("update Now Playing submission") { scrobblerPreferences.setSubmitNowPlaying(enabled) }
@@ -1381,7 +1381,7 @@ class SettingsViewModel @Inject constructor(
      *  an immediate first mirror pass instead of waiting for the next tick. */
     fun setYtSyncEnabled(enabled: Boolean) {
         if (enabled && !ytConnection.value.isConnected) return
-        launchSettingsAction("update YouTube sync") {
+        launchSettingsAction(com.lastwave.app.util.AppLocaleManager.wrap(context).getString(com.lastwave.app.R.string.settings_update_youtube_sync)) {
             ytMusicPreferences.setSyncEnabled(enabled)
             if (enabled) runCatching { ytMusicSyncManager.syncNow("enabled") }
         }
@@ -1393,7 +1393,7 @@ class SettingsViewModel @Inject constructor(
      *  across disconnects by YtMusicPreferences. */
     fun setYtHistorySyncEnabled(enabled: Boolean) {
         if (enabled && !ytConnection.value.isConnected) return
-        launchSettingsAction("update YouTube history sync") {
+        launchSettingsAction(com.lastwave.app.util.AppLocaleManager.wrap(context).getString(com.lastwave.app.R.string.settings_update_youtube_history_sync)) {
             ytMusicPreferences.setHistorySyncEnabled(enabled)
         }
     }
@@ -1403,7 +1403,7 @@ class SettingsViewModel @Inject constructor(
             val normalized = try {
                 com.lastwave.app.data.ytmusic.CookieNormalizer.normalize(rawText)
             } catch (e: Exception) {
-                onComplete?.invoke(false, e.message ?: "Invalid cookies. Make sure SAPISID is present.")
+                onComplete?.invoke(false, e.message ?: com.lastwave.app.util.AppLocaleManager.wrap(context).getString(com.lastwave.app.R.string.settings_invalid_cookies_make_sure_sapisid_is_present))
                 return@launch
             }
             try {
@@ -1416,25 +1416,25 @@ class SettingsViewModel @Inject constructor(
                     info = runCatching { innerTube.fetchAccountInfo() }.getOrNull()
                     if (info != null) break
                 }
-                val displayName = info?.accountName?.takeIf { it.isNotBlank() } ?: "Google account"
+                val displayName = info?.accountName?.takeIf { it.isNotBlank() } ?: com.lastwave.app.util.AppLocaleManager.wrap(context).getString(com.lastwave.app.R.string.settings_google_account)
                 if (info != null) {
                     ytAuthManager.updateAccountIdentity(info.accountName, info.channelHandle, info.photoUrl)
                 }
                 viewModelScope.launch {
                     runCatching { ytMusicSyncManager.syncNow("connected") }
                 }
-                _uiState.update { it.copy(toastMessage = "Connected as $displayName") }
+                _uiState.update { it.copy(toastMessage = com.lastwave.app.util.AppLocaleManager.wrap(context).getString(com.lastwave.app.R.string.set_scrobbler_connected, (displayName).toString())) }
                 onComplete?.invoke(true, null)
             } catch (cancellation: CancellationException) {
                 throw cancellation
             } catch (e: Exception) {
-                onComplete?.invoke(false, e.localizedMessage ?: e.message ?: "Connection failed")
+                onComplete?.invoke(false, e.localizedMessage ?: e.message ?: com.lastwave.app.util.AppLocaleManager.wrap(context).getString(com.lastwave.app.R.string.settings_connection_failed))
             }
         }
     }
 
     fun disconnectYouTube() {
-        launchSettingsAction("disconnect YouTube Music") {
+        launchSettingsAction(com.lastwave.app.util.AppLocaleManager.wrap(context).getString(com.lastwave.app.R.string.settings_disconnect_youtube_music)) {
             ytMusicPreferences.setSyncEnabled(false)
             _ytChannels.value = emptyList()
             ytAuthManager.signOut()
@@ -1443,7 +1443,7 @@ class SettingsViewModel @Inject constructor(
     }
 
     fun togglePlaylistSync(playlistId: Long, enabled: Boolean) {
-        launchSettingsAction("update playlist sync") {
+        launchSettingsAction(com.lastwave.app.util.AppLocaleManager.wrap(context).getString(com.lastwave.app.R.string.settings_update_playlist_sync)) {
             val allIds = allPlaylists.value.map { it.id }
             ytMusicPreferences.togglePlaylistSync(allIds, playlistId, enabled)
             if (ytSyncEnabled.value) {
@@ -1453,7 +1453,7 @@ class SettingsViewModel @Inject constructor(
     }
 
     fun selectAllPlaylistsForSync(select: Boolean) {
-        launchSettingsAction("update playlist sync") {
+        launchSettingsAction(com.lastwave.app.util.AppLocaleManager.wrap(context).getString(com.lastwave.app.R.string.settings_update_playlist_sync)) {
             val allIds = if (select) allPlaylists.value.map { it.id }.toSet() else emptySet()
             ytMusicPreferences.setSyncedPlaylistIds(allIds)
             if (ytSyncEnabled.value) {
@@ -1463,13 +1463,13 @@ class SettingsViewModel @Inject constructor(
     }
 
     fun setYtLibraryPlaylistVisible(playlistId: String, visible: Boolean) {
-        launchSettingsAction("update YouTube playlist visibility") {
+        launchSettingsAction(com.lastwave.app.util.AppLocaleManager.wrap(context).getString(com.lastwave.app.R.string.settings_update_youtube_playlist_visibility)) {
             ytMusicPreferences.setLibraryPlaylistVisible(playlistId, visible)
         }
     }
 
     fun setAllYtLibraryPlaylistsVisible(visible: Boolean) {
-        launchSettingsAction("update YouTube playlist visibility") {
+        launchSettingsAction(com.lastwave.app.util.AppLocaleManager.wrap(context).getString(com.lastwave.app.R.string.settings_update_youtube_playlist_visibility)) {
             ytMusicPreferences.setAllLibraryPlaylistsVisible(
                 playlistIds = ytAccountPlaylists.value.mapTo(mutableSetOf()) { it.id },
                 visible = visible,
@@ -1512,7 +1512,7 @@ class SettingsViewModel @Inject constructor(
      * another channel's playlists.
      */
     fun selectYtChannel(channel: com.lastwave.app.data.music.YtChannelOption) {
-        launchSettingsAction("switch YouTube channel") {
+        launchSettingsAction(com.lastwave.app.util.AppLocaleManager.wrap(context).getString(com.lastwave.app.R.string.settings_switch_youtube_channel)) {
             ytMusicPreferences.saveChannelSelection(
                 channel.channelId,
                 channel.authUserIndex,
@@ -1530,14 +1530,14 @@ class SettingsViewModel @Inject constructor(
     }
 
     fun syncYouTubeNow() {
-        launchSettingsAction("sync YouTube Music") { ytMusicSyncManager.syncNow("manual") }
+        launchSettingsAction(com.lastwave.app.util.AppLocaleManager.wrap(context).getString(com.lastwave.app.R.string.settings_sync_youtube_music)) { ytMusicSyncManager.syncNow("manual") }
     }
 
     fun dismissSessionKeyDialog() = _uiState.update { it.copy(showSessionKeyDialog = false, sessionKeyError = null) }
 
     fun submitPassword(password: String) {
         _uiState.update { it.copy(sessionKeyLoading = true, sessionKeyError = null) }
-        launchSettingsAction("enable scrobbling") {
+        launchSettingsAction(com.lastwave.app.util.AppLocaleManager.wrap(context).getString(com.lastwave.app.R.string.settings_enable_scrobbling)) {
             when (val result = authRepository.obtainSessionKey(password)) {
                 AuthRepository.SessionKeyResult.Success -> {
                     scrobblerPreferences.setEnabled(true)

@@ -121,6 +121,8 @@ private fun shimmerBrush(): () -> Brush {
 
 @Composable
 fun DiscoverScreen(onBack: () -> Unit = {}, viewModel: DiscoverViewModel = hiltViewModel()) {
+    val localizationContext = androidx.compose.ui.platform.LocalContext.current
+
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val musicPlayer = LocalMusicPlayer.current
     val playbackState by musicPlayer.listPlaybackState.collectAsStateWithLifecycle()
@@ -155,12 +157,12 @@ fun DiscoverScreen(onBack: () -> Unit = {}, viewModel: DiscoverViewModel = hiltV
             ExpressiveHeader(
                 modifier = headerModifier,
                 backdrop = headerBackdrop,
-            title = "Discover",
-            subtitle = "Discover fresh tracks",
+            title = localizationContext.getString(com.lastwave.app.R.string.discover_discover),
+            subtitle = localizationContext.getString(com.lastwave.app.R.string.discover_discover_fresh_tracks),
             onBack = onBack,
             actions = {
-                HeaderActionIcon(Icons.Rounded.BookmarkAdd, "Save as playlist", viewModel::saveAsPlaylist)
-                HeaderActionIcon(Icons.Rounded.Shuffle, "Shuffle Recommendations", viewModel::surpriseMe)
+                HeaderActionIcon(Icons.Rounded.BookmarkAdd, localizationContext.getString(com.lastwave.app.R.string.discover_save_as_playlist), viewModel::saveAsPlaylist)
+                HeaderActionIcon(Icons.Rounded.Shuffle, localizationContext.getString(com.lastwave.app.R.string.discover_shuffle_recommendations), viewModel::surpriseMe)
             },
         )
             },

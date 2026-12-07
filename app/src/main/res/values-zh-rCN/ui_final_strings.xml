@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_display_and_offline">"显示与离线"</string>
+    <string name="settings_background_and_colors">"背景与配色"</string>
+    <string name="album_artist_track_number_format">"%1$s • 第 %2$s 首曲目"</string>
+</resources>

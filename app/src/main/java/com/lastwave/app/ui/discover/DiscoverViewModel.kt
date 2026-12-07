@@ -41,6 +41,8 @@ class DiscoverViewModel @Inject constructor(
     private val playlistRepository: PlaylistRepository,
     private val artworkRepository: ArtworkRepository,
     private val ytMusicAuth: YtMusicAuthManager,
+
+    @dagger.hilt.android.qualifiers.ApplicationContext private val localizationContext: android.content.Context,
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(DiscoverUiState())
@@ -80,7 +82,7 @@ class DiscoverViewModel @Inject constructor(
                 artworkRepository.enrichBatch((cached + batch).take(INITIAL_BATCH_SIZE).map { it.name to it.artist })
             } catch (e: Exception) {
                 if (_uiState.value.tracks.isEmpty()) {
-                    _uiState.update { it.copy(isLoading = false, error = e.message ?: "Couldn't load recommendations") }
+                    _uiState.update { it.copy(isLoading = false, error = e.message ?: com.lastwave.app.util.AppLocaleManager.wrap(localizationContext).getString(com.lastwave.app.R.string.discover_could_not_load_recommendations)) }
                 }
             }
         }
@@ -142,17 +144,17 @@ class DiscoverViewModel @Inject constructor(
                 val signature = playlistRepository.discoverSignature(tracks)
                 val existing = playlistRepository.findByDiscoverSignature(signature)
                 if (existing != null) {
-                    _uiState.update { it.copy(saveResultMessage = "Already saved as \"${existing.title}\"") }
+                    _uiState.update { it.copy(saveResultMessage = com.lastwave.app.util.AppLocaleManager.wrap(localizationContext).getString(com.lastwave.app.R.string.discover_already_saved_as_value, (existing.title).toString())) }
                     return@launch
                 }
                 val title = PlaylistNamer.generateUniqueName(playlistRepository.titles())
                 val subtitle = PlaylistNamer.subtitleFor("discover")
                 playlistRepository.save(title, subtitle, "discover", tracks, discoverSignature = signature)
-                _uiState.update { it.copy(saveResultMessage = "Saved as \"$title\"") }
+                _uiState.update { it.copy(saveResultMessage = com.lastwave.app.util.AppLocaleManager.wrap(localizationContext).getString(com.lastwave.app.R.string.discover_saved_as_value, (title).toString())) }
             } catch (cancellation: CancellationException) {
                 throw cancellation
             } catch (e: Exception) {
-                _uiState.update { it.copy(saveResultMessage = "Couldn't save playlist. Try again.") }
+                _uiState.update { it.copy(saveResultMessage = com.lastwave.app.util.AppLocaleManager.wrap(localizationContext).getString(com.lastwave.app.R.string.common_could_not_save_playlist_try_again)) }
             }
         }
     }

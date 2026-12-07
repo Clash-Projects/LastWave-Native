@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_display_and_offline">"Display &amp; Offline"</string>
+    <string name="settings_background_and_colors">"Background &amp; Colors"</string>
+    <string name="album_artist_track_number_format">"%1$s • Track %2$s"</string>
+</resources>

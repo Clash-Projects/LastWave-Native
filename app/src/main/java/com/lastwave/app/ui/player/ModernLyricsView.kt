@@ -193,6 +193,8 @@ fun ModernLyricsPanel(
     onTryAnotherLyricsSource: (() -> Unit)? = null,
     resolvedArtworkUrl: String? = null,
 ) {
+    val localizationContext = androidx.compose.ui.platform.LocalContext.current
+
     val playerForeground = LocalPlayerForeground.current
     val track = state.current ?: return
 
@@ -438,7 +440,7 @@ fun ModernLyricsPanel(
                             // the standard tier. Sizes stay moderate so wrapped
                             // rows clear the edges at the focus zoom.
                             val isAppleMusic = remember(targetState.source) {
-                                targetState.source?.contains("Apple Music", ignoreCase = true) == true
+                                targetState.source?.contains(localizationContext.getString(com.lastwave.app.R.string.lyrics_provider_apple_music_title), ignoreCase = true) == true
                             }
                             // Shared style instances drawn by every row below.
                             val currentTextStyle = LocalTextStyle.current

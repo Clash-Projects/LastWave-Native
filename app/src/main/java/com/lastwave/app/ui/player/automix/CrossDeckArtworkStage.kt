@@ -36,6 +36,8 @@ fun CrossDeckArtworkStage(
     onSwipePrevious: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val localizationContext = androidx.compose.ui.platform.LocalContext.current
+
     val context = LocalContext.current
     val isBlending = telemetry.isBlendingActive
     val blendProgress = telemetry.clampedProgress
@@ -90,7 +92,7 @@ fun CrossDeckArtworkStage(
                         .data(incomingArtworkUrl)
                         .crossfade(true)
                         .build(),
-                    contentDescription = "Incoming Track Artwork",
+                    contentDescription = localizationContext.getString(com.lastwave.app.R.string.player_incoming_track_artwork),
                     contentScale = ContentScale.Crop,
                     modifier = Modifier.fillMaxSize(),
                 )
@@ -114,7 +116,7 @@ fun CrossDeckArtworkStage(
                     .data(currentArtworkUrl)
                     .crossfade(true)
                     .build(),
-                contentDescription = "Current Track Artwork",
+                contentDescription = localizationContext.getString(com.lastwave.app.R.string.player_current_track_artwork),
                 contentScale = ContentScale.Crop,
                 modifier = Modifier.fillMaxSize(),
             )

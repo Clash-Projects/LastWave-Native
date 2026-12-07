@@ -1,0 +1,30 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="lyrics_provider_lrc_red_title">lrc.red</string>
+    <string name="lyrics_provider_apple_music_title">Apple Music</string>
+    <string name="lyrics_provider_better_lyrics_title">BetterLyrics</string>
+    <string name="lyrics_provider_better_lyrics_portato_title">QQ音乐逐字歌词</string>
+    <string name="lyrics_provider_kugou_title">酷狗音乐</string>
+    <string name="lyrics_provider_bini_lyrics_title">音节同步</string>
+    <string name="lyrics_provider_lrclib_title">LRCLIB</string>
+    <string name="lyrics_provider_lyrics_plus_title">LyricsPlus</string>
+    <string name="lyrics_provider_unison_title">Unison</string>
+    <string name="lyrics_provider_youtube_captions_title">YouTube 字幕</string>
+    <string name="lyrics_provider_youtube_music_desc">优先使用视频“歌词”标签页中的同步歌词和纯文本歌词</string>
+    <string name="lyrics_provider_megalobiz_title">Megalobiz</string>
+    <string name="lyrics_provider_genius_title">Genius</string>
+    <string name="lyrics_provider_youlyplus_title">YouLyPlus</string>
+    <string name="lyrics_provider_youlyplus_desc">优先逐字歌词，回退至逐行歌词和纯文本歌词</string>
+    <string name="lyrics_provider_netease_title">网易云音乐</string>
+    <string name="lyrics_provider_netease_desc">优先逐字歌词，回退至逐行歌词</string>
+    <string name="common_paxsenix">Paxsenix</string>
+    <string name="player_button_style_classic_title">经典</string>
+    <string name="common_the_original_artwork_player">原版封面播放器</string>
+    <string name="player_button_style_orbit_title">环绕</string>
+    <string name="common_circular_artwork_and_a_spacious_centered_stage">圆形封面与宽敞的居中布局</string>
+    <string name="player_button_style_mosaic_title">拼贴</string>
+    <string name="common_asymmetric_artwork_with_a_bold_editorial_title">不对称封面与醒目的杂志风格标题</string>
+    <string name="common_a_compact_sleeve_above_a_soft_tonal_control_deck">紧凑封套搭配柔和色调的控制区</string>
+    <string name="player_button_style_gallery_title">画廊</string>
+    <string name="common_an_arched_artwork_portrait_with_a_quiet_caption">拱形封面与简洁说明</string>
+</resources>

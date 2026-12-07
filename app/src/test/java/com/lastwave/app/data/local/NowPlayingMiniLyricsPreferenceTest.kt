@@ -20,6 +20,8 @@ import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
 
+@org.junit.runner.RunWith(org.robolectric.RobolectricTestRunner::class)
+@org.robolectric.annotation.Config(sdk = [29], application = android.app.Application::class, qualifiers = "en")
 class NowPlayingMiniLyricsPreferenceTest {
 
     @get:Rule
@@ -60,12 +62,12 @@ class NowPlayingMiniLyricsPreferenceTest {
 
     @Test
     fun settingsSearchIndex_indexesMiniLyricsUnderLyrics() {
-        val entry = SettingsSearchIndex.allEntries.firstOrNull {
+        val entry = SettingsSearchIndex.allEntries(org.robolectric.RuntimeEnvironment.getApplication()).firstOrNull {
             it.id == "appearance.now_playing_mini_lyrics"
         }
         assertThat(entry).isNotNull()
         assertThat(entry!!.parentTab).isEqualTo(SettingsTab.LYRICS)
         assertThat(entry.type).isEqualTo(EntryType.TOGGLE)
-        assertThat(getTargetSectionIndex(entry.id)).isEqualTo(0)
+        assertThat(getTargetSectionIndex(org.robolectric.RuntimeEnvironment.getApplication(), entry.id)).isEqualTo(0)
     }
 }

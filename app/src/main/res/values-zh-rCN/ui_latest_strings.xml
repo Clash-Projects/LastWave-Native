@@ -1,0 +1,112 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="player_value_bars">"%1$s 小节 · "</string>
+    <string name="settings_import_result_counts">"已导入 %1$s 项，跳过 %2$s 项"</string>
+    <string name="player_value_playing">"正在播放 %1$s"</string>
+    <string name="settings_value_playlist_s_on_your_account_pick_any_to_import">"你的账号有 %1$s 个歌单，可选择导入"</string>
+    <string name="common_value_preset_active_touch_any_bar_to_customize">"已启用 %1$s 预设 • 点击任意频段以自定义"</string>
+    <string name="player_value_selected">"已选 %1$s 项"</string>
+    <string name="settings_value_songs_downloaded_imports_home_layout">"已下载 %1$s 首歌曲 • 导入、首页布局"</string>
+    <string name="player_value_already_added">"%1$s • 已添加"</string>
+    <string name="player_value_checking_contents">"%1$s • 正在检查内容…"</string>
+    <string name="settings_value_excluded_value">"%1$s • 已排除 %2$s"</string>
+    <string name="settings_value_waiting_for_connection_value_percent_saved">"%1$s • 等待连接 • 已保存 %2$s%%"</string>
+    <string name="settings_value_more_tracks">"+ 另外 %1$s 首曲目"</string>
+    <string name="common_equalizer_boost_8_db" formatted="false">"+8 dB（提升）"</string>
+    <string name="common_equalizer_cut_8_db" formatted="false">"-8 dB（衰减）"</string>
+    <string name="player_timing_offset_off" formatted="false">"0 毫秒（关闭）"</string>
+    <string name="common_15_band_graphic" formatted="false">"15 段图示均衡器"</string>
+    <string name="common_15_band_hardware_acoustic_tuning" formatted="false">"15 段硬件声学校准"</string>
+    <string name="feed_artist_spotlight" formatted="false">"歌手聚焦"</string>
+    <string name="common_account_connection_canvas_playlist_imports_and_liked_songs_sync_summary" formatted="false">"账号连接、动态封面、歌单导入与喜欢的歌曲同步"</string>
+    <string name="settings_aligned_by_singer_side" formatted="false">"按演唱者位置对齐"</string>
+    <string name="common_background_monet_colors_seekbar_and_canvas" formatted="false">"背景、Monet 配色、进度条与动态封面"</string>
+    <string name="settings_behavior_and_display" formatted="false">"行为与显示"</string>
+    <string name="common_blur_background_behind_song_options_sheet" formatted="false">"模糊歌曲选项面板后方的背景"</string>
+    <string name="update_cancel_value_percent">"取消 %1$s%%"</string>
+    <string name="settings_center_lyric_lines_instead_of_aligning_left" formatted="false">"将歌词居中显示，而非左对齐"</string>
+    <string name="settings_lyrics_center_alignment_title" formatted="false">"歌词居中"</string>
+    <string name="settings_lyrics_center_alignment_label" formatted="false">"歌词居中"</string>
+    <string name="settings_centered_on_screen" formatted="false">"在屏幕中居中"</string>
+    <string name="settings_choose_card_or_fullscreen_immersive_lyrics_layout" formatted="false">"选择卡片式或全屏沉浸式歌词布局"</string>
+    <string name="settings_choose_fluid_artwork_static_blur_monet_dynamic_color_or_solid" formatted="false">"选择流动封面、静态模糊、Monet 动态配色或纯色"</string>
+    <string name="settings_choose_a_quality_before_each_download" formatted="false">"每次下载前选择音质"</string>
+    <string name="settings_player_monet_source_desc" formatted="false">"使用专辑封面、系统壁纸或自定义强调色生成 Monet 背景"</string>
+    <string name="settings_choose_how_1_bit_dsd_audio_streams_to_your_playback_device" formatted="false">"选择向播放设备传输 1 位 DSD 音频的方式："</string>
+    <string name="settings_choose_how_volume_is_controlled_during_exclusive_usb_playback" formatted="false">"选择 USB 独占播放时的音量控制方式："</string>
+    <string name="settings_classic_bottom_now_playing_card" formatted="false">"经典底部播放卡片"</string>
+    <string name="settings_collaboration_and_social" formatted="false">"协作与社交"</string>
+    <string name="settings_collapse_app_icons" formatted="false">"收起应用图标"</string>
+    <string name="settings_collapse_transition_duration" formatted="false">"收起动画时长"</string>
+    <string name="settings_controls_and_layout" formatted="false">"控制与布局"</string>
+    <string name="settings_dsd_output_mode" formatted="false">"DSD 输出模式"</string>
+    <string name="settings_decimate_to_32_bit_float_pcm" formatted="false">"降采样转换为 32 位浮点 PCM"</string>
+    <string name="settings_direct_bit_perfect_stream_to_usb_dacs" formatted="false">"向 USB DAC 直接传输位完美音频"</string>
+    <string name="lyrics_do_not_fetch_or_save_lyrics_when_downloading" formatted="false">"下载时不获取或保存歌词"</string>
+    <string name="player_exit_fullscreen_lyrics" formatted="false">"退出全屏歌词"</string>
+    <string name="settings_expand_app_icons" formatted="false">"展开应用图标"</string>
+    <string name="settings_expand_transition_duration" formatted="false">"展开动画时长"</string>
+    <string name="settings_floating_button_mode_active_card_hidden" formatted="false">"已启用悬浮按钮模式 • 卡片已隐藏"</string>
+    <string name="settings_home_and_organization" formatted="false">"首页与整理"</string>
+    <string name="settings_imports_and_addons" formatted="false">"导入与扩展"</string>
+    <string name="search_local_match" formatted="false">"本地匹配"</string>
+    <string name="player_lyrics" formatted="false">"歌词"</string>
+    <string name="common_library_sorting" formatted="false">"资料库排序"</string>
+    <string name="settings_line_by_line_synced_lyrics" formatted="false">"逐行同步歌词"</string>
+    <string name="stats_listening" formatted="false">"正在收听"</string>
+    <string name="settings_lyrics_and_sync" formatted="false">"歌词与同步"</string>
+    <string name="settings_lyrics_style" formatted="false">"歌词样式"</string>
+    <string name="player_lyrics_size_value_percent">"歌词大小：%1$s%%"</string>
+    <string name="player_minimize_player" formatted="false">"最小化播放器"</string>
+    <string name="settings_monet_color_presets" formatted="false">"Monet 配色预设"</string>
+    <string name="player_background_monet_dynamic_title" formatted="false">"Monet 动态配色"</string>
+    <string name="settings_mono" formatted="false">"单声道"</string>
+    <string name="home_now_listening" formatted="false">"正在收听"</string>
+    <string name="common_now_playing_heading" formatted="false">"正在播放"</string>
+    <string name="player_no_verified_music_video_found" formatted="false">"未找到已验证的音乐视频"</string>
+    <string name="settings_now_playing_background" formatted="false">"播放页面背景"</string>
+    <string name="common_others" formatted="false">"其他"</string>
+    <string name="settings_output_and_loudness" formatted="false">"输出与响度"</string>
+    <string name="player_playing_queue" formatted="false">"播放队列"</string>
+    <string name="common_play_top_result" formatted="false">"播放首个搜索结果"</string>
+    <string name="settings_playlists_mirror_to_your_account_synced_value">"歌单同步到你的账号 • 已同步 %1$s"</string>
+    <string name="settings_real_time_syllable_sync_and_karaoke_highlight" formatted="false">"实时逐字同步与卡拉 OK 高亮"</string>
+    <string name="player_release_usb_dac_exit_exclusive_mode" formatted="false">"释放 USB DAC（退出独占模式）"</string>
+    <string name="pl_reorder_works_for_local_playlists" formatted="false">"本地歌单支持调整顺序"</string>
+    <string name="player_repeat_all" formatted="false">"列表循环"</string>
+    <string name="player_repeat_off" formatted="false">"关闭循环"</string>
+    <string name="player_repeat_one" formatted="false">"单曲循环"</string>
+    <string name="lyrics_save_lrc_companion_files_and_embed_lyrics_in_downloads" formatted="false">"保存配套 .lrc 文件，并将歌词嵌入下载文件"</string>
+    <string name="settings_seekbar" formatted="false">"进度条"</string>
+    <string name="common_shape_your_sound_across_15_frequencies" formatted="false">"通过 15 个频段调节音效"</string>
+    <string name="player_shuffle_off" formatted="false">"关闭随机播放"</string>
+    <string name="player_shuffle_on" formatted="false">"开启随机播放"</string>
+    <string name="common_song_menu_blur" formatted="false">"歌曲菜单模糊效果"</string>
+    <string name="search_top_album" formatted="false">"最常听专辑"</string>
+    <string name="search_top_artist" formatted="false">"最常听歌手"</string>
+    <string name="search_top_playlist" formatted="false">"最常听歌单"</string>
+    <string name="search_top_podcast" formatted="false">"最常听播客"</string>
+    <string name="search_top_song" formatted="false">"最常听歌曲"</string>
+    <string name="common_top_1" formatted="false">"第 1 名"</string>
+    <string name="common_top_2_3" formatted="false">"第 2–3 名"</string>
+    <string name="stats_top_3_tracks_account_for_value_percent_of_your_listening_time_summary">"前 3 首曲目占你收听时长的 %1$s%%。"</string>
+    <string name="settings_usb_dac_volume_mode" formatted="false">"USB DAC 音量模式"</string>
+    <string name="search_user" formatted="false">"用户"</string>
+    <string name="player_use_exclusive_usb_dac" formatted="false">"使用 USB DAC 独占输出"</string>
+    <string name="common_youtube_music_account_channels_history_and_24_7_sync_summary" formatted="false">"YouTube Music 账号、频道、历史记录与全天同步"</string>
+    <string name="settings_v_value_language_community_source_code">"v%1$s • 语言、社区、源代码"</string>
+    <string name="moods_title">"心情与流派"</string>
+    <string name="moods_open_all">"浏览所有心情与流派"</string>
+    <string name="moods_load_failed">"无法加载此页面，请重试。"</string>
+    <string name="moods_empty">"暂无内容，请稍后再试。"</string>
+    <string name="moods_retry">"重试"</string>
+    <string name="moods_loading">"正在加载心情与流派"</string>
+    <string name="menu_stop_video">"停止音乐视频"</string>
+    <string name="settings_now_playing_title">"正在播放"</string>
+    <string name="settings_now_playing_player_sub">"背景、Monet 配色、进度条与动态封面"</string>
+    <string name="settings_download_quality_select">"下载时选择"</string>
+    <string name="set_usb_buffer_title">"USB 缓冲区"</string>
+    <string name="set_usb_buffer_ms">"%1$d 毫秒"</string>
+    <string name="set_usb_buffer_reset">"恢复默认值"</string>
+    <string name="set_usb_buffer_description">"设置 LastWave 为 USB 独占输出预先缓冲的音频量。增大缓冲区可减少断音，但暂停和跳转的响应可能变慢。默认值为 %1$d 毫秒。"</string>
+</resources>

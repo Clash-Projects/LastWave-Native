@@ -102,6 +102,8 @@ fun LastWaveJamSheet(
     viewModel: LastWaveJamViewModel = androidx.hilt.navigation.compose.hiltViewModel(),
     onDismiss: () -> Unit,
 ) {
+    val localizationContext = androidx.compose.ui.platform.LocalContext.current
+
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val jamProgress by viewModel.progress.collectAsStateWithLifecycle()
     val chatMessages by viewModel.chatMessages.collectAsStateWithLifecycle()
@@ -178,7 +180,7 @@ fun LastWaveJamSheet(
                     Column {
                         Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                             Text(
-                                text = "LastWave Jam",
+                                text = localizationContext.getString(com.lastwave.app.R.string.settings_jam_title),
                                 style = MaterialTheme.typography.titleMedium,
                                 fontWeight = FontWeight.Bold,
                             )
@@ -189,7 +191,7 @@ fun LastWaveJamSheet(
                                     .padding(horizontal = 6.dp, vertical = 2.dp),
                             ) {
                                 Text(
-                                    text = if (uiState.isConnected) "LIVE" else if (uiState.isConnecting) "CONNECTING" else "LISTEN TOGETHER",
+                                    text = if (uiState.isConnected) localizationContext.getString(com.lastwave.app.R.string.jam_live) else if (uiState.isConnecting) localizationContext.getString(com.lastwave.app.R.string.jam_connecting_heading) else localizationContext.getString(com.lastwave.app.R.string.jam_listen_together),
                                     color = LimeAccent,
                                     fontSize = 10.sp,
                                     fontWeight = FontWeight.Bold,
@@ -201,7 +203,7 @@ fun LastWaveJamSheet(
                 }
 
                 IconButton(onClick = onDismiss) {
-                    Icon(Icons.Rounded.Close, contentDescription = "Close")
+                    Icon(Icons.Rounded.Close, contentDescription = localizationContext.getString(com.lastwave.app.R.string.common_close))
                 }
             }
 
@@ -226,12 +228,12 @@ fun LastWaveJamSheet(
                     Tab(
                         selected = selectedTabIndex == 0,
                         onClick = { selectedTabIndex = 0 },
-                        text = { Text("Join Room", fontWeight = FontWeight.Bold) },
+                        text = { Text(localizationContext.getString(com.lastwave.app.R.string.jam_join_room), fontWeight = FontWeight.Bold) },
                     )
                     Tab(
                         selected = selectedTabIndex == 1,
                         onClick = { selectedTabIndex = 1 },
-                        text = { Text("Create Room", fontWeight = FontWeight.Bold) },
+                        text = { Text(localizationContext.getString(com.lastwave.app.R.string.jam_create_room), fontWeight = FontWeight.Bold) },
                     )
                 }
 
@@ -241,8 +243,8 @@ fun LastWaveJamSheet(
                 OutlinedTextField(
                     value = uiState.pendingDisplayName,
                     onValueChange = { viewModel.setPendingDisplayName(it) },
-                    label = { Text("Your Display Name") },
-                    placeholder = { Text("Listener") },
+                    label = { Text(localizationContext.getString(com.lastwave.app.R.string.jam_your_display_name)) },
+                    placeholder = { Text(localizationContext.getString(com.lastwave.app.R.string.jam_listener)) },
                     leadingIcon = {
                         Icon(Icons.Rounded.AccountCircle, contentDescription = null, tint = LimeAccent)
                     },
@@ -277,7 +279,7 @@ fun LastWaveJamSheet(
                             verticalArrangement = Arrangement.spacedBy(12.dp),
                         ) {
                             Text(
-                                text = "Enter 6-Character Room Code",
+                                text = localizationContext.getString(com.lastwave.app.R.string.jam_enter_6_character_room_code),
                                 style = MaterialTheme.typography.titleSmall,
                                 fontWeight = FontWeight.SemiBold,
                             )
@@ -285,8 +287,8 @@ fun LastWaveJamSheet(
                             OutlinedTextField(
                                 value = uiState.pendingInputCode,
                                 onValueChange = { viewModel.setPendingCode(it.take(6)) },
-                                label = { Text("Room Code") },
-                                placeholder = { Text("e.g. L86NSD") },
+                                label = { Text(localizationContext.getString(com.lastwave.app.R.string.jam_room_code_label)) },
+                                placeholder = { Text(localizationContext.getString(com.lastwave.app.R.string.jam_e_g_l86nsd)) },
                                 trailingIcon = {
                                     TextButton(
                                         onClick = {
@@ -296,7 +298,7 @@ fun LastWaveJamSheet(
                                             }
                                         },
                                     ) {
-                                        Text("PASTE", color = LimeAccent, fontWeight = FontWeight.Bold, fontSize = 12.sp)
+                                        Text(localizationContext.getString(com.lastwave.app.R.string.jam_paste), color = LimeAccent, fontWeight = FontWeight.Bold, fontSize = 12.sp)
                                     }
                                 },
                                 singleLine = true,
@@ -325,7 +327,7 @@ fun LastWaveJamSheet(
                                 ),
                             ) {
                                 Text(
-                                    text = if (uiState.isConnecting) "Connecting to Room..." else "Join Jam Room",
+                                    text = if (uiState.isConnecting) localizationContext.getString(com.lastwave.app.R.string.jam_connecting_to_room) else localizationContext.getString(com.lastwave.app.R.string.jam_join_jam_room),
                                     fontWeight = FontWeight.Bold,
                                     fontSize = 15.sp,
                                 )
@@ -344,7 +346,7 @@ fun LastWaveJamSheet(
                             verticalArrangement = Arrangement.spacedBy(12.dp),
                         ) {
                             Text(
-                                text = "Room Permissions & Control",
+                                text = localizationContext.getString(com.lastwave.app.R.string.jam_room_permissions_and_control),
                                 style = MaterialTheme.typography.titleSmall,
                                 fontWeight = FontWeight.SemiBold,
                             )
@@ -370,9 +372,9 @@ fun LastWaveJamSheet(
                                 )
                                 Spacer(Modifier.width(8.dp))
                                 Column {
-                                    Text("Collaborative (Default)", fontWeight = FontWeight.Bold)
+                                    Text(localizationContext.getString(com.lastwave.app.R.string.jam_collaborative_default), fontWeight = FontWeight.Bold)
                                     Text(
-                                        "Anyone in room can play, pause, seek, and change songs",
+                                        localizationContext.getString(com.lastwave.app.R.string.jam_anyone_in_room_can_play_pause_seek_and_change_songs),
                                         style = MaterialTheme.typography.bodySmall,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                                     )
@@ -400,9 +402,9 @@ fun LastWaveJamSheet(
                                 )
                                 Spacer(Modifier.width(8.dp))
                                 Column {
-                                    Text("Host Only / Broadcast", fontWeight = FontWeight.Bold)
+                                    Text(localizationContext.getString(com.lastwave.app.R.string.jam_host_only_broadcast), fontWeight = FontWeight.Bold)
                                     Text(
-                                        "Only you control playback; guests listen along in real-time sync",
+                                        localizationContext.getString(com.lastwave.app.R.string.jam_only_you_control_playback_guests_listen_along_in_real_time_sync),
                                         style = MaterialTheme.typography.bodySmall,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                                     )
@@ -424,7 +426,7 @@ fun LastWaveJamSheet(
                                 Icon(Icons.Rounded.Group, contentDescription = null, modifier = Modifier.size(18.dp))
                                 Spacer(Modifier.width(8.dp))
                                 Text(
-                                    text = if (uiState.isConnecting) "Creating Room..." else "Start Jam Session",
+                                    text = if (uiState.isConnecting) localizationContext.getString(com.lastwave.app.R.string.jam_creating_room) else localizationContext.getString(com.lastwave.app.R.string.jam_start_jam_session),
                                     fontWeight = FontWeight.Bold,
                                     fontSize = 15.sp,
                                 )
@@ -447,7 +449,7 @@ fun LastWaveJamSheet(
                 ) {
                     Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
                         Icon(Icons.Rounded.Settings, contentDescription = null, modifier = Modifier.size(16.dp), tint = MaterialTheme.colorScheme.onSurfaceVariant)
-                        Text("Custom Server Settings", style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Text(localizationContext.getString(com.lastwave.app.R.string.jam_custom_server_settings), style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
                     }
                     Icon(
                         if (showAdvancedServer) Icons.Rounded.ExpandLess else Icons.Rounded.ExpandMore,
@@ -466,7 +468,7 @@ fun LastWaveJamSheet(
                         OutlinedTextField(
                             value = customServerUrlInput,
                             onValueChange = { customServerUrlInput = it },
-                            label = { Text("WebSocket Server URL", fontSize = 12.sp) },
+                            label = { Text(localizationContext.getString(com.lastwave.app.R.string.jam_websocket_server_url), fontSize = 12.sp) },
                             singleLine = true,
                             modifier = Modifier.fillMaxWidth(),
                             shape = RoundedCornerShape(10.dp),
@@ -480,16 +482,16 @@ fun LastWaveJamSheet(
                                 onClick = {
                                     viewModel.resetServerUrl()
                                     customServerUrlInput = JamRepository.DEFAULT_JAM_SERVER_WS
-                                    Toast.makeText(context, "Reset to default server", Toast.LENGTH_SHORT).show()
+                                    Toast.makeText(context, localizationContext.getString(com.lastwave.app.R.string.jam_reset_to_default_server), Toast.LENGTH_SHORT).show()
                                 },
                             ) {
-                                Text("Reset Default", fontSize = 12.sp)
+                                Text(localizationContext.getString(com.lastwave.app.R.string.jam_reset_default), fontSize = 12.sp)
                             }
                             Spacer(Modifier.width(8.dp))
                             Button(
                                 onClick = {
                                     viewModel.setCustomServerUrl(customServerUrlInput)
-                                    Toast.makeText(context, "Server URL saved", Toast.LENGTH_SHORT).show()
+                                    Toast.makeText(context, localizationContext.getString(com.lastwave.app.R.string.jam_server_url_saved), Toast.LENGTH_SHORT).show()
                                 },
                                 shape = RoundedCornerShape(8.dp),
                                 colors = ButtonDefaults.buttonColors(
@@ -497,7 +499,7 @@ fun LastWaveJamSheet(
                                     contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
                                 ),
                             ) {
-                                Text("Save Server", fontSize = 12.sp)
+                                Text(localizationContext.getString(com.lastwave.app.R.string.jam_save_server), fontSize = 12.sp)
                             }
                         }
                     }
@@ -515,7 +517,7 @@ fun LastWaveJamSheet(
                         verticalArrangement = Arrangement.spacedBy(10.dp),
                     ) {
                         Text(
-                            text = if (uiState.roomName.isEmpty()) "ROOM CODE" else "${uiState.roomName.uppercase()} · ROOM CODE",
+                            text = if (uiState.roomName.isEmpty()) localizationContext.getString(com.lastwave.app.R.string.jam_room_code_heading) else localizationContext.getString(com.lastwave.app.R.string.jam_value_room_code, (uiState.roomName.uppercase()).toString()),
                             style = MaterialTheme.typography.labelSmall,
                             letterSpacing = 2.sp,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -538,13 +540,13 @@ fun LastWaveJamSheet(
                             OutlinedButton(
                                 onClick = {
                                     clipboard.setText(AnnotatedString(uiState.roomCode))
-                                    Toast.makeText(context, "Code copied: ${uiState.roomCode}", Toast.LENGTH_SHORT).show()
+                                    Toast.makeText(context, localizationContext.getString(com.lastwave.app.R.string.jam_code_copied_value, (uiState.roomCode).toString()), Toast.LENGTH_SHORT).show()
                                 },
                                 shape = RoundedCornerShape(10.dp),
                             ) {
                                 Icon(Icons.Rounded.ContentCopy, contentDescription = null, modifier = Modifier.size(16.dp))
                                 Spacer(Modifier.width(6.dp))
-                                Text("Copy Code")
+                                Text(localizationContext.getString(com.lastwave.app.R.string.jam_copy_code))
                             }
 
                             Button(
@@ -557,7 +559,7 @@ fun LastWaveJamSheet(
                             ) {
                                 Icon(Icons.Rounded.Share, contentDescription = null, modifier = Modifier.size(16.dp))
                                 Spacer(Modifier.width(6.dp))
-                                Text("Share Invite", fontWeight = FontWeight.Bold)
+                                Text(localizationContext.getString(com.lastwave.app.R.string.jam_share_invite), fontWeight = FontWeight.Bold)
                             }
                         }
 
@@ -569,7 +571,7 @@ fun LastWaveJamSheet(
                                 modifier = Modifier.padding(top = 4.dp),
                             ) {
                                 Text(
-                                    text = "Mode:",
+                                    text = localizationContext.getString(com.lastwave.app.R.string.jam_mode),
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                 )
@@ -581,7 +583,7 @@ fun LastWaveJamSheet(
                                         .padding(horizontal = 8.dp, vertical = 4.dp),
                                 ) {
                                     Text(
-                                        text = "Collaborative",
+                                        text = localizationContext.getString(com.lastwave.app.R.string.jam_collaborative),
                                         fontSize = 11.sp,
                                         fontWeight = FontWeight.Bold,
                                         color = if (uiState.roomMode == JamProtocolConstants.MODE_COLLABORATIVE) LimeAccent else MaterialTheme.colorScheme.onSurfaceVariant,
@@ -595,7 +597,7 @@ fun LastWaveJamSheet(
                                         .padding(horizontal = 8.dp, vertical = 4.dp),
                                 ) {
                                     Text(
-                                        text = "Host Only",
+                                        text = localizationContext.getString(com.lastwave.app.R.string.jam_host_only),
                                         fontSize = 11.sp,
                                         fontWeight = FontWeight.Bold,
                                         color = if (uiState.roomMode == JamProtocolConstants.MODE_HOST_ONLY) LimeAccent else MaterialTheme.colorScheme.onSurfaceVariant,
@@ -604,7 +606,7 @@ fun LastWaveJamSheet(
                             }
                         } else {
                             Text(
-                                text = "● Live Sync \u2022 ${if (uiState.roomMode == JamProtocolConstants.MODE_HOST_ONLY) "Host Only" else "Collaborative"}",
+                                text = localizationContext.getString(com.lastwave.app.R.string.jam_live_sync_value, (if (uiState.roomMode == JamProtocolConstants.MODE_HOST_ONLY) com.lastwave.app.util.AppLocaleManager.wrap(localizationContext).getString(com.lastwave.app.R.string.jam_host_only) else com.lastwave.app.util.AppLocaleManager.wrap(localizationContext).getString(com.lastwave.app.R.string.jam_collaborative)).toString()),
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
@@ -647,14 +649,14 @@ fun LastWaveJamSheet(
                             }
                             Column(modifier = Modifier.weight(1f)) {
                                 Text(
-                                    text = uiState.currentTrackTitle.ifBlank { "No track playing" },
+                                    text = uiState.currentTrackTitle.ifBlank { com.lastwave.app.util.AppLocaleManager.wrap(localizationContext).getString(com.lastwave.app.R.string.jam_no_track_playing) },
                                     style = MaterialTheme.typography.titleSmall,
                                     fontWeight = FontWeight.Bold,
                                     maxLines = 1,
                                     overflow = TextOverflow.Ellipsis,
                                 )
                                 Text(
-                                    text = uiState.currentTrackArtist.ifBlank { "Jam Sync" } +
+                                    text = uiState.currentTrackArtist.ifBlank { com.lastwave.app.util.AppLocaleManager.wrap(localizationContext).getString(com.lastwave.app.R.string.jam_jam_sync) } +
                                         if (jamProgress.durationMs > 0L) " \u2022 ${formatMs(jamProgress.positionMs)} / ${formatMs(jamProgress.durationMs)}" else "",
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -673,7 +675,7 @@ fun LastWaveJamSheet(
                             ) {
                                 Icon(
                                     imageVector = if (uiState.isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
-                                    contentDescription = if (uiState.isPlaying) "Pause" else "Play",
+                                    contentDescription = if (uiState.isPlaying) localizationContext.getString(com.lastwave.app.R.string.wave_widget_pause) else localizationContext.getString(com.lastwave.app.R.string.wave_widget_play),
                                     tint = if (canControl) LimeAccent else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f),
                                 )
                             }
@@ -683,7 +685,7 @@ fun LastWaveJamSheet(
                             ) {
                                 Icon(
                                     imageVector = Icons.Rounded.SkipNext,
-                                    contentDescription = "Skip",
+                                    contentDescription = localizationContext.getString(com.lastwave.app.R.string.jam_skip),
                                     tint = if (canControl) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.5f),
                                 )
                             }
@@ -710,7 +712,7 @@ fun LastWaveJamSheet(
                 // Participants Horizontal Strip
                 Column(modifier = Modifier.fillMaxWidth()) {
                     Text(
-                        text = "Listeners (${uiState.participants.size})",
+                        text = localizationContext.getString(com.lastwave.app.R.string.jam_listeners_value, (uiState.participants.size).toString()),
                         style = MaterialTheme.typography.labelMedium,
                         fontWeight = FontWeight.SemiBold,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -799,7 +801,7 @@ fun LastWaveJamSheet(
                             if (chatMessages.isEmpty()) {
                                 item {
                                     Text(
-                                        text = "In-room chat is ready. Say hello!",
+                                        text = localizationContext.getString(com.lastwave.app.R.string.jam_in_room_chat_is_ready_say_hello),
                                         style = MaterialTheme.typography.bodySmall,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                                         modifier = Modifier.padding(vertical = 12.dp),
@@ -844,7 +846,7 @@ fun LastWaveJamSheet(
                             OutlinedTextField(
                                 value = chatInputText,
                                 onValueChange = { chatInputText = it },
-                                placeholder = { Text("Type a message...", fontSize = 12.sp) },
+                                placeholder = { Text(localizationContext.getString(com.lastwave.app.R.string.jam_type_a_message), fontSize = 12.sp) },
                                 singleLine = true,
                                 modifier = Modifier.weight(1f),
                                 shape = RoundedCornerShape(10.dp),
@@ -859,7 +861,7 @@ fun LastWaveJamSheet(
                                     }
                                 },
                             ) {
-                                Icon(Icons.Rounded.Send, contentDescription = "Send", tint = LimeAccent)
+                                Icon(Icons.Rounded.Send, contentDescription = localizationContext.getString(com.lastwave.app.R.string.jam_send), tint = LimeAccent)
                             }
                         }
                     }
@@ -876,7 +878,7 @@ fun LastWaveJamSheet(
                         contentColor = MaterialTheme.colorScheme.onErrorContainer,
                     ),
                 ) {
-                    Text(if (uiState.isHost) "Leave / End Jam Session" else "Leave Jam Session", fontWeight = FontWeight.Bold)
+                    Text(if (uiState.isHost) localizationContext.getString(com.lastwave.app.R.string.jam_leave_end_jam_session) else localizationContext.getString(com.lastwave.app.R.string.jam_leave_jam_session), fontWeight = FontWeight.Bold)
                 }
             }
 

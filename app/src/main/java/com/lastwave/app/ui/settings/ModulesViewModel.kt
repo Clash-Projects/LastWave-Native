@@ -32,6 +32,8 @@ class ModulesViewModel @Inject constructor(
     private val settingsPreferences: SettingsPreferences,
     private val nativeSecrets: NativeSecrets,
     private val losslessMusicApi: LosslessMusicApi,
+
+    @dagger.hilt.android.qualifiers.ApplicationContext private val localizationContext: android.content.Context,
 ) : ViewModel() {
 
     private val refreshTick = MutableStateFlow(0)
@@ -103,7 +105,7 @@ class ModulesViewModel @Inject constructor(
                 val client = com.lastwave.app.data.addon.AddonClient(trimmed, nativeSecrets = nativeSecrets)
                 val health = client.health()
                 val manifestRes = client.manifest()
-                val manifestName = manifestRes.getOrNull()?.displayName ?: "HTTP Addon"
+                val manifestName = manifestRes.getOrNull()?.displayName ?: com.lastwave.app.util.AppLocaleManager.wrap(localizationContext).getString(com.lastwave.app.R.string.settings_http_addon)
 
                 val current = httpAddons.value
                 val targetId = if (id.isNullOrBlank()) {
@@ -128,12 +130,12 @@ class ModulesViewModel @Inject constructor(
                 _addonHealthMap.value = _addonHealthMap.value + (targetId to health)
 
                 when (health) {
-                    is com.lastwave.app.data.addon.AddonHealth.Ok -> _notice.value = "Connected: $manifestName"
+                    is com.lastwave.app.data.addon.AddonHealth.Ok -> _notice.value = com.lastwave.app.util.AppLocaleManager.wrap(localizationContext).getString(com.lastwave.app.R.string.settings_connected_value, (manifestName).toString())
                     is com.lastwave.app.data.addon.AddonHealth.Unreachable -> _notice.value = "Saved, but connection failed: ${health.reason}"
-                    is com.lastwave.app.data.addon.AddonHealth.Rejected -> _notice.value = "Rejected: ${health.reason}"
+                    is com.lastwave.app.data.addon.AddonHealth.Rejected -> _notice.value = com.lastwave.app.util.AppLocaleManager.wrap(localizationContext).getString(com.lastwave.app.R.string.settings_rejected_value, (health.reason).toString())
                 }
             } catch (e: Exception) {
-                _notice.value = "Error connecting: ${e.message}"
+                _notice.value = com.lastwave.app.util.AppLocaleManager.wrap(localizationContext).getString(com.lastwave.app.R.string.settings_error_connecting_value, (e.message).toString())
             } finally {
                 _busy.value = false
             }
@@ -155,7 +157,7 @@ class ModulesViewModel @Inject constructor(
             settingsPreferences.removeHttpAddon(id)
             _addonHealthMap.value = _addonHealthMap.value - id
             losslessMusicApi.invalidateCredentialsCache()
-            _notice.value = "Addon removed"
+            _notice.value = com.lastwave.app.util.AppLocaleManager.wrap(localizationContext).getString(com.lastwave.app.R.string.settings_addon_removed)
         }
     }
 
@@ -170,7 +172,7 @@ class ModulesViewModel @Inject constructor(
                 settingsPreferences.setAddonEnabled(false)
                 _addonHealth.value = null
                 losslessMusicApi.invalidateCredentialsCache()
-                _notice.value = "Addon removed"
+                _notice.value = com.lastwave.app.util.AppLocaleManager.wrap(localizationContext).getString(com.lastwave.app.R.string.settings_addon_removed)
             }
         }
     }
@@ -224,9 +226,9 @@ class ModulesViewModel @Inject constructor(
                     val health = com.lastwave.app.data.addon.AddonClient(current, nativeSecrets = nativeSecrets).health()
                     _addonHealth.value = health
                     _notice.value = when (health) {
-                        is com.lastwave.app.data.addon.AddonHealth.Ok -> "Addon is active and reachable"
-                        is com.lastwave.app.data.addon.AddonHealth.Unreachable -> "Addon unreachable: ${health.reason}"
-                        is com.lastwave.app.data.addon.AddonHealth.Rejected -> "Addon rejected: ${health.reason}"
+                        is com.lastwave.app.data.addon.AddonHealth.Ok -> com.lastwave.app.util.AppLocaleManager.wrap(localizationContext).getString(com.lastwave.app.R.string.settings_addon_is_active_and_reachable)
+                        is com.lastwave.app.data.addon.AddonHealth.Unreachable -> com.lastwave.app.util.AppLocaleManager.wrap(localizationContext).getString(com.lastwave.app.R.string.settings_addon_unreachable_value, (health.reason).toString())
+                        is com.lastwave.app.data.addon.AddonHealth.Rejected -> com.lastwave.app.util.AppLocaleManager.wrap(localizationContext).getString(com.lastwave.app.R.string.settings_addon_rejected_value, (health.reason).toString())
                     }
                 } finally {
                     _busy.value = false
@@ -243,7 +245,7 @@ class ModulesViewModel @Inject constructor(
             try {
                 when (val result = moduleManager.install(uri)) {
                     is ModuleInstallResult.Installed ->
-                        _notice.value = "Installed ${result.module.manifest.name}"
+                        _notice.value = com.lastwave.app.util.AppLocaleManager.wrap(localizationContext).getString(com.lastwave.app.R.string.settings_installed_value, (result.module.manifest.name).toString())
                     is ModuleInstallResult.Rejected ->
                         _notice.value = result.reason
                 }
@@ -264,7 +266,7 @@ class ModulesViewModel @Inject constructor(
     fun remove(id: String) {
         viewModelScope.launch {
             val ok = runCatching { moduleManager.remove(id) }.getOrDefault(false)
-            _notice.value = if (ok) "Module removed" else "Remove failed"
+            _notice.value = if (ok) com.lastwave.app.util.AppLocaleManager.wrap(localizationContext).getString(com.lastwave.app.R.string.settings_module_removed) else com.lastwave.app.util.AppLocaleManager.wrap(localizationContext).getString(com.lastwave.app.R.string.settings_remove_failed)
             refreshTick.value += 1
         }
     }

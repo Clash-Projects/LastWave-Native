@@ -32,7 +32,7 @@ import org.robolectric.annotation.Config
 
 @OptIn(ExperimentalCoroutinesApi::class)
 @RunWith(RobolectricTestRunner::class)
-@Config(manifest = Config.NONE)
+@Config(sdk = [29], application = android.app.Application::class, qualifiers = "en")
 class GenresDetailRequestsTest {
     private val dispatcher = StandardTestDispatcher()
     private val viewModels = mutableListOf<GenresViewModel>()
@@ -58,7 +58,7 @@ class GenresDetailRequestsTest {
         mockk<PlaylistRepository>(relaxed = true),
         GenreExplorer(),
         mockk<MusicPlayer>(relaxed = true),
-    ).also { viewModels += it }
+     localizationContext = org.robolectric.RuntimeEnvironment.getApplication()).also { viewModels += it }
 
     @Test
     fun oldGenreResponseCannotReplaceNewlyOpenedGenre() = runTest(dispatcher) {
@@ -225,3 +225,4 @@ class GenresDetailRequestsTest {
         assertThat(vm.uiState.value.detailTracks).containsExactlyElementsIn(provider).inOrder()
     }
 }
+

@@ -1,0 +1,98 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="player_value_bars">"%1$s bars · "</string>
+    <string name="settings_import_result_counts">"%1$s imported, %2$s skipped"</string>
+    <string name="player_value_playing">"%1$s playing"</string>
+    <string name="settings_value_playlist_s_on_your_account_pick_any_to_import">"%1$s playlist(s) on your account — pick any to import"</string>
+    <string name="common_value_preset_active_touch_any_bar_to_customize">"%1$s preset active • touch any bar to customize"</string>
+    <string name="player_value_selected">"%1$s selected"</string>
+    <string name="settings_value_songs_downloaded_imports_home_layout">"%1$s songs downloaded • Imports, Home layout"</string>
+    <string name="player_value_already_added">"%1$s • Already added"</string>
+    <string name="player_value_checking_contents">"%1$s • Checking contents..."</string>
+    <string name="settings_value_excluded_value">"%1$s • Excluded %2$s"</string>
+    <string name="settings_value_waiting_for_connection_value_percent_saved">"%1$s • Waiting for connection • %2$s%% saved"</string>
+    <string name="settings_value_more_tracks">"+ %1$s more tracks"</string>
+    <string name="common_equalizer_boost_8_db" formatted="false">"+8 dB (Boost)"</string>
+    <string name="common_equalizer_cut_8_db" formatted="false">"-8 dB (Cut)"</string>
+    <string name="player_timing_offset_off" formatted="false">"0 ms (off)"</string>
+    <string name="common_15_band_graphic" formatted="false">"15-Band Graphic"</string>
+    <string name="common_15_band_hardware_acoustic_tuning" formatted="false">"15-band hardware acoustic tuning"</string>
+    <string name="feed_artist_spotlight" formatted="false">"ARTIST SPOTLIGHT"</string>
+    <string name="common_account_connection_canvas_playlist_imports_and_liked_songs_sync_summary" formatted="false">"Account connection, Canvas, playlist imports &amp; Liked Songs sync"</string>
+    <string name="settings_aligned_by_singer_side" formatted="false">"Aligned by singer side"</string>
+    <string name="common_background_monet_colors_seekbar_and_canvas" formatted="false">"Background, Monet colors, seekbar and canvas"</string>
+    <string name="settings_behavior_and_display" formatted="false">"Behavior &amp; Display"</string>
+    <string name="common_blur_background_behind_song_options_sheet" formatted="false">"Blur background behind song options sheet"</string>
+    <string name="update_cancel_value_percent">"Cancel %1$s%%"</string>
+    <string name="settings_center_lyric_lines_instead_of_aligning_left" formatted="false">"Center lyric lines instead of aligning left"</string>
+    <string name="settings_lyrics_center_alignment_title" formatted="false">"Center-aligned Lyrics"</string>
+    <string name="settings_lyrics_center_alignment_label" formatted="false">"Center-aligned lyrics"</string>
+    <string name="settings_centered_on_screen" formatted="false">"Centered on screen"</string>
+    <string name="settings_choose_card_or_fullscreen_immersive_lyrics_layout" formatted="false">"Choose Card or Fullscreen (Immersive) lyrics layout"</string>
+    <string name="settings_choose_fluid_artwork_static_blur_monet_dynamic_color_or_solid" formatted="false">"Choose Fluid Artwork, Static Blur, Monet Dynamic Color, or Solid"</string>
+    <string name="settings_choose_a_quality_before_each_download" formatted="false">"Choose a quality before each download"</string>
+    <string name="settings_player_monet_source_desc" formatted="false">"Choose album artwork, system wallpaper, or custom accent color for Monet background"</string>
+    <string name="settings_choose_how_1_bit_dsd_audio_streams_to_your_playback_device" formatted="false">"Choose how 1-bit DSD audio streams to your playback device:"</string>
+    <string name="settings_choose_how_volume_is_controlled_during_exclusive_usb_playback" formatted="false">"Choose how volume is controlled during Exclusive USB playback:"</string>
+    <string name="settings_classic_bottom_now_playing_card" formatted="false">"Classic bottom now playing card"</string>
+    <string name="settings_collaboration_and_social" formatted="false">"Collaboration &amp; Social"</string>
+    <string name="settings_collapse_app_icons" formatted="false">"Collapse app icons"</string>
+    <string name="settings_collapse_transition_duration" formatted="false">"Collapse transition duration"</string>
+    <string name="settings_controls_and_layout" formatted="false">"Controls &amp; Layout"</string>
+    <string name="settings_dsd_output_mode" formatted="false">"DSD Output Mode"</string>
+    <string name="settings_decimate_to_32_bit_float_pcm" formatted="false">"Decimate to 32-bit Float PCM"</string>
+    <string name="settings_direct_bit_perfect_stream_to_usb_dacs" formatted="false">"Direct bit-perfect stream to USB DACs"</string>
+    <string name="lyrics_do_not_fetch_or_save_lyrics_when_downloading" formatted="false">"Do not fetch or save lyrics when downloading"</string>
+    <string name="player_exit_fullscreen_lyrics" formatted="false">"Exit fullscreen lyrics"</string>
+    <string name="settings_expand_app_icons" formatted="false">"Expand app icons"</string>
+    <string name="settings_expand_transition_duration" formatted="false">"Expand transition duration"</string>
+    <string name="settings_floating_button_mode_active_card_hidden" formatted="false">"Floating button mode active • Card hidden"</string>
+    <string name="settings_home_and_organization" formatted="false">"Home &amp; Organization"</string>
+    <string name="settings_imports_and_addons" formatted="false">"Imports &amp; Addons"</string>
+    <string name="search_local_match" formatted="false">"LOCAL MATCH"</string>
+    <string name="player_lyrics" formatted="false">"LYRICS"</string>
+    <string name="common_library_sorting" formatted="false">"Library sorting"</string>
+    <string name="settings_line_by_line_synced_lyrics" formatted="false">"Line-by-line synced lyrics"</string>
+    <string name="stats_listening" formatted="false">"Listening"</string>
+    <string name="settings_lyrics_and_sync" formatted="false">"Lyrics &amp; Sync"</string>
+    <string name="settings_lyrics_style" formatted="false">"Lyrics Style"</string>
+    <string name="player_lyrics_size_value_percent">"Lyrics size: %1$s%%"</string>
+    <string name="player_minimize_player" formatted="false">"Minimize player"</string>
+    <string name="settings_monet_color_presets" formatted="false">"Monet Color Presets"</string>
+    <string name="player_background_monet_dynamic_title" formatted="false">"Monet Dynamic Color"</string>
+    <string name="settings_mono" formatted="false">"Mono"</string>
+    <string name="home_now_listening" formatted="false">"NOW LISTENING"</string>
+    <string name="common_now_playing_heading" formatted="false">"NOW PLAYING"</string>
+    <string name="player_no_verified_music_video_found" formatted="false">"No verified music video found"</string>
+    <string name="settings_now_playing_background" formatted="false">"Now Playing Background"</string>
+    <string name="common_others" formatted="false">"Others"</string>
+    <string name="settings_output_and_loudness" formatted="false">"Output &amp; Loudness"</string>
+    <string name="player_playing_queue" formatted="false">"PLAYING QUEUE"</string>
+    <string name="common_play_top_result" formatted="false">"Play top result"</string>
+    <string name="settings_playlists_mirror_to_your_account_synced_value">"Playlists mirror to your account • synced %1$s"</string>
+    <string name="settings_real_time_syllable_sync_and_karaoke_highlight" formatted="false">"Real-time syllable sync &amp; karaoke highlight"</string>
+    <string name="player_release_usb_dac_exit_exclusive_mode" formatted="false">"Release USB DAC (Exit Exclusive Mode)"</string>
+    <string name="pl_reorder_works_for_local_playlists" formatted="false">"Reorder works for local playlists"</string>
+    <string name="player_repeat_all" formatted="false">"Repeat all"</string>
+    <string name="player_repeat_off" formatted="false">"Repeat off"</string>
+    <string name="player_repeat_one" formatted="false">"Repeat one"</string>
+    <string name="lyrics_save_lrc_companion_files_and_embed_lyrics_in_downloads" formatted="false">"Save .lrc companion files &amp; embed lyrics in downloads"</string>
+    <string name="settings_seekbar" formatted="false">"Seekbar"</string>
+    <string name="common_shape_your_sound_across_15_frequencies" formatted="false">"Shape your sound across 15 frequencies"</string>
+    <string name="player_shuffle_off" formatted="false">"Shuffle off"</string>
+    <string name="player_shuffle_on" formatted="false">"Shuffle on"</string>
+    <string name="common_song_menu_blur" formatted="false">"Song menu blur"</string>
+    <string name="search_top_album" formatted="false">"TOP ALBUM"</string>
+    <string name="search_top_artist" formatted="false">"TOP ARTIST"</string>
+    <string name="search_top_playlist" formatted="false">"TOP PLAYLIST"</string>
+    <string name="search_top_podcast" formatted="false">"TOP PODCAST"</string>
+    <string name="search_top_song" formatted="false">"TOP SONG"</string>
+    <string name="common_top_1" formatted="false">"Top 1"</string>
+    <string name="common_top_2_3" formatted="false">"Top 2-3"</string>
+    <string name="stats_top_3_tracks_account_for_value_percent_of_your_listening_time_summary">"Top 3 tracks account for %1$s%% of your listening time."</string>
+    <string name="settings_usb_dac_volume_mode" formatted="false">"USB DAC Volume Mode"</string>
+    <string name="search_user" formatted="false">"USER"</string>
+    <string name="player_use_exclusive_usb_dac" formatted="false">"Use Exclusive USB DAC"</string>
+    <string name="common_youtube_music_account_channels_history_and_24_7_sync_summary" formatted="false">"YouTube Music account, channels, history &amp; 24/7 sync"</string>
+    <string name="settings_v_value_language_community_source_code">"v%1$s • Language, Community, Source code"</string>
+</resources>

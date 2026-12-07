@@ -129,7 +129,7 @@ class HomeExtraStatsTest {
         extraScrobblerPreferences = accounts,
         extraStatsRepository = extraStats,
         extraScrobblers = extras,
-    ).also { store.put("home", it) }
+     localizationContext = org.robolectric.RuntimeEnvironment.getApplication()).also { store.put("home", it) }
 
     private suspend fun HomeViewModel.awaitState(predicate: (HomeUiState) -> Boolean): HomeUiState =
         withTimeout(5_000) { uiState.first(predicate) }

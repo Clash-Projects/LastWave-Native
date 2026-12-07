@@ -147,12 +147,12 @@ class AppLocaleManager @Inject constructor(
 
         fun wrapWithTag(base: Context, rawTag: String?): Context {
             val language = AppLanguage.fromTag(rawTag)
-            if (language == AppLanguage.SYSTEM) return base
             return try {
-                val locale: Locale = language.appLocale()
+                val systemLocales = android.content.res.Resources.getSystem().configuration.locales
+                val locale: Locale = if (language == AppLanguage.SYSTEM) systemLocales[0] else language.appLocale()
                 Locale.setDefault(locale)
                 val config = Configuration(base.resources.configuration)
-                config.setLocale(locale)
+                if (language == AppLanguage.SYSTEM) config.setLocales(systemLocales) else config.setLocale(locale)
                 config.setLayoutDirection(locale)
                 base.createConfigurationContext(config)
             } catch (_: Exception) {

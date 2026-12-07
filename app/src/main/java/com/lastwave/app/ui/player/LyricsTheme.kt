@@ -10,12 +10,12 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.TextUnit
 import androidx.compose.ui.unit.sp
 
-enum class LyricsStyle(val id: String, val displayName: String) {
+enum class LyricsStyle(val id: String, @androidx.annotation.StringRes val displayNameRes: Int) {
     // Keep the stored ID so existing Default selections become Wave.
-    WAVE("default", "Wave"),
-    OLD("old", "Old"),
-    FLOW("flow", "Flow"),
-    HALO("halo", "Halo");
+    WAVE("default", com.lastwave.app.R.string.lyrics_style_wave),
+    OLD("old", com.lastwave.app.R.string.lyrics_style_old),
+    FLOW("flow", com.lastwave.app.R.string.lyrics_style_flow_title),
+    HALO("halo", com.lastwave.app.R.string.lyrics_style_halo_title);
 
     companion object {
         fun fromId(id: String?): LyricsStyle =

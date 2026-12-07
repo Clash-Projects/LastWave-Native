@@ -1,0 +1,1138 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="common_no_songs" formatted="false">"0 songs"</string>
+    <string name="pl_no_tracks" formatted="false">"0 tracks"</string>
+    <string name="common_1_hour_ago" formatted="false">"1 hour ago"</string>
+    <string name="player_audio_format_bit_depth">"%1$s\n%2$s bit"</string>
+    <string name="settings_download_song_count_details">"%1$s%2$s song(s) • %3$s"</string>
+    <string name="settings_download_track_count_details">"%1$s • %2$s track(s) • %3$s"</string>
+    <string name="common_named_track_count">"%1$s • %2$s tracks"</string>
+    <string name="settings_value_account_connection">"%1$s Account Connection"</string>
+    <string name="pl_artist_album_track_count">"%1$s albums • %2$s"</string>
+    <string name="player_value_best_for_smooth_sync">"%1$s • Best for smooth sync"</string>
+    <string name="player_value_bit">"%1$s bit"</string>
+    <string name="common_value_cover">"%1$s cover"</string>
+    <string name="stats_value_day_listening_streak_active">"%1$s-day listening streak active"</string>
+    <string name="common_value_days_ago">"%1$s days ago"</string>
+    <string name="stats_value_days">"%1$s days"</string>
+    <string name="settings_download_song_album_count">"%1$s downloaded song(s) • %2$s album(s) • %3$s"</string>
+    <string name="common_value_hrs_ago">"%1$s hrs ago"</string>
+    <string name="jam_listening_session_details">"%1$s listening · %2$s"</string>
+    <string name="settings_value_lossless_and_youtube">"%1$s • Lossless &amp; YouTube"</string>
+    <string name="common_value_min">"%1$s min"</string>
+    <string name="common_value_min_ago">"%1$s min ago"</string>
+    <string name="common_value_minutes">"%1$s minutes"</string>
+    <string name="jam_value_more">"+%1$s more"</string>
+    <string name="stats_play_count_duration">"%1$s plays • %2$s"</string>
+    <string name="pl_value_queued_next">"%1$s queued next"</string>
+    <string name="player_value_removed">"\"%1$s\" removed"</string>
+    <string name="jam_value_room_code">"%1$s · ROOM CODE"</string>
+    <string name="home_value_scrobbles">"%1$s scrobbles"</string>
+    <string name="settings_search_result_count">"%1$s setting%2$s found"</string>
+    <string name="settings_value_song_value_hidden_from_recommendations">"%1$s song%2$s hidden from recommendations"</string>
+    <string name="common_value_songs">"%1$s songs"</string>
+    <string name="settings_track_count_details">"%1$s tracks • %2$s • %3$s"</string>
+    <string name="common_value_tracks">"%1$s tracks"</string>
+    <!-- Translators: listening duration. Arguments are days, hours and minutes, in that order. -->
+    <string name="home_duration_days_hours_minutes">"%1$sd %2$sh %3$sm"</string>
+    <string name="common_value_d_ago">"%1$sd ago"</string>
+    <string name="home_duration_hours_minutes_seconds">"%1$sh %2$sm %3$ss"</string>
+    <string name="common_value_h_ago">"%1$sh ago"</string>
+    <string name="home_duration_minutes_seconds">"%1$sm %2$ss"</string>
+    <string name="common_value_m_ago">"%1$sm ago"</string>
+    <string name="common_1_song" formatted="false">"1 song"</string>
+    <string name="common_value_w_ago">"%1$sw ago"</string>
+    <string name="common_1_track" formatted="false">"1 track"</string>
+    <string name="settings_24_7_library_sync" formatted="false">"24/7 Library Sync"</string>
+    <string name="album_about_this_album" formatted="false">"About this Album"</string>
+    <string name="settings_accent_color_heading" formatted="false">"Accent Color"</string>
+    <string name="settings_accent_color_and_palette" formatted="false">"Accent Color &amp; Palette"</string>
+    <string name="common_account_connection_canvas_playlist_imports_and_liked_songs_sync_desc" formatted="false">"Account connection, Canvas, playlist imports &amp; Liked Songs sync"</string>
+    <string name="common_acoustic" formatted="false">"Acoustic"</string>
+    <string name="common_acoustic_tuning_and_eq" formatted="false">"Acoustic Tuning &amp; EQ"</string>
+    <string name="settings_active_custom_dj_blend_value_s">"Active • Custom DJ blend (%1$ss)"</string>
+    <string name="stats_active_days" formatted="false">"Active Days"</string>
+    <string name="settings_active_phrase_matched_transition_auto" formatted="false">"Active • Phrase-matched transition (Auto)"</string>
+    <string name="settings_adaptive_color_background_on_the_now_playing_screen_driven_by_album_art" formatted="false">"Adaptive color background on the now playing screen driven by album art"</string>
+    <string name="settings_adapts_to_your_connection_up_to_your_wi_fi_quality" formatted="false">"Adapts to your connection • Up to your Wi-Fi quality"</string>
+    <string name="player_add" formatted="false">"Add"</string>
+    <string name="settings_add_another_concurrent_streaming_addon_server" formatted="false">"Add another concurrent streaming addon server"</string>
+    <string name="player_add_another_copy" formatted="false">"Add another copy"</string>
+    <string name="settings_add_key" formatted="false">"Add key"</string>
+    <string name="settings_add_streaming_addon" formatted="false">"Add Streaming Addon"</string>
+    <string name="player_add_to_value">"Add to %1$s"</string>
+    <string name="player_add_to_youtube_liked" formatted="false">"Add to YouTube Liked"</string>
+    <string name="settings_add_your_api_key_below_first_then_connect" formatted="false">"Add your API key below first, then connect."</string>
+    <string name="auth_add_your_last_fm_api_key_in_settings_integrations_first" formatted="false">"Add your Last.fm API key in Settings → Integrations first"</string>
+    <string name="pl_added_value_tracks">"Added %1$s tracks"</string>
+    <string name="player_added_to_liked_songs" formatted="false">"Added to Liked Songs"</string>
+    <string name="player_added_to_offline_playlist" formatted="false">"Added to offline playlist"</string>
+    <string name="player_added_to_playlist" formatted="false">"Added to playlist"</string>
+    <string name="settings_addon_is_active_and_reachable" formatted="false">"Addon is active and reachable"</string>
+    <string name="settings_addon_rejected_value">"Addon rejected: %1$s"</string>
+    <string name="settings_addon_removed" formatted="false">"Addon removed"</string>
+    <string name="settings_addon_unreachable_value">"Addon unreachable: %1$s"</string>
+    <string name="common_addon_url_cannot_be_empty" formatted="false">"Addon URL cannot be empty"</string>
+    <string name="settings_adjust_crossfade_duration_slider_in_seconds_between_songs" formatted="false">"Adjust crossfade duration slider in seconds between songs"</string>
+    <string name="player_adjust_the_scale_of_lyrics_in_both_modern_karaoke_and_classic_lyrics_views" formatted="false">"Adjust the scale of lyrics in both modern karaoke and classic lyrics views."</string>
+    <string name="settings_adjust_timing_offset_in_milliseconds_to_match_lyrics_with_vocals" formatted="false">"Adjust timing offset in milliseconds to match lyrics with vocals"</string>
+    <string name="settings_after_signing_in_or_connecting_cookies_you_ll_be_returned_here_automatically" formatted="false">"After signing in or connecting cookies you\'ll be returned here automatically."</string>
+    <string name="player_air" formatted="false">"Air"</string>
+    <string name="settings_album_for_you" formatted="false">"Album for you"</string>
+    <string name="common_albums_in_rotation" formatted="false">"Albums in Rotation"</string>
+    <string name="player_alignment" formatted="false">"Alignment"</string>
+    <string name="feed_all_home_sections_are_hidden" formatted="false">"All home sections are hidden"</string>
+    <string name="pl_all_songs_already_downloaded" formatted="false">"All songs already downloaded"</string>
+    <string name="common_all_time_progression" formatted="false">"All-time progression"</string>
+    <string name="settings_allow_canvas_video_streaming_over_mobile_and_cellular_networks" formatted="false">"Allow canvas video streaming over mobile and cellular networks"</string>
+    <string name="settings_allow_external_equalizers_dolby_atmos_wavelet_to_process_playback" formatted="false">"Allow external equalizers (Dolby Atmos, Wavelet) to process playback"</string>
+    <string name="common_allow_music_access" formatted="false">"Allow music access"</string>
+    <string name="player_already_in_offline_playlist" formatted="false">"Already in offline playlist"</string>
+    <string name="player_already_liked" formatted="false">"Already liked"</string>
+    <string name="discover_already_saved_as_value">"Already saved as \"%1$s\""</string>
+    <string name="common_alternative" formatted="false">"Alternative"</string>
+    <string name="jam_always_on_rooms" formatted="false">"ALWAYS-ON ROOMS"</string>
+    <string name="common_amber" formatted="false">"Amber"</string>
+    <string name="feed_an_endless_station_shaped_by_your_listening" formatted="false">"An endless station shaped by your listening"</string>
+    <string name="common_analyzing" formatted="false">"Analyzing..."</string>
+    <string name="gen_analyzing_taste_profile" formatted="false">"Analyzing taste profile…"</string>
+    <string name="settings_android_12_hardware_hapticgenerator_coupled_to_audio_hal" formatted="false">"Android 12+ hardware HapticGenerator coupled to audio HAL"</string>
+    <string name="player_android_default_output" formatted="false">"Android Default Output"</string>
+    <string name="player_android_native_haptics" formatted="false">"Android native haptics"</string>
+    <string name="spotify_login_webview_unavailable" formatted="false">"Android System WebView is unavailable. Install or enable a WebView provider to connect Spotify."</string>
+    <string name="youtube_login_webview_unavailable" formatted="false">"Android System WebView is unavailable. Install or enable a WebView provider to connect YouTube Music."</string>
+    <string name="lyrics_animate_fluid_rotating_artwork_in_lyrics_view_disable_for_static_background" formatted="false">"Animate fluid rotating artwork in lyrics view (disable for static background)"</string>
+    <string name="settings_player_background_motion_desc" formatted="false">"Animate fluid rotating artwork in player and lyrics view (disable for static background)"</string>
+    <string name="common_anime" formatted="false">"Anime"</string>
+    <string name="jam_anyone_in_room_can_play_pause_seek_and_change_songs" formatted="false">"Anyone in room can play, pause, seek, and change songs"</string>
+    <string name="settings_app_font_title" formatted="false">"App Font"</string>
+    <string name="profile_app_preferences_and_audio_options" formatted="false">"App preferences and audio options"</string>
+    <string name="settings_apply_the_equalizer_preset" formatted="false">"apply the equalizer preset"</string>
+    <string name="settings_scrobbler_browser_approval_desc" formatted="false">"Approve in your browser. You can disconnect anytime — Stats keep working locally."</string>
+    <string name="settings_artist_a_z" formatted="false">"Artist (A-Z)"</string>
+    <string name="artist_artist_motion" formatted="false">"Artist Motion"</string>
+    <string name="common_artist_spotlight" formatted="false">"Artist Spotlight"</string>
+    <string name="settings_artists_value">"Artists (%1$s)"</string>
+    <string name="settings_ask_spotify_first_before_apple_music_tidal_and_community_artwork" formatted="false">"Ask Spotify first, before Apple Music, Tidal and community artwork"</string>
+    <string name="common_audio" formatted="false">"Audio"</string>
+    <string name="common_audio_controls" formatted="false">"Audio Controls"</string>
+    <string name="player_audio_controls" formatted="false">"Audio controls"</string>
+    <string name="common_auto_phrase_matched_transition" formatted="false">"Auto • Phrase-matched transition"</string>
+    <string name="common_autoeq_correction_target_curves_and_peq" formatted="false">"AutoEQ correction, target curves &amp; PEQ"</string>
+    <string name="settings_automix" formatted="false">"AutoMix"</string>
+    <string name="settings_autoplay_similar_songs" formatted="false">"Autoplay similar songs"</string>
+    <string name="common_avg_plays_track" formatted="false">"Avg plays/track"</string>
+    <string name="stats_average_session_heading" formatted="false">"Avg. Session"</string>
+    <string name="stats_average_session_label" formatted="false">"Avg. session"</string>
+    <string name="stats_average_session_short" formatted="false">"Avg session"</string>
+    <string name="settings_back_to_all_playlists" formatted="false">"Back to all playlists"</string>
+    <string name="home_back_to_my_profile" formatted="false">"Back to my profile"</string>
+    <string name="player_back_to_player" formatted="false">"Back to player"</string>
+    <string name="settings_backup_settings_and_playlists" formatted="false">"Backup Settings &amp; Playlists"</string>
+    <string name="settings_balanced_65_pulse_tuned_for_standard_rhythm" formatted="false">"Balanced 65% pulse tuned for standard rhythm"</string>
+    <string name="stats_balanced_background_listening_and_daily_rotation" formatted="false">"Balanced background listening &amp; daily rotation"</string>
+    <string name="player_balanced_pulses_for_everyday_listening" formatted="false">"Balanced pulses for everyday listening."</string>
+    <string name="player_bass_0db_punch" formatted="false">"Bass: 0dB Punch!"</string>
+    <string name="player_bass_0db_unity" formatted="false">"Bass: 0dB Unity"</string>
+    <string name="player_bass_18db_cut" formatted="false">"Bass: -18dB Cut"</string>
+    <string name="player_bass_18db_duck" formatted="false">"Bass: -18dB Duck"</string>
+    <string name="settings_haptics_mode_bass_and_beats_title" formatted="false">"Bass &amp; Beats"</string>
+    <string name="player_bass_ducked" formatted="false">"Bass: Ducked"</string>
+    <string name="common_bass_exchange" formatted="false">"Bass exchange"</string>
+    <string name="settings_bass_swap" formatted="false">"Bass swap"</string>
+    <string name="common_beat_blend" formatted="false">"Beat blend"</string>
+    <string name="settings_beat_matched_key_locked_seamless_dual_deck_mixing" formatted="false">"Beat-matched, key-locked seamless dual-deck mixing"</string>
+    <string name="settings_beat_matched_mixes_when_the_songs_allow_clean_fades_when_not" formatted="false">"Beat-matched mixes when the songs allow, clean fades when not"</string>
+    <string name="settings_bespoke_logo_palette_with_electric_lime_and_obsidian_teal" formatted="false">"Bespoke logo palette with Electric Lime and Obsidian Teal"</string>
+    <string name="stats_best_day" formatted="false">"Best day"</string>
+    <string name="stats_best_month" formatted="false">"Best month"</string>
+    <string name="stats_best_week" formatted="false">"Best week"</string>
+    <string name="settings_bit_perfect_mode" formatted="false">"Bit-Perfect Mode"</string>
+    <string name="settings_blend_the_end_of_a_track_smoothly_into_the_next_one" formatted="false">"Blend the end of a track smoothly into the next one"</string>
+    <string name="common_blending_last_fm_and_youtube_music" formatted="false">"Blending Last.fm and YouTube Music…"</string>
+    <string name="common_bollywood" formatted="false">"Bollywood"</string>
+    <string name="settings_browse_and_configure_modular_plugins_and_extra_features" formatted="false">"Browse and configure modular plugins and extra features"</string>
+    <string name="settings_browse_by_mood_and_genre" formatted="false">"Browse by mood and genre"</string>
+    <string name="settings_button_now_playing" formatted="false">"Button Now playing"</string>
+    <string name="settings_by_value">"By %1$s"</string>
+    <string name="settings_bypass_android_mixer_and_dsp_stream_bit_exact_audio_to_usb_dac" formatted="false">"Bypass Android mixer &amp; DSP; stream bit-exact audio to USB DAC"</string>
+    <string name="settings_bypass_the_android_mixer_on_the_speaker_jack_without_a_usb_dac" formatted="false">"Bypass the Android mixer on the speaker / jack without a USB DAC"</string>
+    <string name="common_cache_cleanup_export_and_import_settings_database_tools" formatted="false">"Cache cleanup, Export &amp; Import settings, Database tools"</string>
+    <string name="common_cancel_value_percent">"Cancel %1$s%%"</string>
+    <string name="jam_cancel_reply" formatted="false">"Cancel reply"</string>
+    <string name="player_cancel_sleep_timer" formatted="false">"Cancel sleep timer"</string>
+    <string name="pl_cancelled_value_downloads">"Cancelled %1$s downloads"</string>
+    <string name="pl_cannot_delete_scrobble_has_no_timestamp" formatted="false">"Cannot delete — scrobble has no timestamp"</string>
+    <string name="settings_canvas_full_bleed_title" formatted="false">"Canvas Full Bleed"</string>
+    <string name="settings_canvas_on_cellular_data" formatted="false">"Canvas on Cellular Data"</string>
+    <string name="settings_canvas_video_backgrounds" formatted="false">"Canvas Video Backgrounds"</string>
+    <string name="settings_cd_lossless_16_bit_44_1_khz_flac" formatted="false">"CD Lossless (16-bit / 44.1 kHz FLAC)"</string>
+    <string name="settings_cellular_streaming_quality_label" formatted="false">"Cellular streaming quality"</string>
+    <string name="settings_cellular_streaming_quality_title" formatted="false">"Cellular Streaming Quality"</string>
+    <string name="player_center" formatted="false">"Center"</string>
+    <string name="settings_change" formatted="false">"Change"</string>
+    <string name="settings_change_app_language_english_spanish_russian_and_more" formatted="false">"Change app language (English, Spanish, Russian, and more)"</string>
+    <string name="jam_chat" formatted="false">"Chat"</string>
+    <string name="settings_check_github_releases_for_the_latest_version_and_changelog" formatted="false">"Check GitHub releases for the latest version and changelog"</string>
+    <string name="settings_check_login" formatted="false">"Check Login"</string>
+    <string name="player_checking" formatted="false">"Checking"</string>
+    <string name="settings_checking_github_releases" formatted="false">"Checking GitHub releases..."</string>
+    <string name="common_chill" formatted="false">"Chill"</string>
+    <string name="player_choose_a_different_video" formatted="false">"Choose a different video"</string>
+    <string name="gen_choose_a_mode_to_generate_a_playlist" formatted="false">"Choose a mode to generate a playlist"</string>
+    <string name="player_choose_a_video" formatted="false">"Choose a video"</string>
+    <string name="settings_choose_audio_quality_while_connected_to_wi_fi" formatted="false">"Choose audio quality while connected to Wi-Fi"</string>
+    <string name="settings_choose_audio_quality_while_using_mobile_data" formatted="false">"Choose audio quality while using mobile data"</string>
+    <string name="settings_choose_between_default_wavy_and_waveform_slider_styles" formatted="false">"Choose between Default, Wavy, and Waveform slider styles"</string>
+    <string name="player_choose_one_or_more_playlists" formatted="false">"Choose one or more playlists"</string>
+    <string name="lyrics_choose_preferred_synced_lyrics_provider_lrclib_musixmatch_etc" formatted="false">"Choose preferred synced lyrics provider (LRCLIB, Musixmatch, etc.)"</string>
+    <string name="settings_choose_specific_playlists_to_mirror_with_your_youtube_music_account" formatted="false">"Choose specific playlists to mirror with your YouTube Music account"</string>
+    <string name="settings_choose_the_preferred_quality_for_this_connection" formatted="false">"Choose the preferred quality for this connection"</string>
+    <string name="player_choose_video" formatted="false">"Choose video"</string>
+    <string name="settings_choose_which_account_playlists_appear_in_lastwave" formatted="false">"Choose which account playlists appear in LastWave"</string>
+    <string name="settings_choose_which_playlists_mirror_to_youtube_music" formatted="false">"Choose which playlists mirror to YouTube Music"</string>
+    <string name="profile_clashprojects_on_telegram" formatted="false">"@clashprojects on Telegram"</string>
+    <string name="profile_clashprojects_support" formatted="false">"ClashProjects Support"</string>
+    <string name="common_classic_bottom_now_playing_card" formatted="false">"Classic bottom now playing card"</string>
+    <string name="common_classical" formatted="false">"Classical"</string>
+    <string name="common_clear_download_history" formatted="false">"clear download history"</string>
+    <string name="common_clear_downloads" formatted="false">"clear downloads"</string>
+    <string name="settings_clear_exclusions" formatted="false">"clear exclusions"</string>
+    <string name="common_clear_queue_except_playing_song" formatted="false">"Clear queue except playing song"</string>
+    <string name="settings_clear_saved_data" formatted="false">"clear saved data"</string>
+    <string name="settings_clear_the_session" formatted="false">"clear the session"</string>
+    <string name="player_close_automix" formatted="false">"Close AutoMix"</string>
+    <string name="player_close_video" formatted="false">"Close video"</string>
+    <string name="player_close_video_show_album_art" formatted="false">"Close video, show album art"</string>
+    <string name="jam_code_copied_value">"Code copied: %1$s"</string>
+    <string name="common_collaboration_and_social" formatted="false">"Collaboration &amp; Social"</string>
+    <string name="jam_collaborative" formatted="false">"Collaborative"</string>
+    <string name="jam_collaborative_anyone_can_control" formatted="false">"Collaborative • Anyone can control"</string>
+    <string name="jam_collaborative_default" formatted="false">"Collaborative (Default)"</string>
+    <string name="common_collapse_app_icons" formatted="false">"Collapse app icons"</string>
+    <string name="common_collapse_transition_duration" formatted="false">"Collapse transition duration"</string>
+    <string name="profile_community_and_discussions" formatted="false">"Community &amp; discussions"</string>
+    <string name="settings_commute" formatted="false">"Commute"</string>
+    <string name="settings_compact_floating_dock_with_a_label_beside_the_selected_icon" formatted="false">"Compact floating dock with a label beside the selected icon"</string>
+    <string name="stats_compare_how_you_listen_across_genres_artists_albums_and_songs" formatted="false">"Compare how you listen across genres, artists, albums, and songs."</string>
+    <string name="settings_configure_custom_last_fm_api_key_and_secret_to_bypass_shared_rate_limits" formatted="false">"Configure custom Last.fm API key and secret to bypass shared rate limits"</string>
+    <string name="settings_configure_visible_feeds_shelves_and_quick_access_on_the_home_tab" formatted="false">"Configure visible feeds, shelves, and quick access on the Home tab"</string>
+    <string name="settings_connect_an_account_first" formatted="false">"Connect an account first"</string>
+    <string name="settings_lastfm_connection_desc" formatted="false">"Connect Last.fm account for global scrobbling, loved tracks, and listening stats"</string>
+    <string name="home_connect_last_fm_in_settings_to_sync_global_scrobbles" formatted="false">"Connect Last.fm in Settings to sync global scrobbles"</string>
+    <string name="settings_connect_or_manage_your_google_youtube_music_account" formatted="false">"Connect or manage your Google / YouTube Music account"</string>
+    <string name="settings_connect_spotify" formatted="false">"Connect Spotify"</string>
+    <string name="settings_connect_spotify_account" formatted="false">"Connect Spotify Account"</string>
+    <string name="settings_connect_to_your_personal_or_custom_addon_server_url" formatted="false">"Connect to your personal or custom Addon server URL"</string>
+    <string name="profile_connect_with_us" formatted="false">"Connect with us"</string>
+    <string name="settings_connected_value">"Connected: %1$s"</string>
+    <string name="common_connected_as_value_24_7_library_sync">"Connected as %1$s • 24/7 library sync"</string>
+    <string name="settings_connected" formatted="false">"Connected"</string>
+    <string name="common_connected_sp_dc_canvas_playlist_imports_and_liked_songs_sync" formatted="false">"Connected (sp_dc) • Canvas, playlist imports &amp; Liked Songs sync"</string>
+    <string name="settings_connected_sp_dc" formatted="false">"Connected (sp_dc)"</string>
+    <string name="jam_connecting_heading" formatted="false">"CONNECTING"</string>
+    <string name="jam_connecting_status" formatted="false">"Connecting..."</string>
+    <string name="settings_connecting_to_last_fm" formatted="false">"Connecting to Last.fm…"</string>
+    <string name="jam_connecting_to_room" formatted="false">"Connecting to Room..."</string>
+    <string name="settings_connection_failed" formatted="false">"Connection failed"</string>
+    <string name="stats_consistent_daily_listening_sessions" formatted="false">"Consistent daily listening sessions"</string>
+    <string name="settings_control_which_playlists_from_your_youtube_account_appear_in_lastwave" formatted="false">"Control which playlists from your YouTube account appear in LastWave"</string>
+    <string name="jam_controls" formatted="false">"Controls"</string>
+    <string name="settings_cookie_login_title" formatted="false">"Cookie Login"</string>
+    <string name="jam_copy_code" formatted="false">"Copy Code"</string>
+    <string name="auth_could_not_complete_last_fm_sign_in" formatted="false">"Could not complete Last.fm sign-in"</string>
+    <string name="settings_could_not_connect_last_fm" formatted="false">"Could not connect Last.fm"</string>
+    <string name="common_could_not_exclude_this_song_please_try_again" formatted="false">"Could not exclude this song. Please try again."</string>
+    <string name="common_could_not_find_related_tracks" formatted="false">"Could not find related tracks"</string>
+    <string name="auth_could_not_read_this_backup" formatted="false">"Could not read this backup"</string>
+    <string name="player_could_not_search_videos" formatted="false">"Could not search videos"</string>
+    <string name="player_could_not_add_to_playlist" formatted="false">"Couldn\'t add to playlist"</string>
+    <string name="pl_could_not_delete_value_playlist_value_try_again">"Couldn\'t delete %1$s playlist%2$s. Try again."</string>
+    <string name="pl_could_not_delete_playlist_try_again" formatted="false">"Couldn\'t delete playlist. Try again."</string>
+    <string name="pl_import_no_songs_public_link_hint" formatted="false">"Couldn\'t find any songs in this playlist. Please ensure the link is public or unlisted."</string>
+    <string name="settings_could_not_finish_connecting_value">"Couldn\'t finish connecting: %1$s"</string>
+    <string name="feed_could_not_finish_loading_tap_retry" formatted="false">"Couldn\'t finish loading. Tap Retry."</string>
+    <string name="feed_could_not_finish_loading_this_playlist_tap_retry" formatted="false">"Couldn\'t finish loading this playlist. Tap Retry."</string>
+    <string name="gen_could_not_generate_a_playlist" formatted="false">"Couldn\'t generate a playlist"</string>
+    <string name="genre_could_not_load_genres" formatted="false">"Couldn\'t load genres"</string>
+    <string name="home_could_not_load_local_stats" formatted="false">"Couldn\'t load local stats"</string>
+    <string name="player_could_not_load_lyrics" formatted="false">"Couldn\'t load lyrics"</string>
+    <string name="new_releases_could_not_load_more_releases_tap_retry" formatted="false">"Couldn\'t load more releases. Tap Retry."</string>
+    <string name="new_releases_could_not_load_new_releases_tap_retry" formatted="false">"Couldn\'t load new releases. Tap Retry."</string>
+    <string name="pl_import_load_failed_account_hint" formatted="false">"Couldn\'t load playlist songs. Public/unlisted links work anonymously — connect a YouTube Music account in Settings to import your own."</string>
+    <string name="podcast_could_not_load_podcasts_tap_retry" formatted="false">"Couldn\'t load podcasts. Tap Retry."</string>
+    <string name="discover_could_not_load_recommendations" formatted="false">"Couldn\'t load recommendations"</string>
+    <string name="home_could_not_load_that_profile" formatted="false">"Couldn\'t load that profile"</string>
+    <string name="settings_could_not_load_this_playlist_if_it_s_not_yours_check_that_sharing_is_enabled" formatted="false">"Couldn\'t load this playlist. If it\'s not yours, check that sharing is enabled."</string>
+    <string name="podcast_could_not_load_this_podcast_right_now" formatted="false">"Couldn\'t load this podcast right now."</string>
+    <string name="podcast_could_not_load_this_podcast_tap_retry" formatted="false">"Couldn\'t load this podcast. Tap Retry."</string>
+    <string name="pl_could_not_make_playlist_local" formatted="false">"Couldn\'t make playlist local"</string>
+    <string name="pl_could_not_read_playlists_try_again" formatted="false">"Couldn\'t read playlists. Try again."</string>
+    <string name="settings_could_not_read_spotify_liked_songs_value">"Couldn\'t read Spotify liked songs: %1$s"</string>
+    <string name="settings_could_not_read_that_playlist_value">"Couldn\'t read that playlist: %1$s"</string>
+    <string name="feed_could_not_refresh_playlist_tap_retry" formatted="false">"Couldn\'t refresh playlist. Tap Retry."</string>
+    <string name="pl_could_not_regenerate_playlist" formatted="false">"Couldn\'t regenerate playlist"</string>
+    <string name="pl_could_not_remove_song" formatted="false">"Couldn\'t remove song"</string>
+    <string name="pl_could_not_save_new_order" formatted="false">"Couldn\'t save new order"</string>
+    <string name="common_could_not_save_playlist_try_again" formatted="false">"Couldn\'t save playlist. Try again."</string>
+    <string name="settings_could_not_save_the_spotify_session" formatted="false">"Couldn\'t save the Spotify session."</string>
+    <string name="player_could_not_update_liked_songs" formatted="false">"Couldn\'t update Liked Songs"</string>
+    <string name="common_country" formatted="false">"Country"</string>
+    <string name="settings_cover_and_remixes" formatted="false">"Cover and remixes"</string>
+    <string name="jam_create_jam_room" formatted="false">"Create Jam Room"</string>
+    <string name="jam_create_room" formatted="false">"Create Room"</string>
+    <string name="pl_created_value">"Created %1$s"</string>
+    <string name="pl_created_value_value_tracks">"Created \"%1$s\" (%2$s tracks)"</string>
+    <string name="jam_creating" formatted="false">"Creating..."</string>
+    <string name="jam_creating_room" formatted="false">"Creating Room..."</string>
+    <string name="common_creating_your_personalized_mix" formatted="false">"Creating your personalized mix…"</string>
+    <string name="common_crimson" formatted="false">"Crimson"</string>
+    <string name="settings_crossfade_duration" formatted="false">"Crossfade Duration"</string>
+    <string name="settings_crystal_clear_open_sound_airy_detail_and_deep_clean_stereo_separation" formatted="false">"Crystal-clear open sound, airy detail, and deep clean stereo separation"</string>
+    <string name="player_cue_value_ms">"Cue: +%1$sms"</string>
+    <string name="player_cue_beat_1" formatted="false">"Cue: Beat 1"</string>
+    <string name="common_current_month_progression" formatted="false">"Current month progression"</string>
+    <string name="player_current_track_artwork" formatted="false">"Current Track Artwork"</string>
+    <string name="settings_current_version_value">"Current version: %1$s"</string>
+    <string name="common_current_week_progression" formatted="false">"Current week progression"</string>
+    <string name="common_custom_profile_touch_and_drag_any_bar_up_down" formatted="false">"Custom profile • touch and drag any bar up/down"</string>
+    <string name="jam_custom_server_settings" formatted="false">"Custom Server Settings"</string>
+    <string name="common_custom_timer" formatted="false">"Custom timer"</string>
+    <string name="feed_customize_and_re_enable_sections_in_settings_library_and_content_home_sections" formatted="false">"Customize and re-enable sections in Settings → Library &amp; Content → Home sections."</string>
+    <string name="stats_daily_listening_activity_across_the_past_3_months" formatted="false">"Daily listening activity across the past 3 months."</string>
+    <string name="common_data" formatted="false">"Data"</string>
+    <string name="settings_data_saver_96_kbps_he_aac" formatted="false">"Data Saver (96 kbps HE-AAC)"</string>
+    <string name="player_deep_bass_and_drum_hits_40_130_hz" formatted="false">"Deep bass &amp; drum hits · 40–130 Hz"</string>
+    <string name="settings_deep_focus" formatted="false">"Deep Focus"</string>
+    <string name="stats_deep_focus_vs_daily_flow_vs_discovery" formatted="false">"Deep focus vs. daily flow vs. discovery"</string>
+    <string name="common_delete_download" formatted="false">"delete download"</string>
+    <string name="common_delete_download_history" formatted="false">"delete download history"</string>
+    <string name="settings_delete_the_equalizer_preset" formatted="false">"delete the equalizer preset"</string>
+    <string name="pl_deleted_value_playlist_value">"Deleted %1$s playlist%2$s"</string>
+    <string name="common_detecting" formatted="false">"Detecting..."</string>
+    <string name="pl_device_audio" formatted="false">"Device Audio"</string>
+    <string name="settings_direct_usbdevfs_communication_with_external_usb_dacs_android_10" formatted="false">"Direct usbdevfs communication with external USB DACs (Android 10+)"</string>
+    <string name="settings_disabled" formatted="false">"Disabled"</string>
+    <string name="settings_disconnect_last_fm" formatted="false">"disconnect Last.fm"</string>
+    <string name="settings_disconnect_spotify" formatted="false">"Disconnect Spotify?"</string>
+    <string name="settings_disconnect_youtube_music" formatted="false">"disconnect YouTube Music"</string>
+    <string name="discover_discover" formatted="false">"Discover"</string>
+    <string name="discover_discover_fresh_tracks" formatted="false">"Discover fresh tracks"</string>
+    <string name="feed_discover_mix" formatted="false">"Discover Mix"</string>
+    <string name="feed_discover_personalized_podcasts_and_shows" formatted="false">"Discover personalized podcasts and shows"</string>
+    <string name="genre_discoveries_fresh_recommendations" formatted="false">"Discoveries • Fresh recommendations"</string>
+    <string name="common_discovery" formatted="false">"Discovery"</string>
+    <string name="player_dismiss_error" formatted="false">"Dismiss error"</string>
+    <string name="common_dolby_atmos_e_ac_3_joc_spatial" formatted="false">"Dolby Atmos (E-AC-3 JOC Spatial)"</string>
+    <string name="settings_dolby_atmos_spatial_immersive_audio" formatted="false">"Dolby Atmos (Spatial Immersive Audio)"</string>
+    <string name="profile_do_not_show_again" formatted="false">"Don\'t show again"</string>
+    <string name="update_do_not_show_again_for_this_version" formatted="false">"Don\'t show again for this version"</string>
+    <string name="pl_downloading_value_songs_value_already_saved">"Downloading %1$s songs (%2$s already saved)"</string>
+    <string name="pl_downloading_value_songs">"Downloading %1$s songs"</string>
+    <string name="pl_downloading_1_song" formatted="false">"Downloading 1 song"</string>
+    <string name="settings_downloading_now_value">"Downloading Now (%1$s)"</string>
+    <string name="common_downloads" formatted="false">"Downloads"</string>
+    <string name="dl_downloads_in_progress" formatted="false">"Downloads in progress"</string>
+    <string name="common_duration_minutes" formatted="false">"Duration (minutes)"</string>
+    <string name="settings_dynamic_color_material_you" formatted="false">"Dynamic Color (Material You)"</string>
+    <string name="settings_dynamic_now_playing_screen" formatted="false">"Dynamic Now Playing Screen"</string>
+    <string name="settings_dynamic_translucent_frosted_glass_backgrounds_and_blur_effects" formatted="false">"Dynamic translucent frosted glass backgrounds and blur effects"</string>
+    <string name="jam_e_g_l86nsd" formatted="false">"e.g. L86NSD"</string>
+    <string name="jam_e_g_wave01" formatted="false">"e.g. WAVE01"</string>
+    <string name="settings_youtube_channel_sync_desc" formatted="false">"Each channel keeps its own sync mirrors — switching re-mirrors cleanly instead of mixing libraries."</string>
+    <string name="player_echo_freeze_tail" formatted="false">"ECHO FREEZE TAIL"</string>
+    <string name="settings_edit_streaming_addon" formatted="false">"Edit Streaming Addon"</string>
+    <string name="common_edits_save_into_value_automatically">"Edits save into “%1$s” automatically"</string>
+    <string name="common_electronic" formatted="false">"Electronic"</string>
+    <string name="settings_enable_scrobbling" formatted="false">"enable scrobbling"</string>
+    <string name="settings_enabled" formatted="false">"Enabled"</string>
+    <string name="jam_end_jam_session" formatted="false">"End Jam Session"</string>
+    <string name="settings_energy_boosters" formatted="false">"Energy boosters"</string>
+    <string name="player_engine_routing" formatted="false">"Engine routing"</string>
+    <string name="settings_engine_routing" formatted="false">"Engine Routing"</string>
+    <string name="jam_enter_6_character_room_code" formatted="false">"Enter 6-Character Room Code"</string>
+    <string name="gen_enter_a_genre_tag" formatted="false">"Enter a genre/tag"</string>
+    <string name="gen_enter_a_seed_artist" formatted="false">"Enter a seed artist"</string>
+    <string name="gen_enter_a_seed_track_and_artist" formatted="false">"Enter a seed track and artist"</string>
+    <string name="settings_enter_cookie" formatted="false">"Enter Cookie"</string>
+    <string name="mod_service_url_hint" formatted="false">"Enter the URL of your personal Addon service (e.g. http://10.0.2.2:8787/a/&lt;token&gt;/ or custom host):"</string>
+    <string name="settings_error_connecting_value">"Error connecting: %1$s"</string>
+    <string name="settings_battery_exemption_desc" formatted="false">"Exempt app from device battery restrictions, sleeping apps, and Samsung Device Care"</string>
+    <string name="player_exit_fullscreen" formatted="false">"Exit Fullscreen"</string>
+    <string name="lyrics_exit_fullscreen_lyrics" formatted="false">"Exit fullscreen lyrics"</string>
+    <string name="common_expand_app_icons" formatted="false">"Expand app icons"</string>
+    <string name="settings_expand_canvas_video_to_fill_entire_screen_behind_controls" formatted="false">"Expand canvas video to fill entire screen behind controls"</string>
+    <string name="artist_expand_fullscreen" formatted="false">"Expand Fullscreen"</string>
+    <string name="common_expand_transition_duration" formatted="false">"Expand transition duration"</string>
+    <string name="common_experimental_and_features_desc" formatted="false">"Experimental &amp; Features"</string>
+    <string name="common_exploring_new_tracks_and_genre_adventures" formatted="false">"Exploring new tracks &amp; genre adventures"</string>
+    <string name="settings_export_diagnostic_report_crash_logs_and_hardware_device_info" formatted="false">"Export diagnostic report, crash logs, and hardware device info"</string>
+    <string name="settings_export_diagnostics" formatted="false">"export diagnostics"</string>
+    <string name="settings_export_diagnostics_and_logs" formatted="false">"Export Diagnostics &amp; Logs"</string>
+    <string name="settings_export_your_local_playlists_credentials_and_app_preferences_to_a_json_file" formatted="false">"Export your local playlists, credentials, and app preferences to a JSON file"</string>
+    <string name="common_extended_cinematic_crossfade" formatted="false">"Extended cinematic crossfade"</string>
+    <string name="stats_extended_listening_sessions_and_favorite_repeats" formatted="false">"Extended listening sessions and favorite repeats"</string>
+    <string name="settings_extensions_and_modules" formatted="false">"Extensions &amp; Modules"</string>
+    <string name="settings_fast_start_best_quality_first_or_never_upgrade" formatted="false">"Fast start, best quality first, or never upgrade"</string>
+    <string name="settings_favourite_to_revisit" formatted="false">"Favourite to revisit"</string>
+    <string name="settings_featured_playlist_for_you" formatted="false">"Featured playlist for you"</string>
+    <string name="feed_feed_mix" formatted="false">"Feed mix"</string>
+    <string name="settings_feel_good" formatted="false">"Feel good"</string>
+    <string name="settings_fetch_and_play_spotify_s_looping_visual_videos_in_background" formatted="false">"Fetch and play Spotify\'s looping visual videos in background"</string>
+    <string name="player_fidelity" formatted="false">"Fidelity"</string>
+    <string name="settings_file" formatted="false">"File"</string>
+    <string name="player_find_the_right_video" formatted="false">"Find the right video"</string>
+    <string name="feed_find_your_next_favorite" formatted="false">"Find your next favorite"</string>
+    <string name="common_finding_similar_songs_for_value">"Finding similar songs for %1$s…"</string>
+    <string name="gen_finding_similar_songs_with_youtube_music" formatted="false">"Finding similar songs with YouTube Music…"</string>
+    <string name="common_finish_delete" formatted="false">"finish delete"</string>
+    <string name="feed_finish_loading_the_playlist_before_saving_it" formatted="false">"Finish loading the playlist before saving it."</string>
+    <string name="common_floating_button_mode_active_card_hidden" formatted="false">"Floating button mode active • Card hidden"</string>
+    <string name="lyrics_style_flow_title" formatted="false">"Flow"</string>
+    <string name="common_flow_state" formatted="false">"Flow State"</string>
+    <string name="player_button_style_focus_title" formatted="false">"Focus"</string>
+    <string name="player_focus_mode" formatted="false">"Focus mode"</string>
+    <string name="settings_forgotten_favorites" formatted="false">"Forgotten favorites"</string>
+    <string name="settings_found_value_playlists">"Found %1$s Playlists"</string>
+    <string name="player_free" formatted="false">"Free"</string>
+    <string name="common_free_lossless_audio_codec_flac" formatted="false">"Free Lossless Audio Codec (FLAC)"</string>
+    <string name="common_fresh_drops" formatted="false">"Fresh drops"</string>
+    <string name="common_fresh_finds" formatted="false">"Fresh Finds"</string>
+    <string name="common_fresh_finds_old_favorites" formatted="false">"Fresh finds, old favorites"</string>
+    <string name="settings_fresh_finds_old_and_favorites" formatted="false">"Fresh finds, old &amp; favorites"</string>
+    <string name="common_friends_activity" formatted="false">"Friends Activity"</string>
+    <string name="home_friends" formatted="false">"Friends"</string>
+    <string name="jam_friends_can_join_with_this_code_or_invite_link_to_listen_synchronously" formatted="false">"Friends can join with this code or invite link to listen synchronously."</string>
+    <string name="settings_from_the_community" formatted="false">"From the community"</string>
+    <string name="settings_from_your_library" formatted="false">"From your library"</string>
+    <string name="settings_full_100_kick_for_heavy_bass_drops_and_transients" formatted="false">"Full 100% kick for heavy bass drops &amp; transients"</string>
+    <string name="player_full_hd" formatted="false">"Full HD"</string>
+    <string name="player_full_range_taps_and_rhythmic_textures" formatted="false">"Full-range taps and rhythmic textures"</string>
+    <string name="player_full_strength_pulses_for_bass_drops" formatted="false">"Full-strength pulses for bass drops."</string>
+    <string name="player_fullscreen_lyrics" formatted="false">"Fullscreen lyrics"</string>
+    <string name="home_genres" formatted="false">"Genres"</string>
+    <string name="profile_get_better_recommendations" formatted="false">"Get better recommendations"</string>
+    <string name="settings_community_support_desc" formatted="false">"Get real-time assistance, report bugs, discover new releases, and connect directly with the developer community."</string>
+    <string name="common_go_to_album" formatted="false">"Go to album"</string>
+    <string name="common_go_to_artist_value">"Go to artist (%1$s)"</string>
+    <string name="settings_google_account" formatted="false">"Google account"</string>
+    <string name="settings_gradient_blur_on_canvas" formatted="false">"Gradient Blur on Canvas"</string>
+    <string name="common_grouped_by_day" formatted="false">"Grouped by day"</string>
+    <string name="common_grouped_by_month" formatted="false">"Grouped by month"</string>
+    <string name="common_grouped_by_year" formatted="false">"Grouped by year"</string>
+    <string name="common_guest" formatted="false">"Guest"</string>
+    <string name="lyrics_style_halo_title" formatted="false">"Halo"</string>
+    <string name="settings_hands_the_low_end_over_on_the_beat_so_basslines_never_stack" formatted="false">"Hands the low end over on the beat so basslines never stack"</string>
+    <string name="settings_haptic_mode" formatted="false">"Haptic Mode"</string>
+    <string name="player_haptics_suspended_while_bit_perfect_usb_dac_bypass_is_active" formatted="false">"Haptics suspended while Bit-Perfect USB DAC bypass is active"</string>
+    <string name="settings_hardware" formatted="false">"Hardware"</string>
+    <string name="settings_hardware_hapticgenerator_for_whole_song_dsp_for_filtered_modes" formatted="false">"Hardware HapticGenerator for Whole Song; DSP for filtered modes"</string>
+    <string name="player_hardware_unavailable_using_dsp" formatted="false">"Hardware unavailable · using DSP"</string>
+    <string name="settings_autoeq_headphone_correction_desc" formatted="false">"Headphone correction from the AutoEQ database, parametric EQ, per-device profiles"</string>
+    <string name="settings_heard_in_shorts" formatted="false">"Heard in shorts"</string>
+    <string name="common_heavy_rotation" formatted="false">"Heavy Rotation"</string>
+    <string name="settings_hi_res_24_bit_192_khz_flac" formatted="false">"Hi-Res (24-bit / 192 kHz FLAC)"</string>
+    <string name="settings_hi_res_24_bit_96_khz_flac" formatted="false">"Hi-Res (24-bit / 96 kHz FLAC)"</string>
+    <string name="settings_hi_res_audio" formatted="false">"Hi-Res Audio"</string>
+    <string name="settings_hi_res_audio_max" formatted="false">"Hi-Res Audio (Max)"</string>
+    <string name="settings_hi_res_lossless" formatted="false">"Hi-Res Lossless"</string>
+    <string name="settings_hide" formatted="false">"Hide"</string>
+    <string name="settings_hide_lyrics_buttons" formatted="false">"Hide Lyrics Buttons"</string>
+    <string name="feed_hide_section" formatted="false">"Hide section"</string>
+    <string name="player_high_definition" formatted="false">"High Definition"</string>
+    <string name="common_hip_hop" formatted="false">"Hip-Hop"</string>
+    <string name="settings_home_layout_and_sections" formatted="false">"Home Layout &amp; Sections"</string>
+    <string name="common_home_and_organization_desc" formatted="false">"Home &amp; Organization"</string>
+    <string name="settings_home_screen_sections" formatted="false">"Home Screen Sections"</string>
+    <string name="jam_host_label" formatted="false">"Host"</string>
+    <string name="jam_host_only" formatted="false">"Host Only"</string>
+    <string name="jam_host_only_broadcast" formatted="false">"Host Only / Broadcast"</string>
+    <string name="jam_host_only_only_host_controls" formatted="false">"Host Only • Only host controls"</string>
+    <string name="stats_hourly_rhythm" formatted="false">"Hourly rhythm"</string>
+    <string name="stats_how_your_listening_time_is_distributed_across_your_top_tracks" formatted="false">"How your listening time is distributed across your top tracks."</string>
+    <string name="player_hpf_value_hz_q_1_35">"HPF: %1$sHz (Q=1.35)"</string>
+    <string name="settings_http_addon" formatted="false">"HTTP Addon"</string>
+    <string name="settings_idle_time_before_the_floating_lyrics_buttons_fade_out_2_10_s_or_never" formatted="false">"Idle time before the floating lyrics buttons fade out (2-10 s or Never)"</string>
+    <string name="settings_import_value_selected_playlist_s">"Import %1$s Selected Playlist(s)"</string>
+    <string name="settings_import_value_tracks">"Import %1$s tracks"</string>
+    <string name="settings_import_1_track" formatted="false">"Import 1 track"</string>
+    <string name="settings_backup_restore_desc" formatted="false">"Import a previously saved LastWave backup file to restore settings &amp; playlists"</string>
+    <string name="pl_import_supported_files_hint" formatted="false">"Import CSV, TSV, M3U/M3U8, or TXT files. For TXT, use Artist - Title, one song per line, or YouTube links. Only verified matches are imported; uncertain tracks are skipped."</string>
+    <string name="common_import_failed" formatted="false">"Import failed"</string>
+    <string name="settings_import_from_playlist_file" formatted="false">"Import from Playlist File"</string>
+    <string name="settings_import_playlist_files_csv_listening_logs_or_m3u_m3u8_playlists_from_storage" formatted="false">"Import playlist files, CSV listening logs, or M3U/M3U8 playlists from storage"</string>
+    <string name="settings_import_playlists_from_file_csv_m3u" formatted="false">"Import Playlists from File (CSV / M3U)"</string>
+    <string name="settings_import_sp_dc_token" formatted="false">"Import sp_dc token"</string>
+    <string name="settings_import_with_link" formatted="false">"Import with Link"</string>
+    <string name="settings_import_your_spotify_playlists_and_liked_songs_into_this_app_s_library" formatted="false">"Import your Spotify playlists and Liked Songs into this app\'s library"</string>
+    <string name="settings_import_youtube_playlist" formatted="false">"Import YouTube Playlist"</string>
+    <string name="common_importing_playlist_value_of_value">"Importing playlist %1$s of %2$s..."</string>
+    <string name="settings_importing_playlist" formatted="false">"Importing Playlist..."</string>
+    <string name="common_importing_playlist" formatted="false">"Importing playlist..."</string>
+    <string name="common_imports_and_addons_desc" formatted="false">"Imports &amp; Addons"</string>
+    <string name="common_imports" formatted="false">"Imports"</string>
+    <string name="player_in_app_volume" formatted="false">"In-App Volume"</string>
+    <string name="jam_in_room_chat_is_ready_say_hello" formatted="false">"In-room chat is ready. Say hello!"</string>
+    <string name="settings_in_session_value_value_listening_together">"In Session: #%1$s • %2$s listening together"</string>
+    <string name="player_incoming_track_artwork" formatted="false">"Incoming Track Artwork"</string>
+    <string name="player_independent_tempo_and_pitch_stretch" formatted="false">"Independent tempo and pitch stretch"</string>
+    <string name="settings_india" formatted="false">"India"</string>
+    <string name="common_indie" formatted="false">"Indie"</string>
+    <string name="feed_infinite_radio" formatted="false">"Infinite Radio"</string>
+    <string name="pl_inspired_by_value">"Inspired by %1$s"</string>
+    <string name="update_install" formatted="false">"Install"</string>
+    <string name="settings_installed_value">"Installed %1$s"</string>
+    <string name="update_installing" formatted="false">"Installing…"</string>
+    <string name="player_intensity" formatted="false">"Intensity"</string>
+    <string name="player_internal_hi_res_dac" formatted="false">"Internal Hi-Res DAC"</string>
+    <string name="settings_invalid_cookies_make_sure_sapisid_is_present" formatted="false">"Invalid cookies. Make sure SAPISID is present."</string>
+    <string name="jam_jam_sync" formatted="false">"Jam Sync"</string>
+    <string name="jam_jam_timeline" formatted="false">"Jam timeline"</string>
+    <string name="common_jazz" formatted="false">"Jazz"</string>
+    <string name="settings_join_clashprojects_on_telegram_for_app_news_beta_builds_and_support" formatted="false">"Join @clashprojects on Telegram for app news, beta builds, and support"</string>
+    <string name="jam_join" formatted="false">"Join"</string>
+    <string name="jam_join_jam_room" formatted="false">"Join Jam Room"</string>
+    <string name="settings_join_materialyouapp_on_telegram_to_discover_other_applications" formatted="false">"Join @MaterialYouApp on Telegram to discover other applications"</string>
+    <string name="jam_join_my_lastwave_jam_session" formatted="false">"Join my LastWave Jam session"</string>
+    <string name="jam_join_my_lastwave_jam_session_room_code_value_value">"Join my LastWave Jam session! Room code: %1$s\n%2$s"</string>
+    <string name="settings_join_our_discord_community_server_for_support_and_feedback" formatted="false">"Join our Discord community server for support and feedback"</string>
+    <string name="jam_join_room" formatted="false">"Join Room"</string>
+    <string name="profile_join_support" formatted="false">"Join Support"</string>
+    <string name="common_jump_back_in" formatted="false">"Jump Back In"</string>
+    <string name="common_just_now" formatted="false">"just now"</string>
+    <string name="settings_karaoke_glow_sliding_fade_bounce_or_modern_full_screen_ui" formatted="false">"Karaoke glow, sliding, fade, bounce, or Modern full-screen UI"</string>
+    <string name="settings_keep_playlists_and_favorites_continuously_synced_with_youtube_music" formatted="false">"Keep playlists and favorites continuously synced with YouTube Music"</string>
+    <string name="settings_keep_your_yt_music_library_in_sync_with_lastwave" formatted="false">"Keep your YT Music library in sync with LastWave"</string>
+    <string name="player_kick_cue_value_ms">"KICK CUE +%1$sms"</string>
+    <string name="artist_known" formatted="false">"Known"</string>
+    <string name="settings_lyrics_translation_language_desc" formatted="false">"Language the lyrics translate button turns songs into (blank follows the app language)"</string>
+    <string name="genre_last_12_months" formatted="false">"Last 12 Months"</string>
+    <string name="stats_last_12_weeks" formatted="false">"Last 12 weeks"</string>
+    <string name="home_last_30_days" formatted="false">"Last 30 Days"</string>
+    <string name="home_last_7_days" formatted="false">"Last 7 Days"</string>
+    <string name="settings_last_fm_account_connection" formatted="false">"Last.fm Account Connection"</string>
+    <string name="settings_last_fm_custom_api_credentials" formatted="false">"Last.fm Custom API Credentials"</string>
+    <string name="auth_lastfm_password_privacy_desc" formatted="false">"Last.fm only allows scrobbling through a signed session, and the only way to get one without a browser is with your password. It\'s sent once, directly to Last.fm over HTTPS, and never stored."</string>
+    <string name="home_last_fm_unreachable_showing_local_plays_tap_to_retry" formatted="false">"Last.fm unreachable — showing local plays · Tap to retry"</string>
+    <string name="stats_last_month" formatted="false">"Last month"</string>
+    <string name="settings_last_pass_failed_will_retry_automatically" formatted="false">"Last pass failed — will retry automatically"</string>
+    <string name="profile_lastwave_discord" formatted="false">"LastWave Discord"</string>
+    <string name="youtube_login_password_privacy_desc" formatted="false">"LastWave never sees your password — sign-in happens entirely inside Google\'s page."</string>
+    <string name="player_lead_vocal_phrasing_300_3_200_hz" formatted="false">"Lead vocal phrasing · 300–3,200 Hz"</string>
+    <string name="jam_leave_end_jam_session" formatted="false">"Leave / End Jam Session"</string>
+    <string name="jam_leave_jam_session" formatted="false">"Leave Jam Session"</string>
+    <string name="stats_less" formatted="false">"Less"</string>
+    <string name="settings_libre_fm_account" formatted="false">"Libre.fm account"</string>
+    <string name="common_light_rhythm" formatted="false">"Light Rhythm"</string>
+    <string name="player_like_song" formatted="false">"Like song"</string>
+    <string name="feed_liked_on_youtube" formatted="false">"Liked on YouTube"</string>
+    <string name="player_likely_match" formatted="false">" • likely match"</string>
+    <string name="common_limit_of_value_reached">"Limit of %1$s reached"</string>
+    <string name="lyrics_line_by_line_synced_lyrics" formatted="false">"Line-by-line synced lyrics"</string>
+    <string name="player_linked" formatted="false">"Linked"</string>
+    <string name="home_list" formatted="false">"List"</string>
+    <string name="settings_listen_again" formatted="false">"Listen again"</string>
+    <string name="jam_listen_together" formatted="false">"LISTEN TOGETHER"</string>
+    <string name="settings_listen_together" formatted="false">"Listen together"</string>
+    <string name="common_listen_together_in_real_time" formatted="false">"Listen together in real time"</string>
+    <string name="settings_listenbrainz_account" formatted="false">"ListenBrainz account"</string>
+    <string name="jam_listener" formatted="false">"Listener"</string>
+    <string name="jam_listeners_value">"Listeners (%1$s)"</string>
+    <string name="stats_listening_by_value">"Listening by %1$s"</string>
+    <string name="stats_listening_concentration" formatted="false">"Listening concentration"</string>
+    <string name="stats_listening_frequency_by_hour_across_all_recorded_sessions" formatted="false">"Listening frequency by hour across all recorded sessions."</string>
+    <string name="stats_listening_habits" formatted="false">"Listening habits"</string>
+    <string name="stats_listening_stages" formatted="false">"Listening Stages"</string>
+    <string name="stats_listening_stats" formatted="false">"Listening Stats"</string>
+    <string name="common_listening_stats" formatted="false">"Listening stats"</string>
+    <string name="stats_listening_time" formatted="false">"Listening time"</string>
+    <string name="stats_listening_timeline" formatted="false">"Listening timeline"</string>
+    <string name="common_live_value">"Live • %1$s"</string>
+    <string name="settings_live_performances" formatted="false">"Live performances"</string>
+    <string name="jam_live_station_admin_in_control" formatted="false">"Live station • Admin in control"</string>
+    <string name="jam_live_station_auto_radio" formatted="false">"Live station • Auto radio"</string>
+    <string name="jam_live_sync_value">"● Live Sync • %1$s"</string>
+    <string name="common_lo_fi" formatted="false">"Lo-Fi"</string>
+    <string name="common_loading_value">"Loading %1$s..."</string>
+    <string name="settings_loading_value_s_playlists">"Loading %1$s\'s playlists..."</string>
+    <string name="home_loading_friends" formatted="false">"Loading friends"</string>
+    <string name="feed_loading_playlist_preview" formatted="false">"Loading playlist preview"</string>
+    <string name="home_loading_your_listening_history" formatted="false">"Loading your listening history"</string>
+    <string name="common_local_search" formatted="false">"Local Search"</string>
+    <string name="pl_local_songs" formatted="false">"Local songs"</string>
+    <string name="player_lock_queue" formatted="false">"Lock queue"</string>
+    <string name="feed_log_in_to_youtube_music" formatted="false">"Log in to YouTube Music"</string>
+    <string name="youtube_login_personalization_desc" formatted="false">"Log in to YouTube Music, or create a free account, to get personalized songs and queues."</string>
+    <string name="settings_log_out" formatted="false">"log out"</string>
+    <string name="settings_log_out_of_spotify" formatted="false">"Log out of Spotify"</string>
+    <string name="common_long_musical_transition" formatted="false">"Long musical transition"</string>
+    <string name="home_long_press_a_friend_to_pin" formatted="false">"Long-press a friend to pin"</string>
+    <string name="stats_longest_session" formatted="false">"Longest session"</string>
+    <string name="stats_longest_streak" formatted="false">"Longest streak"</string>
+    <string name="settings_looping_visual_canvas_videos_during_playback_like_spotify_canvas" formatted="false">"Looping visual canvas videos during playback like Spotify Canvas"</string>
+    <string name="common_lossless_value_kbps">"Lossless (%1$s kbps)"</string>
+    <string name="common_lossless" formatted="false">"Lossless"</string>
+    <string name="common_lossless_provider_module" formatted="false">"Lossless Provider Module"</string>
+    <string name="common_lossless_youtube" formatted="false">"Lossless / YouTube"</string>
+    <string name="settings_low_bitrate_audio_to_reduce_mobile_data_use" formatted="false">"Low-bitrate audio to reduce mobile data use"</string>
+    <string name="player_lpf_value_hz">"LPF: %1$sHz"</string>
+    <string name="player_lpf_20khz_open" formatted="false">"LPF: 20kHz Open"</string>
+    <string name="settings_lyrics_animation_style" formatted="false">"Lyrics Animation Style"</string>
+    <string name="player_lyrics_options" formatted="false">"Lyrics options"</string>
+    <string name="lyrics_lyrics_size_value_percent">"Lyrics size: %1$s%%"</string>
+    <string name="common_lyrics_style" formatted="false">"Lyrics style"</string>
+    <string name="settings_lyrics_sync_offset" formatted="false">"Lyrics Sync Offset"</string>
+    <string name="settings_lyrics_text_size" formatted="false">"Lyrics Text Size"</string>
+    <string name="jam_make_admin" formatted="false">"Make admin"</string>
+    <string name="jam_make_host" formatted="false">"Make host"</string>
+    <string name="settings_manage_songs_excluded_from_recommendations_and_smart_mixes" formatted="false">"Manage songs excluded from recommendations and smart mixes"</string>
+    <string name="settings_manual_sp_dc_cookie_entry" formatted="false">"Manual sp_dc cookie entry"</string>
+    <string name="settings_manual_sp_dc_entry" formatted="false">"Manual sp_dc Entry"</string>
+    <string name="settings_match_ui_accent_colors_to_wallpaper_and_system_palette" formatted="false">"Match UI accent colors to wallpaper and system palette"</string>
+    <string name="profile_material_you_apps" formatted="false">"Material You Apps"</string>
+    <string name="profile_material_you_channel" formatted="false">"Material You Channel"</string>
+    <string name="player_max_volume" formatted="false">"Max volume"</string>
+    <string name="common_metal" formatted="false">"Metal"</string>
+    <string name="player_mid" formatted="false">"Mid"</string>
+    <string name="common_minimize_player" formatted="false">"Minimize player"</string>
+    <string name="player_minimize_to_now_playing" formatted="false">"Minimize to Now Playing"</string>
+    <string name="common_mix_complete" formatted="false">"Mix complete"</string>
+    <string name="common_mixed_value">"Mixed ✓%1$s"</string>
+    <string name="common_mixed_for_you" formatted="false">"Mixed For You"</string>
+    <string name="jam_mode" formatted="false">"Mode:"</string>
+    <string name="settings_module_removed" formatted="false">"Module removed"</string>
+    <string name="stats_month" formatted="false">"Month"</string>
+    <string name="stats_more" formatted="false">"More"</string>
+    <string name="settings_more_apps_from_clash_projects" formatted="false">"More Apps from Clash Projects"</string>
+    <string name="album_more_by_value">"More by %1$s"</string>
+    <string name="settings_more_from_us_title" formatted="false">"More from us"</string>
+    <string name="common_more_options" formatted="false">"More options"</string>
+    <string name="common_most_active_day" formatted="false">"Most active day"</string>
+    <string name="home_most_played" formatted="false">"Most Played"</string>
+    <string name="common_most_played_tracks_for_the_selected_time_range" formatted="false">"Most played tracks for the selected time range."</string>
+    <string name="settings_most_songs" formatted="false">"Most Songs"</string>
+    <string name="settings_most_tracks" formatted="false">"Most Tracks"</string>
+    <string name="common_music_haptics" formatted="false">"Music Haptics"</string>
+    <string name="settings_music_video_for_you" formatted="false">"Music video for you"</string>
+    <string name="player_mute" formatted="false">"Mute"</string>
+    <string name="common_preset_count_limit">"My presets  %1$s/%2$s"</string>
+    <string name="settings_name_a_z" formatted="false">"Name (A-Z)"</string>
+    <string name="player_native_for_whole_song_dsp_for_filters" formatted="false">"Native for whole song; DSP for filters"</string>
+    <string name="new_releases_new_release" formatted="false">"New release"</string>
+    <string name="common_new_releases" formatted="false">"New Releases"</string>
+    <string name="common_no_value_plays_captured_in_this_range_yet">"No %1$s plays captured in this range yet."</string>
+    <string name="pl_no_active_downloads_in_playlist" formatted="false">"No active downloads in playlist"</string>
+    <string name="profile_no_browser_available_to_open_link" formatted="false">"No browser available to open link"</string>
+    <string name="profile_no_browser_or_telegram_app_available" formatted="false">"No browser or Telegram app available"</string>
+    <string name="common_no_cue_window_pcm" formatted="false">"No cue-window PCM"</string>
+    <string name="settings_no_custom_playlists_found_in_this_spotify_account" formatted="false">"No custom playlists found in this Spotify account."</string>
+    <string name="settings_no_downloaded_albums_found" formatted="false">"No downloaded albums found"</string>
+    <string name="settings_no_downloaded_artists_found" formatted="false">"No downloaded artists found"</string>
+    <string name="settings_no_excluded_songs" formatted="false">"No Excluded Songs"</string>
+    <string name="home_no_friends_found_on_this_last_fm_account" formatted="false">"No friends found on this Last.fm account."</string>
+    <string name="settings_no_liked_songs_found_in_your_spotify_account" formatted="false">"No liked songs found in your Spotify account."</string>
+    <string name="player_no_likely_matches_found_paste_the_exact_youtube_link_above" formatted="false">"No likely matches found. Paste the exact YouTube link above."</string>
+    <string name="settings_no_matching_downloaded_songs" formatted="false">"No matching downloaded songs"</string>
+    <string name="jam_no_messages_yet_say_hello" formatted="false">"No messages yet. Say hello!"</string>
+    <string name="new_releases_no_new_releases_available_right_now" formatted="false">"No new releases available right now."</string>
+    <string name="settings_no_playlists_found_for_value">"No playlists found for \"%1$s\""</string>
+    <string name="settings_no_playlists_in_your_library_yet" formatted="false">"No playlists in your library yet"</string>
+    <string name="player_no_playlists_yet_create_your_first_playlist_below" formatted="false">"No playlists yet. Create your first playlist below."</string>
+    <string name="podcast_no_podcasts_available_right_now" formatted="false">"No podcasts available right now."</string>
+    <string name="update_no_release_notes_were_published_for_this_version" formatted="false">"No release notes were published for this version."</string>
+    <string name="gen_no_similar_artists_found_for_value">"No similar artists found for \"%1$s\"."</string>
+    <string name="gen_no_similar_songs_found_to_mix_for_value">"No similar songs found to mix for \"%1$s\"."</string>
+    <string name="gen_no_songs_found_for_tag_value">"No songs found for tag \"%1$s\"."</string>
+    <string name="gen_no_songs_found_to_create_this_mix" formatted="false">"No songs found to create this mix."</string>
+    <string name="pl_no_songs_to_download_in_this_playlist" formatted="false">"No songs to download in this playlist"</string>
+    <string name="settings_no_spotify_session_detected_log_in_above_first" formatted="false">"No Spotify session detected. Log in above first."</string>
+    <string name="common_no_track_playback_recorded_for_this_range" formatted="false">"No track playback recorded for this range."</string>
+    <string name="jam_no_track_playing" formatted="false">"No track playing"</string>
+    <string name="pl_import_no_tracks_account_hint" formatted="false">"No tracks found in that playlist. Make sure it is public or your account is connected."</string>
+    <string name="jam_nothing_queued" formatted="false">"Nothing queued."</string>
+    <string name="common_now_playing_label" formatted="false">"Now Playing"</string>
+    <string name="lyrics_offset_adjustment_desc" formatted="false">"Nudges the highlight when a provider\'s timestamps run early or late. + shows lyrics early (fixes late lyrics), − delays them. Seekbar is unaffected."</string>
+    <string name="common_ocean" formatted="false">"Ocean"</string>
+    <string name="common_off_original_audio_passes_through" formatted="false">"Off — original audio passes through"</string>
+    <string name="settings_offline_download_format_and_bitrate_lossless_flac_or_youtube_stream" formatted="false">"Offline download format &amp; bitrate, Lossless FLAC or YouTube stream"</string>
+    <string name="profile_ok_thanks" formatted="false">"OK, thanks"</string>
+    <string name="settings_oldest_first" formatted="false">"Oldest First"</string>
+    <string name="common_one_pause_or_change_per_minute_try_again_at_value">"One pause or change per minute. Try again at %1$s."</string>
+    <string name="jam_only_you_control_playback_guests_listen_along_in_real_time_sync" formatted="false">"Only you control playback; guests listen along in real-time sync"</string>
+    <string name="common_open_autoeq_parametric_eq" formatted="false">"Open AutoEQ / Parametric EQ"</string>
+    <string name="settings_open_in_browser" formatted="false">"Open in Browser"</string>
+    <string name="feed_open_playlist_value">"Open playlist %1$s"</string>
+    <string name="settings_open_source_code" formatted="false">"Open Source Code"</string>
+    <string name="common_optimal_rhythm" formatted="false">"Optimal Rhythm"</string>
+    <string name="settings_optional_stats_use_local_listening_when_disconnected" formatted="false">"Optional • Stats use local listening when disconnected"</string>
+    <string name="player_origin" formatted="false">"Origin"</string>
+    <string name="common_output_and_loudness_desc" formatted="false">"Output &amp; Loudness"</string>
+    <string name="jam_panel" formatted="false">"Panel"</string>
+    <string name="common_parsing_and_matching_value_tracks">"Parsing &amp; matching %1$s tracks..."</string>
+    <string name="settings_party" formatted="false">"Party"</string>
+    <string name="genre_past_7_days" formatted="false">"Past 7 Days"</string>
+    <string name="settings_paste_a_public_playlist_url_from_spotify_or_apple_music_to_transfer_tracks" formatted="false">"Paste a public playlist URL from Spotify or Apple Music to transfer tracks"</string>
+    <string name="settings_paste_a_session_cookie_from_your_browser_instead_of_signing_in_here" formatted="false">"Paste a session cookie from your browser instead of signing in here"</string>
+    <string name="settings_paste_a_spotify_or_apple_music_playlist_link" formatted="false">"Paste a Spotify or Apple Music playlist link."</string>
+    <string name="player_paste_a_youtube_link_or_11_character_video_id" formatted="false">"Paste a YouTube link or 11-character video ID"</string>
+    <string name="pl_external_import_link_hint" formatted="false">"Paste any public Spotify or Apple Music playlist link. LastWave reads the tracks and matches them into your library."</string>
+    <string name="pl_youtube_import_full_playlist_hint" formatted="false">"Paste any YouTube or YouTube Music playlist URL. LastWave resolves every track — no 100-song cap, full playlists import completely."</string>
+    <string name="settings_paste_playlist_link" formatted="false">"Paste Playlist Link"</string>
+    <string name="settings_paste_playlist_link_or_browse_id" formatted="false">"Paste playlist link or browse ID"</string>
+    <string name="settings_paste_sp_dc" formatted="false">"Paste sp_dc"</string>
+    <string name="settings_paste_your_spotify_sp_dc_cookie_value_from_your_web_browser_developer_tools" formatted="false">"Paste your Spotify \'sp_dc\' cookie value from your web browser developer tools:"</string>
+    <string name="player_pause_on_battery_saver" formatted="false">"Pause on battery saver"</string>
+    <string name="settings_pause_on_battery_saver" formatted="false">"Pause on Battery Saver"</string>
+    <string name="jam_pause_and_skip_locked_until_value">"Pause &amp; skip locked until %1$s"</string>
+    <string name="player_paused_usb_dac_exclusive_active" formatted="false">"Paused (USB DAC Exclusive active)"</string>
+    <string name="settings_paused_while_bit_perfect_is_enabled" formatted="false">"Paused while Bit-Perfect is enabled"</string>
+    <string name="settings_paused_while_bit_perfect_usb_dac_bypass_is_active" formatted="false">"Paused while Bit-Perfect USB DAC bypass is active"</string>
+    <string name="common_peak_flow" formatted="false">"Peak Flow"</string>
+    <string name="common_peak_segment" formatted="false">"Peak segment"</string>
+    <string name="stats_peak_timeline_slot" formatted="false">"Peak timeline slot"</string>
+    <string name="stats_personal_records" formatted="false">"Personal records"</string>
+    <string name="player_physical_rhythm_synchronization_via_haptic_motor" formatted="false">"Physical rhythm synchronization via haptic motor"</string>
+    <string name="settings_physical_rhythm_synchronization_via_phone_s_haptic_motor" formatted="false">"Physical rhythm synchronization via phone\'s haptic motor"</string>
+    <string name="settings_physical_rhythm_synchronization_via_phone_s_haptic_motor_active" formatted="false">"Physical rhythm synchronization via phone\'s haptic motor (Active)"</string>
+    <string name="settings_pick_presets_monochrome_palette_or_custom_color_wheel" formatted="false">"Pick presets, monochrome palette, or custom color wheel"</string>
+    <string name="player_pick_the_correct_upload_for_value_your_choice_is_saved_for_this_song">"Pick the correct upload for %1$s. Your choice is saved for this song."</string>
+    <string name="feed_pin_at_the_top" formatted="false">"Pin at the top"</string>
+    <string name="player_pitch" formatted="false">"Pitch"</string>
+    <string name="settings_pitch_black_surfaces_for_oled_and_amoled_screens_to_save_battery" formatted="false">"Pitch black surfaces for OLED and AMOLED screens to save battery"</string>
+    <string name="feed_play_value_value">"Play %1$s, %2$s"</string>
+    <string name="stats_play_count" formatted="false">"Play count"</string>
+    <string name="player_play_music" formatted="false">"Play music"</string>
+    <string name="feed_play_playlist_value">"Play playlist %1$s"</string>
+    <string name="player_playback_speed" formatted="false">"Playback Speed"</string>
+    <string name="settings_playback_start" formatted="false">"Playback start"</string>
+    <string name="settings_playback_and_ui" formatted="false">"Playback &amp; UI"</string>
+    <string name="common_playing_now" formatted="false">"Playing now"</string>
+    <string name="pl_playlist_added_to_youtube_music_sync" formatted="false">"Playlist added to YouTube Music sync"</string>
+    <string name="common_playlist" formatted="false">"Playlist"</string>
+    <string name="pl_playlist_could_not_be_loaded" formatted="false">"Playlist could not be loaded"</string>
+    <string name="pl_playlist_cover_updated" formatted="false">"Playlist cover updated"</string>
+    <string name="pl_playlist_deleted" formatted="false">"Playlist deleted"</string>
+    <string name="gen_playlist_generation_timed_out_check_your_connection_and_try_again" formatted="false">"Playlist generation timed out. Check your connection and try again."</string>
+    <string name="pl_playlist_pinned_to_top" formatted="false">"Playlist pinned to top"</string>
+    <string name="pl_playlist_removed_from_youtube_music_sync" formatted="false">"Playlist removed from YouTube Music sync"</string>
+    <string name="pl_playlist_renamed" formatted="false">"Playlist renamed"</string>
+    <string name="pl_playlist_saved" formatted="false">"Playlist saved!"</string>
+    <string name="pl_playlist_unpinned" formatted="false">"Playlist unpinned"</string>
+    <string name="common_playlists_mirror_to_your_account_synced_value">"Playlists mirror to your account • synced %1$s"</string>
+    <string name="common_plays" formatted="false">"Plays"</string>
+    <string name="common_please_enter_cookie_text" formatted="false">"Please enter cookie text."</string>
+    <string name="common_podcast" formatted="false">"Podcast"</string>
+    <string name="common_pop" formatted="false">"Pop"</string>
+    <string name="gen_pre_checking_availability" formatted="false">"Pre-checking availability…"</string>
+    <string name="player_precision_dsp_active" formatted="false">"Precision DSP active"</string>
+    <string name="settings_precision_media3_dsp_engine_active" formatted="false">"Precision Media3 DSP engine active"</string>
+    <string name="settings_precision_media3_transient_analyzer_consistent_across_all_devices" formatted="false">"Precision Media3 transient analyzer (consistent across all devices)"</string>
+    <string name="settings_prefer_spotify_canvas" formatted="false">"Prefer Spotify Canvas"</string>
+    <string name="player_preparing_waveform" formatted="false">"Preparing waveform…"</string>
+    <string name="common_preparing_your_music" formatted="false">"Preparing your music"</string>
+    <string name="settings_preserves_battery_when_android_power_saver_is_active" formatted="false">"Preserves battery when Android Power Saver is active"</string>
+    <string name="common_presets" formatted="false">"Presets"</string>
+    <string name="player_preview" formatted="false">"Preview:"</string>
+    <string name="feed_preview_queues" formatted="false">"Preview Queues"</string>
+    <string name="settings_pure_black_amoled" formatted="false">"Pure Black AMOLED"</string>
+    <string name="player_quad_hd_2k" formatted="false">"Quad HD 2K"</string>
+    <string name="common_queue_switched_to_a_mix_of_value_songs">"Queue switched to a mix of %1$s songs"</string>
+    <string name="common_quick_actions" formatted="false">"Quick Actions"</string>
+    <string name="common_quick_dj_overlap" formatted="false">"Quick DJ overlap"</string>
+    <string name="common_quick_picks" formatted="false">"Quick Picks"</string>
+    <string name="common_r_and_b" formatted="false">"R&amp;B"</string>
+    <string name="common_real_time_syllable_sync_and_karaoke_highlight" formatted="false">"Real-time syllable sync &amp; karaoke highlight"</string>
+    <string name="settings_recaps" formatted="false">"Recaps"</string>
+    <string name="settings_recently_added" formatted="false">"Recently Added"</string>
+    <string name="settings_recommendation_exclusions" formatted="false">"Recommendation Exclusions"</string>
+    <string name="settings_recommended_music_videos" formatted="false">"Recommended music videos"</string>
+    <string name="settings_record_plays_and_scrobbles_in_your_official_youtube_music_history" formatted="false">"Record plays and scrobbles in your official YouTube Music history"</string>
+    <string name="settings_refresh_exclusions" formatted="false">"refresh exclusions"</string>
+    <string name="pl_regenerating_inspired_mix" formatted="false">"Regenerating inspired mix…"</string>
+    <string name="settings_rejected_value">"Rejected: %1$s"</string>
+    <string name="settings_relax" formatted="false">"Relax"</string>
+    <string name="settings_reload" formatted="false">"Reload"</string>
+    <string name="update_remind_me_later" formatted="false">"Remind me later"</string>
+    <string name="settings_remove_credentials_playlists_cached_audio_and_reset_all_preferences" formatted="false">"Remove credentials, playlists, cached audio, and reset all preferences"</string>
+    <string name="settings_remove_failed" formatted="false">"Remove failed"</string>
+    <string name="player_remove_from_youtube_liked" formatted="false">"Remove from YouTube Liked"</string>
+    <string name="jam_remove_host" formatted="false">"Remove host"</string>
+    <string name="settings_remove_the_api_key" formatted="false">"remove the API key"</string>
+    <string name="player_removed_from_liked_songs" formatted="false">"Removed from Liked Songs"</string>
+    <string name="settings_rename_preset" formatted="false">"Rename preset"</string>
+    <string name="settings_rename_the_equalizer_preset" formatted="false">"rename the equalizer preset"</string>
+    <string name="settings_reorder" formatted="false">"Reorder"</string>
+    <string name="settings_reorder_show_or_hide_sections_displayed_on_your_home_screen" formatted="false">"Reorder, show, or hide sections displayed on your Home screen"</string>
+    <string name="common_reorder_works_for_local_playlists" formatted="false">"Reorder works for local playlists"</string>
+    <string name="common_repeat_all" formatted="false">"Repeat all"</string>
+    <string name="common_repeat_off" formatted="false">"Repeat off"</string>
+    <string name="common_repeat_one" formatted="false">"Repeat one"</string>
+    <string name="settings_replaygain_volume_leveling_track_14_lufs_album_dynamics_or_off" formatted="false">"ReplayGain volume leveling: Track (-14 LUFS), Album dynamics, or Off"</string>
+    <string name="jam_reply" formatted="false">"Reply"</string>
+    <string name="jam_replying_to_value">"Replying to %1$s"</string>
+    <string name="settings_reset_app_and_clear_all_data" formatted="false">"Reset App &amp; Clear All Data"</string>
+    <string name="jam_reset_default" formatted="false">"Reset Default"</string>
+    <string name="common_reset_download_location" formatted="false">"reset download location"</string>
+    <string name="player_reset_speed_and_pitch" formatted="false">"Reset speed and pitch"</string>
+    <string name="jam_reset_to_default_server" formatted="false">"Reset to default server"</string>
+    <string name="common_resolving" formatted="false">"Resolving..."</string>
+    <string name="settings_restore_backup" formatted="false">"Restore backup?"</string>
+    <string name="settings_restore_from_backup" formatted="false">"Restore from Backup"</string>
+    <string name="settings_restore_the_backup" formatted="false">"restore the backup"</string>
+    <string name="stats_rhythm_and_consistency" formatted="false">"Rhythm &amp; Consistency"</string>
+    <string name="common_rock" formatted="false">"Rock"</string>
+    <string name="settings_romance" formatted="false">"Romance"</string>
+    <string name="jam_room_value">"Room %1$s"</string>
+    <string name="jam_room_code_heading" formatted="false">"ROOM CODE"</string>
+    <string name="jam_room_code_label" formatted="false">"Room Code"</string>
+    <string name="jam_room_code_copied" formatted="false">"Room code copied"</string>
+    <string name="jam_room_permissions_and_control" formatted="false">"Room Permissions &amp; Control"</string>
+    <string name="common_rose" formatted="false">"Rose"</string>
+    <string name="common_sage" formatted="false">"Sage"</string>
+    <string name="album_save_album_to_library" formatted="false">"Save album to library"</string>
+    <string name="settings_save_api_credentials" formatted="false">"save API credentials"</string>
+    <string name="discover_save_as_playlist" formatted="false">"Save as playlist"</string>
+    <string name="common_save_as_preset" formatted="false">"Save as preset"</string>
+    <string name="settings_save_lrc_companion_files_and_embed_lyrics_in_downloaded_tracks" formatted="false">"Save .lrc companion files &amp; embed lyrics in downloaded tracks"</string>
+    <string name="settings_save_preset" formatted="false">"Save preset"</string>
+    <string name="jam_save_server" formatted="false">"Save Server"</string>
+    <string name="settings_save_the_equalizer_preset" formatted="false">"save the equalizer preset"</string>
+    <string name="feed_save_to_library" formatted="false">"Save to library"</string>
+    <string name="pl_saved_value">"Saved %1$s"</string>
+    <string name="discover_saved_as_value">"Saved as \"%1$s\""</string>
+    <string name="common_saved_to_library" formatted="false">"Saved to library"</string>
+    <string name="feed_saving" formatted="false">"Saving…"</string>
+    <string name="gen_saving_playlist" formatted="false">"Saving playlist…"</string>
+    <string name="jam_say_something" formatted="false">"Say something..."</string>
+    <string name="settings_scale_and_resize_lyrics_font_size_across_the_player_and_full_screen_views" formatted="false">"Scale and resize lyrics font size across the player and full-screen views"</string>
+    <string name="settings_scale_volume_in_the_app_instead_of_the_dac_s_hardware_volume" formatted="false">"Scale volume in the app instead of the DAC\'s hardware volume"</string>
+    <string name="stats_score" formatted="false">"Score"</string>
+    <string name="pl_scrobble_deleted" formatted="false">"Scrobble deleted"</string>
+    <string name="home_scrobbles" formatted="false">"Scrobbles"</string>
+    <string name="player_scroll_to_current_song" formatted="false">"Scroll to current song"</string>
+    <string name="settings_search_browse_or_paste_playlist_links_and_ids_to_import_into_library" formatted="false">"Search, browse, or paste playlist links &amp; IDs to import into library"</string>
+    <string name="settings_search_downloaded_albums" formatted="false">"Search downloaded albums..."</string>
+    <string name="settings_search_downloaded_artists" formatted="false">"Search downloaded artists..."</string>
+    <string name="search_search_for_value">"Search for \"%1$s\""</string>
+    <string name="feed_search_for_a_favorite_or_explore_something_new_your_music_starts_here" formatted="false">"Search for a favorite or explore something new. Your music starts here."</string>
+    <string name="pl_search_playlists" formatted="false">"Search playlists..."</string>
+    <string name="settings_search_songs_artists_albums" formatted="false">"Search songs, artists, albums..."</string>
+    <string name="player_searching_youtube_for_value">"Searching YouTube for %1$s…"</string>
+    <string name="settings_seed_recommendations_from_youtube_music_or_spotify" formatted="false">"Seed recommendations from YouTube Music or Spotify"</string>
+    <string name="settings_select_offline_audio_resolution_and_bit_depth" formatted="false">"Select offline audio resolution &amp; bit depth"</string>
+    <string name="settings_select_system_default_light_theme_or_dark_theme" formatted="false">"Select System default, Light theme, or Dark theme"</string>
+    <string name="settings_selected_playlists_mirror_to_your_account_24_7" formatted="false">"Selected playlists mirror to your account, 24/7"</string>
+    <string name="jam_send" formatted="false">"Send"</string>
+    <string name="jam_server_settings" formatted="false">"Server settings"</string>
+    <string name="jam_server_url_saved" formatted="false">"Server URL saved"</string>
+    <string name="jam_server_url_updated" formatted="false">"Server URL updated"</string>
+    <string name="settings_services_and_add_ons" formatted="false">"Services &amp; Add-ons"</string>
+    <string name="settings_session_token" formatted="false">"Session Token"</string>
+    <string name="stats_sessions_day" formatted="false">"Sessions/day"</string>
+    <string name="common_set_custom_timer" formatted="false">"Set Custom Timer"</string>
+    <string name="common_shape_sound_across_15_frequency_bands_with_custom_curves_and_presets" formatted="false">"Shape sound across 15 frequency bands with custom curves and presets"</string>
+    <string name="common_shaping_your_music_in_real_time" formatted="false">"Shaping your music in real-time"</string>
+    <string name="jam_share_invite" formatted="false">"Share Invite"</string>
+    <string name="jam_share_lastwave_jam_invite" formatted="false">"Share LastWave Jam Invite"</string>
+    <string name="common_show_auto_eq_in_volume_panel" formatted="false">"Show Auto EQ in volume panel"</string>
+    <string name="common_show_autoeq_and_parametric_eq_shortcut_in_now_playing_audio_controls_sheet" formatted="false">"Show AutoEQ and Parametric EQ shortcut in Now Playing audio controls sheet"</string>
+    <string name="settings_show_hide_account_playlists" formatted="false">"Show / Hide Account Playlists"</string>
+    <string name="artist_show_motion_video" formatted="false">"Show Motion Video"</string>
+    <string name="settings_show_or_hide_podcast_shelves_show_pages_and_episode_search" formatted="false">"Show or hide podcast shelves, show pages and episode search"</string>
+    <string name="artist_show_photo" formatted="false">"Show Photo"</string>
+    <string name="settings_show_the_playing_track_quality_and_cover_on_your_discord_profile" formatted="false">"Show the playing track, quality and cover on your Discord profile"</string>
+    <string name="common_shuffle_off" formatted="false">"Shuffle off"</string>
+    <string name="common_shuffle_on" formatted="false">"Shuffle on"</string>
+    <string name="discover_shuffle_recommendations" formatted="false">"Shuffle Recommendations"</string>
+    <string name="auth_sign_in_failed" formatted="false">"Sign in failed"</string>
+    <string name="settings_sign_in_incomplete_finish_signing_in_then_tap_i_m_signed_in" formatted="false">"Sign-in incomplete — finish signing in, then tap \"I\'m signed in\"."</string>
+    <string name="spotify_login_features_desc" formatted="false">"Sign in to access and import your personal playlists, Liked Songs, and enable Spotify Canvas."</string>
+    <string name="settings_sign_in_to_enable_official_spotify_canvas_video_loops_and_library_sync" formatted="false">"Sign in to enable official Spotify Canvas video loops &amp; library sync"</string>
+    <string name="settings_sign_in_to_unlock_spotify_canvas_video_loops" formatted="false">"Sign in to unlock Spotify Canvas video loops"</string>
+    <string name="settings_sign_in_with_your_google_account" formatted="false">"Sign in with your Google account"</string>
+    <string name="spotify_login_session_rejected_hint" formatted="false">"Signed in, but Spotify refused the session. Sign in again, or paste a fresh cookie."</string>
+    <string name="settings_similar_to" formatted="false">"Similar to"</string>
+    <string name="common_single_album" formatted="false">"Single / Album"</string>
+    <string name="artist_singles_and_eps" formatted="false">"Singles &amp; EPs"</string>
+    <string name="jam_skip" formatted="false">"Skip"</string>
+    <string name="settings_sleep" formatted="false">"Sleep"</string>
+    <string name="player_sleep_timer" formatted="false">"Sleep Timer"</string>
+    <string name="stats_sleep_tracker_inspired_flow_analysis" formatted="false">"Sleep tracker inspired flow analysis"</string>
+    <string name="common_smooth_fade" formatted="false">"Smooth fade"</string>
+    <string name="settings_smooth_transition_between_tracks_value_sec">"Smooth transition between tracks • %1$s sec"</string>
+    <string name="feed_some_tracks_could_not_load_retry" formatted="false">"Some tracks couldn\'t load. Retry."</string>
+    <string name="common_song_excluded_from_recommendations" formatted="false">"Song excluded from recommendations"</string>
+    <string name="common_song_excluded_here_and_on_youtube_music" formatted="false">"Song excluded here and on YouTube Music"</string>
+    <string name="common_song_excluded_here_could_not_update_youtube_music_please_try_again" formatted="false">"Song excluded here. Could not update YouTube Music; please try again."</string>
+    <string name="common_song_excluded_here_youtube_music_could_not_confirm_this_change" formatted="false">"Song excluded here. YouTube Music could not confirm this change."</string>
+    <string name="pl_song_removed_from_playlist" formatted="false">"Song removed from playlist"</string>
+    <string name="common_songs_value">"Songs (%1$s)"</string>
+    <string name="settings_excluded_songs_empty_desc" formatted="false">"Songs you mark “Don\'t recommend again” will appear here. You can restore each one separately."</string>
+    <string name="artist_sort_songs" formatted="false">"Sort songs"</string>
+    <string name="common_spatial" formatted="false">"Spatial"</string>
+    <string name="settings_spatial_immersive_audio_master_audio" formatted="false">"Spatial Immersive Audio • Master Audio"</string>
+    <string name="player_speed_and_pitch" formatted="false">"Speed &amp; Pitch"</string>
+    <string name="settings_spotify_account" formatted="false">"Spotify Account"</string>
+    <string name="settings_spotify_account_library" formatted="false">"Spotify Account Library"</string>
+    <string name="settings_spotify_and_apple_music_link" formatted="false">"Spotify &amp; Apple Music link"</string>
+    <string name="settings_spotify_canvas_connected" formatted="false">"Spotify Canvas connected!"</string>
+    <string name="settings_spotify_canvas_looping_background_videos" formatted="false">"Spotify Canvas (Looping background videos)"</string>
+    <string name="settings_spotify_disconnected" formatted="false">"Spotify disconnected"</string>
+    <string name="settings_spotify_playlist" formatted="false">"Spotify Playlist"</string>
+    <string name="settings_stage_the_restore" formatted="false">"stage the restore"</string>
+    <string name="common_standard_320_kbps" formatted="false">"Standard (320 kbps)"</string>
+    <string name="settings_standard_320_kbps_mp3" formatted="false">"Standard (320 kbps MP3)"</string>
+    <string name="player_standard_definition" formatted="false">"Standard Definition"</string>
+    <string name="settings_standard_quality" formatted="false">"Standard Quality"</string>
+    <string name="common_standard_smooth_blend" formatted="false">"Standard smooth blend"</string>
+    <string name="player_standby_deck_empty" formatted="false">"Standby Deck Empty"</string>
+    <string name="common_start_a_song_in_any_media_app" formatted="false">"Start a song in any media app"</string>
+    <string name="jam_start_jam_session" formatted="false">"Start Jam Session"</string>
+    <string name="common_starting_import" formatted="false">"Starting import..."</string>
+    <string name="common_statistics" formatted="false">"Statistics"</string>
+    <string name="common_steady_cadence" formatted="false">"Steady Cadence"</string>
+    <string name="settings_stop_music_when_lastwave_is_removed_from_recents" formatted="false">"Stop music when LastWave is removed from Recents"</string>
+    <string name="common_stop_playback_automatically" formatted="false">"Stop playback automatically"</string>
+    <string name="settings_stop_when_the_queue_ends_nothing_is_added_automatically" formatted="false">"Stop when the queue ends; nothing is added automatically"</string>
+    <string name="settings_storage_size" formatted="false">"Storage Size"</string>
+    <string name="stats_streak" formatted="false">"Streak"</string>
+    <string name="profile_stream_to_tv_or_speaker" formatted="false">"Stream to TV or speaker"</string>
+    <string name="settings_streaming_addons" formatted="false">"Streaming Addons"</string>
+    <string name="settings_subtle_35_pulse_for_relaxed_listening" formatted="false">"Subtle 35% pulse for relaxed listening"</string>
+    <string name="player_subtle_pulses_for_relaxed_listening" formatted="false">"Subtle pulses for relaxed listening."</string>
+    <string name="player_suspend_haptics_to_save_power" formatted="false">"Suspend haptics to save power"</string>
+    <string name="settings_switch_between_personal_and_brand_channels_linked_to_your_account" formatted="false">"Switch between personal and brand channels linked to your account"</string>
+    <string name="common_switch_to_album_art" formatted="false">"Switch to album art"</string>
+    <string name="settings_switch_youtube_channel" formatted="false">"switch YouTube channel"</string>
+    <string name="common_switching_to" formatted="false">"Switching to "</string>
+    <string name="common_sync_downloads_from_storage" formatted="false">"sync downloads from storage"</string>
+    <string name="player_sync_offset" formatted="false">"Sync offset"</string>
+    <string name="settings_sync_playlist_json" formatted="false">"Sync playlist JSON?"</string>
+    <string name="settings_sync_playlists" formatted="false">"Sync Playlists"</string>
+    <string name="jam_sync_server_address" formatted="false">"Sync Server Address"</string>
+    <string name="settings_sync_youtube_music" formatted="false">"sync YouTube Music"</string>
+    <string name="settings_sync_playlist_progress">"Syncing %1$s/%2$s • %3$s"</string>
+    <string name="common_synthwave" formatted="false">"Synthwave"</string>
+    <string name="settings_system_and_about" formatted="false">"System &amp; About"</string>
+    <string name="player_tail_55_freeze" formatted="false">"Tail: 55% Freeze"</string>
+    <string name="player_tail_dry" formatted="false">"Tail: Dry"</string>
+    <string name="profile_take_me_to_yt_music_login" formatted="false">"Take me to YT Music login"</string>
+    <string name="mod_parallel_sources_desc" formatted="false">"Take requests directly from personal or community Addon services. Multiple enabled addons query concurrently for the best audio stream."</string>
+    <string name="common_tap_to_detect_every_media_app" formatted="false">"Tap to detect every media app"</string>
+    <string name="settings_tap_to_download_value">"Tap to download %1$s"</string>
+    <string name="settings_tap_to_download_new_version" formatted="false">"Tap to download new version"</string>
+    <string name="settings_tap_to_manage_session" formatted="false">"Tap to manage session"</string>
+    <string name="player_tap_to_retry" formatted="false">"Tap to retry"</string>
+    <string name="profile_telegram_support" formatted="false">"Telegram Support"</string>
+    <string name="settings_telegram_updates_and_support" formatted="false">"Telegram Updates &amp; Support"</string>
+    <string name="player_tempo_and_pitch_linked" formatted="false">"Tempo &amp; pitch linked"</string>
+    <string name="player_text_size" formatted="false">"Text size"</string>
+    <string name="auth_that_file_is_not_a_valid_lastwave_backup" formatted="false">"That file is not a valid LastWave backup"</string>
+    <string name="common_the_sound_keeps_playing_as_custom_until_you_pick_another_preset" formatted="false">"The sound keeps playing as Custom until you pick another preset."</string>
+    <string name="settings_theme_mode_title" formatted="false">"Theme Mode"</string>
+    <string name="auth_this_backup_was_created_by_a_newer_lastwave_version" formatted="false">"This backup was created by a newer LastWave version"</string>
+    <string name="genre_this_month" formatted="false">"This Month"</string>
+    <string name="stats_this_month" formatted="false">"This month"</string>
+    <string name="stats_this_month_vs_last" formatted="false">"This month vs last"</string>
+    <string name="feed_this_playlist_is_unavailable" formatted="false">"This playlist is unavailable."</string>
+    <string name="spotify_login_webview_incompatible" formatted="false">"This ROM\'s WebView implementation is incompatible. Spotify sign-in is disabled safely."</string>
+    <string name="youtube_login_webview_incompatible" formatted="false">"This ROM\'s WebView implementation is incompatible. YouTube Music sign-in is disabled safely."</string>
+    <string name="pl_import_merge_backup_confirmation">"This will merge %1$s playlist(s) from the local JSON file and reconnect automatic syncing."</string>
+    <string name="settings_spotify_disconnect_confirmation" formatted="false">"This will remove your Spotify session and log you out. Spotify Canvas loops and synced playlists will be disabled until you reconnect."</string>
+    <string name="settings_backup_replace_confirmation">"This will replace your current data with %1$s playlist(s) and all settings from the backup file."</string>
+    <string name="settings_title_a_z" formatted="false">"Title (A-Z)"</string>
+    <string name="stats_today" formatted="false">"Today"</string>
+    <string name="settings_toggle_between_system_font_and_custom_typography" formatted="false">"Toggle between system font and custom typography"</string>
+    <string name="lyrics_toggle_download_lyrics" formatted="false">"toggle download lyrics"</string>
+    <string name="stats_top_3_share" formatted="false">"Top 3 share"</string>
+    <string name="stats_top_3_tracks_account_for_value_percent_of_your_listening_time_desc">"Top 3 tracks account for %1$s%% of your listening time."</string>
+    <string name="home_top_albums" formatted="false">"Top Albums"</string>
+    <string name="common_top_categories" formatted="false">"Top categories"</string>
+    <string name="common_top_charts" formatted="false">"Top Charts"</string>
+    <string name="home_total_listen_duration_value">"Total Listen Duration: %1$s"</string>
+    <string name="stats_all_time_timeline_desc" formatted="false">"Total listening captured in the selected range. Yearly bars summarize your full history."</string>
+    <string name="stats_total_listening_captured_this_month_daily_bars_summarize_your_progression" formatted="false">"Total listening captured this month. Daily bars summarize your progression."</string>
+    <string name="stats_total_listening_captured_this_week_daily_bars_summarize_your_progression" formatted="false">"Total listening captured this week. Daily bars summarize your progression."</string>
+    <string name="stats_total_listening_captured_this_year_monthly_bars_summarize_your_progression" formatted="false">"Total listening captured this year. Monthly bars summarize your progression."</string>
+    <string name="home_total_scrobbles" formatted="false">"Total Scrobbles"</string>
+    <string name="stats_total_sessions" formatted="false">"Total sessions"</string>
+    <string name="album_track_value">"Track %1$s"</string>
+    <string name="common_track_concentration" formatted="false">"Track concentration"</string>
+    <string name="player_track_count_unavailable" formatted="false">"Track count unavailable"</string>
+    <string name="settings_tracklist_preview" formatted="false">"Tracklist Preview"</string>
+    <string name="feed_tracks_value">"TRACKS (%1$s)"</string>
+    <string name="settings_tracks_value">"Tracks (%1$s)"</string>
+    <string name="common_tracks_in_this_range" formatted="false">"Tracks in this range"</string>
+    <string name="settings_transition_duration" formatted="false">"Transition Duration"</string>
+    <string name="player_transition_waveform_track_names">"Transition waveform: %1$s into %2$s"</string>
+    <string name="settings_translation_language" formatted="false">"Translation Language"</string>
+    <string name="common_trending_charts" formatted="false">"Trending Charts"</string>
+    <string name="settings_trending_songs_for_you" formatted="false">"Trending songs for you"</string>
+    <string name="common_turn_on_to_apply_equalization_live" formatted="false">"Turn on to apply equalization live"</string>
+    <string name="common_turn_timer_off" formatted="false">"Turn timer off"</string>
+    <string name="jam_type_a_message" formatted="false">"Type a message..."</string>
+    <string name="player_ultra_hd_4k" formatted="false">"Ultra HD 4K"</string>
+    <string name="settings_unable_to_load_spotify_login_page_directly" formatted="false">"Unable to load Spotify login page directly."</string>
+    <string name="player_unable_to_resolve_video_stream" formatted="false">"Unable to resolve video stream"</string>
+    <string name="settings_unavailable_on_this_hardware_falling_back_to_dsp" formatted="false">"Unavailable on this hardware (falling back to DSP)"</string>
+    <string name="player_undo" formatted="false">"Undo"</string>
+    <string name="common_unique_tracks" formatted="false">"Unique tracks"</string>
+    <string name="pl_unknown_album" formatted="false">"Unknown Album"</string>
+    <string name="pl_unknown_artist" formatted="false">"Unknown Artist"</string>
+    <string name="settings_unknown_artist" formatted="false">"Unknown artist"</string>
+    <string name="settings_unknown_song" formatted="false">"Unknown song"</string>
+    <string name="common_unknown_title" formatted="false">"Unknown Title"</string>
+    <string name="common_unknown_track" formatted="false">"Unknown track"</string>
+    <string name="player_unlike_song" formatted="false">"Unlike song"</string>
+    <string name="player_unlimited" formatted="false">"Unlimited"</string>
+    <string name="player_unlimited_queue" formatted="false">"Unlimited queue"</string>
+    <string name="player_unlock_queue" formatted="false">"Unlock queue"</string>
+    <string name="player_unmute" formatted="false">"Unmute"</string>
+    <string name="feed_unpin_from_top" formatted="false">"Unpin from top"</string>
+    <string name="settings_unreachable_value">"Unreachable: %1$s"</string>
+    <string name="jam_up_next_admin_queue" formatted="false">"UP NEXT · ADMIN QUEUE"</string>
+    <string name="common_up_next_in_shuffle_order" formatted="false">"Up next in shuffle order"</string>
+    <string name="jam_up_next_your_queue_is_shared" formatted="false">"UP NEXT · YOUR QUEUE IS SHARED"</string>
+    <string name="settings_up_to_24_bit_192_khz_lossless_flac" formatted="false">"Up to 24-bit / 192 kHz • Lossless FLAC"</string>
+    <string name="settings_up_to_24_bit_192_khz_studio_master_flac" formatted="false">"Up to 24-bit / 192 kHz • Studio Master FLAC"</string>
+    <string name="settings_up_to_320_kbps_mp3_aac" formatted="false">"Up to 320 kbps • MP3 / AAC"</string>
+    <string name="common_update_album_artist_folders" formatted="false">"update album-artist folders"</string>
+    <string name="common_update_album_sort" formatted="false">"update album sort"</string>
+    <string name="update_update_arrived" formatted="false">"Update arrived"</string>
+    <string name="common_update_artist_sort" formatted="false">"update artist sort"</string>
+    <string name="settings_update_automix_mode" formatted="false">"update automix mode"</string>
+    <string name="settings_update_automix_thermal_profile" formatted="false">"update automix thermal profile"</string>
+    <string name="settings_update_available" formatted="false">"Update Available!"</string>
+    <string name="settings_update_available_value_v_value">"Update Available (%1$s) • v%2$s"</string>
+    <string name="settings_update_bit_perfect_mode" formatted="false">"update Bit-Perfect mode"</string>
+    <string name="settings_update_discord_presence" formatted="false">"update Discord presence"</string>
+    <string name="common_update_download_folder" formatted="false">"update download folder"</string>
+    <string name="common_update_download_location" formatted="false">"update download location"</string>
+    <string name="common_update_folder_structure" formatted="false">"update folder structure"</string>
+    <string name="settings_update_loudness_mode" formatted="false">"update loudness mode"</string>
+    <string name="settings_update_loudness_preamp" formatted="false">"update loudness preamp"</string>
+    <string name="update_update_now" formatted="false">"Update now"</string>
+    <string name="settings_update_pause_on_zero_volume_setting" formatted="false">"update pause on zero volume setting"</string>
+    <string name="settings_update_playlist_sync" formatted="false">"update playlist sync"</string>
+    <string name="common_update_primary_artist_filter" formatted="false">"update primary-artist filter"</string>
+    <string name="settings_update_ready_value">"Update Ready (%1$s)"</string>
+    <string name="settings_update_scrobbling" formatted="false">"update scrobbling"</string>
+    <string name="common_update_song_sort" formatted="false">"update song sort"</string>
+    <string name="settings_update_stop_playback_on_recents_setting" formatted="false">"update stop playback on recents setting"</string>
+    <string name="settings_update_studio_master_clarity" formatted="false">"update Studio Master Clarity"</string>
+    <string name="settings_update_the_equalizer" formatted="false">"update the equalizer"</string>
+    <string name="settings_update_the_equalizer_band" formatted="false">"update the equalizer band"</string>
+    <string name="settings_update_youtube_history_sync" formatted="false">"update YouTube history sync"</string>
+    <string name="settings_update_youtube_playlist_visibility" formatted="false">"update YouTube playlist visibility"</string>
+    <string name="settings_update_youtube_sync" formatted="false">"update YouTube sync"</string>
+    <string name="common_upgrading_to" formatted="false">"Upgrading to "</string>
+    <string name="settings_usb_exclusive_output" formatted="false">"USB exclusive output"</string>
+    <string name="settings_use_classic_song_menu" formatted="false">"Use Classic Song Menu"</string>
+    <string name="common_use_legacy_colours" formatted="false">"Use Legacy Colours"</string>
+    <string name="player_use_this_link" formatted="false">"Use this link"</string>
+    <string name="pl_using_automatic_playlist_cover" formatted="false">"Using automatic playlist cover"</string>
+    <string name="common_v_value_language_community_source_code">"v%1$s • Language, Community, Source code"</string>
+    <string name="settings_version_value">"Version %1$s"</string>
+    <string name="settings_version_value_is_ready_to_install">"Version %1$s is ready to install"</string>
+    <string name="common_version_info_telegram_community_github_repository" formatted="false">"Version info, Telegram community, GitHub repository"</string>
+    <string name="settings_vibration_intensity" formatted="false">"Vibration Intensity"</string>
+    <string name="player_video" formatted="false">"Video"</string>
+    <string name="player_video_id_value">"Video ID: %1$s"</string>
+    <string name="player_video_search_failed" formatted="false">"Video search failed"</string>
+    <string name="feed_view_artist" formatted="false">"View artist"</string>
+    <string name="settings_view_repository_at_github_com_clash_projects_lastwave_desktop" formatted="false">"View repository at github.com/Clash-Projects/LastWave-Desktop"</string>
+    <string name="settings_view_repository_at_github_com_clash_projects_lastwave_native" formatted="false">"View repository at github.com/Clash-Projects/LastWave-native"</string>
+    <string name="home_view_your_own_data_again" formatted="false">"View your own data again"</string>
+    <string name="common_violet" formatted="false">"Violet"</string>
+    <string name="player_vocals_only" formatted="false">"Vocals only"</string>
+    <string name="player_volume_seamless_transitions_and_speed" formatted="false">"Volume, seamless transitions &amp; speed"</string>
+    <string name="settings_waiting_for_approval_in_the_browser" formatted="false">"Waiting for approval in the browser…"</string>
+    <string name="common_watch_exact_sync_music_video_of_currently_playing_song_in_player_menu" formatted="false">"Watch exact-sync music video of currently playing song in player menu"</string>
+    <string name="common_watch_music_video" formatted="false">"Watch music video"</string>
+    <string name="feed_we_could_not_load_your_recommendations_try_again_or_find_something_in_search" formatted="false">"We couldn\'t load your recommendations. Try again, or find something in search."</string>
+    <string name="jam_websocket_server_url" formatted="false">"WebSocket Server URL"</string>
+    <string name="stats_week" formatted="false">"Week"</string>
+    <string name="stats_weekday_average" formatted="false">"Weekday average"</string>
+    <string name="stats_weekend_average" formatted="false">"Weekend average"</string>
+    <string name="stats_weekly_rhythm" formatted="false">"Weekly rhythm"</string>
+    <string name="settings_when_the_queue_ends_keep_playing_similar_songs" formatted="false">"When the queue ends, keep playing similar songs"</string>
+    <string name="player_whole_song" formatted="false">"Whole song"</string>
+    <string name="settings_wifi_streaming_quality_title" formatted="false">"Wi-Fi Streaming Quality"</string>
+    <string name="settings_wifi_streaming_quality_label" formatted="false">"Wi-Fi streaming quality"</string>
+    <string name="settings_workout" formatted="false">"Workout"</string>
+    <string name="settings_workout_energy" formatted="false">"Workout Energy"</string>
+    <string name="stats_year" formatted="false">"Year"</string>
+    <string name="common_year_to_date_progression" formatted="false">"Year-to-date progression"</string>
+    <string name="jam_you_label" formatted="false">"You"</string>
+    <string name="jam_you_are_co_host" formatted="false">"You are Co-host"</string>
+    <string name="jam_you_are_host" formatted="false">"You are Host"</string>
+    <string name="jam_you_are_the_station_admin" formatted="false">"You are the station admin"</string>
+    <string name="settings_you_can_reload_the_page_or_paste_your_sp_dc_cookie_manually" formatted="false">"You can reload the page or paste your sp_dc cookie manually."</string>
+    <string name="jam_you_suffix" formatted="false">" (You)"</string>
+    <string name="new_releases_you_re_all_caught_up" formatted="false">"You\'re all caught up"</string>
+    <string name="settings_your_daily_discover" formatted="false">"Your daily discover"</string>
+    <string name="jam_your_display_name" formatted="false">"Your Display Name"</string>
+    <string name="feed_your_favorites" formatted="false">"Your favorites"</string>
+    <string name="feed_your_recent_listening_sessions" formatted="false">"Your recent listening sessions"</string>
+    <string name="settings_your_spotify_favorites" formatted="false">"Your Spotify Favorites"</string>
+    <string name="settings_your_spotify_library" formatted="false">"Your Spotify Library"</string>
+    <string name="settings_your_spotify_playlists" formatted="false">"Your Spotify Playlists"</string>
+    <string name="profile_your_top_artists_tracks_and_recaps" formatted="false">"Your top artists, tracks &amp; recaps"</string>
+    <string name="genre_your_tracks_based_on_your_scrobbles" formatted="false">"Your Tracks • Based on your scrobbles"</string>
+    <string name="settings_youtube_account_connection" formatted="false">"YouTube Account Connection"</string>
+    <string name="common_youtube_link" formatted="false">"YouTube Link"</string>
+    <string name="settings_youtube_music_account" formatted="false">"YouTube Music Account"</string>
+    <string name="common_youtube_music_account_channels_history_and_24_7_sync_desc" formatted="false">"YouTube Music account, channels, history &amp; 24/7 sync"</string>
+    <string name="settings_download_quality_fallback_desc" formatted="false">"YouTube Music downloads strictly as-is (never upgrades). Dolby Atmos downloads only when selected — otherwise it never downloads. Atmos falls back to Hi-Res → CD → 320 kbps → YouTube. Hi-Res steps down to lower tiers, then YouTube last."</string>
+    <string name="settings_youtube_music_listening_history" formatted="false">"YouTube Music Listening History"</string>
+    <string name="settings_youtube_music_playlist" formatted="false">"YouTube Music playlist"</string>
+    <string name="settings_streaming_quality_fallback_desc" formatted="false">"YouTube Music plays strictly as-is (never upgrades). Dolby Atmos plays only when selected — otherwise it never plays. Atmos falls back to Hi-Res → CD → 320 kbps → YouTube. Hi-Res steps down to lower lossless tiers, then YouTube last."</string>
+    <string name="settings_youtube_music_section" formatted="false">"YouTube Music Section"</string>
+    <string name="settings_youtube_music_sign_in_is_not_supported_by_this_rom" formatted="false">"YouTube Music sign-in isn\'t supported by this ROM."</string>
+    <string name="feed_youtube_playlist" formatted="false">"YouTube playlist"</string>
+    <string name="player_youtube_video_link_or_id" formatted="false">"YouTube video link or ID"</string>
+    <string name="ui_made_for_you">MADE FOR YOU</string>
+    <string name="common_my_mix">"My Mix"</string>
+    <string name="stats_value_m">"%1$sm"</string>
+    <string name="common_admin">"ADMIN"</string>
+    <string name="common_co_host">"CO-HOST"</string>
+    <string name="jam_host_badge">"HOST"</string>
+    <string name="jam_live">"LIVE"</string>
+    <string name="jam_paste">"PASTE"</string>
+    <string name="player_seek_forward_ten_seconds">"+10s"</string>
+    <string name="player_seek_back_ten_seconds">"-10s"</string>
+    <string name="pl_value_folders">"%1$s folders"</string>
+    <string name="dl_song_artist_storage_summary">"%1$s songs • %2$s artists • %3$s"</string>
+    <string name="settings_20s">"20s"</string>
+    <string name="settings_30s">"30s"</string>
+    <string name="common_music_player">"Music player"</string>
+    <string name="common_genre_mix_value">"Genre Mix • %1$s"</string>
+    <string name="common_genre_mix">"Genre Mix"</string>
+    <string name="common_recent_tracks">"Recent Tracks"</string>
+    <string name="common_top_tracks">"Top Tracks"</string>
+    <string name="common_never_heard_mix">"Never-Heard Mix"</string>
+    <string name="common_track_mix_value">"Track Mix • %1$s"</string>
+    <string name="common_track_mix">"Track Mix"</string>
+    <string name="common_artist_mix_value">"Artist Mix • %1$s"</string>
+    <string name="common_artist_mix">"Artist Mix"</string>
+    <string name="common_discover_feed">"Discover Feed"</string>
+    <string name="common_lastwave_now_playing">"LASTWAVE  •  NOW PLAYING"</string>
+    <string name="settings_about_and_community">"About &amp; Community"</string>
+    <string name="common_accent_color">"Accent Color"</string>
+    <string name="common_appearance">"Appearance"</string>
+    <string name="common_audio_and_playback">"Audio &amp; Playback"</string>
+    <string name="common_backup_and_restore">"Backup &amp; Restore"</string>
+    <string name="common_canvas">"Canvas"</string>
+    <string name="common_content">"Content"</string>
+    <string name="common_data_management">"Data Management"</string>
+    <string name="common_experimental_and_features_section">"Experimental &amp; Features"</string>
+    <string name="common_home_and_organization_section">"Home &amp; Organization"</string>
+    <string name="common_imports_and_addons_section">"Imports &amp; Addons"</string>
+    <string name="common_language">"Language"</string>
+    <string name="common_output_and_loudness_section">"Output &amp; Loudness"</string>
+    <string name="common_recommendations">"Recommendations"</string>
+    <string name="stats_scrobblers">"Scrobblers"</string>
+    <string name="stats_session_token">"Session Token"</string>
+    <string name="common_spotify">"Spotify"</string>
+    <string name="common_youtube_and_sync">"YouTube &amp; Sync"</string>
+</resources>

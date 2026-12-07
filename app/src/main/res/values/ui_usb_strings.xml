@@ -1,0 +1,22 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="settings_usb_volume_auto_title" formatted="false">"Hardware + Software Fallback"</string>
+    <string name="settings_usb_volume_auto_desc" formatted="false">"Uses DAC hardware volume when supported, software otherwise"</string>
+    <string name="settings_usb_volume_software_title" formatted="false">"Software Volume"</string>
+    <string name="settings_audio_pcm_scaled_by_the_app_dac_hardware_level_parked_at_0_db" formatted="false">"PCM scaled by the app • DAC hardware level parked at 0 dB"</string>
+    <string name="settings_usb_volume_fixed_title" formatted="false">"Fixed 100% (Bit-Perfect)"</string>
+    <string name="settings_usb_volume_fixed_desc" formatted="false">"Bypass all app volume scaling • Use your DAC\'s physical volume buttons"</string>
+    <!-- Translators: haptics generated from the full audio range, rather than bass-only or vocals-only. -->
+    <string name="settings_haptics_mode_whole_song_title" formatted="false">"Whole Song"</string>
+    <string name="settings_haptics_mode_whole_song_desc" formatted="false">"Full-range taps, bass kicks, and rhythmic textures"</string>
+    <string name="settings_audio_bass_and_beats" formatted="false">"Bass &amp; Beats"</string>
+    <string name="settings_haptics_mode_bass_and_beats_desc" formatted="false">"Deep sub-bass drops and drum transients (40–130 Hz)"</string>
+    <string name="settings_haptics_mode_vocals_only_title" formatted="false">"Vocals Only"</string>
+    <string name="settings_haptics_mode_vocals_only_desc" formatted="false">"Follows lead vocal phrasing and emphasis (300–3,200 Hz)"</string>
+    <string name="settings_audio_light" formatted="false">"Light"</string>
+    <string name="settings_haptics_intensity_medium_title" formatted="false">"Medium"</string>
+    <string name="settings_haptics_intensity_strong_title" formatted="false">"Strong"</string>
+    <string name="settings_haptics_engine_auto_title" formatted="false">"Automatic (Precision DSP)"</string>
+    <string name="settings_haptics_engine_dsp_precision_title" formatted="false">"Precision DSP (Recommended)"</string>
+    <string name="settings_haptics_engine_hardware_native_title" formatted="false">"Android Native HapticGenerator"</string>
+</resources>

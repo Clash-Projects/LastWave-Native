@@ -50,11 +50,11 @@ import javax.inject.Inject
 import androidx.compose.runtime.Immutable
 import kotlinx.coroutines.Dispatchers
 
-enum class HomeStatsSource(val label: String, val service: ExtraService? = null) {
-    LOCAL("Local (this device)"),
-    LIBREFM("Libre.fm", ExtraService.LIBREFM),
-    LISTENBRAINZ("ListenBrainz", ExtraService.LISTENBRAINZ),
-    LAST_FM("Last.fm"),
+enum class HomeStatsSource(@androidx.annotation.StringRes val labelRes: Int, val service: ExtraService? = null) {
+    LOCAL(com.lastwave.app.R.string.stats_source_local),
+    LIBREFM(com.lastwave.app.R.string.stats_source_librefm, ExtraService.LIBREFM),
+    LISTENBRAINZ(com.lastwave.app.R.string.stats_source_listenbrainz, ExtraService.LISTENBRAINZ),
+    LAST_FM(com.lastwave.app.R.string.stats_source_lastfm),
 }
 
 internal fun resolveStatsSource(
@@ -149,7 +149,7 @@ sealed interface HomeRow {
 }
 
 /** Derives the display list for the current tab — instant, smooth, and accurate. */
-fun HomeUiState.visibleRows(): List<HomeRow> {
+fun HomeUiState.visibleRows(context: android.content.Context): List<HomeRow> {
     return when (sortMode) {
         HomeSortMode.RECENT -> {
             val dated = allTracks.filter { it.timestampMillis != null }.sortedByDescending { it.timestampMillis }
@@ -162,7 +162,7 @@ fun HomeUiState.visibleRows(): List<HomeRow> {
             cal.add(Calendar.DAY_OF_YEAR, -1)
             val yesterdayYear = cal.get(Calendar.YEAR)
             val yesterdayDay = cal.get(Calendar.DAY_OF_YEAR)
-            val months = arrayOf("Jan","Feb","Mar","Apr","May","Jun","Jul","Aug","Sep","Oct","Nov","Dec")
+            val months = java.text.DateFormatSymbols(context.resources.configuration.locales[0]).shortMonths
 
             val dayGroups = dated.groupBy {
                 cal.timeInMillis = it.timestampMillis ?: 0L
@@ -176,7 +176,7 @@ fun HomeUiState.visibleRows(): List<HomeRow> {
                     val dy = cal.get(Calendar.DAY_OF_YEAR)
                     val header = when {
                         yr == todayYear && dy == todayDay -> null
-                        yr == yesterdayYear && dy == yesterdayDay -> "Yesterday"
+                        yr == yesterdayYear && dy == yesterdayDay -> context.getString(com.lastwave.app.R.string.fr_time_yesterday)
                         else -> "${cal.get(Calendar.DAY_OF_MONTH)} ${months[cal.get(Calendar.MONTH)]} $yr"
                     }
                     header?.let { rows += HomeRow.DateHeader(it) }
@@ -279,6 +279,8 @@ class HomeViewModel @Inject constructor(
     private val extraScrobblerPreferences: ExtraScrobblerPreferences,
     private val extraStatsRepository: ExtraStatsRepository,
     private val extraScrobblers: ExtraScrobblers,
+
+    @dagger.hilt.android.qualifiers.ApplicationContext private val localizationContext: android.content.Context,
 ) : ViewModel() {
 
     companion object {
@@ -471,7 +473,7 @@ class HomeViewModel @Inject constructor(
                             topTracks30Days = key.topTracks30Days,
                             topArtists = key.topArtists,
                             topAlbums = key.topAlbums,
-                        ).visibleRows()
+                        ).visibleRows(com.lastwave.app.util.AppLocaleManager.wrap(localizationContext))
                     }
                     _rows.value = computed
                 }
@@ -890,7 +892,7 @@ class HomeViewModel @Inject constructor(
                             if (activeExtra != (service to account)) it else it.copy(
                                 isLoading = false,
                                 isRefreshing = false,
-                                error = "Couldn't load ${service.displayName} stats. Pull down to retry.",
+                                error = com.lastwave.app.util.AppLocaleManager.wrap(localizationContext).getString(com.lastwave.app.R.string.ui_couldn_t_load_1_s_stats_pull_down_to_retry, (service.displayName).toString()),
                             )
                         }
                     },
@@ -924,7 +926,7 @@ class HomeViewModel @Inject constructor(
             val self = currentCoroutineContext()[Job]
             try {
                 if (!tryLoadLocalStats("", _uiState.value.isLastFmConnected)) {
-                    _uiState.update { it.copy(isLoading = false, isRefreshing = false, error = "Couldn't load local stats") }
+                    _uiState.update { it.copy(isLoading = false, isRefreshing = false, error = com.lastwave.app.util.AppLocaleManager.wrap(localizationContext).getString(com.lastwave.app.R.string.home_could_not_load_local_stats)) }
                 }
             } finally {
                 if (profileLoadJob === self && _uiState.value.isRefreshing) {
@@ -965,7 +967,7 @@ class HomeViewModel @Inject constructor(
                     if (recovered) return@launch
                 }
                 if (!tryLoadLocalStats(session.username, isConnected = connected)) {
-                    _uiState.update { it.copy(isRefreshing = false, error = "Couldn't load local stats") }
+                    _uiState.update { it.copy(isRefreshing = false, error = com.lastwave.app.util.AppLocaleManager.wrap(localizationContext).getString(com.lastwave.app.R.string.home_could_not_load_local_stats)) }
                 }
             }
             return
@@ -1040,7 +1042,7 @@ class HomeViewModel @Inject constructor(
                                     page = page.page, totalPages = page.totalPages, error = null)
                             }
                         },
-                        onFailure = { _uiState.update { it.copy(error = "Couldn't load more ${service.displayName} listens. Pull down to retry.") } },
+                        onFailure = { _uiState.update { it.copy(error = com.lastwave.app.util.AppLocaleManager.wrap(localizationContext).getString(com.lastwave.app.R.string.ui_couldn_t_load_more_1_s_listens_pull_down_to_retry, (service.displayName).toString())) } },
                     )
                 } finally {
                     if (currentCoroutineContext()[Job]?.isActive == true) pageLoadInFlight = false
@@ -1188,7 +1190,7 @@ class HomeViewModel @Inject constructor(
                             topTracksOverall = emptyList(),
                             isLocalStatsMode = true,
                             isLastFmConnected = connected,
-                            error = "Couldn't load local stats",
+                            error = com.lastwave.app.util.AppLocaleManager.wrap(localizationContext).getString(com.lastwave.app.R.string.home_could_not_load_local_stats),
                         )
                     }
                 }
@@ -1220,11 +1222,11 @@ class HomeViewModel @Inject constructor(
                     if (isOwnProfile) {
                         if (!tryLoadLocalStats(username, isConnected = connected)) {
                             _uiState.update {
-                                it.copy(isLoading = false, error = e.message ?: "Couldn't load that profile")
+                                it.copy(isLoading = false, error = e.message ?: com.lastwave.app.util.AppLocaleManager.wrap(localizationContext).getString(com.lastwave.app.R.string.home_could_not_load_that_profile))
                             }
                         }
                     } else {
-                        _uiState.update { it.copy(isLoading = false, error = e.message ?: "Couldn't load that profile") }
+                        _uiState.update { it.copy(isLoading = false, error = e.message ?: com.lastwave.app.util.AppLocaleManager.wrap(localizationContext).getString(com.lastwave.app.R.string.home_could_not_load_that_profile)) }
                     }
                 },
             )

@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="lyrics_provider_auto_desc" formatted="false">"优先使用最快返回的逐字歌词，LRCLIB 作为备用来源"</string>
+    <string name="settings_syllable_and_line_synced_apple_lyrics_first" formatted="false">"优先使用 Apple 逐字或逐行同步歌词"</string>
+    <string name="lyrics_provider_lrc_red_desc" formatted="false">"优先使用按 ISRC 匹配的 TTML 逐字歌词与 LRC 歌词"</string>
+    <string name="lyrics_provider_apple_music_desc" formatted="false">"优先使用 Apple Music 逐字同步歌词"</string>
+    <string name="lyrics_provider_better_lyrics_desc" formatted="false">"优先使用逐字同步歌词"</string>
+    <string name="lyrics_provider_better_lyrics_portato_desc" formatted="false">"优先使用 QQ 音乐卡拉 OK 逐字时间轴"</string>
+    <string name="lyrics_provider_kugou_desc" formatted="false">"优先使用 KRC 逐字同步歌词"</string>
+    <string name="lyrics_provider_bini_lyrics_desc" formatted="false">"优先使用匹配当前录音的逐字歌词"</string>
+    <string name="settings_largest_catalogue_line_sync_first" formatted="false">"优先使用大型歌词库的逐行同步歌词"</string>
+    <string name="lyrics_provider_lrclib_desc" formatted="false">"优先使用社区逐行同步歌词"</string>
+    <string name="lyrics_provider_lyrics_plus_desc" formatted="false">"优先使用社区镜像的逐字同步歌词"</string>
+    <string name="lyrics_provider_unison_desc" formatted="false">"优先使用社区提交的同步歌词"</string>
+    <string name="lyrics_provider_youtube_captions_desc" formatted="false">"优先使用当前播放视频的定时字幕"</string>
+    <string name="settings_plain_lyrics_from_the_video_s_lyrics_tab_first" formatted="false">"优先使用视频歌词标签页中的纯文本歌词"</string>
+    <string name="lyrics_provider_megalobiz_desc" formatted="false">"优先使用社区逐行同步 LRC 歌词"</string>
+    <string name="lyrics_provider_spotify_desc" formatted="false">"优先使用 Spotify Color Lyrics 同步歌词"</string>
+    <string name="lyrics_provider_genius_desc" formatted="false">"网页纯文本歌词库，最后尝试"</string>
+    <string name="player_background_fluid_title" formatted="false">"流动封面"</string>
+    <string name="player_background_fluid_desc" formatted="false">"封面配色随动画流动旋转"</string>
+    <string name="player_background_static_blur_title" formatted="false">"模糊封面"</string>
+    <string name="player_background_static_blur_desc" formatted="false">"静态模糊封面搭配氛围光效"</string>
+    <string name="player_background_monet_dynamic_desc" formatted="false">"Material You Monet 渐变背景"</string>
+    <string name="player_background_solid_title" formatted="false">"纯色背景"</string>
+    <string name="player_background_solid_desc" formatted="false">"简洁的深色背景"</string>
+    <string name="player_monet_artwork_title" formatted="false">"封面 Monet 配色"</string>
+    <string name="player_monet_artwork_desc" formatted="false">"根据每首歌曲的封面动态调整"</string>
+    <string name="player_monet_wallpaper_title" formatted="false">"系统壁纸 Monet 配色"</string>
+    <string name="player_monet_wallpaper_desc" formatted="false">"匹配设备的 Material You 壁纸配色"</string>
+    <string name="player_monet_custom_title" formatted="false">"自定义 Monet 配色"</string>
+    <string name="player_monet_custom_desc" formatted="false">"根据所选颜色生成 Material You 调色板"</string>
+    <string name="settings_hi_res_start_fast_title" formatted="false">"快速开始"</string>
+    <string name="settings_hi_res_start_fast_desc" formatted="false">"先以 Opus 播放，所选音质就绪后再切换"</string>
+    <string name="settings_hi_res_start_direct_title" formatted="false">"优先最佳音质"</string>
+    <string name="settings_hi_res_start_direct_desc" formatted="false">"最多等待 8 秒获取所选音质，之后使用 Opus"</string>
+    <string name="settings_hi_res_start_never_title" formatted="false">"不升级音质"</string>
+    <string name="settings_hi_res_start_never_desc" formatted="false">"整首歌曲保持开始播放时的音频流"</string>
+    <string name="settings_dsd_output_native_title" formatted="false">"原生输出（DoP）"</string>
+    <string name="settings_dsd_output_native_desc" formatted="false">"通过通用 DoP v1.0 标准向兼容的 USB DAC 传输位完美的 1 位 DSD 音频流（绕过 DSP 与均衡器）"</string>
+    <string name="settings_dsd_output_pcm_title" formatted="false">"转换为 PCM"</string>
+    <string name="settings_dsd_output_pcm_desc" formatted="false">"将 DSD 转换为高解析度 32 位浮点 PCM，兼容所有输出并支持均衡器与 DSP"</string>
+</resources>

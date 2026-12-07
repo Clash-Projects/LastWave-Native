@@ -1,0 +1,100 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="ui_1_s_is_now_available_locally">"%1$s 现已可在本地使用"</string>
+    <string name="ui_1_s_songs_moved_to_2_s">"已将 %1$s 首歌曲移至 %2$s"</string>
+    <string name="ui_active_days" formatted="false">"收听天数"</string>
+    <string name="ui_bit_perfect_mode_bypasses_eq_processing_turn_it_off_in_audio" formatted="false">"位完美模式会绕过均衡器处理。请在“音频与播放”中关闭该模式，以听到这些调整的效果。"</string>
+    <string name="ui_choose_a_preset" formatted="false">"选择预设"</string>
+    <string name="ui_choose_playlists_1_s">"选择歌单（%1$s）"</string>
+    <string name="ui_choose_preferred_synced_lyrics_provider_lrclib_apple_music_e" formatted="false">"选择首选同步歌词来源（LRCLIB、Apple Music 等）"</string>
+    <string name="ui_choose_profile_image" formatted="false">"选择头像"</string>
+    <string name="ui_choose_whether_statistics_shows_local_last_fm_listenbrainz_o" formatted="false">"选择统计页面使用本地、Last.fm、ListenBrainz 或 Libre.fm 数据"</string>
+    <string name="ui_choose_which_phone_playlists_appear_on_the_watch" formatted="false">"选择在手表上显示的手机歌单"</string>
+    <string name="ui_choose_which_source_powers_the_statistics_tab" formatted="false">"选择统计页面的数据来源。"</string>
+    <string name="ui_choose_your_headphones_and_hear_a_balanced_response" formatted="false">"选择耳机型号，获得更均衡的频率响应"</string>
+    <string name="ui_classic_orbit_mosaic_focus_and_gallery_experimental_players" formatted="false">"经典、环绕、拼贴、聚焦和画廊实验性播放器布局"</string>
+    <string name="ui_connected_watch" formatted="false">"已连接的手表"</string>
+    <string name="ui_consecutive_days_with_a_dated_listen" formatted="false">"有带日期收听记录的连续天数"</string>
+    <string name="ui_copied_to_1_s_but_couldn_t_remove_them_here">"已复制到 %1$s，但无法从此处移除"</string>
+    <string name="ui_could_not_refresh_watch_playlists" formatted="false">"无法刷新手表歌单"</string>
+    <string name="ui_couldn_t_load_1_s_statistics_check_the_connection_and_try_ag">"无法加载 %1$s 统计数据，请检查连接后重试。"</string>
+    <string name="ui_couldn_t_load_1_s_stats_pull_down_to_retry">"无法加载 %1$s 统计数据，下拉可重试。"</string>
+    <string name="ui_couldn_t_load_more_1_s_listens_pull_down_to_retry">"无法加载更多 %1$s 收听记录，下拉可重试。"</string>
+    <string name="ui_couldn_t_move_songs" formatted="false">"无法移动歌曲"</string>
+    <string name="ui_crop_music_videos_to_fill_the_player_with_a_soft_blur_below_" formatted="false">"裁剪音乐视频以填满播放器，并在封面下方添加柔和模糊效果"</string>
+    <string name="ui_crop_synced_videos_to_fill_now_playing_with_a_soft_lower_blu" formatted="false">"裁剪同步视频以填满播放页面，并模糊下方区域"</string>
+    <string name="ui_edits_save_automatically" formatted="false">"修改会自动保存"</string>
+    <string name="ui_failed_to_discover_genre_tracks" formatted="false">"无法发现此流派的曲目"</string>
+    <string name="ui_failed_to_load_playlist_preview" formatted="false">"无法加载歌单预览"</string>
+    <string name="ui_failed_to_search_playlists" formatted="false">"无法搜索歌单"</string>
+    <string name="ui_find_your_sound" formatted="false">"找到适合你的声音"</string>
+    <string name="ui_follows_now_playing_1_s">"跟随播放页面 • %1$s"</string>
+    <string name="ui_full_screen_music_video" formatted="false">"全屏音乐视频"</string>
+    <string name="ui_headphone_correction" formatted="false">"耳机校正"</string>
+    <string name="ui_in_focus" formatted="false">"聚焦音乐"</string>
+    <string name="ui_import_your_listenbrainz_listens_directly_into_local_stats" formatted="false">"将 ListenBrainz 收听记录直接导入本地统计。"</string>
+    <string name="ui_importing_listening_history" formatted="false">"正在导入收听历史"</string>
+    <string name="ui_install_lastwave_on_your_paired_wear_os_watch_music_plays_on" formatted="false">"在已配对的 Wear OS 手表上安装 LastWave。音乐由手机播放，手表用于控制播放。"</string>
+    <string name="ui_listenbrainz_local_data" formatted="false">"ListenBrainz → 本地数据"</string>
+    <string name="ui_listenbrainz_history_on_this_device" formatted="false">"此设备上的 ListenBrainz 历史记录"</string>
+    <string name="ui_longest_recorded_streak" formatted="false">"最长连续收听天数"</string>
+    <string name="ui_lyrics_background" formatted="false">"歌词背景"</string>
+    <string name="ui_music" formatted="false">"音乐"</string>
+    <string name="ui_now_playing" formatted="false">"正在\n播放"</string>
+    <string name="ui_no_1_s_rankings_available_for_this_range">"此时间范围内没有 %1$s 排行数据。"</string>
+    <string name="ui_no_playlists_available_yet" formatted="false">"暂无可用歌单。"</string>
+    <string name="ui_no_watch_connected" formatted="false">"未连接手表"</string>
+    <string name="ui_now_playing_design" formatted="false">"播放页面样式"</string>
+    <string name="ui_now_playing_design_experimental" formatted="false">"播放页面样式（实验性）"</string>
+    <string name="ui_on_repeat" formatted="false">"反复聆听"</string>
+    <string name="ui_only_selected_playlists_appear_on_the_watch_changes_sync_whi" formatted="false">"仅在手表上显示选中的歌单。手表应用打开时会同步更改。"</string>
+    <string name="ui_open_direct_pcm_out_via_private_android_audiotrack_c_api_fla" formatted="false">"通过 Android AudioTrack 私有 C++ 接口启用 direct_pcm_out（DIRECT 标志，Android 10 及以上）"</string>
+    <string name="ui_play_music_in_lastwave_or_save_your_listenbrainz_history_fro" formatted="false">"在 LastWave 中播放音乐，或前往“设置 → 听歌记录同步 → ListenBrainz”保存收听历史。"</string>
+    <string name="ui_reading_your_listening_history" formatted="false">"正在读取收听历史"</string>
+    <string name="ui_recorded_time" formatted="false">"已记录时长"</string>
+    <string name="ui_refresh_connection" formatted="false">"刷新连接"</string>
+    <string name="ui_reset_to_youtube_music_image" formatted="false">"恢复 YouTube Music 头像"</string>
+    <string name="ui_resume_import" formatted="false">"继续导入"</string>
+    <string name="ui_save_your_complete_listening_history_for_offline_local_stati" formatted="false">"保存完整的收听历史，用于离线本地统计。原始日期会保留，再次同步时会跳过重复记录。"</string>
+    <string name="ui_shape_your_sound" formatted="false">"调出你的声音"</string>
+    <string name="ui_statistics_provider" formatted="false">"统计数据来源"</string>
+    <string name="ui_sync_history_to_local" formatted="false">"将历史记录同步到本地"</string>
+    <string name="ui_syncing_listenbrainz_history" formatted="false">"正在同步 ListenBrainz 历史记录"</string>
+    <string name="ui_tap_a_bar_to_see_its_value" formatted="false">"点击柱形查看具体数值"</string>
+    <string name="ui_the_current_sound_stays_active_as_custom" formatted="false">"当前音效会以自定义设置继续生效。"</string>
+    <string name="ui_there_are_no_dated_listens_in_this_range_try_all_time_or_cho" formatted="false">"此时间范围内没有带日期的收听记录，请尝试“全部时间”或选择其他数据来源。"</string>
+    <string name="ui_unable_to_read_this_image" formatted="false">"无法读取此图片"</string>
+    <string name="ui_uses_the_same_background_selected_for_now_playing" formatted="false">"使用与播放页面相同的背景"</string>
+    <string name="ui_view_paired_wear_os_watch_status_and_sync" formatted="false">"查看已配对 Wear OS 手表的状态与同步情况"</string>
+    <string name="ui_watch" formatted="false">"手表"</string>
+    <string name="ui_watch_playlist_selection_saved" formatted="false">"已保存手表歌单选择"</string>
+    <string name="ui_watch_playlists" formatted="false">"手表歌单"</string>
+    <string name="ui_your_listening_space" formatted="false">"你的聆听空间"</string>
+    <string name="ui_your_listening_in_focus" formatted="false">"专注你的聆听"</string>
+    <string name="ui_your_next_listen_starts_the_story" formatted="false">"从下一首，开启新的聆听故事"</string>
+    <string name="ui_1_s_db_drag_a_band_to_fine_tune">"±%1$s dB • 拖动频段进行微调"</string>
+    <string name="settings_connectors">"服务连接"</string>
+    <string name="settings_connectors_sub">"YouTube Music、Spotify 与听歌记录同步"</string>
+    <string name="settings_section_navigation_menus">"导航与菜单"</string>
+    <string name="settings_discord_sub">"设置在 Discord 中展示收听状态的方式"</string>
+    <string name="signal_mode_direct">"直接输出"</string>
+    <string name="signal_mode_direct_eq">"直接输出 + AutoEQ"</string>
+    <string name="signal_mode_direct_bt">"直接输出 → 蓝牙"</string>
+    <string name="signal_mode_mixer">"混音器"</string>
+    <string name="signal_mode_mixer_eq">"混音器 + AutoEQ"</string>
+    <string name="settings_qualcomm_direct">"高通直接输出（实验性）"</string>
+    <string name="settings_qualcomm_direct_on">"使用 Android 私有 C++ AudioTrack 接口（DIRECT 标志，以源采样率输出 24 位音频），并支持自动回退"</string>
+    <string name="settings_qualcomm_direct_off">"关闭 • 面向高通 direct_pcm_out 的实验性私有通路（Android 10 及以上）"</string>
+    <string name="settings_qualcomm_direct_needs_internal">"已开启，需先启用上方的内部直接输出才能生效"</string>
+    <string name="settings_qualcomm_direct_old">"需要 Android 10 或更新版本"</string>
+    <string name="signal_detail_internal_mixer_qualcomm_direct">"已绕过 — 使用 AUDIO_OUTPUT_FLAG_DIRECT 打开高通 direct_pcm_out（不混音、不重采样）"</string>
+    <string name="internal_reason_android_auto">"检测到 Android Auto — 使用标准混音器（48 kHz / 16 位）"</string>
+    <string name="signal_internal_backend_qualcomm_direct">"高通直接输出"</string>
+    <string name="pd_select_songs">"选择歌曲"</string>
+    <string name="pd_move_songs">"移动"</string>
+    <string name="pd_move_to">"移动到"</string>
+    <string name="feed_music_no_songs">"暂无新歌曲。"</string>
+    <string name="feed_music_more_songs">"加载更多歌曲"</string>
+    <string name="set_cat_wear">"Wear OS"</string>
+    <string name="set_cat_wear_sub">"遥控播放与选定歌单"</string>
+</resources>

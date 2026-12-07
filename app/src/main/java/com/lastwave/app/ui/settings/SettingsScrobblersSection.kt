@@ -195,19 +195,21 @@ private fun ListenBrainzLocalHistory(
     account: ScrobblerAccount,
     viewModel: ListenBrainzImportViewModel = hiltViewModel(),
 ) {
+    val localizationContext = androidx.compose.ui.platform.LocalContext.current
+
     val state by viewModel.state.collectAsStateWithLifecycle()
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-        Text("ListenBrainz history on this device", style = MaterialTheme.typography.titleSmall)
+        Text(localizationContext.getString(com.lastwave.app.R.string.ui_listenbrainz_history_on_this_device), style = MaterialTheme.typography.titleSmall)
         Text(
-            "Save your complete listening history for offline Local statistics. Original dates are preserved; syncing again skips duplicates.",
+            localizationContext.getString(com.lastwave.app.R.string.ui_save_your_complete_listening_history_for_offline_local_stati),
             style = MaterialTheme.typography.bodySmall,
             color = MaterialTheme.colorScheme.onSurfaceVariant,
         )
         if (state.running) {
-            ExpressiveLoadingIndicator(message = state.message ?: "Importing listening history")
+            ExpressiveLoadingIndicator(message = state.message ?: localizationContext.getString(com.lastwave.app.R.string.ui_importing_listening_history))
         } else {
             Button(onClick = { viewModel.start(account) }, shape = ExpressivePillShape) {
-                Text(if (state.message?.startsWith("Import paused") == true) "Resume import" else "Sync history to Local")
+                Text(if (state.message?.startsWith("Import paused") == true) localizationContext.getString(com.lastwave.app.R.string.ui_resume_import) else localizationContext.getString(com.lastwave.app.R.string.ui_sync_history_to_local))
             }
         }
         state.message?.takeIf { !state.running }?.let {

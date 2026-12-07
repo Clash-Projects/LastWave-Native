@@ -304,6 +304,8 @@ internal fun ModernLyricsControls(
     onLyricsStyleChange: (LyricsStyle) -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
+    val localizationContext = androidx.compose.ui.platform.LocalContext.current
+
     val playerForeground = LocalPlayerForeground.current
     var sliderPosition by remember(lyricsFontScale) { mutableFloatStateOf(lyricsFontScale) }
     var isDragging by remember { mutableStateOf(false) }
@@ -346,7 +348,7 @@ internal fun ModernLyricsControls(
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
                         Text(
-                            text = "Lyrics size: ${(currentDisplayScale * 100).roundToInt()}%",
+                            text = localizationContext.getString(com.lastwave.app.R.string.player_lyrics_size_value_percent, ((currentDisplayScale * 100).roundToInt()).toString()),
                             style = MaterialTheme.typography.labelMedium,
                             fontWeight = FontWeight.SemiBold,
                             color = playerForeground.copy(alpha = 0.90f),
@@ -363,7 +365,7 @@ internal fun ModernLyricsControls(
                                 modifier = Modifier.height(26.dp),
                             ) {
                                 Text(
-                                    "Reset",
+                                    localizationContext.getString(com.lastwave.app.R.string.common_reset),
                                     style = MaterialTheme.typography.labelSmall,
                                     color = MaterialTheme.colorScheme.primary,
                                 )
@@ -442,7 +444,7 @@ internal fun ModernLyricsControls(
                 ) {
                     Icon(
                         if (isFullscreen) Icons.Rounded.FullscreenExit else Icons.Rounded.Fullscreen,
-                        contentDescription = if (isFullscreen) "Exit fullscreen lyrics" else "Fullscreen lyrics",
+                        contentDescription = if (isFullscreen) localizationContext.getString(com.lastwave.app.R.string.player_exit_fullscreen_lyrics) else localizationContext.getString(com.lastwave.app.R.string.player_fullscreen_lyrics),
                         modifier = Modifier.size(24.dp),
                         tint = playerForeground.copy(alpha = 0.90f),
                     )
@@ -477,7 +479,7 @@ internal fun ModernLyricsControls(
             ) {
                 Icon(
                     Icons.Rounded.MoreVert,
-                    contentDescription = "Lyrics options",
+                    contentDescription = localizationContext.getString(com.lastwave.app.R.string.player_lyrics_options),
                     modifier = Modifier.size(24.dp),
                     tint = playerForeground.copy(alpha = 0.90f),
                 )
@@ -621,7 +623,7 @@ internal fun ModernLyricsControls(
                 ) {
                     Icon(
                         Icons.Rounded.SkipPrevious,
-                        "Previous",
+                        com.lastwave.app.util.AppLocaleManager.wrap(localizationContext).getString(com.lastwave.app.R.string.desc_previous),
                         Modifier.size(24.dp).graphicsLayer { translationX = prevNudge.value },
                         tint = playerForeground.copy(alpha = 0.94f),
                     )
@@ -694,7 +696,7 @@ internal fun ModernLyricsControls(
                 ) {
                     Icon(
                         Icons.Rounded.SkipNext,
-                        "Next",
+                        com.lastwave.app.util.AppLocaleManager.wrap(localizationContext).getString(com.lastwave.app.R.string.desc_next),
                         Modifier.size(24.dp).graphicsLayer { translationX = nextNudge.value },
                         tint = playerForeground.copy(alpha = 0.94f),
                     )
@@ -728,6 +730,8 @@ internal fun LyricsOptionsMenuDialog(
     lyricsStyle: LyricsStyle = LocalLyricsStyleState.current.style,
     onLyricsStyleChange: (LyricsStyle) -> Unit = LocalLyricsStyleState.current.onStyleChange ?: {},
 ) {
+    val localizationContext = androidx.compose.ui.platform.LocalContext.current
+
     val onOpenLyricsSource = onOpenLyricsSource?.let { hapticClick(action = it) }
     val onShareLyrics = hapticClick(action = onShareLyrics)
     val onToggleTranslation = hapticClick(
@@ -774,7 +778,7 @@ internal fun LyricsOptionsMenuDialog(
                         }
                     }
                     Text(
-                        text = "Lyrics options",
+                        text = localizationContext.getString(com.lastwave.app.R.string.player_lyrics_options),
                         style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.SemiBold,
                         color = MaterialTheme.colorScheme.onSurface,
@@ -788,7 +792,7 @@ internal fun LyricsOptionsMenuDialog(
                     ) {
                         Icon(
                             Icons.Rounded.Close,
-                            contentDescription = "Close",
+                            contentDescription = localizationContext.getString(com.lastwave.app.R.string.common_close),
                             tint = MaterialTheme.colorScheme.onSurfaceVariant,
                             modifier = Modifier.size(20.dp),
                         )
@@ -797,8 +801,8 @@ internal fun LyricsOptionsMenuDialog(
 
                 // Provider and Share sit side by side as one connected pair.
                 val actions = listOfNotNull(
-                    onOpenLyricsSource?.let { Triple(Icons.Rounded.Lyrics, "Provider", it) },
-                    if (canShareLyrics) Triple(Icons.Rounded.Share, "Share lyrics", onShareLyrics) else null,
+                    onOpenLyricsSource?.let { Triple(Icons.Rounded.Lyrics, com.lastwave.app.util.AppLocaleManager.wrap(localizationContext).getString(com.lastwave.app.R.string.details_provider), it) },
+                    if (canShareLyrics) Triple(Icons.Rounded.Share, com.lastwave.app.util.AppLocaleManager.wrap(localizationContext).getString(com.lastwave.app.R.string.lyshare_title), onShareLyrics) else null,
                 )
                 if (actions.isNotEmpty()) {
                     Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
@@ -829,7 +833,7 @@ internal fun LyricsOptionsMenuDialog(
                 var localScale by remember(lyricsFontScale) { mutableFloatStateOf(lyricsFontScale) }
                 Column {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text("Text size", style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurface)
+                        Text(localizationContext.getString(com.lastwave.app.R.string.player_text_size), style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurface)
                         Text(
                             "${(localScale * 100).roundToInt()}%",
                             style = MaterialTheme.typography.titleMedium,
@@ -849,7 +853,7 @@ internal fun LyricsOptionsMenuDialog(
                                 contentPadding = PaddingValues(horizontal = 8.dp, vertical = 0.dp),
                                 modifier = Modifier.height(32.dp),
                             ) {
-                                Text("Reset", style = MaterialTheme.typography.labelLarge)
+                                Text(localizationContext.getString(com.lastwave.app.R.string.common_reset), style = MaterialTheme.typography.labelLarge)
                             }
                         }
                     }
@@ -878,9 +882,9 @@ internal fun LyricsOptionsMenuDialog(
                 val onCenteredChange = alignment.onCenteredChange
                 if (onCenteredChange != null) {
                     Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Text("Alignment", style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurface)
+                        Text(localizationContext.getString(com.lastwave.app.R.string.player_alignment), style = MaterialTheme.typography.titleSmall, color = MaterialTheme.colorScheme.onSurface)
                         Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
-                            listOf(false to "Auto", true to "Center").forEachIndexed { index, (centered, label) ->
+                            listOf(false to com.lastwave.app.util.AppLocaleManager.wrap(localizationContext).getString(com.lastwave.app.R.string.video_quality_auto), true to com.lastwave.app.util.AppLocaleManager.wrap(localizationContext).getString(com.lastwave.app.R.string.player_center)).forEachIndexed { index, (centered, label) ->
                                 val selected = alignment.centered == centered
                                 LyricsOptionsPill(
                                     selected = selected,
@@ -903,11 +907,11 @@ internal fun LyricsOptionsMenuDialog(
 
                 LyricsOptionsRow(
                     Icons.Rounded.Palette,
-                    "Lyrics style",
+                    localizationContext.getString(com.lastwave.app.R.string.common_lyrics_style),
                     onClick = { showStyleDialog = true },
                 ) {
                     Text(
-                        lyricsStyle.displayName,
+                        androidx.compose.ui.res.stringResource(lyricsStyle.displayNameRes),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -932,13 +936,13 @@ internal fun LyricsOptionsMenuDialog(
                 }
 
                 if (translationAvailable) {
-                    LyricsOptionsRow(Icons.Rounded.Translate, "Translate lyrics", onToggleTranslation) {
+                    LyricsOptionsRow(Icons.Rounded.Translate, localizationContext.getString(com.lastwave.app.R.string.ly_translate_cd), onToggleTranslation) {
                         androidx.compose.material3.Switch(
                             checked = displayMode == LyricsDisplayMode.Translated,
                             onCheckedChange = { onToggleTranslation() },
                         )
                     }
-                    LyricsOptionsRow(Icons.Rounded.Language, "Romanize lyrics", onToggleRomanization) {
+                    LyricsOptionsRow(Icons.Rounded.Language, localizationContext.getString(com.lastwave.app.R.string.ly_romanize_cd), onToggleRomanization) {
                         androidx.compose.material3.Switch(
                             checked = displayMode == LyricsDisplayMode.Romanized,
                             onCheckedChange = { onToggleRomanization() },
@@ -949,7 +953,7 @@ internal fun LyricsOptionsMenuDialog(
                 if (onOpenLyricsOffset != null) {
                     LyricsOptionsRow(
                         Icons.Rounded.Timer,
-                        "Sync offset",
+                        localizationContext.getString(com.lastwave.app.R.string.player_sync_offset),
                         onClick = {
                             onDismiss()
                             onOpenLyricsOffset()
@@ -977,7 +981,7 @@ internal fun LyricsOptionsMenuDialog(
                         .fillMaxWidth()
                         .height(38.dp),
                 ) {
-                    Text("Done", style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
+                    Text(localizationContext.getString(com.lastwave.app.R.string.common_done), style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold)
                 }
             }
         }

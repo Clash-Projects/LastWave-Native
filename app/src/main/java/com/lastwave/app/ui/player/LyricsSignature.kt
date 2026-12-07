@@ -104,7 +104,7 @@ internal fun shouldShowSignatureIntro(introEndMs: Long, positionMs: Long): Boole
  */
 internal fun lyricsProviderLabel(source: String?): String? {
     if (source.isNullOrBlank()) return null
-    providerForSource(source)?.let { return it.title }
+    providerForSource(source)?.let { return it.creditName }
     val lower = source.lowercase()
     if (lower.startsWith("local") || lower.startsWith("downloaded")) return null
     return source.substringBefore(" (").trim().ifBlank { null }
@@ -527,3 +527,4 @@ private fun rememberReduceMotion(): Boolean {
         Settings.Global.getFloat(context.contentResolver, Settings.Global.ANIMATOR_DURATION_SCALE, 1f) == 0f
     }
 }
+

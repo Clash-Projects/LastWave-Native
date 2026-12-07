@@ -406,7 +406,7 @@ class TrackDetailsViewModel @Inject constructor(
                                 }
                                 val isNowPlaying = trackObj?.get("@attr")?.jsonObject?.get("nowplaying")?.jsonPrimitive?.contentOrNull == "true"
                                 if (isNowPlaying) {
-                                    "Playing now"
+                                    com.lastwave.app.util.AppLocaleManager.wrap(appContext).getString(com.lastwave.app.R.string.common_playing_now)
                                 } else {
                                     val uts = trackObj?.get("date")?.jsonObject?.get("uts")?.jsonPrimitive?.contentOrNull?.toLongOrNull()
                                     uts?.let { formatRelativeTime(it * 1000L) }
@@ -445,7 +445,7 @@ class TrackDetailsViewModel @Inject constructor(
                                         com.lastwave.app.data.local.db.listeningTrackKey(it.name, it.artist.displayName) == targetLooseKey
                                 }
                                 if (match?.isNowPlaying == true) {
-                                    "Playing now"
+                                    com.lastwave.app.util.AppLocaleManager.wrap(appContext).getString(com.lastwave.app.R.string.common_playing_now)
                                 } else {
                                     match?.date?.uts?.toLongOrNull()?.let { uts ->
                                         formatRelativeTime(uts * 1000L)
@@ -538,13 +538,13 @@ class TrackDetailsViewModel @Inject constructor(
                         if (s.bandwidth in 1..128000) "HE-AAC" else "AAC 320"
                     } else s.codec.uppercase()
                     val codec = if (isAtmos) {
-                        "Dolby Atmos (E-AC-3 JOC Spatial)"
+                        com.lastwave.app.util.AppLocaleManager.wrap(appContext).getString(com.lastwave.app.R.string.common_dolby_atmos_e_ac_3_joc_spatial)
                     } else if (s.codec.equals("mp3", ignoreCase = true)) {
                         "MPEG Layer 3 (MP3)"
                     } else if (s.codec.equals("aac", ignoreCase = true) || s.codec.contains("mp4a", ignoreCase = true)) {
                         "Advanced Audio Coding (AAC)"
                     } else {
-                        "Free Lossless Audio Codec (FLAC)"
+                        com.lastwave.app.util.AppLocaleManager.wrap(appContext).getString(com.lastwave.app.R.string.common_free_lossless_audio_codec_flac)
                     }
                     val depthRate = if (isAtmos) {
                         "24-bit / ${if (s.sampleRate > 0) s.sampleRate / 1000.0 else 48.0} kHz (6 Channels Spatial)"
@@ -553,7 +553,7 @@ class TrackDetailsViewModel @Inject constructor(
                     } else if (rateKHz > 0.0) {
                         "${if (rateKHz % 1.0 == 0.0) rateKHz.toInt().toString() else rateKHz} kHz (${if (s.bandwidth > 0) s.bandwidth / 1000 else 1411} kbps)"
                     } else {
-                        "Lossless (${if (s.bandwidth > 0) s.bandwidth / 1000 else 1411} kbps)"
+                        com.lastwave.app.util.AppLocaleManager.wrap(appContext).getString(com.lastwave.app.R.string.common_lossless_value_kbps, (if (s.bandwidth > 0) s.bandwidth / 1000 else 1411).toString())
                     }
                     val durText = downloaded?.durationMs?.takeIf { it > 0L }?.let { ms ->
                         val dur = (ms / 1000).toInt()

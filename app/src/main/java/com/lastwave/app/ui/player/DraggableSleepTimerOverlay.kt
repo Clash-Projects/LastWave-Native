@@ -60,6 +60,8 @@ fun DraggableSleepTimerOverlay(
     onCloseTimer: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
+    val localizationContext = androidx.compose.ui.platform.LocalContext.current
+
     AnimatedVisibility(
         visible = sleepTimerRemainingMs != null,
         enter = fadeIn(tween(250)) + scaleIn(tween(250)),
@@ -212,7 +214,7 @@ fun DraggableSleepTimerOverlay(
                         ) {
                             Icon(
                                 imageVector = Icons.Rounded.Timer,
-                                contentDescription = "Sleep Timer",
+                                contentDescription = localizationContext.getString(com.lastwave.app.R.string.player_sleep_timer),
                                 tint = MaterialTheme.colorScheme.primary,
                                 modifier = Modifier.size(if (hours > 0) 12.dp else 14.dp),
                             )
@@ -276,7 +278,7 @@ fun DraggableSleepTimerOverlay(
                         ) {
                             Icon(
                                 imageVector = Icons.Rounded.Close,
-                                contentDescription = "Cancel sleep timer",
+                                contentDescription = localizationContext.getString(com.lastwave.app.R.string.player_cancel_sleep_timer),
                                 tint = if (hoveringClose) MaterialTheme.colorScheme.onErrorContainer
                                 else MaterialTheme.colorScheme.onSurfaceVariant,
                                 modifier = Modifier.size(26.dp),

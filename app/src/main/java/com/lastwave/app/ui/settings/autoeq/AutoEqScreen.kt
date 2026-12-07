@@ -148,6 +148,8 @@ fun AutoEqScreen(
     onOpenGraphicEq: (() -> Unit)? = null,
     viewModel: AutoEqViewModel = hiltViewModel(),
 ) {
+    val localizationContext = androidx.compose.ui.platform.LocalContext.current
+
     val context = LocalContext.current
     val enabled by viewModel.enabled.collectAsStateWithLifecycle()
     val state by viewModel.state.collectAsStateWithLifecycle()
@@ -196,7 +198,7 @@ fun AutoEqScreen(
             item {
                 ConnectedButtonGroup(
                     items = listOf(
-                        ConnectedButtonItem("Equalizer", Icons.Rounded.GraphicEq),
+                        ConnectedButtonItem(localizationContext.getString(com.lastwave.app.R.string.settings_equalizer), Icons.Rounded.GraphicEq),
                         ConnectedButtonItem("Auto EQ", Icons.Rounded.Headphones),
                     ),
                     selectedIndex = 1,
@@ -386,6 +388,8 @@ private fun ProfileCard(
     onSearch: () -> Unit,
     viewModel: AutoEqViewModel,
 ) {
+    val localizationContext = androidx.compose.ui.platform.LocalContext.current
+
     Surface(
         modifier = Modifier.fillMaxWidth().padding(horizontal = 20.dp),
         shape = RoundedCornerShape(32.dp),
@@ -396,7 +400,7 @@ private fun ProfileCard(
             Row(verticalAlignment = Alignment.CenterVertically) {
                 Icon(Icons.Rounded.Headphones, contentDescription = null, modifier = Modifier.size(32.dp))
                 Spacer(Modifier.width(12.dp))
-                Text("Headphone correction", style = MaterialTheme.typography.titleMedium,
+                Text(localizationContext.getString(com.lastwave.app.R.string.ui_headphone_correction), style = MaterialTheme.typography.titleMedium,
                     modifier = Modifier.weight(1f))
                 Switch(checked = enabled, onCheckedChange = viewModel::setEnabled)
             }
@@ -411,7 +415,7 @@ private fun ProfileCard(
                     fontWeight = FontWeight.Bold,
                 )
                 Text(
-                    state.entry?.subtitle ?: "Choose your headphones and hear a balanced response",
+                    state.entry?.subtitle ?: localizationContext.getString(com.lastwave.app.R.string.ui_choose_your_headphones_and_hear_a_balanced_response),
                     style = MaterialTheme.typography.bodyMedium,
                 )
                 if (state.isCustom) {
@@ -553,6 +557,8 @@ private fun FilterRow(
     onChange: (PeqFilter) -> Unit,
     onDelete: () -> Unit,
 ) {
+    val localizationContext = androidx.compose.ui.platform.LocalContext.current
+
     Card(
         modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp),
         shape = RoundedCornerShape(18.dp),
@@ -563,7 +569,7 @@ private fun FilterRow(
                 verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier.fillMaxWidth().clickable(onClick = onToggleExpanded),
             ) {
-                Text("${index + 1}", style = MaterialTheme.typography.labelLarge, modifier = Modifier.width(24.dp))
+                Text(localizationContext.getString(com.lastwave.app.R.string.settings_language_subtitle, (index + 1).toString()), style = MaterialTheme.typography.labelLarge, modifier = Modifier.width(24.dp))
                 Text(
                     summary(filter),
                     style = MaterialTheme.typography.bodyMedium,

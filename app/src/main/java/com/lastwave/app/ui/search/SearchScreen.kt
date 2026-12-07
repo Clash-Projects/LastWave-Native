@@ -155,6 +155,8 @@ fun SearchScreen(
     onOpenPlaylist: (playlistId: String) -> Unit = {},
     viewModel: SearchViewModel = hiltViewModel(),
 ) {
+    val localizationContext = androidx.compose.ui.platform.LocalContext.current
+
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val artworkViewModel: ArtworkViewModel = hiltViewModel()
     val musicPlayer = com.lastwave.app.ui.player.LocalMusicPlayer.current
@@ -217,7 +219,7 @@ fun SearchScreen(
                     modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    HeaderActionIcon(Icons.AutoMirrored.Rounded.ArrowBack, "Back", onBack)
+                    HeaderActionIcon(Icons.AutoMirrored.Rounded.ArrowBack, localizationContext.getString(com.lastwave.app.R.string.storage_back), onBack)
                     Spacer(Modifier.width(10.dp))
 
                     val pillBg = MaterialTheme.colorScheme.surfaceContainerHighest
@@ -421,7 +423,7 @@ fun SearchScreen(
                                 )
                                 Spacer(Modifier.width(16.dp))
                                 Text(
-                                    text = "Search for \"${state.query.trim()}\"",
+                                    text = localizationContext.getString(com.lastwave.app.R.string.search_search_for_value, (state.query.trim()).toString()),
                                     style = MaterialTheme.typography.bodyLarge,
                                     color = MaterialTheme.colorScheme.primary,
                                     fontWeight = FontWeight.SemiBold,
@@ -711,6 +713,8 @@ private fun TopResultCard(
     onPlay: () -> Unit,
     onLongClick: (() -> Unit)? = null,
 ) {
+    val localizationContext = androidx.compose.ui.platform.LocalContext.current
+
     val shape = RoundedCornerShape(20.dp)
     val containerColor = if (isPlaying) {
         MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.45f)
@@ -787,13 +791,13 @@ private fun TopResultCard(
                 ) {
                     Text(
                         when (tab) {
-                            SearchTab.TRACKS -> "TOP SONG"
-                            SearchTab.LOCAL -> "LOCAL MATCH"
-                            SearchTab.PODCASTS -> "TOP PODCAST"
-                            SearchTab.ARTISTS -> "TOP ARTIST"
-                            SearchTab.ALBUMS -> "TOP ALBUM"
-                            SearchTab.PLAYLISTS -> "TOP PLAYLIST"
-                            SearchTab.USERS -> "USER"
+                            SearchTab.TRACKS -> localizationContext.getString(com.lastwave.app.R.string.search_top_song)
+                            SearchTab.LOCAL -> localizationContext.getString(com.lastwave.app.R.string.search_local_match)
+                            SearchTab.PODCASTS -> localizationContext.getString(com.lastwave.app.R.string.search_top_podcast)
+                            SearchTab.ARTISTS -> localizationContext.getString(com.lastwave.app.R.string.search_top_artist)
+                            SearchTab.ALBUMS -> localizationContext.getString(com.lastwave.app.R.string.search_top_album)
+                            SearchTab.PLAYLISTS -> localizationContext.getString(com.lastwave.app.R.string.search_top_playlist)
+                            SearchTab.USERS -> localizationContext.getString(com.lastwave.app.R.string.search_user)
                         },
                         style = MaterialTheme.typography.labelSmall,
                         fontWeight = FontWeight.ExtraBold,
@@ -839,7 +843,7 @@ private fun TopResultCard(
             ) {
                 Icon(
                     if (tab == SearchTab.PLAYLISTS) Icons.AutoMirrored.Rounded.ArrowForward else Icons.Rounded.PlayArrow,
-                    contentDescription = if (tab == SearchTab.PLAYLISTS) "Open playlist" else "Play top result",
+                    contentDescription = if (tab == SearchTab.PLAYLISTS) localizationContext.getString(com.lastwave.app.R.string.search_open_playlist_cd) else localizationContext.getString(com.lastwave.app.R.string.search_play_top_cd),
                     tint = MaterialTheme.colorScheme.onPrimary,
                     modifier = Modifier.size(26.dp),
                 )

@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="lyrics_lastwave_originals">LastWave Originals</string>
+    <string name="lyrics_lastwave_originals_desc">优先使用 LastWave 官方 API 提供的逐字和逐行同步歌词</string>
+    <string name="addon_active_connected">已启用并连接</string>
+    <string name="addon_active_connected_info">已启用并连接 · %1$s</string>
+    <string name="lyrics_contribute_title">贡献歌词</string>
+    <string name="lyrics_contribute_on">向 LastWave Lyrics 分享应用找到的同步歌词和歌曲代码</string>
+    <string name="lyrics_contribute_off">不分享任何内容</string>
+    <string name="jiosaavn_enabled_desc">已启用 · 使用内置 JioSaavn 备用音源</string>
+    <string name="jiosaavn_disabled_desc">已关闭 · 不使用 JioSaavn</string>
+</resources>

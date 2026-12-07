@@ -334,6 +334,8 @@ internal fun QueuePanel(
     bottomPadding: androidx.compose.ui.unit.Dp = 0.dp,
     modifier: Modifier = Modifier,
 ) {
+    val localizationContext = androidx.compose.ui.platform.LocalContext.current
+
     val isQueueLocked = isQueueLockedState
     val isThemeLight = !LocalIsDarkTheme.current
     val listState = rememberLazyListState()
@@ -427,14 +429,14 @@ internal fun QueuePanel(
         ) {
             Column(Modifier.weight(1f)) {
                 Text(
-                    "Up next",
+                    localizationContext.getString(com.lastwave.app.R.string.wave_widget_up_next),
                     style = MaterialTheme.typography.titleLarge,
                     fontWeight = FontWeight.Bold,
                     color = Color.White,
                 )
                 if (state.queue.isNotEmpty()) {
                     Text(
-                        "${state.currentIndex.coerceAtLeast(0) + 1} playing",
+                        localizationContext.getString(com.lastwave.app.R.string.player_value_playing, (state.currentIndex.coerceAtLeast(0) + 1).toString()),
                         style = MaterialTheme.typography.bodySmall,
                         color = Color.White.copy(alpha = 0.70f),
                     )
@@ -446,12 +448,12 @@ internal fun QueuePanel(
                     ) {
                         Icon(
                             imageVector = Icons.Rounded.AllInclusive,
-                            contentDescription = "Unlimited queue",
+                            contentDescription = localizationContext.getString(com.lastwave.app.R.string.player_unlimited_queue),
                             tint = Color.White.copy(alpha = 0.55f),
                             modifier = Modifier.size(13.dp),
                         )
                         Text(
-                            "Unlimited",
+                            localizationContext.getString(com.lastwave.app.R.string.player_unlimited),
                             style = MaterialTheme.typography.bodySmall,
                             color = Color.White.copy(alpha = 0.55f),
                         )
@@ -471,7 +473,7 @@ internal fun QueuePanel(
             ) {
                 Icon(
                     Icons.Rounded.Visibility,
-                    "Scroll to current song",
+                    com.lastwave.app.util.AppLocaleManager.wrap(localizationContext).getString(com.lastwave.app.R.string.player_scroll_to_current_song),
                     tint = Color.White.copy(alpha = 0.90f),
                 )
             }
@@ -494,7 +496,7 @@ internal fun QueuePanel(
             ) {
                 Icon(
                     imageVector = if (isQueueLocked) Icons.Rounded.Lock else Icons.Rounded.LockOpen,
-                    contentDescription = if (isQueueLocked) "Unlock queue" else "Lock queue",
+                    contentDescription = if (isQueueLocked) com.lastwave.app.util.AppLocaleManager.wrap(localizationContext).getString(com.lastwave.app.R.string.player_unlock_queue) else com.lastwave.app.util.AppLocaleManager.wrap(localizationContext).getString(com.lastwave.app.R.string.player_lock_queue),
                     modifier = Modifier.size(22.dp),
                 )
             }
@@ -766,7 +768,7 @@ internal fun QueuePanel(
                     horizontalArrangement = Arrangement.SpaceBetween,
                 ) {
                     Text(
-                        text = "\"${removed.first.title}\" removed",
+                        text = localizationContext.getString(com.lastwave.app.R.string.player_value_removed, (removed.first.title).toString()),
                         style = MaterialTheme.typography.bodyMedium,
                         fontWeight = FontWeight.Medium,
                         maxLines = 1,
@@ -787,7 +789,7 @@ internal fun QueuePanel(
                         contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp),
                     ) {
                         Text(
-                            text = "Undo",
+                            text = localizationContext.getString(com.lastwave.app.R.string.player_undo),
                             style = MaterialTheme.typography.labelLarge,
                             fontWeight = FontWeight.Bold,
                         )

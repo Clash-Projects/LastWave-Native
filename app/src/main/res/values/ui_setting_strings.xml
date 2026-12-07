@@ -1,0 +1,43 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="lyrics_provider_auto_desc" formatted="false">"Fastest word-sync wins, LRCLIB fallback"</string>
+    <string name="settings_syllable_and_line_synced_apple_lyrics_first" formatted="false">"Syllable &amp; line-synced Apple lyrics first"</string>
+    <string name="lyrics_provider_lrc_red_desc" formatted="false">"ISRC-indexed syllable TTML &amp; LRC first"</string>
+    <string name="lyrics_provider_apple_music_desc" formatted="false">"Syllable-synced Apple Music lyrics first"</string>
+    <string name="lyrics_provider_better_lyrics_desc" formatted="false">"Word-synced lyrics first"</string>
+    <string name="lyrics_provider_better_lyrics_portato_desc" formatted="false">"QQ Music karaoke word timings first"</string>
+    <string name="lyrics_provider_kugou_desc" formatted="false">"KRC word-synced lyrics first"</string>
+    <string name="lyrics_provider_bini_lyrics_desc" formatted="false">"Recording-matched syllable lyrics first"</string>
+    <string name="settings_largest_catalogue_line_sync_first" formatted="false">"Largest catalogue line-sync first"</string>
+    <string name="lyrics_provider_lrclib_desc" formatted="false">"Line-synced community lyrics first"</string>
+    <string name="lyrics_provider_lyrics_plus_desc" formatted="false">"Syllable-synced on community mirrors first"</string>
+    <string name="lyrics_provider_unison_desc" formatted="false">"Community-submitted synced lyrics first"</string>
+    <string name="lyrics_provider_youtube_captions_desc" formatted="false">"Timed captions from the playing video first"</string>
+    <string name="settings_plain_lyrics_from_the_video_s_lyrics_tab_first" formatted="false">"Plain lyrics from the video\'s Lyrics tab first"</string>
+    <string name="lyrics_provider_megalobiz_desc" formatted="false">"Community line-synced LRC first"</string>
+    <string name="lyrics_provider_spotify_desc" formatted="false">"Spotify Color Lyrics time-synced lyrics first"</string>
+    <string name="lyrics_provider_genius_desc" formatted="false">"Plain-text web catalogue, tried last"</string>
+    <string name="player_background_fluid_title" formatted="false">"Fluid Artwork"</string>
+    <string name="player_background_fluid_desc" formatted="false">"Animated swirling artwork colors"</string>
+    <string name="player_background_static_blur_title" formatted="false">"Blurred Artwork"</string>
+    <string name="player_background_static_blur_desc" formatted="false">"Static blurred cover art with ambient glow"</string>
+    <string name="player_background_monet_dynamic_desc" formatted="false">"Material You Monet gradient backdrop"</string>
+    <string name="player_background_solid_title" formatted="false">"Solid Surface"</string>
+    <string name="player_background_solid_desc" formatted="false">"Clean minimal dark surface"</string>
+    <string name="player_monet_artwork_title" formatted="false">"Song Artwork Monet"</string>
+    <string name="player_monet_artwork_desc" formatted="false">"Adapts dynamically to each song\'s cover art"</string>
+    <string name="player_monet_wallpaper_title" formatted="false">"System Wallpaper Monet"</string>
+    <string name="player_monet_wallpaper_desc" formatted="false">"Matches your device\'s Material You wallpaper palette"</string>
+    <string name="player_monet_custom_title" formatted="false">"Custom Monet Color"</string>
+    <string name="player_monet_custom_desc" formatted="false">"Generate a Material You palette from your chosen color"</string>
+    <string name="settings_hi_res_start_fast_title" formatted="false">"Fast start"</string>
+    <string name="settings_hi_res_start_fast_desc" formatted="false">"Start on Opus, then switch to your quality when ready"</string>
+    <string name="settings_hi_res_start_direct_title" formatted="false">"Best quality first"</string>
+    <string name="settings_hi_res_start_direct_desc" formatted="false">"Wait up to 8 s for your quality, then Opus"</string>
+    <string name="settings_hi_res_start_never_title" formatted="false">"Never upgrade"</string>
+    <string name="settings_hi_res_start_never_desc" formatted="false">"Keep the stream a song starts with"</string>
+    <string name="settings_dsd_output_native_title" formatted="false">"Native (DoP)"</string>
+    <string name="settings_dsd_output_native_desc" formatted="false">"Bit-perfect 1-bit DSD stream via universal DoP v1.0 standard to supported USB DACs (bypasses DSP &amp; EQ)"</string>
+    <string name="settings_dsd_output_pcm_title" formatted="false">"Convert to PCM"</string>
+    <string name="settings_dsd_output_pcm_desc" formatted="false">"Decimates DSD to high-res 32-bit float PCM; compatible with all outputs and enables EQ &amp; DSP"</string>
+</resources>

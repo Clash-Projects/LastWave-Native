@@ -392,6 +392,8 @@ internal fun AddToPlaylistDialog(
     onFindCachedDuplicates: suspend (Set<Long>) -> Set<Long>,
     onCreate: (String) -> Unit,
 ) {
+    val localizationContext = androidx.compose.ui.platform.LocalContext.current
+
     val sanitizedPlaylists = remember(playlists) { playlists.distinctBy { it.id } }
     var newPlaylistName by remember(track) { mutableStateOf("") }
     var selectedPlaylistIds by remember(track) { mutableStateOf(emptySet<Long>()) }
@@ -536,7 +538,7 @@ internal fun AddToPlaylistDialog(
                                             overflow = TextOverflow.Ellipsis,
                                         )
                                         Text(
-                                            if (canAddAnother) "Add another copy" else "Already liked",
+                                            if (canAddAnother) localizationContext.getString(com.lastwave.app.R.string.player_add_another_copy) else localizationContext.getString(com.lastwave.app.R.string.player_already_liked),
                                             style = MaterialTheme.typography.bodySmall,
                                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                                         )
@@ -654,12 +656,12 @@ internal fun AddToPlaylistDialog(
                 }
                 Column(Modifier.weight(1f).padding(start = 14.dp)) {
                     Text(
-                        "Add to playlist",
+                        localizationContext.getString(com.lastwave.app.R.string.menu_quick_add_playlist),
                         style = MaterialTheme.typography.headlineSmall,
                         fontWeight = FontWeight.Bold,
                     )
                     Text(
-                        if (selectedPlaylistIds.isEmpty()) "Choose one or more playlists" else "${selectedPlaylistIds.size} selected",
+                        if (selectedPlaylistIds.isEmpty()) localizationContext.getString(com.lastwave.app.R.string.player_choose_one_or_more_playlists) else localizationContext.getString(com.lastwave.app.R.string.player_value_selected, (selectedPlaylistIds.size).toString()),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.primary,
                     )
@@ -697,7 +699,7 @@ internal fun AddToPlaylistDialog(
 
             if (sanitizedPlaylists.isEmpty()) {
                 Text(
-                    "No playlists yet. Create your first playlist below.",
+                    localizationContext.getString(com.lastwave.app.R.string.player_no_playlists_yet_create_your_first_playlist_below),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -725,9 +727,9 @@ internal fun AddToPlaylistDialog(
                         val trackCount = playlist.remoteTrackCount
                             ?: playlist.tracks.size.takeIf { playlist.remotePlaylistId == null }
                         val countLabel = when (trackCount) {
-                            null -> "Track count unavailable"
-                            1 -> "1 track"
-                            else -> "$trackCount tracks"
+                            null -> com.lastwave.app.util.AppLocaleManager.wrap(localizationContext).getString(com.lastwave.app.R.string.player_track_count_unavailable)
+                            1 -> com.lastwave.app.util.AppLocaleManager.wrap(localizationContext).getString(com.lastwave.app.R.string.common_1_track)
+                            else -> com.lastwave.app.util.AppLocaleManager.wrap(localizationContext).getString(com.lastwave.app.R.string.common_value_tracks, (trackCount).toString())
                         }
                         val rowColor by animateColorAsState(
                             targetValue = if (selected) {
@@ -769,8 +771,8 @@ internal fun AddToPlaylistDialog(
                                     )
                                     Text(
                                         when {
-                                            isCheckingDuplicates && selected -> "$countLabel \u2022 Checking contents..."
-                                            alreadyAdded -> "$countLabel \u2022 Already added"
+                                            isCheckingDuplicates && selected -> localizationContext.getString(com.lastwave.app.R.string.player_value_checking_contents, (countLabel).toString())
+                                            alreadyAdded -> localizationContext.getString(com.lastwave.app.R.string.player_value_already_added, (countLabel).toString())
                                             else -> countLabel
                                         },
                                         style = MaterialTheme.typography.bodyMedium,
@@ -813,9 +815,9 @@ internal fun AddToPlaylistDialog(
                     Spacer(Modifier.width(8.dp))
                     Text(
                         when {
-                            selectedPlaylistIds.isEmpty() -> "Add"
-                            isCheckingDuplicates -> "Checking"
-                            else -> "Add to ${selectedPlaylists.size}"
+                            selectedPlaylistIds.isEmpty() -> localizationContext.getString(com.lastwave.app.R.string.player_add)
+                            isCheckingDuplicates -> localizationContext.getString(com.lastwave.app.R.string.player_checking)
+                            else -> localizationContext.getString(com.lastwave.app.R.string.player_add_to_value, (selectedPlaylists.size).toString())
                         },
                     )
                 }
@@ -833,6 +835,8 @@ private fun AddToOfflinePlaylistDialog(
     onAdd: (Set<String>) -> Unit,
     onCreate: (String) -> Unit,
 ) {
+    val localizationContext = androidx.compose.ui.platform.LocalContext.current
+
     var selectedIds by remember(track) { mutableStateOf(emptySet<String>()) }
     var showCreateDialog by remember { mutableStateOf(false) }
     var newName by remember(track) { mutableStateOf("") }
@@ -1015,9 +1019,9 @@ private fun AddToOfflinePlaylistDialog(
                                         overflow = TextOverflow.Ellipsis,
                                     )
                                     val count = playlist.trackUrls.size
-                                    val countText = if (count == 1) "1 track" else "$count tracks"
+                                    val countText = if (count == 1) com.lastwave.app.util.AppLocaleManager.wrap(localizationContext).getString(com.lastwave.app.R.string.common_1_track) else com.lastwave.app.util.AppLocaleManager.wrap(localizationContext).getString(com.lastwave.app.R.string.common_value_tracks, (count).toString())
                                     Text(
-                                        if (alreadyAdded) "$countText • Already added" else countText,
+                                        if (alreadyAdded) localizationContext.getString(com.lastwave.app.R.string.player_value_already_added, (countText).toString()) else countText,
                                         style = MaterialTheme.typography.bodyMedium,
                                         color = if (alreadyAdded) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
                                         maxLines = 1,
@@ -1044,7 +1048,7 @@ private fun AddToOfflinePlaylistDialog(
                 ) {
                     Icon(Icons.Rounded.PlaylistAdd, contentDescription = null, modifier = Modifier.size(19.dp))
                     Spacer(Modifier.width(8.dp))
-                    Text(if (selectedIds.isEmpty()) "Add" else "Add to ${selectedIds.size}")
+                    Text(if (selectedIds.isEmpty()) localizationContext.getString(com.lastwave.app.R.string.player_add) else localizationContext.getString(com.lastwave.app.R.string.player_add_to_value, (selectedIds.size).toString()))
                 }
             }
         }

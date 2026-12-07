@@ -1,0 +1,12 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="lyrics_lastwave_originals">LastWave Originals</string>
+    <string name="lyrics_lastwave_originals_desc">Word &amp; line-synced lyrics from the official LastWave API</string>
+    <string name="addon_active_connected">Active and connected</string>
+    <string name="addon_active_connected_info">Active and connected • %1$s</string>
+    <string name="lyrics_contribute_title">Contribute lyrics</string>
+    <string name="lyrics_contribute_on">Share synced lyrics and song codes the app finds with LastWave Lyrics</string>
+    <string name="lyrics_contribute_off">Nothing is shared</string>
+    <string name="jiosaavn_enabled_desc">Enabled • native JioSaavn fallback</string>
+    <string name="jiosaavn_disabled_desc">Disabled • JioSaavn will not be used</string>
+</resources>

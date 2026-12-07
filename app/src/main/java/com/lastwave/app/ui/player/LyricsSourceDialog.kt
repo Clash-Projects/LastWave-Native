@@ -52,6 +52,8 @@ fun LyricsSourceDialog(
     onTryAnotherSource: () -> Unit,
     onDismiss: () -> Unit,
 ) {
+    val localizationContext = androidx.compose.ui.platform.LocalContext.current
+
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
 
     ModalBottomSheet(
@@ -94,7 +96,7 @@ fun LyricsSourceDialog(
                 ) {
                     Icon(
                         imageVector = Icons.Rounded.Close,
-                        contentDescription = "Close",
+                        contentDescription = localizationContext.getString(com.lastwave.app.R.string.common_close),
                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.size(20.dp),
                     )
@@ -222,13 +224,13 @@ fun LyricsSourceDialog(
                                     verticalAlignment = Alignment.CenterVertically,
                                 ) {
                                     Text(
-                                        text = provider.title,
+                                        text = androidx.compose.ui.res.stringResource(provider.titleRes),
                                         style = MaterialTheme.typography.bodyMedium,
                                         fontWeight = if (isSelected) FontWeight.Bold else FontWeight.SemiBold,
                                         color = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
                                     )
                                     val statusText = if (provider == LyricsProvider.AUTO) {
-                                        "Auto"
+                                        com.lastwave.app.util.AppLocaleManager.wrap(localizationContext).getString(com.lastwave.app.R.string.video_quality_auto)
                                     } else {
                                         status?.label
                                     }
@@ -245,7 +247,7 @@ fun LyricsSourceDialog(
                                     }
                                 }
                                 Text(
-                                    text = provider.subtitle,
+                                    text = androidx.compose.ui.res.stringResource(provider.subtitleRes),
                                     style = MaterialTheme.typography.bodySmall,
                                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                                     modifier = Modifier.padding(top = 2.dp),

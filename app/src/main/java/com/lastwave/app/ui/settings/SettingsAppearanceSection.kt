@@ -272,6 +272,8 @@ internal fun AccentPresetGrid(
     onPickPreset: (String) -> Unit,
     onPickMono: () -> Unit,
 ) {
+    val localizationContext = androidx.compose.ui.platform.LocalContext.current
+
     // A preset only reads as "selected" while the user is actually in
     // manual mode — Dynamic/Monochrome shouldn't light up whichever preset
     // happens to hex-match by coincidence.
@@ -285,7 +287,7 @@ internal fun AccentPresetGrid(
             row.forEach { preset ->
                 if (preset == null) {
                     ColorTile(
-                        label = "Mono",
+                        label = com.lastwave.app.util.AppLocaleManager.wrap(localizationContext).getString(com.lastwave.app.R.string.settings_mono),
                         selected = monoSelected,
                         modifier = Modifier.weight(1f),
                         onClick = onPickMono,

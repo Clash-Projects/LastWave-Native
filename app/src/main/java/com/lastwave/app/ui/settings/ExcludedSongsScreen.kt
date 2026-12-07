@@ -77,6 +77,8 @@ fun ExcludedSongsScreen(
     onBack: () -> Unit,
     viewModel: ExcludedSongsViewModel = hiltViewModel(),
 ) {
+    val localizationContext = androidx.compose.ui.platform.LocalContext.current
+
     val exclusions by viewModel.exclusions.collectAsStateWithLifecycle()
 
     Box(
@@ -92,8 +94,8 @@ fun ExcludedSongsScreen(
         ExpressiveHeader(
             modifier = headerModifier,
             backdrop = headerBackdrop,
-            title = "Excluded Songs",
-            subtitle = "${exclusions.size} song${if (exclusions.size == 1) "" else "s"} hidden from recommendations",
+            title = localizationContext.getString(com.lastwave.app.R.string.settings_excluded_songs),
+            subtitle = localizationContext.getString(com.lastwave.app.R.string.settings_value_song_value_hidden_from_recommendations, (exclusions.size).toString(), (if (exclusions.size == 1) "" else "s").toString()),
             onBack = onBack,
         )
             },
@@ -124,12 +126,12 @@ fun ExcludedSongsScreen(
                         }
                     }
                     Text(
-                        "No Excluded Songs",
+                        localizationContext.getString(com.lastwave.app.R.string.settings_no_excluded_songs),
                         style = MaterialTheme.typography.titleLarge,
                         fontWeight = FontWeight.Bold,
                     )
                     Text(
-                        "Songs you mark “Don't recommend again” will appear here. You can restore each one separately.",
+                        localizationContext.getString(com.lastwave.app.R.string.settings_excluded_songs_empty_desc),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         textAlign = TextAlign.Center,
@@ -165,12 +167,14 @@ private fun ExcludedSongRow(
     exclusion: RecommendationExclusionEntity,
     onAllowAgain: () -> Unit,
 ) {
+    val localizationContext = androidx.compose.ui.platform.LocalContext.current
+
     val legacyParts = exclusion.trackKey.split('|', limit = 2)
     val title = exclusion.trackName.ifBlank {
-        legacyParts.firstOrNull().orEmpty().legacyDisplayName("Unknown song")
+        legacyParts.firstOrNull().orEmpty().legacyDisplayName(com.lastwave.app.util.AppLocaleManager.wrap(localizationContext).getString(com.lastwave.app.R.string.settings_unknown_song))
     }
     val artist = exclusion.artistName.ifBlank {
-        legacyParts.getOrNull(1).orEmpty().legacyDisplayName("Unknown artist")
+        legacyParts.getOrNull(1).orEmpty().legacyDisplayName(com.lastwave.app.util.AppLocaleManager.wrap(localizationContext).getString(com.lastwave.app.R.string.settings_unknown_artist))
     }
     val date = SimpleDateFormat("MMM d, yyyy", Locale.getDefault())
         .format(Date(exclusion.excludedAtMillis))
@@ -206,7 +210,7 @@ private fun ExcludedSongRow(
                     overflow = TextOverflow.Ellipsis,
                 )
                 Text(
-                    "$artist • Excluded $date",
+                    localizationContext.getString(com.lastwave.app.R.string.settings_value_excluded_value, (artist).toString(), (date).toString()),
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                     maxLines = 1,
