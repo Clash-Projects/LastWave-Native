@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Text
@@ -322,8 +323,19 @@ fun YearSummaryPosterCard(
                         )
                     }
                     Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(2.dp)) {
+                        val genreLabel = when {
+                            !stats.topGenreAvailable -> "TOP GENRE"
+                            stats.topGenreScope == com.lastwave.app.data.wrapped.WrappedGenreScope.ALL_TIME -> "TOP GENRE · ALL-TIME EST."
+                            stats.topGenreIsApproximate -> "TOP GENRE · EST."
+                            else -> "TOP GENRE"
+                        }
+                        val adaptiveGenreSize = when {
+                            stats.topGenre.length > 18 -> 20.sp
+                            stats.topGenre.length > 13 -> 24.sp
+                            else -> WrappedType.headlineLg.fontSize
+                        }
                         Text(
-                            text = "TOP GENRE",
+                            text = genreLabel,
                             style = WrappedType.monoSm.copy(letterSpacing = 1.2.sp),
                             color = WrappedColors.IridescentPlatinum.copy(alpha = 0.80f),
                         )
@@ -332,14 +344,18 @@ fun YearSummaryPosterCard(
                             style = WrappedType.headlineLg.copy(
                                 fontFamily = PlayfairDisplayFont,
                                 fontStyle = FontStyle.Italic,
+                                fontSize = adaptiveGenreSize,
+                                lineHeight = (adaptiveGenreSize.value + 4f).sp,
                             ),
                             color = if (stats.topGenreAvailable) {
                                 WrappedColors.SupernovaChampagne
                             } else {
                                 WrappedColors.IridescentPlatinum.copy(alpha = 0.55f)
                             },
-                            maxLines = 1,
+                            textAlign = androidx.compose.ui.text.style.TextAlign.End,
+                            maxLines = 2,
                             overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.widthIn(max = 188.dp),
                         )
                     }
                 }
