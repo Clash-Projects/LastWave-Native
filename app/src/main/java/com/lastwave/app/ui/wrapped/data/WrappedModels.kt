@@ -72,6 +72,13 @@ data class VerdictData(
     val movieMetadata: String,
     val caption: String,
     @DrawableRes val portraitRes: Int,
+    val characterAvailable: Boolean = true,
+    val artworkUrl: String? = null,
+    val artworkSourceKind: String = "NONE",
+    val cropAnchorX: Float = 0.5f,
+    val cropAnchorY: Float = 0.35f,
+    val matchingMethod: com.lastwave.app.data.wrapped.CharacterMatchingMethod = com.lastwave.app.data.wrapped.CharacterMatchingMethod.MUSIC_AGE_AND_AFFINITY,
+    val actorName: String? = null,
 )
 
 @Immutable
@@ -151,6 +158,30 @@ fun com.lastwave.app.data.wrapped.WrappedSnapshot.toWrappedStats(): WrappedStats
         "Partial or cached data from " + partialSources.joinToString(", ") { it.source.displayName }
     } else null
 
+    val matchedChar = characterMatch?.character
+    val resolvedAge = (musicAgeResult as? com.lastwave.app.data.wrapped.WrappedMusicAgeResult.Available)?.displayedMusicAge ?: 0
+    val realVerdict = VerdictData(
+        openingPrefix = mock.verdict.openingPrefix,
+        openingAccent = mock.verdict.openingAccent,
+        musicAge = resolvedAge,
+        characterName = matchedChar?.name ?: "",
+        movieMetadata = matchedChar?.let { ch ->
+            val y = ch.appearance.releaseYear?.toString()?.let { " · $it" }.orEmpty()
+            "${ch.appearance.title}$y"
+        }.orEmpty(),
+        caption = editorialResult?.text
+            ?.let { raw -> "\u201C${raw.trim('\u201C', '\u201D', '"')}\u201D" }
+            ?: "\u201CYour listening archive spoke clearly across ${period.year}.\u201D",
+        portraitRes = 0,
+        characterAvailable = matchedChar != null,
+        artworkUrl = characterMatch?.artwork?.selectedUrl,
+        artworkSourceKind = characterMatch?.artwork?.sourceKind ?: "NONE",
+        cropAnchorX = matchedChar?.artwork?.cropAnchorX ?: 0.5f,
+        cropAnchorY = matchedChar?.artwork?.cropAnchorY ?: 0.35f,
+        matchingMethod = characterMatch?.matchingMethod ?: com.lastwave.app.data.wrapped.CharacterMatchingMethod.UNAVAILABLE,
+        actorName = matchedChar?.actor?.name,
+    )
+
     return WrappedStats(
         year = period.year,
         minutes = totalMinutes,
@@ -167,7 +198,7 @@ fun com.lastwave.app.data.wrapped.WrappedSnapshot.toWrappedStats(): WrappedStats
         artists = mappedArtists,
         habits = mappedHabits,
         archetypes = mock.archetypes,
-        verdict = mock.verdict,
+        verdict = realVerdict,
         isRealData = true,
         hasEstimatedDuration = hasEstimatedDuration,
         topGenreAvailable = genre.topGenre != null,

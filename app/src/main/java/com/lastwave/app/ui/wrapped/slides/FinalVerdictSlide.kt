@@ -18,11 +18,19 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.border
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import androidx.compose.ui.BiasAlignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.BlendMode
@@ -31,6 +39,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.text.SpanStyle
@@ -38,11 +47,14 @@ import androidx.compose.ui.text.buildAnnotatedString
 import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
-import com.lastwave.app.BuildConfig
+import coil.compose.AsyncImage
+import coil.request.ImageRequest
+import com.lastwave.app.data.wrapped.CharacterMatchingMethod
 import com.lastwave.app.data.wrapped.MusicAgeResultTier
 import com.lastwave.app.data.wrapped.WrappedMusicAgeResult
 import com.lastwave.app.ui.wrapped.animation.WrappedMotionSpec
@@ -140,7 +152,7 @@ fun FinalVerdictSlide(
                 null
             }
             val displayAge = if (stats.isRealData) realAge?.displayedMusicAge else v.musicAge
-            val showPrototypeCharacter = !stats.isRealData || BuildConfig.DEBUG
+            val hasCharacterIdentity = !stats.isRealData || (v.characterAvailable && v.characterName.isNotBlank())
 
             Box(
                 modifier = Modifier
@@ -226,7 +238,12 @@ fun FinalVerdictSlide(
                 }
 
                 // Right-Side Character Portrait with isolated Offscreen DstIn feather masks + BlendMode.Lighten
-                if (showPrototypeCharacter) {
+                if (hasCharacterIdentity) {
+                    val context = LocalContext.current
+                    var remoteArtFailed by remember(v.artworkUrl) { mutableStateOf(false) }
+                    val portraitUrl = v.artworkUrl?.takeIf { !remoteArtFailed && stats.isRealData }
+                    val hasPreviewRes = !stats.isRealData && v.portraitRes != 0
+
                     Box(
                         modifier = Modifier
                             .align(Alignment.TopEnd)
@@ -269,13 +286,76 @@ fun FinalVerdictSlide(
                                 )
                             },
                     ) {
-                        Image(
-                            painter = painterResource(v.portraitRes),
-                            contentDescription = v.characterName,
-                            contentScale = ContentScale.Crop,
-                            alignment = Alignment.TopCenter,
-                            modifier = Modifier.fillMaxSize(),
-                        )
+                        when {
+                            portraitUrl != null -> {
+                                AsyncImage(
+                                    model = ImageRequest.Builder(context)
+                                        .data(portraitUrl)
+                                        .crossfade(false)
+                                        .build(),
+                                    contentDescription = v.characterName,
+                                    contentScale = ContentScale.Crop,
+                                    alignment = BiasAlignment(
+                                        horizontalBias = ((v.cropAnchorX - 0.5f) * 2f).coerceIn(-1f, 1f),
+                                        verticalBias = ((v.cropAnchorY - 0.5f) * 2f).coerceIn(-1f, 1f),
+                                    ),
+                                    onError = { remoteArtFailed = true },
+                                    modifier = Modifier.fillMaxSize(),
+                                )
+                            }
+                            hasPreviewRes -> {
+                                Image(
+                                    painter = painterResource(v.portraitRes),
+                                    contentDescription = v.characterName,
+                                    contentScale = ContentScale.Crop,
+                                    alignment = Alignment.TopCenter,
+                                    modifier = Modifier.fillMaxSize(),
+                                )
+                            }
+                            else -> {
+                                // Polished typographic emblem when matched character has no cached/available TMDB image.
+                                val initials = remember(v.characterName) {
+                                    v.characterName.trim()
+                                        .split(Regex("""\s+"""))
+                                        .filter { it.isNotBlank() }
+                                        .take(2)
+                                        .mapNotNull { it.firstOrNull()?.uppercaseChar() }
+                                        .joinToString("")
+                                        .ifBlank { "★" }
+                                }
+                                Box(
+                                    modifier = Modifier
+                                        .fillMaxSize()
+                                        .padding(top = 28.dp, end = 16.dp),
+                                    contentAlignment = Alignment.TopEnd,
+                                ) {
+                                    Box(
+                                        modifier = Modifier
+                                            .width(136.dp)
+                                            .height(136.dp)
+                                            .clip(CircleShape)
+                                            .border(
+                                                1.dp,
+                                                WrappedColors.VerdictChampagne.copy(alpha = 0.28f),
+                                                CircleShape,
+                                            )
+                                            .background(WrappedColors.VerdictChampagne.copy(alpha = 0.06f)),
+                                        contentAlignment = Alignment.Center,
+                                    ) {
+                                        Text(
+                                            text = initials,
+                                            style = androidx.compose.ui.text.TextStyle(
+                                                fontFamily = PlayfairDisplayFont,
+                                                fontWeight = FontWeight.Bold,
+                                                fontSize = 46.sp,
+                                                letterSpacing = (-1.0).sp,
+                                            ),
+                                            color = WrappedColors.VerdictChampagne.copy(alpha = 0.42f),
+                                        )
+                                    }
+                                }
+                            }
+                        }
                     }
                 }
 
@@ -301,9 +381,19 @@ fun FinalVerdictSlide(
                         .zIndex(4f)
                         .padding(horizontal = 24.dp, vertical = 12.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(14.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
-                    if (showPrototypeCharacter) {
+                    if (hasCharacterIdentity) {
+                        val matchTagLabel = when {
+                            !stats.isRealData -> "YOUR CINEMATIC MATCH"
+                            v.matchingMethod == CharacterMatchingMethod.GENRE_BEHAVIOUR_FALLBACK -> "GENRE & BEHAVIOUR MATCH"
+                            else -> "YOUR CINEMATIC MATCH"
+                        }
+                        val charNameFont = when {
+                            v.characterName.length > 22 -> 34.sp
+                            v.characterName.length > 15 -> 42.sp
+                            else -> 50.sp
+                        }
                         Column(
                             horizontalAlignment = Alignment.CenterHorizontally,
                             verticalArrangement = Arrangement.spacedBy(6.dp),
@@ -330,11 +420,7 @@ fun FinalVerdictSlide(
                                         .background(WrappedColors.VerdictChampagne.copy(alpha = 0.6f)),
                                 )
                                 Text(
-                                    text = if (stats.isRealData) {
-                                        "PROTOTYPE MATCH · PHASE 5D"
-                                    } else {
-                                        "YOUR CINEMATIC MATCH"
-                                    },
+                                    text = matchTagLabel,
                                     style = WrappedType.monoSm.copy(letterSpacing = 1.6.sp),
                                     color = WrappedColors.VerdictChampagne,
                                 )
@@ -351,43 +437,55 @@ fun FinalVerdictSlide(
                                 style = androidx.compose.ui.text.TextStyle(
                                     fontFamily = PlayfairDisplayFont,
                                     fontWeight = FontWeight.Bold,
-                                    fontSize = 52.sp,
-                                    lineHeight = 54.sp,
-                                    letterSpacing = (-1.4).sp,
+                                    fontSize = charNameFont,
+                                    lineHeight = (charNameFont.value + 4f).sp,
+                                    letterSpacing = (-1.2).sp,
                                 ),
                                 color = WrappedColors.VerdictIvory,
                                 textAlign = TextAlign.Center,
+                                maxLines = 2,
+                                overflow = TextOverflow.Ellipsis,
                             )
                         }
 
-                        Text(
-                            text = v.movieMetadata.uppercase(),
-                            style = WrappedType.monoSm.copy(letterSpacing = 1.6.sp),
-                            color = WrappedColors.VerdictIvory.copy(alpha = 0.85f),
-                            textAlign = TextAlign.Center,
-                            modifier = Modifier.graphicsLayer {
-                                val mt = WrappedTimeMath.finiteProgress(
-                                    elapsedMsProvider(),
-                                    550L,
-                                    WrappedMotionSpec.EditorialEaseOut,
-                                    delayMs = 2800L,
-                                    animated = animated,
-                                )
-                                alpha = mt
-                                translationY = (1f - mt) * lineRisePx
-                            },
-                        )
+                        if (v.movieMetadata.isNotBlank()) {
+                            Text(
+                                text = v.movieMetadata.uppercase(),
+                                style = WrappedType.monoSm.copy(letterSpacing = 1.5.sp),
+                                color = WrappedColors.VerdictIvory.copy(alpha = 0.85f),
+                                textAlign = TextAlign.Center,
+                                maxLines = 2,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier
+                                    .widthIn(max = 310.dp)
+                                    .graphicsLayer {
+                                        val mt = WrappedTimeMath.finiteProgress(
+                                            elapsedMsProvider(),
+                                            550L,
+                                            WrappedMotionSpec.EditorialEaseOut,
+                                            delayMs = 2800L,
+                                            animated = animated,
+                                        )
+                                        alpha = mt
+                                        translationY = (1f - mt) * lineRisePx
+                                    },
+                            )
+                        }
 
                         Text(
                             text = v.caption,
                             style = WrappedType.bodyMd.copy(
                                 fontFamily = PlayfairDisplayFont,
                                 fontStyle = FontStyle.Italic,
+                                fontSize = if (v.caption.length > 105) 14.sp else WrappedType.bodyMd.fontSize,
+                                lineHeight = 20.sp,
                             ),
                             color = WrappedColors.VerdictIvory.copy(alpha = 0.90f),
                             textAlign = TextAlign.Center,
+                            maxLines = 4,
+                            overflow = TextOverflow.Ellipsis,
                             modifier = Modifier
-                                .widthIn(max = 310.dp)
+                                .widthIn(max = 315.dp)
                                 .graphicsLayer {
                                     val ct = WrappedTimeMath.finiteProgress(
                                         elapsedMsProvider(),
@@ -406,22 +504,20 @@ fun FinalVerdictSlide(
                             verticalArrangement = Arrangement.spacedBy(8.dp),
                         ) {
                             Text(
-                                text = "CINEMATIC MATCH · NEXT UPDATE",
+                                text = "LISTENING EDITION · ${stats.year}",
                                 style = WrappedType.monoSm.copy(letterSpacing = 1.6.sp),
                                 color = WrappedColors.VerdictChampagne,
                             )
                             Text(
-                                text = if (displayAge != null) {
-                                    "Character casting arrives in a future update while your ${stats.year} Music Age is live above."
-                                } else {
-                                    "Character casting and fuller listening insights arrive in a future update."
-                                },
+                                text = v.caption,
                                 style = WrappedType.bodyMd.copy(
                                     fontFamily = PlayfairDisplayFont,
                                     fontStyle = FontStyle.Italic,
                                 ),
-                                color = WrappedColors.VerdictIvory.copy(alpha = 0.82f),
+                                color = WrappedColors.VerdictIvory.copy(alpha = 0.86f),
                                 textAlign = TextAlign.Center,
+                                maxLines = 4,
+                                overflow = TextOverflow.Ellipsis,
                                 modifier = Modifier.widthIn(max = 310.dp),
                             )
                         }
