@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.datastore.preferences.core.PreferenceDataStoreFactory
 import com.google.common.truth.Truth.assertThat
 import com.lastwave.app.data.local.SessionData
+import com.lastwave.app.ui.wrapped.data.toWrappedStats
 import com.lastwave.app.data.local.SessionPreferences
 import com.lastwave.app.data.local.db.ListeningHistoryDao
 import com.lastwave.app.data.local.db.ListeningHistoryEntity
@@ -606,6 +607,116 @@ class WrappedProviderAdapterTest {
         val refreshed = coldRepo.loadOrBuild()
         assertThat(refreshed.algorithmVersion).isEqualTo(WrappedSnapshot.CURRENT_ALGORITHM_VERSION)
         assertThat(resolveAllCalls).isEqualTo(3)
+    }
+
+    @Test
+    fun wrappedRepositoryPreparesPersistsReplaysAndPropagatesCancellationForCharacterIdentity() = runTest {
+        val dir = tempFolder.newFolder("wrapped_char_identity_test")
+        val ctx = mockk<Context>(relaxed = true).also { every { it.filesDir } returns dir }
+        val zone = ZoneId.systemDefault()
+        val ts = ZonedDateTime.of(WrappedListeningPeriod.DEFAULT_WRAPPED_YEAR, 5, 10, 23, 0, 0, 0, zone)
+            .toInstant().toEpochMilli()
+
+        val sourceAdapters = mockk<WrappedSourceAdapters>(relaxed = true)
+        coEvery { sourceAdapters.loadConnectedAccounts() } returns WrappedSourceAdapters.ConnectedAccountsSnapshot(
+            lastFmSession = SessionData(),
+            listenBrainzAccount = ScrobblerAccount(),
+            libreFmAccount = ScrobblerAccount(),
+        )
+        coEvery { sourceAdapters.loadLocalHistory(any()) } returns WrappedLocalLoad(
+            localEvents = listOf(
+                RawWrappedEvent(WrappedSourceId.LOCAL, "ev-1", title = "Song", artist = "Artist", listenedAtMillis = ts, measuredDurationMs = 180_000L),
+            ),
+            dbImportedListenBrainzEvents = emptyList(),
+            knownTrackDurationsMs = emptyMap(),
+            artworkByTrackKey = emptyMap(),
+            videoIdByTrackKey = emptyMap(),
+            revisionToken = "rev-char",
+        )
+        coEvery { sourceAdapters.fetchLastFmHistory(any(), any()) } returns WrappedProviderFetchResult(
+            WrappedSourceId.LASTFM, emptyList(), WrappedSourceCoverage(WrappedSourceId.LASTFM, SourceCompleteness.NOT_CONNECTED),
+        )
+        coEvery { sourceAdapters.fetchListenBrainzHistory(any(), any(), any()) } returns WrappedProviderFetchResult(
+            WrappedSourceId.LISTENBRAINZ, emptyList(), WrappedSourceCoverage(WrappedSourceId.LISTENBRAINZ, SourceCompleteness.NOT_CONNECTED),
+        )
+        coEvery { sourceAdapters.fetchLibreFmHistory(any(), any()) } returns WrappedProviderFetchResult(
+            WrappedSourceId.LIBREFM, emptyList(), WrappedSourceCoverage(WrappedSourceId.LIBREFM, SourceCompleteness.NOT_CONNECTED),
+        )
+
+        val genreAgg = mockk<WrappedGenreAggregator>(relaxed = true)
+        coEvery { genreAgg.aggregateTopGenre(any(), any(), any(), any(), any(), any(), any()) } returns
+            WrappedGenreResult("Indie Pop", 1, 1, 1.0, WrappedGenreMethod.UNIFIED_TRACKS, WrappedGenreScope.ANNUAL)
+        val artPrep = mockk<WrappedArtworkPreparer>(relaxed = true)
+        coEvery { artPrep.enrichSnapshotVisuals(any()) } answers { firstArg() }
+
+        val fixtureChar = WrappedCharacterProfile(
+            id = "amelie_test",
+            name = "Amélie Poulain",
+            category = CharacterCategory.INTERNATIONAL_CINEMA_TV,
+            appearance = CharacterAppearance("Amélie", 2001, CharacterMediaType.MOVIE, 194),
+            actor = CharacterActor("Audrey Tautou", 2407),
+            age = CharacterAgeRange(22, 24, CharacterAgeConfidence.CANONICAL),
+            personalityTags = listOf("observant", "romantic"),
+            genreAffinities = mapOf("indie pop" to 1.0),
+            artwork = CharacterArtwork(profilePaths = listOf("/test_amelie.jpg")),
+        )
+        val bundle = WrappedCatalogBundle(
+            characters = ValidatedCatalogLoad(
+                catalogVersion = 1,
+                tmdbImageBaseUrl = "https://image.tmdb.org/t/p/",
+                totalEntries = 1,
+                validatedCharacters = listOf(fixtureChar),
+                excludedMissingAgeCount = 0,
+                rejectedEntryCount = 0,
+            ),
+            editorial = WrappedEditorialCatalogDocument(
+                editorialVersion = 1,
+                captions = listOf(
+                    WrappedEditorialCaption(
+                        id = "cap_amelie",
+                        layer = WrappedCaptionLayer.CHARACTER,
+                        text = "Extraordinary devotion to tiny details.",
+                        characterIds = listOf("amelie_test"),
+                        priority = 10,
+                    ),
+                ),
+            ),
+        )
+        val catRepo = mockk<WrappedCharacterCatalogRepository>()
+        coEvery { catRepo.loadBundle() } returns bundle
+
+        val charArt = mockk<WrappedCharacterArtworkResolver>()
+        coEvery { charArt.resolveAndWarm(any(), any(), any(), any()) } returns WrappedCharacterArtworkResult(
+            selectedUrl = "https://image.tmdb.org/t/p/w780/test_amelie.jpg",
+            sourceKind = "TMDB_PROFILE",
+            cacheHit = false,
+        )
+
+        val repo = WrappedRepository(ctx, sourceAdapters, genreAgg, artPrep, null, catRepo, charArt)
+        val snap1 = repo.loadOrBuild()
+        assertThat(snap1.characterMatch?.character?.id).isEqualTo("amelie_test")
+        assertThat(snap1.characterMatch?.artwork?.selectedUrl).isEqualTo("https://image.tmdb.org/t/p/w780/test_amelie.jpg")
+        assertThat(snap1.editorialResult?.captionId).isEqualTo("cap_amelie")
+        val stats1 = snap1.toWrappedStats()
+        assertThat(stats1.verdict.characterName).isEqualTo("Amélie Poulain")
+        assertThat(stats1.verdict.artworkUrl).isEqualTo("https://image.tmdb.org/t/p/w780/test_amelie.jpg")
+
+        // Cold instance replays exact persisted character identity & artwork without re-resolving
+        val coldRepo = WrappedRepository(ctx, sourceAdapters, genreAgg, artPrep, null, catRepo, charArt)
+        val replayed = coldRepo.loadOrBuild()
+        assertThat(replayed.characterMatch).isEqualTo(snap1.characterMatch)
+        assertThat(replayed.editorialResult).isEqualTo(snap1.editorialResult)
+        coVerify(exactly = 1) { catRepo.loadBundle() }
+
+        // CancellationException from catalog repository propagates cleanly
+        coEvery { catRepo.loadBundle() } throws CancellationException("Cancelled prep")
+        var caughtCancel = false
+        try {
+            repo.loadOrBuild(forceRefresh = true)
+        } catch (_: CancellationException) {
+            caughtCancel = true
+        }
+        assertThat(caughtCancel).isTrue()
     }
 
     private fun buildAdapters(
