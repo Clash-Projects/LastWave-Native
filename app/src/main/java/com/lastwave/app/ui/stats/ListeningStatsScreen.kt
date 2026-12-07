@@ -1,5 +1,7 @@
 package com.lastwave.app.ui.stats
 
+import com.lastwave.app.R
+import androidx.compose.ui.res.stringResource
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -81,7 +83,7 @@ fun ListeningStatsScreen(
                 .adaptiveContentWidth(maxWidth = 860.dp),
             header = { headerModifier, headerBackdrop ->
                 ExpressiveHeader(
-                    title = "Listening stats",
+                    title = stringResource(R.string.nav_stats),
                     subtitle = state.selectedSource.label,
                     onBack = onBack,
                     backdrop = headerBackdrop,

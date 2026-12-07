@@ -1,0 +1,44 @@
+name: Validate Android localization
+on:
+  push:
+    branches: ['i18n/minimal-ui-20261207']
+permissions:
+  contents: read
+jobs:
+  validate:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 50
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+          cache: gradle
+      - name: Install Android build tools
+        run: '"$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37.0" "cmake;3.22.1"'
+      - name: Compile and verify localized UI
+        run: |
+          chmod +x gradlew
+          set +e
+          ./gradlew :app:testDebugUnitTest --tests 'com.lastwave.app.ui.settings.UiStringsTest' --tests 'com.lastwave.app.ui.home.HomeExtraStatsTest' --tests 'com.lastwave.app.ui.playlist.PlaylistMoveTracksTest' --tests 'com.lastwave.app.ui.playlist.PlaylistReorderRequestsTest' --tests 'com.lastwave.app.data.local.NowPlayingMiniLyricsPreferenceTest' --stacktrace --max-workers=2 -PtargetAbis=arm64-v8a 2>&1 | tee validation-tests.log
+          result=${PIPESTATUS[0]}
+          set -e
+          if [ "$result" -ne 0 ] && grep -Eq "429|Could not GET|Could not download" validation-tests.log; then
+            sleep 15
+            ./gradlew :app:testDebugUnitTest --tests 'com.lastwave.app.ui.settings.UiStringsTest' --tests 'com.lastwave.app.ui.home.HomeExtraStatsTest' --tests 'com.lastwave.app.ui.playlist.PlaylistMoveTracksTest' --tests 'com.lastwave.app.ui.playlist.PlaylistReorderRequestsTest' --tests 'com.lastwave.app.data.local.NowPlayingMiniLyricsPreferenceTest' --stacktrace --max-workers=2 -PtargetAbis=arm64-v8a
+          else
+            exit "$result"
+          fi
+      - name: Build Debug APK
+        if: always()
+        run: ./gradlew :app:assembleDebug --stacktrace --max-workers=2 -PtargetAbis=arm64-v8a
+      - name: Upload validation reports and APK
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: Android-localization-validation
+          path: |
+            app/build/reports/tests/testDebugUnitTest/
+            app/build/test-results/testDebugUnitTest/
+            app/build/outputs/apk/debug/*.apk

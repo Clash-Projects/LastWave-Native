@@ -302,6 +302,8 @@ fun SongVideoPillSwitcher(
     onModeChange: (Boolean) -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val textContext = LocalContext.current
+
     Surface(
         shape = RoundedCornerShape(50),
         color = Color.White.copy(alpha = 0.10f),
@@ -332,7 +334,7 @@ fun SongVideoPillSwitcher(
                     )
                     Spacer(Modifier.width(4.dp))
                     Text(
-                        text = "Song",
+                        text = textContext.getString(R.string.lyshare_mode_song),
                         style = MaterialTheme.typography.labelMedium,
                         fontWeight = if (!isVideoActive) FontWeight.Bold else FontWeight.Medium,
                         color = if (!isVideoActive) Color.White else Color.White.copy(alpha = 0.65f),
@@ -362,7 +364,7 @@ fun SongVideoPillSwitcher(
                     )
                     Spacer(Modifier.width(4.dp))
                     Text(
-                        text = "Video",
+                        text = textContext.getString(R.string.player_video),
                         style = MaterialTheme.typography.labelMedium,
                         fontWeight = if (isVideoActive) FontWeight.Bold else FontWeight.Medium,
                         color = if (isVideoActive) Color.White else Color.White.copy(alpha = 0.65f),
@@ -391,6 +393,8 @@ fun SyncedCoverVideoPlayer(
     fullBleed: Boolean = false,
     viewModel: SyncedVideoViewModel = hiltViewModel(),
 ) {
+    val textContext = LocalContext.current
+
     val context = LocalContext.current
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val playerState by musicPlayer.stateWithoutProgress.collectAsStateWithLifecycle()
@@ -420,7 +424,7 @@ fun SyncedCoverVideoPlayer(
     val activeStream = (uiState as? SyncedVideoUiState.Ready)?.activeStream
     val requestHeaders = activeStream?.requestHeaders ?: mapOf(
         "User-Agent" to "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:140.0) Gecko/20100101 Firefox/140.0",
-        "Origin" to "https://www.youtube.com",
+        textContext.getString(R.string.player_origin) to "https://www.youtube.com",
         "Referer" to "https://www.youtube.com/watch?v=${activeStream?.videoId ?: track.videoId}",
     )
 
@@ -642,7 +646,7 @@ fun SyncedCoverVideoPlayer(
                         onClick = { viewModel.retry(track.title, track.artist, track.videoId, track.durationMs) },
                         contentPadding = ButtonDefaults.TextButtonContentPadding,
                     ) {
-                        Text("Retry", style = MaterialTheme.typography.labelSmall)
+                        Text(textContext.getString(R.string.video_retry), style = MaterialTheme.typography.labelSmall)
                     }
                 }
             }
@@ -827,7 +831,7 @@ fun SyncedCoverVideoPlayer(
                     ) {
                         Icon(Icons.Rounded.Search, contentDescription = null, tint = Color.White, modifier = Modifier.size(15.dp))
                         Spacer(Modifier.width(5.dp))
-                        Text("Choose video", color = Color.White, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold)
+                        Text(textContext.getString(R.string.player_choose_video), color = Color.White, style = MaterialTheme.typography.labelSmall, fontWeight = FontWeight.Bold)
                     }
                 }
 
@@ -895,7 +899,7 @@ fun SyncedCoverVideoPlayer(
                     Box(contentAlignment = Alignment.Center) {
                         Icon(
                             Icons.Rounded.Close,
-                            contentDescription = "Close video, show album art",
+                            contentDescription = textContext.getString(R.string.player_close_video_show_album_art),
                             tint = Color.White,
                             modifier = Modifier.size(18.dp),
                         )
@@ -957,7 +961,7 @@ fun SyncedCoverVideoPlayer(
                 Box(contentAlignment = Alignment.Center) {
                     Icon(
                         Icons.Rounded.PlayArrow,
-                        contentDescription = "Play music",
+                        contentDescription = textContext.getString(R.string.player_play_music),
                         tint = Color.White,
                         modifier = Modifier.size(30.dp),
                     )
@@ -996,6 +1000,8 @@ fun FullscreenLandscapeVideoStage(
     modifier: Modifier = Modifier,
     viewModel: SyncedVideoViewModel = hiltViewModel(),
 ) {
+    val textContext = LocalContext.current
+
     val context = LocalContext.current
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val playerState by musicPlayer.stateWithoutProgress.collectAsStateWithLifecycle()
@@ -1026,7 +1032,7 @@ fun FullscreenLandscapeVideoStage(
     val activeStream = (uiState as? SyncedVideoUiState.Ready)?.activeStream
     val requestHeaders = activeStream?.requestHeaders ?: mapOf(
         "User-Agent" to "Mozilla/5.0 (Windows NT 10.0; Win64; x64; rv:140.0) Gecko/20100101 Firefox/140.0",
-        "Origin" to "https://www.youtube.com",
+        textContext.getString(R.string.player_origin) to "https://www.youtube.com",
         "Referer" to "https://www.youtube.com/watch?v=${activeStream?.videoId ?: track.videoId}",
     )
 
@@ -1230,7 +1236,7 @@ fun FullscreenLandscapeVideoStage(
                     FilledTonalButton(
                         onClick = { viewModel.retry(track.title, track.artist, track.videoId, track.durationMs) },
                     ) {
-                        Text("Retry")
+                        Text(textContext.getString(R.string.video_retry))
                     }
                 }
             }
@@ -1339,7 +1345,7 @@ fun FullscreenLandscapeVideoStage(
                     Box(contentAlignment = Alignment.Center) {
                         Icon(
                             imageVector = Icons.Rounded.ExpandMore,
-                            contentDescription = "Minimize to Now Playing",
+                            contentDescription = textContext.getString(R.string.player_minimize_to_player),
                             tint = Color.White,
                             modifier = Modifier.size(26.dp),
                         )
@@ -1407,7 +1413,7 @@ fun FullscreenLandscapeVideoStage(
                     modifier = Modifier.size(36.dp),
                 ) {
                     Box(contentAlignment = Alignment.Center) {
-                        Icon(Icons.Rounded.Search, contentDescription = "Choose a different video", tint = Color.White, modifier = Modifier.size(18.dp))
+                        Icon(Icons.Rounded.Search, contentDescription = textContext.getString(R.string.player_choose_a_different_video), tint = Color.White, modifier = Modifier.size(18.dp))
                     }
                 }
 
@@ -1454,7 +1460,7 @@ fun FullscreenLandscapeVideoStage(
                     Box(contentAlignment = Alignment.Center) {
                         Icon(
                             Icons.Rounded.Close,
-                            contentDescription = "Close video",
+                            contentDescription = textContext.getString(R.string.player_close_video),
                             tint = Color.White,
                             modifier = Modifier.size(20.dp),
                         )
@@ -1544,7 +1550,7 @@ fun FullscreenLandscapeVideoStage(
                         ) { isPlaying ->
                             Icon(
                                 imageVector = if (isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
-                                contentDescription = if (isPlaying) "Pause" else "Play",
+                                contentDescription = if (isPlaying) textContext.getString(R.string.wave_widget_pause) else textContext.getString(R.string.wave_widget_play),
                                 tint = MaterialTheme.colorScheme.onPrimary,
                                 modifier = Modifier.size(38.dp),
                             )
@@ -1653,7 +1659,7 @@ fun FullscreenLandscapeVideoStage(
                         Box(contentAlignment = Alignment.Center) {
                             Icon(
                                 Icons.Rounded.FullscreenExit,
-                                contentDescription = "Exit Fullscreen",
+                                contentDescription = textContext.getString(R.string.player_exit_fullscreen),
                                 tint = Color.White,
                                 modifier = Modifier.size(20.dp),
                             )

@@ -172,6 +172,8 @@ fun SyncedVideoPlayerDialog(
     onDismiss: () -> Unit,
     viewModel: SyncedVideoViewModel = hiltViewModel(),
 ) {
+    val textContext = LocalContext.current
+
     val context = LocalContext.current
     val view = LocalView.current
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
@@ -232,7 +234,7 @@ fun SyncedVideoPlayerDialog(
             .setDefaultRequestProperties(
                 mapOf(
                     "User-Agent" to "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
-                    "Origin" to "https://www.youtube.com",
+                    textContext.getString(R.string.player_origin) to "https://www.youtube.com",
                     "Referer" to "https://www.youtube.com",
                 )
             )
@@ -498,7 +500,7 @@ fun SyncedVideoPlayerDialog(
                                             text = if (uiState is SyncedVideoUiState.Ready) {
                                                 (uiState as SyncedVideoUiState.Ready).currentQualityLabel
                                             } else {
-                                                "Auto"
+                                                textContext.getString(R.string.video_quality_auto)
                                             },
                                             style = MaterialTheme.typography.labelSmall,
                                             fontWeight = FontWeight.Bold,
@@ -513,7 +515,7 @@ fun SyncedVideoPlayerDialog(
                             ) {
                                 Icon(
                                     Icons.Rounded.Search,
-                                    contentDescription = "Choose a different video",
+                                    contentDescription = textContext.getString(R.string.player_choose_a_different_video),
                                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                                 )
                             }
@@ -782,7 +784,7 @@ fun SyncedVideoPlayerDialog(
                                     IconButton(
                                         onClick = { viewModel.openVideoPicker(track.title, track.artist, track.videoId, track.durationMs) },
                                     ) {
-                                        Icon(Icons.Rounded.Search, contentDescription = "Choose a different video", tint = Color.White)
+                                        Icon(Icons.Rounded.Search, contentDescription = textContext.getString(R.string.player_choose_a_different_video), tint = Color.White)
                                     }
                                     Spacer(Modifier.width(4.dp))
                                     // Fullscreen Quality Pill
@@ -805,7 +807,7 @@ fun SyncedVideoPlayerDialog(
                                             text = if (uiState is SyncedVideoUiState.Ready) {
                                                 (uiState as SyncedVideoUiState.Ready).currentQualityLabel
                                             } else {
-                                                "Auto"
+                                                textContext.getString(R.string.video_quality_auto)
                                             },
                                             style = MaterialTheme.typography.labelSmall,
                                             fontWeight = FontWeight.Bold,
@@ -904,7 +906,7 @@ fun SyncedVideoPlayerDialog(
                                     ) { isPlaying ->
                                         Icon(
                                             imageVector = if (isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
-                                            contentDescription = if (isPlaying) "Pause" else "Play",
+                                            contentDescription = if (isPlaying) textContext.getString(R.string.wave_widget_pause) else textContext.getString(R.string.wave_widget_play),
                                             tint = MaterialTheme.colorScheme.onPrimary,
                                             modifier = Modifier.size(36.dp),
                                         )

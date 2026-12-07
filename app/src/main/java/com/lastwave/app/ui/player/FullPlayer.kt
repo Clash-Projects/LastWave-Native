@@ -402,6 +402,8 @@ internal fun FullPlayer(
     onSelectLyricsProvider: ((com.lastwave.app.data.local.LyricsProvider) -> Unit)? = null,
     onTryAnotherLyricsSource: (() -> Unit)? = null,
 ) {
+    val textContext = LocalContext.current
+
     val track = state.current ?: return
     val supportArtworkVisible = LocalSupportPrompt.current?.artworkVisible == true
     val supportArtworkAlpha by animateFloatAsState(
@@ -1226,7 +1228,7 @@ internal fun FullPlayer(
                             ) {
                                 Icon(
                                     if (currentTab != FullPlayerTab.NOW_PLAYING) Icons.Rounded.ArrowBack else Icons.Rounded.ExpandMore,
-                                    if (currentTab != FullPlayerTab.NOW_PLAYING) "Back to player" else "Minimize player",
+                                    if (currentTab != FullPlayerTab.NOW_PLAYING) textContext.getString(R.string.player_back_to_player) else textContext.getString(R.string.player_minimize_player),
                                     modifier = Modifier.size(26.dp),
                                 )
                             }
@@ -1239,9 +1241,9 @@ internal fun FullPlayer(
                             ) {
                                 Text(
                                     when (currentTab) {
-                                        FullPlayerTab.NOW_PLAYING -> "NOW PLAYING"
-                                        FullPlayerTab.LYRICS -> "LYRICS"
-                                        FullPlayerTab.QUEUE -> "PLAYING QUEUE"
+                                        FullPlayerTab.NOW_PLAYING -> textContext.getString(R.string.common_player_heading)
+                                        FullPlayerTab.LYRICS -> textContext.getString(R.string.player_lyrics)
+                                        FullPlayerTab.QUEUE -> textContext.getString(R.string.player_playing_queue)
                                     },
                                     style = MaterialTheme.typography.labelMedium,
                                     color = if (isThemeLight) Color(0xFF222226) else Color.White.copy(alpha = 0.95f),
@@ -1252,9 +1254,9 @@ internal fun FullPlayer(
                                 )
                                 Text(
                                     if (currentTab == FullPlayerTab.LYRICS) {
-                                        "${track.title} • ${track.artist}"
+                                        textContext.getString(R.string.set_clarity_row, (track.title).toString(), (track.artist).toString())
                                     } else {
-                                        state.sourceLabel.takeIf { it.isNotBlank() } ?: "LastWave"
+                                        state.sourceLabel.takeIf { it.isNotBlank() } ?: textContext.getString(R.string.app_name)
                                     },
                                     style = MaterialTheme.typography.bodySmall,
                                     color = if (isThemeLight) Color(0xFF444448) else Color.White.copy(alpha = 0.70f),
@@ -1283,7 +1285,7 @@ internal fun FullPlayer(
                                     ) {
                                         Icon(
                                             Icons.Rounded.Timer,
-                                            contentDescription = stringResource(com.lastwave.app.R.string.player_lyrics_offset_cd),
+                                            contentDescription = stringResource(R.string.player_lyrics_offset_cd),
                                             modifier = Modifier.size(22.dp),
                                         )
                                     }
@@ -1303,7 +1305,7 @@ internal fun FullPlayer(
                                     ) {
                                         Icon(
                                             Icons.Rounded.FullscreenExit,
-                                            contentDescription = "Minimize video to 16:9",
+                                            contentDescription = textContext.getString(R.string.player_minimize_video_to_16_9),
                                             modifier = Modifier.size(22.dp),
                                         )
                                     }
@@ -1322,7 +1324,7 @@ internal fun FullPlayer(
                                 ) {
                                     Icon(
                                         Icons.Rounded.MoreVert,
-                                        "Song options",
+                                        textContext.getString(R.string.pd_song_options_cd),
                                         modifier = Modifier.size(22.dp),
                                     )
                                 }
@@ -1853,7 +1855,7 @@ internal fun FullPlayer(
                                                         Box(contentAlignment = Alignment.Center) {
                                                             Icon(
                                                                 Icons.Rounded.FastRewind,
-                                                                contentDescription = stringResource(com.lastwave.app.R.string.player_seek_back_cd),
+                                                                contentDescription = stringResource(R.string.player_seek_back_cd),
                                                                 tint = Color.White,
                                                                 modifier = Modifier.size(28.dp),
                                                             )
@@ -1898,7 +1900,7 @@ internal fun FullPlayer(
                                                         Box(contentAlignment = Alignment.Center) {
                                                             Icon(
                                                                 Icons.Rounded.FastForward,
-                                                                contentDescription = stringResource(com.lastwave.app.R.string.player_seek_fwd_cd),
+                                                                contentDescription = stringResource(R.string.player_seek_fwd_cd),
                                                                 tint = Color.White,
                                                                 modifier = Modifier.size(28.dp),
                                                             )
@@ -2068,7 +2070,7 @@ internal fun FullPlayer(
                                                     Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                                                         Icon(
                                                             Icons.Rounded.FormatQuote,
-                                                            contentDescription = stringResource(com.lastwave.app.R.string.player_show_lyrics_cd),
+                                                            contentDescription = stringResource(R.string.player_show_lyrics_cd),
                                                             modifier = Modifier.size(24.dp),
                                                         )
                                                     }
@@ -2141,7 +2143,7 @@ internal fun FullPlayer(
                                     overflow = TextOverflow.Ellipsis,
                                 )
                                 Text(
-                                    "Tap to retry",
+                                    textContext.getString(R.string.player_tap_to_retry),
                                     style = MaterialTheme.typography.labelSmall,
                                     color = MaterialTheme.colorScheme.onErrorContainer.copy(alpha = 0.8f),
                                 )
@@ -2150,7 +2152,7 @@ internal fun FullPlayer(
                                 onClick = hapticClick(action = player::clearError),
                                 modifier = Modifier.size(28.dp),
                             ) {
-                                Icon(Icons.Rounded.Close, "Dismiss error", modifier = Modifier.size(18.dp))
+                                Icon(Icons.Rounded.Close, textContext.getString(R.string.player_dismiss_error), modifier = Modifier.size(18.dp))
                             }
                         }
                     }

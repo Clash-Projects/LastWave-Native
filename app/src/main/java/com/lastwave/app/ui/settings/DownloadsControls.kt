@@ -2,6 +2,7 @@
 
 package com.lastwave.app.ui.settings
 
+import com.lastwave.app.R
 import com.lastwave.app.ui.common.PredictiveBackScreen
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
@@ -167,7 +168,7 @@ internal fun DownloadTabBar(
                     .height(42.dp),
             ) {
                 Text(
-                    text = "${tab.label} ($count)",
+                    text = "${stringResource(tab.labelRes)} ($count)",
                     style = MaterialTheme.typography.labelLarge,
                     fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
                     maxLines = 1,
@@ -194,6 +195,8 @@ internal fun DownloadFilterControls(
     filterLyrics: Boolean,
     onToggleLyrics: () -> Unit,
 ) {
+    val textContext = LocalContext.current
+
     var sortMenuExpanded by remember { mutableStateOf(false) }
 
     Column(
@@ -214,21 +217,21 @@ internal fun DownloadFilterControls(
                 placeholder = {
                     Text(
                         when (selectedTab) {
-                            DownloadTab.SONGS -> "Search songs, artists, albums..."
-                            DownloadTab.ARTISTS -> "Search downloaded artists..."
-                            DownloadTab.ALBUMS -> "Search downloaded albums..."
+                            DownloadTab.SONGS -> textContext.getString(R.string.set_search_songs_artists_albums)
+                            DownloadTab.ARTISTS -> textContext.getString(R.string.set_search_downloaded_artists)
+                            DownloadTab.ALBUMS -> textContext.getString(R.string.set_search_downloaded_albums)
                         },
                         style = MaterialTheme.typography.bodyMedium,
                         maxLines = 1,
                     )
                 },
                 leadingIcon = {
-                    Icon(Icons.Rounded.Search, contentDescription = stringResource(com.lastwave.app.R.string.search_cd), modifier = Modifier.size(20.dp))
+                    Icon(Icons.Rounded.Search, contentDescription = stringResource(R.string.search_cd), modifier = Modifier.size(20.dp))
                 },
                 trailingIcon = {
                     if (searchQuery.isNotEmpty()) {
                         IconButton(onClick = { onSearchQueryChange("") }) {
-                            Icon(Icons.Rounded.Clear, contentDescription = stringResource(com.lastwave.app.R.string.pd_clear_search_cd), modifier = Modifier.size(18.dp))
+                            Icon(Icons.Rounded.Clear, contentDescription = stringResource(R.string.pd_clear_search_cd), modifier = Modifier.size(18.dp))
                         }
                     }
                 },
@@ -255,7 +258,7 @@ internal fun DownloadFilterControls(
                 ) {
                     Icon(
                         Icons.AutoMirrored.Rounded.Sort,
-                        contentDescription = stringResource(com.lastwave.app.R.string.pl_sort_label),
+                        contentDescription = stringResource(R.string.pl_sort_label),
                         modifier = Modifier.size(18.dp),
                     )
                 }
@@ -346,7 +349,7 @@ internal fun DownloadFilterControls(
                     contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp),
                     modifier = Modifier.height(36.dp),
                 ) {
-                    Text(stringResource(com.lastwave.app.R.string.dl_filter_all), style = MaterialTheme.typography.labelLarge)
+                    Text(stringResource(R.string.dl_filter_all), style = MaterialTheme.typography.labelLarge)
                 }
                 FilledTonalToggleButton(
                     checked = filterLossless,
@@ -356,7 +359,7 @@ internal fun DownloadFilterControls(
                     contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp),
                     modifier = Modifier.height(36.dp),
                 ) {
-                    Text(stringResource(com.lastwave.app.R.string.dl_filter_lossless), style = MaterialTheme.typography.labelLarge)
+                    Text(stringResource(R.string.dl_filter_lossless), style = MaterialTheme.typography.labelLarge)
                 }
                 FilledTonalToggleButton(
                     checked = filterLyrics,
@@ -366,7 +369,7 @@ internal fun DownloadFilterControls(
                     contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp),
                     modifier = Modifier.height(36.dp),
                 ) {
-                    Text(stringResource(com.lastwave.app.R.string.dl_filter_lyrics), style = MaterialTheme.typography.labelLarge)
+                    Text(stringResource(R.string.dl_filter_lyrics), style = MaterialTheme.typography.labelLarge)
                 }
             }
         }
