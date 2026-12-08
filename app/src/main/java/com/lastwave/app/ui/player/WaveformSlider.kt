@@ -37,9 +37,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.lastwave.app.ui.common.LocalAmbientAnimationsActive
 import kotlinx.coroutines.delay
-import kotlin.math.PI
 import kotlin.math.sin
-import kotlin.math.cos
 
 private fun Color.shiftTonal(lightnessDelta: Float, saturationScale: Float): Color {
     val hsv = FloatArray(3)
@@ -244,21 +242,15 @@ fun WaveformSlider(
                 val primaryBrush = Brush.horizontalGradient(activeColors, 0f, activeWidth)
 
                 if (ampPx > 0.1f) {
-                    // Wider, rounded crests with independent travel and breathing.
-                    val sampleStep = 2.dp.toPx().coerceAtLeast(1f)
-                    val taperWidth = minOf(w * 0.21f, splitX * 0.42f)
-                    buildFluidWave(phantomWavePath, w, splitX, topOfBase,
-                        ampPx * 0.79f, taperWidth, sampleStep, phase,
-                        3.4f * PI.toFloat(), 16, 1.8f, 7)
-                    buildFluidWave(mainWavePath, w, splitX, topOfBase,
-                        ampPx, taperWidth, sampleStep, phase,
-                        2.8f * PI.toFloat(), 20, 0.1f, 9)
-                    buildFluidWave(accentWavePath, w, splitX, topOfBase,
-                        ampPx * 0.57f, taperWidth, sampleStep, phase,
-                        3.7f * PI.toFloat(), 24, 3.1f, 11)
-                    buildFluidWave(highlightWavePath, w, splitX, topOfBase,
-                        ampPx * 0.58f, taperWidth, sampleStep, phase,
-                        3.0f * PI.toFloat(), 29, 4.7f, 13)
+                    // One broad, independently moving mound per layer.
+                    buildFluidWave(phantomWavePath, splitX, topOfBase,
+                        ampPx * 0.79f, phase, 0.82f, 16, 1.8f, 7)
+                    buildFluidWave(mainWavePath, splitX, topOfBase,
+                        ampPx, phase, 0.88f, 20, 0.1f, 9)
+                    buildFluidWave(accentWavePath, splitX, topOfBase,
+                        ampPx * 0.57f, phase, 0.76f, 24, 3.1f, 11)
+                    buildFluidWave(highlightWavePath, splitX, topOfBase,
+                        ampPx * 0.58f, phase, 0.86f, 29, 4.7f, 13)
                 }
 
                 clipPath(maskPath) {
@@ -319,60 +311,54 @@ fun WaveformSlider(
     }
 }
 
-/** Builds a filled, tapered contour above the active track. */
+/** Builds one rounded mound with monotonic rise and fall and flat tangents. */
 private fun buildFluidWave(
     path: Path,
-    width: Float,
     playedWidth: Float,
     baseline: Float,
     amplitude: Float,
-    taperWidth: Float,
-    step: Float,
     phase: Float,
-    frequency: Float,
+    widthFraction: Float,
     speed: Int,
     offset: Float,
     breathingSpeed: Int,
 ) {
     path.reset()
     path.moveTo(0f, baseline)
-    val breathing = 0.90f + 0.10f * sin(phase * breathingSpeed + offset)
+    if (playedWidth <= 0f || amplitude <= 0f) {
+        path.lineTo(playedWidth, baseline)
+        path.close()
+        return
+    }
+
     val travel = phase * speed + offset
-    // Raised cosine contours have rounded peaks and no fractional-power cusps.
-    // A broad cosine taper also joins the baseline with zero endpoint slope.
-    fun heightAt(x: Float): Float {
-        val start = (x / taperWidth).coerceIn(0f, 1f)
-        val end = ((playedWidth - x) / taperWidth).coerceIn(0f, 1f)
-        val envelope = (0.5f - 0.5f * cos(PI.toFloat() * start)) *
-            (0.5f - 0.5f * cos(PI.toFloat() * end))
-        val angle = x / width * frequency - travel
-        val contour = 0.5f + 0.5f * cos(angle)
-        // A small positive floor keeps the broad shoulders from pinching.
-        return amplitude * breathing * (0.12f + 0.88f * contour) * envelope
-    }
-    // Cubic Hermite interpolation preserves continuous tangent directions.
-    // The two endpoints explicitly have horizontal tangents.
-    val derivativeStep = minOf(step * 0.25f, playedWidth * 0.05f)
-    fun slopeAt(x: Float): Float {
-        if (x <= 0f || x >= playedWidth || derivativeStep <= 0f) return 0f
-        val left = (x - derivativeStep).coerceAtLeast(0f)
-        val right = (x + derivativeStep).coerceAtMost(playedWidth)
-        return -(heightAt(right) - heightAt(left)) / (right - left)
-    }
-    var x = 0f
-    var y = baseline
-    var slope = 0f
-    while (x < playedWidth) {
-        val nextX = minOf(x + step, playedWidth)
-        val nextY = baseline - heightAt(nextX)
-        val nextSlope = slopeAt(nextX)
-        val dx = (nextX - x) / 3f
-        path.cubicTo(x + dx, y + slope * dx,
-            nextX - dx, nextY - nextSlope * dx, nextX, nextY)
-        x = nextX
-        y = nextY
-        slope = nextSlope
-    }
+    val breathing = 0.90f + 0.10f * sin(phase * breathingSpeed + offset)
+    val crestY = baseline - amplitude * breathing
+
+    // Shift the entire mound smoothly, without multiplying its height by
+    // another envelope (which previously distorted the descending shoulder).
+    val span = playedWidth * widthFraction
+    val position = 0.5f + 0.5f * sin(travel)
+    val startX = (playedWidth - span) * position
+    val endX = startX + span
+    val crestFraction = 0.50f + 0.16f * sin(travel + 0.85f)
+    val crestX = startX + span * crestFraction
+    val rise = crestX - startX
+    val fall = endX - crestX
+
+    // Both cubic segments have horizontal tangents at the crest and base.
+    // Ordered control points and monotonic Y values prevent dips or spikes.
+    path.lineTo(startX, baseline)
+    path.cubicTo(
+        startX + rise * 0.36f, baseline,
+        crestX - rise * 0.44f, crestY,
+        crestX, crestY,
+    )
+    path.cubicTo(
+        crestX + fall * 0.44f, crestY,
+        endX - fall * 0.36f, baseline,
+        endX, baseline,
+    )
     path.lineTo(playedWidth, baseline)
     path.close()
 }
