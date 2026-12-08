@@ -496,7 +496,7 @@ class ListenBrainzClient @Inject constructor(
                     }.awaitAll()
                 }
                 coroutineScope {
-                    pending.filter { it.first.lowercase(Locale.ROOT) !in result }.take(4).map { (name, mbid) ->
+                    pending.filter { !result.containsKey(it.first.lowercase(Locale.ROOT)) }.take(4).map { (name, mbid) ->
                         async(Dispatchers.IO) {
                             val key = name.lowercase(Locale.ROOT)
                             // Hinted lookups already ran above; only the artist fallback is missing.
