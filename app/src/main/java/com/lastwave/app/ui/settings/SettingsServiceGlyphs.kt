@@ -10,6 +10,32 @@ import androidx.compose.ui.graphics.vector.path
 import androidx.compose.ui.unit.dp
 
 internal object SettingsServiceGlyphs {
+    // Source: https://github.com/simple-icons/simple-icons/blob/13.21.0/icons/youtube.svg
+    val YouTube: ImageVector by lazy {
+        ImageVector.Builder("YouTube", 24.dp, 24.dp, 24f, 24f).apply {
+            path(fill = SolidColor(Color.Black), pathFillType = PathFillType.EvenOdd) {
+                moveTo(23.498f, 6.186f)
+                arcTo(3.016f, 3.016f, 0f, false, false, 21.376f, 4.05f)
+                curveTo(19.505f, 3.545f, 12f, 3.545f, 12f, 3.545f)
+                curveTo(12f, 3.545f, 4.495f, 3.545f, 2.623f, 4.05f)
+                arcTo(3.017f, 3.017f, 0f, false, false, 0.502f, 6.186f)
+                curveTo(0f, 8.07f, 0f, 12f, 0f, 12f)
+                curveTo(0f, 12f, 0f, 15.93f, 0.502f, 17.814f)
+                arcTo(3.016f, 3.016f, 0f, false, false, 2.624f, 19.95f)
+                curveTo(4.495f, 20.455f, 12f, 20.455f, 12f, 20.455f)
+                curveTo(12f, 20.455f, 19.505f, 20.455f, 21.377f, 19.95f)
+                arcTo(3.015f, 3.015f, 0f, false, false, 23.499f, 17.814f)
+                curveTo(24f, 15.93f, 24f, 12f, 24f, 12f)
+                curveTo(24f, 12f, 24f, 8.07f, 23.498f, 6.186f)
+                close()
+                moveTo(9.545f, 15.568f)
+                lineTo(9.545f, 8.432f)
+                lineTo(15.818f, 12f)
+                close()
+            }
+        }.build()
+    }
+
     // Discord brand mark (Clyde) built directly with PathBuilder rather than
     // PathParser: Compose's PathParser misparses packed SVG arc flags (00-x).
     val Discord: ImageVector by lazy {

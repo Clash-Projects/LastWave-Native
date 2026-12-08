@@ -128,6 +128,7 @@ import androidx.compose.material.icons.rounded.Dashboard
 import androidx.compose.material.icons.rounded.Lyrics
 import androidx.compose.material.icons.rounded.CloudUpload
 import androidx.compose.material.icons.rounded.Mic
+import androidx.compose.material.icons.rounded.MultitrackAudio
 import androidx.compose.material.icons.rounded.NotificationsActive
 import androidx.compose.material.icons.rounded.Waves
 import com.lastwave.app.data.local.LyricsProvider
@@ -1390,7 +1391,7 @@ fun SettingsScreen(
                                 isHighlighted = (highlightedSettingId == "audio.system_audio_effects"),
                             )
                             8 -> SettingsToggleCard(
-                                icon = Icons.Rounded.Waves,
+                                icon = Icons.Rounded.MultitrackAudio,
                                 iconContainer = MaterialTheme.colorScheme.secondaryContainer,
                                 iconTint = MaterialTheme.colorScheme.onSecondaryContainer,
                                 title = stringResource(R.string.settings_studio_clarity),
@@ -1940,7 +1941,7 @@ fun SettingsScreen(
                                 position = position,
                             )
                             4 -> SettingsToggleCard(
-                                icon = Icons.Rounded.Waves,
+                                icon = Icons.Rounded.LinearScale,
                                 iconContainer = MaterialTheme.colorScheme.secondaryContainer,
                                 iconTint = MaterialTheme.colorScheme.onSecondaryContainer,
                                 title = stringResource(R.string.settings_mini_player_timeline),
@@ -2043,7 +2044,7 @@ fun SettingsScreen(
                         if (!ytConnected) {
                             when (index) {
                                 0 -> SettingsActionCard(
-                                    icon = Icons.Rounded.CloudSync,
+                                    icon = SettingsServiceGlyphs.YouTube,
                                     iconContainer = MaterialTheme.colorScheme.primaryContainer,
                                     iconTint = MaterialTheme.colorScheme.onPrimaryContainer,
                                     title = stringResource(R.string.settings_connect_yt),

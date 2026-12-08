@@ -127,7 +127,7 @@ enum class NowPlayingBackgroundStyle(val id: String, val title: String, val subt
     FLUID("fluid", "Fluid Artwork", "Animated swirling artwork colors"),
     STATIC_BLUR("static_blur", "Blurred Artwork", "Static blurred cover art with ambient glow"),
     MONET_DYNAMIC("monet_dynamic", "Monet Dynamic Color", "Material You Monet gradient backdrop"),
-    SOLID("solid", "Solid Surface", "Clean minimal dark surface");
+    SOLID("solid", "Solid Surface", "Artwork-derived Monet surface");
 
     companion object {
         fun fromId(id: String?, legacyRotatingEnabled: Boolean?): NowPlayingBackgroundStyle {

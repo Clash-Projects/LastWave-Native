@@ -80,6 +80,8 @@ import androidx.compose.material.icons.rounded.HighQuality
 import androidx.compose.material.icons.rounded.History
 import androidx.compose.material.icons.rounded.Language
 import androidx.compose.material.icons.rounded.Lyrics
+import androidx.compose.material.icons.rounded.LinearScale
+import androidx.compose.material.icons.rounded.MultitrackAudio
 import androidx.compose.material.icons.rounded.Mic
 import androidx.compose.material.icons.rounded.NotificationsActive
 import androidx.compose.material.icons.rounded.Palette
@@ -517,7 +519,7 @@ object SettingsSearchIndex {
                         "clarity", "studio master", "master clarity", "separation", "detail", "crisp",
                         "highs", "vocal clarity", "soundstage", "dsp clarity"
                     ),
-                    icon = Icons.Rounded.Waves,
+                    icon = Icons.Rounded.MultitrackAudio,
                     iconContainer = { MaterialTheme.colorScheme.secondaryContainer },
                     iconTint = { MaterialTheme.colorScheme.onSecondaryContainer },
                     parentTab = SettingsTab.AUDIO,
@@ -868,7 +870,7 @@ object SettingsSearchIndex {
                     title = "Mini player timeline",
                     subtitle = "Show song progress around the mini player pill",
                     keywords = listOf("mini player", "timeline", "progress", "border", "pill", "material 3"),
-                    icon = Icons.Rounded.Waves,
+                    icon = Icons.Rounded.LinearScale,
                     iconContainer = { MaterialTheme.colorScheme.secondaryContainer },
                     iconTint = { MaterialTheme.colorScheme.onSecondaryContainer },
                     parentTab = SettingsTab.NOW_PLAYING,
@@ -1126,7 +1128,7 @@ object SettingsSearchIndex {
                         "youtube", "google account", "yt music", "login", "sign in", "oauth",
                         "connect youtube", "disconnect youtube", "account"
                     ),
-                    icon = Icons.Rounded.CloudSync,
+                    icon = SettingsServiceGlyphs.YouTube,
                     iconContainer = { MaterialTheme.colorScheme.primaryContainer },
                     iconTint = { MaterialTheme.colorScheme.onPrimaryContainer },
                     parentTab = SettingsTab.YOUTUBE,

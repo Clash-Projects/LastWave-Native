@@ -118,32 +118,40 @@ class LocalStatsRepository @Inject constructor(
             .also { cachedFastSnapshot = key to it }
     }
 
-    /** Full date-accurate timeline paired with SQL-aggregated rankings for Listening Stats. */
-    suspend fun loadStatsScreenData(): LocalStats = withContext(Dispatchers.Default) {
-        val (legacy, listens, albumSummaries, timeline) = coroutineScope {
+    /** Share the lifetime summary queries between the recent preview and full dated timeline. */
+    suspend fun loadStatsScreenData(onPreview: suspend (LocalStats) -> Unit): LocalStats = withContext(Dispatchers.Default) {
+        coroutineScope {
             val legacyDef = async { songPlayStatsDao.getSummaries() }
             val listensDef = async { historyDao.getTrackSummaries() }
             val albumsDef = async { historyDao.getAlbumSummaries() }
+            val recentDef = async { historyDao.getRecent(120) }
             val timelineDef = async { historyDao.getTimelineEvents() }
-            Quad4(legacyDef.await(), listensDef.await(), albumsDef.await(), timelineDef.await())
+            val legacy = legacyDef.await()
+            val listens = listensDef.await()
+            val albumSummaries = albumsDef.await()
+            val recent = recentDef.await()
+            if (!timelineDef.isCompleted) {
+                onPreview(buildStatsFromSummaries(legacy, listens, albumSummaries, distinctListeningHistory(recent), maxRankings = 25))
+            }
+            val timeline = timelineDef.await()
+            val key = FastSnapshotKey(
+                historyLimit = Int.MAX_VALUE,
+                legacySize = legacy.size,
+                legacyPlays = legacy.sumOf { it.playCount },
+                legacyDuration = legacy.sumOf { it.totalPlayTimeMs },
+                listensSize = listens.size,
+                listensPlays = listens.sumOf { it.playCount },
+                listensDuration = listens.sumOf { it.totalPlayTimeMs },
+                albumsSize = albumSummaries.size,
+                historySize = timeline.size,
+                newestHistoryMs = timeline.firstOrNull()?.listenedAtMillis ?: 0L,
+            )
+            cachedStatsScreenSnapshot?.let { (prevKey, stats) ->
+                if (prevKey == key) return@coroutineScope stats
+            }
+            buildStatsFromSummaries(legacy, listens, albumSummaries, timeline, maxRankings = 25)
+                .also { cachedStatsScreenSnapshot = key to it }
         }
-        val key = FastSnapshotKey(
-            historyLimit = Int.MAX_VALUE,
-            legacySize = legacy.size,
-            legacyPlays = legacy.sumOf { it.playCount },
-            legacyDuration = legacy.sumOf { it.totalPlayTimeMs },
-            listensSize = listens.size,
-            listensPlays = listens.sumOf { it.playCount },
-            listensDuration = listens.sumOf { it.totalPlayTimeMs },
-            albumsSize = albumSummaries.size,
-            historySize = timeline.size,
-            newestHistoryMs = timeline.firstOrNull()?.listenedAtMillis ?: 0L,
-        )
-        cachedStatsScreenSnapshot?.let { (prevKey, stats) ->
-            if (prevKey == key) return@withContext stats
-        }
-        buildStatsFromSummaries(legacy, listens, albumSummaries, timeline, maxRankings = 25)
-            .also { cachedStatsScreenSnapshot = key to it }
     }
 
     /** Indexed per-track lookup for Details & Audio Specs without scanning full tables. */

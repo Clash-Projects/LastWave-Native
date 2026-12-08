@@ -42,7 +42,9 @@ import androidx.compose.ui.graphics.rememberGraphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInWindow
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.colorResource
+import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.semantics.heading
@@ -137,6 +139,9 @@ internal fun LaunchBrandHost(
     val headerForeground = MaterialTheme.colorScheme.onSurface
     val glyph = painterResource(appIcon.logoRes)
     val glyphLayer = rememberGraphicsLayer()
+    val viewportScale = if (Build.VERSION.SDK_INT >= 31) 1.5f else 1f
+    val splashIconSize = dimensionResource(androidx.core.splashscreen.R.dimen.splashscreen_icon_size_no_background)
+    val initialGlyphSize = with(LocalDensity.current) { splashIconSize.toPx() * viewportScale / 2f }
     val home by rememberUpdatedState(hasHeader)
     var landOnHeader by remember { mutableStateOf(false) }
     var sourceBounds by remember { mutableStateOf<Rect?>(null) }
@@ -151,7 +156,6 @@ internal fun LaunchBrandHost(
                 val location = IntArray(2)
                 icon.getLocationInWindow(location)
                 // Android 12+ expands a nonadaptive splash vector by 1.5 before masking.
-                val viewportScale = if (Build.VERSION.SDK_INT >= 31) 1.5f else 1f
                 val width = icon.width * viewportScale * icon.scaleX
                 val height = icon.height * viewportScale * icon.scaleY
                 val center = Offset(
@@ -214,6 +218,13 @@ internal fun LaunchBrandHost(
                                 bounds.center - Offset(bounds.width / 4f, bounds.height / 4f),
                                 bounds.size / 2f,
                             )
+                            // Warm starts may have no system splash view to measure.
+                            if (initialBounds == null) {
+                                initialBounds = Rect(
+                                    bounds.center - Offset(initialGlyphSize / 2f, initialGlyphSize / 2f),
+                                    Size(initialGlyphSize, initialGlyphSize),
+                                )
+                            }
                         },
                     ) {
                         Box(

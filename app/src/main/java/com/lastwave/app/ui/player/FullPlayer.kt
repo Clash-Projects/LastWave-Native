@@ -671,12 +671,24 @@ internal fun FullPlayer(
         label = "playerAmbientDeep",
     )
 
-    val solidSurface = MaterialTheme.colorScheme.surfaceContainerHigh
+    val solidSeed = ambientPrimary ?: MaterialTheme.colorScheme.primary
+    val solidScheme = remember(solidSeed) {
+        Md3SchemeBuilder.buildDarkScheme(
+            hex = String.format("#%06X", 0xFFFFFF and solidSeed.toArgb()),
+            amoled = false,
+            useLegacyColors = true,
+        )
+    }
+    val solidSurface by animateColorAsState(
+        targetValue = solidScheme.primaryContainer,
+        animationSpec = tween(700),
+        label = "playerSolidSurface",
+    )
     val heroArtworkVisible = showFullBleed && currentTab == FullPlayerTab.NOW_PLAYING &&
         (!track.artworkUrl.isNullOrBlank() || !resolvedAmbientUrl.isNullOrBlank() || activeCanvas != null)
     val solidBackgroundVisible = nowPlayingBackgroundStyle == NowPlayingBackgroundStyle.SOLID &&
         !heroArtworkVisible && !canvasMotionVisible
-    val playerForeground = if (solidBackgroundVisible && !(isFullBleedVideo && currentTab == FullPlayerTab.NOW_PLAYING)) MaterialTheme.colorScheme.onSurface else Color.White
+    val playerForeground = if (solidBackgroundVisible && !(isFullBleedVideo && currentTab == FullPlayerTab.NOW_PLAYING)) solidScheme.onPrimaryContainer else Color.White
     // Artwork and video are dimmed overlays; their raw palette cannot determine text contrast.
     val isThemeLight = solidBackgroundVisible && !isFullBleedVideo && solidSurface.luminance() > 0.5f
 
@@ -963,7 +975,7 @@ internal fun FullPlayer(
                     )
                     Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = if (isLyricsTab) 0.24f else 0.14f)))
                 } else if (!canvasMotionVisible && isSolidBg) {
-                    Box(Modifier.fillMaxSize().background(if (heroArtworkVisible) Color.Black else solidSurface))
+                    Box(Modifier.fillMaxSize().background(solidSurface))
                 } else if (!canvasMotionVisible) {
                     // Dynamic ambient lyrics gradient overlay: subtly shifts line-by-line strictly
                     // using the album cover art palette, preserving zero text visibility issues.
@@ -1124,6 +1136,7 @@ internal fun FullPlayer(
                             }
                         }
                     }
+                    val heroBottomScrim = if (isSolidBg && !canvasMotionVisible) solidSurface else Color.Black
                     Box(
                         Modifier.fillMaxSize()
                             .graphicsLayer { alpha = heroAlpha }
@@ -1132,9 +1145,9 @@ internal fun FullPlayer(
                                     0f to Color.Black.copy(alpha = 0.62f),
                                     0.12f to Color.Black.copy(alpha = 0.48f),
                                     0.44f to Color.Transparent,
-                                    0.62f to Color.Black.copy(alpha = 0.24f),
-                                    0.80f to Color.Black.copy(alpha = 0.48f),
-                                    1f to Color.Black.copy(alpha = 0.72f),
+                                    0.62f to heroBottomScrim.copy(alpha = 0.24f),
+                                    0.80f to heroBottomScrim.copy(alpha = 0.48f),
+                                    1f to heroBottomScrim.copy(alpha = 0.72f),
                                 )
                             )
                     )
@@ -1931,7 +1944,7 @@ internal fun FullPlayer(
                                     Column(
                                         modifier = Modifier.fillMaxWidth().offset(
                                             y = (if (showMiniLyricsSlot) (-4).dp else (-8).dp) -
-                                                (if (canvasFullBleedEnabled) 0.dp else 12.dp),
+                                                (if (canvasFullBleedEnabled) 0.dp else 24.dp),
                                         ),
                                         horizontalAlignment = Alignment.CenterHorizontally,
                                     ) {

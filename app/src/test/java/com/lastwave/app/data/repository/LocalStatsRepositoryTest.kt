@@ -11,8 +11,12 @@ import com.lastwave.app.data.local.db.ListeningTrackSummary
 import com.lastwave.app.data.local.db.SongPlayStatsDao
 import com.lastwave.app.data.local.db.SongPlayStatsSummary
 import io.mockk.coEvery
+import io.mockk.coVerify
 import io.mockk.mockk
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.async
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
 import org.junit.Test
 
 class LocalStatsRepositoryTest {
@@ -141,6 +145,37 @@ class LocalStatsRepositoryTest {
         assertThat(result.knownListeningMs).isEqualTo(1_140_000L)
         assertThat(result.topTracks).hasSize(20)
         assertThat(result.history).containsExactly(history)
+    }
+
+    @Test fun statsPreviewDoesNotWaitForFullTimelineOrRepeatSummaryQueries(): Unit = runBlocking {
+        val songDao = mockk<SongPlayStatsDao>()
+        val historyDao = mockk<ListeningHistoryDao>()
+        val recent = listen(55_000L, "local")
+        val old = listen(1_000L, "local")
+        val timeline = CompletableDeferred<List<ListeningHistoryEntity>>()
+        coEvery { songDao.getSummaries() } returns emptyList()
+        coEvery { historyDao.getTrackSummaries() } returns listOf(
+            ListeningTrackSummary(key, "Song", "Artist", "Album", 2, 0L, 55_000L),
+        )
+        coEvery { historyDao.getAlbumSummaries() } returns listOf(ListeningAlbumSummary("Album", "Artist", 2))
+        coEvery { historyDao.getRecent(120) } returns listOf(recent)
+        coEvery { historyDao.getTimelineEvents() } coAnswers { timeline.await() }
+        val preview = CompletableDeferred<LocalStatsRepository.LocalStats>()
+        val result = async {
+            LocalStatsRepository(songDao, historyDao).loadStatsScreenData { preview.complete(it) }
+        }
+        try {
+            val first = withTimeout(10_000L) { preview.await() }
+            assertThat(first.stats.scrobbles).isEqualTo(2L)
+            assertThat(first.history).containsExactly(recent)
+            assertThat(result.isCompleted).isFalse()
+        } finally {
+            timeline.complete(listOf(recent, old))
+        }
+        assertThat(result.await().history).containsExactly(recent, old).inOrder()
+        coVerify(exactly = 1) { songDao.getSummaries() }
+        coVerify(exactly = 1) { historyDao.getTrackSummaries() }
+        coVerify(exactly = 1) { historyDao.getAlbumSummaries() }
     }
 
     @Test fun loadTrackStatsUsesIndexedTrackKeys(): Unit = runBlocking {

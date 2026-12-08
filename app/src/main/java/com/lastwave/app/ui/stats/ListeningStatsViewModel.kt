@@ -144,25 +144,25 @@ class ListeningStatsViewModel @Inject constructor(
                 val snapshot = withContext(Dispatchers.IO) {
                     when (source) {
                         HomeStatsSource.LOCAL -> {
-                            val fast = localStatsRepository.loadFast(historyLimit = 120)
-                            val fastSnapshot = StatsSnapshot(
-                                generation = generation,
-                                source = source,
-                                history = fast.history,
-                                overall = fast.stats,
-                                tracks = fast.topTracks,
-                                artists = fast.topArtists,
-                                albums = fast.topAlbums,
-                                heatmap = activityHeatmap(fast.history),
-                                artworkByTrackKey = buildTrackArtMap(fast.topTracks),
-                                local = fast,
-                            )
-                            currentCoroutineContext().ensureActive()
-                            if (generation == loadGeneration && _uiState.value.selectedSource == source) {
-                                dataSnapshot = fastSnapshot
-                                recalculate()
+                            val full = localStatsRepository.loadStatsScreenData { fast ->
+                                val fastSnapshot = StatsSnapshot(
+                                    generation = generation,
+                                    source = source,
+                                    history = fast.history,
+                                    overall = fast.stats,
+                                    tracks = fast.topTracks,
+                                    artists = fast.topArtists,
+                                    albums = fast.topAlbums,
+                                    heatmap = activityHeatmap(fast.history),
+                                    artworkByTrackKey = buildTrackArtMap(fast.topTracks),
+                                    local = fast,
+                                )
+                                currentCoroutineContext().ensureActive()
+                                if (generation == loadGeneration && _uiState.value.selectedSource == source) {
+                                    dataSnapshot = fastSnapshot
+                                    recalculate()
+                                }
                             }
-                            val full = localStatsRepository.loadStatsScreenData()
                             StatsSnapshot(
                                 generation = generation,
                                 source = source,
@@ -178,8 +178,11 @@ class ListeningStatsViewModel @Inject constructor(
                         }
                         HomeStatsSource.LAST_FM -> {
                             val username = sessionPreferences.session.value.username
-                            val data = homeRepository.fetchInitialData(username, forceRefresh = forceRefresh).getOrThrow()
-                            val albums = homeRepository.fetchTopAlbums(username = username).getOrDefault(emptyList())
+                            val (data, albums) = coroutineScope {
+                                val dataDef = async { homeRepository.fetchInitialData(username, forceRefresh = forceRefresh).getOrThrow() }
+                                val albumsDef = async { homeRepository.fetchTopAlbums(username = username).getOrDefault(emptyList()) }
+                                dataDef.await() to albumsDef.await()
+                            }
                             val events = data.recent.tracks.mapNotNull { row ->
                                 val timestamp = row.date?.uts?.toLongOrNull()?.times(1000L) ?: return@mapNotNull null
                                 event(row.name, row.artist.displayName, timestamp, source, album = row.album.displayName)
