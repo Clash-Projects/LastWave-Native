@@ -119,6 +119,8 @@ import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.statusBarsIgnoringVisibility
+import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
@@ -502,27 +504,37 @@ internal fun FullPlayer(
     var lyricsControlsVisible by remember(currentTab) { mutableStateOf(true) }
     var headerControlsVisible by remember(track.videoId, track.title, currentTab) { mutableStateOf(true) }
     var headerControlsInteraction by remember(track.videoId, track.title, currentTab) { mutableIntStateOf(0) }
-    LaunchedEffect(track.videoId, track.title, currentTab, state.isPlaying, headerControlsInteraction) {
-        if (currentTab == FullPlayerTab.NOW_PLAYING) {
+    LaunchedEffect(isOpen, track.videoId, track.title, currentTab, state.isPlaying, headerControlsInteraction) {
+        if (isOpen && currentTab == FullPlayerTab.NOW_PLAYING) {
             headerControlsVisible = true
             delay(5_000L)
             headerControlsVisible = false
         }
     }
+    var showTrackMenu by remember(track.videoId, track.title) { mutableStateOf(false) }
+    val showHeader = !lyricsFullscreen &&
+        (currentTab != FullPlayerTab.LYRICS || lyricsControlsVisible || showLyricsOffsetDialog || showTrackMenu) &&
+        (currentTab != FullPlayerTab.NOW_PLAYING || headerControlsVisible)
+    val hiddenSystemBars = when {
+        !isOpen -> 0
+        lyricsFullscreen || videoFullscreenActive -> WindowInsetsCompat.Type.systemBars()
+        !showHeader -> WindowInsetsCompat.Type.statusBars()
+        else -> 0
+    }
     val view = LocalView.current
-    DisposableEffect(view, lyricsFullscreen) {
-        val fullscreenActive = lyricsFullscreen
+    // One owner prevents fullscreen cleanup from revealing bars while the header is hidden.
+    DisposableEffect(view, hiddenSystemBars) {
         val activity = generateSequence(view.context) { (it as? android.content.ContextWrapper)?.baseContext }
             .filterIsInstance<android.app.Activity>().firstOrNull()
         val controller = activity?.window?.let { WindowCompat.getInsetsController(it, view) }
         val previousBehavior = controller?.systemBarsBehavior
-        if (fullscreenActive) {
+        if (hiddenSystemBars != 0) {
             controller?.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
-            controller?.hide(WindowInsetsCompat.Type.systemBars())
+            controller?.hide(hiddenSystemBars)
         }
         onDispose {
-            if (fullscreenActive) {
-                controller?.show(WindowInsetsCompat.Type.systemBars())
+            if (hiddenSystemBars != 0) {
+                controller?.show(hiddenSystemBars)
                 previousBehavior?.let { controller?.systemBarsBehavior = it }
             }
         }
@@ -530,25 +542,16 @@ internal fun FullPlayer(
     DisposableEffect(view, videoFullscreenActive) {
         val activity = generateSequence(view.context) { (it as? android.content.ContextWrapper)?.baseContext }
             .filterIsInstance<android.app.Activity>().firstOrNull()
-        val controller = activity?.window?.let { WindowCompat.getInsetsController(it, view) }
-        val previousBehavior = controller?.systemBarsBehavior
         val originalOrientation = activity?.requestedOrientation
         if (videoFullscreenActive) {
             activity?.requestedOrientation = ActivityInfo.SCREEN_ORIENTATION_SENSOR_LANDSCAPE
-            controller?.systemBarsBehavior = WindowInsetsControllerCompat.BEHAVIOR_SHOW_TRANSIENT_BARS_BY_SWIPE
-            controller?.hide(WindowInsetsCompat.Type.systemBars())
         }
         onDispose {
-            if (videoFullscreenActive) {
-                controller?.show(WindowInsetsCompat.Type.systemBars())
-                previousBehavior?.let { controller?.systemBarsBehavior = it }
-                if (originalOrientation != null) {
-                    activity?.requestedOrientation = originalOrientation
-                }
+            if (videoFullscreenActive && originalOrientation != null) {
+                activity?.requestedOrientation = originalOrientation
             }
         }
     }
-    var showTrackMenu by remember(track.videoId, track.title) { mutableStateOf(false) }
     var showSignalPath by remember { mutableStateOf(false) }
     val autoMixUi = remember { AutoMixPopupState() }
     val autoMixTracks = remember(state.queue, track) {
@@ -1161,12 +1164,15 @@ internal fun FullPlayer(
             Column(
                 Modifier
                     .fillMaxSize()
-                    .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal)),
+                    .windowInsetsPadding(
+                        // Keep artwork steady when only the status bar follows the header timeout.
+                        (if (lyricsFullscreen || videoFullscreenActive) WindowInsets.safeDrawing
+                        else WindowInsets.safeDrawing.union(WindowInsets.statusBarsIgnoringVisibility))
+                            .only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal),
+                    ),
                 horizontalAlignment = Alignment.CenterHorizontally,
             ) {
                 // â”€â”€ Header: slimmer, calmer, premium â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€â”€
-                val showHeader = !lyricsFullscreen && (currentTab != FullPlayerTab.LYRICS || lyricsControlsVisible || showLyricsOffsetDialog || showTrackMenu) &&
-                    (currentTab != FullPlayerTab.NOW_PLAYING || headerControlsVisible)
                 // Keep the compact artwork's measured area stable while the header fades.
                 Box(Modifier.then(
                     if (currentTab == FullPlayerTab.NOW_PLAYING && !canvasFullBleedEnabled) {
