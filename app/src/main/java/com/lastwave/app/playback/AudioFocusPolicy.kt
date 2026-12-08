@@ -30,26 +30,17 @@ enum class AudioFocusAction {
      */
     PauseTransiently,
 
-    /** Keep playing, quietly. */
-    Duck,
-
     /** Nothing this player must do. */
     KeepPlaying,
 }
 
 /** Platform focus events mapped to those decisions. */
 object AudioFocusPolicy {
-    /** Quiet level used while an [AudioManager.AUDIOFOCUS_LOSS_TRANSIENT_CAN_DUCK] is held. */
-    const val DUCK_VOLUME = 0.25f
-
     fun actionFor(focusChange: Int): AudioFocusAction = when (focusChange) {
         AudioManager.AUDIOFOCUS_GAIN -> AudioFocusAction.Restore
         AudioManager.AUDIOFOCUS_LOSS -> AudioFocusAction.PausePermanently
-        AudioManager.AUDIOFOCUS_LOSS_TRANSIENT -> AudioFocusAction.PauseTransiently
-        AudioManager.AUDIOFOCUS_LOSS_TRANSIENT_CAN_DUCK -> AudioFocusAction.Duck
-        // AUDIOFOCUS_LOSS_TRANSIENT_EXCLUSIVE comes from recorders/assistants
-        // that only borrow the output briefly: it has no public constant on
-        // every SDK level, so it lands here and playback continues.
+        AudioManager.AUDIOFOCUS_LOSS_TRANSIENT,
+        AudioManager.AUDIOFOCUS_LOSS_TRANSIENT_CAN_DUCK -> AudioFocusAction.PauseTransiently
         else -> AudioFocusAction.KeepPlaying
     }
 }

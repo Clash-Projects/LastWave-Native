@@ -155,6 +155,7 @@ import kotlin.random.Random
      */
     @MainThread
 internal fun MusicPlayer.cancelCrossfade(endAutoMix: Boolean = true) {
+        pauseFadeAnimator?.end()
         if (endAutoMix) {
             autoMixCoordinator.get().endTransition()
         } else if (autoMixCoordinator.get().isBlending) {
@@ -255,6 +256,7 @@ internal fun MusicPlayer.logCrossfadeDecision(key: String, detail: String) {
 
     @MainThread
 internal fun MusicPlayer.updateCrossfade(positionMs: Long): Boolean {
+        if (pauseFadeAnimator != null) return false
         // hot-swap just pauses the fade
         if (hotSwapActive) return false
         // Podcast episodes are long-form speech: a crossfade would cut the
