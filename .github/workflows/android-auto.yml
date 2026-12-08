@@ -38,7 +38,7 @@ jobs:
         run: ./gradlew :app:testDebugUnitTest --tests 'com.lastwave.app.playback.auto.*' -PtargetAbis=x86_64 --stacktrace
       - name: Upload test reports
         if: failure()
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: android-auto-unit-results
           path: |
@@ -97,7 +97,7 @@ jobs:
         run: adb logcat -d -v threadtime > android-auto-logcat.txt || true
       - name: Upload service test reports and logcat
         if: failure()
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: android-auto-emulator-results
           path: |

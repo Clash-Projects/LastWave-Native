@@ -35,7 +35,7 @@ jobs:
         run: ./gradlew :app:assembleDebug --stacktrace --max-workers=2 -PtargetAbis=arm64-v8a
       - name: Upload validation reports and APK
         if: always()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@v7
         with:
           name: Android-localization-validation
           path: |
