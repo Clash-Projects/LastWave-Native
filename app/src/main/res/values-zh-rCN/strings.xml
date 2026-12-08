@@ -206,6 +206,13 @@
     <string name="settings_streaming_quality">流媒体音质</string>
     <string name="settings_download_quality">下载音质</string>
     <string name="settings_download_quality_select">Select at Download Time</string>
+    <string name="settings_auto_save_liked">Auto-save Liked Songs on play</string>
+    <string name="settings_auto_save_liked_on">Automatically download played songs in Liked Songs</string>
+    <string name="settings_auto_save_liked_off">Only download Liked Songs manually</string>
+    <string name="settings_auto_save_liked_quality">Auto-save Liked quality</string>
+    <string name="settings_auto_save_liked_quality_match">Match playing quality</string>
+    <string name="settings_auto_save_liked_quality_match_sub">Save the exact stream quality currently playing and reuse cached audio</string>
+    <string name="settings_auto_save_liked_quality_sub">Choose whether auto-saved Liked Songs match playback or force a specific quality</string>
     <string name="settings_bit_perfect">比特完美模式（直接输出）</string>
     <string name="settings_bit_perfect_sub">绕过所有 DSP、EQ 与音频处理，实现比特级精确还原</string>
     <string name="settings_crossfade">淡入淡出</string>
