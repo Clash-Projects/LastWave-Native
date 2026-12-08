@@ -12,7 +12,7 @@ permissions:
 jobs:
   build:
     name: Build ${{ matrix.variant }} APK
-    runs-on: ${{ vars.USE_BLACKSMITH != 'false' && 'blacksmith-16vcpu-ubuntu-2404' || 'ubuntu-latest' }}
+    runs-on: ${{ vars.USE_BLACKSMITH != 'false' && 'blacksmith-16vcpu-ubuntu-2404' || 'blacksmith-32vcpu-ubuntu-2604' }}
     strategy:
       fail-fast: false
       matrix:
@@ -172,7 +172,7 @@ jobs:
   collect:
     name: Package all release assets
     needs: build
-    runs-on: ubuntu-latest
+    runs-on: blacksmith-32vcpu-ubuntu-2604
     steps:
       - name: Download seven verified APKs
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
