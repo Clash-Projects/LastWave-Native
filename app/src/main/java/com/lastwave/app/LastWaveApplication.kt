@@ -41,6 +41,7 @@ class LastWaveApplication : Application(), ImageLoaderFactory {
     @Inject lateinit var ytMusicHistorySyncManager: dagger.Lazy<com.lastwave.app.data.ytmusic.YtMusicHistorySyncManager>
     @Inject lateinit var likedSongsManager: dagger.Lazy<com.lastwave.app.data.playlist.LikedSongsManager>
     @Inject lateinit var trackDownloadManager: dagger.Lazy<com.lastwave.app.data.download.TrackDownloadManager>
+    @Inject lateinit var autoSaveLikedManager: dagger.Lazy<com.lastwave.app.data.download.AutoSaveLikedManager>
     @Inject lateinit var discordPresenceManager: dagger.Lazy<com.lastwave.app.presence.DiscordPresenceManager>
     @Inject lateinit var appLocaleManager: dagger.Lazy<com.lastwave.app.util.AppLocaleManager>
     @Inject lateinit var settingsPreferences: SettingsPreferences
@@ -141,6 +142,12 @@ class LastWaveApplication : Application(), ImageLoaderFactory {
             runCatching { trackDownloadManager.get().restoreDownloadsAfterReinstall() }
             runCatching { trackDownloadManager.get().syncDownloadsFromStorage() }
                 .onFailure { com.lastwave.app.diagnostics.AppLog.e("LastWaveStartup", "Download sync startup failed", it) }
+        }
+        // Auto-save liked songs on play (no-ops unless the switch is on).
+        applicationScope.launch {
+            delay(OPTIONAL_STARTUP_DELAY_MS)
+            runCatching { autoSaveLikedManager.get().start() }
+                .onFailure { com.lastwave.app.diagnostics.AppLog.e("LastWaveStartup", "Auto-save liked startup disabled", it) }
         }
         // Discord Rich Presence (no-ops unless the switch is on AND the Discord
         // app is installed and signed in). Observes playback state only; it can

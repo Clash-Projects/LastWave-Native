@@ -431,7 +431,24 @@ internal data class ParsedDashManifest(
          * download really is lossless.
          */
         val codec: String = "",
+        /** Explicit segment URLs when `<SegmentList>` enumerates `<SegmentURL>` entries instead of `$Number$`. */
+        val segmentUrls: List<String> = emptyList(),
     )
+
+private fun resolveManifestUrl(baseUrlPrefix: String?, rawUrl: String): String {
+        val clean = rawUrl.replace("&amp;", "&").trim()
+        if (clean.startsWith("http://", ignoreCase = true) ||
+            clean.startsWith("https://", ignoreCase = true) ||
+            baseUrlPrefix.isNullOrBlank()
+        ) {
+            return clean
+        }
+        return if (baseUrlPrefix.endsWith("/") || clean.startsWith("/")) {
+            "${baseUrlPrefix.trimEnd('/')}/${clean.trimStart('/')}"
+        } else {
+            "$baseUrlPrefix$clean"
+        }
+    }
 
 internal fun TrackDownloadManager.parseTidalDashManifest(baseUrl: String): ParsedDashManifest? = runCatching {
         val trimmed = baseUrl.trim()
@@ -446,12 +463,16 @@ internal fun TrackDownloadManager.parseTidalDashManifest(baseUrl: String): Parse
             }
             trimmed.startsWith("<?xml") || trimmed.startsWith("<MPD") -> trimmed
             trimmed.startsWith("http://") || trimmed.startsWith("https://") -> {
-                if (trimmed.contains(".mpd", ignoreCase = true) || trimmed.contains("dash", ignoreCase = true)) {
-                    val req = Request.Builder().url(trimmed).get().build()
-                    downloadClient.newCall(req).execute().use { resp ->
-                        if (resp.isSuccessful) resp.body?.string().orEmpty() else ""
+                val req = Request.Builder().url(trimmed).get().build()
+                downloadClient.newCall(req).execute().use { resp ->
+                    if (!resp.isSuccessful) return@use ""
+                    val contentType = resp.header("Content-Type").orEmpty().lowercase()
+                    if (contentType.startsWith("audio/") && !contentType.contains("dash") && !contentType.contains("xml")) {
+                        return@use ""
                     }
-                } else ""
+                    val body = resp.body?.string().orEmpty()
+                    if (body.contains("<MPD", ignoreCase = true)) body else ""
+                }
             }
             else -> return@runCatching null
         }
@@ -461,38 +482,35 @@ internal fun TrackDownloadManager.parseTidalDashManifest(baseUrl: String): Parse
             ?: Regex("""<Initialization\s+[^>]*sourceURL=["']([^"']+)["']""", RegexOption.IGNORE_CASE).find(xmlStr)
             ?: Regex("""sourceURL=["']([^"']+)["']""", RegexOption.IGNORE_CASE).find(xmlStr)
             ?: return@runCatching null
-        var initUrl = initMatch.groupValues[1].replace("&amp;", "&")
-
-        val mediaMatch = Regex("""media=["']([^"']+)["']""", RegexOption.IGNORE_CASE).find(xmlStr)
-            ?: Regex("""<SegmentTemplate\s+[^>]*media=["']([^"']+)["']""", RegexOption.IGNORE_CASE).find(xmlStr)
-            ?: Regex("""<SegmentURL\s+[^>]*media=["']([^"']+)["']""", RegexOption.IGNORE_CASE).find(xmlStr)
-            ?: return@runCatching null
-        var mediaTemplate = mediaMatch.groupValues[1].replace("&amp;", "&")
 
         val baseMatch = Regex("""<BaseURL[^>]*>([^<]+)</BaseURL>""", RegexOption.IGNORE_CASE).find(xmlStr)
         val baseUrlPrefix = baseMatch?.groupValues?.get(1)?.trim()?.replace("&amp;", "&")
             ?: if (trimmed.startsWith("http://") || trimmed.startsWith("https://")) {
                 trimmed.substringBeforeLast('/') + "/"
             } else null
-        if (!baseUrlPrefix.isNullOrBlank()) {
-            if (!initUrl.startsWith("http://", ignoreCase = true) && !initUrl.startsWith("https://", ignoreCase = true)) {
-                initUrl = if (baseUrlPrefix.endsWith("/") || initUrl.startsWith("/")) {
-                    "${baseUrlPrefix.trimEnd('/')}/${initUrl.trimStart('/')}"
-                } else {
-                    "$baseUrlPrefix$initUrl"
-                }
-            }
-            if (!mediaTemplate.startsWith("http://", ignoreCase = true) && !mediaTemplate.startsWith("https://", ignoreCase = true)) {
-                mediaTemplate = if (baseUrlPrefix.endsWith("/") || mediaTemplate.startsWith("/")) {
-                    "${baseUrlPrefix.trimEnd('/')}/${mediaTemplate.trimStart('/')}"
-                } else {
-                    "$baseUrlPrefix$mediaTemplate"
-                }
-            }
-        }
+
+        val initUrl = resolveManifestUrl(baseUrlPrefix, initMatch.groupValues[1])
         if (!initUrl.startsWith("http://", ignoreCase = true) && !initUrl.startsWith("https://", ignoreCase = true)) {
             return@runCatching null
         }
+
+        val explicitSegmentMatches = Regex(
+            """<SegmentURL\b[^>]*\bmedia=["']([^"']+)["']""",
+            RegexOption.IGNORE_CASE,
+        ).findAll(xmlStr).map { resolveManifestUrl(baseUrlPrefix, it.groupValues[1]) }
+            .filter { it.startsWith("http://", ignoreCase = true) || it.startsWith("https://", ignoreCase = true) }
+            .toList()
+
+        val hasNumberTemplate = explicitSegmentMatches.isEmpty() ||
+            explicitSegmentMatches.any { it.contains("\$Number") }
+        val resolvedExplicitUrls = if (!hasNumberTemplate) explicitSegmentMatches else emptyList()
+
+        val mediaMatch = Regex("""media=["']([^"']+)["']""", RegexOption.IGNORE_CASE).find(xmlStr)
+            ?: Regex("""<SegmentTemplate\s+[^>]*media=["']([^"']+)["']""", RegexOption.IGNORE_CASE).find(xmlStr)
+            ?: Regex("""<SegmentURL\s+[^>]*media=["']([^"']+)["']""", RegexOption.IGNORE_CASE).find(xmlStr)
+            ?: if (resolvedExplicitUrls.isNotEmpty()) null else return@runCatching null
+        val mediaTemplate = resolvedExplicitUrls.firstOrNull()
+            ?: resolveManifestUrl(baseUrlPrefix, mediaMatch!!.groupValues[1])
         if (!mediaTemplate.startsWith("http://", ignoreCase = true) && !mediaTemplate.startsWith("https://", ignoreCase = true)) {
             return@runCatching null
         }
@@ -504,13 +522,15 @@ internal fun TrackDownloadManager.parseTidalDashManifest(baseUrl: String): Parse
             ?.lowercase()
             .orEmpty()
 
-        var count = 0
-        val sRegex = Regex("""<S\s+[^>]*>""", RegexOption.IGNORE_CASE)
-        for (match in sRegex.findAll(xmlStr)) {
-            val sTag = match.value
-            val rMatch = Regex("""r=["']?(\d+)["']?""", RegexOption.IGNORE_CASE).find(sTag)
-            val r = rMatch?.groupValues?.get(1)?.toIntOrNull() ?: 0
-            count += 1 + r
+        var count = resolvedExplicitUrls.size
+        if (count <= 0) {
+            val sRegex = Regex("""<S\s+[^>]*>""", RegexOption.IGNORE_CASE)
+            for (match in sRegex.findAll(xmlStr)) {
+                val sTag = match.value
+                val rMatch = Regex("""r=["']?(\d+)["']?""", RegexOption.IGNORE_CASE).find(sTag)
+                val r = rMatch?.groupValues?.get(1)?.toIntOrNull() ?: 0
+                count += 1 + r
+            }
         }
         if (count <= 0) {
             val durationMatch = Regex("""mediaPresentationDuration=["']PT(?:(\d+)H)?(?:(\d+)M)?(?:([\d.]+)S)?["']""", RegexOption.IGNORE_CASE).find(xmlStr)
@@ -538,6 +558,7 @@ internal fun TrackDownloadManager.parseTidalDashManifest(baseUrl: String): Parse
             segmentCount = count,
             startNumber = startNumber,
             codec = codec,
+            segmentUrls = resolvedExplicitUrls,
         )
     }.getOrNull()
 
@@ -558,33 +579,57 @@ internal suspend fun TrackDownloadManager.downloadDashSegmentsToTempFile(
         mediaTemplate: String,
         segmentCount: Int,
         startNumber: Int = 1,
+        segmentUrls: List<String> = emptyList(),
         headers: Map<String, String>,
         target: File,
     ): DashFetchResult = withContext(Dispatchers.IO) {
-        val totalParts = segmentCount + 1
+        val urlsToFetch = if (segmentUrls.isNotEmpty()) {
+            segmentUrls
+        } else {
+            val endNumber = startNumber + segmentCount - 1
+            (startNumber..endNumber).map { segIndex ->
+                mediaTemplate.replace(Regex("""\${'$'}Number(?:%0(\d+)d)?\${'$'}""")) { m ->
+                    val pad = m.groupValues.getOrNull(1)?.toIntOrNull()
+                    if (pad != null) segIndex.toString().padStart(pad, '0') else segIndex.toString()
+                }
+            }
+        }
+        val expectedCount = urlsToFetch.size
+        val totalParts = expectedCount + 1
         var completedParts = 0
         var totalBytesWritten = 0L
         var stoppedEarly = false
         val targetStream = FileOutputStream(target, false)
 
-        try {
-            // 1. Download initialization segment (0.mp4) containing ftyp and moov boxes
-            val initReq = Request.Builder()
-                .url(initUrl)
-                .apply {
-                    headers.forEach { (k, v) -> addHeader(k, v) }
-                    if (headers.keys.none { it.equals("User-Agent", ignoreCase = true) }) {
-                        addHeader("User-Agent", DOWNLOAD_USER_AGENT)
+        suspend fun fetchSegmentBytes(url: String, allow404Stop: Boolean): ByteArray? =
+            retryInterruptedTransfer(downloadKey, onConnectionStateChanged = {}) {
+                val req = Request.Builder()
+                    .url(url)
+                    .apply {
+                        headers.forEach { (k, v) -> addHeader(k, v) }
+                        if (headers.keys.none { it.equals("User-Agent", ignoreCase = true) }) {
+                            addHeader("User-Agent", DOWNLOAD_USER_AGENT)
+                        }
+                    }
+                    .build()
+                downloadClient.newCall(req).execute().use { resp ->
+                    if (allow404Stop && resp.code == 404) return@use null
+                    if (!resp.isSuccessful) throw DownloadHttpException(resp.code)
+                    val body = resp.body ?: throw DownloadProtocolException("Empty DASH response body")
+                    try {
+                        body.bytes()
+                    } catch (error: IOException) {
+                        throw DownloadInterruptedException("Connection interrupted while reading DASH chunk", error)
                     }
                 }
-                .build()
-
-            downloadClient.newCall(initReq).execute().use { resp ->
-                if (!resp.isSuccessful) throw IOException("Failed to download DASH init chunk: HTTP ${resp.code}")
-                val body = resp.body ?: throw IOException("Empty DASH init body")
-                val copied = body.byteStream().copyTo(targetStream, DOWNLOAD_BUFFER_SIZE)
-                totalBytesWritten += copied
             }
+
+        try {
+            // 1. Download initialization segment (0.mp4) containing ftyp and moov boxes
+            val initBytes = fetchSegmentBytes(initUrl, allow404Stop = false)
+                ?: throw IOException("Failed to download DASH init chunk")
+            targetStream.write(initBytes)
+            totalBytesWritten += initBytes.size.toLong()
             completedParts++
             val initPercent = ((completedParts * 100) / totalParts).coerceIn(0, 100)
             updateProgress(
@@ -597,36 +642,15 @@ internal suspend fun TrackDownloadManager.downloadDashSegmentsToTempFile(
             )
 
             // 2. Download media segments in order and append directly to the file
-            val endNumber = startNumber + segmentCount - 1
-            for (segIndex in startNumber..endNumber) {
+            for ((index, segUrl) in urlsToFetch.withIndex()) {
                 currentCoroutineContext().ensureActive()
-                val segUrl = mediaTemplate.replace(Regex("""\${'$'}Number(?:%0(\d+)d)?\${'$'}""")) { m ->
-                    val pad = m.groupValues.getOrNull(1)?.toIntOrNull()
-                    if (pad != null) segIndex.toString().padStart(pad, '0') else segIndex.toString()
+                val segBytes = fetchSegmentBytes(segUrl, allow404Stop = index > 0)
+                if (segBytes == null) {
+                    stoppedEarly = true
+                    break
                 }
-                val segReq = Request.Builder()
-                    .url(segUrl)
-                    .apply {
-                        headers.forEach { (k, v) -> addHeader(k, v) }
-                        if (headers.keys.none { it.equals("User-Agent", ignoreCase = true) }) {
-                            addHeader("User-Agent", DOWNLOAD_USER_AGENT)
-                        }
-                    }
-                    .build()
-
-                var stopThis = false
-                downloadClient.newCall(segReq).execute().use { resp ->
-                    if (resp.code == 404 && segIndex > startNumber) {
-                        stopThis = true
-                        stoppedEarly = true
-                        return@use
-                    }
-                    if (!resp.isSuccessful) throw IOException("Failed to download DASH segment $segIndex: HTTP ${resp.code}")
-                    val body = resp.body ?: throw IOException("Empty body for DASH segment $segIndex")
-                    val copied = body.byteStream().copyTo(targetStream, DOWNLOAD_BUFFER_SIZE)
-                    totalBytesWritten += copied
-                }
-                if (stopThis) break
+                targetStream.write(segBytes)
+                totalBytesWritten += segBytes.size.toLong()
 
                 completedParts++
                 val percent = ((completedParts * 100) / totalParts).coerceIn(0, 100)
@@ -639,7 +663,7 @@ internal suspend fun TrackDownloadManager.downloadDashSegmentsToTempFile(
                         formatBadge = formatBadge,
                     )
                 )
-                if (percent % 10 == 0 || segIndex == segmentCount) {
+                if (percent % 10 == 0 || index == urlsToFetch.lastIndex) {
                     runCatching {
                         showDownloadNotification(notificationId, downloadKey, title, artist, percent, false, formatBadge)
                     }
@@ -651,7 +675,7 @@ internal suspend fun TrackDownloadManager.downloadDashSegmentsToTempFile(
                 bytesWritten = totalBytesWritten,
                 stoppedEarly = stoppedEarly,
                 completedSegments = completedParts - 1,
-                expectedSegments = segmentCount,
+                expectedSegments = expectedCount,
             )
         } finally {
             runCatching { targetStream.close() }
@@ -831,7 +855,7 @@ internal fun TrackDownloadManager.isDashUrl(url: String, mime: String = ""): Boo
             mime.contains("dash", ignoreCase = true)
     }
 
-internal fun TrackDownloadManager.detectValidContainer(file: File): String? = runCatching {
+internal fun detectAudioContainer(file: File): String? = runCatching {
         if (file.length() < 12L) return@runCatching null
         val header = ByteArray(12)
         RandomAccessFile(file, "r").use { input ->
@@ -847,6 +871,17 @@ internal fun TrackDownloadManager.detectValidContainer(file: File): String? = ru
             else -> null
         }
     }.getOrNull()
+
+internal fun mimeTypeForContainer(container: String): String? = when (container) {
+    "m4a" -> "audio/mp4"
+    "webm" -> "audio/webm"
+    "opus" -> "audio/ogg"
+    "mp3" -> "audio/mpeg"
+    "flac" -> "audio/flac"
+    else -> null
+}
+
+internal fun TrackDownloadManager.detectValidContainer(file: File): String? = detectAudioContainer(file)
 
 internal fun TrackDownloadManager.hasExpectedContainer(file: File, extension: String): Boolean = runCatching {
         if (file.length() < 12L) return@runCatching false

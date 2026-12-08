@@ -20,6 +20,7 @@ import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.SwapHoriz
 import androidx.compose.material.icons.rounded.Vibration
 import com.lastwave.app.data.local.CELLULAR_QUALITY_AUTO
+import com.lastwave.app.data.local.DOWNLOAD_QUALITY_MATCH_PLAYING
 import com.lastwave.app.data.local.DOWNLOAD_QUALITY_SELECT_AT_DOWNLOAD_TIME
 import com.lastwave.app.data.local.musicHapticsConfig
 import com.lastwave.app.playback.haptics.MusicHapticsConfig
@@ -559,6 +560,7 @@ fun SettingsScreen(
     var showQualityDialog by remember { mutableStateOf(false) }
     var editingCellularQuality by remember { mutableStateOf(false) }
     var showDownloadQualityDialog by remember { mutableStateOf(false) }
+    var showAutoSaveQualityDialog by remember { mutableStateOf(false) }
     var showHiResStartDialog by remember { mutableStateOf(false) }
     var showSeekbarStyleDialog by remember { mutableStateOf(false) }
     var showNowPlayingDesignDialog by remember { mutableStateOf(false) }
@@ -1228,6 +1230,48 @@ fun SettingsScreen(
                                 position = position,
                                 isHighlighted = (highlightedSettingId == "audio.download_lyrics"),
                             )
+                        }
+                        add { position ->
+                            SettingsToggleCard(
+                                icon = Icons.Rounded.Favorite,
+                                iconContainer = MaterialTheme.colorScheme.secondaryContainer,
+                                iconTint = MaterialTheme.colorScheme.onSecondaryContainer,
+                                title = stringResource(R.string.settings_auto_save_liked),
+                                subtitle = if (misc.autoSaveLikedOnPlay) {
+                                    stringResource(R.string.settings_auto_save_liked_on)
+                                } else {
+                                    stringResource(R.string.settings_auto_save_liked_off)
+                                },
+                                checked = misc.autoSaveLikedOnPlay,
+                                onCheckedChange = viewModel::setAutoSaveLikedOnPlay,
+                                position = position,
+                                isHighlighted = (highlightedSettingId == "audio.auto_save_liked"),
+                            )
+                        }
+                        if (misc.autoSaveLikedOnPlay) {
+                            add { position ->
+                                val autoSaveQualitySubtitle = when (misc.autoSaveLikedQuality) {
+                                    DOWNLOAD_QUALITY_MATCH_PLAYING -> stringResource(R.string.settings_auto_save_liked_quality_match)
+                                    28 -> textContext.getString(R.string.set_atmos_sub)
+                                    27 -> textContext.getString(R.string.set_hi_res_24_bit_192_khz_flac)
+                                    7 -> textContext.getString(R.string.set_hi_res_24_bit_96_khz_flac)
+                                    6 -> textContext.getString(R.string.dl_cd_quality)
+                                    5 -> textContext.getString(R.string.set_standard_320_kbps_mp3)
+                                    4 -> textContext.getString(R.string.set_data_saver_96_kbps_he_aac)
+                                    -1 -> "YouTube Music (AAC / Opus)"
+                                    else -> stringResource(R.string.settings_auto_save_liked_quality_match)
+                                }
+                                SettingsActionCard(
+                                    icon = Icons.Rounded.CloudDownload,
+                                    iconContainer = MaterialTheme.colorScheme.secondaryContainer,
+                                    iconTint = MaterialTheme.colorScheme.onSecondaryContainer,
+                                    title = stringResource(R.string.settings_auto_save_liked_quality),
+                                    subtitle = autoSaveQualitySubtitle,
+                                    onClick = { showAutoSaveQualityDialog = true },
+                                    position = position,
+                                    isHighlighted = (highlightedSettingId == "audio.auto_save_liked_quality"),
+                                )
+                            }
                         }
                         if (!isIgnored) {
                             add { position ->
@@ -3547,9 +3591,22 @@ fun SettingsScreen(
         )
     }
 
-    if (showDownloadQualityDialog) {
-        val downloadTiers = listOf(
-            Triple(DOWNLOAD_QUALITY_SELECT_AT_DOWNLOAD_TIME, stringResource(R.string.settings_download_quality_select), textContext.getString(R.string.dl_quality_ask_sub) to "SELECT"),
+    if (showDownloadQualityDialog || showAutoSaveQualityDialog) {
+        val isAutoSavePicker = showAutoSaveQualityDialog
+        val pickerTiers = listOf(
+            if (isAutoSavePicker) {
+                Triple(
+                    DOWNLOAD_QUALITY_MATCH_PLAYING,
+                    stringResource(R.string.settings_auto_save_liked_quality_match),
+                    stringResource(R.string.settings_auto_save_liked_quality_match_sub) to "AUTO",
+                )
+            } else {
+                Triple(
+                    DOWNLOAD_QUALITY_SELECT_AT_DOWNLOAD_TIME,
+                    stringResource(R.string.settings_download_quality_select),
+                    textContext.getString(R.string.dl_quality_ask_sub) to "SELECT",
+                )
+            },
             Triple(28, "Dolby Atmos", textContext.getString(R.string.set_spatial_audio_sub) to "ATMOS"),
             Triple(27, textContext.getString(R.string.set_hi_res_audio_max), textContext.getString(R.string.dl_studio_quality_sub) to "24-BIT / 192k"),
             Triple(7, textContext.getString(R.string.set_hi_res_audio), "24-bit / 96 kHz • Studio FLAC" to "24-BIT / 96k"),
@@ -3560,9 +3617,13 @@ fun SettingsScreen(
         )
         val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
         val haptic = androidx.compose.ui.platform.LocalHapticFeedback.current
+        val activeSelectedQuality = if (isAutoSavePicker) misc.autoSaveLikedQuality else misc.downloadQuality
 
         ModalBottomSheet(
-            onDismissRequest = { showDownloadQualityDialog = false },
+            onDismissRequest = {
+                showDownloadQualityDialog = false
+                showAutoSaveQualityDialog = false
+            },
             sheetState = sheetState,
             shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
             containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
@@ -3607,12 +3668,20 @@ fun SettingsScreen(
                     Spacer(Modifier.width(14.dp))
                     Column {
                         Text(
-                            textContext.getString(R.string.settings_download_quality),
+                            if (isAutoSavePicker) {
+                                stringResource(R.string.settings_auto_save_liked_quality)
+                            } else {
+                                textContext.getString(R.string.settings_download_quality)
+                            },
                             style = MaterialTheme.typography.titleLarge,
                             fontWeight = FontWeight.Bold,
                         )
                         Text(
-                            textContext.getString(R.string.set_download_format_sub),
+                            if (isAutoSavePicker) {
+                                stringResource(R.string.settings_auto_save_liked_quality_sub)
+                            } else {
+                                textContext.getString(R.string.set_download_format_sub)
+                            },
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
@@ -3626,14 +3695,19 @@ fun SettingsScreen(
                 )
 
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    downloadTiers.forEach { (qualityId, title, meta) ->
+                    pickerTiers.forEach { (qualityId, title, meta) ->
                         val (subtitle, badge) = meta
-                        val isSelected = misc.downloadQuality == qualityId
+                        val isSelected = activeSelectedQuality == qualityId
                         Surface(
                             onClick = {
                                 haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.ContextClick)
-                                viewModel.setDownloadQuality(qualityId)
-                                showDownloadQualityDialog = false
+                                if (isAutoSavePicker) {
+                                    viewModel.setAutoSaveLikedQuality(qualityId)
+                                    showAutoSaveQualityDialog = false
+                                } else {
+                                    viewModel.setDownloadQuality(qualityId)
+                                    showDownloadQualityDialog = false
+                                }
                             },
                             shape = RoundedCornerShape(20.dp),
                             color = if (isSelected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerHigh,
