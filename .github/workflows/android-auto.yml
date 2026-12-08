@@ -24,7 +24,7 @@ concurrency:
 jobs:
   auto-unit-tests:
     name: Auto focused unit tests
-    runs-on: ${{ vars.USE_BLACKSMITH != 'false' && 'blacksmith-4vcpu-ubuntu-2404' || 'ubuntu-latest' }}
+    runs-on: ${{ vars.USE_BLACKSMITH != 'false' && 'blacksmith-4vcpu-ubuntu-2404' || 'blacksmith-16vcpu-ubuntu-2604' }}
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
@@ -48,10 +48,10 @@ jobs:
 
   auto-media-controller-emulator:
     name: Auto browser and controller emulator
-    runs-on: ubuntu-latest
+    runs-on: blacksmith-16vcpu-ubuntu-2604
     timeout-minutes: 60
     steps:
-      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+      - uses: useblacksmith/checkout@v1 # v7.0.1
       - uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: temurin
