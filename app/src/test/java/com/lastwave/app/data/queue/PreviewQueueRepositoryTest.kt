@@ -1,7 +1,7 @@
 package com.lastwave.app.data.queue
 
 import android.content.Context
-import androidx.test.core.app.ApplicationProvider
+import org.robolectric.RuntimeEnvironment
 import com.google.common.truth.Truth.assertThat
 import com.lastwave.app.playback.PlayableTrack
 import kotlinx.coroutines.CoroutineScope
@@ -25,7 +25,7 @@ import org.robolectric.annotation.Config
 @RunWith(RobolectricTestRunner::class)
 @Config(manifest = Config.NONE)
 class PreviewQueueRepositoryTest {
-    private val context = ApplicationProvider.getApplicationContext<Context>()
+    private val context: Context = RuntimeEnvironment.getApplication()
     private val file = File(context.filesDir, "preview_queues.json")
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val tracks = (1..40).map { PlayableTrack("Song $it", "Artist $it", videoId = "id$it") }
