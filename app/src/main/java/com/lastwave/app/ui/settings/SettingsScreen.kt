@@ -3,6 +3,7 @@ package com.lastwave.app.ui.settings
 import androidx.compose.material3.HorizontalDivider
 import com.lastwave.app.data.scrobbler.ExtraService
 import com.lastwave.app.data.local.SeekbarStyle
+import com.lastwave.app.data.local.MiniPlayerTimelineStyle
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
@@ -185,6 +186,8 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.FilterChip
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.widthIn
@@ -1816,7 +1819,7 @@ fun SettingsScreen(
                         item {
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     SectionLabel(textContext.getString(R.string.set_controls_and_layout))
-                    SettingsGroup(rowCount = 4) { index, position ->
+                    SettingsGroup(rowCount = if (misc.miniPlayerTimelineEnabled) 6 else 5) { index, position ->
                         when (index) {
                             0 -> SettingsActionCard(
                                 icon = Icons.Rounded.AutoAwesome,
@@ -1856,7 +1859,7 @@ fun SettingsScreen(
                                 position = position,
                                 isHighlighted = (highlightedSettingId == "appearance.button_now_playing"),
                             )
-                            else -> SettingsToggleCard(
+                            3 -> SettingsToggleCard(
                                 icon = Icons.Rounded.SmartDisplay,
                                 iconContainer = MaterialTheme.colorScheme.tertiaryContainer,
                                 iconTint = MaterialTheme.colorScheme.onTertiaryContainer,
@@ -1866,6 +1869,45 @@ fun SettingsScreen(
                                 onCheckedChange = viewModel::setMusicVideoFullBleed,
                                 position = position,
                             )
+                            4 -> SettingsToggleCard(
+                                icon = Icons.Rounded.Waves,
+                                iconContainer = MaterialTheme.colorScheme.secondaryContainer,
+                                iconTint = MaterialTheme.colorScheme.onSecondaryContainer,
+                                title = stringResource(R.string.settings_mini_player_timeline),
+                                subtitle = stringResource(R.string.settings_mini_player_timeline_sub),
+                                checked = misc.miniPlayerTimelineEnabled,
+                                onCheckedChange = viewModel::setMiniPlayerTimelineEnabled,
+                                position = position,
+                                isHighlighted = (highlightedSettingId == "appearance.mini_player_timeline"),
+                            )
+                            else -> Box {
+                                var menuExpanded by remember { mutableStateOf(false) }
+                                SettingsActionCard(
+                                    icon = Icons.Rounded.Waves,
+                                    iconContainer = MaterialTheme.colorScheme.secondaryContainer,
+                                    iconTint = MaterialTheme.colorScheme.onSecondaryContainer,
+                                    title = stringResource(R.string.settings_mini_player_timeline_style),
+                                    subtitle = stringResource(misc.miniPlayerTimelineStyle.titleRes),
+                                    onClick = { menuExpanded = true },
+                                    position = position,
+                                )
+                                DropdownMenu(expanded = menuExpanded, onDismissRequest = { menuExpanded = false }) {
+                                    MiniPlayerTimelineStyle.entries.forEach { style ->
+                                        DropdownMenuItem(
+                                            text = { Text(stringResource(style.titleRes)) },
+                                            onClick = {
+                                                viewModel.setMiniPlayerTimelineStyle(style)
+                                                menuExpanded = false
+                                            },
+                                            trailingIcon = {
+                                                if (misc.miniPlayerTimelineStyle == style) {
+                                                    Icon(Icons.Rounded.Check, contentDescription = null)
+                                                }
+                                            },
+                                        )
+                                    }
+                                }
+                            }
                         }
                     }
                 }
