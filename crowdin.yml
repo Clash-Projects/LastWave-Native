@@ -1,3 +1,18 @@
 files:
   - source: /app/src/main/res/values/*strings*.xml
     translation: /app/src/main/res/values-%android_code%/%original_file_name%
+    languages_mapping:
+      android_code:
+        ar: ar
+        bn: bn
+        de: de
+        es-ES: es
+        fr: fr
+        hi: hi
+        id: in
+        it: it
+        ja: ja
+        ko: ko
+        ru: ru
+        tr: tr
+        vi: vi
