@@ -28,26 +28,14 @@ class AudioFocusPolicyTest {
     }
 
     @Test
-    fun `a may-duck request only lowers the level`() {
+    fun `a may-duck request pauses until focus returns`() {
         assertThat(AudioFocusPolicy.actionFor(AudioManager.AUDIOFOCUS_LOSS_TRANSIENT_CAN_DUCK))
-            .isEqualTo(AudioFocusAction.Duck)
-    }
-
-    @Test
-    fun `an unlisted exclusive borrow keeps playback untouched`() {
-        assertThat(AudioFocusPolicy.actionFor(AudioManager.AUDIOFOCUS_NONE))
-            .isEqualTo(AudioFocusAction.KeepPlaying)
+            .isEqualTo(AudioFocusAction.PauseTransiently)
     }
 
     @Test
     fun `unknown focus events do not touch playback`() {
         assertThat(AudioFocusPolicy.actionFor(AudioManager.AUDIOFOCUS_NONE))
             .isEqualTo(AudioFocusAction.KeepPlaying)
-    }
-
-    @Test
-    fun `duck level is audible but clearly behind the other source`() {
-        assertThat(AudioFocusPolicy.DUCK_VOLUME).isGreaterThan(0f)
-        assertThat(AudioFocusPolicy.DUCK_VOLUME).isLessThan(0.5f)
     }
 }
