@@ -37,6 +37,7 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.lastwave.app.ui.common.LocalAmbientAnimationsActive
 import kotlinx.coroutines.delay
+import kotlin.math.PI
 import kotlin.math.sin
 
 private fun Color.shiftTonal(lightnessDelta: Float, saturationScale: Float): Color {
@@ -242,15 +243,16 @@ fun WaveformSlider(
                 val primaryBrush = Brush.horizontalGradient(activeColors, 0f, activeWidth)
 
                 if (ampPx > 0.1f) {
-                    // One broad, independently moving mound per layer.
-                    buildFluidWave(phantomWavePath, splitX, topOfBase,
-                        ampPx * 0.79f, phase, 0.82f, 16, 1.8f, 7)
-                    buildFluidWave(mainWavePath, splitX, topOfBase,
-                        ampPx, phase, 0.88f, 20, 0.1f, 9)
-                    buildFluidWave(accentWavePath, splitX, topOfBase,
-                        ampPx * 0.57f, phase, 0.76f, 24, 3.1f, 11)
-                    buildFluidWave(highlightWavePath, splitX, topOfBase,
-                        ampPx * 0.58f, phase, 0.86f, 29, 4.7f, 13)
+                    // Fixed-scale travelling bumps. Only short played regions
+                    // reduce the width, and their height decreases with it.
+                    buildFluidWave(phantomWavePath, w, splitX, topOfBase,
+                        ampPx * 0.79f, phase, 0.40f, 0.46f, 23, 0.34f, 7)
+                    buildFluidWave(mainWavePath, w, splitX, topOfBase,
+                        ampPx, phase, 0.44f, 0.49f, 24, 0.08f, 9)
+                    buildFluidWave(accentWavePath, w, splitX, topOfBase,
+                        ampPx * 0.57f, phase, 0.34f, 0.40f, 26, 0.57f, 11)
+                    buildFluidWave(highlightWavePath, w, splitX, topOfBase,
+                        ampPx * 0.58f, phase, 0.38f, 0.43f, 27, 0.78f, 13)
                 }
 
                 clipPath(maskPath) {
@@ -311,56 +313,78 @@ fun WaveformSlider(
     }
 }
 
-/** Builds one rounded mound with monotonic rise and fall and flat tangents. */
+/**
+ * A train of broad, rounded bumps moving only from left to right.
+ * Every bump has its own complete contour; edge fading changes height,
+ * never the shape of the crest or its descending shoulder.
+ */
 private fun buildFluidWave(
     path: Path,
+    width: Float,
     playedWidth: Float,
     baseline: Float,
     amplitude: Float,
     phase: Float,
     widthFraction: Float,
+    spacingFraction: Float,
     speed: Int,
     offset: Float,
     breathingSpeed: Int,
 ) {
     path.reset()
-    path.moveTo(0f, baseline)
-    if (playedWidth <= 0f || amplitude <= 0f) {
-        path.lineTo(playedWidth, baseline)
-        path.close()
-        return
+    if (width <= 0f || playedWidth <= 0f || amplitude <= 0f) return
+
+    val naturalWidth = width * widthFraction
+    // Leave space for a bump to enter and exit, even early in a song.
+    val bumpWidth = minOf(naturalWidth, playedWidth * 0.68f)
+    val halfWidth = bumpWidth * 0.5f
+    val spacing = width * spacingFraction
+    if (bumpWidth <= 0f || spacing <= 0f) return
+
+    // Keep short waves proportionally low instead of making tall spikes.
+    val widthRatio = (bumpWidth / naturalWidth).coerceIn(0f, 1f)
+    val heightScale = widthRatio
+    val breathing = 0.90f + 0.10f * sin(phase * breathingSpeed + offset * TWO_PI)
+    val travel = phase / TWO_PI * speed + offset
+    val cycle = travel - kotlin.math.floor(travel)
+
+    // A centre wraps only outside the visible support of a bump. All visible
+    // centres move in the same direction, with no ping-pong reversal.
+    var center = cycle * spacing - spacing
+    val fadeDistance = minOf(width * 0.075f, (playedWidth - bumpWidth) * 0.5f)
+        .coerceAtLeast(0.001f)
+    while (center <= playedWidth + halfWidth) {
+        val left = center - halfWidth
+        val right = center + halfWidth
+        if (left >= 0f && right <= playedWidth) {
+            val enter = waveEdgeFade(left / fadeDistance)
+            val exit = waveEdgeFade((playedWidth - right) / fadeDistance)
+            val height = amplitude * heightScale * breathing * enter * exit
+            if (height > 0.001f) {
+                val crest = baseline - height
+                // Two monotonic cubics with matched horizontal tangents.
+                // A broad top and gentle, symmetric shoulders, no cusp.
+                path.moveTo(left, baseline)
+                path.cubicTo(
+                    left + halfWidth * 0.42f, baseline,
+                    center - halfWidth * 0.52f, crest,
+                    center, crest,
+                )
+                path.cubicTo(
+                    center + halfWidth * 0.52f, crest,
+                    right - halfWidth * 0.42f, baseline,
+                    right, baseline,
+                )
+                path.close()
+            }
+        }
+        center += spacing
     }
+}
 
-    val travel = phase * speed + offset
-    val breathing = 0.90f + 0.10f * sin(phase * breathingSpeed + offset)
-    val crestY = baseline - amplitude * breathing
-
-    // Shift the entire mound smoothly, without multiplying its height by
-    // another envelope (which previously distorted the descending shoulder).
-    val span = playedWidth * widthFraction
-    val position = 0.5f + 0.5f * sin(travel)
-    val startX = (playedWidth - span) * position
-    val endX = startX + span
-    val crestFraction = 0.50f + 0.16f * sin(travel + 0.85f)
-    val crestX = startX + span * crestFraction
-    val rise = crestX - startX
-    val fall = endX - crestX
-
-    // Both cubic segments have horizontal tangents at the crest and base.
-    // Ordered control points and monotonic Y values prevent dips or spikes.
-    path.lineTo(startX, baseline)
-    path.cubicTo(
-        startX + rise * 0.36f, baseline,
-        crestX - rise * 0.44f, crestY,
-        crestX, crestY,
-    )
-    path.cubicTo(
-        crestX + fall * 0.44f, crestY,
-        endX - fall * 0.36f, baseline,
-        endX, baseline,
-    )
-    path.lineTo(playedWidth, baseline)
-    path.close()
+private fun waveEdgeFade(value: Float): Float {
+    val t = value.coerceIn(0f, 1f)
+    return t * t * (3f - 2f * t)
 }
 
 private const val TWO_PI = 6.2831855f
