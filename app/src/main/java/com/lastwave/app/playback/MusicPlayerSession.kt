@@ -233,7 +233,7 @@ internal fun Throwable.causeChain(): Sequence<Throwable> =
         generateSequence(this) { it.cause }.take(12)
 
 /** Remote stream URLs expire, so only local file/content URLs survive a restart. */
-private fun PlayableTrack.persistable(): PlayableTrack {
+internal fun PlayableTrack.persistable(): PlayableTrack {
     val isLocal = playbackUrl?.let { url ->
         url.startsWith("/") || url.startsWith("content://") || url.startsWith("file://")
     } == true
@@ -247,6 +247,7 @@ internal fun MusicPlayer.persistPlaybackSession() {
         }
         if (sourceQueue.isEmpty()) return
         val sourceIndex = snapshot.currentIndex.coerceIn(sourceQueue.indices)
+        previewQueueRepository.get().recordQueue(sourceQueue, snapshot.sourceLabel, sourceIndex)
         // A queue that fits is saved whole. Trimming played songs off the
         // front shrank playlists after a restart, and under shuffle those
         // "earlier" list positions are usually songs that have not played yet.

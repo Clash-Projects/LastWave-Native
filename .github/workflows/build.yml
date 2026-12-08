@@ -56,6 +56,7 @@ jobs:
           --tests 'com.lastwave.app.ui.home.*'
           --tests 'com.lastwave.app.data.repository.LocalStatsRepositoryTest'
           --tests 'com.lastwave.app.data.local.*'
+          --tests 'com.lastwave.app.data.queue.*'
           --tests 'com.lastwave.app.ui.stats.*'
           --tests 'com.lastwave.app.data.generate.*'
           --tests 'com.lastwave.app.ui.genres.*'

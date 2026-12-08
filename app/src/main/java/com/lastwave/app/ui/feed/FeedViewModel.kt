@@ -111,11 +111,32 @@ class FeedViewModel @Inject constructor(
     private val previewQueueRepository: com.lastwave.app.data.queue.PreviewQueueRepository? = null,
 ) : ViewModel() {
 
-    val previewQueues: StateFlow<List<com.lastwave.app.data.queue.PreviewQueue>> =
-        previewQueueRepository?.previewQueues ?: MutableStateFlow(emptyList())
+    val previewQueues: StateFlow<List<com.lastwave.app.data.queue.PreviewQueue>> = combine(
+        previewQueueRepository?.previewQueues ?: MutableStateFlow(emptyList()),
+        musicPlayer.state.map { state ->
+            state.queue.takeIf { it.isNotEmpty() }?.let { tracks ->
+                com.lastwave.app.data.queue.PreviewQueue(
+                    id = com.lastwave.app.data.queue.NOW_PLAYING_QUEUE_ID,
+                    title = "Now Playing",
+                    timestamp = 0L,
+                    tracks = tracks,
+                    artworkUrl = state.current?.artworkUrl,
+                    currentIndex = state.currentIndex.coerceIn(tracks.indices),
+                )
+            }
+        }.distinctUntilChanged(),
+    ) { saved, active ->
+        if (active == null) saved else listOf(active) + saved.filterNot {
+            com.lastwave.app.data.queue.samePreviewTracks(it.tracks, active.tracks)
+        }
+    }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptyList())
 
     fun playPreviewQueue(queue: com.lastwave.app.data.queue.PreviewQueue) {
-        musicPlayer.playQueue(queue.tracks, 0, sourceLabel = queue.title)
+        if (queue.id == com.lastwave.app.data.queue.NOW_PLAYING_QUEUE_ID) {
+            if (!musicPlayer.state.value.isPlaying) musicPlayer.togglePlayPause()
+        } else if (queue.tracks.isNotEmpty()) {
+            musicPlayer.resumeQueue(queue.tracks, queue.currentIndex.coerceIn(queue.tracks.indices), sourceLabel = queue.title)
+        }
     }
 
     private val recommendationExclusionKeys = discoverRepository.observeRecommendationExclusions()
@@ -607,12 +628,14 @@ class FeedViewModel @Inject constructor(
                 it.topTracksRaw + it.recentTracksRaw + it.ytMusicRecentRaw +
                     it.ytMusicLikedRaw
             }.orEmpty()
-            if (session.requestCount == 0 && profileTracks.isNotEmpty()) {
-                val personalSeedIds = profileTracks.mapNotNull { it.youtubeVideoIdOrNull() }
-                    .distinct()
+            if (session.requestCount == 0) {
+                val localSeeds = heard.filter { it.playCount > 0 && it.playCount >= it.skipCount }
+                    .sortedByDescending { it.totalPlayTimeMs }
+                    .take(24)
                     .shuffled()
-                    .take(12)
-                session.enqueueSeeds(personalSeedIds)
+                    .mapNotNull { it.videoId?.takeIf(String::isNotBlank) }
+                val profileSeeds = profileTracks.mapNotNull { it.youtubeVideoIdOrNull() }
+                session.enqueueSeeds((localSeeds + profileSeeds).distinct().take(12))
             }
             val resolvedKeys = buildSet {
                 addAll(heard.map { GeneratedTrack(it.title, it.artist).key })

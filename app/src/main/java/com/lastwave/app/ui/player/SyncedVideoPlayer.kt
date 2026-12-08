@@ -920,16 +920,13 @@ fun SyncedCoverVideoPlayer(
         }
 
         // Switch between the inline video and the portrait artwork background.
-        if (onEnterPortraitFullscreen != null) {
+        if (onEnterPortraitFullscreen != null && !fullBleed) {
             AnimatedVisibility(
                 visible = controlsVisible,
                 enter = fadeIn(),
                 exit = fadeOut(),
                 modifier = Modifier
-                    .align(if (fullBleed) Alignment.TopEnd else Alignment.BottomEnd)
-                    .then(if (fullBleed) Modifier
-                        .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal))
-                        .padding(top = 116.dp) else Modifier)
+                    .align(Alignment.BottomEnd)
                     .padding(10.dp),
             ) {
                 Surface(
@@ -951,7 +948,7 @@ fun SyncedCoverVideoPlayer(
                         )
                         Spacer(Modifier.width(4.dp))
                         Text(
-                            text = if (fullBleed) "16:9" else "9:16",
+                            text = "9:16",
                             style = MaterialTheme.typography.labelSmall,
                             fontWeight = FontWeight.Bold,
                             color = Color.White,

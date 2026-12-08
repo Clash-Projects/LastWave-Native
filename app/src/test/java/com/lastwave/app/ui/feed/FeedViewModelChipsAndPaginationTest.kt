@@ -31,6 +31,7 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.setMain
@@ -129,6 +130,33 @@ class FeedViewModelChipsAndPaginationTest {
             tasteProfileProvider,
             previewQueueRepository,
         )
+    }
+
+    @Test
+    fun activeQueueComesFirstAndItsSavedDuplicateIsHidden() = kotlinx.coroutines.runBlocking<Unit> {
+        val tracks = (1..40).map { com.lastwave.app.playback.PlayableTrack("Song $it", "Artist", videoId = "id$it") }
+        val saved = com.lastwave.app.data.queue.PreviewQueue("saved", "My playlist", 1L, tracks, currentIndex = 25)
+        val other = saved.copy(id = "other", title = "Other queue", tracks = tracks.reversed())
+        coEvery { previewQueueRepository.previewQueues } returns MutableStateFlow(listOf(saved, other))
+        coEvery { musicPlayer.state } returns MutableStateFlow(
+            com.lastwave.app.playback.MusicPlayerState(queue = tracks, current = tracks[25], currentIndex = 25),
+        )
+        val vm = createViewModel()
+        val queues = kotlinx.coroutines.withTimeout(5_000) {
+            vm.previewQueues.first { it.isNotEmpty() }
+        }
+        assertThat(queues.map { it.id }).containsExactly(com.lastwave.app.data.queue.NOW_PLAYING_QUEUE_ID, "other").inOrder()
+        assertThat(queues[0].currentIndex).isEqualTo(25)
+        assertThat(queues[0].tracks).hasSize(40)
+    }
+
+    @Test
+    fun previewQueueResumesAtTheSavedTrackWithoutTrimmingEarlierSongs() {
+        val tracks = (1..40).map { com.lastwave.app.playback.PlayableTrack("Song $it", "Artist") }
+        val queue = com.lastwave.app.data.queue.PreviewQueue("saved", "My playlist", 1L, tracks, currentIndex = 25)
+        val vm = createViewModel()
+        vm.playPreviewQueue(queue)
+        coVerify(exactly = 1) { musicPlayer.resumeQueue(tracks, 25, "My playlist") }
     }
 
     @Test

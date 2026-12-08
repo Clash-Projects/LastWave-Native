@@ -480,14 +480,6 @@ internal fun MusicPlayer.enableOneTimeShuffleOnPlayer(currentIndex: Int) {
         }
         player.shuffleModeEnabled = false
         oneTimeShuffleActive = true
- *  of starting the songs over; manual next keeps wrapping. */
-internal fun MusicPlayer.nextQueueIndex(state: MusicPlayerState, wrap: Boolean = true): Int {
-        val queue = state.queue
-        if (queue.isEmpty()) return C.INDEX_UNSET
-        val start = (state.currentIndex + 1).coerceAtLeast(0)
-        val ordered = (start until queue.size) + if (wrap) (0 until start) else emptyList()
-        return ordered.firstOrNull { it != state.currentIndex && queue[it].mediaIdKey() !in unavailableMediaIds }
-            ?: C.INDEX_UNSET
     }
 
 @MainThread

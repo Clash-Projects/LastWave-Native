@@ -552,14 +552,17 @@ internal fun PlayerModeButton(
     val scale by animateFloatAsState(
         if (pressed) 0.92f else 1f, ExpressiveMotion.spatialSpring(), label = "modePress",
     )
+    val glassActive = useGlass && isLiquidGlassBackdropSupported() && LocalLiquidGlassBackdrop.current != null
     val container by animateColorAsState(
-        if (active) MaterialTheme.colorScheme.primaryContainer
+        if (active && glassActive) MaterialTheme.colorScheme.primary.copy(alpha = 0.22f)
+        else if (active) MaterialTheme.colorScheme.primaryContainer
         else if (useGlass) liquidGlassContainerColor(background)
         else background,
         label = "modeContainer",
     )
     val content by animateColorAsState(
-        if (active) MaterialTheme.colorScheme.onPrimaryContainer else foreground, label = "modeContent",
+        if (active && glassActive) MaterialTheme.colorScheme.primary
+        else if (active) MaterialTheme.colorScheme.onPrimaryContainer else foreground, label = "modeContent",
     )
     val glassModifier = if (useGlass) {
         Modifier.liquidGlassChrome(shape, LocalLiquidGlass.current, LiquidGlassPreset.PlayerControls, interactionSource = interaction)
@@ -607,9 +610,10 @@ internal fun PlayerUtilityControls(
 ) {
     val textContext = LocalContext.current
     val colors = MaterialTheme.colorScheme
-    val pillForeground = colors.onSecondaryContainer
-    val railColor = colors.surfaceContainerLow
-    val segmentColor = colors.secondaryContainer
+    val glass = LocalLiquidGlass.current
+    val pillForeground = if (glass) LocalPlayerForeground.current else colors.onSecondaryContainer
+    val railColor = if (glass) Color.Transparent else colors.surfaceContainerLow
+    val segmentColor = if (glass) pillForeground.copy(alpha = 0.14f) else colors.secondaryContainer
     val iconSize = if (isTranslucent) 19.dp else 20.dp
     val pillHeight = if (isTranslucent) 58.dp else 62.dp
 
@@ -642,7 +646,7 @@ internal fun PlayerUtilityControls(
                     topEnd = CornerSize(8.dp), bottomEnd = CornerSize(8.dp),
                 ),
                 iconSize = iconSize,
-                useGlass = false,
+                useGlass = glass,
                 modifier = Modifier.weight(1f).fillMaxHeight(),
             )
             val eqEnabled by remember(player) { player.isEqualizerEnabled }
@@ -665,7 +669,7 @@ internal fun PlayerUtilityControls(
                 foreground = pillForeground,
                 shape = RoundedCornerShape(8.dp),
                 iconSize = iconSize,
-                useGlass = false,
+                useGlass = glass,
                 modifier = Modifier.weight(1f).fillMaxHeight(),
                 haptic = HapticFeedbackType.ContextClick,
             )
@@ -685,7 +689,7 @@ internal fun PlayerUtilityControls(
                     topEnd = CornerSize(50), bottomEnd = CornerSize(50),
                 ),
                 iconSize = iconSize,
-                useGlass = false,
+                useGlass = glass,
                 modifier = Modifier.weight(1f).fillMaxHeight(),
                 // Repeat one is the last stop before off.
                 haptic = if (state.repeatMode == Player.REPEAT_MODE_ONE) HapticFeedbackType.ToggleOff else HapticFeedbackType.ToggleOn,

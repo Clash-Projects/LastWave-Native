@@ -671,7 +671,7 @@ internal fun FullPlayer(
         label = "playerAmbientDeep",
     )
 
-    val solidSurface = MaterialTheme.colorScheme.surfaceContainerLowest
+    val solidSurface = MaterialTheme.colorScheme.surfaceContainerHigh
     val heroArtworkVisible = showFullBleed && currentTab == FullPlayerTab.NOW_PLAYING &&
         (!track.artworkUrl.isNullOrBlank() || !resolvedAmbientUrl.isNullOrBlank() || activeCanvas != null)
     val solidBackgroundVisible = nowPlayingBackgroundStyle == NowPlayingBackgroundStyle.SOLID &&
@@ -757,7 +757,7 @@ internal fun FullPlayer(
         LocalLyricsStyleState provides LyricsStyleState(lyricsStyle, onSetLyricsStyle),
     ) {
     Surface(
-        color = if (isSolidBg) MaterialTheme.colorScheme.surfaceContainerLowest else MaterialTheme.colorScheme.surface,
+        color = if (isSolidBg) solidSurface else MaterialTheme.colorScheme.surface,
         modifier = Modifier
             .fillMaxSize()
             .graphicsLayer {
@@ -963,7 +963,7 @@ internal fun FullPlayer(
                     )
                     Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = if (isLyricsTab) 0.24f else 0.14f)))
                 } else if (!canvasMotionVisible && isSolidBg) {
-                    Box(Modifier.fillMaxSize().background(if (heroArtworkVisible) Color.Black else MaterialTheme.colorScheme.surfaceContainerLowest))
+                    Box(Modifier.fillMaxSize().background(if (heroArtworkVisible) Color.Black else solidSurface))
                 } else if (!canvasMotionVisible) {
                     // Dynamic ambient lyrics gradient overlay: subtly shifts line-by-line strictly
                     // using the album cover art palette, preserving zero text visibility issues.
