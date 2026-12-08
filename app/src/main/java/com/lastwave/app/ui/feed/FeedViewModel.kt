@@ -185,7 +185,6 @@ class FeedViewModel @Inject constructor(
     private var chipJob: Job? = null
     private var loadMoreJob: Job? = null
     private var musicSession: MusicRecommendationSession? = null
-    private val recentlyShownMusicKeys = linkedSetOf<String>()
     private var requestGeneration: Long = 0L
     private var lastLoadedMillis: Long = 0L
 
@@ -243,7 +242,7 @@ class FeedViewModel @Inject constructor(
                 val tracks = if (forceRotate) {
                     discoverRepository.nextBatch(8)
                 } else if (cached.isNotEmpty()) {
-                    cached.take(8)
+                    cached.takeLast(8)
                 } else {
                     discoverRepository.nextBatch(8)
                 }
@@ -425,8 +424,8 @@ class FeedViewModel @Inject constructor(
             MusicRecommendationSession(
                 api = innerTube,
                 chip = chip,
-                previouslyShown = synchronized(recentlyShownMusicKeys) { recentlyShownMusicKeys.toSet() },
-                batchSize = 24,
+                previouslyShown = discoverRepository.shownRecommendationKeys(),
+                batchSize = 12,
             )
         } else null
         musicSession = session
@@ -449,12 +448,13 @@ class FeedViewModel @Inject constructor(
         chipJob = viewModelScope.launch(Dispatchers.IO) {
             try {
                 if (session != null) {
+                    val cachedHome = _uiState.value.feedData.takeIf {
+                        !refreshing && chip.params.isNullOrBlank() && chip.browseId.isNullOrBlank() && it.nativeShelves.isNotEmpty()
+                    }
                     val preloadedPage = async(Dispatchers.IO) {
-                        if (!chip.params.isNullOrBlank() || !chip.browseId.isNullOrBlank()) {
-                            innerTube.fetchHomeChip(chip)
-                        } else {
-                            innerTube.fetchHomePage()
-                        }
+                        cachedHome?.let { HomePage(shelves = it.nativeShelves, continuationToken = it.homeContinuationToken) }
+                            ?: if (!chip.params.isNullOrBlank() || !chip.browseId.isNullOrBlank()) innerTube.fetchHomeChip(chip)
+                            else innerTube.fetchHomePage()
                     }
                     session.setInitialHomePage { preloadedPage.await() }
                 }
@@ -597,7 +597,7 @@ class FeedViewModel @Inject constructor(
             val heardDef = async { runCatching { songPlayStatsDao.getAll() }.getOrDefault(emptyList()) }
             val profileDef = async { withTimeoutOrNull(650L) { runCatching { tasteProfileProvider.get() }.getOrNull() } }
             val extraDef = async {
-                runCatching { discoverRepository.heardDiscoverySignals() }
+                runCatching { discoverRepository.heardLocalDiscoverySignals() }
                     .getOrDefault(emptySet<String>() to emptySet())
             }
             val heard = heardDef.await()
@@ -605,7 +605,7 @@ class FeedViewModel @Inject constructor(
             val (extraKeys, extraVideoIds) = extraDef.await()
             val profileTracks = profile?.let {
                 it.topTracksRaw + it.recentTracksRaw + it.ytMusicRecentRaw +
-                    it.ytMusicLikedRaw + it.ytMusicFeedRaw
+                    it.ytMusicLikedRaw
             }.orEmpty()
             if (session.requestCount == 0 && profileTracks.isNotEmpty()) {
                 val personalSeedIds = profileTracks.mapNotNull { it.youtubeVideoIdOrNull() }
@@ -639,13 +639,10 @@ class FeedViewModel @Inject constructor(
         )
     }
 
-    private fun rememberMusicRecommendations(shelves: List<HomeShelf>) = synchronized(recentlyShownMusicKeys) {
-        shelves.flatMap { it.items }.filterIsInstance<HomeShelfItem.Track>().forEach {
-            recentlyShownMusicKeys += GeneratedTrack(it.track.title, it.track.artist).key
-        }
-        while (recentlyShownMusicKeys.size > 2_000) {
-            recentlyShownMusicKeys.remove(recentlyShownMusicKeys.first())
-        }
+    private suspend fun rememberMusicRecommendations(shelves: List<HomeShelf>) {
+        val tracks = shelves.flatMap { it.items }.filterIsInstance<HomeShelfItem.Track>()
+            .map { GeneratedTrack(it.track.title, it.track.artist) }
+        discoverRepository.rememberShownRecommendations(tracks)
     }
 
     private fun shelfFingerprint(shelf: HomeShelf): String {
@@ -730,7 +727,7 @@ class FeedViewModel @Inject constructor(
 
     private fun enqueuePlayableTracks(playable: List<PlayableTrack>) {
         if (playable.isEmpty()) return
-        musicPlayer.appendTracksToQueue(playable)
+        musicPlayer.playNext(playable)
         android.os.Handler(android.os.Looper.getMainLooper()).post {
             android.widget.Toast.makeText(
                 appContext,

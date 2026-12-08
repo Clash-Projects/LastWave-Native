@@ -347,6 +347,10 @@ open class MainShellActivity : androidx.fragment.app.FragmentActivity() {
 
     private fun handleNavigationIntent(intent: Intent?) {
         if (intent == null) return
+        if (intent.action == com.lastwave.app.data.newreleases.NewReleaseNotifications.ACTION_OPEN) {
+            runCatching { appRouteNavigator.get().navigateTo(Screen.NewReleases.route) }
+            return
+        }
         if (intent.getStringExtra("widget_navigation") == "search") {
             runCatching { appRouteNavigator.get().navigateTo(Screen.Search.createRoute()) }
             return

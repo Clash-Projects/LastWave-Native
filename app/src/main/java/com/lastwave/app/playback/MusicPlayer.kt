@@ -3215,12 +3215,15 @@ class MusicPlayer @Inject constructor(
         }
     }
 
-    fun playNext(track: PlayableTrack) = onMain {
-        val enriched = track.withYoutubeArtwork()
+    fun playNext(track: PlayableTrack) = playNext(listOf(track))
+
+    fun playNext(tracks: List<PlayableTrack>) = onMain {
+        val fresh = tracks.distinctBy(PlayableTrack::queueKey).map { it.withYoutubeArtwork() }
+        if (fresh.isEmpty()) return@onMain
         if (isCasting) {
             _state.update { snapshot ->
                 val queue = snapshot.queue.toMutableList()
-                queue.add((snapshot.currentIndex + 1).coerceIn(0, queue.size), enriched)
+                queue.addAll((snapshot.currentIndex + 1).coerceIn(0, queue.size), fresh)
                 snapshot.copy(queue = queue)
             }
             persistPlaybackSession()
@@ -3230,16 +3233,17 @@ class MusicPlayer @Inject constructor(
         val wasEmpty = player.mediaItemCount == 0
         val currentIndex = player.currentMediaItemIndex
         val index = (currentIndex + 1).coerceIn(0, player.mediaItemCount)
-        player.addMediaItem(index, enriched.toMediaItem())
-        // Under shuffle the insert lands at a random permutation spot;
-        // pin it directly after the current track so it truly plays next.
-        placeInsertedIndexInShuffleOrder(index, last = false)
+        val order = if (player.shuffleModeEnabled) currentPlayOrder() else emptyList()
+        player.addMediaItems(index, fresh.map { it.toMediaItem() })
+        if (order.isNotEmpty()) {
+            player.setShuffleOrder(DefaultShuffleOrder(
+                playOrderWithInsertedNext(order, currentIndex, index, fresh.size).toIntArray(),
+                Random.nextLong(),
+            ))
+        }
         refresh(player)
         enrichUpcomingQueue(currentIndex.coerceAtLeast(0))
-        val nextIndex = if (player.shuffleModeEnabled) player.nextMediaItemIndex else (currentIndex + 1)
-        if (nextIndex != C.INDEX_UNSET && nextIndex in 0 until player.mediaItemCount) {
-            preloadNextTrack(nextIndex, player.getMediaItemAt(nextIndex).toPlayableTrack())
-        }
+        preloadNextTrack(index, player.getMediaItemAt(index).toPlayableTrack())
         if (wasEmpty || wasEnded) {
             player.seekToDefaultPosition(index)
             player.prepare()

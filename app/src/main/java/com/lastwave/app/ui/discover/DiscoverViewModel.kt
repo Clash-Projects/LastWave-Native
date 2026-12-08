@@ -106,7 +106,7 @@ class DiscoverViewModel @Inject constructor(
     fun refresh() {
         viewModelScope.launch {
             _uiState.update { it.copy(isRefreshing = true, endReached = false) }
-            repository.reset()
+            repository.reset(clearShown = false)
             try {
                 repository.nextBatch(INITIAL_BATCH_SIZE)
                 _uiState.update { it.copy(isRefreshing = false, tracks = repository.getCachedFeed()) }
@@ -118,7 +118,7 @@ class DiscoverViewModel @Inject constructor(
 
     fun surpriseMe() {
         viewModelScope.launch {
-            repository.reset()
+            repository.reset(clearShown = false)
             _uiState.update { it.copy(isLoading = true, endReached = false) }
             try {
                 repository.nextBatch(INITIAL_BATCH_SIZE)

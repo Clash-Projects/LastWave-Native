@@ -3,7 +3,6 @@ package com.lastwave.app.ui.settings
 import androidx.compose.material3.HorizontalDivider
 import com.lastwave.app.data.scrobbler.ExtraService
 import com.lastwave.app.data.local.SeekbarStyle
-import com.lastwave.app.data.local.MiniPlayerTimelineStyle
 
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedContent
@@ -1819,7 +1818,7 @@ fun SettingsScreen(
                         item {
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     SectionLabel(textContext.getString(R.string.set_controls_and_layout))
-                    SettingsGroup(rowCount = if (misc.miniPlayerTimelineEnabled) 6 else 5) { index, position ->
+                    SettingsGroup(rowCount = 5) { index, position ->
                         when (index) {
                             0 -> SettingsActionCard(
                                 icon = Icons.Rounded.AutoAwesome,
@@ -1874,40 +1873,16 @@ fun SettingsScreen(
                                 iconContainer = MaterialTheme.colorScheme.secondaryContainer,
                                 iconTint = MaterialTheme.colorScheme.onSecondaryContainer,
                                 title = stringResource(R.string.settings_mini_player_timeline),
-                                subtitle = stringResource(R.string.settings_mini_player_timeline_sub),
-                                checked = misc.miniPlayerTimelineEnabled,
+                                subtitle = stringResource(
+                                    if (theme?.liquidGlass == true) R.string.settings_mini_player_timeline_glass_disabled
+                                    else R.string.settings_mini_player_timeline_sub,
+                                ),
+                                checked = misc.miniPlayerTimelineEnabled && theme?.liquidGlass != true,
                                 onCheckedChange = viewModel::setMiniPlayerTimelineEnabled,
+                                enabled = theme?.liquidGlass != true,
                                 position = position,
                                 isHighlighted = (highlightedSettingId == "appearance.mini_player_timeline"),
                             )
-                            else -> Box {
-                                var menuExpanded by remember { mutableStateOf(false) }
-                                SettingsActionCard(
-                                    icon = Icons.Rounded.Waves,
-                                    iconContainer = MaterialTheme.colorScheme.secondaryContainer,
-                                    iconTint = MaterialTheme.colorScheme.onSecondaryContainer,
-                                    title = stringResource(R.string.settings_mini_player_timeline_style),
-                                    subtitle = stringResource(misc.miniPlayerTimelineStyle.titleRes),
-                                    onClick = { menuExpanded = true },
-                                    position = position,
-                                )
-                                DropdownMenu(expanded = menuExpanded, onDismissRequest = { menuExpanded = false }) {
-                                    MiniPlayerTimelineStyle.entries.forEach { style ->
-                                        DropdownMenuItem(
-                                            text = { Text(stringResource(style.titleRes)) },
-                                            onClick = {
-                                                viewModel.setMiniPlayerTimelineStyle(style)
-                                                menuExpanded = false
-                                            },
-                                            trailingIcon = {
-                                                if (misc.miniPlayerTimelineStyle == style) {
-                                                    Icon(Icons.Rounded.Check, contentDescription = null)
-                                                }
-                                            },
-                                        )
-                                    }
-                                }
-                            }
                         }
                     }
                 }

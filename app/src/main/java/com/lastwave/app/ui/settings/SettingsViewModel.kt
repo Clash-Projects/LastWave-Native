@@ -14,7 +14,6 @@ import com.lastwave.app.data.local.AppLanguage
 import com.lastwave.app.data.local.EqualizerSettings
 import com.lastwave.app.data.local.MiscSettings
 import com.lastwave.app.data.local.SeekbarStyle
-import com.lastwave.app.data.local.MiniPlayerTimelineStyle
 import com.lastwave.app.playback.usb.UsbExclusivePrefs
 import com.lastwave.app.playback.haptics.MusicHapticsConfig
 import com.lastwave.app.playback.haptics.MusicHapticsEngineMode
@@ -720,10 +719,6 @@ class SettingsViewModel @Inject constructor(
 
     fun setMiniPlayerTimelineEnabled(enabled: Boolean) = launchSettingsAction("update mini player timeline setting") {
         settingsPreferences.setMiniPlayerTimelineEnabled(enabled)
-    }
-
-    fun setMiniPlayerTimelineStyle(style: MiniPlayerTimelineStyle) = launchSettingsAction("update mini player timeline style") {
-        settingsPreferences.setMiniPlayerTimelineStyle(style)
     }
 
     fun setNowPlayingMiniLyricsEnabled(enabled: Boolean) = launchSettingsAction("update mini lyrics setting") {

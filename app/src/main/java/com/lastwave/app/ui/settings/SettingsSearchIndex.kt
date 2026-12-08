@@ -800,8 +800,8 @@ object SettingsSearchIndex {
                 SettingsEntry(
                     id = "appearance.mini_player_timeline",
                     title = "Mini player timeline",
-                    subtitle = "Show song progress on the Material 3 mini player",
-                    keywords = listOf("mini player", "timeline", "progress", "ring", "line", "border", "pill", "material 3"),
+                    subtitle = "Show song progress around the mini player pill",
+                    keywords = listOf("mini player", "timeline", "progress", "border", "pill", "material 3"),
                     icon = Icons.Rounded.Waves,
                     iconContainer = { MaterialTheme.colorScheme.secondaryContainer },
                     iconTint = { MaterialTheme.colorScheme.onSecondaryContainer },

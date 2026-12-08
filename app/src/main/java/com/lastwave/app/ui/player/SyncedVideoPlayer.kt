@@ -779,17 +779,14 @@ fun SyncedCoverVideoPlayer(
             }
         }
 
-        // Top controls bar with sleek glass styling
+        // The portrait canvas uses the main player controls.
         AnimatedVisibility(
-            visible = controlsVisible,
+            visible = controlsVisible && !fullBleed,
             enter = fadeIn(),
             exit = fadeOut(),
             modifier = Modifier
                 .align(Alignment.TopCenter)
-                .fillMaxWidth()
-                .then(if (fullBleed) Modifier
-                    .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal))
-                    .padding(top = 64.dp) else Modifier),
+                .fillMaxWidth(),
         ) {
             Row(
                 modifier = Modifier

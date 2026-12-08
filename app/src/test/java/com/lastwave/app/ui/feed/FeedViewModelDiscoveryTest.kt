@@ -63,7 +63,14 @@ class FeedViewModelDiscoveryTest {
         coEvery { sessionPreferences.session } returns MutableStateFlow(SessionData(username = "test_user"))
         coEvery { settingsPreferences.settings } returns MutableStateFlow(mockk(relaxed = true))
         coEvery { songPlayStatsDao.getAll() } returns emptyList()
-        coEvery { discoverRepository.heardDiscoverySignals() } returns (emptySet<String>() to emptySet())
+        coEvery { discoverRepository.heardLocalDiscoverySignals() } returns (emptySet<String>() to emptySet())
+        val shownKeys = mutableSetOf<String>()
+        coEvery { discoverRepository.shownRecommendationKeys() } answers { shownKeys.toSet() }
+        coEvery { discoverRepository.rememberShownRecommendations(any()) } coAnswers {
+            firstArg<List<GeneratedTrack>>().forEach {
+                shownKeys += com.lastwave.app.util.normalizedDiscoveryKey(it.name, it.artist)
+            }
+        }
     }
 
     @After

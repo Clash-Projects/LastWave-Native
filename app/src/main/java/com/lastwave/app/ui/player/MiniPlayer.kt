@@ -108,7 +108,6 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
@@ -279,7 +278,6 @@ import kotlinx.coroutines.flow.update
 import com.lastwave.app.data.playlist.PlaylistRepository
 import com.lastwave.app.data.playlist.SavedPlaylist
 import com.lastwave.app.data.playlist.LIKED_SONGS_MODE
-import com.lastwave.app.data.local.MiniPlayerTimelineStyle
 import com.lastwave.app.playback.MusicPlayer
 import com.lastwave.app.playback.MusicPlayerState
 import com.lastwave.app.playback.PlaybackChromeState
@@ -445,7 +443,6 @@ internal fun MiniPlayer(
     bottomPadding: androidx.compose.ui.unit.Dp,
     edgeToEdge: Boolean,
     timelineEnabled: Boolean = false,
-    timelineStyle: MiniPlayerTimelineStyle = MiniPlayerTimelineStyle.BORDER,
     backdrop: Backdrop? = LocalLiquidGlassBackdrop.current,
     /** Root bounds of the visible card (after padding), for the open/close morph. */
     onCardBounds: ((androidx.compose.ui.geometry.Rect) -> Unit)? = null,
@@ -810,16 +807,6 @@ internal fun MiniPlayer(
                                 }
                             }
                         }
-                        if (timelineEnabled && timelineStyle == MiniPlayerTimelineStyle.RING) {
-                            MiniPlayerTimeline(
-                                progressState = progressState,
-                                trackKey = timelineTrackKey,
-                                fallbackDurationMs = track.durationMs ?: 0L,
-                                isPlaying = state.isPlaying && !state.isBuffering,
-                                style = timelineStyle,
-                                modifier = Modifier.requiredSize(52.dp),
-                            )
-                        }
                     }
 
                     // Material You Expressive Next button with morphing shapes and rounded SkipNext icon
@@ -846,13 +833,12 @@ internal fun MiniPlayer(
                     }
                 }
             }
-            if (timelineEnabled && timelineStyle != MiniPlayerTimelineStyle.RING) {
+            if (timelineEnabled) {
                 MiniPlayerTimeline(
                     progressState = progressState,
                     trackKey = timelineTrackKey,
                     fallbackDurationMs = track.durationMs ?: 0L,
                     isPlaying = state.isPlaying && !state.isBuffering,
-                    style = timelineStyle,
                     modifier = Modifier.matchParentSize(),
                 )
             }
