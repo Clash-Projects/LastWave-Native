@@ -128,7 +128,6 @@ import androidx.compose.material.icons.rounded.Dashboard
 import androidx.compose.material.icons.rounded.Lyrics
 import androidx.compose.material.icons.rounded.CloudUpload
 import androidx.compose.material.icons.rounded.Mic
-import androidx.compose.material.icons.rounded.MultitrackAudio
 import androidx.compose.material.icons.rounded.NotificationsActive
 import androidx.compose.material.icons.rounded.Waves
 import com.lastwave.app.data.local.LyricsProvider
@@ -1391,7 +1390,7 @@ fun SettingsScreen(
                                 isHighlighted = (highlightedSettingId == "audio.system_audio_effects"),
                             )
                             8 -> SettingsToggleCard(
-                                icon = Icons.Rounded.MultitrackAudio,
+                                icon = SettingsServiceGlyphs.StudioClarity,
                                 iconContainer = MaterialTheme.colorScheme.secondaryContainer,
                                 iconTint = MaterialTheme.colorScheme.onSecondaryContainer,
                                 title = stringResource(R.string.settings_studio_clarity),

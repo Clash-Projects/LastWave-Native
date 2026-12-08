@@ -81,7 +81,6 @@ import androidx.compose.material.icons.rounded.History
 import androidx.compose.material.icons.rounded.Language
 import androidx.compose.material.icons.rounded.Lyrics
 import androidx.compose.material.icons.rounded.LinearScale
-import androidx.compose.material.icons.rounded.MultitrackAudio
 import androidx.compose.material.icons.rounded.Mic
 import androidx.compose.material.icons.rounded.NotificationsActive
 import androidx.compose.material.icons.rounded.Palette
@@ -519,7 +518,7 @@ object SettingsSearchIndex {
                         "clarity", "studio master", "master clarity", "separation", "detail", "crisp",
                         "highs", "vocal clarity", "soundstage", "dsp clarity"
                     ),
-                    icon = Icons.Rounded.MultitrackAudio,
+                    icon = SettingsServiceGlyphs.StudioClarity,
                     iconContainer = { MaterialTheme.colorScheme.secondaryContainer },
                     iconTint = { MaterialTheme.colorScheme.onSecondaryContainer },
                     parentTab = SettingsTab.AUDIO,

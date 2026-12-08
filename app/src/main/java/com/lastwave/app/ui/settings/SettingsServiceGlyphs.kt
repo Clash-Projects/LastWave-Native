@@ -10,6 +10,36 @@ import androidx.compose.ui.graphics.vector.path
 import androidx.compose.ui.unit.dp
 
 internal object SettingsServiceGlyphs {
+    val StudioClarity: ImageVector by lazy {
+        ImageVector.Builder("StudioClarity", 24.dp, 24.dp, 24f, 24f).apply {
+            path(
+                stroke = SolidColor(Color.Black),
+                strokeLineWidth = 1.8f,
+                strokeLineCap = StrokeCap.Round,
+                strokeLineJoin = StrokeJoin.Round,
+            ) {
+                moveTo(2f, 14f)
+                lineTo(4.5f, 14f)
+                lineTo(7f, 7f)
+                lineTo(10.5f, 20f)
+                lineTo(13.5f, 10f)
+                lineTo(16f, 14f)
+                lineTo(21f, 14f)
+            }
+            path(fill = SolidColor(Color.Black)) {
+                moveTo(18f, 2f)
+                lineTo(19.2f, 5.2f)
+                lineTo(22.4f, 6.4f)
+                lineTo(19.2f, 7.6f)
+                lineTo(18f, 10.8f)
+                lineTo(16.8f, 7.6f)
+                lineTo(13.6f, 6.4f)
+                lineTo(16.8f, 5.2f)
+                close()
+            }
+        }.build()
+    }
+
     // Source: https://github.com/simple-icons/simple-icons/blob/13.21.0/icons/youtube.svg
     val YouTube: ImageVector by lazy {
         ImageVector.Builder("YouTube", 24.dp, 24.dp, 24f, 24f).apply {
