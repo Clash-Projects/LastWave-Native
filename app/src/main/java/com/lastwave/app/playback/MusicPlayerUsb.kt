@@ -210,10 +210,42 @@ internal fun MusicPlayer.applyDacRoutingFor(resolved: ResolvedStream) {
 internal fun MusicPlayer.exclusiveUsbWanted(streamCodec: String? = null): Boolean {
         if (isCasting) return false
         if (android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.Q) return false
-        if (!bitPerfectEnabled || !usbExclusivePrefEnabled) return false
+        if (!bitPerfectEnabled || !usbExclusivePrefEnabled || usbReleasedWhilePaused) return false
         val dac = usbDacMonitor.state.value.dac
         return dac?.hasUsbPeripheral == true && dac.usbPermissionGranted
     }
+
+private const val USB_PAUSE_RELEASE_DELAY_MS = 5_000L
+
+/**
+ * A paused player kept the DAC claimed over usbdevfs, so every other app got
+ * silence until the DAC was replugged (#884). Hand it back to Android after a
+ * short pause (at once on audio-focus loss); playing again re-claims it through
+ * the normal route switch, so a quick pause/resume never pays the reopen cost.
+ */
+internal fun MusicPlayer.syncUsbHoldWithPlayback(p: Player, focusLost: Boolean = false) {
+    fun idle() = !p.playWhenReady || p.playbackState == Player.STATE_ENDED
+    if (!idle()) {
+        usbPauseReleaseJob?.cancel()
+        usbPauseReleaseJob = null
+        if (usbReleasedWhilePaused) {
+            usbReleasedWhilePaused = false
+            applyDacRoutingFor(currentSourceRateHz())
+            updateSignalPath()
+        }
+        return
+    }
+    if (usbReleasedWhilePaused || !exclusiveUsbOutput.isActive()) return
+    if (!focusLost && usbPauseReleaseJob?.isActive == true) return
+    usbPauseReleaseJob?.cancel()
+    usbPauseReleaseJob = applicationScope.launch(Dispatchers.Main.immediate) {
+        if (!focusLost) delay(USB_PAUSE_RELEASE_DELAY_MS)
+        if (usbReleasedWhilePaused || !idle()) return@launch
+        usbReleasedWhilePaused = true
+        applyDacRoutingFor(currentSourceRateHz())
+        updateSignalPath()
+    }
+}
 
     /** Consecutive 1 Hz ticks with an implausible clock on an unconfirmed DAC. */
     internal var exclusiveBadDriftTicks = 0
