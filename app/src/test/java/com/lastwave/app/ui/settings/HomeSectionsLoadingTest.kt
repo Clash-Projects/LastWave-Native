@@ -61,6 +61,7 @@ class HomeSectionsLoadingTest {
         viewModel.moveSectionLive(0, 2)
         viewModel.commitOrder()
         viewModel.showAll()
+        viewModel.hideAll()
         viewModel.resetAll()
 
         assertThat(viewModel.uiState.value).isEqualTo(initialState)
@@ -126,5 +127,33 @@ class HomeSectionsLoadingTest {
         assertThat(reset.pinnedSections).isEmpty()
         assertThat(reset.isLoaded).isTrue()
         coVerify(exactly = 1) { preferences.resetUniversalHomeSections() }
+    }
+
+    @Test
+    fun hideAllHidesEverySectionWhilePreservingOrderPinsAndPersistence() {
+        initialSettings.complete(savedSettings)
+        val loaded = viewModel.uiState.value
+
+        viewModel.hideAll()
+
+        val hidden = viewModel.uiState.value
+        assertThat(hidden.sections).isEqualTo(loaded.sections)
+        assertThat(hidden.pinnedSections).isEqualTo(loaded.pinnedSections)
+        assertThat(hidden.hiddenSections).containsExactlyElementsIn(loaded.sections.map { it.id })
+        coVerify(exactly = 1) {
+            preferences.saveUniversalHomeSections(
+                loaded.sections.map { it.id },
+                hidden.hiddenSections,
+                loaded.pinnedSections,
+            )
+        }
+        coVerify(exactly = 0) { preferences.resetUniversalHomeSections() }
+
+        viewModel.showAll()
+
+        val shown = viewModel.uiState.value
+        assertThat(shown.hiddenSections).isEmpty()
+        assertThat(shown.sections).isEqualTo(loaded.sections)
+        assertThat(shown.pinnedSections).isEqualTo(loaded.pinnedSections)
     }
 }

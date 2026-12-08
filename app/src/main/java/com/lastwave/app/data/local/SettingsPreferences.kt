@@ -56,7 +56,7 @@ data class CacheClearHistory(
  *  proper nouns — no localization needed. */
 enum class LyricsProvider(val id: String, val title: String, val subtitle: String) {
     AUTO("auto", "Auto", "Fastest word-sync wins, LRCLIB fallback"),
-    LASTWAVE("lastwave", "LastWave", "Syllable & line-synced Apple lyrics first"),
+    LASTWAVE("lastwave", "LastWave Originals", "Word & line-synced lyrics from the official LastWave API"),
     LRC_RED("lrc_red", "lrc.red", "ISRC-indexed syllable TTML & LRC first"),
     APPLE_MUSIC("apple_music", "Apple Music", "Syllable-synced Apple Music lyrics first"),
     BETTER_LYRICS("better_lyrics", "BetterLyrics", "Word-synced lyrics first"),
@@ -72,15 +72,14 @@ enum class LyricsProvider(val id: String, val title: String, val subtitle: Strin
     SPOTIFY("spotify", "Spotify", "Spotify Color Lyrics time-synced lyrics first"),
     GENIUS("genius", "Genius", "Plain-text web catalogue, tried last"),
     YOULYPLUS("youlyplus", "YouLyPlus", "Word-synced lyrics with line and plain fallbacks"),
-    NETEASE("netease", "NetEase", "Word-synced lyrics with line-synced fallback"),
-    PAXSENIX("paxsenix", "Paxsenix", "Word-synced lyrics with line and plain fallbacks");
+    NETEASE("netease", "NetEase", "Word-synced lyrics with line-synced fallback");
 
     val isWordProvider: Boolean get() =
         this == LASTWAVE || this == LRC_RED || this == APPLE_MUSIC || this == BETTER_LYRICS || this == KUGOU ||
             this == BINI_LYRICS || this == SPOTIFY ||
             this == BETTER_LYRICS_PORTATO || this == LYRICS_PLUS || this == UNISON ||
             this == YOUTUBE_CAPTIONS || this == YOUTUBE_MUSIC || this == MEGALOBIZ || this == GENIUS ||
-            this == YOULYPLUS || this == NETEASE || this == PAXSENIX
+            this == YOULYPLUS || this == NETEASE
 
     companion object {
         fun fromId(id: String?): LyricsProvider =
@@ -249,6 +248,7 @@ data class MiscSettings(
     val systemEffectsMode: Boolean = false,
     /** When true, shows floating button now playing instead of the bottom mini player card (Settings -> Experimental). */
     val buttonNowPlayingEnabled: Boolean = false,
+    val miniPlayerTimelineEnabled: Boolean = false,
     /** Opt-in: show the active synced lyric line above the progress bar on Now Playing. */
     val nowPlayingMiniLyricsEnabled: Boolean = false,
     /** When true, shows synced music video option in the Now Playing menu (Settings -> Experimental). On by default. */
@@ -258,6 +258,8 @@ data class MiscSettings(
     /** When true (default), shows AutoEQ and Parametric EQ card in Now Playing audio controls sheet. */
     val showAutoEqInVolumePanel: Boolean = true,
     val wordByWordLyrics: Boolean = true,
+    /** Share found ISRCs and synced lyrics with the LastWave lyrics catalogue. */
+    val contributeLyrics: Boolean = true,
     /** Preferred lyrics source (Settings -> Experimental -> Lyrics Provider).
      *  AUTO races all providers (fastest valid word-sync wins); an explicit
      *  pick is tried first with the rest as fallback. */
@@ -299,7 +301,7 @@ data class MiscSettings(
      *  When false, fluid background moves at a steady constant speed. */
     val fluidBeatSyncEnabled: Boolean = false,
     /** When true, keeps the screen from turning off when the user has the lyrics view open. */
-    val keepLyricsScreenAwake: Boolean = false,
+    val keepLyricsScreenAwake: Boolean = true,
     /** Seconds of inactivity before the floating lyrics buttons (font size,
      *  fullscreen) fade out on the Lyrics screen; 0 = Never. Default 5. */
     val lyricsButtonsAutoHideSeconds: Int = 5,
@@ -339,6 +341,8 @@ data class MiscSettings(
     val addonEnabled: Boolean = true,
     /** Configured HTTP addons supporting multiple concurrent servers. */
     val httpAddons: List<HttpAddonConfig> = emptyList(),
+    /** Built-in JioSaavn playback fallback. */
+    val jioSaavnEnabled: Boolean = true,
     /** Several addons: ask them all at once (race) or one after another in list order. */
     val addonRace: Boolean = true,
     /** Ids of Home tab sections the user hid ([HomeSection.id]).
@@ -546,6 +550,7 @@ class SettingsPreferences @Inject constructor(
         val BIT_PERFECT_ENABLED = booleanPreferencesKey("lw_bit_perfect_enabled")
         val DSD_OUTPUT_MODE = stringPreferencesKey("lw_dsd_output_mode")
         val WORD_BY_WORD_LYRICS = booleanPreferencesKey("lw_word_by_word_lyrics")
+        val CONTRIBUTE_LYRICS = booleanPreferencesKey("lw_contribute_lyrics")
         val LYRICS_PROVIDER = stringPreferencesKey("lw_lyrics_provider")
         val RECOMMENDATION_SOURCE = stringPreferencesKey("lw_recommendation_source")
         val STATS_PROVIDER = stringPreferencesKey("lw_stats_provider")
@@ -584,6 +589,7 @@ class SettingsPreferences @Inject constructor(
         val STORAGE_CACHE_LAST_CLEAR_FREED_BYTES = longPreferencesKey("lw_storage_cache_last_clear_freed_bytes")
         val SYSTEM_EFFECTS_MODE = booleanPreferencesKey("lw_system_effects_mode")
         val BUTTON_NOW_PLAYING_ENABLED = booleanPreferencesKey("lw_button_now_playing_enabled")
+        val MINI_PLAYER_TIMELINE_ENABLED = booleanPreferencesKey("lw_mini_player_timeline_enabled")
         val NOW_PLAYING_MINI_LYRICS_ENABLED = booleanPreferencesKey("lw_now_playing_mini_lyrics_enabled")
         val MUSIC_VIDEO_ENABLED = booleanPreferencesKey("lw_music_video_enabled")
         val MUSIC_VIDEO_FULL_BLEED = booleanPreferencesKey("lw_music_video_full_bleed")
@@ -600,6 +606,7 @@ class SettingsPreferences @Inject constructor(
         val ADDON_NAME = stringPreferencesKey("lw_addon_name")
         val ADDON_ENABLED = booleanPreferencesKey("lw_addon_enabled")
         val HTTP_ADDONS_JSON = stringPreferencesKey("lw_http_addons_json")
+        val JIOSAAVN_ENABLED = booleanPreferencesKey("lw_jiosaavn_enabled")
         val ADDON_RACE = booleanPreferencesKey("lw_addon_race")
         val CANVAS_ENABLED = booleanPreferencesKey("lw_canvas_enabled")
         val CANVAS_FULL_BLEED = booleanPreferencesKey("lw_canvas_full_bleed")
@@ -672,6 +679,7 @@ class SettingsPreferences @Inject constructor(
                 downloadQuality = p.readSafely(Keys.DOWNLOAD_QUALITY)?.takeIf { it in DOWNLOAD_QUALITIES } ?: 27,
                 systemEffectsMode = p.readSafely(Keys.SYSTEM_EFFECTS_MODE) ?: false,
                 buttonNowPlayingEnabled = p.readSafely(Keys.BUTTON_NOW_PLAYING_ENABLED) ?: false,
+                miniPlayerTimelineEnabled = p.readSafely(Keys.MINI_PLAYER_TIMELINE_ENABLED) ?: false,
                 nowPlayingMiniLyricsEnabled = p.readSafely(Keys.NOW_PLAYING_MINI_LYRICS_ENABLED) ?: false,
                 musicVideoEnabled = p.readSafely(Keys.MUSIC_VIDEO_ENABLED) ?: true,
                 musicVideoFullBleed = p.readSafely(Keys.MUSIC_VIDEO_FULL_BLEED) ?: false,
@@ -684,6 +692,7 @@ class SettingsPreferences @Inject constructor(
                 isBitPerfectEnabled = p.readSafely(Keys.BIT_PERFECT_ENABLED) ?: false,
                 dsdOutputMode = DsdOutputMode.fromId(p.readSafely(Keys.DSD_OUTPUT_MODE)),
                 wordByWordLyrics = p.readSafely(Keys.WORD_BY_WORD_LYRICS) ?: true,
+                contributeLyrics = p.readSafely(Keys.CONTRIBUTE_LYRICS) ?: true,
                 lyricsProvider = LyricsProvider.fromId(p.readSafely(Keys.LYRICS_PROVIDER)),
                 recommendationSource = RecommendationSource.fromId(p.readSafely(Keys.RECOMMENDATION_SOURCE)),
                 statsProvider = p.readSafely(Keys.STATS_PROVIDER)?.takeIf { it.isNotBlank() },
@@ -710,7 +719,7 @@ class SettingsPreferences @Inject constructor(
                     ?.takeIf { it.isNotBlank() } ?: "#7C4DFF",
                 lyricsRotatingBackgroundEnabled = p.readSafely(Keys.LYRICS_ROTATING_BACKGROUND_ENABLED) ?: false,
                 fluidBeatSyncEnabled = p.readSafely(Keys.FLUID_BEAT_SYNC_ENABLED) ?: false,
-                keepLyricsScreenAwake = p.readSafely(Keys.KEEP_LYRICS_SCREEN_AWAKE) ?: false,
+                keepLyricsScreenAwake = p.readSafely(Keys.KEEP_LYRICS_SCREEN_AWAKE) ?: true,
                 lyricsButtonsAutoHideSeconds =
                     sanitizeLyricsButtonsAutoHideSeconds(p.readSafely(Keys.LYRICS_BUTTONS_AUTO_HIDE_SECONDS)),
                 translationLanguage = p.readSafely(Keys.TRANSLATION_LANGUAGE)?.trim().orEmpty(),
@@ -734,6 +743,7 @@ class SettingsPreferences @Inject constructor(
                 addonName = primaryAddon?.name ?: legacyName,
                 addonEnabled = primaryAddon?.enabled ?: legacyEnabled,
                 httpAddons = resolvedAddons,
+                jioSaavnEnabled = p.readSafely(Keys.JIOSAAVN_ENABLED) ?: true,
                 addonRace = p.readSafely(Keys.ADDON_RACE) ?: true,
                 canvasEnabled = p.readSafely(Keys.CANVAS_ENABLED) ?: true,
                 canvasFullBleed = p.readSafely(Keys.CANVAS_FULL_BLEED) ?: true,
@@ -817,8 +827,16 @@ class SettingsPreferences @Inject constructor(
         .map { it.addonRace }
         .stateIn(CoroutineScope(Dispatchers.IO + SupervisorJob()), SharingStarted.Eagerly, true)
 
+    val jioSaavnEnabled: StateFlow<Boolean> = settings
+        .map { it.jioSaavnEnabled }
+        .stateIn(CoroutineScope(Dispatchers.IO + SupervisorJob()), SharingStarted.Eagerly, true)
+
     suspend fun setAddonRace(enabled: Boolean) {
         dataStore.edit { it[Keys.ADDON_RACE] = enabled }
+    }
+
+    suspend fun setJioSaavnEnabled(enabled: Boolean) {
+        dataStore.edit { it[Keys.JIOSAAVN_ENABLED] = enabled }
     }
 
     suspend fun moveHttpAddon(id: String, offset: Int) {
@@ -1098,6 +1116,10 @@ class SettingsPreferences @Inject constructor(
         dataStore.edit { it[Keys.BUTTON_NOW_PLAYING_ENABLED] = enabled }
     }
 
+    suspend fun setMiniPlayerTimelineEnabled(enabled: Boolean) {
+        dataStore.edit { it[Keys.MINI_PLAYER_TIMELINE_ENABLED] = enabled }
+    }
+
     suspend fun setNowPlayingMiniLyricsEnabled(enabled: Boolean) {
         dataStore.edit { it[Keys.NOW_PLAYING_MINI_LYRICS_ENABLED] = enabled }
     }
@@ -1124,6 +1146,10 @@ class SettingsPreferences @Inject constructor(
 
     suspend fun setWordByWordLyrics(enabled: Boolean) {
         dataStore.edit { it[Keys.WORD_BY_WORD_LYRICS] = enabled }
+    }
+
+    suspend fun setContributeLyrics(enabled: Boolean) {
+        dataStore.edit { it[Keys.CONTRIBUTE_LYRICS] = enabled }
     }
 
     suspend fun setLyricsProvider(provider: LyricsProvider) {

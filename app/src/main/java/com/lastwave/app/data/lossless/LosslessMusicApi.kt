@@ -47,6 +47,8 @@ data class LosslessAudioStream(
     val trackId: Long = 0,
     val durationSeconds: Int = 0,
     val audioCodecOverride: String? = null,
+    /** Configured HTTP provider that supplied the resolved audio. */
+    val sourceName: String? = null,
 )
 
 data class BackendCredentials(
@@ -1182,7 +1184,14 @@ class LosslessMusicApi @Inject constructor(
         isDownload: Boolean = false,
         noteFailures: Boolean = true,
     ): LosslessAudioStream? {
-        val addonClient = AddonClient(addonBaseUrl, resolutionClient, nativeSecrets = nativeSecrets)
+        val configuredAddonName = settingsPreferences.settings.first().enabledHttpAddons
+            .firstOrNull { AddonClient.normalizeBase(it.url) == addonBaseUrl }?.name.orEmpty()
+        val addonClient = AddonClient(
+            addonBaseUrl,
+            resolutionClient,
+            nativeSecrets = nativeSecrets,
+            configuredDisplayName = configuredAddonName,
+        )
         val plan = addonSearchPlan(title, artist, expectedAlbum, preferredQuality)
         val queries = plan.queries
         val isAtmosPreferred = plan.isAtmosPreferred
@@ -1462,6 +1471,7 @@ class LosslessMusicApi @Inject constructor(
                     bitrateKbps = resolvedBitrateKbps,
                     trackId = candidate.id,
                     durationSeconds = candidate.duration,
+                    sourceName = addonClient.displayName,
                     audioCodecOverride = when {
                         isStreamAtmos -> "DOLBY ATMOS"
                         formatId == QUALITY_MP3_320 -> "320 kbps"

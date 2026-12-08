@@ -2,6 +2,7 @@
 
 package com.lastwave.app.ui.player
 
+import com.lastwave.app.R
 import androidx.compose.material.icons.rounded.AddCircleOutline
 import androidx.compose.material.icons.rounded.CheckCircle
 import com.lastwave.app.data.playlist.isLikedIn
@@ -392,6 +393,8 @@ internal fun AddToPlaylistDialog(
     onFindCachedDuplicates: suspend (Set<Long>) -> Set<Long>,
     onCreate: (String) -> Unit,
 ) {
+    val textContext = LocalContext.current
+
     val sanitizedPlaylists = remember(playlists) { playlists.distinctBy { it.id } }
     var newPlaylistName by remember(track) { mutableStateOf("") }
     var selectedPlaylistIds by remember(track) { mutableStateOf(emptySet<Long>()) }
@@ -458,10 +461,10 @@ internal fun AddToPlaylistDialog(
             val playlist = duplicatePlaylists.first()
             AlertDialog(
                 onDismissRequest = { duplicateConfirmation = null },
-                title = { Text(stringResource(com.lastwave.app.R.string.add_dup_single_title)) },
+                title = { Text(stringResource(R.string.add_dup_single_title)) },
                 text = {
                     Text(
-                        stringResource(com.lastwave.app.R.string.add_dup_single_text, track.title, track.artist, playlist.title),
+                        stringResource(R.string.add_dup_single_text, track.title, track.artist, playlist.title),
                         style = MaterialTheme.typography.bodyMedium,
                     )
                 },
@@ -472,12 +475,12 @@ internal fun AddToPlaylistDialog(
                             duplicateConfirmation = null
                         },
                     ) {
-                        Text(stringResource(com.lastwave.app.R.string.add_dup_add_anyway))
+                        Text(stringResource(R.string.add_dup_add_anyway))
                     }
                 },
                 dismissButton = {
                     TextButton(onClick = { duplicateConfirmation = null }) {
-                        Text(stringResource(com.lastwave.app.R.string.add_dup_leave))
+                        Text(stringResource(R.string.add_dup_leave))
                     }
                 },
             )
@@ -488,12 +491,12 @@ internal fun AddToPlaylistDialog(
         AlertDialog(
             onDismissRequest = { duplicateConfirmation = null },
             title = {
-                Text(stringResource(com.lastwave.app.R.string.add_dup_multi_title, duplicates.size))
+                Text(stringResource(R.string.add_dup_multi_title, duplicates.size))
             },
             text = {
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     Text(
-                        stringResource(com.lastwave.app.R.string.add_dup_multi_text),
+                        stringResource(R.string.add_dup_multi_text),
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
                     LazyColumn(
@@ -536,7 +539,7 @@ internal fun AddToPlaylistDialog(
                                             overflow = TextOverflow.Ellipsis,
                                         )
                                         Text(
-                                            if (canAddAnother) "Add another copy" else "Already liked",
+                                            if (canAddAnother) textContext.getString(R.string.player_add_another_copy) else textContext.getString(R.string.player_already_liked),
                                             style = MaterialTheme.typography.bodySmall,
                                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                                         )
@@ -557,16 +560,16 @@ internal fun AddToPlaylistDialog(
                 ) {
                     Text(
                         when {
-                            duplicatePlaylistIds.isNotEmpty() -> stringResource(com.lastwave.app.R.string.add_dup_add_anyway)
-                            missingCount > 0 -> stringResource(com.lastwave.app.R.string.add_dup_add_missing)
-                            else -> stringResource(com.lastwave.app.R.string.add_dup_leave)
+                            duplicatePlaylistIds.isNotEmpty() -> stringResource(R.string.add_dup_add_anyway)
+                            missingCount > 0 -> stringResource(R.string.add_dup_add_missing)
+                            else -> stringResource(R.string.add_dup_leave)
                         },
                     )
                 }
             },
             dismissButton = {
                 TextButton(onClick = { duplicateConfirmation = null }) {
-                    Text(stringResource(com.lastwave.app.R.string.add_dup_leave))
+                    Text(stringResource(R.string.add_dup_leave))
                 }
             },
         )
@@ -596,12 +599,12 @@ internal fun AddToPlaylistDialog(
         if (showCreateDialog) {
             AlertDialog(
                 onDismissRequest = { showCreateDialog = false },
-                title = { Text(stringResource(com.lastwave.app.R.string.add_create_title)) },
+                title = { Text(stringResource(R.string.add_create_title)) },
                 text = {
                     OutlinedTextField(
                         value = newPlaylistName,
                         onValueChange = { newPlaylistName = it },
-                        label = { Text(stringResource(com.lastwave.app.R.string.pl_name_label)) },
+                        label = { Text(stringResource(R.string.pl_name_label)) },
                         singleLine = true,
                         modifier = Modifier.fillMaxWidth(),
                     )
@@ -623,11 +626,11 @@ internal fun AddToPlaylistDialog(
                             showCreateDialog = false
                         },
                     ) {
-                        Text(stringResource(com.lastwave.app.R.string.add_create_and_add))
+                        Text(stringResource(R.string.add_create_and_add))
                     }
                 },
                 dismissButton = {
-                    TextButton(onClick = { showCreateDialog = false }) { Text(stringResource(com.lastwave.app.R.string.common_cancel)) }
+                    TextButton(onClick = { showCreateDialog = false }) { Text(stringResource(R.string.common_cancel)) }
                 },
             )
         }
@@ -654,12 +657,12 @@ internal fun AddToPlaylistDialog(
                 }
                 Column(Modifier.weight(1f).padding(start = 14.dp)) {
                     Text(
-                        "Add to playlist",
+                        textContext.getString(R.string.menu_quick_add_playlist),
                         style = MaterialTheme.typography.headlineSmall,
                         fontWeight = FontWeight.Bold,
                     )
                     Text(
-                        if (selectedPlaylistIds.isEmpty()) "Choose one or more playlists" else "${selectedPlaylistIds.size} selected",
+                        if (selectedPlaylistIds.isEmpty()) textContext.getString(R.string.pl_choose) else textContext.getString(R.string.player_value_selected, (selectedPlaylistIds.size).toString()),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.primary,
                     )
@@ -668,7 +671,7 @@ internal fun AddToPlaylistDialog(
                     onClick = { showCreateDialog = true },
                     modifier = Modifier.border(1.dp, MaterialTheme.colorScheme.outlineVariant, CircleShape)
                 ) {
-                    Icon(Icons.Rounded.Add, contentDescription = stringResource(com.lastwave.app.R.string.player_create_cd))
+                    Icon(Icons.Rounded.Add, contentDescription = stringResource(R.string.player_create_cd))
                 }
             }
 
@@ -697,7 +700,7 @@ internal fun AddToPlaylistDialog(
 
             if (sanitizedPlaylists.isEmpty()) {
                 Text(
-                    "No playlists yet. Create your first playlist below.",
+                    textContext.getString(R.string.pl_create_hint),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -725,9 +728,9 @@ internal fun AddToPlaylistDialog(
                         val trackCount = playlist.remoteTrackCount
                             ?: playlist.tracks.size.takeIf { playlist.remotePlaylistId == null }
                         val countLabel = when (trackCount) {
-                            null -> "Track count unavailable"
-                            1 -> "1 track"
-                            else -> "$trackCount tracks"
+                            null -> textContext.getString(R.string.player_track_count_unavailable)
+                            1 -> textContext.getString(R.string.common_1_track)
+                            else -> textContext.getString(R.string.common_value_tracks, (trackCount).toString())
                         }
                         val rowColor by animateColorAsState(
                             targetValue = if (selected) {
@@ -769,8 +772,8 @@ internal fun AddToPlaylistDialog(
                                     )
                                     Text(
                                         when {
-                                            isCheckingDuplicates && selected -> "$countLabel \u2022 Checking contents..."
-                                            alreadyAdded -> "$countLabel \u2022 Already added"
+                                            isCheckingDuplicates && selected -> textContext.getString(R.string.player_value_checking_contents, (countLabel).toString())
+                                            alreadyAdded -> textContext.getString(R.string.player_value_already_added, (countLabel).toString())
                                             else -> countLabel
                                         },
                                         style = MaterialTheme.typography.bodyMedium,
@@ -795,7 +798,7 @@ internal fun AddToPlaylistDialog(
                 horizontalArrangement = Arrangement.End,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                TextButton(onClick = onDismiss) { Text(stringResource(com.lastwave.app.R.string.common_cancel)) }
+                TextButton(onClick = onDismiss) { Text(stringResource(R.string.common_cancel)) }
                 Spacer(Modifier.width(8.dp))
                 Button(
                     onClick = { requestAdd(selectedPlaylistIds) },
@@ -813,9 +816,9 @@ internal fun AddToPlaylistDialog(
                     Spacer(Modifier.width(8.dp))
                     Text(
                         when {
-                            selectedPlaylistIds.isEmpty() -> "Add"
-                            isCheckingDuplicates -> "Checking"
-                            else -> "Add to ${selectedPlaylists.size}"
+                            selectedPlaylistIds.isEmpty() -> textContext.getString(R.string.player_add)
+                            isCheckingDuplicates -> textContext.getString(R.string.player_checking)
+                            else -> textContext.getString(R.string.player_add_to_value, (selectedPlaylists.size).toString())
                         },
                     )
                 }
@@ -833,6 +836,8 @@ private fun AddToOfflinePlaylistDialog(
     onAdd: (Set<String>) -> Unit,
     onCreate: (String) -> Unit,
 ) {
+    val textContext = LocalContext.current
+
     var selectedIds by remember(track) { mutableStateOf(emptySet<String>()) }
     var showCreateDialog by remember { mutableStateOf(false) }
     var newName by remember(track) { mutableStateOf("") }
@@ -846,12 +851,12 @@ private fun AddToOfflinePlaylistDialog(
     if (showCreateDialog) {
         AlertDialog(
             onDismissRequest = { showCreateDialog = false },
-            title = { Text(stringResource(com.lastwave.app.R.string.local_new_playlist)) },
+            title = { Text(stringResource(R.string.local_new_playlist)) },
             text = {
                 OutlinedTextField(
                     value = newName,
                     onValueChange = { newName = it },
-                    label = { Text(stringResource(com.lastwave.app.R.string.local_playlist_name_hint)) },
+                    label = { Text(stringResource(R.string.local_playlist_name_hint)) },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth(),
                 )
@@ -864,12 +869,12 @@ private fun AddToOfflinePlaylistDialog(
                         showCreateDialog = false
                     },
                 ) {
-                    Text(stringResource(com.lastwave.app.R.string.add_create_and_add))
+                    Text(stringResource(R.string.add_create_and_add))
                 }
             },
             dismissButton = {
                 TextButton(onClick = { showCreateDialog = false }) {
-                    Text(stringResource(com.lastwave.app.R.string.common_cancel))
+                    Text(stringResource(R.string.common_cancel))
                 }
             },
         )
@@ -914,13 +919,13 @@ private fun AddToOfflinePlaylistDialog(
                 }
                 Column(Modifier.weight(1f).padding(start = 14.dp)) {
                     Text(
-                        stringResource(com.lastwave.app.R.string.local_add_to_offline_playlist),
+                        stringResource(R.string.local_add_to_offline_playlist),
                         style = MaterialTheme.typography.headlineSmall,
                         fontWeight = FontWeight.Bold,
                     )
                     Text(
-                        if (selectedIds.isEmpty()) stringResource(com.lastwave.app.R.string.local_offline_playlists)
-                        else stringResource(com.lastwave.app.R.string.local_selected_count, selectedIds.size),
+                        if (selectedIds.isEmpty()) stringResource(R.string.local_offline_playlists)
+                        else stringResource(R.string.local_selected_count, selectedIds.size),
                         style = MaterialTheme.typography.bodyMedium,
                         color = MaterialTheme.colorScheme.primary,
                     )
@@ -929,7 +934,7 @@ private fun AddToOfflinePlaylistDialog(
                     onClick = { showCreateDialog = true },
                     modifier = Modifier.border(1.dp, MaterialTheme.colorScheme.outlineVariant, CircleShape),
                 ) {
-                    Icon(Icons.Rounded.Add, contentDescription = stringResource(com.lastwave.app.R.string.local_new_playlist))
+                    Icon(Icons.Rounded.Add, contentDescription = stringResource(R.string.local_new_playlist))
                 }
             }
 
@@ -958,7 +963,7 @@ private fun AddToOfflinePlaylistDialog(
 
             if (playlists.isEmpty()) {
                 Text(
-                    stringResource(com.lastwave.app.R.string.local_empty_offline_playlists),
+                    stringResource(R.string.local_empty_offline_playlists),
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -1015,9 +1020,9 @@ private fun AddToOfflinePlaylistDialog(
                                         overflow = TextOverflow.Ellipsis,
                                     )
                                     val count = playlist.trackUrls.size
-                                    val countText = if (count == 1) "1 track" else "$count tracks"
+                                    val countText = if (count == 1) textContext.getString(R.string.common_1_track) else textContext.getString(R.string.common_value_tracks, (count).toString())
                                     Text(
-                                        if (alreadyAdded) "$countText • Already added" else countText,
+                                        if (alreadyAdded) textContext.getString(R.string.player_value_already_added, (countText).toString()) else countText,
                                         style = MaterialTheme.typography.bodyMedium,
                                         color = if (alreadyAdded) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
                                         maxLines = 1,
@@ -1036,7 +1041,7 @@ private fun AddToOfflinePlaylistDialog(
                 horizontalArrangement = Arrangement.End,
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                TextButton(onClick = onDismiss) { Text(stringResource(com.lastwave.app.R.string.common_cancel)) }
+                TextButton(onClick = onDismiss) { Text(stringResource(R.string.common_cancel)) }
                 Spacer(Modifier.width(8.dp))
                 Button(
                     onClick = { onAdd(selectedIds) },
@@ -1044,7 +1049,7 @@ private fun AddToOfflinePlaylistDialog(
                 ) {
                     Icon(Icons.Rounded.PlaylistAdd, contentDescription = null, modifier = Modifier.size(19.dp))
                     Spacer(Modifier.width(8.dp))
-                    Text(if (selectedIds.isEmpty()) "Add" else "Add to ${selectedIds.size}")
+                    Text(if (selectedIds.isEmpty()) textContext.getString(R.string.player_add) else textContext.getString(R.string.player_add_to_value, (selectedIds.size).toString()))
                 }
             }
         }

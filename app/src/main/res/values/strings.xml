@@ -143,6 +143,8 @@
     <string name="settings_section_experimental">Experimental</string>
     <string name="settings_section_navigation_menus">Navigation &amp; menus</string>
     <string name="settings_discord_sub">Control how your listening appears on Discord</string>
+    <string name="settings_integrations">Integrations</string>
+    <string name="settings_integrations_sub">Discord Rich Presence &amp; Wear OS</string>
     <string name="settings_music_video">Music Video</string>
     <string name="settings_music_video_on">Watch synced music videos in Now Playing menu</string>
     <string name="settings_music_video_off">Disabled (enable to watch synced video in player menu)</string>
@@ -173,6 +175,9 @@
     <string name="settings_lyrics_settings_sub">Provider, style, sync offset, text size and display</string>
     <string name="settings_now_playing_title">Now Playing</string>
     <string name="settings_now_playing_player_sub">Background, Monet colors, seekbar and canvas</string>
+    <string name="settings_mini_player_timeline">Mini player timeline</string>
+    <string name="settings_mini_player_timeline_sub">Show song progress around the mini player pill</string>
+    <string name="settings_mini_player_timeline_glass_disabled">Turn off Liquid Glass to use the timeline</string>
     <string name="settings_now_playing_mini_lyrics">Mini lyrics</string>
     <string name="settings_now_playing_mini_lyrics_sub">Show the current synced lyric line above the song title</string>
     <string name="settings_lyrics_provider_desc">Tried first for every song. If it returns nothing, the app automatically falls through to the other providers.</string>
@@ -309,6 +314,7 @@
     <string name="settings_home_sections">Home sections</string>
     <string name="home_sections_visible">%1$d of %2$d sections visible</string>
     <string name="home_sections_show_all">Show all</string>
+    <string name="home_sections_hide_all">Hide all</string>
     <string name="home_sections_desc">Hidden sections disappear from your Home tab. New sections from future updates stay visible until you hide them.</string>
     <string name="home_section_hero_title">Welcome hero</string>
     <string name="home_section_hero_sub">Greeting and infinite radio</string>
@@ -480,6 +486,8 @@
     <!-- Queue + notification accessibility -->
     <string name="queue_rearrange_hint">Long-press ⋮⋮ to rearrange</string>
     <string name="queue_drag_hint">Drag to reorder</string>
+    <string name="queue_clear_title">Clear queue?</string>
+    <string name="queue_clear_message">Remove all songs except the one currently playing?</string>
     <string name="desc_shuffle">Shuffle</string>
     <string name="desc_repeat">Repeat</string>
     <string name="desc_play_pause">Play or pause</string>
@@ -1031,6 +1039,7 @@
     <!-- Provider modules screen -->
     <string name="mod_addon_url">Addon URL</string>
     <string name="mod_test_cd">Test connection</string>
+    <string name="mod_test">Test</string>
     <string name="mod_edit_cd">Edit Addon URL</string>
     <string name="mod_remove_cd">Remove Addon</string>
     <string name="mod_move_up_cd">Move up</string>

@@ -864,8 +864,16 @@ private fun activityHeatmap(events: List<ListeningHistoryEntity>): List<HeatmapD
 private const val ESTIMATED_TRACK_MS = 210_000L
 private const val SESSION_GAP_MS = 30 * 60_000L
 
-private fun durationLabel(ms: Long, estimated: Boolean = false): String = when {
-    ms <= 0L -> "0m"
-    ms >= 3_600_000L -> "${if (estimated) "~" else ""}${ms / 3_600_000L}h ${(ms % 3_600_000L) / 60_000L}m"
-    else -> "${if (estimated) "~" else ""}${(ms / 60_000L).coerceAtLeast(1L)}m"
+internal fun durationLabel(ms: Long, estimated: Boolean = false): String {
+    if (ms <= 0L) return "0m"
+    val minutes = ms / 60_000L
+    val hours = minutes / 60L
+    val days = hours / 24L
+    val label = when {
+        days >= 365L -> "${days / 365L}y ${days % 365L}d ${hours % 24L}h"
+        days > 0L -> "${days}d ${hours % 24L}h"
+        hours > 0L -> "${hours}h ${minutes % 60L}m"
+        else -> "${minutes.coerceAtLeast(1L)}m"
+    }
+    return if (estimated) "~$label" else label
 }

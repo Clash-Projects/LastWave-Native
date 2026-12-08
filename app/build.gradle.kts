@@ -247,8 +247,8 @@ android {
         buildConfigField("boolean", "VIVO_ORIGIN", vivoOrigin.toString())
         minSdk = (project.findProperty("minSdk") as? String)?.toIntOrNull() ?: 29
         targetSdk = 35
-        versionCode = 37
-        versionName = "5.3.3"
+        versionCode = 38
+        versionName = "5.3.4"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
         (project.findProperty("targetAbis") as? String)?.let { prop ->
@@ -256,11 +256,6 @@ android {
                 abiFilters.addAll(prop.split(",").map { it.trim() }.filter { it.isNotEmpty() })
             }
         }
-
-        val lastWaveLyricsToken = resolveSecret("LASTWAVE_LYRICS_TOKEN")
-        val lastWaveLyricsUrl = resolveSecret("LASTWAVE_LYRICS_URL")
-        buildConfigField("String", "LASTWAVE_LYRICS_TOKEN", "\"$lastWaveLyricsToken\"")
-        buildConfigField("String", "LASTWAVE_LYRICS_URL", "\"$lastWaveLyricsUrl\"")
 
         externalNativeBuild {
             cmake {
@@ -440,6 +435,7 @@ android {
 
     testOptions {
         unitTests.isReturnDefaultValues = true
+        unitTests.isIncludeAndroidResources = true
     }
 }
 
@@ -463,6 +459,7 @@ dependencies {
     // scrobbler (MediaScrobbleListenerService) already holds.
     implementation("androidx.glance:glance-appwidget:1.1.1")
     implementation("androidx.glance:glance-material3:1.1.1")
+    implementation("androidx.work:work-runtime-ktx:2.10.1")
 
     // Required even in a Compose-only app: Theme.Material3.DayNight.NoActionBar
     // (used as the AndroidManifest/splash theme parent in themes.xml) is an XML

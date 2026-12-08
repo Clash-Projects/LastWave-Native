@@ -155,6 +155,8 @@ fun SearchScreen(
     onOpenPlaylist: (playlistId: String) -> Unit = {},
     viewModel: SearchViewModel = hiltViewModel(),
 ) {
+    val textContext = LocalContext.current
+
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val artworkViewModel: ArtworkViewModel = hiltViewModel()
     val musicPlayer = com.lastwave.app.ui.player.LocalMusicPlayer.current
@@ -217,7 +219,7 @@ fun SearchScreen(
                     modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    HeaderActionIcon(Icons.AutoMirrored.Rounded.ArrowBack, "Back", onBack)
+                    HeaderActionIcon(Icons.AutoMirrored.Rounded.ArrowBack, textContext.getString(R.string.storage_back), onBack)
                     Spacer(Modifier.width(10.dp))
 
                     val pillBg = MaterialTheme.colorScheme.surfaceContainerHighest
@@ -421,7 +423,7 @@ fun SearchScreen(
                                 )
                                 Spacer(Modifier.width(16.dp))
                                 Text(
-                                    text = "Search for \"${state.query.trim()}\"",
+                                    text = textContext.getString(R.string.search_search_for_value, (state.query.trim()).toString()),
                                     style = MaterialTheme.typography.bodyLarge,
                                     color = MaterialTheme.colorScheme.primary,
                                     fontWeight = FontWeight.SemiBold,
@@ -711,6 +713,8 @@ private fun TopResultCard(
     onPlay: () -> Unit,
     onLongClick: (() -> Unit)? = null,
 ) {
+    val textContext = LocalContext.current
+
     val shape = RoundedCornerShape(20.dp)
     val containerColor = if (isPlaying) {
         MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.45f)
@@ -743,6 +747,7 @@ private fun TopResultCard(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
+                .then(if (tab == SearchTab.TRACKS) Modifier.topSongBackground(item) else Modifier)
                 .padding(14.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
@@ -761,7 +766,7 @@ private fun TopResultCard(
             }
             Box(
                 modifier = Modifier
-                    .size(68.dp)
+                    .size(if (tab == SearchTab.TRACKS) 72.dp else 68.dp)
                     .clip(if (tab == SearchTab.ARTISTS) CircleShape else RoundedCornerShape(6.dp)),
             ) {
                 ArtworkImage(
@@ -786,13 +791,13 @@ private fun TopResultCard(
                 ) {
                     Text(
                         when (tab) {
-                            SearchTab.TRACKS -> "TOP SONG"
-                            SearchTab.LOCAL -> "LOCAL MATCH"
-                            SearchTab.PODCASTS -> "TOP PODCAST"
-                            SearchTab.ARTISTS -> "TOP ARTIST"
-                            SearchTab.ALBUMS -> "TOP ALBUM"
-                            SearchTab.PLAYLISTS -> "TOP PLAYLIST"
-                            SearchTab.USERS -> "USER"
+                            SearchTab.TRACKS -> textContext.getString(R.string.search_top_song)
+                            SearchTab.LOCAL -> textContext.getString(R.string.search_local_match)
+                            SearchTab.PODCASTS -> textContext.getString(R.string.search_top_podcast)
+                            SearchTab.ARTISTS -> textContext.getString(R.string.search_top_artist)
+                            SearchTab.ALBUMS -> textContext.getString(R.string.search_top_album)
+                            SearchTab.PLAYLISTS -> textContext.getString(R.string.search_top_playlist)
+                            SearchTab.USERS -> textContext.getString(R.string.search_user)
                         },
                         style = MaterialTheme.typography.labelSmall,
                         fontWeight = FontWeight.ExtraBold,
@@ -838,7 +843,7 @@ private fun TopResultCard(
             ) {
                 Icon(
                     if (tab == SearchTab.PLAYLISTS) Icons.AutoMirrored.Rounded.ArrowForward else Icons.Rounded.PlayArrow,
-                    contentDescription = if (tab == SearchTab.PLAYLISTS) "Open playlist" else "Play top result",
+                    contentDescription = if (tab == SearchTab.PLAYLISTS) textContext.getString(R.string.search_open_playlist_cd) else textContext.getString(R.string.search_play_top_cd),
                     tint = MaterialTheme.colorScheme.onPrimary,
                     modifier = Modifier.size(26.dp),
                 )

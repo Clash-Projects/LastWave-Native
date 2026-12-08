@@ -3,7 +3,6 @@ package com.lastwave.app.ui.common
 import android.widget.Toast
 import androidx.compose.foundation.border
 import androidx.compose.material.icons.rounded.Add
-import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.Cast
 import androidx.compose.material.icons.rounded.ContentCopy
 import androidx.compose.ui.draw.alpha
@@ -26,6 +25,8 @@ import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.foundation.interaction.collectIsPressedAsState
 import androidx.compose.runtime.rememberCoroutineScope
 import kotlinx.coroutines.CoroutineStart
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 
 import android.content.Context
 import android.content.Intent
@@ -57,7 +58,6 @@ import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.Group
 import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material.icons.rounded.Language
-import androidx.compose.material.icons.rounded.Link
 import androidx.compose.material.icons.rounded.Person
 import androidx.compose.material.icons.rounded.PlayCircle
 import androidx.compose.material.icons.rounded.PlaylistAdd
@@ -164,7 +164,7 @@ class StartMixMenuViewModel @Inject constructor(
         if (trackName.isBlank() || artistName.isBlank()) return
         viewModelScope.launch {
             runCatching {
-                android.widget.Toast.makeText(appContext, "Finding similar songs for $trackName…", android.widget.Toast.LENGTH_SHORT).show()
+                android.widget.Toast.makeText(appContext, com.lastwave.app.util.AppLocaleManager.wrap(appContext).getString(com.lastwave.app.R.string.player_finding_related, (trackName).toString()), android.widget.Toast.LENGTH_SHORT).show()
                 val similar = generateRepository.fetchSimilarTracks(
                     track = trackName,
                     artist = artistName,
@@ -174,9 +174,9 @@ class StartMixMenuViewModel @Inject constructor(
                 if (similar.isNotEmpty()) {
                     val playable = similar.map { it.toPlayableTrack() }
                     musicPlayer.replaceUpcoming(playable)
-                    android.widget.Toast.makeText(appContext, "Queue switched to a mix of ${playable.size} songs", android.widget.Toast.LENGTH_SHORT).show()
+                    android.widget.Toast.makeText(appContext, com.lastwave.app.util.AppLocaleManager.wrap(appContext).getString(com.lastwave.app.R.string.player_queue_mix_count, (playable.size).toString()), android.widget.Toast.LENGTH_SHORT).show()
                 } else {
-                    android.widget.Toast.makeText(appContext, "Could not find related tracks", android.widget.Toast.LENGTH_SHORT).show()
+                    android.widget.Toast.makeText(appContext, com.lastwave.app.util.AppLocaleManager.wrap(appContext).getString(com.lastwave.app.R.string.player_no_related), android.widget.Toast.LENGTH_SHORT).show()
                 }
             }.onFailure { error ->
                 android.util.Log.e("StartMix", "Failed to append mix tracks", error)
@@ -333,28 +333,35 @@ class ExploreGenreMenuViewModel @Inject constructor(private val genreExplorer: c
 }
 
 internal fun extractYouTubeVideoId(urlOrId: String?): String? {
-    if (urlOrId.isNullOrBlank()) return null
-    val trimmed = urlOrId.trim()
-    if (trimmed.length == 11 && trimmed.matches(Regex("^[a-zA-Z0-9_-]{11}$"))) {
-        return trimmed
-    }
+    val trimmed = urlOrId?.trim()?.takeIf { it.isNotEmpty() } ?: return null
+    fun String.validVideoIdOrNull() = takeIf { matches(Regex("^[a-zA-Z0-9_-]{11}$")) }
+    trimmed.validVideoIdOrNull()?.let { return it }
     return try {
         val uri = android.net.Uri.parse(trimmed)
         val host = uri.host?.lowercase().orEmpty()
-        if (host.contains("youtu.be")) {
-            uri.pathSegments.firstOrNull()?.takeIf { it.length == 11 }
-        } else if (host.contains("youtube.com")) {
-            uri.getQueryParameter("v")?.takeIf { it.isNotBlank() }
+        if (host == "youtu.be" || host.endsWith(".youtu.be")) {
+            uri.pathSegments.firstOrNull()?.validVideoIdOrNull()
+        } else if (host == "youtube.com" || host.endsWith(".youtube.com")) {
+            uri.getQueryParameter("v")?.validVideoIdOrNull()
                 ?: uri.pathSegments.let { segments ->
                     val idx = segments.indexOf("shorts").takeIf { it != -1 }
                         ?: segments.indexOf("embed").takeIf { it != -1 }
                         ?: segments.indexOf("v").takeIf { it != -1 }
-                    if (idx != null && idx >= 0 && idx + 1 < segments.size) segments[idx + 1].takeIf { it.length == 11 } else null
+                    if (idx != null && idx + 1 < segments.size) segments[idx + 1].validVideoIdOrNull() else null
                 }
         } else null
     } catch (_: Exception) {
         null
     }
+}
+
+internal fun youTubeMusicWatchUrl(videoId: String): String =
+    "https://music.youtube.com/watch?v=$videoId"
+
+internal fun youTubeMusicSearchUrl(title: String, artist: String): String {
+    val query = "$title $artist".trim()
+    val encoded = java.net.URLEncoder.encode(query, "UTF-8")
+    return "https://music.youtube.com/search?q=$encoded"
 }
 
 @HiltViewModel
@@ -368,33 +375,59 @@ class TrackLinkViewModel @Inject constructor(
         existingVideoId: String?,
         url: String?,
     ) {
-        val directId = existingVideoId?.takeIf { it.isNotBlank() } ?: extractYouTubeVideoId(url)
+        resolveYouTubeLink(title, artist, existingVideoId, url, ::copyToClipboard)
+    }
+
+    fun shareYouTubeLink(
+        title: String,
+        artist: String,
+        existingVideoId: String?,
+        url: String?,
+    ) {
+        resolveYouTubeLink(title, artist, existingVideoId, url) { link ->
+            val shareText = listOf("$title\n$artist".trim(), link).joinToString("\n")
+            val shareIntent = Intent(Intent.ACTION_SEND).apply {
+                type = "text/plain"
+                putExtra(Intent.EXTRA_SUBJECT, title)
+                putExtra(Intent.EXTRA_TEXT, shareText)
+            }
+            appContext.startActivity(
+                Intent.createChooser(shareIntent, appContext.getString(R.string.common_share))
+                    .addFlags(Intent.FLAG_ACTIVITY_NEW_TASK),
+            )
+        }
+    }
+
+    private fun resolveYouTubeLink(
+        title: String,
+        artist: String,
+        existingVideoId: String?,
+        url: String?,
+        onResolved: (String) -> Unit,
+    ) {
+        val directId = extractYouTubeVideoId(existingVideoId) ?: extractYouTubeVideoId(url)
         if (directId != null) {
-            copyToClipboard("https://www.youtube.com/watch?v=$directId")
+            onResolved(youTubeMusicWatchUrl(directId))
             return
         }
         viewModelScope.launch {
             val link = runCatching {
-                val match = innerTube.findBestMatchOrNull(title, artist, prefetchStreams = false)
-                if (match != null && match.videoId.isNotBlank()) {
-                    "https://www.youtube.com/watch?v=${match.videoId}"
-                } else {
-                    val query = "$title $artist".trim()
-                    val encoded = java.net.URLEncoder.encode(query, "UTF-8")
-                    "https://www.youtube.com/results?search_query=$encoded"
-                }
+                currentCoroutineContext().ensureActive()
+                innerTube.findBestMatchOrNull(title, artist, prefetchStreams = false)
+                    ?.videoId?.let(::extractYouTubeVideoId)
+                    ?.let(::youTubeMusicWatchUrl)
+                    ?: youTubeMusicSearchUrl(title, artist)
             }.getOrElse {
-                val query = "$title $artist".trim()
-                val encoded = runCatching { java.net.URLEncoder.encode(query, "UTF-8") }.getOrDefault("")
-                "https://www.youtube.com/results?search_query=$encoded"
+                currentCoroutineContext().ensureActive()
+                youTubeMusicSearchUrl(title, artist)
             }
-            copyToClipboard(link)
+            onResolved(link)
         }
     }
 
     private fun copyToClipboard(link: String) {
         val clipboard = appContext.getSystemService(android.content.Context.CLIPBOARD_SERVICE) as? android.content.ClipboardManager
-        val clip = android.content.ClipData.newPlainText("YouTube Link", link)
+        val clip = android.content.ClipData.newPlainText("YouTube Music Link", link)
         clipboard?.setPrimaryClip(clip)
         android.widget.Toast.makeText(appContext, appContext.getString(R.string.link_copied), android.widget.Toast.LENGTH_SHORT).show()
     }
@@ -449,15 +482,13 @@ fun TrackContextMenuSheet(
     onRefreshArtwork: (() -> Unit)? = null,
     onRemoveFromPlaylist: (() -> Unit)? = null,
     onRemoveFromQueue: (() -> Unit)? = null,
-    onWatchVideo: (() -> Unit)? = null,
-    isVideoActive: Boolean = false,
     canWatchVideo: Boolean = true,
+    onWatchVideo: (() -> Unit)? = null,
     genreResolverViewModel: GenreRowViewModel = hiltViewModel(),
     startMixViewModel: StartMixMenuViewModel = hiltViewModel(),
     exploreGenreViewModel: ExploreGenreMenuViewModel = hiltViewModel(),
     downloadViewModel: DownloadMenuViewModel = hiltViewModel(),
     artistAlbumViewModel: ArtistAlbumMenuViewModel = hiltViewModel(),
-    trackLinkViewModel: TrackLinkViewModel = hiltViewModel(),
     exclusionViewModel: RecommendationExclusionMenuViewModel = hiltViewModel(),
 ) {
     val context = LocalContext.current
@@ -483,6 +514,14 @@ fun TrackContextMenuSheet(
     var showDetailsSheet by remember { mutableStateOf(false) }
     var showJamSheet by remember { mutableStateOf(false) }
     var showSyncedVideoDialog by remember { mutableStateOf(false) }
+    val openSyncedVideo = {
+        if (onWatchVideo != null) {
+            onWatchVideo()
+            dismissMenu()
+        } else {
+            showSyncedVideoDialog = true
+        }
+    }
     var showTimerDialog by remember { mutableStateOf(false) }
     var resolvedGenre by remember(target) { mutableStateOf<String?>(null) }
     var resolvingGenre by remember(target) { mutableStateOf(false) }
@@ -670,8 +709,6 @@ fun TrackContextMenuSheet(
                 onRefreshArtwork = onRefreshArtwork,
                 onRemoveFromPlaylist = onRemoveFromPlaylist,
                 onRemoveFromQueue = onRemoveFromQueue,
-                onWatchVideo = onWatchVideo,
-                isVideoActive = isVideoActive,
                 canWatchVideo = canWatchVideo,
                 resolvedGenre = resolvedGenre,
                 resolvingGenre = resolvingGenre,
@@ -683,30 +720,25 @@ fun TrackContextMenuSheet(
                 downloadViewModel = downloadViewModel,
                 startMixViewModel = startMixViewModel,
                 artistAlbumViewModel = artistAlbumViewModel,
-                trackLinkViewModel = trackLinkViewModel,
                 exclusionViewModel = exclusionViewModel,
                 openDetails = { showDetailsSheet = true },
                 openJam = { showJamSheet = true },
-                openSyncedVideo = { showSyncedVideoDialog = true },
+                openSyncedVideo = openSyncedVideo,
                 openTimer = { showTimerDialog = true },
             )
         } else {
             RedesignedTrackMenuContent(
                 target = target,
                 playableTrack = playableTrack,
-                playbackSourceLabel = playbackSourceLabel,
                 capabilities = capabilities,
                 musicPlayer = musicPlayer,
                 addToPlaylist = addToPlaylist,
                 dismissing = dismissing,
                 dismissMenu = { dismissMenu() },
-                onPlayInLastWave = onPlayInLastWave,
                 onStartMix = onStartMix,
                 onRefreshArtwork = onRefreshArtwork,
                 onRemoveFromPlaylist = onRemoveFromPlaylist,
                 onRemoveFromQueue = onRemoveFromQueue,
-                onWatchVideo = onWatchVideo,
-                isVideoActive = isVideoActive,
                 canWatchVideo = canWatchVideo,
                 resolvedGenre = resolvedGenre,
                 resolvingGenre = resolvingGenre,
@@ -718,11 +750,10 @@ fun TrackContextMenuSheet(
                 downloadViewModel = downloadViewModel,
                 startMixViewModel = startMixViewModel,
                 artistAlbumViewModel = artistAlbumViewModel,
-                trackLinkViewModel = trackLinkViewModel,
                 exclusionViewModel = exclusionViewModel,
                 openDetails = { showDetailsSheet = true },
                 openJam = { showJamSheet = true },
-                openSyncedVideo = { showSyncedVideoDialog = true },
+                openSyncedVideo = openSyncedVideo,
                 openTimer = { showTimerDialog = true },
             )
         }
@@ -734,19 +765,15 @@ fun TrackContextMenuSheet(
 private fun ColumnScope.RedesignedTrackMenuContent(
     target: TrackMenuTarget,
     playableTrack: PlayableTrack?,
-    playbackSourceLabel: String,
     capabilities: TrackMenuCapabilities,
     musicPlayer: MusicPlayer,
     addToPlaylist: (PlayableTrack) -> Unit,
     dismissing: Boolean,
     dismissMenu: () -> Unit,
-    onPlayInLastWave: (() -> Unit)?,
     onStartMix: ((String, String) -> Unit)?,
     onRefreshArtwork: (() -> Unit)?,
     onRemoveFromPlaylist: (() -> Unit)?,
     onRemoveFromQueue: (() -> Unit)?,
-    onWatchVideo: (() -> Unit)?,
-    isVideoActive: Boolean,
     canWatchVideo: Boolean,
     resolvedGenre: String?,
     resolvingGenre: Boolean,
@@ -758,7 +785,6 @@ private fun ColumnScope.RedesignedTrackMenuContent(
     downloadViewModel: DownloadMenuViewModel,
     startMixViewModel: StartMixMenuViewModel,
     artistAlbumViewModel: ArtistAlbumMenuViewModel,
-    trackLinkViewModel: TrackLinkViewModel,
     exclusionViewModel: RecommendationExclusionMenuViewModel,
     openDetails: () -> Unit,
     openJam: () -> Unit,
@@ -841,18 +867,15 @@ private fun ColumnScope.RedesignedTrackMenuContent(
                 }
                 QuickActionsRow(
                     enabled = !dismissing,
-                    onPlay = {
-                        onPlayInLastWave?.invoke() ?: musicPlayer.play(playable, sourceLabel = playbackSourceLabel)
-                        dismissMenu()
-                    },
+                    onJam = openJam,
                     onPlayNext = { musicPlayer.playNext(playable); dismissMenu() },
                     onAddToPlaylist = { addToPlaylist(playable); dismissMenu() },
                 )
                 val actions = buildList<@Composable () -> Unit> {
-                    // Row 1: Jam | Add to queue
+                    // Row 1: Sleep timer | Add to queue
                     add {
-                        MenuActionRow(Icons.Rounded.Group, stringResource(R.string.menu_quick_jam), enabled = !dismissing) {
-                            openJam()
+                        MenuActionRow(Icons.Rounded.Timer, stringResource(R.string.menu_sleep_timer), enabled = !dismissing) {
+                            openTimer()
                         }
                     }
                     add {
@@ -915,7 +938,7 @@ private fun ColumnScope.RedesignedTrackMenuContent(
                         }
                     }
 
-                    // Row 3: Go to Artist | Go to Album
+                    // Go to Artist | Go to Album
                     add {
                         MenuActionRow(Icons.Rounded.Person, stringResource(R.string.menu_go_to_artist), enabled = !dismissing) {
                             val artist = t.artist.ifBlank { playable.artist }
@@ -932,15 +955,14 @@ private fun ColumnScope.RedesignedTrackMenuContent(
                         }
                     }
 
-                    if (isSong) {
+                    if (isSong && canWatchVideo) {
                         add {
                             MenuActionRow(
-                                icon = if (isVideoActive) Icons.Rounded.SmartDisplay else Icons.Rounded.SmartDisplay,
-                                label = if (isVideoActive) stringResource(R.string.menu_stop_video) else stringResource(R.string.menu_watch_video),
+                                icon = Icons.Rounded.SmartDisplay,
+                                label = stringResource(R.string.menu_watch_video),
                                 enabled = !dismissing,
                             ) {
-                                if (onWatchVideo != null) onWatchVideo() else openSyncedVideo()
-                                dismissMenu()
+                                openSyncedVideo()
                             }
                         }
                     }
@@ -951,11 +973,6 @@ private fun ColumnScope.RedesignedTrackMenuContent(
                         MenuActionRow(Icons.Rounded.Refresh, stringResource(R.string.menu_refresh_artwork), quiet = true, enabled = !dismissing) {
                             onRefreshArtwork()
                             dismissMenu()
-                        }
-                    }
-                    add {
-                        MenuActionRow(Icons.Rounded.Timer, stringResource(R.string.menu_sleep_timer), quiet = true, enabled = !dismissing) {
-                            openTimer()
                         }
                     }
                     add {
@@ -1038,8 +1055,6 @@ private fun ColumnScope.ClassicTrackMenuContent(
     onRefreshArtwork: (() -> Unit)?,
     onRemoveFromPlaylist: (() -> Unit)?,
     onRemoveFromQueue: (() -> Unit)?,
-    onWatchVideo: (() -> Unit)?,
-    isVideoActive: Boolean,
     canWatchVideo: Boolean,
     resolvedGenre: String?,
     resolvingGenre: Boolean,
@@ -1051,7 +1066,6 @@ private fun ColumnScope.ClassicTrackMenuContent(
     downloadViewModel: DownloadMenuViewModel,
     startMixViewModel: StartMixMenuViewModel,
     artistAlbumViewModel: ArtistAlbumMenuViewModel,
-    trackLinkViewModel: TrackLinkViewModel,
     exclusionViewModel: RecommendationExclusionMenuViewModel,
     openDetails: () -> Unit,
     openJam: () -> Unit,
@@ -1106,20 +1120,15 @@ private fun ColumnScope.ClassicTrackMenuContent(
                         )
                     }
                 }
-                if (isSong) {
+                if (isSong && canWatchVideo) {
                     add { pos ->
                         ClassicMenuActionRow(
-                            icon = if (isVideoActive) Icons.Rounded.SmartDisplay else Icons.Rounded.SmartDisplay,
-                            label = if (isVideoActive) stringResource(R.string.menu_stop_video) else stringResource(R.string.menu_watch_video),
+                            icon = Icons.Rounded.SmartDisplay,
+                            label = stringResource(R.string.menu_watch_video),
                             position = pos,
                             enabled = !dismissing,
                         ) {
-                            if (onWatchVideo != null) {
-                                onWatchVideo()
-                                dismissMenu()
-                            } else {
-                                openSyncedVideo()
-                            }
+                            openSyncedVideo()
                         }
                     }
                 }
@@ -1514,12 +1523,12 @@ private fun StartMixCard(enabled: Boolean, onClick: () -> Unit) {
 @Composable
 private fun QuickActionsRow(
     enabled: Boolean,
-    onPlay: () -> Unit,
+    onJam: () -> Unit,
     onPlayNext: () -> Unit,
     onAddToPlaylist: () -> Unit,
 ) {
     Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-        QuickActionCard(Icons.Rounded.PlayArrow, stringResource(R.string.menu_quick_play), Modifier.weight(1f), enabled, onPlay)
+        QuickActionCard(Icons.Rounded.Group, stringResource(R.string.menu_quick_jam), Modifier.weight(1f), enabled, onJam)
         QuickActionCard(Icons.Rounded.QueuePlayNext, stringResource(R.string.menu_quick_play_next), Modifier.weight(1f), enabled, onPlayNext)
         QuickActionCard(Icons.Rounded.PlaylistAdd, stringResource(R.string.menu_quick_add_playlist), Modifier.weight(1f), enabled, onAddToPlaylist)
     }

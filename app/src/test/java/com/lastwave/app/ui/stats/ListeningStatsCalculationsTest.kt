@@ -29,4 +29,22 @@ class ListeningStatsCalculationsTest {
         assertThat(cutoff.get(Calendar.HOUR_OF_DAY)).isEqualTo(0)
         assertThat(cutoff.get(Calendar.MINUTE)).isEqualTo(0)
     }
+
+    @Test fun recordedTimeUsesDaysBeforeTheYearBoundary() {
+        assertThat(durationLabel((364L * 24L + 23L) * 3_600_000L)).isEqualTo("364d 23h")
+    }
+
+    @Test fun recordedTimeRollsOverYearsDaysAndHours() {
+        assertThat(durationLabel(365L * 24L * 3_600_000L)).isEqualTo("1y 0d 0h")
+        assertThat(durationLabel((2L * 365L * 24L + 3L * 24L + 4L) * 3_600_000L))
+            .isEqualTo("2y 3d 4h")
+    }
+
+    @Test fun recordedTimePreservesEstimatesAndShortDurations() {
+        assertThat(durationLabel((366L * 24L + 2L) * 3_600_000L, estimated = true)).isEqualTo("~1y 1d 2h")
+        assertThat(durationLabel(3_660_000L)).isEqualTo("1h 1m")
+        assertThat(durationLabel(1L)).isEqualTo("1m")
+        assertThat(durationLabel(0L, estimated = true)).isEqualTo("0m")
+        assertThat(durationLabel(-1L)).isEqualTo("0m")
+    }
 }

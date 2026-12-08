@@ -204,6 +204,8 @@ LastWave is made possible thanks to these open-source projects:
 - **[SponsorBlock](https://sponsor.ajay.app/)** — Video segment detection for music video intro skit synchronization
 - **[LRCLIB](https://lrclib.net/)** — Real-time millisecond-synchronized lyrics database
 
+[Here are many more who helped us a lot, thankuuuuuuuuu >3333](docs/credits.md)
+
 ---
 
 ## Contributors

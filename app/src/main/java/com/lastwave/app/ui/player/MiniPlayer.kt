@@ -442,6 +442,7 @@ internal fun MiniPlayer(
     onClose: () -> Unit,
     bottomPadding: androidx.compose.ui.unit.Dp,
     edgeToEdge: Boolean,
+    timelineEnabled: Boolean = false,
     backdrop: Backdrop? = LocalLiquidGlassBackdrop.current,
     /** Root bounds of the visible card (after padding), for the open/close morph. */
     onCardBounds: ((androidx.compose.ui.geometry.Rect) -> Unit)? = null,
@@ -708,6 +709,7 @@ internal fun MiniPlayer(
             }
         } else {
             // Material 3 (non-Liquid Glass) Mini-Player
+            val timelineTrackKey = track.videoId ?: track.internalTrackId ?: "${track.title}:${track.artist}"
             val m3ArtworkCornerPercent by animateIntAsState(
                 targetValue = if (state.isPlaying) 50 else 28,
                 animationSpec = ExpressiveMotion.spatialDefault(),
@@ -782,22 +784,27 @@ internal fun MiniPlayer(
                     }
 
                     // Solid vibrant play/pause button matching the theme primary color
-                    Surface(
-                        onClick = onToggle,
-                        shape = RoundedCornerShape(percent = m3PlayPauseCornerPercent),
-                        color = MaterialTheme.colorScheme.primary,
-                        contentColor = MaterialTheme.colorScheme.onPrimary,
+                    Box(
                         modifier = Modifier.size(42.dp).collapseScale(0.9f, compactProgress),
+                        contentAlignment = Alignment.Center,
                     ) {
-                        Box(contentAlignment = Alignment.Center) {
-                            if (state.isBuffering) {
-                                ExpressiveInlineLoadingIndicator(
-                                    size = 20.dp,
-                                    color = MaterialTheme.colorScheme.onPrimary,
-                                    strokeWidth = 2.dp,
-                                )
-                            } else {
-                                AnimatedPlayPauseIcon(state.isPlaying, Modifier.size(24.dp))
+                        Surface(
+                            onClick = onToggle,
+                            shape = RoundedCornerShape(percent = m3PlayPauseCornerPercent),
+                            color = MaterialTheme.colorScheme.primary,
+                            contentColor = MaterialTheme.colorScheme.onPrimary,
+                            modifier = Modifier.fillMaxSize(),
+                        ) {
+                            Box(contentAlignment = Alignment.Center) {
+                                if (state.isBuffering) {
+                                    ExpressiveInlineLoadingIndicator(
+                                        size = 20.dp,
+                                        color = MaterialTheme.colorScheme.onPrimary,
+                                        strokeWidth = 2.dp,
+                                    )
+                                } else {
+                                    AnimatedPlayPauseIcon(state.isPlaying, Modifier.size(24.dp))
+                                }
                             }
                         }
                     }
@@ -825,6 +832,15 @@ internal fun MiniPlayer(
                         )
                     }
                 }
+            }
+            if (timelineEnabled) {
+                MiniPlayerTimeline(
+                    progressState = progressState,
+                    trackKey = timelineTrackKey,
+                    fallbackDurationMs = track.durationMs ?: 0L,
+                    isPlaying = state.isPlaying && !state.isBuffering,
+                    modifier = Modifier.matchParentSize(),
+                )
             }
         }
     }

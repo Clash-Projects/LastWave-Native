@@ -602,3 +602,11 @@ internal fun MusicPlayer.runStartupFollowUp() {
         block()
     }
 
+
+internal fun playOrderWithInsertedNext(order: List<Int>, currentIndex: Int, insertionIndex: Int, count: Int): List<Int> {
+    val shifted = order.map { if (it >= insertionIndex) it + count else it }.toMutableList()
+    val current = if (currentIndex >= insertionIndex) currentIndex + count else currentIndex
+    val afterCurrent = (shifted.indexOf(current) + 1).coerceAtLeast(0)
+    shifted.addAll(afterCurrent, (insertionIndex until insertionIndex + count).toList())
+    return shifted
+}

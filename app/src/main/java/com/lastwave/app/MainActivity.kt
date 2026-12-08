@@ -11,8 +11,11 @@ import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.unit.dp
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
+import androidx.core.splashscreen.SplashScreenViewProvider
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.lifecycleScope
 import androidx.navigation.compose.currentBackStackEntryAsState
@@ -21,12 +24,15 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.lastwave.app.ui.common.ArtworkViewModel
 import com.lastwave.app.ui.common.LocalArtworkViewModel
 import com.lastwave.app.ui.common.LocalArtworkCellular
+import com.lastwave.app.ui.common.LaunchBrandHost
+import com.lastwave.app.ui.common.launchBrandVisible
 import com.lastwave.app.util.AppLocaleManager
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.drop
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
+import com.lastwave.app.data.local.AppIconManager
 import com.lastwave.app.data.repository.LastFmAuthCallbackCoordinator
 import com.lastwave.app.ui.navigation.LastWaveNavHost
 import com.lastwave.app.ui.navigation.Screen
@@ -61,6 +67,9 @@ open class MainShellActivity : androidx.fragment.app.FragmentActivity() {
     @Inject
     lateinit var musicPlayer: dagger.Lazy<com.lastwave.app.playback.MusicPlayer>
 
+    private var launchSplash by mutableStateOf<SplashScreenViewProvider?>(null)
+    private val launchIcon by lazy { AppIconManager.currentIcon(this) }
+
     private val audioPermissionLauncher = registerForActivityResult(ActivityResultContracts.RequestPermission()) { isGranted ->
         if (isGranted) {
             lifecycleScope.launch(Dispatchers.IO) {
@@ -81,11 +90,13 @@ open class MainShellActivity : androidx.fragment.app.FragmentActivity() {
 
     override fun onCreate(savedInstanceState: Bundle?) {
         StartupTrail.mark("activity.onCreate.start")
+        setTheme(launchIcon.splashThemeRes)
         // Must be called before super.onCreate() and before setContent().
         val splashScreen = runCatching { installSplashScreen() }
             .onFailure { android.util.Log.e(STARTUP_TAG, "Splash compatibility layer unavailable", it) }
             .getOrNull()
         super.onCreate(savedInstanceState)
+        AppIconManager.updateSplashTheme(this, launchIcon)
         volumeControlStream = android.media.AudioManager.STREAM_MUSIC
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
             // Adopt choices made via system Settings -> App languages so the
@@ -117,23 +128,15 @@ open class MainShellActivity : androidx.fragment.app.FragmentActivity() {
             handlePlaybackIntent(intent)
             handleNavigationIntent(intent)
         }
-        runCatching {
-            splashScreen?.setOnExitAnimationListener { provider ->
-                runCatching {
-                    provider.view.animate()
-                        .alpha(0f)
-                        .scaleX(1.025f)
-                        .scaleY(1.025f)
-                        .setDuration(260L)
-                        .setInterpolator(android.view.animation.PathInterpolator(0.2f, 0f, 0f, 1f))
-                        .withEndAction { runCatching { provider.remove() } }
-                        .start()
-                }.onFailure {
-                    android.util.Log.w(STARTUP_TAG, "Splash exit animation skipped", it)
-                    runCatching { provider.remove() }
+        if (savedInstanceState == null) {
+            runCatching {
+                splashScreen?.setOnExitAnimationListener { provider ->
+                    launchSplash = provider
                 }
+            }.onFailure {
+                android.util.Log.w(STARTUP_TAG, "Splash exit listener unavailable", it)
             }
-        }.onFailure { android.util.Log.w(STARTUP_TAG, "Splash exit listener unavailable", it) }
+        }
         runCatching {
             enableEdgeToEdge(
                 statusBarStyle = androidx.activity.SystemBarStyle.auto(
@@ -218,11 +221,24 @@ open class MainShellActivity : androidx.fragment.app.FragmentActivity() {
                             material3NavigationEnabled = themeState.md3NavBar,
                             hideMiniPlayer = isJamScreen || isWrappedScreen,
                             webContentScreen = isWebLoginScreen,
+                        LaunchBrandHost(
+                            splash = launchSplash,
+                            appIcon = launchIcon,
+                            hasHeader = currentRoute == Screen.MainShell.route,
                         ) {
-                            LastWaveNavHost(navController)
+                            PlayerHost(
+                                hasBottomNavigation = hasBottomNavigation,
+                                material3NavigationEnabled = themeState.md3NavBar,
+                                hideMiniPlayer = isJamScreen,
+                                webContentScreen = isWebLoginScreen,
+                            ) {
+                                LastWaveNavHost(navController)
+                            }
+                            // Dialog windows would cover the splash even above the overlay.
+                            if (!launchBrandVisible()) {
+                                com.lastwave.app.ui.update.AppUpdateDialogHost()
+                            }
                         }
-                        // Desktop-style in-app update dialog, shared by every screen.
-                        com.lastwave.app.ui.update.AppUpdateDialogHost()
                     }
                 }
             }
@@ -337,6 +353,10 @@ open class MainShellActivity : androidx.fragment.app.FragmentActivity() {
 
     private fun handleNavigationIntent(intent: Intent?) {
         if (intent == null) return
+        if (intent.action == com.lastwave.app.data.newreleases.NewReleaseNotifications.ACTION_OPEN) {
+            runCatching { appRouteNavigator.get().navigateTo(Screen.NewReleases.route) }
+            return
+        }
         if (intent.getStringExtra("widget_navigation") == "search") {
             runCatching { appRouteNavigator.get().navigateTo(Screen.Search.createRoute()) }
             return

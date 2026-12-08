@@ -135,7 +135,16 @@ fun GenresScreen(
                         Modifier.fillMaxSize().safeHorizontalContentPadding().padding(top = headerInset),
                         contentAlignment = Alignment.Center,
                     ) {
-                        Text(stringResource(R.string.ge_empty), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                        Column(
+                            modifier = Modifier.padding(24.dp),
+                            horizontalAlignment = Alignment.CenterHorizontally,
+                            verticalArrangement = Arrangement.spacedBy(12.dp),
+                        ) {
+                            Text(state.error ?: stringResource(R.string.ge_empty), color = MaterialTheme.colorScheme.onSurfaceVariant)
+                            if (state.error != null) {
+                                TextButton(onClick = viewModel::retryGenres) { Text(stringResource(R.string.feed_retry)) }
+                            }
+                        }
                     }
                 } else {
                     LazyColumn(
@@ -248,6 +257,10 @@ private fun GenreDetailSheet(
     var menuTrack by remember { mutableStateOf<GeneratedTrack?>(null) }
     val listState = rememberLazyListState()
 
+    LaunchedEffect(genre, state.detailSort, state.isDiscoverMode) {
+        listState.scrollToItem(0)
+    }
+
     val shouldLoadMore by remember(listState, state.detailTracks.size) {
         derivedStateOf {
             val last = listState.layoutInfo.visibleItemsInfo.lastOrNull()?.index ?: 0
@@ -308,7 +321,7 @@ private fun GenreDetailSheet(
             }
 
             LazyColumn(state = listState, modifier = Modifier.fillMaxSize().padding(bottom = 12.dp)) {
-                itemsIndexed(state.detailTracks, key = { index, track -> "${track.key}_$index" }) { _, track ->
+                itemsIndexed(state.detailTracks, key = { _, track -> track.key }) { _, track ->
                     GenreTrackRow(
                         track = track,
                         allTracks = state.detailTracks,

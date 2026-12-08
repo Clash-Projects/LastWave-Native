@@ -798,6 +798,20 @@ object SettingsSearchIndex {
             )
             add(
                 SettingsEntry(
+                    id = "appearance.mini_player_timeline",
+                    title = "Mini player timeline",
+                    subtitle = "Show song progress around the mini player pill",
+                    keywords = listOf("mini player", "timeline", "progress", "border", "pill", "material 3"),
+                    icon = Icons.Rounded.Waves,
+                    iconContainer = { MaterialTheme.colorScheme.secondaryContainer },
+                    iconTint = { MaterialTheme.colorScheme.onSecondaryContainer },
+                    parentTab = SettingsTab.NOW_PLAYING,
+                    section = "Controls & Layout",
+                    type = EntryType.TOGGLE,
+                )
+            )
+            add(
+                SettingsEntry(
                     id = "appearance.music_video_full_bleed",
                     title = "Full Screen Music Video",
                     subtitle = "Crop synced videos to fill Now Playing with a soft lower blur",
@@ -1268,7 +1282,7 @@ object SettingsSearchIndex {
                     icon = Icons.Rounded.Watch,
                     iconContainer = { MaterialTheme.colorScheme.primaryContainer },
                     iconTint = { MaterialTheme.colorScheme.onPrimaryContainer },
-                    parentTab = SettingsTab.WEAR_OS,
+                    parentTab = SettingsTab.INTEGRATIONS,
                     section = "Watch",
                     type = EntryType.ACTION,
                 )
@@ -1282,7 +1296,7 @@ object SettingsSearchIndex {
                     icon = Icons.Rounded.CloudSync,
                     iconContainer = { MaterialTheme.colorScheme.secondaryContainer },
                     iconTint = { MaterialTheme.colorScheme.onSecondaryContainer },
-                    parentTab = SettingsTab.WEAR_OS,
+                    parentTab = SettingsTab.INTEGRATIONS,
                     section = "Sync",
                     type = EntryType.ACTION,
                 )
@@ -1372,7 +1386,7 @@ object SettingsSearchIndex {
                     icon = SettingsServiceGlyphs.Discord,
                     iconContainer = { MaterialTheme.colorScheme.secondaryContainer },
                     iconTint = { MaterialTheme.colorScheme.onSecondaryContainer },
-                    parentTab = SettingsTab.DISCORD,
+                    parentTab = SettingsTab.INTEGRATIONS,
                     section = "Services & Add-ons",
                     type = EntryType.ACTION,
                 )
@@ -1389,7 +1403,7 @@ object SettingsSearchIndex {
                     icon = Icons.Rounded.Pause,
                     iconContainer = { MaterialTheme.colorScheme.secondaryContainer },
                     iconTint = { MaterialTheme.colorScheme.onSecondaryContainer },
-                    parentTab = SettingsTab.DISCORD,
+                    parentTab = SettingsTab.INTEGRATIONS,
                     section = "Services & Add-ons",
                     type = EntryType.TOGGLE,
                 )

@@ -1,5 +1,7 @@
 package com.lastwave.app.ui.player
 
+import com.lastwave.app.R
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
@@ -35,6 +37,8 @@ fun LyricsStyleDialog(
     onSelectStyle: (LyricsStyle) -> Unit,
     onDismiss: () -> Unit,
 ) {
+    val textContext = LocalContext.current
+
     Dialog(
         onDismissRequest = onDismiss,
         properties = DialogProperties(usePlatformDefaultWidth = false),
@@ -60,7 +64,7 @@ fun LyricsStyleDialog(
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Text(
-                        text = "Lyrics style",
+                        text = textContext.getString(R.string.common_lyrics_style),
                         style = MaterialTheme.typography.titleLarge,
                         fontWeight = FontWeight.SemiBold,
                         color = MaterialTheme.colorScheme.onSurface,
@@ -69,7 +73,7 @@ fun LyricsStyleDialog(
                     IconButton(onClick = onDismiss) {
                         Icon(
                             Icons.Rounded.Close,
-                            contentDescription = "Close",
+                            contentDescription = textContext.getString(R.string.common_close),
                             tint = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }

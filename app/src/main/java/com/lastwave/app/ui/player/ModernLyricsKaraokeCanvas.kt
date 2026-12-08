@@ -15,6 +15,7 @@ import androidx.compose.ui.draw.BlurredEdgeTreatment
 import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shadow
 import androidx.compose.ui.graphics.graphicsLayer
@@ -23,10 +24,12 @@ import androidx.compose.ui.platform.LocalLayoutDirection
 import androidx.compose.ui.semantics.clearAndSetSemantics
 import androidx.compose.ui.text.TextLayoutResult
 import androidx.compose.ui.text.TextStyle
+import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.font.FontFamily
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.LayoutDirection
+import androidx.compose.ui.unit.dp
 
 @Composable
 internal fun KaraokeVocal(
@@ -42,6 +45,7 @@ internal fun KaraokeVocal(
     themeSpec: LyricsThemeSpec? = null,
     activation: () -> Float = { if (lit) 1f else 0f },
     completionMs: Long? = null,
+    motionScale: Float = 1f,
 ) {
     val playerForeground = LocalPlayerForeground.current
     // The bundled Latin font's fallback does not honour bold in Hindi/CJK/Arabic.
@@ -52,45 +56,65 @@ internal fun KaraokeVocal(
     CompositionLocalProvider(LocalLayoutDirection provides direction) {
         if (vocal.isWordSynced) {
             // Keep the same shaped text before, during and after focus changes.
-            KaraokeFillText(vocal, currentPositionMs, resolvedStyle, textAlign, emphasis, glow, modifier, themeSpec, activation, completionMs)
+            KaraokeFillText(vocal, currentPositionMs, resolvedStyle, textAlign, emphasis, glow, modifier, themeSpec, activation, completionMs, motionScale)
         } else {
             val drawStyle = remember(resolvedStyle, themeSpec) {
                 resolvedStyle.copy(
                     fontFamily = themeSpec?.fontFamily ?: resolvedStyle.fontFamily,
                     fontWeight = themeSpec?.activeFontWeight ?: resolvedStyle.fontWeight,
+                    shadow = null,
                 )
             }
-            if (themeSpec == null && glow) {
-                val glowColor = textColorOverride ?: playerForeground
-                val innerRadius = with(LocalDensity.current) { (12f * 0.28f * 1.1f).toDp() }
-                Box(modifier) {
-                    LyricLetterGlow(vocal, null, currentPositionMs, drawStyle, textAlign, glowColor,
-                        LYRIC_GLOW_RADIUS, 0.58f * emphasis, activation, persistentGlow = true)
-                    LyricLetterGlow(vocal, null, currentPositionMs, drawStyle, textAlign, glowColor,
-                        innerRadius, 0.74f * emphasis, activation, persistentGlow = true)
-                    Text(
-                        text = vocal.text,
-                        style = drawStyle,
-                        color = textColorOverride ?: playerForeground.copy(alpha = emphasis),
-                        textAlign = textAlign,
-                        modifier = Modifier.fillMaxWidth().graphicsLayer {
-                            alpha = LYRIC_IDLE_TEXT_ALPHA + (1f - LYRIC_IDLE_TEXT_ALPHA) * activation()
-                        },
-                    )
-                }
-            } else {
-                Text(
-                    text = vocal.text,
-                    style = drawStyle,
-                    color = textColorOverride ?: playerForeground.copy(alpha = emphasis),
-                    textAlign = textAlign,
-                    modifier = modifier.fillMaxWidth().graphicsLayer {
-                        alpha = LYRIC_IDLE_TEXT_ALPHA + (1f - LYRIC_IDLE_TEXT_ALPHA) * activation()
-                    },
-                )
-            }
+            val color = textColorOverride ?: playerForeground.copy(alpha = emphasis)
+            val endMs = completionMs ?: vocal.endMs ?: (vocal.startMs + 4_000L)
+            var lineLayout by remember(vocal, drawStyle) { mutableStateOf<TextLayoutResult?>(null) }
+            Text(
+                text = vocal.text,
+                style = drawStyle,
+                color = color.copy(alpha = color.alpha * 0.45f),
+                textAlign = textAlign,
+                onTextLayout = { if (lineLayout != it) lineLayout = it },
+                modifier = modifier.fillMaxWidth().graphicsLayer {
+                    alpha = LYRIC_IDLE_TEXT_ALPHA + (1f - LYRIC_IDLE_TEXT_ALPHA) * activation()
+                }.drawWithContent {
+                    val measured = lineLayout
+                    val position = currentPositionMs()
+                    // Future rows start at the wipe's dim baseline; focus must not pre-light them.
+                    if (measured == null || position < vocal.startMs) {
+                        drawContent()
+                    } else {
+                        val duration = endMs - vocal.startMs
+                        val progress = if (duration <= 0L) 1f else
+                            ((position - vocal.startMs).toDouble() / duration).toFloat().coerceIn(0f, 1f)
+                        val height = measured.size.height.toFloat()
+                        val edge = (progress * 1.2f - 0.2f) * height
+                        val bloom = if (glow) lineSyncedGlow(progress) else 0f
+                        // Repaint the same shaped layout: a second bright layer would hide the descending fill.
+                        drawText(
+                            textLayoutResult = measured,
+                            alpha = 1f,
+                            brush = Brush.verticalGradient(
+                                colors = listOf(color, color.copy(alpha = color.alpha * 0.45f)),
+                                startY = edge,
+                                endY = edge + (height * 0.2f).coerceAtLeast(1f),
+                            ),
+                            shadow = if (bloom > 0.01f) Shadow(
+                                color = color.copy(alpha = color.alpha * 0.35f * bloom),
+                                offset = Offset.Zero,
+                                blurRadius = (4f + 2f * bloom).dp.toPx(),
+                            ) else Shadow.None,
+                        )
+                    }
+                },
+            )
         }
     }
+}
+
+private fun lineSyncedGlow(progress: Float): Float = when {
+    progress < 0.15f -> progress / 0.15f
+    progress < 0.6f -> 1f
+    else -> ((1f - progress) / 0.4f).coerceAtLeast(0f)
 }
 
 @Composable
@@ -105,6 +129,7 @@ internal fun KaraokeFillText(
     themeSpec: LyricsThemeSpec? = null,
     activation: () -> Float = { 1f },
     completionMs: Long? = null,
+    motionScale: Float = 1f,
 ) {
     val foreground = LocalPlayerForeground.current
     val fillStyle = remember(style, themeSpec) {
@@ -120,8 +145,8 @@ internal fun KaraokeFillText(
         } else fillStyle
     }
     var layout by remember(vocal, fillStyle) { mutableStateOf<TextLayoutResult?>(null) }
-    val wave = remember(vocal, layout, themeSpec, completionMs) {
-        layout?.let { LyricsLetterWave(vocal, it, smoothMotion = themeSpec == null, endMs = completionMs) }
+    val wave = remember(vocal, layout, themeSpec, completionMs, motionScale) {
+        layout?.let { LyricsLetterWave(vocal, it, smoothMotion = themeSpec == null, endMs = completionMs, motionScale = motionScale) }
     }
     val drawActivation = remember(wave, themeSpec, activation, currentPositionMs) {
         if (themeSpec == null) {

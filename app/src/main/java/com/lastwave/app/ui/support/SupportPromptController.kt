@@ -24,6 +24,7 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collect
+import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
@@ -46,11 +47,9 @@ internal class SupportPromptController @Inject constructor(
     private val mutex = Mutex()
     private val _session = MutableStateFlow<SupportPromptSession?>(null)
     val session = _session.asStateFlow()
-    private var foreground = false
+    private val foreground = MutableStateFlow(false)
     private var optedOut = false
     private var storageFailed = false
-    private var pendingTrack: TrackIdentity? = null
-    private var previousTrack: TrackIdentity? = null
     private var sampledAt = SystemClock.elapsedRealtime()
     private var wasPlaying = false
     private var playbackReady = false
@@ -66,33 +65,26 @@ internal class SupportPromptController @Inject constructor(
                     mutex.withLock { accountPlayback() }
                 }
             }
-            player.state.map { state ->
-                Observation(state.current?.identity(), state.isPlaying, state.isBuffering)
-            }.distinctUntilChanged().collect { observation ->
+            combine(
+                player.state.map { state ->
+                    Observation(state.current?.identity(), state.isPlaying, state.isBuffering)
+                }.distinctUntilChanged(),
+                foreground,
+            ) { observation, _ -> observation }.collect { observation ->
                 mutex.withLock {
                     accountPlayback()
                     wasPlaying = observation.playing && !observation.buffering
-                    if (observation.track?.sameTrack(previousTrack) != true) {
-                        pendingTrack = observation.track.takeIf {
-                            canDisplay() && (observation.playing || observation.buffering)
-                        }
-                    }
-                    previousTrack = observation.track
                     if (!canDisplay() || (!observation.playing && !observation.buffering)) {
                         _session.value = null
-                        pendingTrack = null
-                    } else if (observation.track?.sameTrack(pendingTrack) == true && observation.playing && !observation.buffering) {
-                        pendingTrack = null
-                        if (_session.value == null) {
-                            val now = System.currentTimeMillis()
-                            val localDay = TimeUnit.MILLISECONDS.toDays(now + Calendar.getInstance().timeZone.getOffset(now))
-                            if (preferences.tryMarkShown(now, localDay)) {
-                                val latest = player.state.value
-                                if (canDisplay() && latest.isPlaying && !latest.isBuffering &&
-                                    latest.current?.identity()?.sameTrack(observation.track) == true
-                                ) {
-                                    _session.value = SupportPromptSession(SystemClock.elapsedRealtime())
-                                }
+                    } else if (observation.track != null && observation.playing && !observation.buffering && _session.value == null) {
+                        val now = System.currentTimeMillis()
+                        val localDay = TimeUnit.MILLISECONDS.toDays(now + Calendar.getInstance().timeZone.getOffset(now))
+                        if (preferences.tryMarkShown(now, localDay)) {
+                            val latest = player.state.value
+                            if (canDisplay() && latest.isPlaying && !latest.isBuffering &&
+                                latest.current?.identity()?.sameTrack(observation.track) == true
+                            ) {
+                                _session.value = SupportPromptSession(SystemClock.elapsedRealtime())
                             }
                         }
                     }
@@ -102,11 +94,8 @@ internal class SupportPromptController @Inject constructor(
     }
 
     fun setForeground(visible: Boolean) {
-        foreground = visible
-        if (!visible || !canDisplay()) {
-            pendingTrack = null
-            _session.value = null
-        }
+        foreground.value = visible && power.isInteractive && !keyguard.isKeyguardLocked
+        if (!canDisplay()) _session.value = null
     }
 
     fun dismiss() {
@@ -118,7 +107,6 @@ internal class SupportPromptController @Inject constructor(
 
     fun optOut() {
         optedOut = true
-        pendingTrack = null
         _session.value = null
         launchSafely { mutex.withLock { preferences.optOut() } }
     }
@@ -127,7 +115,7 @@ internal class SupportPromptController @Inject constructor(
         launchSafely { mutex.withLock { preferences.recordAction(action, System.currentTimeMillis()) } }
     }
 
-    private fun canDisplay() = foreground && !optedOut && !storageFailed && power.isInteractive && !keyguard.isKeyguardLocked
+    private fun canDisplay() = foreground.value && !optedOut && !storageFailed && power.isInteractive && !keyguard.isKeyguardLocked
 
     private fun launchSafely(block: suspend () -> Unit) {
         applicationScope.launch(Dispatchers.Main.immediate) {
@@ -137,7 +125,6 @@ internal class SupportPromptController @Inject constructor(
             } catch (error: IOException) {
                 // An optional support prompt must not crash playback when preferences cannot be written.
                 storageFailed = true
-                pendingTrack = null
                 _session.value = null
                 AppLog.w("SupportPrompt", "Preferences unavailable; support prompts disabled for this session", error)
             }

@@ -158,19 +158,21 @@ internal fun VideoCandidatePickerDialog(
     viewModel: SyncedVideoViewModel,
     track: PlayableTrack,
 ) {
+    val textContext = LocalContext.current
+
     val state by viewModel.videoPickerState.collectAsStateWithLifecycle()
     var videoLink by remember(track.title, track.artist) { mutableStateOf("") }
     when (val picker = state) {
         VideoPickerUiState.Hidden -> Unit
         VideoPickerUiState.Loading -> AlertDialog(
             onDismissRequest = viewModel::dismissVideoPicker,
-            title = { Text("Find the right video") },
+            title = { Text(textContext.getString(R.string.player_find_the_right_video)) },
             text = {
                 Column {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         CircularProgressIndicator(modifier = Modifier.size(22.dp), strokeWidth = 2.dp)
                         Spacer(Modifier.width(12.dp))
-                        Text("Searching YouTube for ${track.title}…")
+                        Text(textContext.getString(R.string.player_searching_youtube_for_value, (track.title).toString()))
                     }
                     Spacer(Modifier.height(12.dp))
                     VideoLinkInput(
@@ -180,21 +182,21 @@ internal fun VideoCandidatePickerDialog(
                     )
                 }
             },
-            confirmButton = { TextButton(onClick = viewModel::dismissVideoPicker) { Text("Cancel") } },
+            confirmButton = { TextButton(onClick = viewModel::dismissVideoPicker) { Text(textContext.getString(R.string.common_cancel)) } },
         )
         is VideoPickerUiState.Error -> AlertDialog(
             onDismissRequest = viewModel::dismissVideoPicker,
-            title = { Text("Video search failed") },
+            title = { Text(textContext.getString(R.string.player_video_search_failed)) },
             text = { Text(picker.message) },
-            confirmButton = { TextButton(onClick = viewModel::dismissVideoPicker) { Text("OK") } },
+            confirmButton = { TextButton(onClick = viewModel::dismissVideoPicker) { Text(textContext.getString(R.string.pl_scrobble_auth_ok)) } },
         )
         is VideoPickerUiState.Results -> AlertDialog(
             onDismissRequest = viewModel::dismissVideoPicker,
-            title = { Text("Choose a video") },
+            title = { Text(textContext.getString(R.string.player_choose_a_video)) },
             text = {
                 Column {
                     Text(
-                        "Pick the correct upload for ${track.title}. Your choice is saved for this song.",
+                        textContext.getString(R.string.video_pick_hint, (track.title).toString()),
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                     )
@@ -207,7 +209,7 @@ internal fun VideoCandidatePickerDialog(
                     Spacer(Modifier.height(4.dp))
                     if (picker.candidates.isEmpty()) {
                         Text(
-                            "No likely matches found. Paste the exact YouTube link above.",
+                            textContext.getString(R.string.video_no_match_hint),
                             style = MaterialTheme.typography.bodyMedium,
                         )
                     } else {
@@ -233,7 +235,7 @@ internal fun VideoCandidatePickerDialog(
                                             buildString {
                                                 append(candidate.channel)
                                                 candidate.durationSeconds?.let { append(" • ").append(formatTime(it * 1_000L)) }
-                                                append(" • likely match")
+                                                append(textContext.getString(R.string.player_likely_match))
                                             },
                                             style = MaterialTheme.typography.bodySmall,
                                             color = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -249,8 +251,8 @@ internal fun VideoCandidatePickerDialog(
             },
             confirmButton = {
                 Row {
-                    TextButton(onClick = viewModel::clearVideoOverride) { Text("Use automatic") }
-                    TextButton(onClick = viewModel::dismissVideoPicker) { Text("Close") }
+                    TextButton(onClick = viewModel::clearVideoOverride) { Text(textContext.getString(R.string.pl_use_automatic)) }
+                    TextButton(onClick = viewModel::dismissVideoPicker) { Text(textContext.getString(R.string.common_close)) }
                 }
             },
         )
@@ -263,6 +265,8 @@ internal fun VideoLinkInput(
     onVideoLinkChange: (String) -> Unit,
     onUseLink: () -> Unit,
 ) {
+    val textContext = LocalContext.current
+
     val pastedVideoId = extractYoutubeVideoId(videoLink)
     Column(modifier = Modifier.fillMaxWidth()) {
         OutlinedTextField(
@@ -270,17 +274,17 @@ internal fun VideoLinkInput(
             onValueChange = onVideoLinkChange,
             modifier = Modifier.fillMaxWidth(),
             singleLine = true,
-            label = { Text("YouTube video link or ID") },
+            label = { Text(textContext.getString(R.string.player_youtube_video_link_or_id)) },
             placeholder = { Text("https://youtu.be/…") },
             supportingText = {
-                Text(if (pastedVideoId == null) "Paste a YouTube link or 11-character video ID" else "Video ID: $pastedVideoId")
+                Text(if (pastedVideoId == null) textContext.getString(R.string.video_link_hint) else textContext.getString(R.string.player_video_id_value, (pastedVideoId).toString()))
             },
         )
         TextButton(
             onClick = onUseLink,
             enabled = pastedVideoId != null,
             modifier = Modifier.align(Alignment.End),
-        ) { Text("Use this link") }
+        ) { Text(textContext.getString(R.string.player_use_this_link)) }
     }
 }
 
@@ -350,6 +354,8 @@ internal fun VideoQualityDialog(
     onSelectQuality: (Int?) -> Unit,
     onDismiss: () -> Unit,
 ) {
+    val textContext = LocalContext.current
+
     Dialog(onDismissRequest = onDismiss) {
         Surface(
             shape = RoundedCornerShape(24.dp),
@@ -388,7 +394,7 @@ internal fun VideoQualityDialog(
                 val isAutoSelected = selectedHeight == null || selectedHeight <= 0
                 QualityOptionRow(
                     label = stringResource(R.string.video_quality_auto_recommended),
-                    subtitle = "${bundle.defaultStream.displayQuality} • Best for smooth sync",
+                    subtitle = textContext.getString(R.string.player_value_best_for_smooth_sync, (bundle.defaultStream.displayQuality).toString()),
                     isSelected = isAutoSelected,
                     onClick = {
                         onSelectQuality(null)
@@ -409,11 +415,11 @@ internal fun VideoQualityDialog(
                         val stream = bundle.availableStreams.firstOrNull { it.height == h }
                         val label = stream?.displayQuality ?: "${h}p"
                         val subtitle = when {
-                            h >= 2160 -> "Ultra HD 4K"
-                            h >= 1440 -> "Quad HD 2K"
-                            h >= 1080 -> "Full HD"
-                            h >= 720 -> "High Definition"
-                            else -> "Standard Definition"
+                            h >= 2160 -> textContext.getString(R.string.player_ultra_hd_4k)
+                            h >= 1440 -> textContext.getString(R.string.player_quad_hd_2k)
+                            h >= 1080 -> textContext.getString(R.string.player_full_hd)
+                            h >= 720 -> textContext.getString(R.string.player_high_definition)
+                            else -> textContext.getString(R.string.player_standard_definition)
                         }
                         QualityOptionRow(
                             label = label,

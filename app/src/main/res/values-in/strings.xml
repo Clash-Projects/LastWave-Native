@@ -125,6 +125,7 @@
     <string name="settings_home_sections">Bagian beranda</string>
     <string name="home_sections_visible">%1$d dari %2$d bagian terlihat</string>
     <string name="home_sections_show_all">Tampilkan semua</string>
+    <string name="home_sections_hide_all">Sembunyikan semua</string>
     <string name="home_sections_desc">Bagian tersembunyi hilang dari tab Beranda. Bagian baru dari pembaruan mendatang tetap terlihat sampai Anda sembunyikan.</string>
     <string name="home_section_hero_title">Sambutan</string>
     <string name="home_section_hero_sub">Sapaan dan radio tanpa akhir</string>

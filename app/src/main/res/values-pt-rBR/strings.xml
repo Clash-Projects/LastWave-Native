@@ -125,6 +125,7 @@
     <string name="settings_home_sections">Seções do início</string>
     <string name="home_sections_visible">%1$d de %2$d seções visíveis</string>
     <string name="home_sections_show_all">Mostrar tudo</string>
+    <string name="home_sections_hide_all">Ocultar tudo</string>
     <string name="home_sections_desc">Seções ocultas somem da aba Início. Seções novas de futuras atualizações ficam visíveis até você ocultá-las.</string>
     <string name="home_section_hero_title">Boas-vindas</string>
     <string name="home_section_hero_sub">Saudação e rádio infinita</string>

@@ -24,6 +24,9 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.layout.positionInRoot
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.selected
@@ -48,6 +51,7 @@ internal fun PlayerLikeButton(
     modifier: Modifier = Modifier,
 ) {
     val playerForeground = LocalPlayerForeground.current
+    val likeMotion = LocalPlayerLikeMotion.current
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
     val pressScale by animateFloatAsState(
@@ -107,6 +111,11 @@ internal fun PlayerLikeButton(
         shadowElevation = 0.dp,
         modifier = modifier
             .size(size)
+            .onGloballyPositioned { coordinates ->
+                likeMotion?.button = coordinates.positionInRoot() +
+                    Offset(coordinates.size.width / 2f, coordinates.size.height / 2f)
+                likeMotion?.buttonWidth = coordinates.size.width.toFloat()
+            }
             .semantics {
                 selected = liked
                 contentDescription = if (liked) "Unlike song" else "Like song"

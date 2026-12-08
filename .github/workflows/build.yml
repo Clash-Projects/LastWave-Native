@@ -26,12 +26,10 @@ jobs:
       SIGNING_KEY: ${{ secrets.SIGNING_KEY }}
       ADDON_CLIENT_SECRET: ${{ secrets.ADDON_CLIENT_SECRET }}
       RELEASE_STORE_PASSWORD: ${{ secrets.KEY_STORE_PASSWORD || secrets.RELEASE_STORE_PASSWORD }}
-      LASTWAVE_LYRICS_TOKEN: ${{ secrets.LASTWAVE_LYRICS_TOKEN }}
-      LASTWAVE_LYRICS_URL: ${{ secrets.LASTWAVE_LYRICS_URL }}
 
     steps:
       - name: Checkout code
-        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Set up JDK 17
         uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
@@ -52,6 +50,8 @@ jobs:
           --tests 'com.lastwave.app.data.download.DownloadPayloadValidationTest'
           --tests 'com.lastwave.app.data.music.AwaitSharedStreamTest'
           --tests 'com.lastwave.app.data.music.YtMusicRecommendationsTest'
+          --tests 'com.lastwave.app.data.discover.*'
+          --tests 'com.lastwave.app.data.newreleases.*'
           --tests 'com.lastwave.app.ui.feed.*'
           --tests 'com.lastwave.app.ui.home.*'
           --tests 'com.lastwave.app.data.repository.LocalStatsRepositoryTest'
@@ -61,6 +61,7 @@ jobs:
           --tests 'com.lastwave.app.ui.genres.*'
           --tests 'com.lastwave.app.ui.player.QueueFeaturesTest'
           --tests 'com.lastwave.app.playback.QueueDisplayNumbersTest'
+          --tests 'com.lastwave.app.playback.PlayNextOrderTest'
           --tests 'com.lastwave.app.ui.generate.*'
           --tests 'com.lastwave.app.data.download.ClearAllDownloadsTest'
           --tests 'com.lastwave.app.data.download.AudioRestoreScanTest'
@@ -78,7 +79,7 @@ jobs:
 
       - name: Upload regression test results
         if: failure() && github.ref_name != 'feature/android-tv' && github.head_ref != 'feature/android-tv' && !startsWith(github.ref_name, 'feature/wear-os') && !startsWith(github.head_ref, 'feature/wear-os')
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: Download-regression-test-results
           path: |
@@ -90,8 +91,6 @@ jobs:
       - name: Build Release APK
         env:
           ADDON_CLIENT_SECRET: ${{ secrets.ADDON_CLIENT_SECRET }}
-          LASTWAVE_LYRICS_TOKEN: ${{ secrets.LASTWAVE_LYRICS_TOKEN }}
-          LASTWAVE_LYRICS_URL: ${{ secrets.LASTWAVE_LYRICS_URL }}
           SIGNING_KEY: ${{ secrets.SIGNING_KEY }}
           RELEASE_STORE_PASSWORD: ${{ secrets.KEY_STORE_PASSWORD || secrets.RELEASE_STORE_PASSWORD }}
           RELEASE_KEY_ALIAS: ${{ secrets.ALIAS || secrets.RELEASE_KEY_ALIAS || 'release_key' }}
@@ -131,7 +130,7 @@ jobs:
           fi
 
       - name: Upload Release APK
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: LastWave-v${{ steps.prep_apk.outputs.version }}-APK
           path: final_apk/*.apk
