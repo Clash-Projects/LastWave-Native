@@ -37,8 +37,8 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.lastwave.app.ui.common.LocalAmbientAnimationsActive
 import kotlinx.coroutines.delay
-import kotlin.math.PI
 import kotlin.math.sin
+import kotlin.math.cos
 
 private fun Color.shiftTonal(lightnessDelta: Float, saturationScale: Float): Color {
     val hsv = FloatArray(3)
@@ -99,20 +99,20 @@ fun WaveformSlider(
 
     val phantomColors = remember(primary) {
         listOf(
-            primary.shiftTonal(-0.08f, 1.05f).copy(alpha = 0.88f),
-            primary.shiftTonal(+0.10f, 0.95f).copy(alpha = 0.80f),
+            primary.shiftTonal(-0.10f, 1.08f).copy(alpha = 0.82f),
+            primary.shiftTonal(+0.06f, 0.95f).copy(alpha = 0.74f),
         )
     }
     val accentColors = remember(secondary) {
         listOf(
-            secondary.shiftTonal(+0.14f, 0.95f).copy(alpha = 0.95f),
-            secondary.shiftTonal(+0.04f, 1.05f).copy(alpha = 0.86f),
+            secondary.shiftTonal(+0.14f, 0.95f).copy(alpha = 0.84f),
+            secondary.shiftTonal(+0.04f, 1.05f).copy(alpha = 0.74f),
         )
     }
     val highlightColors = remember(tertiaryColor) {
         listOf(
-            lerp(Color.White, tertiaryColor, 0.12f).copy(alpha = 0.90f),
-            lerp(Color.White, tertiaryColor, 0.20f).copy(alpha = 0.76f),
+            lerp(Color.White, tertiaryColor, 0.12f).copy(alpha = 0.78f),
+            lerp(Color.White, tertiaryColor, 0.20f).copy(alpha = 0.66f),
         )
     }
 
@@ -209,8 +209,18 @@ fun WaveformSlider(
             val baseH = 9.dp.toPx()
             val baseCornerRadius = CornerRadius(baseH / 2f, baseH / 2f)
             val topOfBase = centerY - baseH / 2f
+            val thumbOuterRadius = 10.dp.toPx()
 
-            val ampPx = minOf(17.dp.toPx(), topOfBase.coerceAtLeast(0f)) * animatedMultiplier
+            // Leave a ~6% flat active-track lead-in on the left and settle just
+            // before the thumb's white ring. Keep wavelength independent of
+            // progress and ramp height across ~28% span so low progress stays flat/shallow.
+            val waveStartX = w * 0.06f
+            val waveEndX = (splitX - thumbOuterRadius * 0.75f).coerceAtLeast(waveStartX)
+            val waveSpan = waveEndX - waveStartX
+            val minWaveSpan = baseH * 0.5f
+            val progressGain = smoothWaveEdge(((waveSpan - minWaveSpan) / (w * 0.28f)).coerceIn(0f, 1f))
+            val ampPx = minOf(17.dp.toPx(), topOfBase.coerceAtLeast(0f)) *
+                animatedMultiplier * progressGain
 
             // --- 1. Draw Inactive Thick Base Track ---
             drawRoundRect(
@@ -242,17 +252,25 @@ fun WaveformSlider(
                 val activeWidth = splitX.coerceAtLeast(1f)
                 val primaryBrush = Brush.horizontalGradient(activeColors, 0f, activeWidth)
 
-                if (ampPx > 0.1f) {
-                    // Fixed-scale travelling bumps. Only short played regions
-                    // reduce the width, and their height decreases with it.
-                    buildFluidWave(phantomWavePath, w, splitX, topOfBase,
-                        ampPx * 0.79f, phase, 0.40f, 0.46f, 23, 0.34f, 7)
-                    buildFluidWave(mainWavePath, w, splitX, topOfBase,
-                        ampPx, phase, 0.44f, 0.49f, 24, 0.08f, 9)
-                    buildFluidWave(accentWavePath, w, splitX, topOfBase,
-                        ampPx * 0.57f, phase, 0.34f, 0.40f, 26, 0.57f, 11)
-                    buildFluidWave(highlightWavePath, w, splitX, topOfBase,
-                        ampPx * 0.58f, phase, 0.38f, 0.43f, 27, 0.78f, 13)
+                if (ampPx > 0.1f && waveSpan > 2f) {
+                    // All layers travel left to right in fixed track coordinates.
+                    // Broad tapers avoid pinching the incoming or outgoing crests,
+                    // and integer cycle counts keep the 30 s wrap seamless (~1.2 s main cycle).
+                    val sampleStep = 1.5.dp.toPx().coerceAtLeast(1f)
+                    val leftTaper = minOf(w * 0.16f, waveSpan * 0.48f)
+                    val rightTaper = minOf(w * 0.18f, waveSpan * 0.50f)
+                    buildFluidWave(phantomWavePath, w, waveStartX, waveEndX, topOfBase,
+                        ampPx * 0.78f, leftTaper, rightTaper, sampleStep, phase,
+                        0.31f, 23, 1.8f, 5)
+                    buildFluidWave(mainWavePath, w, waveStartX, waveEndX, topOfBase,
+                        ampPx, leftTaper, rightTaper, sampleStep, phase,
+                        0.35f, 25, 0.1f, 7)
+                    buildFluidWave(accentWavePath, w, waveStartX, waveEndX, topOfBase,
+                        ampPx * 0.70f, leftTaper, rightTaper, sampleStep, phase,
+                        0.28f, 27, 3.1f, 8)
+                    buildFluidWave(highlightWavePath, w, waveStartX, waveEndX, topOfBase,
+                        ampPx * 0.68f, leftTaper, rightTaper, sampleStep, phase,
+                        0.25f, 26, 4.7f, 9)
                 }
 
                 clipPath(maskPath) {
@@ -263,7 +281,7 @@ fun WaveformSlider(
                             topLeft = Offset(0f, topOfBase),
                             size = Size(splitX, baseH)
                         )
-                        if (ampPx > 0.1f) {
+                        if (ampPx > 0.1f && waveSpan > 2f) {
                             // Back-to-front order: two dominant layers, then the
                             // smaller accent and highlight. Wave paths end at
                             // topOfBase, so these colours never repaint the base.
@@ -277,7 +295,6 @@ fun WaveformSlider(
             }
 
             // --- 3. Circular Thumb Indicator ---
-            val thumbOuterRadius = 10.dp.toPx()
             val thumbInnerRadius = 6.5.dp.toPx()
             val thumbY = centerY
 
@@ -314,77 +331,98 @@ fun WaveformSlider(
 }
 
 /**
- * A train of broad, rounded bumps moving only from left to right.
- * Every bump has its own complete contour; edge fading changes height,
- * never the shape of the crest or its descending shoulder.
+ * A periodic train of rounded crests translated in one direction.
+ * No moving/clamped crest position, no whole-bump rejection and no
+ * normalization to the played width. Partial crests are always rendered.
  */
 private fun buildFluidWave(
     path: Path,
     width: Float,
-    playedWidth: Float,
+    startX: Float,
+    endX: Float,
     baseline: Float,
     amplitude: Float,
+    leftTaper: Float,
+    rightTaper: Float,
+    step: Float,
     phase: Float,
-    widthFraction: Float,
-    spacingFraction: Float,
+    wavelengthFraction: Float,
     speed: Int,
     offset: Float,
     breathingSpeed: Int,
 ) {
     path.reset()
-    if (width <= 0f || playedWidth <= 0f || amplitude <= 0f) return
+    if (width <= 0f || endX <= startX || leftTaper <= 0f || rightTaper <= 0f) return
+    path.moveTo(startX, baseline)
 
-    val naturalWidth = width * widthFraction
-    // Leave space for a bump to enter and exit, even early in a song.
-    val bumpWidth = minOf(naturalWidth, playedWidth * 0.68f)
-    val halfWidth = bumpWidth * 0.5f
-    val spacing = width * spacingFraction
-    if (bumpWidth <= 0f || spacing <= 0f) return
+    val wavelength = width * wavelengthFraction
+    val waveNumber = TWO_PI / wavelength
+    val travel = phase * speed + offset
+    val breathing = 0.90f + 0.10f * sin(phase * breathingSpeed + offset)
+    val gain = amplitude * breathing
 
-    // Keep short waves proportionally low instead of making tall spikes.
-    val widthRatio = (bumpWidth / naturalWidth).coerceIn(0f, 1f)
-    val heightScale = widthRatio
-    val breathing = 0.90f + 0.10f * sin(phase * breathingSpeed + offset * TWO_PI)
-    val travel = phase / TWO_PI * speed + offset
-    val cycle = travel - kotlin.math.floor(travel)
-
-    // A centre wraps only outside the visible support of a bump. All visible
-    // centres move in the same direction, with no ping-pong reversal.
-    var center = cycle * spacing - spacing
-    val fadeDistance = minOf(width * 0.075f, (playedWidth - bumpWidth) * 0.5f)
-        .coerceAtLeast(0.001f)
-    while (center <= playedWidth + halfWidth) {
-        val left = center - halfWidth
-        val right = center + halfWidth
-        if (left >= 0f && right <= playedWidth) {
-            val enter = waveEdgeFade(left / fadeDistance)
-            val exit = waveEdgeFade((playedWidth - right) / fadeDistance)
-            val height = amplitude * heightScale * breathing * enter * exit
-            if (height > 0.001f) {
-                val crest = baseline - height
-                // Two monotonic cubics with matched horizontal tangents.
-                // A broad top and gentle, symmetric shoulders, no cusp.
-                path.moveTo(left, baseline)
-                path.cubicTo(
-                    left + halfWidth * 0.42f, baseline,
-                    center - halfWidth * 0.52f, crest,
-                    center, crest,
-                )
-                path.cubicTo(
-                    center + halfWidth * 0.52f, crest,
-                    right - halfWidth * 0.42f, baseline,
-                    right, baseline,
-                )
-                path.close()
-            }
-        }
-        center += spacing
+    // A raised cosine produces one broad, symmetric bump per wavelength.
+    // Smooth quintic tapers at startX and endX preserve horizontal tangents
+    // and prevent pinched shoulders on the outgoing crest.
+    fun heightAt(x: Float): Float {
+        val left = smoothWaveEdge((x - startX) / leftTaper)
+        val right = smoothWaveEdge((endX - x) / rightTaper)
+        val bump = 0.5f + 0.5f * cos(waveNumber * x - travel)
+        return gain * (0.02f + 0.98f * bump) * left * right
     }
+
+    // Analytic derivative of the same contour. Cubic Hermite segments join
+    // with matching tangents, including horizontal tangents at both ends.
+    fun slopeAt(x: Float): Float {
+        if (x <= startX || x >= endX) return 0f
+        val u = (x - startX) / leftTaper
+        val v = (endX - x) / rightTaper
+        val left = smoothWaveEdge(u)
+        val right = smoothWaveEdge(v)
+        val leftSlope = smoothWaveEdgeDerivative(u) / leftTaper
+        val rightSlope = -smoothWaveEdgeDerivative(v) / rightTaper
+        val angle = waveNumber * x - travel
+        val bump = 0.02f + 0.98f * (0.5f + 0.5f * cos(angle))
+        val bumpSlope = -0.49f * waveNumber * sin(angle)
+        return -gain * (bumpSlope * left * right +
+            bump * (leftSlope * right + left * rightSlope))
+    }
+
+    // Sample densely across taper transitions while guarding against tiny steps.
+    val sampleStep = minOf(step, leftTaper / 8f, rightTaper / 8f, wavelength / 32f).coerceAtLeast(1f)
+    var x = startX
+    var y = baseline
+    var slope = 0f
+    while (x < endX) {
+        val nextX = minOf(x + sampleStep, endX)
+        if (nextX <= x) break
+        val nextY = if (nextX == endX) baseline else baseline - heightAt(nextX)
+        val nextSlope = slopeAt(nextX)
+        val dx = (nextX - x) / 3f
+        path.cubicTo(
+            x + dx, y + slope * dx,
+            nextX - dx, nextY - nextSlope * dx,
+            nextX, nextY,
+        )
+        x = nextX
+        y = nextY
+        slope = nextSlope
+    }
+    path.lineTo(endX, baseline)
+    path.close()
 }
 
-private fun waveEdgeFade(value: Float): Float {
+// Quintic smootherstep: zero first and second derivatives at both ends.
+private fun smoothWaveEdge(value: Float): Float {
     val t = value.coerceIn(0f, 1f)
-    return t * t * (3f - 2f * t)
+    return t * t * t * (t * (t * 6f - 15f) + 10f)
+}
+
+private fun smoothWaveEdgeDerivative(value: Float): Float {
+    if (value <= 0f || value >= 1f) return 0f
+    val t = value
+    val oneMinusT = 1f - t
+    return 30f * t * t * oneMinusT * oneMinusT
 }
 
 private const val TWO_PI = 6.2831855f
