@@ -798,6 +798,20 @@ object SettingsSearchIndex {
             )
             add(
                 SettingsEntry(
+                    id = "appearance.mini_player_timeline",
+                    title = "Mini player timeline",
+                    subtitle = "Show song progress on the Material 3 mini player",
+                    keywords = listOf("mini player", "timeline", "progress", "ring", "line", "border", "pill", "material 3"),
+                    icon = Icons.Rounded.Waves,
+                    iconContainer = { MaterialTheme.colorScheme.secondaryContainer },
+                    iconTint = { MaterialTheme.colorScheme.onSecondaryContainer },
+                    parentTab = SettingsTab.NOW_PLAYING,
+                    section = "Controls & Layout",
+                    type = EntryType.TOGGLE,
+                )
+            )
+            add(
+                SettingsEntry(
                     id = "appearance.music_video_full_bleed",
                     title = "Full Screen Music Video",
                     subtitle = "Crop synced videos to fill Now Playing with a soft lower blur",

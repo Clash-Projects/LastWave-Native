@@ -175,6 +175,12 @@
     <string name="settings_lyrics_settings_sub">Provider, style, sync offset, text size and display</string>
     <string name="settings_now_playing_title">Now Playing</string>
     <string name="settings_now_playing_player_sub">Background, Monet colors, seekbar and canvas</string>
+    <string name="settings_mini_player_timeline">Mini player timeline</string>
+    <string name="settings_mini_player_timeline_sub">Show song progress on the Material 3 mini player</string>
+    <string name="settings_mini_player_timeline_style">Timeline style</string>
+    <string name="settings_mini_player_timeline_ring">Play button ring</string>
+    <string name="settings_mini_player_timeline_line">Bottom line</string>
+    <string name="settings_mini_player_timeline_border">Pill border</string>
     <string name="settings_now_playing_mini_lyrics">Mini lyrics</string>
     <string name="settings_now_playing_mini_lyrics_sub">Show the current synced lyric line above the song title</string>
     <string name="settings_lyrics_provider_desc">Tried first for every song. If it returns nothing, the app automatically falls through to the other providers.</string>

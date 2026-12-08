@@ -611,6 +611,8 @@ fun PlayerHost(
                     onClose = viewModel.player::stopAndClear,
                     bottomPadding = miniBottomPadding,
                     edgeToEdge = !hasBottomNavigation,
+                    timelineEnabled = settings.miniPlayerTimelineEnabled,
+                    timelineStyle = settings.miniPlayerTimelineStyle,
                     backdrop = if (miniGlass) miniBackdrop else null,
                     onCardBounds = { rootBounds ->
                         if (playerExpansion.value == 0f) {

@@ -108,6 +108,7 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.requiredSize
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
@@ -278,6 +279,7 @@ import kotlinx.coroutines.flow.update
 import com.lastwave.app.data.playlist.PlaylistRepository
 import com.lastwave.app.data.playlist.SavedPlaylist
 import com.lastwave.app.data.playlist.LIKED_SONGS_MODE
+import com.lastwave.app.data.local.MiniPlayerTimelineStyle
 import com.lastwave.app.playback.MusicPlayer
 import com.lastwave.app.playback.MusicPlayerState
 import com.lastwave.app.playback.PlaybackChromeState
@@ -442,6 +444,8 @@ internal fun MiniPlayer(
     onClose: () -> Unit,
     bottomPadding: androidx.compose.ui.unit.Dp,
     edgeToEdge: Boolean,
+    timelineEnabled: Boolean = false,
+    timelineStyle: MiniPlayerTimelineStyle = MiniPlayerTimelineStyle.BORDER,
     backdrop: Backdrop? = LocalLiquidGlassBackdrop.current,
     /** Root bounds of the visible card (after padding), for the open/close morph. */
     onCardBounds: ((androidx.compose.ui.geometry.Rect) -> Unit)? = null,
@@ -708,6 +712,7 @@ internal fun MiniPlayer(
             }
         } else {
             // Material 3 (non-Liquid Glass) Mini-Player
+            val timelineTrackKey = track.videoId ?: track.internalTrackId ?: "${track.title}:${track.artist}"
             val m3ArtworkCornerPercent by animateIntAsState(
                 targetValue = if (state.isPlaying) 50 else 28,
                 animationSpec = ExpressiveMotion.spatialDefault(),
@@ -782,23 +787,38 @@ internal fun MiniPlayer(
                     }
 
                     // Solid vibrant play/pause button matching the theme primary color
-                    Surface(
-                        onClick = onToggle,
-                        shape = RoundedCornerShape(percent = m3PlayPauseCornerPercent),
-                        color = MaterialTheme.colorScheme.primary,
-                        contentColor = MaterialTheme.colorScheme.onPrimary,
+                    Box(
                         modifier = Modifier.size(42.dp).collapseScale(0.9f, compactProgress),
+                        contentAlignment = Alignment.Center,
                     ) {
-                        Box(contentAlignment = Alignment.Center) {
-                            if (state.isBuffering) {
-                                ExpressiveInlineLoadingIndicator(
-                                    size = 20.dp,
-                                    color = MaterialTheme.colorScheme.onPrimary,
-                                    strokeWidth = 2.dp,
-                                )
-                            } else {
-                                AnimatedPlayPauseIcon(state.isPlaying, Modifier.size(24.dp))
+                        Surface(
+                            onClick = onToggle,
+                            shape = RoundedCornerShape(percent = m3PlayPauseCornerPercent),
+                            color = MaterialTheme.colorScheme.primary,
+                            contentColor = MaterialTheme.colorScheme.onPrimary,
+                            modifier = Modifier.fillMaxSize(),
+                        ) {
+                            Box(contentAlignment = Alignment.Center) {
+                                if (state.isBuffering) {
+                                    ExpressiveInlineLoadingIndicator(
+                                        size = 20.dp,
+                                        color = MaterialTheme.colorScheme.onPrimary,
+                                        strokeWidth = 2.dp,
+                                    )
+                                } else {
+                                    AnimatedPlayPauseIcon(state.isPlaying, Modifier.size(24.dp))
+                                }
                             }
+                        }
+                        if (timelineEnabled && timelineStyle == MiniPlayerTimelineStyle.RING) {
+                            MiniPlayerTimeline(
+                                progressState = progressState,
+                                trackKey = timelineTrackKey,
+                                fallbackDurationMs = track.durationMs ?: 0L,
+                                isPlaying = state.isPlaying && !state.isBuffering,
+                                style = timelineStyle,
+                                modifier = Modifier.requiredSize(52.dp),
+                            )
                         }
                     }
 
@@ -825,6 +845,16 @@ internal fun MiniPlayer(
                         )
                     }
                 }
+            }
+            if (timelineEnabled && timelineStyle != MiniPlayerTimelineStyle.RING) {
+                MiniPlayerTimeline(
+                    progressState = progressState,
+                    trackKey = timelineTrackKey,
+                    fallbackDurationMs = track.durationMs ?: 0L,
+                    isPlaying = state.isPlaying && !state.isBuffering,
+                    style = timelineStyle,
+                    modifier = Modifier.matchParentSize(),
+                )
             }
         }
     }
