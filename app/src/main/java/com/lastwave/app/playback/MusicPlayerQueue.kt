@@ -699,6 +699,7 @@ internal fun MusicPlayer.resolveAndPlayQueueItem(index: Int) {
                 isLossless = false,
                 bitDepth = null,
                 samplingRateKHz = null,
+                playingQualityTier = null,
             )
         }
         decodedSampleRateHz = 0
@@ -835,6 +836,7 @@ internal fun MusicPlayer.cancelActiveUpgrade() {
         activeUpgradeTargetQuality = null
         activeUpgradeDeferred?.cancel()
         activeUpgradeDeferred = null
+        _state.update { if (it.isQualityUpgradePending) it.copy(isQualityUpgradePending = false) else it }
     }
 
 internal fun MusicPlayer.cancelPendingPlaybackResolution() {

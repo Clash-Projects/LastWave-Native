@@ -358,6 +358,40 @@ object SettingsSearchIndex {
             )
             add(
                 SettingsEntry(
+                    id = "audio.auto_save_liked",
+                    title = "Auto-save Liked Songs on play",
+                    subtitle = "Automatically download played songs in Liked Songs",
+                    keywords = listOf(
+                        "auto save", "auto download", "liked songs", "favorite", "offline",
+                        "playing quality", "download", "save on play", "cache"
+                    ),
+                    icon = Icons.Filled.Favorite,
+                    iconContainer = { MaterialTheme.colorScheme.secondaryContainer },
+                    iconTint = { MaterialTheme.colorScheme.onSecondaryContainer },
+                    parentTab = SettingsTab.AUDIO,
+                    section = "Audio & Playback",
+                    type = EntryType.TOGGLE,
+                )
+            )
+            add(
+                SettingsEntry(
+                    id = "audio.auto_save_liked_quality",
+                    title = "Auto-save Liked quality",
+                    subtitle = "Match playing quality or choose an explicit override tier",
+                    keywords = listOf(
+                        "auto save", "liked quality", "match playing", "override",
+                        "hi-res", "lossless", "offline quality"
+                    ),
+                    icon = Icons.Rounded.CloudDownload,
+                    iconContainer = { MaterialTheme.colorScheme.secondaryContainer },
+                    iconTint = { MaterialTheme.colorScheme.onSecondaryContainer },
+                    parentTab = SettingsTab.AUDIO,
+                    section = "Audio & Playback",
+                    type = EntryType.ACTION,
+                )
+            )
+            add(
+                SettingsEntry(
                     id = "audio.persistent_shuffle",
                     title = "Persistent shuffle",
                     subtitle = "Keep shuffling continuously (songs may repeat); turn off to shuffle the queue once and stop after the last track",

@@ -819,6 +819,89 @@ class MusicPlayer @Inject constructor(
         streamResolver.cache.clear()
     }
 
+    /**
+     * Finds a cached/active non-expired stream matching this track and [requestedQuality],
+     * copying any contiguous cached prefix from [mediaCache] into [targetFile].
+     */
+    internal fun findCachedPlaybackForDownload(
+        title: String,
+        artist: String,
+        videoId: String?,
+        requestedQuality: Int,
+        targetFile: File,
+    ): CachedPlaybackMatch? {
+        val cleanTitle = title.trim().lowercase()
+        val cleanArtist = artist.trim().lowercase()
+        if (cleanTitle.isBlank() || cleanArtist.isBlank()) return null
+
+        val activeCurrent = _state.value.current
+        val currentMatches = activeCurrent != null &&
+            ((videoId != null && activeCurrent.videoId == videoId) ||
+                (activeCurrent.title.trim().lowercase() == cleanTitle &&
+                    activeCurrent.artist.trim().lowercase() == cleanArtist))
+
+        val activeStream = if (currentMatches) {
+            currentResolvedStream?.takeUnless { it.isExpired() }
+        } else {
+            null
+        }
+
+        val syntheticTrack = PlayableTrack(
+            title = title,
+            artist = artist,
+            videoId = videoId,
+        )
+        val candidates = listOfNotNull(
+            activeStream,
+            findPreparedStreamFor(
+                track = syntheticTrack,
+                videoId = videoId,
+                bypassLossless = requestedQuality == LosslessMusicApi.QUALITY_YOUTUBE,
+                requestedQuality = requestedQuality,
+            ),
+        ).distinctBy { it.cacheKey }
+
+        for (candidate in candidates) {
+            val tier = streamQualityTier(candidate)
+            if (tier != requestedQuality) continue
+            val match = PlaybackMediaCacheExporter.inspectCachedStream(
+                mediaCache = mediaCache,
+                cacheKey = candidate.cacheKey,
+                url = candidate.url,
+                mimeType = candidate.mimeType,
+                requestHeaders = mediaRequestHeaders(candidate),
+                qualityTier = tier,
+                audioCodec = candidate.audioCodec,
+                isLossless = candidate.isLossless,
+                bitDepth = candidate.bitDepth,
+                samplingRateKHz = candidate.samplingRateKHz,
+                durationMs = candidate.durationMs,
+                fallbackTotalBytes = candidate.youtubeCandidate?.contentLength,
+            ) ?: continue
+
+            if (!match.isComplete) {
+                if (candidate.isExpired() ||
+                    match.cachedPrefixBytes < com.lastwave.app.data.download.TrackDownloadManager.MIN_VALID_AUDIO_BYTES
+                ) {
+                    continue
+                }
+                val scheme = runCatching { Uri.parse(candidate.url).scheme }.getOrNull()
+                if (scheme != "http" && scheme != "https") continue
+            }
+
+            val copied = PlaybackMediaCacheExporter.exportContiguousPrefix(
+                mediaCache = mediaCache,
+                cacheKey = candidate.cacheKey,
+                maxBytes = match.cachedPrefixBytes,
+                target = targetFile,
+            )
+            if (copied >= com.lastwave.app.data.download.TrackDownloadManager.MIN_VALID_AUDIO_BYTES) {
+                return match.copy(cachedPrefixBytes = copied)
+            }
+        }
+        return null
+    }
+
     private val mediaHttpClient: OkHttpClient by lazy {
         // Share the resolver's dispatcher, DNS policy and connection pool with
         // YouTube extraction. YouTube may bind a googlevideo URL to the network
@@ -1313,6 +1396,7 @@ class MusicPlayer @Inject constructor(
                     isLossless = stream?.isLossless == true,
                     bitDepth = stream?.bitDepth,
                     samplingRateKHz = if (isSpatialAudioCodec(stream?.audioCodec)) 48.0 else stream?.samplingRateKHz,
+                    playingQualityTier = stream?.let(::streamQualityTier),
                 )
             }
             if (!bitPerfectEnabled && (targetPlayer.playbackParameters.speed != userPlaybackSpeed || targetPlayer.playbackParameters.pitch != userPlaybackPitch)) {
@@ -2060,7 +2144,11 @@ class MusicPlayer @Inject constructor(
                                 ) ?: parseQualityFromCodec(updated.audioCodec)?.substringBefore('/')?.toIntOrNull()
                               ?: if ((detectedCodec == "FLAC" || updated.isLossless) && rateHz > 48_000) 24 else null
                             if (isSpatialAudioCodec(detectedCodec)) {
-                                updated = updated.copy(audioCodec = detectedCodec, isLossless = false)
+                                updated = updated.copy(
+                                    audioCodec = detectedCodec,
+                                    isLossless = false,
+                                    playingQualityTier = LosslessMusicApi.QUALITY_DOLBY_ATMOS,
+                                )
                             } else if (!isSpatialAudioCodec(updated.audioCodec) && detectedCodec != null) {
                                 val currentIsExplicit = isExplicitQuality(updated.audioCodec, updated.bitDepth, updated.samplingRateKHz)
                                 val detectedBadge = when {
@@ -2085,11 +2173,13 @@ class MusicPlayer @Inject constructor(
                                 } else {
                                     detectedBadge
                                 }
+                                val nextIsLossless = detectedCodec == "FLAC" || isDsdCodec
                                 updated = updated.copy(
                                     audioCodec = finalCodec,
                                     bitDepth = if (isDsdCodec) 1 else (manifestDepth ?: updated.bitDepth ?: sourceDepth),
                                     bitrateKbps = if (detectedCodec == "FLAC" || isDsdCodec) (updated.bitrateKbps ?: bitrate) else (updated.bitrateKbps ?: bitrate ?: if (detectedCodec == "OPUS") 160 else null),
-                                    isLossless = detectedCodec == "FLAC" || isDsdCodec,
+                                    isLossless = nextIsLossless,
+                                    playingQualityTier = if (nextIsLossless != snapshot.isLossless) null else updated.playingQualityTier,
                                 )
                             }
                             android.util.Log.i("MusicPlayer", "AudioInputFormatChanged: mime=${format.sampleMimeType}, rate=${rateHz}Hz, bitrate=${format.bitrate}, detectedCodec=$detectedCodec -> qualityPill=[codec=${updated.audioCodec}, depth=${updated.bitDepth}, bitrate=${updated.bitrateKbps}kbps, rate=${updated.samplingRateKHz}kHz]")
@@ -7592,6 +7682,7 @@ class MusicPlayer @Inject constructor(
             )
             if (currentExplicit && !incomingExplicit) {
                 it.copy(
+                    playingQualityTier = it.playingQualityTier,
                     durationMs = if (it.durationMs <= 0L) seedMs?.takeIf { ms -> ms > 0 } ?: it.durationMs else it.durationMs,
                 )
             } else {
@@ -7600,6 +7691,7 @@ class MusicPlayer @Inject constructor(
                     audioCodec = resolved.audioCodec,
                     isLossless = resolved.isLossless,
                     bitDepth = resolved.bitDepth,
+                    playingQualityTier = streamQualityTier(resolved),
                     samplingRateKHz = if (isSpatialAudioCodec(resolved.audioCodec)) {
                         48.0
                     } else {
@@ -7870,6 +7962,8 @@ class MusicPlayer @Inject constructor(
         val trace = QualitySwitchTrace(track.title, requestedQuality)
         var switchOutcome = "canceled"
         activeUpgradeJob = applicationScope.launch(Dispatchers.IO) {
+            val selfJob = coroutineContext[Job]
+            _state.update { it.copy(isQualityUpgradePending = true) }
             android.util.Log.i(
                 "MusicPlayer",
                 "[STREAM UPGRADE] starting for '${track.title}' quality=$requestedQuality",
@@ -8386,7 +8480,11 @@ class MusicPlayer @Inject constructor(
                     PlaybackDiagnostics.event("QualitySwitch", line)
                 }
                 // Only its own: a newer switch may already be showing.
-                _state.update { if (it.qualitySwitch === announced) it.copy(qualitySwitch = null) else it }
+                _state.update { state ->
+                    var updated = if (state.qualitySwitch === announced) state.copy(qualitySwitch = null) else state
+                    if (activeUpgradeJob === selfJob) updated = updated.copy(isQualityUpgradePending = false)
+                    updated
+                }
             }
         }
         return true
@@ -9500,6 +9598,9 @@ class MusicPlayer @Inject constructor(
             isLossless = (previous.isLossless && sameTrack) || (streamForCurrent?.isLossless == true),
             bitDepth = previous.bitDepth.takeIf { hasExplicitPrevious } ?: streamForCurrent?.bitDepth,
             samplingRateKHz = previous.samplingRateKHz.takeIf { hasExplicitPrevious } ?: streamForCurrent?.samplingRateKHz,
+            playingQualityTier = previous.playingQualityTier.takeIf {
+                sameTrack && hasExplicitPrevious
+            } ?: streamForCurrent?.let(::streamQualityTier) ?: previous.playingQualityTier.takeIf { sameTrack },
             sleepTimerRemainingMs = sleepTimerDeadlineMs?.minus(SystemClock.elapsedRealtime())?.coerceAtLeast(0),
             error = if (isPlayingState) null else previous.error,
         )
