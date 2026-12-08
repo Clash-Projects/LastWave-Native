@@ -480,38 +480,49 @@ class ListenBrainzClient @Inject constructor(
                     if (mbid != null) pendingByMbid += key to mbid else pendingNames += name to null
                 }
             }
-            if (pendingByMbid.isNotEmpty()) {
-                val resolved = lookupMetadataByMbids(pendingByMbid.map { it.second }, account)
-                for ((key, mbid) in pendingByMbid) {
-                    val tags = resolved[mbid] ?: mbidTagsCache[mbid]
-                    if (!tags.isNullOrEmpty()) {
-                        artistTagsCache[key] = tags
-                        result[key] = tags
-                    } else pendingNames += key to mbid
+            suspend fun resolveNames(names: List<Pair<String, String?>>) {
+                val pending = names.distinctBy { it.first.lowercase(Locale.ROOT) }
+                val hinted = pending.filter { !trackHints[it.first.lowercase(Locale.ROOT)].isNullOrBlank() }
+                coroutineScope {
+                    hinted.take(12).map { (name, mbid) ->
+                        async(Dispatchers.IO) {
+                            val key = name.lowercase(Locale.ROOT)
+                            val tags = lookupTagsByHint(name, trackHints[key].orEmpty(), account, mbid)
+                            if (tags.isNotEmpty()) {
+                                artistTagsCache[key] = tags
+                                result[key] = tags
+                            }
+                        }
+                    }.awaitAll()
+                }
+                coroutineScope {
+                    pending.filter { it.first.lowercase(Locale.ROOT) !in result }.take(4).map { (name, mbid) ->
+                        async(Dispatchers.IO) {
+                            val key = name.lowercase(Locale.ROOT)
+                            // Hinted lookups already ran above; only the artist fallback is missing.
+                            artistTags(name, account, mbid).takeIf { it.isNotEmpty() }?.let { result[key] = it }
+                        }
+                    }.awaitAll()
                 }
             }
-            val pending = pendingNames.distinctBy { it.first.lowercase(Locale.ROOT) }
-            val hinted = pending.filter { !trackHints[it.first.lowercase(Locale.ROOT)].isNullOrBlank() }
             coroutineScope {
-                hinted.take(12).map { (name, mbid) ->
-                    async(Dispatchers.IO) {
-                        val key = name.lowercase(Locale.ROOT)
-                        val tags = lookupTagsByHint(name, trackHints[key].orEmpty(), account, mbid)
-                        if (tags.isNotEmpty()) {
-                            artistTagsCache[key] = tags
-                            result[key] = tags
+                val namesRequest = async { resolveNames(pendingNames) }
+                val mbidsRequest = async {
+                    if (pendingByMbid.isNotEmpty()) {
+                        val resolved = lookupMetadataByMbids(pendingByMbid.map { it.second }, account)
+                        val unresolved = pendingByMbid.filter { (key, mbid) ->
+                            val tags = resolved[mbid] ?: mbidTagsCache[mbid]
+                            if (!tags.isNullOrEmpty()) {
+                                artistTagsCache[key] = tags
+                                result[key] = tags
+                                false
+                            } else true
                         }
+                        resolveNames(unresolved)
                     }
-                }.awaitAll()
-            }
-            coroutineScope {
-                pending.filter { it.first.lowercase(Locale.ROOT) !in result }.take(4).map { (name, mbid) ->
-                    async(Dispatchers.IO) {
-                        val key = name.lowercase(Locale.ROOT)
-                        // Hinted lookups already ran above; only the artist fallback is missing.
-                        artistTags(name, account, mbid).takeIf { it.isNotEmpty() }?.let { result[key] = it }
-                    }
-                }.awaitAll()
+                }
+                namesRequest.await()
+                mbidsRequest.await()
             }
         }
         result.toMap()

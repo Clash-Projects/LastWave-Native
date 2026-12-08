@@ -216,6 +216,33 @@ class ScrobblerClientsTest {
         assertThat(requests.single().url.encodedPath).isEqualTo("/1/metadata/artist/")
     }
 
+    @Test(timeout = 6_000L) fun artistTagsBatchKeepsFastHintsWhenMbidLookupStalls() = runBlocking<Unit> {
+        val paths = java.util.concurrent.CopyOnWriteArrayList<String>()
+        val http = mockk<OkHttpClient> {
+            every { newCall(any()) } answers {
+                val request = firstArg<Request>()
+                paths += request.url.encodedPath
+                mockk<Call>(relaxed = true) {
+                    every { enqueue(any()) } answers {
+                        if (request.url.encodedPath.endsWith("/lookup/")) {
+                            val response = Response.Builder().request(request).protocol(Protocol.HTTP_1_1)
+                                .code(200).message("OK")
+                                .body("""{"tag":{"artist":[{"tag":"house","count":50}]}}""".toResponseBody()).build()
+                            firstArg<okhttp3.Callback>().onResponse(this@mockk, response)
+                        }
+                    }
+                }
+            }
+        }
+        val tags = ListenBrainzClient(http, prefs).artistTagsBatch(
+            listOf("Slow Artist" to "slow-mbid", "Fast Artist" to null),
+            ScrobblerAccount("token", "listener"),
+            mapOf("fast artist" to "Fast Song"),
+        )
+        assertThat(tags["fast artist"]).containsExactly("house")
+        assertThat(paths).containsAtLeast("/1/metadata/artist/", "/1/metadata/lookup/")
+    }
+
     @Test fun artistTagsBatchUsesTrackHintsWithoutMusicBrainzAndParsesCfRecommendations() = runBlocking<Unit> {
         val requests = mutableListOf<Request>()
         val client = ListenBrainzClient(
