@@ -38,8 +38,8 @@ import androidx.compose.ui.unit.dp
 import com.lastwave.app.ui.common.LocalAmbientAnimationsActive
 import kotlinx.coroutines.delay
 import kotlin.math.PI
-import kotlin.math.pow
 import kotlin.math.sin
+import kotlin.math.cos
 
 private fun Color.shiftTonal(lightnessDelta: Float, saturationScale: Float): Color {
     val hsv = FloatArray(3)
@@ -126,7 +126,7 @@ fun WaveformSlider(
     }
 
     // One shared clock. All temporal harmonics use integer cycle counts,
-    // so the 60-second clock wrap is continuous for every layer.
+    // so the 30-second clock wrap is continuous for every layer.
     val ambientActive = LocalAmbientAnimationsActive.current
     val windowActive = rememberPlayerWindowActive()
     val animationsActive = isPlaying && !isDragging && ambientActive && windowActive
@@ -211,7 +211,7 @@ fun WaveformSlider(
             val baseCornerRadius = CornerRadius(baseH / 2f, baseH / 2f)
             val topOfBase = centerY - baseH / 2f
 
-            val ampPx = 13.dp.toPx() * animatedMultiplier
+            val ampPx = minOf(17.dp.toPx(), topOfBase.coerceAtLeast(0f)) * animatedMultiplier
 
             // --- 1. Draw Inactive Thick Base Track ---
             drawRoundRect(
@@ -224,7 +224,7 @@ fun WaveformSlider(
             // --- 2. Draw Active Base Track & Wave (Merged via Mask) ---
             if (splitX > 0f) {
                 rectPath.reset()
-                rectPath.addRect(Rect(baseH / 2f, -1000f, w, centerY))
+                rectPath.addRect(Rect(0f, -1000f, w, topOfBase))
 
                 pillPath.reset()
                 pillPath.addRoundRect(
@@ -244,22 +244,21 @@ fun WaveformSlider(
                 val primaryBrush = Brush.horizontalGradient(activeColors, 0f, activeWidth)
 
                 if (ampPx > 0.1f) {
-                    // Keep the original compact silhouette, but allow the layers
-                    // to move at different speeds and morph independently.
-                    val sampleStep = 4f
-                    val taperWidth = minOf(w * 0.15f, splitX * 0.30f)
+                    // Wider, rounded crests with independent travel and breathing.
+                    val sampleStep = 2.dp.toPx().coerceAtLeast(1f)
+                    val taperWidth = minOf(w * 0.21f, splitX * 0.42f)
                     buildFluidWave(phantomWavePath, w, splitX, topOfBase,
-                        ampPx * 0.74f, taperWidth, sampleStep, phase,
-                        4.2f * PI.toFloat(), 16, 1.8f, 7)
+                        ampPx * 0.79f, taperWidth, sampleStep, phase,
+                        3.4f * PI.toFloat(), 16, 1.8f, 7)
                     buildFluidWave(mainWavePath, w, splitX, topOfBase,
                         ampPx, taperWidth, sampleStep, phase,
-                        4.6f * PI.toFloat(), 20, 0.1f, 9)
+                        2.8f * PI.toFloat(), 20, 0.1f, 9)
                     buildFluidWave(accentWavePath, w, splitX, topOfBase,
-                        ampPx * 0.47f, taperWidth, sampleStep, phase,
-                        5.0f * PI.toFloat(), 24, 3.1f, 11)
+                        ampPx * 0.57f, taperWidth, sampleStep, phase,
+                        3.7f * PI.toFloat(), 24, 3.1f, 11)
                     buildFluidWave(highlightWavePath, w, splitX, topOfBase,
-                        ampPx * 0.35f, taperWidth, sampleStep, phase,
-                        4.4f * PI.toFloat(), 29, 4.7f, 13)
+                        ampPx * 0.58f, taperWidth, sampleStep, phase,
+                        3.0f * PI.toFloat(), 29, 4.7f, 13)
                 }
 
                 clipPath(maskPath) {
@@ -320,14 +319,6 @@ fun WaveformSlider(
     }
 }
 
-// Math interpolator to ensure continuous path bridging with base coordinates
-private fun smoothstep(edge0: Float, edge1: Float, x: Float): Float {
-    val denom = edge1 - edge0
-    if (denom == 0f) return 0f
-    val t = ((x - edge0) / denom).coerceIn(0f, 1f)
-    return t * t * (3f - 2f * t)
-}
-
 /** Builds a filled, tapered contour above the active track. */
 private fun buildFluidWave(
     path: Path,
@@ -345,25 +336,46 @@ private fun buildFluidWave(
 ) {
     path.reset()
     path.moveTo(0f, baseline)
-    val breathing = 0.85f + 0.15f * sin(phase * breathingSpeed + offset)
+    val breathing = 0.90f + 0.10f * sin(phase * breathingSpeed + offset)
     val travel = phase * speed + offset
-    val morph = phase * (speed + 3) - offset
+    // Raised cosine contours have rounded peaks and no fractional-power cusps.
+    // A broad cosine taper also joins the baseline with zero endpoint slope.
+    fun heightAt(x: Float): Float {
+        val start = (x / taperWidth).coerceIn(0f, 1f)
+        val end = ((playedWidth - x) / taperWidth).coerceIn(0f, 1f)
+        val envelope = (0.5f - 0.5f * cos(PI.toFloat() * start)) *
+            (0.5f - 0.5f * cos(PI.toFloat() * end))
+        val angle = x / width * frequency - travel
+        val contour = 0.5f + 0.5f * cos(angle)
+        // A small positive floor keeps the broad shoulders from pinching.
+        return amplitude * breathing * (0.12f + 0.88f * contour) * envelope
+    }
+    // Cubic Hermite interpolation preserves continuous tangent directions.
+    // The two endpoints explicitly have horizontal tangents.
+    val derivativeStep = minOf(step * 0.25f, playedWidth * 0.05f)
+    fun slopeAt(x: Float): Float {
+        if (x <= 0f || x >= playedWidth || derivativeStep <= 0f) return 0f
+        val left = (x - derivativeStep).coerceAtLeast(0f)
+        val right = (x + derivativeStep).coerceAtMost(playedWidth)
+        return -(heightAt(right) - heightAt(left)) / (right - left)
+    }
     var x = 0f
-    while (true) {
-        val u = x / width
-        val envelope = smoothstep(0f, taperWidth, x) *
-            (1f - smoothstep(playedWidth - taperWidth, playedWidth, x))
-        val fundamental = 0.5f + 0.5f * sin(u * frequency - travel)
-        val harmonic = 0.5f + 0.5f * sin(u * frequency * 1.65f - morph)
-        val contour = (0.82f * fundamental + 0.18f * harmonic).pow(0.85f)
-        val height = amplitude * breathing * contour * envelope
-        path.lineTo(x, baseline - height)
-        if (x >= playedWidth) break
-        x = minOf(x + step, playedWidth)
+    var y = baseline
+    var slope = 0f
+    while (x < playedWidth) {
+        val nextX = minOf(x + step, playedWidth)
+        val nextY = baseline - heightAt(nextX)
+        val nextSlope = slopeAt(nextX)
+        val dx = (nextX - x) / 3f
+        path.cubicTo(x + dx, y + slope * dx,
+            nextX - dx, nextY - nextSlope * dx, nextX, nextY)
+        x = nextX
+        y = nextY
+        slope = nextSlope
     }
     path.lineTo(playedWidth, baseline)
     path.close()
 }
 
 private const val TWO_PI = 6.2831855f
-private const val WAVE_PERIOD_NANOS = 60_000_000_000L
+private const val WAVE_PERIOD_NANOS = 30_000_000_000L
