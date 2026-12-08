@@ -157,6 +157,8 @@ data class UniversalSectionItem(
 )
 
 val ALL_DEFAULT_UNIVERSAL_SECTIONS: List<UniversalSectionItem> = listOf(
+    UniversalSectionItem("hero_greeting", titleRes = R.string.home_section_greeting_title, subtitleRes = R.string.home_section_greeting_sub, isYouTube = false, icon = Icons.Rounded.LightMode),
+    UniversalSectionItem("infinite_radio", titleRes = R.string.home_section_infinite_radio_title, subtitleRes = R.string.home_section_infinite_radio_sub, isYouTube = false, icon = Icons.Rounded.Radio),
     UniversalSectionItem("quick_tiles", titleRes = R.string.home_section_quick_tiles_title, subtitleRes = R.string.home_section_quick_tiles_sub, isYouTube = false, icon = Icons.Rounded.Dashboard),
     UniversalSectionItem("taste_strip", titleRes = R.string.home_section_taste_strip_title, subtitleRes = R.string.home_section_taste_strip_sub, isYouTube = false, icon = Icons.Rounded.Sell),
     UniversalSectionItem("discover_new_music", titleRes = R.string.home_section_discover_title, subtitleRes = R.string.home_section_discover_sub, isYouTube = false, icon = Icons.Rounded.Explore),
@@ -236,7 +238,6 @@ class HomeSectionsViewModel @Inject constructor(
             } else {
                 val itemMap = defaultList.associateBy { it.id }
                 val list = storedOrder
-                    .filter { it != "hero_greeting" && it != "infinite_radio" }
                     .mapNotNull { itemMap[it] }
                     .toMutableList()
                 for (defaultItem in defaultList) {

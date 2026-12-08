@@ -156,4 +156,25 @@ class HomeSectionsLoadingTest {
         assertThat(shown.sections).isEqualTo(loaded.sections)
         assertThat(shown.pinnedSections).isEqualTo(loaded.pinnedSections)
     }
+
+    @Test
+    fun defaultSectionsExposeHeroGreetingInfiniteRadioAndQuickTilesAndHideAllIncludesThem() {
+        initialSettings.complete(
+            MiscSettings(homeSectionsOrder = listOf("infinite_radio", "hero_greeting", "quick_tiles")),
+        )
+
+        val loaded = viewModel.uiState.value
+        assertThat(loaded.sections.take(3).map { it.id })
+            .containsExactly("infinite_radio", "hero_greeting", "quick_tiles")
+            .inOrder()
+
+        viewModel.hideAll()
+
+        val hidden = viewModel.uiState.value.hiddenSections
+        assertThat(hidden).contains("hero_greeting")
+        assertThat(hidden).contains("infinite_radio")
+        assertThat(hidden).contains("quick_tiles")
+        assertThat(ALL_DEFAULT_UNIVERSAL_SECTIONS.map { it.id })
+            .containsAtLeast("hero_greeting", "infinite_radio", "quick_tiles")
+    }
 }
