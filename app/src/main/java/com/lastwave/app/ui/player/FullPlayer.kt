@@ -2,6 +2,9 @@
 
 package com.lastwave.app.ui.player
 
+import androidx.compose.runtime.collectAsState
+import androidx.compose.material.icons.outlined.Flag
+import androidx.compose.material.icons.filled.Flag
 import com.lastwave.app.data.local.SeekbarStyle
 import androidx.compose.material.icons.outlined.AddCircleOutline
 import androidx.compose.material.icons.outlined.Lightbulb
@@ -1353,6 +1356,23 @@ internal fun FullPlayer(
                                     }
                                 }
                                 // JellyWave: Connect moved to the utility pill, DJ to Playlists/Home, Behind the song to the queue.
+                                if (JwPlayerPrefs.reviewButton) {
+                                    com.lastwave.app.data.review.JwReview.ensure(androidx.compose.ui.platform.LocalContext.current)
+                                    val reviewed by com.lastwave.app.data.review.JwReview.items.collectAsState()
+                                    val flaggedNow = reviewed.any { it.key == com.lastwave.app.data.review.JwReview.keyOf(track) }
+                                    LiquidGlassSurface(
+                                        onClick = hapticClick { com.lastwave.app.ui.review.JwReviewUi.flag(track) },
+                                        shape = CircleShape,
+                                        color = if (flaggedNow) MaterialTheme.colorScheme.primary.copy(alpha = 0.35f)
+                                        else liquidGlassContainerColor(if (isThemeLight) Color.Black.copy(alpha = 0.12f) else Color.White.copy(alpha = 0.14f)),
+                                        contentColor = if (flaggedNow) MaterialTheme.colorScheme.primary
+                                        else (if (isThemeLight) Color(0xFF222226) else Color.White.copy(alpha = 0.94f)),
+                                        glassModifier = Modifier.liquidGlassChrome(CircleShape, LocalLiquidGlass.current, LiquidGlassPreset.FloatingControls),
+                                        modifier = Modifier.size(44.dp),
+                                    ) {
+                                        Icon(if (flaggedNow) Icons.Filled.Flag else Icons.Outlined.Flag, if (flaggedNow) "Edit review flag" else "Flag for review", modifier = Modifier.size(22.dp))
+                                    }
+                                }
                                 LiquidGlassSurface(
                                     onClick = hapticClick { showTrackMenu = true },
                                     shape = CircleShape,

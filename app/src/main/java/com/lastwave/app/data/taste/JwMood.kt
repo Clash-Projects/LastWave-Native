@@ -93,7 +93,7 @@ object JwMood {
         return listOfNotNull("h:${cal.get(java.util.Calendar.HOUR_OF_DAY) / 4}", "w:$wk", route?.let { "r:$it" }, place?.let { "p:$it" })
     }
 
-    private fun artistsBefore(plays: List<com.lastwave.app.data.stats.Play>, ts: Long): List<String> =
+    private fun artistsBefore(plays: List<com.lastwave.app.data.stats.PlayHistory.Play>, ts: Long): List<String> =
         plays.filter { it.ts in (ts - 40 * 60_000L)..ts }.mapNotNull { TasteEngine.artistsOf(it.artist).firstOrNull() }.distinct().take(6)
 
     private class NB {

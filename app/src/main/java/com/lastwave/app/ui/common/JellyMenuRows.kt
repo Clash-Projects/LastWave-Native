@@ -1,5 +1,9 @@
 package com.lastwave.app.ui.common
 
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.collectAsState
+import androidx.compose.material.icons.filled.Checklist
+import androidx.compose.material.icons.filled.Flag
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CloudDownload
 import androidx.compose.material.icons.filled.Search
@@ -35,7 +39,15 @@ fun jellyMenuRows(playable: PlayableTrack, name: String, artist: String, isSong:
     val extra = LocalJellyExtraRows.current
     val onServer = playable.internalTrackId?.startsWith("jf:") == true
     val a = playable.artist.ifBlank { artist }
+    val ctx = androidx.compose.ui.platform.LocalContext.current
+    com.lastwave.app.data.review.JwReview.ensure(ctx)
+    val reviewed by com.lastwave.app.data.review.JwReview.items.collectAsState()
     return buildList {
+        if (isSong) {
+            val flagged = reviewed.any { it.key == com.lastwave.app.data.review.JwReview.keyOf(playable) }
+            add(JellyMenuRow(Icons.Filled.Flag, if (flagged) "Edit review flag" else "Flag for review") { com.lastwave.app.ui.review.JwReviewUi.flag(playable) })
+            if (reviewed.isNotEmpty()) add(JellyMenuRow(Icons.Filled.Checklist, "Review list (${reviewed.size})") { com.lastwave.app.ui.review.JwReviewUi.openList() })
+        }
         if (isSong && canvas != null) add(JellyMenuRow(Icons.Filled.SmartDisplay, if (canvas.on) "Turn Canvas off" else "Turn Canvas on", canvas.toggle))
         if (isSong && !isLocalFile && !onServer) {
             add(JellyMenuRow(Icons.Filled.Search, "Find on server") { find(FindQuery(FindKind.SONG, name, a, playable.album)) })

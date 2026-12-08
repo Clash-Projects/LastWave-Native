@@ -210,6 +210,7 @@ private fun PlayerLookPage() {
                 SwitchRow("Glass behind the status bar", "A glass strip behind the clock and phone icons", p.glassStatusBar) { p.saveGlassStatusBar(it) }
                 if (p.glassStatusBar) SwitchRow("Long, fading glass", "A tall soft pull that fades out downwards instead of a thin strip", p.glassStatusLong) { p.saveGlassStatusLong(it) }
                 SwitchRow("Voice control mic", "A small mic on the right edge: say pause, next, lyrics, search, play something chill", p.voiceButton) { p.saveVoiceButton(it) }
+                SwitchRow("Review flag button", "A flag in the header to mark a song with a wrong cover, audio problem or wrong tags, to look at later (also in every song's menu)", p.reviewButton) { p.saveReviewButton(it) }
                 com.lastwave.app.ui.voice.OfflineSpeechRow()
                 SwitchRow("Tap a song to read its lyrics", "Library songs open full-screen lyrics instead of playing (works offline for downloads). Long-press > View lyrics works either way", p.lyricsOnlyTap) { p.saveLyricsOnlyTap(it) }
             }

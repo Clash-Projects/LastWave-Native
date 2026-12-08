@@ -813,6 +813,7 @@ fun PlayerHost(
             com.lastwave.app.ui.library.JellyAddToPlaylistHost(jellyPickerTracks) { jellyPickerTracks = null }
             com.lastwave.app.ui.requests.RequestAlbumHost(requestQuery) { requestQuery = null }
             com.lastwave.app.ui.sync.SyncCenterOverlay()
+            com.lastwave.app.ui.review.JwReviewHost(viewModel.player)
             playlistTrack?.let { track ->
                 AddToPlaylistDialogHost(
                     viewModel = viewModel,
