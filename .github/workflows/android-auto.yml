@@ -24,7 +24,7 @@ concurrency:
 jobs:
   auto-unit-tests:
     name: Auto focused unit tests
-    runs-on: ubuntu-latest
+    runs-on: ${{ vars.USE_BLACKSMITH != 'false' && 'blacksmith-4vcpu-ubuntu-2404' || 'ubuntu-latest' }}
     timeout-minutes: 40
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
