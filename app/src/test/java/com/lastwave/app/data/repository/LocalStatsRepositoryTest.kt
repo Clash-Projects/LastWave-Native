@@ -13,10 +13,7 @@ import com.lastwave.app.data.local.db.SongPlayStatsSummary
 import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.mockk
-import kotlinx.coroutines.CompletableDeferred
-import kotlinx.coroutines.async
 import kotlinx.coroutines.runBlocking
-import kotlinx.coroutines.withTimeout
 import org.junit.Test
 
 class LocalStatsRepositoryTest {
@@ -147,35 +144,35 @@ class LocalStatsRepositoryTest {
         assertThat(result.history).containsExactly(history)
     }
 
-    @Test fun statsPreviewDoesNotWaitForFullTimelineOrRepeatSummaryQueries(): Unit = runBlocking {
+    @Test fun statsScreenOnlyLoadsDatedWindowAndRelevantArtwork(): Unit = runBlocking {
         val songDao = mockk<SongPlayStatsDao>()
         val historyDao = mockk<ListeningHistoryDao>()
         val recent = listen(55_000L, "local")
-        val old = listen(1_000L, "local")
-        val timeline = CompletableDeferred<List<ListeningHistoryEntity>>()
-        coEvery { songDao.getSummaries() } returns emptyList()
-        coEvery { historyDao.getTrackSummaries() } returns listOf(
-            ListeningTrackSummary(key, "Song", "Artist", "Album", 2, 0L, 55_000L),
+        coEvery { historyDao.getTimelineEvents(50_000L, null) } returns listOf(recent)
+        coEvery { songDao.findByTrackKeys(listOf(key)) } returns listOf(
+            SongPlayStatsEntity(key, "Song", "Artist", artworkUrl = "cover"),
         )
-        coEvery { historyDao.getAlbumSummaries() } returns listOf(ListeningAlbumSummary("Album", "Artist", 2))
-        coEvery { historyDao.getRecent(120) } returns listOf(recent)
-        coEvery { historyDao.getTimelineEvents() } coAnswers { timeline.await() }
-        val preview = CompletableDeferred<LocalStatsRepository.LocalStats>()
-        val result = async {
-            LocalStatsRepository(songDao, historyDao).loadStatsScreenData { preview.complete(it) }
-        }
-        try {
-            val first = withTimeout(10_000L) { preview.await() }
-            assertThat(first.stats.scrobbles).isEqualTo(2L)
-            assertThat(first.history).containsExactly(recent)
-            assertThat(result.isCompleted).isFalse()
-        } finally {
-            timeline.complete(listOf(recent, old))
-        }
-        assertThat(result.await().history).containsExactly(recent, old).inOrder()
-        coVerify(exactly = 1) { songDao.getSummaries() }
-        coVerify(exactly = 1) { historyDao.getTrackSummaries() }
-        coVerify(exactly = 1) { historyDao.getAlbumSummaries() }
+
+        val result = LocalStatsRepository(songDao, historyDao).loadStatsScreenData(50_000L)
+
+        assertThat(result.history).containsExactly(recent)
+        assertThat(result.artworkByTrackKey).containsExactly(key, "cover")
+        coVerify(exactly = 0) { songDao.getSummaries() }
+        coVerify(exactly = 0) { historyDao.getTrackSummaries() }
+        coVerify(exactly = 0) { historyDao.getAlbumSummaries() }
+        coVerify(exactly = 0) { historyDao.getAll() }
+    }
+
+    @Test fun emptyStatsWindowDoesNotQueryArtwork(): Unit = runBlocking {
+        val songDao = mockk<SongPlayStatsDao>()
+        val historyDao = mockk<ListeningHistoryDao>()
+        coEvery { historyDao.getTimelineEvents(50_000L, "listenbrainz") } returns emptyList()
+
+        val result = LocalStatsRepository(songDao, historyDao).loadStatsScreenData(50_000L, "listenbrainz")
+
+        assertThat(result.history).isEmpty()
+        assertThat(result.artworkByTrackKey).isEmpty()
+        coVerify(exactly = 0) { songDao.findByTrackKeys(any()) }
     }
 
     @Test fun loadTrackStatsUsesIndexedTrackKeys(): Unit = runBlocking {

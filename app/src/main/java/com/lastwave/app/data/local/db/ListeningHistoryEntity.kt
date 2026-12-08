@@ -67,8 +67,8 @@ interface ListeningHistoryDao {
     @Query("SELECT DISTINCT trackKey FROM listening_history")
     suspend fun getAllTrackKeys(): List<String>
 
-    @Query("SELECT trackKey || '|' || (listenedAtMillis / 1000) AS eventId, trackKey, MAX(title) AS title, MAX(artist) AS artist, MAX(album) AS album, MAX(listenedAtMillis) AS listenedAtMillis, MAX(durationMs) AS durationMs, MAX(source) AS source, MAX(sourceAccount) AS sourceAccount FROM listening_history GROUP BY trackKey, listenedAtMillis / 1000 ORDER BY listenedAtMillis DESC")
-    suspend fun getTimelineEvents(): List<ListeningHistoryEntity>
+    @Query("SELECT trackKey || '|' || (listenedAtMillis / 1000) AS eventId, trackKey, MAX(title) AS title, MAX(artist) AS artist, MAX(album) AS album, MAX(listenedAtMillis) AS listenedAtMillis, MAX(durationMs) AS durationMs, MAX(source) AS source, MAX(sourceAccount) AS sourceAccount FROM listening_history WHERE listenedAtMillis >= :sinceMillis AND (:source IS NULL OR source = :source) GROUP BY trackKey, listenedAtMillis / 1000 ORDER BY listenedAtMillis DESC")
+    suspend fun getTimelineEvents(sinceMillis: Long = 0L, source: String? = null): List<ListeningHistoryEntity>
 
     @Query("SELECT * FROM listening_history ORDER BY listenedAtMillis DESC LIMIT :limit")
     suspend fun getRecent(limit: Int): List<ListeningHistoryEntity>

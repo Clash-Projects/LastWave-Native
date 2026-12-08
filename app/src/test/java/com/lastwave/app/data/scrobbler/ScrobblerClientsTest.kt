@@ -10,7 +10,11 @@ import io.mockk.mockk
 import io.mockk.Runs
 import io.mockk.verify
 import java.io.IOException
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.async
 import kotlinx.coroutines.cancelAndJoin
+import kotlinx.coroutines.withTimeout
+import kotlinx.coroutines.yield
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.runBlocking
 import kotlinx.coroutines.test.runCurrent
@@ -111,6 +115,41 @@ class ScrobblerClientsTest {
         val response = client.call(Request.Builder().url("https://api.listenbrainz.org/1/submit-listens")
             .post("{}".toRequestBody()).build())
         assertThat(response).isNull()
+    }
+
+    @Test fun concurrentMetadataReadsShareWorkWhenOneScreenLeaves() = runBlocking {
+        withTimeout(5_000L) {
+            val started = CompletableDeferred<Unit>()
+            val release = java.util.concurrent.CountDownLatch(1)
+            val requests = java.util.concurrent.atomic.AtomicInteger()
+            val client = ListenBrainzClient(http(200, "{}") {
+                requests.incrementAndGet()
+                started.complete(Unit)
+                release.await(3, java.util.concurrent.TimeUnit.SECONDS)
+            }, prefs)
+            val request = Request.Builder().url("https://api.listenbrainz.org/1/metadata/artist/?artist_mbids=test")
+                .header("Authorization", "Token first").build()
+            val firstScreen = async { client.call(request) }
+            started.await()
+            val secondScreen = async { client.call(request) }
+            yield()
+            firstScreen.cancelAndJoin()
+            release.countDown()
+            assertThat(secondScreen.await()?.successful).isTrue()
+            assertThat(client.call(request)?.successful).isTrue()
+            assertThat(requests.get()).isEqualTo(1)
+            assertThat(client.call(request.newBuilder().header("Authorization", "Token second").build())?.successful).isTrue()
+            assertThat(requests.get()).isEqualTo(2)
+        }
+    }
+
+    @Test fun unsuccessfulMetadataReadsAreNotCached() = runBlocking {
+        val requests = java.util.concurrent.atomic.AtomicInteger()
+        val client = ListenBrainzClient(http(404, "{}") { requests.incrementAndGet() }, prefs)
+        val request = Request.Builder().url("https://api.listenbrainz.org/1/metadata/artist/?artist_mbids=missing").build()
+        assertThat(client.call(request)?.code).isEqualTo(404)
+        assertThat(client.call(request)?.code).isEqualTo(404)
+        assertThat(requests.get()).isEqualTo(2)
     }
 
     @Test fun libreFmUsesMobileAuthHashAndStoresOnlySession() = runBlocking {

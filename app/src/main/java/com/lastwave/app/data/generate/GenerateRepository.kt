@@ -1130,7 +1130,7 @@ class GenerateRepository @Inject constructor(
                 onProgress("Blending ListenBrainz taste & discoveries\u2026")
                 coroutineScope {
                     val lbStatsDeferred = async(Dispatchers.IO) {
-                        runCatching { extraStatsRepository.fetch(ExtraService.LISTENBRAINZ, lbAccount).getOrNull() }.getOrNull()
+                        runCatching { extraStatsRepository.fetchBrainzTaste(lbAccount).getOrNull() }.getOrNull()
                     }
                     val cfRecsDeferred = async(Dispatchers.IO) {
                         runCatching { listenBrainzClient.userRecommendations(lbAccount, maxOf(25, total)) }.getOrDefault(emptyList())
