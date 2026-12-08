@@ -26,6 +26,9 @@ class DjEngine @Inject constructor(
     private val repo: JellyfinRepository,
     private val connectivity: JellyConnectivity,
     private val energy: TrackEnergy,
+    private val graph: com.lastwave.app.data.taste.ListeningGraph,
+    private val ranker: com.lastwave.app.data.taste.Ranker,
+    private val discovery: com.lastwave.app.data.taste.Discovery,
 ) {
     private class Cand(val track: PlayableTrack, val genres: List<String>, val favourite: Boolean, val note: String? = null)
 
@@ -167,6 +170,14 @@ class DjEngine @Inject constructor(
             loaded = loaded.map { (sg, c) -> if (c.isEmpty()) sg to (local[sg.tag] ?: emptyList()) else sg to c }
         }
 
+        // Memory: nothing played in the last 6 hours or skipped in the last 4 days comes back, and "new to you" picks must never have been played before
+        // (in any session, from any source). A category with nothing left falls back to its unfiltered list, except "new" ones.
+        val seen = runCatching { discovery.snapshot() }.getOrNull()
+        if (seen != null) loaded = loaded.map { (sg, c) ->
+            val f = c.filter { x -> !seen.recent(x.track) && !(sg.explore && seen.heard(x.track)) }
+            sg to (if (sg.explore || f.isNotEmpty()) f else c)
+        }
+
         val used = HashSet<String>(have)
         val artistsUsed = HashMap<String, Int>()
         val maxPerArtist = if (request is DjRequest.Artist || request is DjRequest.Song) 3 else 1
@@ -175,8 +186,11 @@ class DjEngine @Inject constructor(
         val remaining = loaded.map { (s, c) -> Triple(s, c, s.count) }.toMutableList()
         val sampled = HashMap<Seg, List<Cand>>()
         for ((s, cands) in loaded) {
-            val scores = cands.map { c ->
-                profile.score(c.track, c.genres, c.favourite, explore = if (s.explore) 1.0 else 0.35) + (if (s.tag == "memory") 0.25 else 0.0)
+            ranker.ensureAsync()
+            val fit = ranker.boost(cands.map { it.track })
+            val scores = cands.mapIndexed { i, c ->
+                profile.score(c.track, c.genres, c.favourite, explore = if (s.explore) 1.0 else 0.35) + (if (s.tag == "memory") 0.25 else 0.0) +
+                    0.3 * (fit?.get(i) ?: 0.0)
             }
             sampled[s] = taste.weightedOrder(scores).map { cands[it] }
         }
@@ -348,9 +362,15 @@ class DjEngine @Inject constructor(
         val key = TasteEngine.norm(name)
         if (!online) return offline { TasteEngine.artistsOf(it.artist).firstOrNull() == key }
         val artist = repo.findArtist(name) ?: return emptyList()
-        val ids = if (similar) runCatching { repo.similarArtists(artist.id, 6) }.getOrDefault(emptyList()).map { it.id } else listOf(artist.id)
+        val ids = if (similar) (runCatching { repo.similarArtists(artist.id, 6) }.getOrDefault(emptyList()).map { it.id } + yourCompany(name)).distinct() else listOf(artist.id)
         if (ids.isEmpty()) return emptyList()
         return fromItems(repo.djSongs(artistIds = ids, limit = 40))
+    }
+
+    /** Server ids of the artists you tend to play alongside [name] (from your own listening), when the history shows any. */
+    private suspend fun yourCompany(name: String): List<String> {
+        if (!runCatching { graph.ensure() }.getOrDefault(false)) return emptyList()
+        return graph.similar(name, 5).mapNotNull { (n, _) -> runCatching { repo.findArtist(n)?.id }.getOrNull() }
     }
 
     private suspend fun seed(r: DjRequest.Song, online: Boolean): List<Cand> {
@@ -363,7 +383,7 @@ class DjEngine @Inject constructor(
         if (!online) return offline { true }
         val pair = r.itemId?.let { runCatching { repo.playableByItemId(it) }.getOrNull() }
         val genres = pair?.first?.genres.orEmpty().take(2)
-        val artistIds = runCatching { repo.findArtist(r.artist)?.id?.let { repo.similarArtists(it, 5) } }.getOrNull().orEmpty().map { it.id }
+        val artistIds = (runCatching { repo.findArtist(r.artist)?.id?.let { repo.similarArtists(it, 5) } }.getOrNull().orEmpty().map { it.id } + yourCompany(r.artist)).distinct()
         val a = if (genres.isNotEmpty()) repo.djSongs(genres = genres, limit = 30) else emptyList()
         val b = if (artistIds.isNotEmpty()) repo.djSongs(artistIds = artistIds, limit = 30) else emptyList()
         return fromItems(a + b).distinctBy { it.track.internalTrackId }

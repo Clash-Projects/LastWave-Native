@@ -207,6 +207,21 @@ class JellyDownloads @Inject constructor(
         enqueue()
     }
 
+    /** Songs the engine expects you to want, kept on the phone: new ones first, older ones stay until pushed out (60 max). */
+    suspend fun keepPredicted(items: List<JfItem>) {
+        requireSession()
+        register(items)
+        val id = "jw-predicted"
+        val existing = dao.collection(id)
+        val ids = (items.map { it.id } + dao.tracksOf(id).map { it.itemId }).distinct().take(60)
+        dao.replaceCollection(
+            JfCollectionEntity(id = id, type = COLLECTION_PLAYLIST, name = "Predicted for you", subtitle = null, autoSync = false, createdAt = existing?.createdAt ?: System.currentTimeMillis()),
+            ids.mapIndexed { i, t -> JfCollectionTrackEntity(id, i, t) },
+        )
+        deleteOrphans()
+        enqueue()
+    }
+
     /** Re-reads a "keep in sync" playlist from the server and downloads/drops songs to match. */
     suspend fun sync(playlistId: String) {
         val existing = dao.collection(playlistId) ?: return

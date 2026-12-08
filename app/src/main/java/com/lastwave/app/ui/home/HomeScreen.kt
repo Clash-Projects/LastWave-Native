@@ -380,6 +380,7 @@ fun HomeScreen(
                     Column(Modifier.fillMaxWidth().padding(horizontal = 14.dp)) {
                         MixHeader(sortMode = uiState.sortMode, onSortModeChange = viewModel::setSortMode)
                     }
+                    Column(Modifier.fillMaxWidth().padding(horizontal = 8.dp)) { MoodBar(artistAlbumNavigator) }
 
                     LazyColumn(
                         state = listState,

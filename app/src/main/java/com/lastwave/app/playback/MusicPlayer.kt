@@ -1139,6 +1139,7 @@ class MusicPlayer @Inject constructor(
                 return
             }
             recordLocalListenSignal(reason)
+            com.lastwave.app.data.taste.PlaySource.started(reason)
             // Settle target or sanitize raw position from ExoPlayer
             val rawPos = player.currentPosition.coerceAtLeast(0L)
             val seekSettling = lastSeekTargetMs >= 0L &&

@@ -21,6 +21,7 @@
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
     <uses-permission android:name="android.permission.ACTIVITY_RECOGNITION" />
+    <uses-permission android:name="android.permission.ACCESS_COARSE_LOCATION" />
     <!-- Target audio playback and known music players without requiring QUERY_ALL_PACKAGES -->
     <queries>
         <package android:name="com.google.android.projection.gearhead" />
@@ -322,6 +323,7 @@
             android:foregroundServiceType="mediaProjection" />
 
         <receiver android:name=".data.taste.ActivityReceiver" android:exported="false" />
+        <receiver android:name=".data.taste.MoodReceiver" android:exported="false" />
 
         <receiver
             android:name="androidx.media.session.MediaButtonReceiver"

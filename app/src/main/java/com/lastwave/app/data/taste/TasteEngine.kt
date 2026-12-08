@@ -49,7 +49,7 @@ private class Ev(
 /** A thumb or category skip. [entities] are "a:artist" / "g:genre" keys; kind is up, down or cat. */
 private class Fb(val ts: Long, val kind: String, val entities: List<String>)
 
-private class TasteDb(context: Context) : SQLiteOpenHelper(context, "jw_taste.db", null, 5) {
+private class TasteDb(context: Context) : SQLiteOpenHelper(context, "jw_taste.db", null, 6) {
     override fun onCreate(db: SQLiteDatabase) {
         db.execSQL(
             "CREATE TABLE plays(id INTEGER PRIMARY KEY AUTOINCREMENT, ts INTEGER NOT NULL, key TEXT, title TEXT, artist TEXT, album TEXT, " +
@@ -58,6 +58,7 @@ private class TasteDb(context: Context) : SQLiteOpenHelper(context, "jw_taste.db
         db.execSQL("CREATE INDEX plays_ts ON plays(ts)")
         db.execSQL("ALTER TABLE plays ADD COLUMN returned INTEGER DEFAULT 0")
         db.execSQL("ALTER TABLE plays ADD COLUMN activity TEXT")
+        JwContext.COLUMNS.forEach { db.execSQL("ALTER TABLE plays ADD COLUMN $it") }
         createFeedback(db)
     }
     private fun createFeedback(db: SQLiteDatabase) {
@@ -71,6 +72,7 @@ private class TasteDb(context: Context) : SQLiteOpenHelper(context, "jw_taste.db
             createFeedback(db)
         }
         if (oldVersion < 5) db.execSQL("ALTER TABLE plays ADD COLUMN activity TEXT")
+        if (oldVersion < 6) JwContext.COLUMNS.forEach { db.execSQL("ALTER TABLE plays ADD COLUMN $it") }
     }
 }
 
@@ -134,6 +136,7 @@ class TasteEngine @Inject constructor(
 
     fun record(track: PlayableTrack, positionMs: Long, durationMs: Long, completed: Boolean) {
         if (track.mediaType != MediaType.SONG || positionMs <= 0L) return
+        val src = PlaySource.label()
         scope.launch {
             val ratio = if (durationMs > 0) (positionMs.toFloat() / durationMs).coerceIn(0f, 1f) else 1f
             val outcome = when {
@@ -146,7 +149,11 @@ class TasteEngine @Inject constructor(
             val now = System.currentTimeMillis()
             val act = JwActivity.current(context)
             var returnedTs: Long? = null
+            var prevKey: String? = null; var gapMs = 0L; var sess = 0L; var sidx = 0
             synchronized(events) {
+                val pe = events.lastOrNull()
+                prevKey = pe?.key; gapMs = if (pe != null) now - pe.ts else 0L
+                JwContext.session(now, pe?.ts).let { sess = it.first; sidx = it.second }
                 // Skipped this exact song in the last 20 minutes and now it's back: that skip was about the moment, not the song.
                 val earlier = events.lastOrNull { it.key == key && it.outcome == 0 && !it.returned && now - it.ts < 20 * 60_000L }
                 if (earlier != null && outcome >= 1) { earlier.returned = true; returnedTs = earlier.ts }
@@ -162,8 +169,10 @@ class TasteEngine @Inject constructor(
                     put("genres", genres.joinToString("|")); put("listened", positionMs); put("duration", durationMs)
                     put("outcome", outcome); put("source", if (key.startsWith("jf:")) "jellyfin" else "other")
                     put("tz", java.util.TimeZone.getDefault().getOffset(now) / 60_000); put("artwork", track.artworkUrl); put("activity", act)
+                    JwContext.stamp(context, this, src, prevKey, gapMs, sess, sidx)
                 })
             }
+            runCatching { JwMood.maybePrompt(context) }
         }
     }
 
@@ -177,6 +186,9 @@ class TasteEngine @Inject constructor(
     }
 
     // ---- stats -------------------------------------------------------------------------------------------
+
+    /** Plays that have a place (for the listening map), newest first. */
+    fun mapPlays(): List<MapPlay> = MapData.load(db.readableDatabase)
 
     /** Every logged play between [from] and [to] (epoch ms), oldest first. */
     fun plays(from: Long, to: Long): List<PlayRow> = runCatching {
@@ -502,6 +514,12 @@ class TasteEngine @Inject constructor(
         }
         val keys = weights.map { ln(Random.nextDouble().coerceAtLeast(1e-12)) / it }
         val order = weights.indices.sortedByDescending { keys[it] }.toMutableList()
+        // With a trained ranker, the first stretch is ordered so each song follows the last one well.
+        runCatching {
+            val rk = ranker(context); rk.ensureAsync()
+            val head = order.take(120)
+            rk.order(head.map { tracks[it] }, head.map { ln(weights[it]) })?.let { seq -> seq.forEachIndexed { i, j -> order[i] = head[j] } }
+        }
         // Keep the same artist from playing twice in a row where another song is nearby.
         fun artistOf(i: Int) = norm(PlayStats.mainArtist(tracks[i].artist))
         for (pos in 1 until order.size) {

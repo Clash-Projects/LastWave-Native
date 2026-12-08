@@ -29,7 +29,8 @@ class TrackEnergy @Inject constructor(
     @ApplicationContext private val context: Context,
     private val repo: JellyfinRepository,
 ) {
-    data class E(val energy: Float, val bpm: Int)
+    /** [loud], [busy], [bright] and [beat] (how steady the pulse is) are 0..1, or -1 for songs measured before they were kept. */
+    data class E(val energy: Float, val bpm: Int, val loud: Float = -1f, val busy: Float = -1f, val bright: Float = -1f, val beat: Float = -1f)
 
     private val prefs by lazy { context.getSharedPreferences("jw_energy", Context.MODE_PRIVATE) }
     @Volatile private var sorted: FloatArray? = null
@@ -42,11 +43,14 @@ class TrackEnergy @Inject constructor(
     fun get(key: String?): E? {
         key ?: return null
         val p = prefs.getString(key, null)?.split(',') ?: return null
-        return runCatching { E(p[0].toFloat(), p[1].toInt()) }.getOrNull()
+        return runCatching { if (p.size >= 6) E(p[0].toFloat(), p[1].toInt(), p[2].toFloat(), p[3].toFloat(), p[4].toFloat(), p[5].toFloat()) else E(p[0].toFloat(), p[1].toInt()) }.getOrNull()
     }
 
     private fun values(): FloatArray = sorted ?: prefs.all.values.mapNotNull { (it as? String)?.substringBefore(',')?.toFloatOrNull() }
         .sorted().toFloatArray().also { sorted = it }
+
+    /** Measured with every feature (older results only have energy and tempo and get measured again). */
+    private fun complete(key: String): Boolean = prefs.getString(key, null)?.let { it.startsWith("-1,") || it.count { c -> c == ',' } >= 5 } == true
 
     /** Enough songs measured for percentiles to mean something. */
     fun usable(): Boolean = values().size >= 15
@@ -66,17 +70,17 @@ class TrackEnergy @Inject constructor(
         running = true
         try {
             val all = runCatching { repo.downloadedTracks() }.getOrDefault(emptyList())
-            var done = all.count { it.internalTrackId?.let { k -> prefs.contains(k) } == true }
+            var done = all.count { it.internalTrackId?.let { k -> complete(k) } == true }
             _progress.value = done to all.size
             var n = 0
             for (t in all) {
                 val key = t.internalTrackId ?: continue
-                if (prefs.contains(key)) continue
+                if (complete(key)) continue
                 if (n++ >= limit) break
                 val uri = t.playbackUrl ?: continue
                 val e = runCatching { analyze(Uri.parse(uri)) }.getOrNull()
                 // A song that can't be read is stored as unknown (-1) so it isn't retried forever.
-                prefs.edit().putString(key, if (e != null) "${e.energy},${e.bpm}" else "-1,0").apply()
+                prefs.edit().putString(key, if (e != null) "${e.energy},${e.bpm},${e.loud},${e.busy},${e.bright},${e.beat}" else "-1,0").apply()
                 if (e != null) { done++; sorted = null }
                 _progress.value = done to all.size
             }
@@ -172,6 +176,6 @@ class TrackEnergy @Inject constructor(
         val tempo = if (strength > 0.12f) ((bpm - 70f) / 90f).coerceIn(0f, 1f) else 0.4f
         val bright = ((zcr - 0.03f) / 0.12f).coerceIn(0f, 1f)
         val energy = 0.35f * loud + 0.25f * busy + 0.25f * tempo + 0.15f * bright
-        return E(energy, bpm)
+        return E(energy, bpm, loud, busy, bright, strength.coerceIn(0f, 1f))
     }
 }

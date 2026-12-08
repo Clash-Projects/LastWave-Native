@@ -134,7 +134,27 @@ class LibraryViewModel @Inject constructor(
     private val connectivity: com.lastwave.app.data.jellyfin.JellyConnectivity,
     private val jellyRecents: com.lastwave.app.data.jellyfin.JellyRecents,
     private val snapshot: com.lastwave.app.data.jellyfin.LibrarySnapshot,
+    private val yt: YtFallback,
 ) : ViewModel() {
+
+    /** Songs the import couldn't find on the server, shown after the playlist's own songs (YouTube Music, badged). */
+    private fun appendYt(id: String) {
+        viewModelScope.launch {
+            runCatching {
+                val r = yt.process(id)
+                if (r.yt.isEmpty() && r.matched == 0) return@runCatching
+                val fresh = if (r.matched > 0) runCatching { repository.playlistEntries(id) }.getOrNull() else null
+                if (playlistId() != id) return@runCatching
+                _detailTracks.update { cur ->
+                    val baseTracks = fresh?.map { it.track } ?: cur.tracks
+                    val baseEntries = fresh?.map { it.entryId } ?: cur.entryIds
+                    val have = baseTracks.mapNotNull { it.videoId }.toSet()
+                    val add = r.yt.filter { it.videoId !in have }
+                    cur.copy(tracks = baseTracks + add, entryIds = baseEntries + add.map { null })
+                }
+            }
+        }
+    }
 
     /** The server's answer, or the phone's saved copy of the library when there is no connection (or the server doesn't answer). */
     private suspend fun <T : Any> orOffline(online: suspend () -> T, offline: suspend () -> T?): T {
@@ -424,6 +444,7 @@ class LibraryViewModel @Inject constructor(
                             )
                             // A playlist kept in sync picks up changes made elsewhere.
                             launch { runCatching { downloads.sync(id) } }
+                            appendYt(id)
                         } else {
                             // Server slow or unreachable: show the downloaded copy (not editable).
                             val (local, _) = repository.localCollection(id)
@@ -431,6 +452,7 @@ class LibraryViewModel @Inject constructor(
                             val shown = if (local.isNotEmpty()) local else repository.playablePairs(saved).map { it.second }
                             if (shown.isEmpty()) throw JellyfinException("Couldn't reach the server")
                             _detailTracks.value = TracksState(tracks = shown, entryIds = shown.map { null })
+                            appendYt(id)
                         }
                     }
                     is LibraryDetail.LikedSongs ->
@@ -706,6 +728,7 @@ class LibraryViewModel @Inject constructor(
     fun downloadCollection(item: JfItem, type: String) {
         launchEdit("Couldn't start download") {
             downloads.download(item, type)
+            if (type == com.lastwave.app.data.jellyfin.download.COLLECTION_PLAYLIST) runCatching { yt.process(item.id) }
             if (item.id != LikedSongsItem.id && !(_favouriteOverrides.value[item.id] ?: item.isFavorite)) {
                 repository.setFavorite(item.id, true)
                 _favouriteOverrides.update { it + (item.id to true) }

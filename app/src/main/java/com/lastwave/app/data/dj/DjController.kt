@@ -111,6 +111,7 @@ class DjController @Inject constructor(
     fun start(player: MusicPlayer, request: DjRequest) {
         watchJob?.cancel(); progressJob?.cancel(); spokenEarly.clear(); preDucked.clear(); speakJob?.cancel(); voice.stop()
         base = request; avoid.clear(); quickSkips.clear(); picks.clear(); lastKey = null
+        com.lastwave.app.data.taste.PlaySource.dj = true; DjDrift.reset()
         _ui.update { it.copy(active = true, request = request.label, planning = true, nowPick = null, thumb = 0, message = null) }
         planning = true
         scope.launch(kotlinx.coroutines.Dispatchers.Default) { runCatching { engine.analyzeEnergy() } }
@@ -135,6 +136,7 @@ class DjController @Inject constructor(
     /** Stops the DJ; whatever is playing carries on as a normal queue. */
     fun stop() {
         watchJob?.cancel(); progressJob?.cancel(); spokenEarly.clear(); preDucked.clear(); speakJob?.cancel(); voice.stop()
+        com.lastwave.app.data.taste.PlaySource.dj = false
         _ui.update { it.copy(active = false, planning = false, nowPick = null, thumb = 0) }
     }
 
@@ -222,6 +224,7 @@ class DjController @Inject constructor(
             val prev = lastKey?.let { picks[it] }
             val now = System.currentTimeMillis()
             if (prev != null && lastStart > 0L && !player.wasErrorSkipped(lastKey)) {
+                DjDrift.played(); if (now - lastStart < 20_000L && prev.tag != "explore") DjDrift.skipped()
                 if (now - lastStart < 20_000L && prev.tag != "explore") {
                     (base as? DjRequest.Mood)?.let { engine.learnMood(it.name, prev.genres, -0.4f) }
                     val n = (quickSkips[prev.tag] ?: 0) + 1
@@ -278,7 +281,7 @@ class DjController @Inject constructor(
         if (left <= 2 && !planning) {
             planning = true
             scope.launch {
-                val next = runCatching { engine.plan(continuation(base), st.queue, avoid, intro = false) }.getOrNull()
+                val next = runCatching { engine.plan(driftedContinuation(), st.queue, avoid, intro = false) }.getOrNull()
                 if (next != null) {
                     next.picks.forEach { picks[keyOf(it.track)] = it; player.addToQueue(it.track) }
                     if (next.picks.isEmpty() && avoid.isNotEmpty()) avoid.clear()
@@ -286,6 +289,16 @@ class DjController @Inject constructor(
                 planning = false
             }
         }
+    }
+
+    /** The continuation, after letting a mood session drift into a neighbouring mood now and then. */
+    private fun driftedContinuation(): DjRequest {
+        DjDrift.maybe(context, base)?.let { to ->
+            val from = base
+            base = to
+            _ui.update { it.copy(request = to.label, message = "Moving from ${from.label} to ${to.label}. Thumbs down or skip if you'd rather stay.") }
+        }
+        return continuation(base)
     }
 
     /** What to keep playing once the first set is used up. */

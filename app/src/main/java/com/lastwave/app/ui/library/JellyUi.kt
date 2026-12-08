@@ -200,8 +200,10 @@ internal fun JellyTrackRow(
                         fallbackIcon = Icons.Filled.MusicNote,
                         modifier = Modifier.fillMaxSize().clip(ArtworkShape),
                     )
+                    val fromYt = track.jellyfinItemIdOrNull() == null && !track.videoId.isNullOrBlank()
+                    if (fromYt) YtBadge(Modifier.align(Alignment.BottomEnd).padding(1.dp))
                     if (isPlaying) {
-                        PlayingWaveBars(Modifier.align(Alignment.BottomEnd).padding(3.dp).size(22.dp, 16.dp))
+                        PlayingWaveBars(Modifier.align(if (fromYt) Alignment.BottomStart else Alignment.BottomEnd).padding(3.dp).size(22.dp, 16.dp))
                     }
                 }
                 Spacer(Modifier.width(12.dp))
