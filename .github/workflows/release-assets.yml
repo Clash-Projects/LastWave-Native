@@ -9,10 +9,110 @@ on:
 permissions:
   contents: read
 
+env:
+  CMAKE_BUILD_PARALLEL_LEVEL: 16
+  NINJA_STATUS: "[%f/%t %es] "
+  CCACHE_DIR: ${{ github.workspace }}/.ccache
+  CCACHE_MAXSIZE: 500M
+  CCACHE_COMPILERCHECK: content
+  CCACHE_BASEDIR: ${{ github.workspace }}
+
 jobs:
+  regression-tests:
+    name: Patch Regression Tests
+    if: ${{ !startsWith(github.ref_name, 'feature/wear-os') && !startsWith(github.head_ref, 'feature/wear-os') }}
+    runs-on: ${{ vars.USE_BLACKSMITH != 'false' && 'blacksmith-16vcpu-ubuntu-2404' || 'ubuntu-latest' }}
+    steps:
+      - name: Checkout release preparation
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 1
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          java-version: '17'
+          distribution: 'temurin'
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          cache-read-only: ${{ github.event_name == 'pull_request' }}
+
+      - name: Cache Android build cache
+        uses: actions/cache@v4
+        with:
+          path: ~/.android/build-cache
+          key: ${{ runner.os }}-android-build-cache-${{ hashFiles('gradle/libs.versions.toml', '**/build.gradle.kts') }}
+          restore-keys: ${{ runner.os }}-android-build-cache-
+
+      - name: Grant Gradle execute permission
+        run: chmod +x gradlew
+
+      - name: Verify patch regressions
+        run: >-
+          ./gradlew :app:testDebugUnitTest
+          --tests 'com.lastwave.app.data.download.YouTubeDownloadResolverTest'
+          --tests 'com.lastwave.app.data.download.TrackDownloadTransferTest'
+          --tests 'com.lastwave.app.data.download.DownloadPayloadValidationTest'
+          --tests 'com.lastwave.app.data.music.AwaitSharedStreamTest'
+          --tests 'com.lastwave.app.data.download.ClearAllDownloadsTest'
+          --tests 'com.lastwave.app.data.download.AudioRestoreScanTest'
+          --tests 'com.lastwave.app.data.download.Mp4FlacRemuxerTest'
+          --tests 'com.lastwave.app.data.download.Fmp4IndexBuilderTest'
+          --tests 'com.lastwave.app.playback.ChunkedRangeDataSourceTest'
+          --tests 'com.lastwave.app.data.music.PlaybackCandidateRaceTest'
+          --tests 'com.lastwave.app.data.lyrics.LyricsSanitizerTest'
+          --tests 'com.lastwave.app.data.localmusic.LocalMusicLibraryScanTest'
+          --tests 'com.lastwave.app.data.playlist.LikedSongsManagerTest'
+          --tests 'com.lastwave.app.data.ytmusic.YtLikedSongsSyncTest'
+          --tests 'com.lastwave.app.playback.SwapAlignmentTest'
+          --tests 'com.lastwave.app.ui.player.ScrollCollapseTrackerTest'
+          --tests 'com.lastwave.app.ui.playlist.PlaylistTrackRowsTest'
+          --tests 'com.lastwave.app.data.music.YouTubeProbeSelectionTest'
+          -Dorg.gradle.jvmargs="-Xmx10g -XX:+UseParallelGC -XX:MaxMetaspaceSize=1g"
+          -Dkotlin.daemon.jvmargs="-Xmx4g -XX:+UseParallelGC"
+          --parallel --build-cache --max-workers=16 --profile --stacktrace
+
+      - name: Print slowest Gradle tasks
+        if: always()
+        run: |
+          python3 - <<'PY'
+          import glob, os, re
+          reports = sorted(glob.glob("build/reports/profile/profile-*.html"))
+          if not reports:
+              raise SystemExit(0)
+          html = open(reports[-1], encoding="utf-8", errors="ignore").read()
+          m = re.search(r"<h2>Task Execution</h2>.*?<table>(.*?)</table>", html, re.S)
+          if not m:
+              raise SystemExit(0)
+          rows = re.findall(r"<tr>\s*<td[^>]*>(.*?)</td>\s*<td class=\"numeric\">(.*?)</td>", m.group(1), re.S)
+          tasks = []
+          for t, d in rows:
+              name = re.sub(r"<[^>]+>", "", t).strip()
+              if name.count(":") >= 2:
+                  tasks.append((name, d.strip()))
+          lines = ["### Top 10 Slowest Gradle Tasks (Tests)", ""] + [f"- `{t}`: **{d}**" for t, d in tasks[:10]]
+          print("\n".join(lines))
+          summary = os.environ.get("GITHUB_STEP_SUMMARY")
+          if summary:
+              with open(summary, "a", encoding="utf-8") as f:
+                  f.write("\n".join(lines) + "\n")
+          PY
+
+      - name: Upload regression test results
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: LastWave-regression-test-results
+          path: |
+            app/build/reports/tests/testDebugUnitTest/
+            app/build/test-results/testDebugUnitTest/
+          if-no-files-found: ignore
+
   build:
     name: Build ${{ matrix.variant }} APK
-    runs-on: ${{ vars.USE_BLACKSMITH != 'false' && 'blacksmith-16vcpu-ubuntu-2404' || 'blacksmith-32vcpu-ubuntu-2604' }}
+    runs-on: ${{ vars.USE_BLACKSMITH != 'false' && 'blacksmith-16vcpu-ubuntu-2404' || 'ubuntu-latest' }}
     strategy:
       fail-fast: false
       matrix:
@@ -70,57 +170,81 @@ jobs:
     steps:
       - name: Checkout release preparation
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 1
 
       - name: Set up JDK 17
         uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           java-version: '17'
-          distribution: temurin
-          cache: gradle
+          distribution: 'temurin'
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          cache-read-only: ${{ github.event_name == 'pull_request' }}
+
+      - name: Cache Android build cache
+        uses: actions/cache@v4
+        with:
+          path: ~/.android/build-cache
+          key: ${{ runner.os }}-android-build-cache-${{ hashFiles('gradle/libs.versions.toml', '**/build.gradle.kts') }}
+          restore-keys: ${{ runner.os }}-android-build-cache-
+
+      - name: Setup ccache for NDK C/C++
+        if: startsWith(matrix.task, ':app:')
+        uses: hendrikmuhs/ccache-action@v1.2
+        with:
+          key: ${{ runner.os }}-ndk-${{ matrix.variant }}
+          max-size: 500M
+
+      - name: Cache CMake/NDK .cxx build state
+        if: startsWith(matrix.task, ':app:')
+        uses: actions/cache@v4
+        with:
+          path: |
+            app/.cxx
+            audio/decent-usb-audio-driver/.cxx
+          key: ${{ runner.os }}-cxx-${{ matrix.variant }}-${{ hashFiles('app/src/main/cpp/CMakeLists.txt', 'app/src/main/cpp/**/*.cpp', 'app/src/main/cpp/**/*.h', 'audio/decent-usb-audio-driver/src/main/jni/**', 'app/build.gradle.kts', 'audio/decent-usb-audio-driver/build.gradle.kts') }}
 
       - name: Grant Gradle execute permission
         run: chmod +x gradlew
-
-      - name: Verify patch regressions
-        if: matrix.variant == 'universal' && !startsWith(github.ref_name, 'feature/wear-os') && !startsWith(github.head_ref, 'feature/wear-os')
-        run: >-
-          ./gradlew :app:testDebugUnitTest
-          --tests 'com.lastwave.app.data.download.YouTubeDownloadResolverTest'
-          --tests 'com.lastwave.app.data.download.TrackDownloadTransferTest'
-          --tests 'com.lastwave.app.data.download.DownloadPayloadValidationTest'
-          --tests 'com.lastwave.app.data.music.AwaitSharedStreamTest'
-          --tests 'com.lastwave.app.data.download.ClearAllDownloadsTest'
-          --tests 'com.lastwave.app.data.download.AudioRestoreScanTest'
-          --tests 'com.lastwave.app.data.download.Mp4FlacRemuxerTest'
-          --tests 'com.lastwave.app.data.download.Fmp4IndexBuilderTest'
-          --tests 'com.lastwave.app.playback.ChunkedRangeDataSourceTest'
-          --tests 'com.lastwave.app.data.music.PlaybackCandidateRaceTest'
-          --tests 'com.lastwave.app.data.lyrics.LyricsSanitizerTest'
-          --tests 'com.lastwave.app.data.localmusic.LocalMusicLibraryScanTest'
-          --tests 'com.lastwave.app.data.playlist.LikedSongsManagerTest'
-          --tests 'com.lastwave.app.data.ytmusic.YtLikedSongsSyncTest'
-          --tests 'com.lastwave.app.playback.SwapAlignmentTest'
-          --tests 'com.lastwave.app.ui.player.ScrollCollapseTrackerTest'
-          --tests 'com.lastwave.app.ui.playlist.PlaylistTrackRowsTest'
-          --tests 'com.lastwave.app.data.music.YouTubeProbeSelectionTest'
-          --stacktrace
-
-      - name: Upload regression test results
-        if: ${{ always() && matrix.variant == 'universal' && !startsWith(github.ref_name, 'feature/wear-os') && !startsWith(github.head_ref, 'feature/wear-os') }}
-        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
-        with:
-          name: LastWave-regression-test-results
-          path: |
-            app/build/reports/tests/testDebugUnitTest/
-            app/build/test-results/testDebugUnitTest/
-          if-no-files-found: ignore
 
       - name: Build signed APK
         env:
           BUILD_TASK: ${{ matrix.task }}
           BUILD_ARGUMENTS: ${{ matrix.arguments }}
         run: |
-          ./gradlew "$BUILD_TASK" $BUILD_ARGUMENTS --stacktrace
+          ./gradlew "$BUILD_TASK" $BUILD_ARGUMENTS \
+            -Dorg.gradle.jvmargs="-Xmx10g -XX:+UseParallelGC -XX:MaxMetaspaceSize=1g" \
+            -Dkotlin.daemon.jvmargs="-Xmx4g -XX:+UseParallelGC" \
+            --parallel --build-cache --max-workers=16 --profile --stacktrace
+
+      - name: Print slowest Gradle tasks
+        if: always()
+        run: |
+          python3 - <<'PY'
+          import glob, os, re
+          reports = sorted(glob.glob("build/reports/profile/profile-*.html"))
+          if not reports:
+              raise SystemExit(0)
+          html = open(reports[-1], encoding="utf-8", errors="ignore").read()
+          m = re.search(r"<h2>Task Execution</h2>.*?<table>(.*?)</table>", html, re.S)
+          if not m:
+              raise SystemExit(0)
+          rows = re.findall(r"<tr>\s*<td[^>]*>(.*?)</td>\s*<td class=\"numeric\">(.*?)</td>", m.group(1), re.S)
+          tasks = []
+          for t, d in rows:
+              name = re.sub(r"<[^>]+>", "", t).strip()
+              if name.count(":") >= 2:
+                  tasks.append((name, d.strip()))
+          lines = ["### Top 10 Slowest Gradle Tasks (${{ matrix.variant }})", ""] + [f"- `{t}`: **{d}**" for t, d in tasks[:10]]
+          print("\n".join(lines))
+          summary = os.environ.get("GITHUB_STEP_SUMMARY")
+          if summary:
+              with open(summary, "a", encoding="utf-8") as f:
+                  f.write("\n".join(lines) + "\n")
+          PY
 
       - name: Stage and verify release APK
         env:
@@ -171,8 +295,9 @@ jobs:
 
   collect:
     name: Package all release assets
-    needs: build
-    runs-on: blacksmith-32vcpu-ubuntu-2604
+    needs: [regression-tests, build]
+    if: ${{ !cancelled() && (needs.regression-tests.result == 'success' || needs.regression-tests.result == 'skipped') && needs.build.result == 'success' }}
+    runs-on: ${{ vars.USE_BLACKSMITH != 'false' && 'blacksmith-16vcpu-ubuntu-2404' || 'ubuntu-latest' }}
     steps:
       - name: Download seven verified APKs
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
