@@ -32,6 +32,7 @@ object SentryReporting {
             options.sessionReplay.onErrorSampleRate = if (BuildConfig.DEBUG) 1.0 else 0.25
             options.sessionReplay.sessionSampleRate = if (BuildConfig.DEBUG) 1.0 else 0.0
             options.isSendDefaultPii = false
+            com.lastwave.core.diagnostics.SentryPrivacy.install(options)
         }
     }
 

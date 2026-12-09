@@ -63,7 +63,7 @@ jobs:
 
       - name: Verify download, playback and scrobbler regressions
         run: >-
-          ./gradlew :app:testDebugUnitTest
+          ./gradlew :app:testDebugUnitTest :core:testDebugUnitTest
           --tests 'com.lastwave.app.data.download.YouTubeDownloadResolverTest'
           --tests 'com.lastwave.app.data.download.TrackDownloadTransferTest'
           --tests 'com.lastwave.app.data.download.DownloadPayloadValidationTest'

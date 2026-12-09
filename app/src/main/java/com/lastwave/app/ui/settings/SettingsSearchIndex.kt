@@ -1,6 +1,7 @@
 package com.lastwave.app.ui.settings
 
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.rounded.BugReport
 import androidx.compose.material.icons.automirrored.rounded.Send
 import androidx.compose.material.icons.automirrored.rounded.VolumeOff
 import androidx.compose.material.icons.filled.Album
@@ -1776,6 +1777,23 @@ object SettingsSearchIndex {
                     parentTab = SettingsTab.ABOUT,
                     section = "About & Community",
                     type = EntryType.ACTION,
+                )
+            )
+            add(
+                SettingsEntry(
+                    id = "about.crash_reporting",
+                    title = "Crash reporting",
+                    subtitle = "Send crash and error reports to Sentry to help fix bugs",
+                    keywords = listOf(
+                        "crash reporting", "sentry", "error reports", "telemetry", "analytics",
+                        "privacy", "opt out", "bug report"
+                    ),
+                    icon = Icons.Rounded.BugReport,
+                    iconContainer = { MaterialTheme.colorScheme.secondaryContainer },
+                    iconTint = { MaterialTheme.colorScheme.onSecondaryContainer },
+                    parentTab = SettingsTab.ABOUT,
+                    section = "About & Community",
+                    type = EntryType.TOGGLE,
                 )
             )
             add(

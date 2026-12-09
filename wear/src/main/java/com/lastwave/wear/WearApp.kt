@@ -34,8 +34,16 @@ class WearApp : Application(), ImageLoaderFactory {
         playbackController = WatchPlaybackController(this, repository, syncClient)
     }
 
+    val isSentryEnabled: Boolean
+        get() = getSharedPreferences("sentry_reporting", MODE_PRIVATE).getBoolean("enabled", true)
+
+    fun setSentryEnabled(enabled: Boolean) {
+        getSharedPreferences("sentry_reporting", MODE_PRIVATE).edit().putBoolean("enabled", enabled).apply()
+        if (enabled) startSentry() else io.sentry.Sentry.close()
+    }
+
     private fun startSentry() {
-        if (BuildConfig.SENTRY_DSN.isBlank()) return
+        if (!isSentryEnabled || BuildConfig.SENTRY_DSN.isBlank() || io.sentry.Sentry.isEnabled()) return
         runCatching {
             io.sentry.android.core.SentryAndroid.init(this) { options ->
                 options.dsn = BuildConfig.SENTRY_DSN
@@ -45,6 +53,7 @@ class WearApp : Application(), ImageLoaderFactory {
                 options.isAnrEnabled = true
                 // No replay on the watch: small screen, tight battery.
                 options.isSendDefaultPii = false
+                com.lastwave.core.diagnostics.SentryPrivacy.install(options)
             }
         }
     }

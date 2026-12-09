@@ -11,6 +11,10 @@ import androidx.compose.ui.platform.LocalContext
 import coil.compose.AsyncImage
 import coil.request.ImageRequest
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
@@ -31,6 +35,13 @@ fun HomeScreen(connected: Boolean, outputOnWatch: Boolean, onRetry: () -> Unit, 
             if (outputOnWatch) "Tap to switch to phone" else "Tap to play independently", onToggleOutput) }
         item { WatchAction("Playlists", "Synced for your watch", onPlaylists) }
         item { WatchAction("Queue", "Upcoming tracks", onQueue) }
+        item {
+            var reporting by remember { mutableStateOf(com.lastwave.wear.WearApp.instance.isSentryEnabled) }
+            WatchAction("Crash reporting", if (reporting) "On: tap to turn off" else "Off: tap to turn on") {
+                reporting = !reporting
+                com.lastwave.wear.WearApp.instance.setSentryEnabled(reporting)
+            }
+        }
     }
 }
 
