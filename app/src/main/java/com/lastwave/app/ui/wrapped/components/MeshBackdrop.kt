@@ -20,12 +20,12 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import com.lastwave.app.ui.wrapped.data.SlidePalette
 import kotlin.math.cos
-import kotlin.math.max
 import kotlin.math.sin
 
 /**
- * Mesh-gradient backdrop: four soft fields from one tonal family drift on slow paths and blend into
- * each other. Plain Canvas radial gradients, so it renders the same on every supported phone.
+ * Backdrop in the style of an M3 Expressive dynamic-colour page: the scheme's surface, with three
+ * container-tone glows bleeding in from the corners and one giant expressive shape. Plain Canvas
+ * radial gradients, so it renders the same on every supported phone.
  */
 @Composable
 fun MeshBackdrop(
@@ -40,31 +40,30 @@ fun MeshBackdrop(
     val c1 by animateColorAsState(palette.stops.first, spec, label = "amb1")
     val c2 by animateColorAsState(palette.stops.second, spec, label = "amb2")
     val c3 by animateColorAsState(palette.stops.third, spec, label = "amb3")
-    val c4 by animateColorAsState(palette.accent, spec, label = "amb4")
+    val decorTint by animateColorAsState(palette.stops.first, spec, label = "ambDecor")
 
     Box(modifier.fillMaxSize().background(base)) {
         Canvas(Modifier.fillMaxSize()) {
             val t = if (animated) elapsedMsProvider() / 1000f else 0f
-            val r = max(size.width, size.height)
-            // Four colour fields on slow Lissajous paths; periods are coprime so the wash never repeats visibly.
-            val fields = listOf(
-                Triple(c1, 0.15f to 0.15f, 1f),
-                Triple(c2, 0.90f to 0.42f, 0.95f),
-                Triple(c3, 0.25f to 0.88f, 0.95f),
-                Triple(c4, 0.80f to 1.00f, 0.30f),
+            val w = size.width
+            // Corner glows in the three container tones, like an M3 Expressive dynamic-colour page:
+            // primary top-left, the second tone right, the third bottom. Each drifts a little.
+            val glows = listOf(
+                Glow(c1, 0.08f, -0.08f, 1.45f, 0.75f),
+                Glow(c2, 1.08f, 0.22f, 1.20f, 0.60f),
+                Glow(c3, 0.30f, 1.10f, 1.30f, 0.65f),
             )
-            fields.forEachIndexed { i, (color, origin, alpha) ->
+            glows.forEachIndexed { i, g ->
                 val k = i + 1
                 val center = Offset(
-                    x = size.width * (origin.first + 0.16f * sin(t * 0.11f * k + k)),
-                    y = size.height * (origin.second + 0.10f * cos(t * 0.07f * (5 - k) + k * 2)),
+                    x = w * (g.x + 0.07f * sin(t * 0.10f * k + k)),
+                    y = size.height * (g.y + 0.04f * cos(t * 0.08f * (4 - k) + k)),
                 )
-                val radius = r * (0.62f + 0.06f * sin(t * 0.09f + k))
+                val radius = w * g.radius * (1f + 0.05f * sin(t * 0.12f + k))
                 drawCircle(
                     brush = Brush.radialGradient(
-                        0f to color.copy(alpha = alpha),
-                        0.5f to color.copy(alpha = alpha * 0.5f),
-                        1f to Color.Transparent,
+                        0f to g.color.copy(alpha = g.alpha),
+                        0.62f to Color.Transparent,
                         center = center,
                         radius = radius,
                     ),
@@ -74,23 +73,18 @@ fun MeshBackdrop(
             }
         }
 
-        if (decorIndex != null) GiantShape(decorIndex, c4, elapsedMsProvider, animated)
+        if (decorIndex != null) GiantShape(decorIndex, decorTint, elapsedMsProvider, animated)
 
-        // Legibility scrim: deepen top and bottom so chrome and copy always read.
+        // Soft floor so the footer always reads.
         Box(
             Modifier
                 .fillMaxSize()
-                .background(
-                    Brush.verticalGradient(
-                        0f to base.copy(alpha = 0.45f),
-                        0.22f to Color.Transparent,
-                        0.7f to Color.Transparent,
-                        1f to base.copy(alpha = 0.6f),
-                    ),
-                ),
+                .background(Brush.verticalGradient(0.78f to Color.Transparent, 1f to base.copy(alpha = 0.55f))),
         )
     }
 }
+
+private data class Glow(val color: Color, val x: Float, val y: Float, val radius: Float, val alpha: Float)
 
 /** One oversized expressive shape per slide, half off-screen and slowly turning, so no slide feels empty. */
 @Composable
@@ -112,7 +106,7 @@ private fun BoxScope.GiantShape(index: Int, tint: Color, clock: () -> Long, anim
                 .size(side)
                 .spin(clock, animated, periodMs = 70_000L, reverse = !topEnd)
                 .clip(shape)
-                .background(tint.copy(alpha = 0.13f)),
+                .background(tint.copy(alpha = 0.55f)),
         )
     }
 }
