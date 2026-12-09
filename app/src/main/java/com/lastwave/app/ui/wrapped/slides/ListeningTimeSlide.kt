@@ -1,53 +1,39 @@
 package com.lastwave.app.ui.wrapped.slides
 
-import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Text
-import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.clipToBounds
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.text.font.FontStyle
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.lastwave.app.ui.wrapped.animation.WrappedMotionSpec
-import com.lastwave.app.ui.wrapped.animation.WrappedTimeMath
-import com.lastwave.app.ui.wrapped.components.LayeredShadowRollingNumber
+import com.lastwave.app.ui.wrapped.components.IndexMark
+import com.lastwave.app.ui.wrapped.components.MiniSpectrum
+import com.lastwave.app.ui.wrapped.components.Prism
+import com.lastwave.app.ui.wrapped.components.DrawnHairline
+import com.lastwave.app.ui.wrapped.components.Rise
+import com.lastwave.app.ui.wrapped.components.chromeSheen
+import com.lastwave.app.ui.wrapped.components.glassSweep
+import com.lastwave.app.ui.wrapped.components.PrismType
 import com.lastwave.app.ui.wrapped.components.RollingNumber
+import com.lastwave.app.ui.wrapped.components.prismGlass
+import com.lastwave.app.ui.wrapped.components.prismReveal
 import com.lastwave.app.ui.wrapped.components.wrappedFooterClearance
 import com.lastwave.app.ui.wrapped.components.wrappedHeaderClearance
-import com.lastwave.app.ui.wrapped.data.WrappedColors
+import com.lastwave.app.ui.wrapped.data.WrappedMockData
 import com.lastwave.app.ui.wrapped.data.WrappedStats
-import com.lastwave.app.ui.wrapped.theme.FrauncesFont
-import com.lastwave.app.ui.wrapped.theme.SpaceMonoFont
-import com.lastwave.app.ui.wrapped.theme.WrappedType
 
 @Composable
 fun ListeningTimeSlide(
@@ -63,282 +49,121 @@ fun ListeningTimeSlide(
             .fillMaxSize()
             .clipToBounds(),
     ) {
-        val density = LocalDensity.current
-        val circleSizeDp = (maxWidth * 0.72f).coerceIn(250.dp, 300.dp)
-        val squareSizeDp = (maxWidth * 0.64f).coerceIn(224.dp, 268.dp)
-        val circlePx = with(density) { circleSizeDp.toPx() }
-        val squarePx = with(density) { squareSizeDp.toPx() }
-        val heroFontSp = (maxWidth.value * 0.205f).coerceIn(60f, 82f).sp
-
-        // Emerald Silk depth layers driven by pausable ambient clock
-        Canvas(modifier = Modifier.fillMaxSize()) {
-            val ambT = ambientElapsedMsProvider()
-            val blobPhaseA = FastOutSlowInEasing.transform(WrappedTimeMath.pingPongPhase(ambT, 21_000L, ambientAnimated))
-            val blobPhaseB = FastOutSlowInEasing.transform(WrappedTimeMath.pingPongPhase(ambT, 24_000L, ambientAnimated))
-
-            drawRect(
-                brush = Brush.verticalGradient(
-                    0.0f to Color(0x52022C22),
-                    0.46f to Color(0x1A047857),
-                    1.0f to Color(0x73022C22),
-                ),
-            )
-            val ax = size.width * (0.80f - blobPhaseA * 0.14f)
-            val ay = size.height * (0.16f + blobPhaseA * 0.12f)
-            drawRect(
-                brush = Brush.radialGradient(
-                    colors = listOf(Color(0x3DB5DF8E), Color(0x2E7ACDB1), Color.Transparent),
-                    center = Offset(ax, ay),
-                    radius = size.maxDimension * (0.50f + 0.05f * blobPhaseA),
-                ),
-            )
-            val bx = size.width * (0.84f - blobPhaseB * 0.18f)
-            val by = size.height * (0.82f - blobPhaseB * 0.14f)
-            drawRect(
-                brush = Brush.radialGradient(
-                    colors = listOf(Color(0x52147E70), Color(0x2E047857), Color.Transparent),
-                    center = Offset(bx, by),
-                    radius = size.maxDimension * (0.48f + 0.06f * blobPhaseB),
-                ),
-            )
-        }
-
-        // Geometric Layer 1: Upper-right cropped circle
-        Box(
-            modifier = Modifier
-                .align(Alignment.TopEnd)
-                .offset(x = 76.dp, y = 92.dp)
-                .size(circleSizeDp)
-                .graphicsLayer {
-                    val t = WrappedTimeMath.finiteProgress(elapsedMsProvider(), 800L, WrappedMotionSpec.EditorialEaseOut, animated = animated)
-                    alpha = t
-                    translationX = (1f - t) * (1.15f * circlePx)
-                    translationY = (1f - t) * (-1.45f * circlePx)
-                }
-                .clip(CircleShape)
-                .background(
-                    Brush.linearGradient(
-                        colors = listOf(
-                            WrappedColors.SilkCeladon.copy(alpha = 0.88f),
-                            WrappedColors.SilkJade.copy(alpha = 0.68f),
-                            WrappedColors.SilkEmerald.copy(alpha = 0.38f),
-                        ),
-                    ),
-                ),
-        )
-
-        // Geometric Layer 2: Lower-left tilted square (-12 deg)
-        Box(
-            modifier = Modifier
-                .align(Alignment.BottomStart)
-                .offset(x = (-62).dp, y = (-122).dp)
-                .size(squareSizeDp)
-                .graphicsLayer {
-                    val t = WrappedTimeMath.finiteProgress(elapsedMsProvider(), 800L, WrappedMotionSpec.EditorialEaseOut, animated = animated)
-                    alpha = t
-                    rotationZ = -12f
-                    translationX = (1f - t) * (-1.25f * squarePx)
-                    translationY = (1f - t) * (1.70f * squarePx)
-                }
-                .background(
-                    Brush.linearGradient(
-                        colors = listOf(
-                            WrappedColors.SilkJade.copy(alpha = 0.28f),
-                            WrappedColors.SilkEmerald.copy(alpha = 0.78f),
-                            Color(0xB8047857),
-                        ),
-                    ),
-                )
-                .border(1.dp, WrappedColors.SilkJade.copy(alpha = 0.34f)),
-        )
+        val digits = WrappedMockData.formatCount(stats.minutes).length.coerceAtLeast(3)
+        // Hairline numerals run ~0.5em wide: size the hero so the whole figure spans the column.
+        val heroSp = ((maxWidth.value - 48f) / (digits * 0.50f)).coerceIn(64f, 132f).sp
 
         Column(
             modifier = Modifier
                 .fillMaxSize()
                 .wrappedHeaderClearance()
-                .wrappedFooterClearance(),
+                .wrappedFooterClearance()
+                .padding(horizontal = 24.dp),
             verticalArrangement = Arrangement.SpaceBetween,
         ) {
-            Spacer(Modifier.height(1.dp))
-
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 24.dp),
-                verticalArrangement = Arrangement.spacedBy(16.dp),
-            ) {
-                Text(
-                    text = stats.listeningTimeHeadline,
-                    style = TextStyleEditorialFraunces(),
-                    color = WrappedColors.SilkIvory,
-                    modifier = Modifier.widthIn(max = 310.dp),
+            Column(verticalArrangement = Arrangement.spacedBy(20.dp)) {
+                IndexMark(
+                    index = 1,
+                    label = "Listening_Time",
+                    trailing = "Y${stats.year}",
+                    clock = elapsedMsProvider,
+                    animated = animated,
+                    modifier = Modifier.prismReveal(elapsedMsProvider, animated, delayMs = 0L),
                 )
-
-                Column(
-                    modifier = Modifier
-                        .padding(vertical = 8.dp)
-                        .graphicsLayer { rotationZ = -3f },
-                    horizontalAlignment = Alignment.Start,
-                ) {
-                    LayeredShadowRollingNumber(
-                        value = stats.minutes,
-                        textStyle = WrappedType.displayXlMobile.copy(
-                            fontFamily = FrauncesFont,
-                            fontWeight = FontWeight.ExtraBold,
-                            fontSize = heroFontSp,
-                            letterSpacing = (-1.8).sp,
-                        ),
-                        foregroundColor = WrappedColors.SilkIvory,
-                        shadowColor = WrappedColors.SilkJade.copy(alpha = 0.38f),
-                        animated = animated,
-                        durationMs = 1800,
-                        delayMs = 250,
-                        staggerMs = 40,
-                        turns = 1,
-                        shadowOffsetDp = 5.dp,
-                        elapsedMsProvider = elapsedMsProvider,
-                    )
-
-                    Spacer(Modifier.height(10.dp))
-                    Box(
-                        modifier = Modifier
-                            .background(WrappedColors.SilkCeladon)
-                            .padding(horizontal = 12.dp, vertical = 4.dp),
-                    ) {
-                        Text(
-                            text = "MINUTES LISTENED",
-                            style = WrappedType.monoSm.copy(
-                                fontFamily = SpaceMonoFont,
-                                fontWeight = FontWeight.Bold,
-                                fontSize = 11.sp,
-                                letterSpacing = 1.6.sp,
-                            ),
-                            color = WrappedColors.SilkTeal,
-                        )
-                    }
-                }
-
-                Text(
-                    text = stats.daysEquivText,
-                    style = WrappedType.monoSm.copy(
-                        fontFamily = SpaceMonoFont,
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 11.sp,
-                        letterSpacing = 1.2.sp,
-                    ),
-                    color = WrappedColors.SilkJade,
-                    modifier = Modifier.padding(top = 4.dp),
-                )
-                if (stats.hasEstimatedDuration) {
-                    Text(
-                        text = "INCLUDES ESTIMATED TRACK LENGTHS",
-                        style = WrappedType.monoSm.copy(
-                            fontFamily = SpaceMonoFont,
-                            fontSize = 10.sp,
-                            letterSpacing = 1.0.sp,
-                        ),
-                        color = WrappedColors.SilkJade.copy(alpha = 0.72f),
-                    )
+                Rise(elapsedMsProvider, animated, delayMs = 160L, modifier = Modifier.widthIn(max = 320.dp)) {
+                    Text(text = stats.listeningTimeHeadline, style = PrismType.serif(26.sp).copy(color = Prism.Ink))
                 }
             }
 
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 24.dp, vertical = 8.dp),
-            ) {
-                HorizontalDivider(color = WrappedColors.SilkJade.copy(alpha = 0.35f))
-                Spacer(Modifier.height(14.dp))
+            Column {
+                RollingNumber(
+                    value = stats.minutes,
+                    textStyle = PrismType.numeral(heroSp),
+                    color = Color.Unspecified,
+                    animated = animated,
+                    durationMs = 1900,
+                    delayMs = 250,
+                    staggerMs = 70,
+                    turns = 2,
+                    cellHeightFactor = 1.02f,
+                    elapsedMsProvider = elapsedMsProvider,
+                    modifier = Modifier
+                        .offset(x = -(heroSp.value * 0.045f).dp)
+                        .chromeSheen(elapsedMsProvider, ambientAnimated, delayMs = 2_300L),
+                )
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .height(IntrinsicSize.Min),
+                        .prismReveal(elapsedMsProvider, animated, delayMs = 1500L),
+                    verticalAlignment = Alignment.CenterVertically,
                     horizontalArrangement = Arrangement.spacedBy(12.dp),
                 ) {
-                    FooterStatCounter(
-                        value = stats.uniqueTracks,
-                        label = "UNIQUE TRACKS",
-                        valueColor = WrappedColors.SilkIvory,
-                        delayMs = 1700,
-                        animated = animated,
-                        elapsedMsProvider = elapsedMsProvider,
-                        modifier = Modifier.weight(1f),
-                    )
-                    VerticalDivider(
-                        color = WrappedColors.SilkJade.copy(alpha = 0.3f),
-                        modifier = Modifier.fillMaxHeight(),
-                    )
-                    FooterStatCounter(
-                        value = stats.uniqueArtists,
-                        label = "ARTISTS",
-                        valueColor = WrappedColors.SilkIvory,
-                        delayMs = 1820,
-                        animated = animated,
-                        elapsedMsProvider = elapsedMsProvider,
-                        modifier = Modifier.weight(1f),
-                    )
-                    VerticalDivider(
-                        color = WrappedColors.SilkJade.copy(alpha = 0.3f),
-                        modifier = Modifier.fillMaxHeight(),
-                    )
-                    FooterStatCounter(
-                        value = stats.activeDays,
-                        label = "ACTIVE DAYS",
-                        valueColor = WrappedColors.SilkCeladon,
-                        delayMs = 1940,
-                        animated = animated,
-                        elapsedMsProvider = elapsedMsProvider,
-                        modifier = Modifier.weight(1f),
-                    )
+                    Text(text = "MIN", style = PrismType.mono.copy(color = Prism.Cyan))
+                    DrawnHairline(elapsedMsProvider, animated, delayMs = 1_550L, modifier = Modifier.weight(1f))
+                    Text(text = stats.daysEquivText.uppercase(), style = PrismType.mono.copy(color = Prism.Silver), maxLines = 1)
                 }
+                Spacer(Modifier.height(18.dp))
+                // Ornamental signal trace (not data): a wide frequency field under the figure.
+                MiniSpectrum(
+                    seed = stats.minutes,
+                    bars = 48,
+                    elapsedMsProvider = ambientElapsedMsProvider,
+                    animated = ambientAnimated,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(44.dp)
+                        .prismReveal(elapsedMsProvider, animated, delayMs = 1650L),
+                )
+                if (stats.hasEstimatedDuration) {
+                    Spacer(Modifier.height(10.dp))
+                    Text(text = "INCLUDES ESTIMATED TRACK LENGTHS", style = PrismType.mono.copy(fontSize = 8.5.sp))
+                }
+            }
+
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(bottom = 8.dp),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                StatModule(stats.uniqueTracks, "Tracks", 1, 1800L, animated, elapsedMsProvider, Modifier.weight(1f))
+                StatModule(stats.uniqueArtists, "Artists", 2, 1920L, animated, elapsedMsProvider, Modifier.weight(1f))
+                StatModule(stats.activeDays, "Active_Days", 3, 2040L, animated, elapsedMsProvider, Modifier.weight(1f))
             }
         }
     }
 }
 
-private fun TextStyleEditorialFraunces() = androidx.compose.ui.text.TextStyle(
-    fontFamily = FrauncesFont,
-    fontStyle = FontStyle.Italic,
-    fontWeight = FontWeight.Normal,
-    fontSize = 24.sp,
-    lineHeight = 31.sp,
-)
-
 @Composable
-private fun FooterStatCounter(
+private fun StatModule(
     value: Int,
     label: String,
-    valueColor: Color,
-    delayMs: Int,
+    ordinal: Int,
+    delayMs: Long,
     animated: Boolean,
     elapsedMsProvider: () -> Long,
     modifier: Modifier = Modifier,
 ) {
-    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(2.dp)) {
+    Column(
+        modifier = modifier
+            .prismReveal(elapsedMsProvider, animated, delayMs = delayMs)
+            .prismGlass()
+            .glassSweep(elapsedMsProvider, animated, delayMs = delayMs + 250L)
+            .padding(horizontal = 12.dp, vertical = 12.dp),
+    ) {
+        Text(text = "0$ordinal", style = PrismType.mono.copy(color = Prism.Cyan, fontSize = 8.sp))
+        Spacer(Modifier.height(10.dp))
         RollingNumber(
             value = value,
-            textStyle = androidx.compose.ui.text.TextStyle(
-                fontFamily = FrauncesFont,
-                fontWeight = FontWeight.ExtraBold,
-                fontSize = 24.sp,
-            ),
-            color = valueColor,
+            textStyle = PrismType.sculpt(24.sp),
+            color = Color.Unspecified,
             animated = animated,
-            durationMs = 700,
-            delayMs = delayMs,
-            staggerMs = 35,
-            turns = 1,
+            durationMs = 900,
+            delayMs = delayMs.toInt(),
+            staggerMs = 40,
             elapsedMsProvider = elapsedMsProvider,
         )
-        Text(
-            text = label,
-            style = androidx.compose.ui.text.TextStyle(
-                fontFamily = SpaceMonoFont,
-                fontWeight = FontWeight.Bold,
-                fontSize = 10.sp,
-                letterSpacing = 0.6.sp,
-            ),
-            color = WrappedColors.SilkJade,
-        )
+        Spacer(Modifier.height(4.dp))
+        Text(text = label.uppercase(), style = PrismType.mono.copy(fontSize = 8.sp, letterSpacing = 1.6.sp), maxLines = 1)
     }
 }
