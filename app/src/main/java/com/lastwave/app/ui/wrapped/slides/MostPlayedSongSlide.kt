@@ -1,48 +1,53 @@
 package com.lastwave.app.ui.wrapped.slides
 
-import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.lastwave.app.ui.wrapped.animation.WrappedMotionSpec
 import com.lastwave.app.ui.wrapped.animation.WrappedTimeMath
+import com.lastwave.app.ui.wrapped.components.IndexMark
+import com.lastwave.app.ui.wrapped.components.MiniSpectrum
+import com.lastwave.app.ui.wrapped.components.Prism
+import com.lastwave.app.ui.wrapped.components.Rise
+import com.lastwave.app.ui.wrapped.components.chromeSheen
+import com.lastwave.app.ui.wrapped.components.glassSweep
+import com.lastwave.app.ui.wrapped.components.DrawnHairline
+import com.lastwave.app.ui.wrapped.components.PrismType
 import com.lastwave.app.ui.wrapped.components.WrappedTrackArtwork
+import com.lastwave.app.ui.wrapped.components.prismGlass
+import com.lastwave.app.ui.wrapped.components.prismReveal
 import com.lastwave.app.ui.wrapped.components.wrappedFooterClearance
 import com.lastwave.app.ui.wrapped.components.wrappedHeaderClearance
-import com.lastwave.app.ui.wrapped.data.WrappedColors
 import com.lastwave.app.ui.wrapped.data.WrappedStats
-import com.lastwave.app.ui.wrapped.theme.PlayfairDisplayFont
-import com.lastwave.app.ui.wrapped.theme.WrappedType
+import com.lastwave.app.ui.wrapped.data.WrappedTrack
 
 @Composable
 fun MostPlayedSongSlide(
@@ -54,47 +59,13 @@ fun MostPlayedSongSlide(
     modifier: Modifier = Modifier,
 ) {
     val song = stats.songs.firstOrNull() ?: return
-    val density = LocalDensity.current
-    val sleeveSizeDp = 196.dp
-    val sleeveSizePx = with(density) { sleeveSizeDp.toPx() }
-    val rotationSafeSideDp = with(density) {
-        (WrappedTimeMath.rotatedSquareBoundingSide(sleeveSizePx, -15f) + 32.dp.toPx()).toDp()
-    }
 
-    Box(modifier = modifier.fillMaxSize()) {
-        // After Hours atmospheric lighting + scrim
-        Canvas(modifier = Modifier.fillMaxSize()) {
-            val ambT = ambientElapsedMsProvider()
-            val glowPhaseA = FastOutSlowInEasing.transform(WrappedTimeMath.pingPongPhase(ambT, 20_000L, ambientAnimated))
-            val glowPhaseB = FastOutSlowInEasing.transform(WrappedTimeMath.pingPongPhase(ambT, 24_000L, ambientAnimated))
-
-            val ax = size.width * (0.42f + 0.18f * glowPhaseA)
-            val ay = size.height * (0.14f + 0.12f * glowPhaseA)
-            drawRect(
-                brush = Brush.radialGradient(
-                    colors = listOf(Color(0x6BDC6540), Color(0x578C252B), Color.Transparent),
-                    center = Offset(ax, ay),
-                    radius = size.maxDimension * 0.45f,
-                ),
-            )
-            val bx = size.width * (0.90f - 0.20f * glowPhaseB)
-            val by = size.height * (0.36f - 0.14f * glowPhaseB)
-            drawRect(
-                brush = Brush.radialGradient(
-                    colors = listOf(Color(0x3DF29B58), Color(0x52251323), Color.Transparent),
-                    center = Offset(bx, by),
-                    radius = size.maxDimension * 0.42f,
-                ),
-            )
-            drawRect(
-                brush = Brush.verticalGradient(
-                    0.0f to Color(0x478C252B),
-                    0.40f to Color(0x38251323),
-                    0.76f to Color(0xDB090E19),
-                    1.0f to Color(0xF5090E19),
-                ),
-            )
-        }
+    BoxWithConstraints(
+        modifier = modifier
+            .fillMaxSize()
+            .clipToBounds(),
+    ) {
+        val plaque = (maxWidth * 0.60f).coerceIn(200.dp, 250.dp)
 
         Column(
             modifier = Modifier
@@ -102,249 +73,206 @@ fun MostPlayedSongSlide(
                 .wrappedHeaderClearance()
                 .wrappedFooterClearance()
                 .padding(horizontal = 24.dp),
-            verticalArrangement = Arrangement.Center,
+            verticalArrangement = Arrangement.SpaceBetween,
         ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                Text(
-                    text = "EDITION NO. 01",
-                    style = WrappedType.monoSm.copy(letterSpacing = 1.6.sp),
-                    color = WrappedColors.SupernovaChampagne,
-                )
-                Text(
-                    text = "${song.plays} PLAYS",
-                    style = WrappedType.monoSm.copy(letterSpacing = 1.6.sp),
-                    color = WrappedColors.IridescentSilver,
-                )
-            }
+            IndexMark(
+                index = 2,
+                label = "Most_Played",
+                trailing = "Edition 01",
+                clock = elapsedMsProvider,
+                animated = animated,
+                modifier = Modifier.prismReveal(elapsedMsProvider, animated, delayMs = 0L),
+            )
 
-            Spacer(Modifier.height(16.dp))
-
-            // Generous unclipped stage larger than rotated boundingSide (196*(cos15+sin15)=240dp)
-            // + vinyl extraction (+74.5dp) so alpha<1f saveLayer never slices rotated sleeve corners.
             Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .height(276.dp)
-                    .graphicsLayer {
-                        val ap = WrappedTimeMath.finiteProgress(
-                            elapsedMsProvider(),
-                            1000L,
-                            WrappedMotionSpec.EditorialEaseOut,
-                            animated = animated,
-                        )
-                        alpha = ap
-                        translationX = (1f - ap) * (-0.36f * sleeveSizePx)
-                        translationY = (1f - ap) * (0.48f * sleeveSizePx)
-                    },
-                contentAlignment = Alignment.Center,
+                    .height(plaque + 40.dp),
+                contentAlignment = Alignment.CenterStart,
             ) {
-                Box(
-                    modifier = Modifier
-                        .size(width = rotationSafeSideDp + 90.dp, height = rotationSafeSideDp)
-                        .graphicsLayer { rotationZ = -15f },
-                    contentAlignment = Alignment.Center,
-                ) {
-                    // Layer 1: Extracting & clockwise-spinning vinyl disc along tilted sleeve axis
-                    Box(
-                        modifier = Modifier
-                            .size(sleeveSizeDp)
-                            .padding(2.dp)
-                            .graphicsLayer {
-                                val extractT = WrappedTimeMath.finiteProgress(
-                                    elapsedMsProvider(),
-                                    1400L,
-                                    WrappedMotionSpec.EditorialEaseOut,
-                                    delayMs = 850L,
-                                    animated = animated,
-                                )
-                                translationX = extractT * 0.38f * sleeveSizePx
-                            },
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .fillMaxSize()
-                                .graphicsLayer {
-                                    shadowElevation = 18.dp.toPx()
-                                    shape = CircleShape
-                                    clip = true
-                                    rotationZ = WrappedTimeMath.linearLoopPhase(
-                                        elapsedMsProvider(),
-                                        5_000L,
-                                        delayMs = 1950L,
-                                        animated = ambientAnimated,
-                                    ) * 360f
-                                }
-                                .border(1.dp, WrappedColors.IridescentPlatinum.copy(alpha = 0.2f), CircleShape),
-                            contentAlignment = Alignment.Center,
-                        ) {
-                            Canvas(modifier = Modifier.fillMaxSize()) {
-                                drawCircle(color = Color(0xFF090C18))
-                                val maxR = size.minDimension / 2f
-                                var r = maxR * 0.44f
-                                val step = 4.5f
-                                while (r < maxR - 2f) {
-                                    drawCircle(
-                                        color = Color(0xFF1C1F2A),
-                                        radius = r,
-                                        style = Stroke(width = 1.5f),
-                                    )
-                                    r += step
-                                }
-                                drawCircle(
-                                    brush = Brush.sweepGradient(
-                                        0.00f to Color.Transparent,
-                                        0.06f to Color(0x1AFFF1DB),
-                                        0.10f to Color(0x0DF29B58),
-                                        0.17f to Color.Transparent,
-                                        0.50f to Color.Transparent,
-                                        0.56f to Color(0x14FFF1DB),
-                                        0.61f to Color(0x0ADC6540),
-                                        0.68f to Color.Transparent,
-                                        1.00f to Color.Transparent,
-                                    ),
-                                )
-                            }
-
-                            Box(
-                                modifier = Modifier
-                                    .size(74.dp)
-                                    .clip(CircleShape)
-                                    .background(
-                                        Brush.linearGradient(
-                                            listOf(Color(0xFFD93F1D), Color(0xFFF97316)),
-                                        ),
-                                    )
-                                    .border(1.dp, WrappedColors.SupernovaChampagne.copy(alpha = 0.45f), CircleShape),
-                                contentAlignment = Alignment.Center,
-                            ) {
-                                Box(
-                                    modifier = Modifier
-                                        .align(Alignment.TopCenter)
-                                        .padding(top = 6.dp)
-                                        .size(4.dp)
-                                        .clip(CircleShape)
-                                        .background(WrappedColors.SupernovaChampagne.copy(alpha = 0.6f)),
-                                )
-                                Box(
-                                    modifier = Modifier
-                                        .size(13.dp)
-                                        .clip(CircleShape)
-                                        .background(WrappedColors.LunarObsidian),
-                                )
-                            }
-                        }
-                    }
-
-                    // Layer 2: Stationary square album sleeve centered cleanly inside rotation-safe frame
-                    Box(
-                        modifier = Modifier
-                            .size(sleeveSizeDp)
-                            .graphicsLayer {
-                                shadowElevation = 24.dp.toPx()
-                                shape = RoundedCornerShape(2.dp)
-                                clip = true
-                            }
-                            .background(WrappedColors.LunarObsidian)
-                            .border(1.dp, WrappedColors.IridescentPlatinum.copy(alpha = 0.25f), RoundedCornerShape(2.dp)),
-                    ) {
-                        WrappedTrackArtwork(
-                            track = song,
-                            contentDescription = "${song.title} album artwork",
-                            modifier = Modifier.fillMaxSize(),
-                        )
-                        Box(
-                            modifier = Modifier
-                                .fillMaxSize()
-                                .background(
-                                    Brush.verticalGradient(
-                                        listOf(
-                                            Color.Transparent,
-                                            Color.Transparent,
-                                            WrappedColors.LunarObsidian.copy(alpha = 0.65f),
-                                        ),
-                                    ),
-                                ),
-                        )
-                        Box(
-                            modifier = Modifier
-                                .align(Alignment.CenterEnd)
-                                .fillMaxHeight()
-                                .width(12.dp)
-                                .background(
-                                    Brush.horizontalGradient(
-                                        listOf(Color.Transparent, WrappedColors.LunarObsidian.copy(alpha = 0.7f)),
-                                    ),
-                                ),
-                        )
-                    }
-                }
+                VinylPlaque(
+                    track = song,
+                    plaque = plaque,
+                    animated = animated,
+                    ambientAnimated = ambientAnimated,
+                    elapsedMsProvider = elapsedMsProvider,
+                )
             }
 
-            Spacer(Modifier.height(16.dp))
-
-            // Coordinated metadata reveal driven by shared elapsed clock
-            val metaRisePx = with(density) { 10.dp.toPx() }
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .graphicsLayer {
-                        val mp = WrappedTimeMath.finiteProgress(
-                            elapsedMsProvider(),
-                            650L,
-                            WrappedMotionSpec.EditorialEaseOut,
-                            delayMs = 2100L,
-                            animated = animated,
-                        )
-                        alpha = mp
-                        translationY = (1f - mp) * metaRisePx
-                    },
-                verticalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.Bottom,
-                ) {
+            Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                Row(verticalAlignment = Alignment.Bottom) {
                     Column(modifier = Modifier.weight(1f).padding(end = 12.dp)) {
-                        Text(
-                            text = song.title,
-                            style = WrappedType.displayXlMobile,
-                            color = WrappedColors.IridescentPlatinum,
-                            maxLines = 2,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                        Spacer(Modifier.height(4.dp))
-                        Text(
-                            text = song.artist,
-                            style = WrappedType.titleLg,
-                            color = WrappedColors.SupernovaChampagne,
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
+                        Rise(elapsedMsProvider, animated, delayMs = 1_750L) {
+                            Text(
+                                text = song.title.uppercase(),
+                                style = PrismType.sculpt(if (song.title.length > 16) 34.sp else 44.sp),
+                                maxLines = 2,
+                                overflow = TextOverflow.Ellipsis,
+                                modifier = Modifier.chromeSheen(elapsedMsProvider, ambientAnimated, delayMs = 2_700L),
+                            )
+                        }
+                        Spacer(Modifier.height(6.dp))
+                        Rise(elapsedMsProvider, animated, delayMs = 1_900L) {
+                            Text(
+                                text = song.artist,
+                                style = PrismType.serif(20.sp),
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis,
+                            )
+                        }
                     }
+                    Column(
+                        horizontalAlignment = Alignment.End,
+                        modifier = Modifier.prismReveal(elapsedMsProvider, animated, delayMs = 2_050L),
+                    ) {
+                        Text(
+                            text = song.plays.toString(),
+                            style = PrismType.numeral(68.sp),
+                            modifier = Modifier.chromeSheen(elapsedMsProvider, ambientAnimated, delayMs = 2_900L),
+                        )
+                        Text(text = "PLAYS", style = PrismType.mono.copy(color = Prism.Cyan))
+                    }
+                }
+                DrawnHairline(elapsedMsProvider, animated, delayMs = 2_100L, modifier = Modifier.fillMaxWidth())
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier.prismReveal(elapsedMsProvider, animated, delayMs = 2_250L),
+                ) {
                     Text(
-                        text = song.plays.toString(),
-                        style = androidx.compose.ui.text.TextStyle(
-                            fontFamily = PlayfairDisplayFont,
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 54.sp,
-                            lineHeight = 56.sp,
-                            letterSpacing = (-1.8).sp,
-                            fontFeatureSettings = "tnum",
-                        ),
-                        color = WrappedColors.SupernovaChampagne,
+                        text = stats.topSongCaption,
+                        style = PrismType.body,
+                        modifier = Modifier.weight(1f).padding(end = 16.dp),
+                    )
+                    MiniSpectrum(
+                        seed = song.title.hashCode(),
+                        bars = 12,
+                        elapsedMsProvider = ambientElapsedMsProvider,
+                        animated = ambientAnimated,
+                        modifier = Modifier.size(width = 44.dp, height = 26.dp),
                     )
                 }
-                HorizontalDivider(color = WrappedColors.IridescentPlatinum.copy(alpha = 0.2f))
-                Text(
-                    text = stats.topSongCaption,
-                    style = WrappedType.bodyMd,
-                    color = WrappedColors.IridescentSilver,
+            }
+        }
+    }
+}
+
+/**
+ * Hero object: artwork mounted in a bevelled glass plaque, tilted in 3D, with an iridescent
+ * vinyl sliding out from behind it and spinning once it clears.
+ */
+@Composable
+private fun VinylPlaque(
+    track: WrappedTrack,
+    plaque: Dp,
+    animated: Boolean,
+    ambientAnimated: Boolean,
+    elapsedMsProvider: () -> Long,
+) {
+    val disc = plaque * 0.94f
+    Box(
+        modifier = Modifier.graphicsLayer {
+            val p = WrappedTimeMath.finiteProgress(elapsedMsProvider(), 1100L, WrappedMotionSpec.EditorialEaseOut, animated = animated)
+            alpha = p
+            translationY = (1f - p) * 40.dp.toPx()
+            rotationY = -9f - 14f * (1f - p)
+            rotationX = 5f
+            cameraDistance = 18f * density
+        },
+        contentAlignment = Alignment.CenterStart,
+    ) {
+        // Vinyl, parked behind the plaque and extracted to the right.
+        Box(
+            modifier = Modifier
+                .padding(start = (plaque - disc) / 2)
+                .size(disc)
+                .graphicsLayer {
+                    val e = WrappedTimeMath.finiteProgress(
+                        elapsedMsProvider(), 1300L, WrappedMotionSpec.EditorialEaseOut, delayMs = 900L, animated = animated,
+                    )
+                    translationX = e * disc.toPx() * 0.42f
+                    rotationZ = WrappedTimeMath.linearLoopPhase(elapsedMsProvider(), 6_000L, delayMs = 2_000L, animated = ambientAnimated) * 360f
+                    shadowElevation = 20.dp.toPx()
+                    shape = CircleShape
+                    clip = true
+                },
+        ) {
+            Canvas(Modifier.fillMaxSize()) {
+                val r = size.minDimension / 2f
+                drawCircle(Color(0xFF07080E))
+                var g = r * 0.40f
+                while (g < r - 1.dp.toPx()) {
+                    drawCircle(Color.White.copy(alpha = 0.045f), radius = g, style = Stroke(0.7f))
+                    g += 2.2.dp.toPx()
+                }
+                // Iridescent sheen: two opposed prismatic lobes, as light catches the grooves.
+                drawCircle(
+                    Brush.sweepGradient(
+                        0.00f to Color.Transparent,
+                        0.07f to Prism.Cyan.copy(alpha = 0.30f),
+                        0.12f to Prism.Ultraviolet.copy(alpha = 0.22f),
+                        0.18f to Color.Transparent,
+                        0.50f to Color.Transparent,
+                        0.57f to Color.White.copy(alpha = 0.20f),
+                        0.62f to Prism.Cyan.copy(alpha = 0.16f),
+                        0.68f to Color.Transparent,
+                        1.00f to Color.Transparent,
+                    ),
+                )
+                drawCircle(Color.White.copy(alpha = 0.18f), radius = r - 0.5.dp.toPx(), style = Stroke(1.dp.toPx()))
+            }
+            // Centre label carries the artwork too.
+            Box(
+                modifier = Modifier
+                    .align(Alignment.Center)
+                    .size(disc * 0.34f)
+                    .clip(CircleShape),
+            ) {
+                WrappedTrackArtwork(track = track, contentDescription = "", modifier = Modifier.fillMaxSize())
+                Box(
+                    Modifier
+                        .align(Alignment.Center)
+                        .size(8.dp)
+                        .clip(CircleShape)
+                        .background(Prism.Obsidian),
+                )
+            }
+        }
+
+        // Glass plaque with the artwork set inside a bevel.
+        Box(
+            modifier = Modifier
+                .size(plaque)
+                .graphicsLayer {
+                    shadowElevation = 28.dp.toPx()
+                    shape = RoundedCornerShape(8.dp)
+                    clip = false
+                }
+                .prismGlass(shape = RoundedCornerShape(8.dp), emphasis = 1.3f)
+                .padding(9.dp),
+        ) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .clip(RoundedCornerShape(3.dp))
+                    .drawWithContent {
+                        drawContent()
+                        // Glare across the glass and a darkened lower edge for depth.
+                        drawRect(
+                            Brush.linearGradient(
+                                0.0f to Color.White.copy(alpha = 0.20f),
+                                0.32f to Color.White.copy(alpha = 0.04f),
+                                0.33f to Color.Transparent,
+                                start = Offset.Zero,
+                                end = Offset(size.width, size.height),
+                            ),
+                        )
+                        drawRect(Brush.verticalGradient(0.7f to Color.Transparent, 1f to Color(0x8006070D)))
+                    },
+            ) {
+                WrappedTrackArtwork(
+                    track = track,
+                    contentDescription = "${track.title} album artwork",
+                    modifier = Modifier.fillMaxSize(),
                 )
             }
         }
