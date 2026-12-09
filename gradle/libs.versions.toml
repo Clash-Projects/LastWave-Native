@@ -14,6 +14,7 @@ coroutines = "1.8.1"
 retrofit = "2.11.0"
 okhttp = "4.12.0"
 sentry = "8.67.0"
+sentry-gradle = "6.28.0"
 kotlinxSerialization = "1.6.3"
 retrofitSerialization = "1.0.0"
 room = "2.8.5"
@@ -90,3 +91,4 @@ kotlin-compose = { id = "org.jetbrains.kotlin.plugin.compose", version.ref = "ko
 kotlin-serialization = { id = "org.jetbrains.kotlin.plugin.serialization", version.ref = "kotlin" }
 ksp = { id = "com.google.devtools.ksp", version.ref = "ksp" }
 hilt = { id = "com.google.dagger.hilt.android", version.ref = "hilt" }
+sentry = { id = "io.sentry.android.gradle", version.ref = "sentry-gradle" }

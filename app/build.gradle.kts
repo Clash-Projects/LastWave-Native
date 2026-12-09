@@ -22,6 +22,7 @@ plugins {
     alias(libs.plugins.kotlin.serialization)
     alias(libs.plugins.ksp)
     alias(libs.plugins.hilt)
+    alias(libs.plugins.sentry)
 }
 
 var nativeVaultCertPrefix = "PLACEHOLDER_REPLACE_WITH_YOUR_CERT_SHA256"
@@ -625,5 +626,25 @@ tasks.matching {
     dependsOn(prepareNativeBridge)
 }
 
-
-
+// Sentry: with SENTRY_AUTH_TOKEN (CI secret) each release build uploads its R8 mapping,
+// source context and native symbols so crashes read as real code. Without it nothing uploads.
+sentry {
+    val sentryToken = System.getenv("SENTRY_AUTH_TOKEN")?.takeIf { it.isNotBlank() }
+    org.set("clash-projects")
+    projectName.set(if (providers.gradleProperty("androidTv").orNull.toBoolean()) "lastwave-tv" else "lastwave-android")
+    authToken.set(sentryToken)
+    autoUploadProguardMapping.set(sentryToken != null)
+    includeSourceContext.set(sentryToken != null)
+    uploadNativeSymbols.set(sentryToken != null)
+    if (providers.gradleProperty("androidTv").orNull.toBoolean()) {
+        additionalSourceDirsForSourceContext.set(setOf("src/tv/java"))
+    }
+    autoInstallation { enabled.set(false) }
+    tracingInstrumentation {
+        enabled.set(true)
+        logcat {
+            enabled.set(true)
+            minLevel.set(io.sentry.android.gradle.instrumentation.logcat.LogcatLevel.WARNING)
+        }
+    }
+}

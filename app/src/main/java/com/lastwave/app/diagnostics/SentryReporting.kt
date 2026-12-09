@@ -2,7 +2,6 @@ package com.lastwave.app.diagnostics
 
 import android.content.Context
 import com.lastwave.app.BuildConfig
-import com.lastwave.app.diagnostics.core.LogLevel
 import io.sentry.Sentry
 import io.sentry.android.core.SentryAndroid
 
@@ -38,17 +37,5 @@ object SentryReporting {
     fun setEnabled(context: Context, enabled: Boolean) {
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putBoolean(KEY_ENABLED, enabled).apply()
         if (enabled) start(context) else Sentry.close()
-    }
-
-    /** Sends the app's warnings and errors to Sentry Logs while reporting is on. */
-    internal fun log(level: LogLevel, tag: String, message: String) {
-        if (!Sentry.isEnabled()) return
-        runCatching {
-            when (level) {
-                LogLevel.WARN -> Sentry.logger().warn("[%s] %s", tag, message)
-                LogLevel.ERROR -> Sentry.logger().error("[%s] %s", tag, message)
-                else -> Unit
-            }
-        }
     }
 }

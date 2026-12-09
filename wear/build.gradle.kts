@@ -5,6 +5,7 @@ plugins {
     alias(libs.plugins.kotlin.android)
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.kotlin.serialization)
+    alias(libs.plugins.sentry)
 }
 
 // The Data Layer requires identical application IDs and signing certificates.
@@ -125,4 +126,23 @@ dependencies {
     androidTestImplementation("androidx.test.ext:junit:1.2.1")
     androidTestImplementation("androidx.test.uiautomator:uiautomator:2.3.0")
     debugImplementation("androidx.compose.ui:ui-test-manifest")
+}
+
+// Sentry: with SENTRY_AUTH_TOKEN (CI secret) each release build uploads its R8 mapping,
+// source context and native symbols so crashes read as real code. Without it nothing uploads.
+sentry {
+    val sentryToken = System.getenv("SENTRY_AUTH_TOKEN")?.takeIf { it.isNotBlank() }
+    org.set("clash-projects")
+    projectName.set("lastwave-wear")
+    authToken.set(sentryToken)
+    autoUploadProguardMapping.set(sentryToken != null)
+    includeSourceContext.set(sentryToken != null)
+    autoInstallation { enabled.set(false) }
+    tracingInstrumentation {
+        enabled.set(true)
+        logcat {
+            enabled.set(true)
+            minLevel.set(io.sentry.android.gradle.instrumentation.logcat.LogcatLevel.WARNING)
+        }
+    }
 }
