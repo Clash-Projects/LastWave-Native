@@ -1,75 +1,23 @@
 package com.lastwave.app.ui.wrapped.slides
 
-import android.os.Build
-import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.IntrinsicSize
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.widthIn
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.HorizontalDivider
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Text
-import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.BlurredEdgeTreatment
-import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.clipToBounds
-import androidx.compose.ui.draw.shadow
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.ColorFilter
-import androidx.compose.ui.graphics.ColorMatrix
-import androidx.compose.ui.graphics.ImageBitmap
-import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.layout.ContentScale
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.text.font.FontStyle
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.lastwave.app.ui.wrapped.components.IndexMark
-import com.lastwave.app.ui.wrapped.components.Prism
-import com.lastwave.app.ui.wrapped.components.PrismHairline
-import com.lastwave.app.ui.wrapped.components.PrismType
-import com.lastwave.app.ui.wrapped.components.chromeSheen
-import com.lastwave.app.R
-import com.lastwave.app.ui.theme.LayerBackdrop
-import com.lastwave.app.ui.theme.isDeviceGlassCapable
-import com.lastwave.app.ui.theme.layerBackdropCompat
-import com.lastwave.app.ui.theme.rememberLayerBackdrop
-import com.lastwave.app.ui.wrapped.animation.WrappedMotionSpec
-import com.lastwave.app.ui.wrapped.animation.WrappedTimeMath
-import com.lastwave.app.ui.wrapped.components.WrappedGlassPlaque
-import com.lastwave.app.ui.wrapped.components.WrappedTrackArtwork
-import com.lastwave.app.ui.wrapped.components.wrappedFooterClearance
-import com.lastwave.app.ui.wrapped.components.wrappedHeaderClearance
-import com.lastwave.app.ui.wrapped.data.ArchetypeId
-import com.lastwave.app.ui.wrapped.data.ArchetypeVariant
-import com.lastwave.app.ui.wrapped.data.WrappedColors
-import com.lastwave.app.ui.wrapped.data.WrappedMockData
-import com.lastwave.app.ui.wrapped.data.WrappedStats
-import com.lastwave.app.ui.wrapped.theme.PlayfairDisplayFont
-import com.lastwave.app.ui.wrapped.theme.WrappedType
-import io.github.fletchmckee.liquid.LiquidState
-import io.github.fletchmckee.liquid.liquefiable
-import io.github.fletchmckee.liquid.rememberLiquidState
+import com.lastwave.app.ui.wrapped.components.*
+import com.lastwave.app.ui.wrapped.data.*
+import com.lastwave.app.ui.wrapped.theme.LocalWrappedPalette
+import androidx.compose.ui.graphics.ImageBitmap
+import com.lastwave.app.data.wrapped.WrappedGenreScope
 
 @Composable
 fun YearSummarySlide(
@@ -77,433 +25,93 @@ fun YearSummarySlide(
     archetype: ArchetypeId,
     animated: Boolean,
     elapsedMsProvider: () -> Long = { 0L },
-    legacyBlurBitmap: ImageBitmap? = null,
+    @Suppress("UNUSED_PARAMETER") legacyBlurBitmap: ImageBitmap? = null,
     modifier: Modifier = Modifier,
 ) {
-    val topSong = stats.songs.firstOrNull()
-    val variant: ArchetypeVariant = stats.archetypes[archetype] ?: stats.archetypes.getValue(ArchetypeId.NIGHT_RIDER)
-    val isSun = archetype == ArchetypeId.SUN_BRINGER
-    val glassCapable = isDeviceGlassCapable()
-    val useLiquidPlaque = glassCapable && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
-    val plaqueLiquidState = if (useLiquidPlaque) rememberLiquidState() else null
-    val rawBackdrop = rememberLayerBackdrop()
-    val plaqueBackdrop = if (glassCapable && !useLiquidPlaque) rawBackdrop else null
-
-    Box(modifier = modifier.fillMaxSize()) {
-        // Layer 02: Recognizable Top-Song Artwork Atmosphere (50-60% blur reduction + sibling capture)
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .clipToBounds()
-                .graphicsLayer {
-                    alpha = WrappedTimeMath.finiteProgress(
-                        elapsedMsProvider(),
-                        800L,
-                        WrappedMotionSpec.EditorialEaseOut,
-                        animated = animated,
+    val p = LocalWrappedPalette.current
+    val clock = elapsedMsProvider
+    val song = stats.songs.firstOrNull()
+    val artist = stats.artists.firstOrNull()
+    val variant = stats.archetypes[archetype] ?: stats.archetypes.getValue(ArchetypeId.NIGHT_RIDER)
+    val genreCaption = when {
+        !stats.topGenreAvailable -> "top genre"
+        stats.topGenreScope == WrappedGenreScope.ALL_TIME -> "top genre \u00b7 all-time estimate"
+        stats.topGenreIsApproximate -> "top genre \u00b7 estimate"
+        else -> "top genre"
+    }
+    val gap = 8.dp
+    SlideColumn(modifier) {
+        Row(verticalAlignment = Alignment.Bottom, modifier = Modifier.pop(clock, animated)) {
+            Text("${stats.year}", style = Xp.hero(64.sp, width = 78f), color = p.accent)
+            Spacer(Modifier.width(10.dp))
+            Text("in one frame", style = Xp.soft(26.sp), color = p.fg, modifier = Modifier.padding(bottom = 6.dp))
+        }
+        Spacer(Modifier.weight(1f))
+        Column(verticalArrangement = Arrangement.spacedBy(gap)) {
+            Row(horizontalArrangement = Arrangement.spacedBy(gap), modifier = Modifier.height(IntrinsicSize.Min).pop(clock, animated, delayMs = 160L)) {
+                StatTile("minutes listened", Modifier.weight(1.3f).fillMaxHeight(), emphasis = true) {
+                    Text(WrappedMockData.formatCount(stats.minutes), style = Xp.number(34.sp), color = it, maxLines = 1)
+                }
+                StatTile(genreCaption, Modifier.weight(1f).fillMaxHeight()) {
+                    Text(
+                        stats.topGenre,
+                        style = Xp.hero(if (stats.topGenre.length > 12) 20.sp else 26.sp, weight = 720),
+                        color = if (stats.topGenreAvailable) it else it.copy(alpha = 0.5f),
+                        maxLines = 2,
+                        overflow = TextOverflow.Ellipsis,
                     )
                 }
-                .then(
-                    when {
-                        plaqueLiquidState != null -> Modifier.liquefiable(plaqueLiquidState)
-                        plaqueBackdrop != null -> Modifier.layerBackdropCompat(plaqueBackdrop)
-                        else -> Modifier
-                    },
-                )
-                .background(WrappedColors.AfterHoursBase),
-        ) {
-            val saturateMatrix = remember { ColorMatrix().apply { setToSaturation(1.25f) } }
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                WrappedTrackArtwork(
-                    track = topSong,
-                    contentDescription = "Blurred soundtrack atmosphere",
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .graphicsLayer {
-                            scaleX = 1.14f
-                            scaleY = 1.14f
-                            alpha = 0.86f
-                        }
-                        .blur(12.dp, BlurredEdgeTreatment.Unbounded),
-                )
-            } else if (legacyBlurBitmap != null) {
-                Image(
-                    bitmap = legacyBlurBitmap,
-                    contentDescription = null,
-                    contentScale = ContentScale.Crop,
-                    colorFilter = ColorFilter.colorMatrix(saturateMatrix),
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .graphicsLayer {
-                            scaleX = 1.14f
-                            scaleY = 1.14f
-                            alpha = 0.88f
-                        },
-                )
-            } else if (!stats.isRealData) {
-                Image(
-                    painter = painterResource(R.drawable.wrapped_bg_after_hours_blur),
-                    contentDescription = null,
-                    contentScale = ContentScale.Crop,
-                    colorFilter = ColorFilter.colorMatrix(saturateMatrix),
-                    modifier = Modifier
-                        .fillMaxSize()
-                        .graphicsLayer {
-                            scaleX = 1.14f
-                            scaleY = 1.14f
-                            alpha = 0.88f
-                        },
-                )
             }
-
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .background(
-                        Brush.verticalGradient(
-                            0.0f to WrappedColors.DarkSurfaceLowest.copy(alpha = 0.34f),
-                            0.5f to WrappedColors.DarkSurfaceLowest.copy(alpha = 0.14f),
-                            1.0f to WrappedColors.DarkSurfaceLowest.copy(alpha = 0.44f),
-                        ),
-                    ),
-            )
-            Box(
-                modifier = Modifier
-                    .fillMaxSize()
-                    .background(
-                        Brush.linearGradient(
-                            if (isSun) {
-                                listOf(Color(0x22E9C98A), Color.Transparent, Color(0x267DF4FF))
-                            } else {
-                                listOf(Color(0x2A7B5CFF), Color.Transparent, Color(0x247DF4FF))
-                            },
-                        ),
-                    ),
-            )
+            FeatureTile("Song of the year", song?.title.orEmpty(), song?.artist.orEmpty(), Modifier.pop(clock, animated, delayMs = 260L)) { m ->
+                WrappedTrackArtwork(song, contentDescription = song?.title.orEmpty(), modifier = m.clip(Xp.Art))
+            }
+            FeatureTile(
+                "Artist of the year",
+                artist?.name.orEmpty(),
+                "${WrappedMockData.formatCount(artist?.minutes ?: 0)} minutes",
+                Modifier.pop(clock, animated, delayMs = 340L),
+            ) { m ->
+                WrappedArtistPortrait(artist, contentDescription = artist?.name.orEmpty(), accentColor = p.accent, modifier = m.clip(CircleShape))
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(gap), modifier = Modifier.height(IntrinsicSize.Min).pop(clock, animated, delayMs = 420L)) {
+                StatTile("tracks", Modifier.weight(1f).fillMaxHeight()) {
+                    Text(WrappedMockData.formatCount(stats.uniqueTracks), style = Xp.number(24.sp), color = it)
+                }
+                StatTile("artists", Modifier.weight(1f).fillMaxHeight()) {
+                    Text(WrappedMockData.formatCount(stats.uniqueArtists), style = Xp.number(24.sp), color = it)
+                }
+                StatTile("listener type", Modifier.weight(1.4f).fillMaxHeight()) {
+                    Text(variant.title, style = Xp.hero(20.sp, weight = 720), color = it, maxLines = 2, overflow = TextOverflow.Ellipsis)
+                }
+            }
         }
-
-        // Isolated Export-Ready Frosted Glass Summary Poster Surface cleanly inside chrome clearance
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .wrappedHeaderClearance()
-                .wrappedFooterClearance()
-                .padding(horizontal = 24.dp, vertical = 12.dp),
-        ) {
-            YearSummaryPosterCard(
-                stats = stats,
-                variant = variant,
-                animated = animated,
-                elapsedMsProvider = elapsedMsProvider,
-                liquidState = plaqueLiquidState,
-                backdrop = plaqueBackdrop,
-                modifier = Modifier.fillMaxSize(),
-            )
-        }
+        Spacer(Modifier.weight(0.4f))
     }
 }
 
 @Composable
-fun YearSummaryPosterCard(
-    stats: WrappedStats,
-    variant: ArchetypeVariant,
-    animated: Boolean,
-    elapsedMsProvider: () -> Long = { 0L },
-    liquidState: LiquidState? = null,
-    backdrop: LayerBackdrop? = null,
+private fun FeatureTile(
+    caption: String,
+    title: String,
+    subtitle: String,
     modifier: Modifier = Modifier,
+    art: @Composable (Modifier) -> Unit,
 ) {
-    val topSong = stats.songs.firstOrNull()
-    val density = LocalDensity.current
-    val plaqueRisePx = with(density) { 16.dp.toPx() }
-    val sectionRisePx = with(density) { 8.dp.toPx() }
-
-    WrappedGlassPlaque(
-        liquidState = liquidState,
-        backdrop = backdrop,
-        modifier = modifier.graphicsLayer {
-            val plaqueProgress = WrappedTimeMath.finiteProgress(
-                elapsedMsProvider(),
-                1000L,
-                WrappedMotionSpec.EditorialEaseOut,
-                delayMs = 150L,
-                animated = animated,
-            )
-            val plaqueScale = 0.94f + 0.06f * plaqueProgress
-            alpha = plaqueProgress
-            translationY = (1f - plaqueProgress) * plaqueRisePx
-            scaleX = plaqueScale
-            scaleY = plaqueScale
-        },
+    val p = LocalWrappedPalette.current
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .clip(Xp.Tile)
+            .background(p.container())
+            .padding(12.dp),
+        verticalAlignment = Alignment.CenterVertically,
     ) {
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(horizontal = 20.dp, vertical = 18.dp),
-            verticalArrangement = Arrangement.SpaceBetween,
-        ) {
-            // Stage 01: Poster Masthead & Soundtrack of the Year
-            Column(
-                modifier = Modifier.graphicsLayer {
-                    val p = WrappedTimeMath.finiteProgress(
-                        elapsedMsProvider(),
-                        500L,
-                        WrappedMotionSpec.EditorialEaseOut,
-                        delayMs = 450L,
-                        animated = animated,
-                    )
-                    alpha = p
-                    translationY = (1f - p) * sectionRisePx
-                },
-            ) {
-                IndexMark(
-                    index = 8,
-                    label = "Archive",
-                    trailing = "Wrapped ${stats.year}",
-                    clock = elapsedMsProvider,
-                    animated = animated,
-                )
-                Spacer(Modifier.height(14.dp))
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(14.dp),
-                ) {
-                    WrappedTrackArtwork(
-                        track = topSong,
-                        contentDescription = "${topSong?.title ?: "Track"} cover",
-                        modifier = Modifier
-                            .size(72.dp)
-                            .shadow(10.dp, RoundedCornerShape(3.dp))
-                            .clip(RoundedCornerShape(3.dp))
-                            .border(1.dp, Color.White.copy(alpha = 0.28f), RoundedCornerShape(3.dp)),
-                    )
-                    Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                        Text(
-                            text = "SOUNDTRACK OF THE YEAR",
-                            style = PrismType.mono.copy(color = Prism.Cyan),
-                        )
-                        Text(
-                            text = topSong?.title ?: "—",
-                            style = PrismType.headline(22.sp),
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                        Text(
-                            text = topSong?.artist ?: "—",
-                            style = PrismType.serif(16.sp),
-                            maxLines = 1,
-                            overflow = TextOverflow.Ellipsis,
-                        )
-                    }
-                }
-                Spacer(Modifier.height(12.dp))
-                PrismHairline()
-            }
-
-            // Stage 02: Primary Listening Statistics
-            Column(
-                modifier = Modifier.graphicsLayer {
-                    val p = WrappedTimeMath.finiteProgress(
-                        elapsedMsProvider(),
-                        500L,
-                        WrappedMotionSpec.EditorialEaseOut,
-                        delayMs = 700L,
-                        animated = animated,
-                    )
-                    alpha = p
-                    translationY = (1f - p) * sectionRisePx
-                },
-            ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.Bottom,
-                ) {
-                    Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                        Text(
-                            text = WrappedMockData.formatCount(stats.minutes),
-                            style = PrismType.numeral(46.sp),
-                            modifier = Modifier.chromeSheen(elapsedMsProvider, animated, delayMs = 1_600L),
-                        )
-                        Text(
-                            text = "MINUTES LISTENED",
-                            style = PrismType.mono,
-                        )
-                    }
-                    Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                        val genreLabel = when {
-                            !stats.topGenreAvailable -> "TOP GENRE"
-                            stats.topGenreScope == com.lastwave.app.data.wrapped.WrappedGenreScope.ALL_TIME -> "TOP GENRE · ALL-TIME EST."
-                            stats.topGenreIsApproximate -> "TOP GENRE · EST."
-                            else -> "TOP GENRE"
-                        }
-                        val adaptiveGenreSize = when {
-                            stats.topGenre.length > 18 -> 20.sp
-                            stats.topGenre.length > 13 -> 24.sp
-                            else -> WrappedType.headlineLg.fontSize
-                        }
-                        Text(
-                            text = genreLabel,
-                            style = PrismType.mono,
-                        )
-                        Text(
-                            text = stats.topGenre,
-                            style = PrismType.serif(adaptiveGenreSize),
-                            color = if (stats.topGenreAvailable) Prism.Cyan else Prism.Dim,
-                            textAlign = androidx.compose.ui.text.style.TextAlign.End,
-                            maxLines = 2,
-                            overflow = TextOverflow.Ellipsis,
-                            modifier = Modifier.widthIn(max = 188.dp),
-                        )
-                    }
-                }
-                Spacer(Modifier.height(12.dp))
-                PrismHairline()
-            }
-
-            // Stage 03: Dual Top Five Artists & Songs Columns
-            Column(
-                modifier = Modifier.graphicsLayer {
-                    val p = WrappedTimeMath.finiteProgress(
-                        elapsedMsProvider(),
-                        600L,
-                        WrappedMotionSpec.EditorialEaseOut,
-                        delayMs = 950L,
-                        animated = animated,
-                    )
-                    alpha = p
-                    translationY = (1f - p) * sectionRisePx
-                },
-            ) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .height(IntrinsicSize.Min),
-                    horizontalArrangement = Arrangement.spacedBy(12.dp),
-                ) {
-                    RankedMiniList(
-                        heading = "TOP ARTISTS",
-                        headingColor = Prism.Silver,
-                        items = stats.artists.map { it.name },
-                        modifier = Modifier.weight(1f),
-                    )
-                    VerticalDivider(
-                        color = Color.White.copy(alpha = 0.12f),
-                        modifier = Modifier.fillMaxHeight(),
-                    )
-                    RankedMiniList(
-                        heading = "TOP SONGS",
-                        headingColor = Prism.Cyan,
-                        items = stats.songs.map { it.title },
-                        modifier = Modifier.weight(1f),
-                    )
-                }
-                Spacer(Modifier.height(12.dp))
-                PrismHairline()
-            }
-
-            // Stage 04: Synchronized Listening Archetype Signature + Sculpture
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .graphicsLayer {
-                        val p = WrappedTimeMath.finiteProgress(
-                            elapsedMsProvider(),
-                            700L,
-                            WrappedMotionSpec.EditorialEaseOut,
-                            delayMs = 1200L,
-                            animated = animated,
-                        )
-                        val s = 0.96f + 0.04f * p
-                        alpha = p
-                        scaleX = s
-                        scaleY = s
-                    },
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.Bottom,
-            ) {
-                Column(
-                    modifier = Modifier.weight(1f).padding(bottom = 4.dp),
-                    verticalArrangement = Arrangement.spacedBy(2.dp),
-                ) {
-                    Text(
-                        text = "LISTENING ARCHETYPE",
-                        style = PrismType.mono.copy(color = Prism.Cyan),
-                    )
-                    Text(
-                        text = "${variant.prefix} ${variant.title}".uppercase(),
-                        style = PrismType.sculpt(26.sp),
-                    )
-                }
-                Image(
-                    painter = painterResource(variant.foregroundRes),
-                    contentDescription = "${variant.prefix} ${variant.title} emblem",
-                    contentScale = ContentScale.Crop,
-                    modifier = Modifier.size(92.dp),
-                )
-            }
-
-            // Stage 05: Minimal Editorial Footer
-            Column(
-                modifier = Modifier.graphicsLayer {
-                    alpha = WrappedTimeMath.finiteProgress(
-                        elapsedMsProvider(),
-                        450L,
-                        WrappedMotionSpec.EditorialEaseOut,
-                        delayMs = 1450L,
-                        animated = animated,
-                    )
-                },
-            ) {
-                PrismHairline()
-                Spacer(Modifier.height(8.dp))
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                ) {
-                    Text(
-                        text = "LASTWAVE WRAPPED",
-                        style = PrismType.mono,
-                    )
-                    Text(
-                        text = "${stats.year} ARCHIVE",
-                        style = PrismType.mono,
-                    )
-                }
-            }
-        }
-    }
-}
-
-@Composable
-private fun RankedMiniList(
-    heading: String,
-    headingColor: Color,
-    items: List<String>,
-    modifier: Modifier = Modifier,
-) {
-    Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(5.dp)) {
-        Text(
-            text = heading,
-            style = PrismType.mono.copy(color = headingColor),
-        )
-        items.forEachIndexed { idx, label ->
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(6.dp),
-            ) {
-                Text(
-                    text = WrappedMockData.slideOrder(idx),
-                    style = PrismType.mono.copy(color = if (idx == 0) Prism.Cyan else Prism.Dim),
-                )
-                Text(
-                    text = label,
-                    style = if (idx == 0) PrismType.title.copy(fontSize = 13.5.sp) else PrismType.body.copy(fontSize = 12.5.sp, lineHeight = 16.sp),
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
+        art(Modifier.size(56.dp))
+        Spacer(Modifier.width(14.dp))
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(caption, style = Xp.label, color = p.fgMuted)
+            Text(title, style = Xp.title, color = p.fg, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(subtitle, style = Xp.label, color = p.fgMuted, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
     }
 }
