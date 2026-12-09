@@ -22,8 +22,23 @@ object VoiceGrammar {
     private val tail = listOf("for me", "right now", "right away", "straight away", "now", "thanks", "thank you", "please", "if you can", "for a bit", "for a while", "would you")
     private val fillerNouns = Regex("\\s+(music|songs?|tunes|tracks?|stuff|vibes?|playlist of)$")
 
-    fun normalise(said: String): String =
-        said.lowercase().replace("’", "'").replace(Regex("[^a-z0-9' ]+"), " ").replace(Regex("\\s+"), " ").trim()
+    /** Things recognisers commonly hear wrong for music commands. */
+    private val misheard = mapOf(
+        "paws" to "pause", "pores" to "pause", "paused" to "pause", "nest" to "next", "necks" to "next", "nexxt" to "next",
+        "sweep" to "skip", "skipp" to "skip", "lyric" to "lyrics", "lyrics's" to "lyrics", "cue" to "queue",
+        "plays" to "play", "played" to "play", "dee jay" to "dj", "d j" to "dj", "deejay" to "dj", "eighties" to "80s",
+        "nineties" to "90s", "seventies" to "70s", "sixties" to "60s", "noughties" to "2000s", "shuffled" to "shuffle",
+    )
+
+    fun normalise(said: String): String {
+        val base = said.lowercase().replace("’", "'").replace(Regex("[^a-z0-9' ]+"), " ").replace(Regex("\\s+"), " ").trim()
+        // Only short phrases are fixed, so artist and song names are left alone.
+        if (base.split(' ').size > 3) return base
+        var out = base
+        // two-word fixes first ("dee jay", "d j"), then single words
+        for ((k, v) in misheard) if (k.contains(' ')) out = out.replace(Regex("\\b$k\\b"), v)
+        return out.split(' ').joinToString(" ") { w -> if (!w.contains(' ')) misheard[w] ?: w else w }
+    }
 
     /** The sentence reduced to its core, starting with "play ..." / "open ..." when it was a request for one. */
     fun clean(said: String): String {

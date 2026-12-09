@@ -100,7 +100,6 @@ fun TasteLearnedPanel(taste: TasteEngine) {
         DriftCard()
         TogetherCard()
         PredictCard()
-        ScenesCard()
         DiscoverCard()
         MoodCard()
         MapCard()
@@ -485,56 +484,6 @@ private fun DiscoverCard() {
                     }
                 }
             }
-        }
-    }
-}
-
-/** Radios and playlists for a moment: pick a scene (or "right now", from the time and what you're doing) and play it or save it. */
-@Composable
-private fun ScenesCard() {
-    val context = androidx.compose.ui.platform.LocalContext.current
-    val player = com.lastwave.app.ui.player.LocalMusicPlayer.current
-    val scope = androidx.compose.runtime.rememberCoroutineScope()
-    val dj = remember { com.lastwave.app.data.dj.DjController.get(context) }
-    val S = com.lastwave.app.data.dj.Scenes
-    val fit = remember { S.fit(context) }
-    var chosen by remember { mutableStateOf<com.lastwave.app.data.dj.Scenes.Scene?>(null) }
-    var busy by remember { mutableStateOf(false) }
-    val mood = chosen?.mood ?: fit.mood
-    val label = chosen?.label ?: "Right now"
-    fun cap(m: String) = m.replaceFirstChar { it.uppercase() }
-    InfoCard("Radios and playlists for a moment", "Right now fits ${fit.label}: ${fit.mood}") {
-        Body("Pick a moment, or leave it on \"Right now\" to use the time and what you're doing. Radio keeps going and may drift to a fitting mood; a playlist is saved to your server.")
-        listOf(listOf(null) + S.ALL.take(3), S.ALL.drop(3)).forEach { row ->
-            Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
-                row.forEach { sc ->
-                    val on = chosen?.id == sc?.id
-                    androidx.compose.material3.AssistChip(onClick = { chosen = sc }, label = { Text((if (on) "✓ " else "") + (sc?.label ?: "Right now")) })
-                }
-            }
-        }
-        Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-            TextButton(enabled = !busy, onClick = { dj.start(player, com.lastwave.app.data.dj.DjRequest.Mood(cap(mood))) }) { Text("Play radio") }
-            TextButton(enabled = !busy, onClick = {
-                busy = true
-                scope.launch {
-                    val n = withContext(kotlinx.coroutines.Dispatchers.IO) {
-                        runCatching {
-                            val picked = ArrayList<com.lastwave.app.playback.PlayableTrack>()
-                            repeat(4) {
-                                if (picked.size < 30) picked += dj.engine.plan(com.lastwave.app.data.dj.DjRequest.Mood(cap(mood)), picked.toList(), emptySet(), 12, false).picks.map { it.track }.filter { t -> picked.none { it.internalTrackId == t.internalTrackId } }
-                            }
-                            val ids = picked.mapNotNull { it.internalTrackId }.distinct()
-                            val repo = dagger.hilt.android.EntryPointAccessors.fromApplication(context.applicationContext, com.lastwave.app.ui.common.JellyRepoEntry::class.java).repo()
-                            val date = java.text.SimpleDateFormat("d MMM", java.util.Locale.getDefault()).format(java.util.Date())
-                            if (ids.isNotEmpty()) repo.createPlaylist("$label · $date", ids)
-                            ids.size
-                        }.getOrDefault(0)
-                    }
-                    android.widget.Toast.makeText(context, if (n > 0) "Saved \"$label\" with $n songs" else "Couldn't make one (server unreachable?)", android.widget.Toast.LENGTH_LONG).show()
-                    busy = false
-                }
-            }) { Text(if (busy) "Making…" else "Save as playlist") }
         }
     }
 }

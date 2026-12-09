@@ -93,23 +93,59 @@ class DjEngine @Inject constructor(
      * Songs whose energy has been measured on the phone are judged by how they sound, relative to your own library;
      * songs not measured yet fall back to genre tags. If that leaves too few, the genre-only rule is used.
      */
+    private val tempoBand: Map<String, IntRange> = mapOf(
+        "chill" to 55..105, "sleep" to 40..90, "melancholy" to 55..115, "focus" to 65..125,
+        "happy" to 95..140, "energetic" to 115..190, "party" to 105..145,
+    )
+    private fun trackKey(t: PlayableTrack) = com.lastwave.app.data.taste.PlayStats.trackKeyOf(t.title, t.artist)
+    private fun artistKey(t: PlayableTrack) = TasteEngine.artistsOf(t.artist).firstOrNull() ?: TasteEngine.norm(t.artist)
+    private val moodToCheckIn = mapOf("happy" to "happy", "energetic" to "energetic", "party" to "energetic", "chill" to "calm", "focus" to "focused", "melancholy" to "low", "sleep" to "calm")
+
+    /** 1 inside the range, falling to -1 once it is [soft] outside. */
+    private fun band(x: Double, lo: Double, hi: Double, soft: Double): Double {
+        val d = if (x < lo) lo - x else if (x > hi) x - hi else 0.0
+        return if (d == 0.0) 1.0 else (1.0 - 2.0 * d / soft).coerceAtLeast(-1.0)
+    }
+
+    /**
+     * How well a song fits a mood, -1..1, from what is known about it: how it sounds (energy against your own library
+     * and tempo, when measured), its genres, and what you've taught it (thumbs and skips in this mood for the song and
+     * its artist, and who you actually play when you tap that mood on Home). The second value says whether it was measured.
+     */
+    private fun moodFit(mood: String, c: Cand, checkIn: Map<String, Int>?, useEnergy: Boolean): Pair<Double, Boolean> {
+        val g = c.genres.map { moodScore(mood, it) }
+        val genre = when { g.any { it <= -1.0 } -> -1.0; g.any { it > 0.0 } -> minOf(1.0, g.max()); else -> 0.0 }
+        var learn = ((moodPrefs.getFloat("a|$mood|${artistKey(c.track)}", 0f) + moodPrefs.getFloat("t|$mood|${trackKey(c.track)}", 0f)) / 3.0)
+        checkIn?.get(artistKey(c.track))?.takeIf { it >= 2 }?.let { learn += minOf(1.0, it / 4.0) }
+        learn = learn.coerceIn(-1.0, 1.0)
+        val e = if (useEnergy) energy.get(c.track.internalTrackId)?.takeIf { it.energy >= 0f } else null
+        if (e == null) return (0.7 * genre + 0.3 * learn) to false
+        val eb = energyBand[mood]!!
+        val sound = band(energy.rank(e.energy).toDouble(), eb.start.toDouble(), eb.endInclusive.toDouble(), 0.25)
+        val tb = tempoBand[mood]
+        val tempo = if (tb != null && e.bpm > 0) band(e.bpm.toDouble(), tb.first.toDouble(), tb.last.toDouble(), 40.0) else null
+        val heard = if (tempo == null) sound else (sound + 0.6 * tempo) / 1.6
+        return (0.55 * heard + 0.2 * genre + 0.25 * learn) to true
+    }
+
     private fun moodFilter(mood: String, cands: List<Cand>): List<Cand> {
-        val band = energyBand[mood]
-        val useEnergy = band != null && energy.usable()
-        fun genreFit(c: Cand): Boolean { val sc = c.genres.map { moodScore(mood, it) }; return sc.isNotEmpty() && sc.none { it <= -1.0 } && sc.any { it > 0.0 } }
-        fun sounds(c: Cand): Boolean? {
-            if (!useEnergy) return null
-            val e = energy.get(c.track.internalTrackId)?.energy?.takeIf { it >= 0f } ?: return null
-            return energy.rank(e) in band!!
-        }
-        val fits = cands.filter { c -> sounds(c) ?: genreFit(c) }
+        val useEnergy = energyBand[mood] != null && energy.usable()
+        val checkIn = runCatching { com.lastwave.app.data.taste.JwMood.artistCounts(context)[moodToCheckIn[mood]] }.getOrNull()
+        val scored = cands.map { it to moodFit(mood, it, checkIn, useEnergy) }
+        // Measured songs need to clearly fit; unmeasured ones need a genre (or your own history) that says so.
+        val fits = scored.filter { (_, f) -> f.first > if (f.second) 0.05 else 0.2 }.sortedByDescending { it.second.first }.map { it.first }
         if (fits.size >= 6) return fits
-        return cands.filter { c -> sounds(c) ?: c.genres.none { moodScore(mood, it) <= -1.0 } }
+        return scored.filter { (_, f) -> f.first > -0.3 }.sortedByDescending { it.second.first }.map { it.first }
     }
 
     /** Learns from a thumb or a quick skip during a mood session: this genre does (or doesn't) belong to this mood for you. */
-    fun learnMood(mood: String, genres: List<String>, delta: Float) {
+    fun learnMood(mood: String, genres: List<String>, delta: Float, track: PlayableTrack? = null) {
         val ed = moodPrefs.edit()
+        if (track != null) {
+            val ak = "a|$mood|${artistKey(track)}"; val tk = "t|$mood|${trackKey(track)}"
+            ed.putFloat(ak, (moodPrefs.getFloat(ak, 0f) + delta * 0.6f).coerceIn(-3f, 3f))
+            ed.putFloat(tk, (moodPrefs.getFloat(tk, 0f) + delta).coerceIn(-3f, 3f))
+        }
         genres.map { gn(it) }.filter { it.isNotEmpty() }.forEach { g -> ed.putFloat("$mood|$g", (moodPrefs.getFloat("$mood|$g", 0f) + delta).coerceIn(-4f, 3f)) }
         ed.apply()
     }

@@ -27,6 +27,8 @@ class JellyfinRepository @Inject constructor(
     private val downloads: com.lastwave.app.data.jellyfin.download.JellyDownloads,
     private val autoQuality: JellyAutoQuality,
     private val playTime: JellyPlayTimeQuality,
+    private val covers: JellyCovers,
+    private val account: com.lastwave.app.data.account.AccountSync,
 ) {
     val session = store.session
     val streamKbps = store.streamKbps
@@ -50,6 +52,8 @@ class JellyfinRepository @Inject constructor(
             serverVersion = info.version.orEmpty(),
         )
         store.save(session)
+        // A new phone: bring back your connections and settings from the account on this server (best effort).
+        runCatching { account.pull(session, password, overwrite = false) }
         return session
     }
 
@@ -362,7 +366,10 @@ class JellyfinRepository @Inject constructor(
 
     /** Cover art URL for a row, or null when the item has no picture. No network call. */
     fun coverUrl(session: JellyfinSession, item: JfItem, size: Int = 400): String? {
-        val tag = item.imageTags["Primary"] ?: return null
+        // No connection: the copy saved earlier (covers you've looked at are kept, not just downloaded ones).
+        if (!covers.online) covers.saved(item.id)?.let { return it }
+        val tag = item.imageTags["Primary"] ?: return covers.saved(item.id)
+        covers.note(session, item.id, tag)
         return api.imageUrl(session, item.id, tag, size)
     }
 

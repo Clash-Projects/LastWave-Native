@@ -1973,6 +1973,7 @@ fun SettingsScreen(
                         item {
                 Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                     SectionLabel(stringResource(R.string.set_cat_scrobblers))
+                    AccountCard()
                     StatsSourceCard()
                     ScrobblerIntegrationCard(
                         service = ExtraService.LISTENBRAINZ,

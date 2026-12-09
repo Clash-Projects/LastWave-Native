@@ -4,6 +4,7 @@ import androidx.compose.runtime.Immutable
 
 enum class StatsTimeRange(val label: String) {
     ALL_TIME("All Time"),
+    DAY("Day"),
     WEEK("Week"),
     MONTH_TO_DATE("Month"),
     YEAR_TO_DATE("Year"),

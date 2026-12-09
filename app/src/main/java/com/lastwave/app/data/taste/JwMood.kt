@@ -172,6 +172,22 @@ object JwMood {
         }.toMap()
     }
 
+    @Volatile private var countsCache: Pair<Long, Map<String, Map<String, Int>>>? = null
+
+    /** For each mood you've tapped: how often each artist (normalised) played within 10 min before to 45 min after the tap. */
+    fun artistCounts(c: Context): Map<String, Map<String, Int>> {
+        val now = System.currentTimeMillis()
+        countsCache?.takeIf { now - it.first < 10 * 60_000L }?.let { return it.second }
+        val plays = hist(c)?.all().orEmpty()
+        val out = HashMap<String, HashMap<String, Int>>()
+        all(c).forEach { ck ->
+            val m = out.getOrPut(ck.mood) { HashMap() }
+            plays.filter { it.ts in (ck.ts - 10 * 60_000L)..(ck.ts + 45 * 60_000L) }
+                .mapNotNull { TasteEngine.artistsOf(it.artist).firstOrNull() }.distinct().forEach { m.merge(it, 1, Int::plus) }
+        }
+        return out.also { countsCache = now to it }
+    }
+
     // ---- notification prompt (only when switched on in Settings) -----------------------------------------
 
     private const val CHANNEL = "jw_mood"

@@ -769,7 +769,7 @@ internal fun FullPlayer(
             val isLyricsTab = currentTab == FullPlayerTab.LYRICS
             // Lyrics shown on Now Playing get the same backdrop settings as the lyrics tab.
             val lyricsMode = isLyricsTab || (playerLyricsActive && currentTab == FullPlayerTab.NOW_PLAYING)
-            val showLyricsFluid = lyricsRotatingBackgroundEnabled
+            val showLyricsFluid = !lyricsRotatingBackgroundEnabled
             // Drives the Now Playing <-> Lyrics backdrop hand-over: the fluid
             // layer fades out while the full-bleed cover backdrop fades in when
             // lyrics rotating background is disabled. When enabled, the fluid
@@ -790,7 +790,7 @@ internal fun FullPlayer(
                     .graphicsLayer { alpha = (1f - lyricsVeil).coerceIn(0f, 1f) },
                 extraBlur = lyricsMode,
                 rotatingBackgroundEnabled = if (lyricsMode) showLyricsFluid else rotatingBackgroundEnabled,
-                lyricsRotatingBackgroundEnabled = lyricsRotatingBackgroundEnabled,
+                lyricsRotatingBackgroundEnabled = !lyricsRotatingBackgroundEnabled,
                 fluidBeatSyncEnabled = fluidBeatSyncEnabled,
                 fallback = {
                     val staticBlurTransform = remember(currentTab) {

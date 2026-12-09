@@ -698,7 +698,12 @@ fun PlayerHost(
             }
             com.lastwave.app.ui.lyricsonly.LyricsOnlyHost()
             if (!expanded && com.lastwave.app.ui.player.JwPlayerPrefs.voiceButton) {
-                com.lastwave.app.ui.voice.VoiceMicButton(Modifier.align(Alignment.CenterEnd).padding(end = 6.dp).zIndex(3f))
+                // Bottom corner, sitting just above the mini player (or the nav bar when nothing is playing).
+                com.lastwave.app.ui.voice.VoiceMicButton(
+                    Modifier.align(Alignment.BottomEnd)
+                        .padding(end = 14.dp, bottom = miniBottomPadding + if (miniPlayerVisible) 92.dp else 12.dp)
+                        .zIndex(3f),
+                )
             }
             val currentTrack = state.current
             if (currentTrack != null && !expanded && settings.buttonNowPlayingEnabled) {

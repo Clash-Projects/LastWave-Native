@@ -152,7 +152,7 @@ class DjController @Inject constructor(
     fun thumb(up: Boolean) {
         val p = _ui.value.nowPick ?: return
         taste.feedback(if (up) "up" else "down", p.entities)
-        (base as? DjRequest.Mood)?.let { engine.learnMood(it.name, p.genres, if (up) 0.5f else -1f) }
+        (base as? DjRequest.Mood)?.let { engine.learnMood(it.name, p.genres, if (up) 0.5f else -1f, p.track) }
         if (!up) avoid += p.tag
         _ui.update { it.copy(thumb = if (up) 1 else -1, message = if (up) null else "Noted. I'll ease off ${p.why}.") }
     }
@@ -226,7 +226,7 @@ class DjController @Inject constructor(
             if (prev != null && lastStart > 0L && !player.wasErrorSkipped(lastKey)) {
                 DjDrift.played(); if (now - lastStart < 20_000L && prev.tag != "explore") DjDrift.skipped()
                 if (now - lastStart < 20_000L && prev.tag != "explore") {
-                    (base as? DjRequest.Mood)?.let { engine.learnMood(it.name, prev.genres, -0.4f) }
+                    (base as? DjRequest.Mood)?.let { engine.learnMood(it.name, prev.genres, -0.4f, prev.track) }
                     val n = (quickSkips[prev.tag] ?: 0) + 1
                     quickSkips[prev.tag] = n
                     if (n >= 2 && prev.tag !in avoid) {

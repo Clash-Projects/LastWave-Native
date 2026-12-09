@@ -32,6 +32,7 @@ class VoiceControl @Inject constructor(
     private val library: AndroidAutoMediaLibrary,
     private val nav: JellyNavigator,
     private val routes: AppRouteNavigator,
+    private val likes: com.lastwave.app.data.playlist.TrackLikeController,
 ) {
     private val _ui = MutableSharedFlow<VoiceUi>(extraBufferCapacity = 4)
     val ui: SharedFlow<VoiceUi> = _ui
@@ -44,10 +45,53 @@ class VoiceControl @Inject constructor(
         _ui.tryEmit(c); return say
     }
 
+    /** The recogniser's best guesses, most likely first: the first one that means something wins. */
+    suspend fun handleAny(guesses: List<String>): String {
+        var first: String? = null
+        for (g in guesses) {
+            val r = runCatching { handle(g) }.getOrDefault("That didn't work")
+            if (first == null) first = r
+            if (!r.startsWith("Didn't understand") && !r.startsWith("Couldn't find") && !r.startsWith("Didn't catch")) return r
+        }
+        return first ?: "Didn't catch that"
+    }
+
     suspend fun handle(said: String): String {
         val n = VoiceGrammar.clean(said)
         if (n.isEmpty()) return "Didn't catch that"
         val dj = DjController.get(context)
+
+        // DJ: plain skip / next moves one track; "skip category" / "next category" moves to the next kind of music.
+        if (Regex("^(skip|next|go to the next|play the next|move to the next|change|switch|another)( the| this| that| to the)? ?(category|section|type|kind|vibe|genre|style|theme|set|mood)( of music)?$|^(skip|next) (kind|type) of (music|song)$|^something (different|else)$|^(change|switch) it up$").matches(n)) {
+            dj.skipCategory(player); return "Next category"
+        }
+        if (Regex("^(stop|end|turn off|switch off) (the )?dj$").matches(n)) { dj.stop(); return "DJ off" }
+
+        // Likes and info
+        if (Regex("^(like|love|heart|favou?rite|save)( this| it| that)?( song| track| one)?$|^i (like|love) (this|it|that)( song| track| one)?$").matches(n)) {
+            val t = player.state.value.current ?: return "Nothing is playing"
+            return if (runCatching { likes.like(t) }.getOrDefault(false)) "Liked ${t.title}" else "Couldn't like that"
+        }
+        if (Regex("^(what('s| is) (this|playing|that)( song| track)?|what song is (this|that)|who sings this|who is this|name this song|what am i listening to)$").matches(n)) {
+            val t = player.state.value.current ?: return "Nothing is playing"
+            return "${t.title} by ${t.artist}"
+        }
+
+        // Seeking and timers
+        Regex("^(skip|go|jump|fast forward|forward|rewind|back|go back|skip back|skip forward)( ahead| forward| back| backwards)? ?(\\d+|a|ten|twenty|thirty|sixty) ?(seconds?|secs?|minutes?|mins?)$").find(n)?.let { m ->
+            val amount = when (m.groupValues[3]) { "a" -> 1; "ten" -> 10; "twenty" -> 20; "thirty" -> 30; "sixty" -> 60; else -> m.groupValues[3].toIntOrNull() ?: 10 }
+            val ms = amount * if (m.groupValues[4].startsWith("m")) 60_000L else 1_000L
+            val back = Regex("back|rewind").containsMatchIn(m.groupValues[1] + " " + m.groupValues[2])
+            val st = player.state.value
+            player.seekTo((st.positionMs + if (back) -ms else ms).coerceAtLeast(0L))
+            return if (back) "Back ${m.groupValues[3]} ${m.groupValues[4]}" else "Forward ${m.groupValues[3]} ${m.groupValues[4]}"
+        }
+        if (Regex("^(restart|start over|from the (start|top|beginning)|play from the (start|top|beginning)|back to the start)( song| track)?$").matches(n)) { player.seekTo(0L); return "From the start" }
+        Regex("^(set )?(a )?(sleep timer|timer)( for)? (\\d+) ?(minutes?|mins?)?$|^sleep in (\\d+) ?(minutes?|mins?)?$").find(n)?.let { m ->
+            val mins = (m.groupValues[5].ifEmpty { m.groupValues[7] }).toIntOrNull() ?: return "How many minutes?"
+            player.setSleepTimerMinutes(mins); return "Sleep timer $mins min"
+        }
+        if (Regex("^(cancel|stop|clear|turn off) (the )?(sleep )?timer$").matches(n)) { player.setSleepTimerMinutes(0); return "Timer off" }
 
         // Playback
         if (Regex("^(pause|stop|hold on|hold up|be quiet|silence|mute|quiet)( the)?( music| song| track| playback| it)?$").matches(n)) { player.pause(); return "Paused" }
@@ -62,13 +106,33 @@ class VoiceControl @Inject constructor(
             if (want != player.state.value.shuffleEnabled) player.toggleShuffle()
             return if (want) "Shuffle on" else "Shuffle off"
         }
+        Regex("^(turn )?(repeat|loop)( (mode|song|track|one|this( song| track)?|all|queue|everything|on|off))?( (on|off))?$|^(turn )?(on|off) (repeat|loop)$|^(stop|don't|do not) (repeating|looping)( this( song| track)?)?$").find(n)?.let {
+            val cur = player.state.value.repeatMode
+            val off = Regex("\\boff\\b|stop|don't|do not").containsMatchIn(n)
+            val one = Regex("\\b(one|song|track|this)\\b").containsMatchIn(n)
+            val all = Regex("\\b(all|queue|everything)\\b").containsMatchIn(n)
+            // 0 = off, 1 = one, 2 = all (androidx.media3 Player.REPEAT_MODE_*)
+            val want = when {
+                off -> 0
+                one -> 1
+                all -> 2
+                else -> (cur + 1) % 3
+            }
+            player.setRepeatMode(want)
+            return when (want) { 1 -> "Repeating this song"; 2 -> "Repeating all"; else -> "Repeat off" }
+        }
+        if (Regex("^(stop|don't|do not) shuffling$|^(un ?shuffle)$|^shuffle (my |the )?(music|songs|queue|library|everything)( on| off)?$").matches(n)) {
+            val want = !Regex("^(stop|don't|do not)|un ?shuffle|\\boff$").containsMatchIn(n)
+            if (want != player.state.value.shuffleEnabled) player.toggleShuffle()
+            return if (want) "Shuffle on" else "Shuffle off"
+        }
         Regex("^(turn )?(the )?(volume|sound) (up|down)( a (bit|little))?$|^(louder|quieter|turn it up|turn it down|turn up|turn down|lower the volume|raise the volume|volume up|volume down)$").find(n)?.let {
             val up = Regex("\\b(up|louder|raise)\\b").containsMatchIn(n)
             val v = (player.state.value.appVolume + if (up) 0.15f else -0.15f).coerceIn(0f, 1f)
             player.setAppVolume(v)
             return if (up) "Louder" else "Quieter"
         }
-        if (Regex("^skip (the )?(dj|category|section)$").matches(n)) { dj.skipCategory(player); return "Skipped" }
+        if (Regex("^skip (the )?dj$").matches(n)) { dj.skipCategory(player); return "Next category" }
 
         if (Regex("^(turn )?lyrics only( mode)?( on| off)?$|^(turn )?(on|off) lyrics only( mode)?$").matches(n)) {
             val on = if (Regex("\\boff\\b").containsMatchIn(n)) false else if (Regex("\\bon\\b").containsMatchIn(n)) true else !com.lastwave.app.ui.player.JwPlayerPrefs.lyricsOnlyTap
@@ -79,7 +143,9 @@ class VoiceControl @Inject constructor(
         // Screens
         if (Regex("(full ?screen|fullscreen).*lyrics|lyrics.*(full ?screen|fullscreen)").containsMatchIn(n)) return open(VoiceUi.LYRICS_FULL, "Full-screen lyrics")
         if (Regex("(half|inline|split).*lyrics|lyrics.*(half|inline|split)").containsMatchIn(n)) return open(VoiceUi.LYRICS_HALF, "Lyrics")
-        if (Regex("^(open |show |go to |bring up )?(the )?lyrics$").matches(n)) return open(VoiceUi.LYRICS, "Lyrics")
+        if (Regex("^(big|large|huge|karaoke|sing ?along)( mode| lyrics)?$|(full ?screen|fullscreen|big|large|karaoke).*(words|sing ?along)|^(open |show |go to )?(the )?(words|lyrics) (in )?(full ?screen|fullscreen)$").containsMatchIn(n)) return open(VoiceUi.LYRICS_FULL, "Full-screen lyrics")
+        if (Regex("^(open |show |go to |bring up |see |read )?(the |these |this songs? )?(lyrics|words)( of this song| to this song)?$|^(what are|what's) the (lyrics|words)$|^lyrics (please|tab)$").matches(n)) return open(VoiceUi.LYRICS, "Lyrics")
+        if (Regex("^(exit|leave|close|hide|stop) (the )?(full ?screen|fullscreen)( lyrics)?$|^(close|hide) (the )?lyrics$").matches(n)) return open(VoiceUi.NOW_PLAYING, "Now playing")
         if (Regex("^(open |show |go to )?(the )?(now playing|player)$").matches(n)) return open(VoiceUi.NOW_PLAYING, "Now playing")
         if (Regex("^(open |show |go to )?(the )?(queue|up next)$").matches(n)) return open(VoiceUi.QUEUE, "Queue")
         if (Regex("^(open |show )?(about (this |the )?song|behind the song|the song story|song story|tell me about (this |the )?song)$").matches(n)) return open(VoiceUi.BEHIND, "About this song")
@@ -103,6 +169,11 @@ class VoiceControl @Inject constructor(
         Regex("^(play|put on) (.+)$").find(n)?.let { return playByName(dj, it.groupValues[2]) }
         if (Regex("^dj( .*)?$").matches(n)) return playByName(dj, n.removePrefix("dj").trim())
 
+        // Bare asks the DJ understands without a verb: "something chill", "the 80s", "my tops".
+        if (n.split(' ').size <= 6) {
+            val req = runCatching { dj.engine.parse(n) }.getOrNull()
+            if (req != null && req !is DjRequest.Auto) { dj.start(player, req); return "Playing ${req.label}" }
+        }
         return "Didn't understand \"$said\""
     }
 

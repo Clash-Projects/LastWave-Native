@@ -30,15 +30,24 @@ import java.util.Locale
  * the system speech pop-up, asking it to prefer offline too.
  */
 @Composable
-fun rememberListen(prompt: String, onText: (String) -> Unit): () -> Unit {
+fun rememberListen(prompt: String, onState: (Boolean) -> Unit = {}, onAlternatives: ((List<String>) -> Unit)? = null, onText: (String) -> Unit): () -> Unit {
     val context = LocalContext.current
     val latest = rememberUpdatedState(onText)
+    val latestState = rememberUpdatedState(onState)
+    val latestAlts = rememberUpdatedState(onAlternatives)
+    fun deliver(all: List<String>) {
+        val c = all.filter { it.isNotBlank() }
+        if (c.isEmpty()) return
+        val alts = latestAlts.value
+        if (alts != null) alts(c) else latest.value(c.first())
+    }
     val recognizer = remember { arrayOfNulls<SpeechRecognizer>(1) }
     DisposableEffect(Unit) { onDispose { runCatching { recognizer[0]?.destroy() }; recognizer[0] = null } }
 
     val fallback = rememberLauncherForActivityResult(ActivityResultContracts.StartActivityForResult()) { r ->
+        latestState.value(false)
         if (r.resultCode == Activity.RESULT_OK) {
-            r.data?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)?.firstOrNull()?.takeIf { it.isNotBlank() }?.let { latest.value(it) }
+            r.data?.getStringArrayListExtra(RecognizerIntent.EXTRA_RESULTS)?.let { deliver(it) }
         }
     }
     fun systemPopup() {
@@ -46,9 +55,11 @@ fun rememberListen(prompt: String, onText: (String) -> Unit): () -> Unit {
             putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
             putExtra(RecognizerIntent.EXTRA_PROMPT, prompt)
             putExtra(RecognizerIntent.EXTRA_PREFER_OFFLINE, true)
-            putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 1)
+            putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 5)
         }
+        latestState.value(true)
         try { fallback.launch(intent) } catch (_: ActivityNotFoundException) {
+            latestState.value(false)
             Toast.makeText(context, "No speech recognition found on this phone.", Toast.LENGTH_SHORT).show()
         }
     }
@@ -62,15 +73,17 @@ fun rememberListen(prompt: String, onText: (String) -> Unit): () -> Unit {
             putExtra(RecognizerIntent.EXTRA_LANGUAGE_MODEL, RecognizerIntent.LANGUAGE_MODEL_FREE_FORM)
             putExtra(RecognizerIntent.EXTRA_LANGUAGE, OfflineSpeech.tag(context))
             putExtra(RecognizerIntent.EXTRA_PARTIAL_RESULTS, false)
-            putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 1)
+            putExtra(RecognizerIntent.EXTRA_MAX_RESULTS, 5)
         }
         rec.setRecognitionListener(object : RecognitionListener {
-            override fun onReadyForSpeech(params: Bundle?) { Toast.makeText(context, "Listening…", Toast.LENGTH_SHORT).show() }
+            override fun onReadyForSpeech(params: Bundle?) { latestState.value(true) }
             override fun onResults(results: Bundle?) {
-                val said = results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION)?.firstOrNull().orEmpty()
-                if (said.isNotBlank()) latest.value(said) else Toast.makeText(context, "Didn't catch that", Toast.LENGTH_SHORT).show()
+                latestState.value(false)
+                val all = results?.getStringArrayList(SpeechRecognizer.RESULTS_RECOGNITION).orEmpty()
+                if (all.any { it.isNotBlank() }) deliver(all) else Toast.makeText(context, "Didn't catch that", Toast.LENGTH_SHORT).show()
             }
             override fun onError(error: Int) {
+                latestState.value(false)
                 when (error) {
                     SpeechRecognizer.ERROR_LANGUAGE_NOT_SUPPORTED, SpeechRecognizer.ERROR_LANGUAGE_UNAVAILABLE -> downloadPack(context, rec, intent) { systemPopup() }
                     SpeechRecognizer.ERROR_NO_MATCH, SpeechRecognizer.ERROR_SPEECH_TIMEOUT -> Toast.makeText(context, "Didn't catch that", Toast.LENGTH_SHORT).show()

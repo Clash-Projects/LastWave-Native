@@ -500,6 +500,29 @@ class JellyfinApi @Inject constructor(
         }
     }
 
+    /** This user's own free-form settings on the server (Jellyfin keeps them per user and client). */
+    suspend fun customPrefs(session: JellyfinSession): Map<String, String> {
+        val o = JellyfinJson.parseToJsonElement(execute(authed(session, dpUrl(session)).get().build())).jsonObject
+        val cp = o["CustomPrefs"] as? JsonObject ?: return emptyMap()
+        return cp.mapValues { (_, v) -> v.jsonPrimitive.content }
+    }
+
+    /** Replaces the "jw.acc.*" entries with [chunks], leaving every other custom pref alone. */
+    suspend fun saveCustomPrefs(session: JellyfinSession, chunks: List<String>) {
+        val url = dpUrl(session)
+        val o = JellyfinJson.parseToJsonElement(execute(authed(session, url).get().build())).jsonObject
+        val kept = (o["CustomPrefs"] as? JsonObject).orEmpty().filterKeys { !it.startsWith("jw.acc.") }
+        val cp = buildJsonObject {
+            kept.forEach { (k, v) -> put(k, v) }
+            put("jw.acc.n", chunks.size.toString())
+            chunks.forEachIndexed { i, c -> put("jw.acc.$i", c) }
+        }
+        execute(authed(session, url).post(jsonBody(JsonObject(o + ("CustomPrefs" to cp)))).build())
+    }
+
+    private fun dpUrl(session: JellyfinSession) = urlBuilder(session.serverUrl, "DisplayPreferences", "jellywave")
+        .addQueryParameter("userId", session.userId).addQueryParameter("client", "jellywave").build()
+
     /** Needs delete permission on the server; otherwise the server answers 403. */
     suspend fun deleteItem(session: JellyfinSession, itemId: String) {
         val url = urlBuilder(session.serverUrl, "Items", itemId).build()

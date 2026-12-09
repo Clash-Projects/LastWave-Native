@@ -134,6 +134,7 @@ fun ListeningStatsScreen(
             ),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
+            item { ReverbEntry() }
             item {
                 Surface(
                     onClick = onOpenInsights,
@@ -246,6 +247,7 @@ fun ListeningStatsScreen(
                     )
                     Text(
                         text = when (uiState.selectedRange) {
+                            StatsTimeRange.DAY -> "Total listening captured today. Hourly bars summarize your day."
                             StatsTimeRange.WEEK -> "Total listening captured this week. Daily bars summarize your progression."
                             StatsTimeRange.MONTH_TO_DATE -> "Total listening captured this month. Daily bars summarize your progression."
                             StatsTimeRange.YEAR_TO_DATE -> "Total listening captured this year. Monthly bars summarize your progression."
@@ -284,6 +286,7 @@ fun ListeningStatsScreen(
                                 Column {
                                     Text(
                                         text = when (uiState.selectedRange) {
+                                            StatsTimeRange.DAY -> "Today so far"
                                             StatsTimeRange.WEEK -> "Current week progression"
                                             StatsTimeRange.MONTH_TO_DATE -> "Current month progression"
                                             StatsTimeRange.YEAR_TO_DATE -> "Year-to-date progression"
@@ -295,6 +298,7 @@ fun ListeningStatsScreen(
                                     )
                                     Text(
                                         text = when (uiState.selectedRange) {
+                                            StatsTimeRange.DAY -> "Grouped by hour"
                                             StatsTimeRange.WEEK -> "Grouped by day"
                                             StatsTimeRange.MONTH_TO_DATE -> "Grouped by day"
                                             StatsTimeRange.YEAR_TO_DATE -> "Grouped by month"

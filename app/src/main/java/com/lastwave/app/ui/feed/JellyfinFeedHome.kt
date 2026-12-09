@@ -274,6 +274,8 @@ private fun FeedSections(feedViewModel: JellyfinFeedViewModel, libraryViewModel:
             } else {
                 // Every shelf is a section so the order can be rearranged (saved per device).
                 val sections = buildList {
+                    if (com.lastwave.app.data.taste.Reverb.visible()) add(FeedSection("reverb", "Reverb") { com.lastwave.app.ui.stats.ReverbEntry(Modifier.padding(horizontal = 16.dp)) })
+                    add(FeedSection("scenes", "Radios for a moment") { ScenesShelf() })
                     state.shelves.filter { it.order < 50 && !it.artists }.forEach { shelf ->
                         add(FeedSection("s_${shelf.key}", shelf.title) { AlbumShelf(shelf.title, shelf.items, feedViewModel, session, libraryViewModel, round = shelf.artists) })
                     }

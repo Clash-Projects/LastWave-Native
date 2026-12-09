@@ -67,12 +67,8 @@ private fun FeedTileCard(tile: FeedTile, modifier: Modifier) {
         verticalAlignment = Alignment.CenterVertically,
     ) {
         if (tile.heart || tile.icon != null) {
-            Box(
-                Modifier.size(56.dp).background(MaterialTheme.colorScheme.primaryContainer),
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(tile.icon ?: Icons.Filled.Favorite, null, tint = MaterialTheme.colorScheme.onPrimaryContainer, modifier = Modifier.size(24.dp))
-            }
+            if (tile.heart) com.lastwave.app.ui.common.LikedCover(Modifier.size(56.dp))
+            else com.lastwave.app.ui.common.DjCover(Modifier.size(56.dp))
         } else {
             CoverImage(tile.coverUrl, RoundedCornerShape(0.dp), Modifier.size(56.dp))
         }

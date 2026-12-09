@@ -111,6 +111,14 @@ class ListeningStatsViewModel @Inject constructor(
     private fun getCutoffMillis(range: StatsTimeRange): Long {
         val now = Calendar.getInstance()
         return when (range) {
+            StatsTimeRange.DAY -> {
+                now.apply {
+                    set(Calendar.HOUR_OF_DAY, 0)
+                    set(Calendar.MINUTE, 0)
+                    set(Calendar.SECOND, 0)
+                    set(Calendar.MILLISECOND, 0)
+                }.timeInMillis
+            }
             StatsTimeRange.WEEK -> {
                 now.apply {
                     set(Calendar.DAY_OF_WEEK, firstDayOfWeek)
@@ -320,6 +328,23 @@ class ListeningStatsViewModel @Inject constructor(
         val buckets = LinkedHashMap<String, Bucket>()
 
         when (range) {
+            StatsTimeRange.DAY -> {
+                // One bar per hour up to now.
+                val cal = Calendar.getInstance()
+                val hourNow = cal.get(Calendar.HOUR_OF_DAY)
+                fun hl(h: Int) = h.toString().padStart(2, '0')
+                for (h in 0..hourNow) buckets[hl(h)] = Bucket(hl(h))
+                tracks.forEach { t ->
+                    val time = if (t.lastPlayedAtMillis > 0L) t.lastPlayedAtMillis else System.currentTimeMillis()
+                    cal.timeInMillis = time
+                    val label = hl(cal.get(Calendar.HOUR_OF_DAY))
+                    val b = buckets.getOrPut(label) { Bucket(label) }
+                    val ms = if (t.totalPlayTimeMs > 0L) t.totalPlayTimeMs else t.playCount * 210_000L
+                    b.totalMs += ms
+                    b.plays += t.playCount.coerceAtLeast(1)
+                    b.sessions += (t.playCount.coerceAtLeast(1) / 3).coerceAtLeast(1)
+                }
+            }
             StatsTimeRange.WEEK -> {
                 val dayNameFmt = SimpleDateFormat("EEE", Locale.getDefault())
                 val tempCal = Calendar.getInstance()

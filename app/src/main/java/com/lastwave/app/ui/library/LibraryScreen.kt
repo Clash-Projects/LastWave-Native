@@ -541,21 +541,7 @@ private fun DjPlaylistCard() {
             .clickable { show = true }
             .padding(4.dp),
     ) {
-        Box(
-            Modifier
-                .fillMaxWidth()
-                .aspectRatio(1f)
-                .clip(RoundedCornerShape(12.dp))
-                .background(MaterialTheme.colorScheme.tertiaryContainer),
-            contentAlignment = Alignment.Center,
-        ) {
-            Icon(
-                androidx.compose.material.icons.Icons.Filled.Headset,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.onTertiaryContainer,
-                modifier = Modifier.size(48.dp),
-            )
-        }
+        com.lastwave.app.ui.common.DjCover(Modifier.fillMaxWidth().aspectRatio(1f).clip(RoundedCornerShape(12.dp)))
         Spacer(Modifier.height(6.dp))
         Text("DJ", style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
         Text(
@@ -574,21 +560,7 @@ private fun LikedSongsCard(onClick: () -> Unit) {
             .clickable(onClick = onClick)
             .padding(4.dp),
     ) {
-        Box(
-            Modifier
-                .fillMaxWidth()
-                .aspectRatio(1f)
-                .clip(RoundedCornerShape(12.dp))
-                .background(MaterialTheme.colorScheme.primaryContainer),
-            contentAlignment = Alignment.Center,
-        ) {
-            Icon(
-                Icons.Filled.Favorite,
-                contentDescription = null,
-                tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                modifier = Modifier.size(48.dp),
-            )
-        }
+        com.lastwave.app.ui.common.LikedCover(Modifier.fillMaxWidth().aspectRatio(1f).clip(RoundedCornerShape(12.dp)))
         Spacer(Modifier.height(6.dp))
         Text("Liked songs", style = MaterialTheme.typography.titleSmall, maxLines = 1, overflow = TextOverflow.Ellipsis)
         Text(
@@ -1370,17 +1342,7 @@ private fun DetailHeader(
     @Composable
     fun Cover() {
         if (heart) {
-            Box(
-                Modifier.size(size).clip(RoundedCornerShape(16.dp)).background(MaterialTheme.colorScheme.primaryContainer),
-                contentAlignment = Alignment.Center,
-            ) {
-                Icon(
-                    Icons.Filled.Favorite,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                    modifier = Modifier.size(if (hero) 80.dp else 48.dp),
-                )
-            }
+            com.lastwave.app.ui.common.LikedCover(Modifier.size(size).clip(RoundedCornerShape(16.dp)))
         } else if (round && coverUrl == null) {
             com.lastwave.app.ui.common.ArtistImage(title, Modifier.size(size), CircleShape)
         } else {
