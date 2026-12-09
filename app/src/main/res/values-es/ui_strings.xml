@@ -23,56 +23,56 @@
     <string name="set_lyrics_center_alignment_label" formatted="false">"Center-aligned lyrics"</string>
     <string name="set_centered_on_screen" formatted="false">"Centered on screen"</string>
     <string name="dl_quality_ask_sub" formatted="false">"Choose a quality before each download"</string>
-    <string name="dsd_mode_hint" formatted="false">"Choose how 1-bit DSD audio streams to your playback device:"</string>
-    <string name="usb_volume_hint" formatted="false">"Choose how volume is controlled during Exclusive USB playback:"</string>
+    <string name="dsd_mode_hint" formatted="false">"Escoge como se transmite el audio 1-bit DSD a tu dispositivo de salida:"</string>
+    <string name="usb_volume_hint" formatted="false">"Escoge como se controla el volumen durante la reproducción de USB Exclusivo:"</string>
     <string name="set_classic_bottom_player_card" formatted="false">"Classic bottom now playing card"</string>
-    <string name="set_collaboration_and_social" formatted="false">"Collaboration &amp; Social"</string>
-    <string name="set_collapse_app_icons" formatted="false">"Collapse app icons"</string>
-    <string name="set_collapse_transition_duration" formatted="false">"Collapse transition duration"</string>
-    <string name="set_controls_and_layout" formatted="false">"Controls &amp; Layout"</string>
-    <string name="set_dsd_output_mode" formatted="false">"DSD Output Mode"</string>
-    <string name="set_decimate_to_32_bit_float_pcm" formatted="false">"Decimate to 32-bit Float PCM"</string>
-    <string name="usb_direct_sub" formatted="false">"Direct bit-perfect stream to USB DACs"</string>
-    <string name="player_exit_fullscreen_lyrics" formatted="false">"Exit fullscreen lyrics"</string>
-    <string name="set_expand_app_icons" formatted="false">"Expand app icons"</string>
-    <string name="set_expand_transition_duration" formatted="false">"Expand transition duration"</string>
-    <string name="set_lyrics_button_mode" formatted="false">"Floating button mode active • Card hidden"</string>
-    <string name="set_home_and_organization" formatted="false">"Home &amp; Organization"</string>
+    <string name="set_collaboration_and_social" formatted="false">"Colaboración y social"</string>
+    <string name="set_collapse_app_icons" formatted="false">"Colapsar iconos de apps"</string>
+    <string name="set_collapse_transition_duration" formatted="false">"Colapsar duración de la transición"</string>
+    <string name="set_controls_and_layout" formatted="false">"Controles y esquema"</string>
+    <string name="set_dsd_output_mode" formatted="false">"Modo de salida DSD"</string>
+    <string name="set_decimate_to_32_bit_float_pcm" formatted="false">"Reducir la frecuencia de muestreo y convertir a PCM de punto flotante de 32-bit"</string>
+    <string name="usb_direct_sub" formatted="false">"Salida directa bit-perfect a DACs USB"</string>
+    <string name="player_exit_fullscreen_lyrics" formatted="false">"Salir de letras en pantalla completa"</string>
+    <string name="set_expand_app_icons" formatted="false">"Expandir íconos de apps"</string>
+    <string name="set_expand_transition_duration" formatted="false">"Expandir duración de la transición"</string>
+    <string name="set_lyrics_button_mode" formatted="false">"Modo de botón flotante activo • Tarjeta oculta"</string>
+    <string name="set_home_and_organization" formatted="false">"Inicio y organización"</string>
     <string name="search_local_match" formatted="false">"LOCAL MATCH"</string>
-    <string name="player_lyrics" formatted="false">"LYRICS"</string>
-    <string name="set_line_by_line_synced_lyrics" formatted="false">"Line-by-line synced lyrics"</string>
-    <string name="set_lyrics_and_sync" formatted="false">"Lyrics &amp; Sync"</string>
-    <string name="player_lyrics_size_value_percent">"Lyrics size: %1$s%%"</string>
-    <string name="player_minimize_player" formatted="false">"Minimize player"</string>
-    <string name="set_monet_color_presets" formatted="false">"Monet Color Presets"</string>
-    <string name="set_monet_color" formatted="false">"Monet Dynamic Color"</string>
+    <string name="player_lyrics" formatted="false">"LETRAS"</string>
+    <string name="set_line_by_line_synced_lyrics" formatted="false">"Letras sincronizadas Línea-a-línea"</string>
+    <string name="set_lyrics_and_sync" formatted="false">"Letras y sincronización"</string>
+    <string name="player_lyrics_size_value_percent">"Tamaño de las letras: %1$s%%"</string>
+    <string name="player_minimize_player" formatted="false">"Minimizar reproductor"</string>
+    <string name="set_monet_color_presets" formatted="false">"Preestablecidos de colores Monet"</string>
+    <string name="set_monet_color" formatted="false">"Color dinámico Monet"</string>
     <string name="set_mono" formatted="false">"Mono"</string>
-    <string name="common_player_heading" formatted="false">"NOW PLAYING"</string>
-    <string name="set_bg_style" formatted="false">"Now Playing Background"</string>
-    <string name="set_output_and_loudness" formatted="false">"Output &amp; Loudness"</string>
-    <string name="player_playing_queue" formatted="false">"PLAYING QUEUE"</string>
-    <string name="set_sync_status">"Playlists mirror to your account • synced %1$s"</string>
-    <string name="set_karaoke_sub" formatted="false">"Real-time syllable sync &amp; karaoke highlight"</string>
-    <string name="player_repeat_all" formatted="false">"Repeat all"</string>
-    <string name="player_repeat_off" formatted="false">"Repeat off"</string>
-    <string name="player_repeat_one" formatted="false">"Repeat one"</string>
-    <string name="player_shuffle_off" formatted="false">"Shuffle off"</string>
-    <string name="player_shuffle_on" formatted="false">"Shuffle on"</string>
-    <string name="search_top_album" formatted="false">"TOP ALBUM"</string>
-    <string name="search_top_artist" formatted="false">"TOP ARTIST"</string>
-    <string name="search_top_playlist" formatted="false">"TOP PLAYLIST"</string>
-    <string name="search_top_podcast" formatted="false">"TOP PODCAST"</string>
-    <string name="search_top_song" formatted="false">"TOP SONG"</string>
-    <string name="set_usb_dac_volume_mode" formatted="false">"USB DAC Volume Mode"</string>
-    <string name="search_user" formatted="false">"USER"</string>
-    <string name="set_about_sub">"v%1$s • Language, Community, Source code"</string>
-    <string name="set_player_design">Playback Button Style</string>
-    <string name="profile_picture_change">Change profile picture</string>
-    <string name="player_minimize_video_to_16_9">Minimize video to 16:9</string>
-    <string name="set_accent_color_label">Accent color</string>
-    <string name="set_color_sub">%1$s · presets and custom colors</string>
+    <string name="common_player_heading" formatted="false">"EN REPRODUCCIÓN"</string>
+    <string name="set_bg_style" formatted="false">"Fondo de En Reproducción"</string>
+    <string name="set_output_and_loudness" formatted="false">"Salida y Volumen"</string>
+    <string name="player_playing_queue" formatted="false">"COLA DE REPRODUCCIÓN"</string>
+    <string name="set_sync_status">"Playlists copiadas a tu cuenta • Se sincronizó %1$s"</string>
+    <string name="set_karaoke_sub" formatted="false">"Sincronización de sílabas en tiempo real y resaltado de karaoke"</string>
+    <string name="player_repeat_all" formatted="false">"Repetir todo"</string>
+    <string name="player_repeat_off" formatted="false">"Repetir apagado"</string>
+    <string name="player_repeat_one" formatted="false">"Repetir una vez"</string>
+    <string name="player_shuffle_off" formatted="false">"Aleatorio apagado"</string>
+    <string name="player_shuffle_on" formatted="false">"Repetir encendido"</string>
+    <string name="search_top_album" formatted="false">"ALBUM PRINCIPAL"</string>
+    <string name="search_top_artist" formatted="false">"ARTISTA PRINCIPAL"</string>
+    <string name="search_top_playlist" formatted="false">"PLAYLIST PRINCIPAL"</string>
+    <string name="search_top_podcast" formatted="false">"PODCAST PRINCIPAL"</string>
+    <string name="search_top_song" formatted="false">"CANCIÓN PRINCIPAL"</string>
+    <string name="set_usb_dac_volume_mode" formatted="false">"Modo de volumen de DAC USB"</string>
+    <string name="search_user" formatted="false">"USUARIO"</string>
+    <string name="set_about_sub">"v%1$s • Idioma, Comunidad, Código fuente"</string>
+    <string name="set_player_design">Estilo del botón de reproducción</string>
+    <string name="profile_picture_change">Cambiar foto de perfil</string>
+    <string name="player_minimize_video_to_16_9">Minimizar video a 16:9</string>
+    <string name="set_accent_color_label">Color de acento</string>
+    <string name="set_color_sub">%1$s · preestablecidos y colores personalizados</string>
     <string name="set_value_with_detail">%1$s (%2$s)</string>
-    <string name="set_import_lastfm_sub">Import Last.fm scrobbles into ListenBrainz</string>
+    <string name="set_import_lastfm_sub">Importar scrobbles de Last.fm a ListenBrainz</string>
     <string name="local_duration_hours_min">%1$sh %2$sm</string>
     <string name="local_duration_min">%1$s min</string>
     <string name="pl_artist_album_track_count">"%1$s albums • %2$s"</string>
@@ -121,44 +121,44 @@
     <string name="player_center" formatted="false">"Center"</string>
     <string name="set_change" formatted="false">"Change"</string>
     <string name="player_checking" formatted="false">"Checking"</string>
-    <string name="set_checking_github_releases" formatted="false">"Checking GitHub releases..."</string>
-    <string name="player_choose_a_different_video" formatted="false">"Choose a different video"</string>
-    <string name="player_choose_a_video" formatted="false">"Choose a video"</string>
-    <string name="pl_choose" formatted="false">"Choose one or more playlists"</string>
-    <string name="set_quality_hint" formatted="false">"Choose the preferred quality for this connection"</string>
-    <string name="player_choose_video" formatted="false">"Choose video"</string>
-    <string name="profile_clashprojects_on_telegram" formatted="false">"\@clashprojects on Telegram"</string>
-    <string name="profile_clashprojects_support" formatted="false">"ClashProjects Support"</string>
-    <string name="player_close_video" formatted="false">"Close video"</string>
-    <string name="player_close_video_show_album_art" formatted="false">"Close video, show album art"</string>
-    <string name="profile_community_and_discussions" formatted="false">"Community &amp; discussions"</string>
-    <string name="set_connect_an_account_first" formatted="false">"Connect an account first"</string>
-    <string name="set_account" formatted="false">"Connect Spotify Account"</string>
-    <string name="mod_connect_sub" formatted="false">"Connect to your personal or custom Addon server URL"</string>
-    <string name="profile_connect_with_us" formatted="false">"Connect with us"</string>
-    <string name="set_connected" formatted="false">"Connected"</string>
-    <string name="set_connected_sp_dc" formatted="false">"Connected (sp_dc)"</string>
-    <string name="set_connecting_to_last_fm" formatted="false">"Connecting to Last.fm…"</string>
-    <string name="player_no_related" formatted="false">"Could not find related tracks"</string>
+    <string name="set_checking_github_releases" formatted="false">"Buscando releases de Github..."</string>
+    <string name="player_choose_a_different_video" formatted="false">"Escoge un vídeo diferente"</string>
+    <string name="player_choose_a_video" formatted="false">"Escoge un video"</string>
+    <string name="pl_choose" formatted="false">"Escoge una o más playlists"</string>
+    <string name="set_quality_hint" formatted="false">"Escoge la calidad preferida para esta conexión"</string>
+    <string name="player_choose_video" formatted="false">"Escoge el video"</string>
+    <string name="profile_clashprojects_on_telegram" formatted="false">"\@clashprojects en Telegram"</string>
+    <string name="profile_clashprojects_support" formatted="false">"Soporte de ClashProjects"</string>
+    <string name="player_close_video" formatted="false">"Cerrar video"</string>
+    <string name="player_close_video_show_album_art" formatted="false">"Cerrar video, mostrar carátula"</string>
+    <string name="profile_community_and_discussions" formatted="false">"Comunidad y discusiones"</string>
+    <string name="set_connect_an_account_first" formatted="false">"Conecta una cuenta primero"</string>
+    <string name="set_account" formatted="false">"Conectar cuenta de Spotify"</string>
+    <string name="mod_connect_sub" formatted="false">"Conectar a tu URL de Servidor de extensiones personalizado"</string>
+    <string name="profile_connect_with_us" formatted="false">"Conecta con nosotros"</string>
+    <string name="set_connected" formatted="false">"Conectado"</string>
+    <string name="set_connected_sp_dc" formatted="false">"Conectado (sp_dc)"</string>
+    <string name="set_connecting_to_last_fm" formatted="false">"Conectando a Last.fm…"</string>
+    <string name="player_no_related" formatted="false">"No se pudieron encontrar pistas relacionadas"</string>
     <string name="player_cue_value_ms">"Cue: +%1$sms"</string>
     <string name="player_cue_beat_1" formatted="false">"Cue: Beat 1"</string>
-    <string name="set_current_version_value">"Current version: %1$s"</string>
-    <string name="set_data_saver_96_kbps_he_aac" formatted="false">"Data Saver (96 kbps HE-AAC)"</string>
-    <string name="haptics_bass_sub" formatted="false">"Deep bass &amp; drum hits · 40–130 Hz"</string>
-    <string name="pl_device_audio" formatted="false">"Device Audio"</string>
-    <string name="set_disabled" formatted="false">"Disabled"</string>
-    <string name="set_disconnect_spotify" formatted="false">"Disconnect Spotify?"</string>
-    <string name="player_dismiss_error" formatted="false">"Dismiss error"</string>
-    <string name="set_atmos_sub" formatted="false">"Dolby Atmos (Spatial Immersive Audio)"</string>
-    <string name="profile_do_not_show_again" formatted="false">"Don't show again"</string>
-    <string name="common_downloads" formatted="false">"Downloads"</string>
+    <string name="set_current_version_value">"Versión actual: %1$s"</string>
+    <string name="set_data_saver_96_kbps_he_aac" formatted="false">"Ahorro de datos (96 kbps HE-AAC)"</string>
+    <string name="haptics_bass_sub" formatted="false">"Bajos profundos y golpes de batería · 40-130 Hz"</string>
+    <string name="pl_device_audio" formatted="false">"Audio del dispositivo"</string>
+    <string name="set_disabled" formatted="false">"Desactivado"</string>
+    <string name="set_disconnect_spotify" formatted="false">"¿Desconectar Spotify?"</string>
+    <string name="player_dismiss_error" formatted="false">"Cerrar error"</string>
+    <string name="set_atmos_sub" formatted="false">"Dolby Atmos (Audio Espacial Inmersivo)"</string>
+    <string name="profile_do_not_show_again" formatted="false">"No mostrar nuevamente"</string>
+    <string name="common_downloads" formatted="false">"Descargas"</string>
     <string name="player_echo_freeze_tail" formatted="false">"ECHO FREEZE TAIL"</string>
-    <string name="set_edit_streaming_addon" formatted="false">"Edit Streaming Addon"</string>
-    <string name="set_enabled" formatted="false">"Enabled"</string>
-    <string name="player_engine_routing" formatted="false">"Engine routing"</string>
-    <string name="set_engine_routing" formatted="false">"Engine Routing"</string>
-    <string name="mod_service_url_hint" formatted="false">"Enter the URL of your personal Addon service (e.g. http://10.0.2.2:8787/a/&lt;token&gt;/ or custom host):"</string>
-    <string name="player_exit_fullscreen" formatted="false">"Exit Fullscreen"</string>
+    <string name="set_edit_streaming_addon" formatted="false">"Editar Extensión de Transmisión"</string>
+    <string name="set_enabled" formatted="false">"Activado"</string>
+    <string name="player_engine_routing" formatted="false">"Enrutamiento del motor"</string>
+    <string name="set_engine_routing" formatted="false">"Enrutamiento Del Motor"</string>
+    <string name="mod_service_url_hint" formatted="false">"Ingresa la URL de tu extensión (ej. http://10.0.2.2:8787/a/&lt;token&gt;/ o un anfitrión personalizado):"</string>
+    <string name="player_exit_fullscreen" formatted="false">"Salir de pantalla completa"</string>
     <string name="set_canvas_sub" formatted="false">"Fetch and play Spotify's looping visual videos in background"</string>
     <string name="player_find_the_right_video" formatted="false">"Find the right video"</string>
     <string name="player_finding_related">"Finding similar songs for %1$s…"</string>
