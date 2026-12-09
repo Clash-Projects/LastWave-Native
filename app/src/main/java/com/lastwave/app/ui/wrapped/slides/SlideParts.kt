@@ -1,0 +1,82 @@
+package com.lastwave.app.ui.wrapped.slides
+
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material3.Text
+import androidx.compose.runtime.Composable
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import com.lastwave.app.ui.wrapped.components.*
+import com.lastwave.app.ui.wrapped.data.*
+import com.lastwave.app.ui.wrapped.theme.LocalWrappedPalette
+
+/** Small tonal pill for chapter tags and match labels. */
+@Composable
+internal fun Pill(text: String, modifier: Modifier = Modifier, emphasis: Boolean = false) {
+    val p = LocalWrappedPalette.current
+    Text(
+        text = text,
+        style = Xp.label,
+        color = p.onContainer(emphasis),
+        maxLines = 1,
+        overflow = TextOverflow.Ellipsis,
+        modifier = modifier
+            .clip(CircleShape)
+            .background(p.container(emphasis))
+            .padding(horizontal = 14.dp, vertical = 8.dp),
+    )
+}
+
+/**
+ * One ranked row: an expressive rank shape, artwork, two lines of text and a trailing value.
+ * The first row is the hero and sits in the accent container.
+ */
+@Composable
+internal fun RankedRow(
+    rank: Int,
+    title: String,
+    subtitle: String,
+    trailing: String,
+    trailingCaption: String,
+    modifier: Modifier = Modifier,
+    art: @Composable (Modifier) -> Unit,
+) {
+    val p = LocalWrappedPalette.current
+    val hero = rank == 1
+    val fg = p.onContainer(hero)
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .clip(Xp.Tile)
+            .background(if (hero) p.accent else Color.Transparent)
+            .padding(horizontal = 10.dp, vertical = if (hero) 12.dp else 6.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        ShapeBadge(
+            shape = Xp.rank(rank - 1),
+            color = if (hero) p.base else p.fg.copy(alpha = 0.14f),
+            modifier = Modifier.size(40.dp),
+        ) {
+            Text("$rank", style = Xp.number(17.sp), color = if (hero) p.accent else p.fg)
+        }
+        Spacer(Modifier.width(12.dp))
+        art(Modifier.size(if (hero) 60.dp else 52.dp))
+        Spacer(Modifier.width(12.dp))
+        Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
+            Text(title, style = Xp.title.copy(fontSize = 18.sp, lineHeight = 22.sp), color = fg, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(subtitle, style = Xp.label, color = fg.copy(alpha = 0.7f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+        }
+        Spacer(Modifier.width(8.dp))
+        Column(horizontalAlignment = Alignment.End) {
+            Text(trailing, style = Xp.number(20.sp), color = fg)
+            Text(trailingCaption, style = Xp.label.copy(fontSize = 12.sp), color = fg.copy(alpha = 0.7f))
+        }
+    }
+}
