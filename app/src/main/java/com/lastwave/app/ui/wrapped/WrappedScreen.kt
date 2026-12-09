@@ -271,6 +271,7 @@ fun WrappedPreparationScreen(
                 palette = palette,
                 animated = motionPolicy.ambientAnimated,
                 elapsedMsProvider = { ambientElapsedMs },
+                decorIndex = 0,
             )
             Column(
                 modifier = Modifier.padding(horizontal = 32.dp),
@@ -566,6 +567,7 @@ fun WrappedScreen(
                 palette = palette,
                 animated = motionActive && !isPaused,
                 elapsedMsProvider = { ambientElapsedMsState.longValue },
+                decorIndex = slideIndex,
             )
 
             // Layer 1: Unified Story Viewport (left/right tap, hold-to-pause, release-to-resume, swipe)
