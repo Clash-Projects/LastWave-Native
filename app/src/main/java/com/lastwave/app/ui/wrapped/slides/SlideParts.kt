@@ -56,26 +56,26 @@ internal fun RankedRow(
             .fillMaxWidth()
             .clip(Xp.Tile)
             .background(if (hero) p.accent else Color.Transparent)
-            .padding(horizontal = 10.dp, vertical = if (hero) 12.dp else 6.dp),
+            .padding(horizontal = 12.dp, vertical = if (hero) 14.dp else 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         ShapeBadge(
             shape = Xp.rank(rank - 1),
             color = if (hero) p.base else p.fg.copy(alpha = 0.14f),
-            modifier = Modifier.size(40.dp),
+            modifier = Modifier.size(44.dp),
         ) {
-            Text("$rank", style = Xp.number(17.sp), color = if (hero) p.accent else p.fg)
+            Text("$rank", style = Xp.number(19.sp), color = if (hero) p.accent else p.fg)
         }
         Spacer(Modifier.width(12.dp))
-        art(Modifier.size(if (hero) 60.dp else 52.dp))
+        art(Modifier.size(if (hero) 72.dp else 60.dp))
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(title, style = Xp.title.copy(fontSize = 18.sp, lineHeight = 22.sp), color = fg, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(title, style = Xp.title.copy(fontSize = if (hero) 22.sp else 19.sp, lineHeight = 24.sp), color = fg, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text(subtitle, style = Xp.label, color = fg.copy(alpha = 0.7f), maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
         Spacer(Modifier.width(8.dp))
         Column(horizontalAlignment = Alignment.End) {
-            Text(trailing, style = Xp.number(20.sp), color = fg)
+            Text(trailing, style = Xp.number(if (hero) 26.sp else 21.sp), color = fg)
             Text(trailingCaption, style = Xp.label.copy(fontSize = 12.sp), color = fg.copy(alpha = 0.7f))
         }
     }

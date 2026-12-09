@@ -31,8 +31,8 @@ fun TopSongsSlide(
     SlideColumn(modifier) {
         Text("Top songs", style = Xp.hero(56.sp), color = p.fg, modifier = Modifier.pop(clock, animated))
         Text("The ones you couldn\u2019t skip", style = Xp.soft(22.sp), color = p.accent, modifier = Modifier.pop(clock, animated, delayMs = 100L))
-        Spacer(Modifier.weight(1f))
-        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Spacer(Modifier.height(12.dp))
+        Column(Modifier.weight(1f).fillMaxWidth(), verticalArrangement = Arrangement.SpaceEvenly) {
             stats.songs.take(5).forEachIndexed { i, song ->
                 RankedRow(
                     rank = i + 1,
@@ -44,6 +44,5 @@ fun TopSongsSlide(
                 ) { m -> WrappedTrackArtwork(song, contentDescription = song.title, modifier = m.clip(Xp.Art)) }
             }
         }
-        Spacer(Modifier.weight(0.4f))
     }
 }

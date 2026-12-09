@@ -31,8 +31,8 @@ fun TopArtistsSlide(
     SlideColumn(modifier) {
         Text("Top artists", style = Xp.hero(56.sp), color = p.fg, modifier = Modifier.pop(clock, animated))
         Text("Your most-played voices", style = Xp.soft(22.sp), color = p.accent, modifier = Modifier.pop(clock, animated, delayMs = 100L))
-        Spacer(Modifier.weight(1f))
-        Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+        Spacer(Modifier.height(12.dp))
+        Column(Modifier.weight(1f).fillMaxWidth(), verticalArrangement = Arrangement.SpaceEvenly) {
             stats.artists.take(5).forEachIndexed { i, artist ->
                 RankedRow(
                     rank = i + 1,
@@ -46,6 +46,5 @@ fun TopArtistsSlide(
                 }
             }
         }
-        Spacer(Modifier.weight(0.4f))
     }
 }
