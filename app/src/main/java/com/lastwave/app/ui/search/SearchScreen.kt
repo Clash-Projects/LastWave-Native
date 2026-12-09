@@ -113,6 +113,10 @@ import com.lastwave.app.ui.common.ArtworkImage
 import com.lastwave.app.ui.common.ArtworkViewModel
 import com.lastwave.app.ui.common.ExpressiveMotion
 import com.lastwave.app.ui.common.HeaderActionIcon
+import com.lastwave.app.ui.common.GroupGap
+import com.lastwave.app.ui.common.GroupPosition
+import com.lastwave.app.ui.common.groupPositionFor
+import com.lastwave.app.ui.common.groupShape
 import com.lastwave.app.ui.common.TrackContextMenuSheet
 import com.lastwave.app.ui.common.TrackMenuCapabilities
 import com.lastwave.app.ui.common.TrackMenuTarget
@@ -626,13 +630,14 @@ fun SearchScreen(
                                         displayResults,
                                         key = { index, item -> "${item.entityId ?: item.url.ifBlank { "${item.name}_${item.artist.orEmpty()}" }}_$index" },
                                         contentType = { _, _ -> "search_result" },
-                                    ) { _, item ->
+                                    ) { index, item ->
                                         val isItemPlaying = (state.tab == SearchTab.TRACKS || state.tab == SearchTab.LOCAL || state.tab == SearchTab.PODCASTS) && playbackState.isPlaying &&
                                             playbackState.current?.title.equals(item.name, ignoreCase = true) &&
                                             (item.artist.isNullOrBlank() || playbackState.current?.artist.equals(item.artist, ignoreCase = true))
 
                                         SearchResultRow(
                                             item = item,
+                                            position = groupPositionFor(index, displayResults.size),
                                             tab = state.tab,
                                             isPlaying = isItemPlaying,
                                             onClick = {
@@ -715,7 +720,7 @@ private fun TopResultCard(
 ) {
     val textContext = LocalContext.current
 
-    val shape = RoundedCornerShape(20.dp)
+    val shape = groupShape(GroupPosition.SINGLE)
     val containerColor = if (isPlaying) {
         MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.45f)
     } else {
@@ -731,7 +736,7 @@ private fun TopResultCard(
         ),
         modifier = Modifier
             .fillMaxWidth()
-            .padding(horizontal = 8.dp, vertical = 4.dp)
+            .padding(horizontal = 16.dp, vertical = 4.dp)
             .combinedClickable(
                 onClick = onPlay,
                 onLongClick = onLongClick?.let { action ->
@@ -1017,6 +1022,7 @@ private fun RecentSearchRow(
 @OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 private fun SearchResultRow(
     item: SearchResultItem,
+    position: GroupPosition,
     tab: SearchTab,
     isPlaying: Boolean = false,
     onClick: () -> Unit,
@@ -1038,12 +1044,19 @@ private fun SearchResultRow(
     Row(
         modifier = modifier
             .fillMaxWidth()
+            .padding(horizontal = 16.dp)
+            .padding(bottom = if (position == GroupPosition.TOP || position == GroupPosition.MIDDLE) GroupGap else 0.dp)
+            .clip(groupShape(position))
+            .background(
+                if (isPlaying) MaterialTheme.colorScheme.primaryContainer
+                else MaterialTheme.colorScheme.surfaceContainer,
+            )
             .combinedClickable(
                 enabled = tab != SearchTab.USERS,
                 onClick = onClick,
                 onLongClick = if (tab == SearchTab.TRACKS || tab == SearchTab.LOCAL) onLongClick else onMenu,
             )
-            .padding(horizontal = 12.dp, vertical = 4.dp),
+            .padding(horizontal = 12.dp, vertical = 12.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         val fallback = when (tab) {

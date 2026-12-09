@@ -49,7 +49,7 @@ class ArtworkAccentPickTest {
     }
 
     @Test
-    fun secondColourIsADifferentHueNotAShadeOfTheSeed() {
+    fun multicolourCoverStillUsesOnlyItsDominantSeed() {
         val accent = pickArtworkAccent(
             listOf(
                 rgb(0x1E3A8A) to 5000, // blue
@@ -58,7 +58,6 @@ class ArtworkAccentPickTest {
             ),
         )!!
         assertThat(accent.seed).isEqualTo("#1E3A8A")
-        assertThat(accent.second).isEqualTo("#D08020")
     }
 
     @Test

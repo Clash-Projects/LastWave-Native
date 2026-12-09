@@ -52,6 +52,8 @@ internal fun PlayerLikeButton(
     modifier: Modifier = Modifier,
 ) {
     val playerForeground = LocalPlayerForeground.current
+    val solidContainer = LocalPlayerButtonContainer.current
+    val solidContent = LocalPlayerButtonContent.current
     val likeMotion = LocalPlayerLikeMotion.current
     val ambientActive = LocalAmbientAnimationsActive.current
     val reduceMotion = rememberPlayerReduceMotion()
@@ -88,13 +90,14 @@ internal fun PlayerLikeButton(
     )
 
     val background by animateColorAsState(
-        targetValue = if (liked) LikedBg else playerForeground.copy(alpha = 0.14f),
+        targetValue = if (liked) LikedBg else (solidContainer ?: playerForeground.copy(alpha = 0.14f)),
         animationSpec = tween(durationMillis = 220, easing = FastOutSlowInEasing),
         label = "heartBackground",
     )
 
     val foreground by animateColorAsState(
         targetValue = if (liked) PlayerLikedColor else playerForeground.copy(alpha = 0.85f),
+        targetValue = if (liked) LikedColor else (solidContent ?: playerForeground.copy(alpha = 0.85f)),
         animationSpec = tween(durationMillis = 200, easing = FastOutSlowInEasing),
         label = "heartForeground",
     )
@@ -141,7 +144,7 @@ internal fun PlayerLikeButton(
                 Icon(
                     imageVector = Icons.Rounded.FavoriteBorder,
                     contentDescription = null,
-                    tint = playerForeground.copy(alpha = 0.85f),
+                    tint = foreground,
                     modifier = Modifier
                         .size(iconSize)
                         .graphicsLayer {

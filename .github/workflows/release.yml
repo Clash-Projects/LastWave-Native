@@ -16,101 +16,125 @@ on:
         required: false
         default: ''
 
+env:
+  CMAKE_BUILD_PARALLEL_LEVEL: ${{ vars.USE_BLACKSMITH != 'false' && '16' || '4' }}
+  GRADLE_MAX_WORKERS: ${{ vars.USE_BLACKSMITH != 'false' && '16' || '4' }}
+  GRADLE_HEAP: ${{ vars.USE_BLACKSMITH != 'false' && '-Xmx10g' || '-Xmx6g' }}
+  KOTLIN_HEAP: ${{ vars.USE_BLACKSMITH != 'false' && '-Xmx4g' || '-Xmx3g' }}
+  NINJA_STATUS: "[%f/%t %es] "
+  CCACHE_DIR: ${{ github.workspace }}/.ccache
+  CCACHE_MAXSIZE: 500M
+  CCACHE_COMPILERCHECK: content
+  CCACHE_BASEDIR: ${{ github.workspace }}
+
 jobs:
-  release:
-    name: Build & Publish Release
-    runs-on: ubuntu-latest
+  build:
+    name: Build ${{ matrix.variant }} APKs
+    runs-on: ${{ vars.USE_BLACKSMITH != 'false' && 'blacksmith-16vcpu-ubuntu-2404' || 'ubuntu-latest' }}
     permissions:
-      contents: write
+      contents: read
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - variant: universal
+            tasks: ':app:assembleRelease :app:assembleRawRelease :wear:assembleRelease'
+            arguments: ''
+          - variant: vivo-origin
+            tasks: ':app:assembleRelease :wear:assembleRelease'
+            arguments: '-PvivoOrigin=true'
+          - variant: android7
+            tasks: ':app:assembleRelease'
+            arguments: '-PminSdk=24'
+          - variant: tv
+            tasks: ':app:assembleRelease'
+            arguments: '-PandroidTv=true'
     env:
       SIGNING_KEY: ${{ secrets.SIGNING_KEY }}
       ADDON_CLIENT_SECRET: ${{ secrets.ADDON_CLIENT_SECRET }}
       RELEASE_STORE_PASSWORD: ${{ secrets.KEY_STORE_PASSWORD || secrets.RELEASE_STORE_PASSWORD }}
-      EXPECTED_CERT_SHA256: ${{ secrets.EXPECTED_CERT_SHA256 }}
+      RELEASE_KEY_ALIAS: ${{ secrets.ALIAS || secrets.RELEASE_KEY_ALIAS || 'release_key' }}
+      RELEASE_KEY_PASSWORD: ${{ secrets.KEY_PASSWORD || secrets.RELEASE_KEY_PASSWORD }}
 
     steps:
       - name: Checkout code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
           ref: ${{ inputs.tag_name }}
-          fetch-depth: 0
+          fetch-depth: 1
 
       - name: Set up JDK 17
         uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           java-version: '17'
           distribution: 'temurin'
-          cache: gradle
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Cache Android build cache
+        uses: actions/cache@v4
+        with:
+          path: ~/.android/build-cache
+          key: ${{ runner.os }}-android-build-cache-${{ hashFiles('gradle/libs.versions.toml', '**/build.gradle.kts') }}
+          restore-keys: ${{ runner.os }}-android-build-cache-
+
+      - name: Setup ccache for NDK C/C++
+        uses: hendrikmuhs/ccache-action@v1.2
+        with:
+          key: ${{ runner.os }}-ndk-release-${{ matrix.variant }}
+          max-size: 500M
+          update-package-index: true
+
+      - name: Cache CMake/NDK .cxx build state
+        uses: actions/cache@v4
+        with:
+          path: |
+            app/.cxx
+            audio/decent-usb-audio-driver/.cxx
+          key: ${{ runner.os }}-cxx-release-${{ matrix.variant }}-${{ hashFiles('app/src/main/cpp/CMakeLists.txt', 'app/src/main/cpp/**/*.cpp', 'app/src/main/cpp/**/*.h', 'audio/decent-usb-audio-driver/src/main/jni/**', 'app/build.gradle.kts', 'audio/decent-usb-audio-driver/build.gradle.kts') }}
 
       - name: Grant Gradle execute permission
         run: chmod +x gradlew
 
-      - name: Build Android 10 Release APKs (compressed + raw)
+      - name: Build ${{ matrix.variant }} APK(s)
         env:
-          ADDON_CLIENT_SECRET: ${{ secrets.ADDON_CLIENT_SECRET }}
-          SIGNING_KEY: ${{ secrets.SIGNING_KEY }}
-          RELEASE_STORE_PASSWORD: ${{ secrets.KEY_STORE_PASSWORD || secrets.RELEASE_STORE_PASSWORD }}
-          RELEASE_KEY_ALIAS: ${{ secrets.ALIAS || secrets.RELEASE_KEY_ALIAS || 'release_key' }}
-          RELEASE_KEY_PASSWORD: ${{ secrets.KEY_PASSWORD || secrets.RELEASE_KEY_PASSWORD }}
-        run: ./gradlew :app:assembleRelease :app:assembleRawRelease :wear:assembleRelease --stacktrace
-
-        # NOTE: Gradle signs release + rawRelease in place via the
-        # release_config signingConfig (v1+v2+v3), so no separate re-sign
-        # step is needed. A missing keystore now fails the build outright
-        # instead of silently shipping a debug-signed APK.
-
-      - name: Stage Android 10 Final APKs
+          BUILD_TASKS: ${{ matrix.tasks }}
+          BUILD_ARGUMENTS: ${{ matrix.arguments }}
         run: |
-          mkdir -p final_apk
-          TAG="${{ inputs.tag_name }}"
-          # Universal release (Android 10+, R8 + ProGuard + shrinkResources)
-          if [ -f "app/build/outputs/apk/release/app-release-signed.apk" ]; then
-            cp app/build/outputs/apk/release/app-release-signed.apk final_apk/LastWave-v${TAG}-universal.apk
-          else
-            cp app/build/outputs/apk/release/app-release.apk final_apk/LastWave-v${TAG}-universal.apk
-          fi
-          # Universal uncompressed variant (Android 10+, raw debuggable/unminified)
-          if [ -f "app/build/outputs/apk/rawRelease/app-rawRelease-signed.apk" ]; then
-            cp app/build/outputs/apk/rawRelease/app-rawRelease-signed.apk final_apk/LastWave-v${TAG}-universal-uncompressed.apk
-          else
-            cp app/build/outputs/apk/rawRelease/app-rawRelease.apk final_apk/LastWave-v${TAG}-universal-uncompressed.apk
-          fi
-          cp wear/build/outputs/apk/release/wear-release.apk "final_apk/LastWave-wear-v${TAG}.apk"
-          rm -rf app/build/outputs/apk/release/*
+          ./gradlew $BUILD_TASKS $BUILD_ARGUMENTS \
+            -Dorg.gradle.jvmargs="${GRADLE_HEAP} -XX:+UseParallelGC -XX:MaxMetaspaceSize=1g" \
+            -Dkotlin.daemon.jvmargs="${KOTLIN_HEAP} -XX:+UseParallelGC" \
+            --parallel --build-cache --max-workers="${GRADLE_MAX_WORKERS}" --profile --stacktrace
 
-      # vivo Origin Island / music widget build: same app under a package
-      # name on vivo's allowlist (see app/build.gradle.kts, vivoOrigin).
-      - name: Build vivo Origin Island APK
-        env:
-          ADDON_CLIENT_SECRET: ${{ secrets.ADDON_CLIENT_SECRET }}
-          SIGNING_KEY: ${{ secrets.SIGNING_KEY }}
-          RELEASE_STORE_PASSWORD: ${{ secrets.KEY_STORE_PASSWORD || secrets.RELEASE_STORE_PASSWORD }}
-          RELEASE_KEY_ALIAS: ${{ secrets.ALIAS || secrets.RELEASE_KEY_ALIAS || 'release_key' }}
-          RELEASE_KEY_PASSWORD: ${{ secrets.KEY_PASSWORD || secrets.RELEASE_KEY_PASSWORD }}
-        run: ./gradlew :app:assembleRelease :wear:assembleRelease -PvivoOrigin=true --stacktrace
-
-      - name: Stage vivo Origin Island APK
+      - name: Print slowest Gradle tasks
+        if: always()
         run: |
-          TAG="${{ inputs.tag_name }}"
-          if [ -f "app/build/outputs/apk/release/app-release-signed.apk" ]; then
-            cp app/build/outputs/apk/release/app-release-signed.apk final_apk/LastWave-v${TAG}-vivo-origin.apk
-          else
-            cp app/build/outputs/apk/release/app-release.apk final_apk/LastWave-v${TAG}-vivo-origin.apk
-          fi
-          cp wear/build/outputs/apk/release/wear-release.apk "final_apk/LastWave-wear-v${TAG}-vivo-origin.apk"
-          rm -rf app/build/outputs/apk/release/*
-
-      - name: Build Android 7.0 Legacy APK (compressed)
-        env:
-          ADDON_CLIENT_SECRET: ${{ secrets.ADDON_CLIENT_SECRET }}
-          SIGNING_KEY: ${{ secrets.SIGNING_KEY }}
-          RELEASE_STORE_PASSWORD: ${{ secrets.KEY_STORE_PASSWORD || secrets.RELEASE_STORE_PASSWORD }}
-          RELEASE_KEY_ALIAS: ${{ secrets.ALIAS || secrets.RELEASE_KEY_ALIAS || 'release_key' }}
-          RELEASE_KEY_PASSWORD: ${{ secrets.KEY_PASSWORD || secrets.RELEASE_KEY_PASSWORD }}
-        run: ./gradlew :app:assembleRelease -PminSdk=24 --stacktrace
+          python3 - <<'PY'
+          import glob, os, re
+          reports = sorted(glob.glob("build/reports/profile/profile-*.html"))
+          if not reports:
+              raise SystemExit(0)
+          html = open(reports[-1], encoding="utf-8", errors="ignore").read()
+          m = re.search(r"<h2>Task Execution</h2>.*?<table>(.*?)</table>", html, re.S)
+          if not m:
+              raise SystemExit(0)
+          rows = re.findall(r"<tr>\s*<td[^>]*>(.*?)</td>\s*<td class=\"numeric\">(.*?)</td>", m.group(1), re.S)
+          tasks = []
+          for t, d in rows:
+              name = re.sub(r"<[^>]+>", "", t).strip()
+              if name.count(":") >= 2:
+                  tasks.append((name, d.strip()))
+          lines = ["### Top 10 Slowest Gradle Tasks (${{ matrix.variant }})", ""] + [f"- `{t}`: **{d}**" for t, d in tasks[:10]]
+          print("\n".join(lines))
+          summary = os.environ.get("GITHUB_STEP_SUMMARY")
+          if summary:
+              with open(summary, "a", encoding="utf-8") as f:
+                  f.write("\n".join(lines) + "\n")
+          PY
 
       - name: Sign Android 7 Legacy APK with Custom Key (Optional)
-        if: env.SIGNING_KEY != ''
+        if: matrix.variant == 'android7' && env.SIGNING_KEY != ''
         uses: r0adkll/sign-android-release@v1
         id: sign_app_legacy
         with:
@@ -122,31 +146,64 @@ jobs:
         env:
           BUILD_TOOLS_VERSION: "34.0.0"
 
-      - name: Stage Android 7 Final APK
-        run: |
-          TAG="${{ inputs.tag_name }}"
-          if [ -f "app/build/outputs/apk/release/app-release-signed.apk" ]; then
-            cp app/build/outputs/apk/release/app-release-signed.apk final_apk/LastWave-v${TAG}-android7.apk
-          else
-            cp app/build/outputs/apk/release/app-release.apk final_apk/LastWave-v${TAG}-android7.apk
-          fi
-          ls -lh final_apk/
-
-      - name: Build Android TV APK
+      - name: Stage ${{ matrix.variant }} Final APK(s)
         env:
-          SIGNING_KEY: ${{ secrets.SIGNING_KEY }}
-          RELEASE_STORE_PASSWORD: ${{ secrets.KEY_STORE_PASSWORD || secrets.RELEASE_STORE_PASSWORD }}
-          RELEASE_KEY_ALIAS: ${{ secrets.ALIAS || secrets.RELEASE_KEY_ALIAS || 'release_key' }}
-          RELEASE_KEY_PASSWORD: ${{ secrets.KEY_PASSWORD || secrets.RELEASE_KEY_PASSWORD }}
-        run: |
-          rm -f app/build/outputs/apk/release/*.apk
-          ./gradlew :app:assembleRelease -PandroidTv=true --stacktrace
-
-      - name: Stage Android TV APK
-        env:
+          VARIANT: ${{ matrix.variant }}
           TAG: ${{ inputs.tag_name }}
         run: |
-          cp app/build/outputs/apk/release/app-release.apk "final_apk/LastWave-tv-v${TAG}.apk"
+          set -euo pipefail
+          mkdir -p final_apk
+          PICK_RELEASE_APK() {
+            if [ -f "app/build/outputs/apk/release/app-release-signed.apk" ]; then
+              echo "app/build/outputs/apk/release/app-release-signed.apk"
+            else
+              echo "app/build/outputs/apk/release/app-release.apk"
+            fi
+          }
+          case "$VARIANT" in
+            universal)
+              cp "$(PICK_RELEASE_APK)" "final_apk/LastWave-v${TAG}-universal.apk"
+              if [ -f "app/build/outputs/apk/rawRelease/app-rawRelease-signed.apk" ]; then
+                cp app/build/outputs/apk/rawRelease/app-rawRelease-signed.apk "final_apk/LastWave-v${TAG}-universal-uncompressed.apk"
+              else
+                cp app/build/outputs/apk/rawRelease/app-rawRelease.apk "final_apk/LastWave-v${TAG}-universal-uncompressed.apk"
+              fi
+              cp wear/build/outputs/apk/release/wear-release.apk "final_apk/LastWave-wear-v${TAG}.apk"
+              ;;
+            vivo-origin)
+              cp "$(PICK_RELEASE_APK)" "final_apk/LastWave-v${TAG}-vivo-origin.apk"
+              cp wear/build/outputs/apk/release/wear-release.apk "final_apk/LastWave-wear-v${TAG}-vivo-origin.apk"
+              ;;
+            android7)
+              cp "$(PICK_RELEASE_APK)" "final_apk/LastWave-v${TAG}-android7.apk"
+              ;;
+            tv)
+              cp "$(PICK_RELEASE_APK)" "final_apk/LastWave-tv-v${TAG}.apk"
+              ;;
+          esac
+          ls -lh final_apk/
+
+      - name: Upload staged APKs
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: release-apk-${{ matrix.variant }}
+          path: final_apk/*.apk
+          if-no-files-found: error
+          compression-level: 0
+
+  publish:
+    name: Verify & Publish Release
+    needs: build
+    runs-on: ${{ vars.USE_BLACKSMITH != 'false' && 'blacksmith-16vcpu-ubuntu-2404' || 'ubuntu-latest' }}
+    permissions:
+      contents: write
+    steps:
+      - name: Download seven release APKs
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          pattern: release-apk-*
+          merge-multiple: true
+          path: final_apk
 
       - name: Verify APK signatures + publish checksums
         env:

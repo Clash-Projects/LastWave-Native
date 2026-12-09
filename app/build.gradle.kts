@@ -280,7 +280,9 @@ android {
     }
 
     val requestsRelease =
-        gradle.startParameter.taskNames.any { it.contains("Release", ignoreCase = true) }
+        gradle.startParameter.taskNames.any {
+            !it.startsWith("-") && !it.contains('.') && !it.endsWith("Test") && it.contains("Release", ignoreCase = true)
+        }
     val base64Key = resolveSecret("SIGNING_KEY")
     val storeFilePath = resolveSecret("RELEASE_STORE_FILE")
     val storePasswordProp = resolveSecret("RELEASE_STORE_PASSWORD", "KEY_STORE_PASSWORD")

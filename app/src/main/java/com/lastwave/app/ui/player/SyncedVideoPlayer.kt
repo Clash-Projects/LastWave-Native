@@ -441,6 +441,14 @@ fun SyncedCoverVideoPlayer(
     val videoPlayer = viewModel.player
 
     var fullBleedTexture by remember { mutableStateOf<TextureView?>(null) }
+    val motionSource = LocalCanvasMotionSource.current
+    DisposableEffect(motionSource, fullBleedTexture, isRendered, fullBleed) {
+        val surface = fullBleedTexture?.takeIf { fullBleed && isRendered }
+        if (surface != null) motionSource?.surface = surface
+        onDispose {
+            if (motionSource != null && motionSource.surface === surface) motionSource.surface = null
+        }
+    }
     val letterboxBar = rememberLetterboxBar(fullBleedTexture, activeStream)
     var videoAspectRatio by remember(activeStream) {
         val initial = videoAspectRatio(videoPlayer.videoSize)
@@ -685,7 +693,10 @@ fun SyncedCoverVideoPlayer(
                                 }
                             },
                             update = videoPlayer::setVideoTextureView,
-                            onRelease = { tv -> videoPlayer.clearVideoTextureView(tv) },
+                            onRelease = { tv ->
+                                videoPlayer.clearVideoTextureView(tv)
+                                if (fullBleedTexture === tv) fullBleedTexture = null
+                            },
                         )
                     }
                     Box(

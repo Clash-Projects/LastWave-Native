@@ -710,10 +710,10 @@ internal fun MiniPlayer(
         } else {
             // Material 3 (non-Liquid Glass) Mini-Player
             val timelineTrackKey = track.videoId ?: track.internalTrackId ?: "${track.title}:${track.artist}"
-            val m3ArtworkCornerPercent by animateIntAsState(
-                targetValue = if (state.isPlaying) 50 else 28,
+            val m3ArtworkScale = animateFloatAsState(
+                targetValue = if (state.isPlaying) 1f else 0.92f,
                 animationSpec = ExpressiveMotion.spatialDefault(),
-                label = "m3MiniArtworkCorner",
+                label = "m3MiniArtworkScale",
             )
             val m3PlayPauseCornerPercent by animateIntAsState(
                 targetValue = if (state.isPlaying) 32 else 50,
@@ -729,7 +729,7 @@ internal fun MiniPlayer(
                 shadowElevation = 6.dp,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .collapseHeight(72.dp, 56.dp, compactProgress)
+                    .collapseHeight(68.dp, 56.dp, compactProgress)
                     .clickable(interactionSource = barInteraction, indication = null, onClick = onExpand),
             ) {
                 Row(
@@ -743,7 +743,11 @@ internal fun MiniPlayer(
                     Box(
                         modifier = Modifier
                             .collapseSquare(54.dp, 40.dp, compactProgress)
-                            .clip(RoundedCornerShape(percent = m3ArtworkCornerPercent))
+                            .graphicsLayer {
+                                scaleX = m3ArtworkScale.value
+                                scaleY = scaleX
+                            }
+                            .clip(CircleShape)
                             .background(MaterialTheme.colorScheme.surfaceContainerHighest),
                         contentAlignment = Alignment.Center,
                     ) {

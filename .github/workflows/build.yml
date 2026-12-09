@@ -18,31 +18,50 @@ on:
         type: boolean
         default: false
 
-jobs:
-  build:
-    name: Build Release APK
-    runs-on: ubuntu-latest
-    env:
-      SIGNING_KEY: ${{ secrets.SIGNING_KEY }}
-      ADDON_CLIENT_SECRET: ${{ secrets.ADDON_CLIENT_SECRET }}
-      RELEASE_STORE_PASSWORD: ${{ secrets.KEY_STORE_PASSWORD || secrets.RELEASE_STORE_PASSWORD }}
+env:
+  CMAKE_BUILD_PARALLEL_LEVEL: ${{ vars.USE_BLACKSMITH != 'false' && '16' || '4' }}
+  GRADLE_MAX_WORKERS: ${{ vars.USE_BLACKSMITH != 'false' && '16' || '4' }}
+  GRADLE_HEAP: ${{ vars.USE_BLACKSMITH != 'false' && '-Xmx10g' || '-Xmx6g' }}
+  KOTLIN_HEAP: ${{ vars.USE_BLACKSMITH != 'false' && '-Xmx4g' || '-Xmx3g' }}
+  NINJA_STATUS: "[%f/%t %es] "
+  CCACHE_DIR: ${{ github.workspace }}/.ccache
+  CCACHE_MAXSIZE: 500M
+  CCACHE_COMPILERCHECK: content
+  CCACHE_BASEDIR: ${{ github.workspace }}
 
+jobs:
+  regression-tests:
+    name: Regression Unit Tests
+    if: ${{ !inputs.build_only && github.ref_name != 'feature/android-tv' && github.head_ref != 'feature/android-tv' && !startsWith(github.ref_name, 'feature/wear-os') && !startsWith(github.head_ref, 'feature/wear-os') }}
+    runs-on: ${{ vars.USE_BLACKSMITH != 'false' && 'blacksmith-16vcpu-ubuntu-2404' || 'ubuntu-latest' }}
     steps:
       - name: Checkout code
         uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 1
 
       - name: Set up JDK 17
         uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           java-version: '17'
           distribution: 'temurin'
-          cache: gradle
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          cache-read-only: ${{ github.event_name == 'pull_request' }}
+
+      - name: Cache Android build cache
+        uses: actions/cache@v4
+        with:
+          path: ~/.android/build-cache
+          key: ${{ runner.os }}-android-build-cache-${{ hashFiles('gradle/libs.versions.toml', '**/build.gradle.kts') }}
+          restore-keys: ${{ runner.os }}-android-build-cache-
 
       - name: Grant Gradle execute permission
         run: chmod +x gradlew
 
       - name: Verify download, playback and scrobbler regressions
-        if: ${{ !inputs.build_only && github.ref_name != 'feature/android-tv' && github.head_ref != 'feature/android-tv' && !startsWith(github.ref_name, 'feature/wear-os') && !startsWith(github.head_ref, 'feature/wear-os') }}
         run: >-
           ./gradlew :app:testDebugUnitTest
           --tests 'com.lastwave.app.data.download.YouTubeDownloadResolverTest'
@@ -55,6 +74,9 @@ jobs:
           --tests 'com.lastwave.app.ui.feed.*'
           --tests 'com.lastwave.app.ui.home.*'
           --tests 'com.lastwave.app.data.repository.LocalStatsRepositoryTest'
+          --tests 'com.lastwave.app.data.repository.ArtworkAccentPickTest'
+          --tests 'com.lastwave.app.ui.search.*'
+          --tests 'com.lastwave.app.ui.theme.*'
           --tests 'com.lastwave.app.data.local.*'
           --tests 'com.lastwave.app.data.queue.*'
           --tests 'com.lastwave.app.ui.stats.*'
@@ -76,10 +98,38 @@ jobs:
           --tests 'com.lastwave.app.data.repository.ScrobbleRepositoryTest'
           --tests 'com.lastwave.app.data.backup.BackupScrobblerCredentialsTest'
           --tests 'com.lastwave.app.ui.settings.SettingsClearAllDataTest'
-          --stacktrace
+          -Dorg.gradle.jvmargs="${GRADLE_HEAP} -XX:+UseParallelGC -XX:MaxMetaspaceSize=1g"
+          -Dkotlin.daemon.jvmargs="${KOTLIN_HEAP} -XX:+UseParallelGC"
+          --parallel --build-cache --max-workers="${GRADLE_MAX_WORKERS}" --profile --stacktrace
+
+      - name: Print slowest Gradle tasks
+        if: always()
+        run: |
+          python3 - <<'PY'
+          import glob, os, re
+          reports = sorted(glob.glob("build/reports/profile/profile-*.html"))
+          if not reports:
+              raise SystemExit(0)
+          html = open(reports[-1], encoding="utf-8", errors="ignore").read()
+          m = re.search(r"<h2>Task Execution</h2>.*?<table>(.*?)</table>", html, re.S)
+          if not m:
+              raise SystemExit(0)
+          rows = re.findall(r"<tr>\s*<td[^>]*>(.*?)</td>\s*<td class=\"numeric\">(.*?)</td>", m.group(1), re.S)
+          tasks = []
+          for t, d in rows:
+              name = re.sub(r"<[^>]+>", "", t).strip()
+              if name.count(":") >= 2:
+                  tasks.append((name, d.strip()))
+          lines = ["### Top 10 Slowest Gradle Tasks (Tests)", ""] + [f"- `{t}`: **{d}**" for t, d in tasks[:10]]
+          print("\n".join(lines))
+          summary = os.environ.get("GITHUB_STEP_SUMMARY")
+          if summary:
+              with open(summary, "a", encoding="utf-8") as f:
+                  f.write("\n".join(lines) + "\n")
+          PY
 
       - name: Upload regression test results
-        if: failure() && github.ref_name != 'feature/android-tv' && github.head_ref != 'feature/android-tv' && !startsWith(github.ref_name, 'feature/wear-os') && !startsWith(github.head_ref, 'feature/wear-os')
+        if: failure()
         uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: Download-regression-test-results
@@ -89,6 +139,56 @@ jobs:
             app/build/automix-renders/
           if-no-files-found: ignore
 
+  build:
+    name: Build Release APK
+    runs-on: ${{ vars.USE_BLACKSMITH != 'false' && 'blacksmith-16vcpu-ubuntu-2404' || 'ubuntu-latest' }}
+    env:
+      SIGNING_KEY: ${{ secrets.SIGNING_KEY }}
+      ADDON_CLIENT_SECRET: ${{ secrets.ADDON_CLIENT_SECRET }}
+      RELEASE_STORE_PASSWORD: ${{ secrets.KEY_STORE_PASSWORD || secrets.RELEASE_STORE_PASSWORD }}
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 1
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          java-version: '17'
+          distribution: 'temurin'
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          cache-read-only: ${{ github.event_name == 'pull_request' }}
+
+      - name: Cache Android build cache
+        uses: actions/cache@v4
+        with:
+          path: ~/.android/build-cache
+          key: ${{ runner.os }}-android-build-cache-${{ hashFiles('gradle/libs.versions.toml', '**/build.gradle.kts') }}
+          restore-keys: ${{ runner.os }}-android-build-cache-
+
+      - name: Setup ccache for NDK C/C++
+        uses: hendrikmuhs/ccache-action@v1.2
+        with:
+          key: ${{ runner.os }}-ndk-release
+          max-size: 500M
+          update-package-index: true
+
+      - name: Cache CMake/NDK .cxx build state
+        uses: actions/cache@v4
+        with:
+          path: |
+            app/.cxx
+            audio/decent-usb-audio-driver/.cxx
+          key: ${{ runner.os }}-cxx-release-${{ hashFiles('app/src/main/cpp/CMakeLists.txt', 'app/src/main/cpp/**/*.cpp', 'app/src/main/cpp/**/*.h', 'audio/decent-usb-audio-driver/src/main/jni/**', 'app/build.gradle.kts', 'audio/decent-usb-audio-driver/build.gradle.kts') }}
+
+      - name: Grant Gradle execute permission
+        run: chmod +x gradlew
+
       - name: Build Release APK
         env:
           ADDON_CLIENT_SECRET: ${{ secrets.ADDON_CLIENT_SECRET }}
@@ -96,7 +196,37 @@ jobs:
           RELEASE_STORE_PASSWORD: ${{ secrets.KEY_STORE_PASSWORD || secrets.RELEASE_STORE_PASSWORD }}
           RELEASE_KEY_ALIAS: ${{ secrets.ALIAS || secrets.RELEASE_KEY_ALIAS || 'release_key' }}
           RELEASE_KEY_PASSWORD: ${{ secrets.KEY_PASSWORD || secrets.RELEASE_KEY_PASSWORD }}
-        run: ./gradlew :app:assembleRelease --stacktrace
+        run: >-
+          ./gradlew :app:assembleRelease
+          -Dorg.gradle.jvmargs="${GRADLE_HEAP} -XX:+UseParallelGC -XX:MaxMetaspaceSize=1g"
+          -Dkotlin.daemon.jvmargs="${KOTLIN_HEAP} -XX:+UseParallelGC"
+          --parallel --build-cache --max-workers="${GRADLE_MAX_WORKERS}" --profile --stacktrace
+
+      - name: Print slowest Gradle tasks
+        if: always()
+        run: |
+          python3 - <<'PY'
+          import glob, os, re
+          reports = sorted(glob.glob("build/reports/profile/profile-*.html"))
+          if not reports:
+              raise SystemExit(0)
+          html = open(reports[-1], encoding="utf-8", errors="ignore").read()
+          m = re.search(r"<h2>Task Execution</h2>.*?<table>(.*?)</table>", html, re.S)
+          if not m:
+              raise SystemExit(0)
+          rows = re.findall(r"<tr>\s*<td[^>]*>(.*?)</td>\s*<td class=\"numeric\">(.*?)</td>", m.group(1), re.S)
+          tasks = []
+          for t, d in rows:
+              name = re.sub(r"<[^>]+>", "", t).strip()
+              if name.count(":") >= 2:
+                  tasks.append((name, d.strip()))
+          lines = ["### Top 10 Slowest Gradle Tasks (Release APK)", ""] + [f"- `{t}`: **{d}**" for t, d in tasks[:10]]
+          print("\n".join(lines))
+          summary = os.environ.get("GITHUB_STEP_SUMMARY")
+          if summary:
+              with open(summary, "a", encoding="utf-8") as f:
+                  f.write("\n".join(lines) + "\n")
+          PY
 
       - name: Stage Final APK
         id: prep_apk

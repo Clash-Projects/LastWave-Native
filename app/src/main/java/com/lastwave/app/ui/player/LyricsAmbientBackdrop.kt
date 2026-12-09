@@ -336,7 +336,7 @@ import kotlin.math.roundToInt
 
 /**
  * Dynamic ambient lyrics background overlay.
- * Derives colors strictly from the track cover-art palette (ambientColor, ambientCompanion, ambientDeep).
+ * Uses the single cover-art accent at different opacities.
  * Slowly modulates the atmospheric orbs line-by-line as lyrics advance, ensuring:
  *  1. Micro-shifts: consecutive lines maintain cohesive color harmony with very subtle, gentle differentiation.
  *  2. Zero visibility issues: controlled luminance and dark base keep synchronized text crisp and clear.
@@ -349,8 +349,6 @@ internal fun LyricsDynamicAmbientBackdrop(
     progressState: StateFlow<PlaybackProgressState>,
     lyricsOffsetMs: Long,
     ambientColor: Color,
-    ambientCompanion: Color,
-    ambientDeep: Color,
     bgWidth: Float,
     bgHeight: Float,
     bgMaxDimension: Float,
@@ -385,30 +383,6 @@ internal fun LyricsDynamicAmbientBackdrop(
     // Micro-modulation strictly bounded within the cover art's palette tone:
     // angle advances gently per line index:
     val lineAngle = activeLine * 0.35f
-    val shiftRatio1 = sin(lineAngle) * 0.05f + 0.06f
-    val shiftRatio2 = cos(lineAngle * 0.70f) * 0.05f + 0.06f
-    val shiftRatio3 = sin(lineAngle * 0.50f + 1f) * 0.04f + 0.05f
-
-    val targetColor1 = lerp(ambientColor, ambientCompanion, shiftRatio1)
-    val targetColor2 = lerp(ambientCompanion, ambientDeep, shiftRatio2)
-    val targetColor3 = lerp(ambientDeep, ambientColor, shiftRatio3)
-
-    val animatedColor1 by animateColorAsState(
-        targetValue = targetColor1,
-        animationSpec = tween(1200, easing = LinearOutSlowInEasing),
-        label = "lyricAmbientColor1",
-    )
-    val animatedColor2 by animateColorAsState(
-        targetValue = targetColor2,
-        animationSpec = tween(1200, easing = LinearOutSlowInEasing),
-        label = "lyricAmbientColor2",
-    )
-    val animatedColor3 by animateColorAsState(
-        targetValue = targetColor3,
-        animationSpec = tween(1200, easing = LinearOutSlowInEasing),
-        label = "lyricAmbientColor3",
-    )
-
     // Gentle spatial drift of the orbs (subtle 2% to 4% offset)
     val targetCenterX1 = 0.25f + sin(lineAngle * 0.45f) * 0.04f
     val targetCenterY1 = 0.22f + cos(lineAngle * 0.45f) * 0.03f
@@ -428,15 +402,15 @@ internal fun LyricsDynamicAmbientBackdrop(
         // Dark scrim underlay to protect contrast and eliminate visibility issues
         Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.36f)))
 
-        // Primary, Secondary, and Deep anchor orbs drawn in drawBehind with identical visuals
+        // Opacity gives the single accent depth without introducing another hue.
         Box(
             Modifier
                 .fillMaxSize()
                 .drawBehind {
                     drawRect(
                         brush = Brush.radialGradient(
-                            0f to animatedColor1.copy(alpha = 0.50f),
-                            0.48f to animatedColor1.copy(alpha = 0.18f),
+                            0f to ambientColor.copy(alpha = 0.50f),
+                            0.48f to ambientColor.copy(alpha = 0.18f),
                             1f to Color.Transparent,
                             center = Offset(bgWidth * animCenterX1, bgHeight * animCenterY1),
                             radius = bgMaxDimension * 0.85f,
@@ -444,8 +418,8 @@ internal fun LyricsDynamicAmbientBackdrop(
                     )
                     drawRect(
                         brush = Brush.radialGradient(
-                            0f to animatedColor2.copy(alpha = 0.44f),
-                            0.50f to animatedColor2.copy(alpha = 0.15f),
+                            0f to ambientColor.copy(alpha = 0.44f),
+                            0.50f to ambientColor.copy(alpha = 0.15f),
                             1f to Color.Transparent,
                             center = Offset(bgWidth * animCenterX2, bgHeight * animCenterY2),
                             radius = bgMaxDimension * 0.78f,
@@ -453,8 +427,8 @@ internal fun LyricsDynamicAmbientBackdrop(
                     )
                     drawRect(
                         brush = Brush.radialGradient(
-                            0f to animatedColor3.copy(alpha = 0.36f),
-                            0.55f to animatedColor3.copy(alpha = 0.12f),
+                            0f to ambientColor.copy(alpha = 0.36f),
+                            0.55f to ambientColor.copy(alpha = 0.12f),
                             1f to Color.Transparent,
                             center = Offset(bgWidth * 0.18f, bgHeight * 0.84f),
                             radius = bgMaxDimension * 0.70f,
@@ -465,7 +439,7 @@ internal fun LyricsDynamicAmbientBackdrop(
     }
 }
 
-internal val ambientPaletteCache = androidx.collection.LruCache<String, Triple<Color, Color, Color>>(64)
+internal val ambientPaletteCache = androidx.collection.LruCache<String, Color>(64)
 
 internal val AppleMusicFallbackGradient = listOf(
     Color(0xFF202020),

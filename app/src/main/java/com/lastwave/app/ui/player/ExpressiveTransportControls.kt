@@ -51,7 +51,12 @@ import com.lastwave.app.ui.common.ExpressiveMotion
 import kotlinx.coroutines.launch
 
 @Composable
-internal fun ExpressiveTransportControls(design: NowPlayingDesign, state: MusicPlayerState, player: MusicPlayer) {
+internal fun ExpressiveTransportControls(
+    design: NowPlayingDesign,
+    state: MusicPlayerState,
+    player: MusicPlayer,
+    isTranslucent: Boolean = false,
+) {
     val shape: Shape = when (design) {
         NowPlayingDesign.ORBIT -> CircleShape
         NowPlayingDesign.MOSAIC -> RoundedCornerShape(topStart = 32.dp, topEnd = 8.dp, bottomEnd = 32.dp, bottomStart = 8.dp)
@@ -93,8 +98,15 @@ internal fun ExpressiveTransportControls(design: NowPlayingDesign, state: MusicP
     val scheme = MaterialTheme.colorScheme
     val glass = LocalLiquidGlass.current
     val foreground = LocalPlayerForeground.current
-    val secondaryColor = if (glass) foreground.copy(alpha = 0.14f) else scheme.secondaryContainer
-    val primaryColor = if (glass) foreground.copy(alpha = 0.14f) else scheme.primary
+    val solidContainer = LocalPlayerButtonContainer.current
+    val solidContent = LocalPlayerButtonContent.current
+    val useTranslucent = glass || isTranslucent
+    val sideColor = liquidGlassContainerColor(
+        if (!useTranslucent && solidContainer != null) solidContainer else foreground.copy(alpha = 0.14f),
+    )
+    val sideContent = if (!useTranslucent && solidContent != null) solidContent else foreground
+    val primaryColor = if (useTranslucent) foreground.copy(alpha = 0.14f) else scheme.primary
+    val primaryContent = if (useTranslucent) foreground else scheme.onPrimary
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterHorizontally), verticalAlignment = Alignment.CenterVertically) {
         LiquidGlassSurface(
             onClick = hapticClick {
@@ -105,8 +117,8 @@ internal fun ExpressiveTransportControls(design: NowPlayingDesign, state: MusicP
                 player.previous()
             },
             shape = shape,
-            color = liquidGlassContainerColor(secondaryColor),
-            contentColor = if (glass) foreground else scheme.onSecondaryContainer,
+            color = sideColor,
+            contentColor = sideContent,
             glassModifier = Modifier.liquidGlassChrome(shape, glass, LiquidGlassPreset.PlayerControls, interactionSource = previousInteraction),
             interactionSource = previousInteraction,
             modifier = Modifier.size(52.dp).graphicsLayer { scaleX = previousScale; scaleY = previousScale },
@@ -127,7 +139,7 @@ internal fun ExpressiveTransportControls(design: NowPlayingDesign, state: MusicP
             interactionSource = interaction,
             shape = playShape,
             color = liquidGlassContainerColor(primaryColor),
-            contentColor = if (glass) foreground else scheme.onPrimary,
+            contentColor = primaryContent,
             modifier = Modifier.weight(1f, fill = false)
                 .widthIn(min = 64.dp, max = if (design == NowPlayingDesign.ORBIT) 80.dp else if (design == NowPlayingDesign.FOCUS) 112.dp else 160.dp)
                 .height(if (design == NowPlayingDesign.FOCUS) 64.dp else 72.dp)
@@ -139,7 +151,7 @@ internal fun ExpressiveTransportControls(design: NowPlayingDesign, state: MusicP
                 },
         ) {
             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-                if (state.isBuffering) CircularProgressIndicator(Modifier.size(28.dp), color = if (glass) foreground else scheme.onPrimary)
+                if (state.isBuffering) CircularProgressIndicator(Modifier.size(28.dp), color = primaryContent)
                 else AnimatedContent(
                     targetState = state.isPlaying,
                     transitionSpec = { (fadeIn() + scaleIn(initialScale = 0.82f)) togetherWith (fadeOut() + scaleOut(targetScale = 0.82f)) },
@@ -162,8 +174,8 @@ internal fun ExpressiveTransportControls(design: NowPlayingDesign, state: MusicP
                 player.next()
             },
             shape = shape,
-            color = liquidGlassContainerColor(secondaryColor),
-            contentColor = if (glass) foreground else scheme.onSecondaryContainer,
+            color = sideColor,
+            contentColor = sideContent,
             glassModifier = Modifier.liquidGlassChrome(shape, glass, LiquidGlassPreset.PlayerControls, interactionSource = nextInteraction),
             interactionSource = nextInteraction,
             modifier = Modifier.size(52.dp).playerLikeNextTarget().graphicsLayer { scaleX = nextScale; scaleY = nextScale },

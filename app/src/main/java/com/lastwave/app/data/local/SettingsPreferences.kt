@@ -127,7 +127,8 @@ enum class NowPlayingBackgroundStyle(val id: String, val title: String, val subt
     FLUID("fluid", "Fluid Artwork", "Animated swirling artwork colors"),
     STATIC_BLUR("static_blur", "Blurred Artwork", "Static blurred cover art with ambient glow"),
     MONET_DYNAMIC("monet_dynamic", "Monet Dynamic Color", "Material You Monet gradient backdrop"),
-    SOLID("solid", "Solid Surface", "Artwork-derived Monet surface");
+    SOLID("solid", "Solid Surface", "Artwork-derived Monet surface"),
+    MONET_COLORS("monet_colors", "Monet Colors", "Dark Material You tonal colors");
 
     companion object {
         fun fromId(id: String?, legacyRotatingEnabled: Boolean?): NowPlayingBackgroundStyle {
@@ -197,6 +198,15 @@ enum class DsdOutputMode(val id: String, val title: String, val subtitle: String
 /** Cellular-only streaming choice: adapt to the link and buffer, never above the Wi-Fi choice. */
 const val CELLULAR_QUALITY_AUTO = 0
 const val DOWNLOAD_QUALITY_SELECT_AT_DOWNLOAD_TIME = -2
+
+/** Sentinel stored in Auto-save Liked quality to match whatever quality tier is currently playing. */
+const val DOWNLOAD_QUALITY_MATCH_PLAYING = -3
+
+/** Concrete quality tiers valid for downloads and auto-save overrides. */
+internal val AUTO_SAVE_QUALITY_OVERRIDES = setOf(-1, 4, 5, 6, 7, 27, 28)
+
+/** All allowed values for Auto-save Liked quality, including matching active playback. */
+internal val AUTO_SAVE_QUALITIES = AUTO_SAVE_QUALITY_OVERRIDES + DOWNLOAD_QUALITY_MATCH_PLAYING
 
 data class MiscSettings(
     /** When on, the app's accent color follows the dominant color of the
@@ -311,6 +321,10 @@ data class MiscSettings(
     val translationLanguage: String = "",
     /** When true (default), downloads fetch and save synced lyrics (.lrc companion files and embedded tags). */
     val downloadLyrics: Boolean = true,
+    /** When true, automatically downloads played songs that are in Liked Songs. */
+    val autoSaveLikedOnPlay: Boolean = false,
+    /** Quality preset for auto-saved Liked Songs (-3 matches playing quality, else concrete tier). */
+    val autoSaveLikedQuality: Int = DOWNLOAD_QUALITY_MATCH_PLAYING,
     /** Stable id for the last sort selected in the Library playlists tab. */
     val playlistSortMode: String = "DATE_DESC",
     /** Stable ids for the last sort selected on each Downloads tab. */
@@ -574,6 +588,8 @@ class SettingsPreferences @Inject constructor(
         val LYRICS_BUTTONS_AUTO_HIDE_SECONDS = intPreferencesKey("lw_lyrics_buttons_auto_hide_seconds")
         val TRANSLATION_LANGUAGE = stringPreferencesKey("lw_translation_language")
         val DOWNLOAD_LYRICS = booleanPreferencesKey("lw_download_lyrics")
+        val AUTO_SAVE_LIKED_ON_PLAY = booleanPreferencesKey("lw_auto_save_liked_on_play")
+        val AUTO_SAVE_LIKED_QUALITY = intPreferencesKey("lw_auto_save_liked_quality")
         val DOWNLOAD_SONG_SORT = stringPreferencesKey("lw_download_song_sort")
         val PLAYLIST_SORT_MODE = stringPreferencesKey("lw_playlist_sort_mode")
         val NOW_PLAYING_BG_STYLE = stringPreferencesKey("lw_now_playing_bg_style")
@@ -726,6 +742,9 @@ class SettingsPreferences @Inject constructor(
                     sanitizeLyricsButtonsAutoHideSeconds(p.readSafely(Keys.LYRICS_BUTTONS_AUTO_HIDE_SECONDS)),
                 translationLanguage = p.readSafely(Keys.TRANSLATION_LANGUAGE)?.trim().orEmpty(),
                 downloadLyrics = p.readSafely(Keys.DOWNLOAD_LYRICS) ?: true,
+                autoSaveLikedOnPlay = p.readSafely(Keys.AUTO_SAVE_LIKED_ON_PLAY) ?: false,
+                autoSaveLikedQuality = p.readSafely(Keys.AUTO_SAVE_LIKED_QUALITY)
+                    ?.takeIf { it in AUTO_SAVE_QUALITIES } ?: DOWNLOAD_QUALITY_MATCH_PLAYING,
                 playlistSortMode = p.readSafely(Keys.PLAYLIST_SORT_MODE) ?: "DATE_DESC",
                 downloadSongSort = p.readSafely(Keys.DOWNLOAD_SONG_SORT) ?: "recent",
                 downloadArtistSort = p.readSafely(Keys.DOWNLOAD_ARTIST_SORT) ?: "name_az",
@@ -1096,6 +1115,17 @@ class SettingsPreferences @Inject constructor(
         dataStore.edit {
             val q = quality.takeIf { it in DOWNLOAD_QUALITIES } ?: 27
             it[Keys.DOWNLOAD_QUALITY] = q
+        }
+    }
+
+    suspend fun setAutoSaveLikedOnPlay(enabled: Boolean) {
+        dataStore.edit { it[Keys.AUTO_SAVE_LIKED_ON_PLAY] = enabled }
+    }
+
+    suspend fun setAutoSaveLikedQuality(quality: Int) {
+        dataStore.edit {
+            it[Keys.AUTO_SAVE_LIKED_QUALITY] =
+                quality.takeIf { q -> q in AUTO_SAVE_QUALITIES } ?: DOWNLOAD_QUALITY_MATCH_PLAYING
         }
     }
 

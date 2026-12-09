@@ -70,6 +70,10 @@ import androidx.compose.material.icons.rounded.SmartDisplay
 import androidx.compose.material.icons.rounded.ThumbDown
 import androidx.compose.material.icons.rounded.Timer
 import androidx.compose.material3.AlertDialog
+import com.lastwave.app.ui.common.ExpressiveModalSheet
+import com.lastwave.app.ui.common.ExpressiveSegmentedGroup
+import com.lastwave.app.ui.common.ExpressiveSegmentedOptionRow
+import com.lastwave.app.ui.common.groupPositionFor
 import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -639,32 +643,43 @@ fun TrackContextMenuSheet(
             )
         }
 
-        androidx.compose.ui.window.Dialog(onDismissRequest = { showTimerDialog = false }) {
-            Surface(
-                shape = RoundedCornerShape(24.dp),
-                color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                modifier = Modifier.fillMaxWidth(),
-            ) {
-                Column(Modifier.padding(20.dp)) {
-                    Row(verticalAlignment = Alignment.CenterVertically) {
-                        Text(stringResource(R.string.menu_sleep_timer), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold, modifier = Modifier.weight(1f))
-                        androidx.compose.material3.IconButton(
-                            onClick = { showCustomDialog = true },
-                            modifier = Modifier.border(1.dp, MaterialTheme.colorScheme.outlineVariant, CircleShape)
-                        ) {
-                            Icon(Icons.Rounded.Add, stringResource(R.string.menu_custom_timer))
-                        }
-                    }
-                    Spacer(Modifier.height(16.dp))
-                    listOf(0, 15, 30, 60).forEach { minutes ->
-                        TextButton(
-                            onClick = {
-                                musicPlayer.setSleepTimerMinutes(minutes)
-                                onDismiss()
-                            },
-                            modifier = Modifier.fillMaxWidth(),
-                        ) { Text(if (minutes == 0) stringResource(R.string.menu_timer_off) else stringResource(R.string.menu_timer_minutes, minutes)) }
-                    }
+        val timerOptions = listOf(0, 15, 30, 60)
+        ExpressiveModalSheet(
+            title = stringResource(R.string.menu_sleep_timer),
+            icon = Icons.Rounded.Timer,
+            onDismiss = { showTimerDialog = false },
+            headerTrailing = {
+                IconButton(
+                    onClick = { showCustomDialog = true },
+                    modifier = Modifier
+                        .size(40.dp)
+                        .background(MaterialTheme.colorScheme.secondaryContainer, CircleShape),
+                ) {
+                    Icon(
+                        Icons.Rounded.Add,
+                        contentDescription = stringResource(R.string.menu_custom_timer),
+                        tint = MaterialTheme.colorScheme.onSecondaryContainer,
+                    )
+                }
+            },
+        ) {
+            ExpressiveSegmentedGroup {
+                timerOptions.forEachIndexed { index, minutes ->
+                    ExpressiveSegmentedOptionRow(
+                        selected = false,
+                        position = groupPositionFor(index, timerOptions.size),
+                        title = if (minutes == 0) {
+                            stringResource(R.string.menu_timer_off)
+                        } else {
+                            stringResource(R.string.menu_timer_minutes, minutes)
+                        },
+                        showSelectionIndicator = false,
+                        onClick = {
+                            musicPlayer.setSleepTimerMinutes(minutes)
+                            showTimerDialog = false
+                            onDismiss()
+                        },
+                    )
                 }
             }
         }

@@ -28,22 +28,24 @@ import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.ExpandMore
 import androidx.compose.material.icons.rounded.History
 import androidx.compose.material.icons.rounded.MusicNote
-import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Sync
 import androidx.compose.material.icons.rounded.Timer
 import androidx.compose.material.icons.rounded.TrendingUp
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonGroupDefaults
-import androidx.compose.material3.FilledTonalToggleButton
-import androidx.compose.material3.FilledTonalToggleButtonDefaults
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.IconButton
-import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilledTonalToggleButton
+import androidx.compose.material3.FilledTonalToggleButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
+import androidx.compose.material3.pulltorefresh.PullToRefreshDefaults
+import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -51,7 +53,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -67,6 +68,7 @@ import com.lastwave.app.ui.common.safeHorizontalContentPadding
 import com.lastwave.app.ui.home.HomeStatsOption
 import com.lastwave.app.ui.home.HomeStatsSource
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ListeningStatsScreen(
     onBack: () -> Unit,
@@ -91,6 +93,22 @@ fun ListeningStatsScreen(
                 )
             },
         ) { headerInset ->
+            val pullState = rememberPullToRefreshState()
+            PullToRefreshBox(
+                isRefreshing = state.isRefreshing,
+                onRefresh = viewModel::refresh,
+                state = pullState,
+                indicator = {
+                    PullToRefreshDefaults.LoadingIndicator(
+                        state = pullState,
+                        isRefreshing = state.isRefreshing,
+                        modifier = Modifier
+                            .align(Alignment.TopCenter)
+                            .padding(top = headerInset),
+                    )
+                },
+                modifier = Modifier.fillMaxSize(),
+            ) {
             LazyColumn(
                 modifier = Modifier.fillMaxSize().safeHorizontalContentPadding(),
                 contentPadding = PaddingValues(
@@ -102,24 +120,20 @@ fun ListeningStatsScreen(
                 verticalArrangement = Arrangement.spacedBy(16.dp),
             ) {
                 item {
-                    val colors = FilledTonalToggleButtonDefaults.filledTonalToggleButtonColors(
-                        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-                        contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                        checkedContainerColor = MaterialTheme.colorScheme.primaryContainer,
-                        checkedContentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                    )
+                    val colors = statsSegmentColors()
                     Row(
                         modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
+                        verticalAlignment = Alignment.CenterVertically,
                         horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween),
                     ) {
                         StatsTimeRange.entries.forEachIndexed { index, range ->
                             FilledTonalToggleButton(
                                 checked = state.selectedRange == range,
                                 onCheckedChange = { viewModel.setTimeRange(range) },
-                                shapes = when (index) {
-                                    0 -> ButtonGroupDefaults.connectedLeadingButtonShapes()
-                                    StatsTimeRange.entries.lastIndex -> ButtonGroupDefaults.connectedTrailingButtonShapes()
-                                    else -> ButtonGroupDefaults.connectedMiddleButtonShapes()
+                                shapes = if (index == 0) {
+                                    ButtonGroupDefaults.connectedLeadingButtonShapes()
+                                } else {
+                                    ButtonGroupDefaults.connectedMiddleButtonShapes()
                                 },
                                 colors = colors,
                                 contentPadding = PaddingValues(horizontal = 14.dp, vertical = 10.dp),
@@ -128,31 +142,11 @@ fun ListeningStatsScreen(
                                 Text(range.label, style = MaterialTheme.typography.labelLarge, maxLines = 1)
                             }
                         }
-                    }
-                }
-                item {
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                    ) {
                         ListeningSourceMenu(
                             options = state.sources,
                             selected = state.selectedSource,
-                            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
                             onSelect = viewModel::selectSource,
-                            modifier = Modifier.weight(1f, fill = false),
                         )
-                        IconButton(
-                            onClick = viewModel::refresh,
-                            enabled = !state.isRefreshing && !state.isLoading,
-                        ) {
-                            if (state.isRefreshing) {
-                                ExpressiveInlineLoadingIndicator(size = 20.dp)
-                            } else {
-                                Icon(Icons.Rounded.Refresh, "Refresh statistics")
-                            }
-                        }
                     }
                 }
                 if (state.isLoading) {
@@ -161,7 +155,7 @@ fun ListeningStatsScreen(
                             Modifier.fillMaxWidth().fillParentMaxHeight(0.6f),
                             contentAlignment = Alignment.Center,
                         ) {
-                            ExpressiveLoadingIndicator(message = "Reading your listening history")
+                            ExpressiveLoadingIndicator(message = stringResource(R.string.stats_loading))
                         }
                     }
                     return@LazyColumn
@@ -176,7 +170,7 @@ fun ListeningStatsScreen(
                         ) {
                             Text(error, style = MaterialTheme.typography.bodyLarge)
                             Spacer(Modifier.height(16.dp))
-                            Button(onClick = viewModel::refresh) { Text("Try again") }
+                            Button(onClick = viewModel::refresh) { Text(stringResource(R.string.stats_retry)) }
                         }
                     }
                     return@LazyColumn
@@ -184,14 +178,14 @@ fun ListeningStatsScreen(
                 item {
                     Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                         SummaryStatCard(
-                            label = "Plays",
+                            label = stringResource(R.string.stats_plays),
                             value = (if (state.totalsAreLowerBounds) "≥" else "") + state.totalPlays,
                             modifier = Modifier.weight(1f),
                             containerColor = MaterialTheme.colorScheme.primaryContainer,
                             contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
                         )
                         SummaryStatCard(
-                            label = "Recorded time",
+                            label = stringResource(R.string.stats_recorded_time),
                             value = state.totalListeningLabel,
                             modifier = Modifier.weight(1f),
                             containerColor = MaterialTheme.colorScheme.secondaryContainer,
@@ -201,9 +195,9 @@ fun ListeningStatsScreen(
                 }
                 item {
                     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                        InsightMetric("Tracks", state.uniqueTracks.toString(), Modifier.weight(1f))
-                        InsightMetric("Artists", state.uniqueArtists.toString(), Modifier.weight(1f))
-                        InsightMetric("Active days", state.activeDays.toString(), Modifier.weight(1f))
+                        InsightMetric(stringResource(R.string.pd_tracks_label), state.uniqueTracks.toString(), Modifier.weight(1f))
+                        InsightMetric(stringResource(R.string.local_tab_artists), state.uniqueArtists.toString(), Modifier.weight(1f))
+                        InsightMetric(stringResource(R.string.stats_active_days), state.activeDays.toString(), Modifier.weight(1f))
                     }
                 }
                 item {
@@ -228,13 +222,13 @@ fun ListeningStatsScreen(
                                 Icon(Icons.Rounded.Sync, null, tint = MaterialTheme.colorScheme.onSecondaryContainer)
                                 Column(Modifier.weight(1f)) {
                                     Text(
-                                        text = if (state.isSyncingListenBrainz) "Syncing ListenBrainz history" else "ListenBrainz -> Local data",
+                                        text = if (state.isSyncingListenBrainz) stringResource(R.string.stats_syncing) else stringResource(R.string.stats_import_title),
                                         style = MaterialTheme.typography.labelLarge,
                                         fontWeight = FontWeight.SemiBold,
                                         color = MaterialTheme.colorScheme.onSecondaryContainer,
                                     )
                                     Text(
-                                        text = state.syncStatus ?: "Import your ListenBrainz listens directly into Local stats.",
+                                        text = state.syncStatus ?: stringResource(R.string.stats_import_hint),
                                         style = MaterialTheme.typography.bodySmall,
                                         color = MaterialTheme.colorScheme.onSecondaryContainer.copy(alpha = 0.85f),
                                     )
@@ -243,7 +237,7 @@ fun ListeningStatsScreen(
                                     ExpressiveInlineLoadingIndicator(size = 20.dp)
                                 } else {
                                     Button(onClick = viewModel::syncListenBrainzToLocal) {
-                                        Text("Sync")
+                                        Text(stringResource(R.string.common_sync))
                                     }
                                 }
                             }
@@ -255,11 +249,11 @@ fun ListeningStatsScreen(
                         Surface(shape = RoundedCornerShape(28.dp), color = MaterialTheme.colorScheme.surfaceContainer) {
                             Column(Modifier.fillMaxWidth().padding(24.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                                 Icon(Icons.Rounded.BarChart, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(40.dp))
-                                Text("Your next listen starts the story", style = MaterialTheme.typography.titleLarge)
+                                Text(stringResource(R.string.stats_empty), style = MaterialTheme.typography.titleLarge)
                                 Text(
                                     if (state.selectedSource == HomeStatsSource.LOCAL)
-                                        "Play music in LastWave, or save your ListenBrainz history from Settings -> Scrobblers -> ListenBrainz."
-                                    else "There are no dated listens in this range. Try All Time or choose another source.",
+                                        stringResource(R.string.stats_empty_local)
+                                    else stringResource(R.string.stats_empty_remote),
                                     style = MaterialTheme.typography.bodyMedium,
                                 )
                             }
@@ -272,7 +266,7 @@ fun ListeningStatsScreen(
                 if (state.timelineBars.isNotEmpty()) {
                     item {
                         Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                            Text("Listening timeline", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                            Text(stringResource(R.string.stats_timeline), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
                             LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                                 items(listOf(TimelineMetric.PLAY_COUNT, TimelineMetric.LISTENING_TIME)) { metric ->
                                     StatsFilterChip(metric.label, state.selectedTimelineMetric == metric, onClick = {
@@ -286,7 +280,7 @@ fun ListeningStatsScreen(
                                     Spacer(Modifier.height(12.dp))
                                     ListeningStatsBarChart(state.timelineBars)
                                     Text(
-                                        "Tap a bar to see its value",
+                                        stringResource(R.string.stats_bar_hint),
                                         style = MaterialTheme.typography.labelSmall,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                                     )
@@ -316,14 +310,14 @@ fun ListeningStatsScreen(
                 state.habits?.let { habits ->
                     item {
                         Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
-                            Text("Session insights", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                            Text(stringResource(R.string.stats_sessions_title), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
                             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                                HabitItemRow("Sessions", "${habits.totalSessions} (${habits.sessionsPerDay}/day)", Icons.Rounded.History, Modifier.weight(1f))
-                                HabitItemRow("Avg session", habits.avgSessionLabel, Icons.Rounded.Timer, Modifier.weight(1f))
+                                HabitItemRow(stringResource(R.string.stats_sessions), stringResource(R.string.stats_session_rate, habits.totalSessions, habits.sessionsPerDay), Icons.Rounded.History, Modifier.weight(1f))
+                                HabitItemRow(stringResource(R.string.stats_avg_session), habits.avgSessionLabel, Icons.Rounded.Timer, Modifier.weight(1f))
                             }
                             Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                                HabitItemRow("Longest", habits.longestSessionLabel, Icons.Rounded.TrendingUp, Modifier.weight(1f))
-                                HabitItemRow("Best day", "${habits.mostActiveDay} · ${habits.peakTimelineSlot}", Icons.Rounded.CalendarMonth, Modifier.weight(1f))
+                                HabitItemRow(stringResource(R.string.stats_longest), habits.longestSessionLabel, Icons.Rounded.TrendingUp, Modifier.weight(1f))
+                                HabitItemRow(stringResource(R.string.stats_best_day), "${habits.mostActiveDay} · ${habits.peakTimelineSlot}", Icons.Rounded.CalendarMonth, Modifier.weight(1f))
                             }
                         }
                     }
@@ -342,13 +336,13 @@ fun ListeningStatsScreen(
                             ) {
                                 DonutConcentrationChart(concentration.top3SharePercent)
                                 Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                                    Text("Rotation focus", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
+                                    Text(stringResource(R.string.stats_rotation), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                                     Text(
-                                        "${concentration.uniqueTracksCount} tracks · ${concentration.avgPlaysPerTrack} avg plays",
+                                        stringResource(R.string.stats_rotation_count, concentration.uniqueTracksCount, concentration.avgPlaysPerTrack),
                                         style = MaterialTheme.typography.bodySmall,
                                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                                     )
-                                    HabitItemRow("Top track (${concentration.top1Percent}%)", concentration.top1DurationLabel, Icons.Rounded.MusicNote)
+                                    HabitItemRow(stringResource(R.string.stats_top_track, concentration.top1Percent), concentration.top1DurationLabel, Icons.Rounded.MusicNote)
                                 }
                             }
                         }
@@ -356,7 +350,7 @@ fun ListeningStatsScreen(
                 }
                 item {
                     Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                        Text("On repeat", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
+                        Text(stringResource(R.string.stats_on_repeat), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
                         LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp)) {
                             items(listOf(CategoryFilter.SONG, CategoryFilter.ARTIST, CategoryFilter.ALBUM)) { category ->
                                 StatsFilterChip(category.label, state.selectedCategory == category, onClick = {
@@ -369,7 +363,12 @@ fun ListeningStatsScreen(
                 if (state.categoryItems.isEmpty()) {
                     item {
                         Text(
-                            "No ${state.selectedCategory.label.lowercase()} rankings available for this range.",
+                            stringResource(when (state.selectedCategory) {
+                                CategoryFilter.SONG -> R.string.stats_no_songs
+                                CategoryFilter.ARTIST -> R.string.stats_no_artists
+                                CategoryFilter.ALBUM -> R.string.stats_no_albums
+                                CategoryFilter.GENRE -> R.string.stats_no_genres
+                            }),
                             style = MaterialTheme.typography.bodyMedium,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
@@ -377,6 +376,7 @@ fun ListeningStatsScreen(
                 } else {
                     items(state.categoryItems) { item -> RankedCategoryRow(item) }
                 }
+            }
             }
         }
     }
@@ -393,25 +393,37 @@ private fun InsightMetric(label: String, value: String, modifier: Modifier = Mod
 }
 
 @Composable
+private fun statsSegmentColors() = FilledTonalToggleButtonDefaults.filledTonalToggleButtonColors(
+    containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+    contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+    checkedContainerColor = MaterialTheme.colorScheme.primaryContainer,
+    checkedContentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+)
+
+@Composable
 private fun ListeningSourceMenu(
     options: List<HomeStatsOption>,
     selected: HomeStatsSource,
-    containerColor: Color,
     onSelect: (HomeStatsSource) -> Unit,
-    modifier: Modifier = Modifier,
 ) {
     var expanded by remember { mutableStateOf(false) }
-    Box(modifier) {
-        Surface(
-            onClick = { expanded = true },
-            shape = RoundedCornerShape(24.dp),
-            color = containerColor,
+    Box {
+        FilledTonalToggleButton(
+            checked = expanded,
+            onCheckedChange = { expanded = true },
+            shapes = ButtonGroupDefaults.connectedTrailingButtonShapes(),
+            colors = statsSegmentColors(),
+            contentPadding = PaddingValues(horizontal = 14.dp, vertical = 10.dp),
+            modifier = Modifier.heightIn(min = 48.dp),
         ) {
-            Row(Modifier.heightIn(min = 48.dp).padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text(selected.label.substringBefore(" ("), style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
-                Spacer(Modifier.width(4.dp))
-                Icon(Icons.Rounded.ExpandMore, "Choose statistics provider", modifier = Modifier.size(18.dp))
-            }
+            Text(
+                selected.label.substringBefore(" ("),
+                style = MaterialTheme.typography.labelLarge,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Spacer(Modifier.width(4.dp))
+            Icon(Icons.Rounded.ExpandMore, stringResource(R.string.stats_provider), modifier = Modifier.size(18.dp))
         }
         DropdownMenu(expanded, onDismissRequest = { expanded = false }) {
             options.forEach { option ->
