@@ -37,7 +37,7 @@
   <tr>
     <td align="center" width="300">
       <a href="https://app.greptile.com/signup?ref=MTY0NjAxOjkxMmI2MWJhLTU4NTEtNDJjNS04NTcxLTRjNDQ2ZTk1ZGYwYQ==">
-        <img src="https://www.greptile.com/badge.svg" height="32" alt="Greptile: The War on Bugs" />
+        <img src="docs/badges/btn_greptile.svg" height="32" alt="Code Reviews By Greptile" />
       </a>
       <br />
       <sub>Code Review</sub>

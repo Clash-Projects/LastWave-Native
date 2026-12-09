@@ -1,0 +1,11 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="286" height="32" viewBox="0 0 286 32" role="img" aria-label="Code Reviews By Greptile">
+  <rect width="166" height="32" fill="#1E201F"/>
+  <rect x="166" width="120" height="32" fill="#2CE69B"/>
+  <text x="83" y="20.5" fill="#FFFFFF" font-family="Verdana, Geneva, DejaVu Sans, sans-serif" font-size="11.5" font-weight="700" letter-spacing="0.8" text-anchor="middle">CODE REVIEWS BY</text>
+  <g transform="translate(178, 7)" fill="#141917">
+    <path d="M9 1L17 5.5L13.5 7.5L9 5L4.5 7.5L9 10L11.5 8.6L14 10L9 12.8L1 8.3L9 1Z"/>
+    <path d="M1 10.2L8.3 14.3V17.5L1 13.4V10.2Z"/>
+    <path d="M17 10.2V13.4L9.7 17.5V14.3L17 10.2Z"/>
+  </g>
+  <text x="239" y="20.5" fill="#141917" font-family="Verdana, Geneva, DejaVu Sans, sans-serif" font-size="11.5" font-weight="800" letter-spacing="0.8" text-anchor="middle">GREPTILE</text>
+</svg>
