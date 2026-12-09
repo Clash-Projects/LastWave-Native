@@ -75,6 +75,9 @@ import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
 import androidx.core.view.WindowCompat
 import androidx.hilt.navigation.compose.hiltViewModel
+import com.lastwave.app.data.artwork.ArtworkNormalizer
+import com.lastwave.app.ui.common.ArtworkViewModel
+import com.lastwave.app.ui.common.LocalArtworkViewModel
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
@@ -138,14 +141,28 @@ private fun nextLabelFor(index: Int): String = when (index) {
 }
 
 /** Each slide draws its colours from its own artwork where it has one, so no two slides share a backdrop. */
-private fun artworkFor(index: Int, stats: WrappedStats): String? = when (index) {
-    0, 2, 3 -> stats.songs.firstOrNull()?.coverUrl
-    4, 5 -> stats.artists.firstOrNull()?.portraitUrl
-    1 -> stats.songs.getOrNull(1)?.coverUrl
-    6 -> stats.songs.getOrNull(2)?.coverUrl
-    8 -> stats.artists.getOrNull(1)?.portraitUrl
-    9 -> stats.verdict.artworkUrl
-    else -> null
+/** Cover that colours a slide: (lookup name, artist, saved url), the same key the app resolves covers by. */
+private fun artworkFor(index: Int, stats: WrappedStats): Triple<String, String, String?>? {
+    fun song(i: Int) = stats.songs.getOrNull(i)?.let { Triple(it.title, it.artist, it.coverUrl) }
+    fun artist(i: Int) = stats.artists.getOrNull(i)?.let { Triple("artist:${it.name}", it.name, it.portraitUrl) }
+    return when (index) {
+        0, 2, 3 -> song(0)
+        4, 5 -> artist(0)
+        1 -> song(1)
+        6 -> song(2)
+        8 -> artist(1)
+        9 -> Triple("", "", stats.verdict.artworkUrl)
+        else -> null
+    }
+}
+
+@Composable
+private fun resolvedArtworkUrl(art: Triple<String, String, String?>?): String? {
+    val vm = LocalArtworkViewModel.current ?: hiltViewModel<ArtworkViewModel>()
+    val resolved by vm.resolved.collectAsStateWithLifecycle()
+    if (art == null) return null
+    if (art.first.isBlank()) return art.third
+    return resolved[ArtworkNormalizer.cacheKey(art.first, art.second)]?.takeIf { it.isNotBlank() } ?: art.third
 }
 
 @Composable
@@ -548,7 +565,7 @@ fun WrappedScreen(
 
     val slideIndex = storyMeta.slideIndex
     val palette = rememberSlidePalette(
-        artworkUrl = artworkFor(slideIndex, stats),
+        artworkUrl = resolvedArtworkUrl(artworkFor(slideIndex, stats)),
         preset = WrappedPalettes.forSlide(slideIndex, archetype),
         presetHue = WrappedPalettes.hueFor(slideIndex, archetype),
     )
