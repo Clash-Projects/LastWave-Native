@@ -50,6 +50,22 @@
       <sub>Community Localization</sub>
     </td>
   </tr>
+  <tr>
+    <td align="center" width="300">
+      <a href="https://www.blacksmith.sh/">
+        <img src="docs/badges/btn_blacksmith.svg" height="32" alt="CI Powered By Blacksmith" />
+      </a>
+      <br />
+      <sub>CI Runners &amp; Caching</sub>
+    </td>
+    <td align="center" width="300">
+      <a href="https://sentry.io/">
+        <img src="docs/badges/btn_sentry.svg" height="32" alt="Error Monitoring By Sentry" />
+      </a>
+      <br />
+      <sub>Error Monitoring</sub>
+    </td>
+  </tr>
 </table>
 
 ---
