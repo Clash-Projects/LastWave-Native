@@ -243,20 +243,8 @@ fun HomeScreen(
             )
             Spacer(Modifier.height(2.dp))
 
-            val showLocalBanner = uiState.isLocalStatsMode && !uiState.isViewingFriend &&
-                (uiState.statsSource == HomeStatsSource.LAST_FM || uiState.statsSources.size == 1)
-            val localBanner: @Composable () -> Unit = {
-                LocalStatsBanner(
-                    isOfflineFallback = uiState.isLastFmConnected,
-                    onClick = if (uiState.isLastFmConnected) viewModel::refresh else onOpenSettings,
-                    modifier = Modifier.padding(start = 16.dp, end = 16.dp, top = 2.dp, bottom = 8.dp),
-                )
-            }
-
             val stats = uiState.stats
-            if (stats == null) {
-                if (showLocalBanner) localBanner()
-            } else {
+            if (stats != null) {
                 // Honest label: local Room aggregates are plays, not global scrobbles.
                 val headlineLabel = if (uiState.isLocalStatsMode && !uiState.isViewingFriend) "Plays" else "Scrobbles"
                 // Banner and card condense into one row as the list scrolls up,
@@ -266,7 +254,6 @@ fun HomeScreen(
                     listState = listState,
                     expanded = {
                         Column {
-                            if (showLocalBanner) localBanner()
                             StatsCard(
                                 scrobbles = stats.scrobbles,
                                 trackCount = stats.trackCount,
