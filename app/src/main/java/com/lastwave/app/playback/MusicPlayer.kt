@@ -1356,13 +1356,18 @@ class MusicPlayer @Inject constructor(
             // paths don't record â€” manual seeks arrive as SEEK, not AUTO.
             if (reason == Player.MEDIA_ITEM_TRANSITION_REASON_AUTO) {
                 recordHistory(_state.value.current?.mediaIdKey())
-                // Repeat-all + shuffle wrapped to the first song: deal a new
-                // queue order, or every round replays the same sequence.
-                if (logicalShuffleEnabled && player.repeatMode == Player.REPEAT_MODE_ALL &&
-                    player.mediaItemCount > 2 &&
-                    player.currentMediaItemIndex == 0
-                ) {
-                    shuffleUpcomingQueueItems()
+                // Repeat-all + shuffle wrapped to the start of the round: deal a
+                // fresh order without disturbing persistent shuffle mid-round.
+                if (player.repeatMode == Player.REPEAT_MODE_ALL && player.mediaItemCount > 2) {
+                    if (persistentShufflePref && player.shuffleModeEnabled) {
+                        val timeline = player.currentTimeline
+                        val firstShuffledIndex = if (timeline.isEmpty) C.INDEX_UNSET else timeline.getFirstWindowIndex(true)
+                        if (firstShuffledIndex != C.INDEX_UNSET && player.currentMediaItemIndex == firstShuffledIndex) {
+                            reshuffleFrom(player.currentMediaItemIndex)
+                        }
+                    } else if (!persistentShufflePref && oneTimeShuffleActive && player.currentMediaItemIndex == 0) {
+                        shuffleUpcomingQueueItems()
+                    }
                 }
             }
             losslessBypassMediaIds.retainAll(setOf(mediaItem.mediaId))
@@ -1455,11 +1460,7 @@ class MusicPlayer @Inject constructor(
                 enrichUpcomingQueue(currentIndex)
                 scheduleDeferredRecommendations()
                 if (player.repeatMode != Player.REPEAT_MODE_ONE && _state.value.repeatMode != Player.REPEAT_MODE_ONE) {
-                    val nextIndex = if (player.shuffleModeEnabled) {
-                        player.nextMediaItemIndex
-                    } else {
-                        currentIndex + 1
-                    }
+                    val nextIndex = nextQueueIndex(currentIndex)
                     if (nextIndex != C.INDEX_UNSET && nextIndex in 0 until player.mediaItemCount && nextIndex != currentIndex) {
                         preloadNextTrack(nextIndex, player.getMediaItemAt(nextIndex).toPlayableTrack())
                     }
@@ -4741,7 +4742,7 @@ class MusicPlayer @Inject constructor(
         val currentIsEpisode = player.getMediaItemAt(currentIndex).toPlayableTrack().mediaType ==
             MediaType.PODCAST_EPISODE
         if (currentIsEpisode) return
-        val nextIndex = if (player.shuffleModeEnabled) player.nextMediaItemIndex else currentIndex + 1
+        val nextIndex = nextQueueIndex(currentIndex)
         if (nextIndex == C.INDEX_UNSET || nextIndex !in 0 until player.mediaItemCount) return
         if (nextIndex == player.currentMediaItemIndex) return
         val item = player.getMediaItemAt(nextIndex)
@@ -4803,9 +4804,17 @@ class MusicPlayer @Inject constructor(
      * until it becomes the next selection.
      */
     @MainThread
+    internal fun nextQueueIndex(currentIndex: Int): Int =
+        if (player.shuffleModeEnabled || player.repeatMode == Player.REPEAT_MODE_ALL) {
+            player.nextMediaItemIndex
+        } else {
+            currentIndex + 1
+        }
+
+    @MainThread
     internal fun preloadNextQueueItem(currentIndex: Int) {
         if (player.repeatMode == Player.REPEAT_MODE_ONE || _state.value.repeatMode == Player.REPEAT_MODE_ONE) return
-        val nextIndex = if (player.shuffleModeEnabled) player.nextMediaItemIndex else currentIndex + 1
+        val nextIndex = nextQueueIndex(currentIndex)
         if (nextIndex == C.INDEX_UNSET || nextIndex !in 0 until player.mediaItemCount || nextIndex == currentIndex) return
         val nextItem = player.getMediaItemAt(nextIndex)
         if (nextItem.localConfiguration?.uri?.scheme != "lastwave") return
@@ -4950,22 +4959,25 @@ class MusicPlayer @Inject constructor(
         val generation = playRequestGeneration.get()
         preloadJob?.cancel()
         preloadJob = applicationScope.launch(Dispatchers.IO) {
-            val misc = latestPlaybackSettings
-            val quality = selectedStreamingQuality(misc)
-            val wantProvider = (misc.preferLosslessStreaming || misc.jioSaavnEnabled) &&
-                quality != LosslessMusicApi.QUALITY_YOUTUBE && (!losslessMusicApi.isCoolingDown || misc.jioSaavnEnabled)
             val preloadScope = this
             // These are read and written only on Main. A higher-quality, ready
             // result can replace the fallback while the item is still upcoming.
             var expectedMediaId = nextTrack.mediaIdKey()
             var prefixJob: Job? = null
+            val publishedAny = java.util.concurrent.atomic.AtomicBoolean(false)
 
-            suspend fun publish(stream: ResolvedStream) = withContext(Dispatchers.Main.immediate) {
-                if (playRequestGeneration.get() != generation) return@withContext
+            suspend fun publish(stream: ResolvedStream): Boolean = withContext(Dispatchers.Main.immediate) {
+                if (playRequestGeneration.get() != generation) return@withContext false
                 val publishedId = publishNextPreparedStream(nextIndex, expectedMediaId, stream)
-                    ?: return@withContext
-                if (prefixJob == null) warmUpcomingSearches(nextIndex)
+                    ?: return@withContext false
+                publishedAny.set(true)
                 expectedMediaId = publishedId
+                val isLocal = stream.cacheKey.startsWith("local:") || stream.cacheKey.startsWith("offline:")
+                if (isLocal) {
+                    prefixJob?.cancel()
+                    return@withContext true
+                }
+                if (prefixJob == null) warmUpcomingSearches(nextIndex)
                 prefixJob?.cancel()
                 val publishedUri = player.getMediaItemAt(nextIndex).localConfiguration?.uri
                 prefixJob = preloadScope.launch {
@@ -4976,8 +4988,26 @@ class MusicPlayer @Inject constructor(
                         warmStreamPrefix(stream, generation)
                     }
                 }
+                true
             }
 
+            val online = networkMonitor.isCurrentlyConnected()
+            // Resolve offline/downloaded tracks before touching network resolvers
+            // so track transitions don't play an unresolved placeholder and restart.
+            val localQuick = resolveLocalDownloadedAudioStream(nextTrack, deepScan = false)
+            if (localQuick != null) {
+                publish(localQuick)
+                return@launch
+            }
+            if (!online) {
+                resolveLocalDownloadedAudioStream(nextTrack, deepScan = true)?.let { publish(it) }
+                return@launch
+            }
+
+            val misc = latestPlaybackSettings
+            val quality = selectedStreamingQuality(misc)
+            val wantProvider = (misc.preferLosslessStreaming || misc.jioSaavnEnabled) &&
+                quality != LosslessMusicApi.QUALITY_YOUTUBE && (!losslessMusicApi.isCoolingDown || misc.jioSaavnEnabled)
             val direct = misc.hiResStart == HiResStart.DIRECT
             val providerJob = if (wantProvider) launch {
                 val candidate = withTimeoutOrNull(LOSSLESS_BACKGROUND_BUDGET_MS) {
@@ -5000,12 +5030,17 @@ class MusicPlayer @Inject constructor(
                     publish(candidate)
                 }
             } else null
-            launch {
+            val ytJob = launch {
                 val youtube = resolvePreloadYoutube(nextTrack, quality)
                 // "Best quality first": Opus published early was buffered and
                 // played when the song changed before the provider answered.
                 if (direct) providerJob?.join()
                 youtube?.let { publish(it) }
+            }
+            providerJob?.join()
+            ytJob.join()
+            if (!publishedAny.get()) {
+                resolveLocalDownloadedAudioStream(nextTrack, deepScan = true)?.let { publish(it) }
             }
         }
     }
