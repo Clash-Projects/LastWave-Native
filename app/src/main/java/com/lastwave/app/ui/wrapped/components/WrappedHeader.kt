@@ -4,7 +4,6 @@ import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
-import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
@@ -22,30 +21,28 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.IosShare
+import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Size
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
 import com.lastwave.app.R
+import com.lastwave.app.ui.wrapped.theme.LocalWrappedPalette
 
 /** Reserves status-bar + cutout insets plus persistent WrappedHeader height for slide foregrounds. */
 @Composable
@@ -54,23 +51,17 @@ fun Modifier.wrappedHeaderClearance(): Modifier =
         WindowInsets.statusBars
             .union(WindowInsets.displayCutout)
             .only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal),
-    ).padding(top = 92.dp)
+    ).padding(top = 88.dp)
 
 /**
- * Single persistent top story header rendered outside slide transition animations so
- * logos, chapter titles, progress bars, and controls never ghost across transitions.
+ * Persistent story header outside the slide transition: rounded progress pills, the LastWave mark
+ * with the chapter name, and tonal share / close buttons. Colours follow the current slide palette.
  */
 @Composable
 fun WrappedHeader(
     slideIndex: Int,
     totalSlides: Int,
     label: String,
-    labelColor: Color,
-    barActiveColor: Color,
-    barCurrentColor: Color = barActiveColor,
-    barInactiveColor: Color,
-    buttonContainerColor: Color,
-    buttonContentColor: Color,
     activeProgressProvider: () -> Float,
     isCompleted: Boolean = false,
     onGoTo: (Int) -> Unit,
@@ -78,12 +69,8 @@ fun WrappedHeader(
     onClose: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val animLabelColor by animateColorAsState(labelColor, tween(220), label = "hdrLabel")
-    val animActiveColor by animateColorAsState(barActiveColor, tween(220), label = "hdrActive")
-    val animCurrentColor by animateColorAsState(barCurrentColor, tween(220), label = "hdrCurr")
-    val animInactiveColor by animateColorAsState(barInactiveColor, tween(220), label = "hdrInactive")
-    val animBtnContainer by animateColorAsState(buttonContainerColor, tween(220), label = "hdrBtnBg")
-    val animBtnContent by animateColorAsState(buttonContentColor, tween(220), label = "hdrBtnFg")
+    val palette = LocalWrappedPalette.current
+    val fg by animateColorAsState(palette.fg, tween(600), label = "hdrFg")
 
     Column(
         modifier = modifier
@@ -93,23 +80,17 @@ fun WrappedHeader(
                     .union(WindowInsets.displayCutout)
                     .only(WindowInsetsSides.Top + WindowInsetsSides.Horizontal),
             )
-            .padding(top = 12.dp, start = 24.dp, end = 24.dp),
-        verticalArrangement = Arrangement.spacedBy(12.dp),
+            .padding(top = 8.dp, start = 16.dp, end = 16.dp),
+        verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        // 10-segment timed Stories progress strip; active segment updates in Canvas draw phase
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.spacedBy(4.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
             for (i in 0 until totalSlides) {
-                val interactionSource = remember { MutableInteractionSource() }
                 Box(
                     modifier = Modifier
                         .weight(1f)
                         .height(20.dp)
                         .clickable(
-                            interactionSource = interactionSource,
+                            interactionSource = remember { MutableInteractionSource() },
                             indication = null,
                             role = Role.Tab,
                             onClick = { onGoTo(i) },
@@ -117,105 +98,56 @@ fun WrappedHeader(
                         .semantics { contentDescription = "Slide ${i + 1}" },
                     contentAlignment = Alignment.Center,
                 ) {
-                    Canvas(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .height(1.5.dp),
-                    ) {
-                        val radius = CornerRadius(size.height / 2f, size.height / 2f)
-                        drawRoundRect(
-                            color = animInactiveColor,
-                            cornerRadius = radius,
-                        )
-                        val fillFraction = when {
+                    Canvas(Modifier.fillMaxWidth().height(4.dp)) {
+                        val radius = CornerRadius(size.height / 2f)
+                        drawRoundRect(color = fg.copy(alpha = 0.22f), cornerRadius = radius)
+                        val fill = when {
                             i < slideIndex -> 1f
                             i == slideIndex -> if (isCompleted) 1f else activeProgressProvider().coerceIn(0f, 1f)
                             else -> 0f
                         }
-                        if (fillFraction > 0f) {
-                            drawRoundRect(
-                                color = if (i == slideIndex) animCurrentColor else animActiveColor,
-                                size = Size(width = size.width * fillFraction, height = size.height),
-                                cornerRadius = radius,
-                            )
+                        if (fill > 0f) {
+                            drawRoundRect(color = fg, size = Size(size.width * fill, size.height), cornerRadius = radius)
                         }
                     }
                 }
             }
         }
 
-        // Top-left official LastWave default logo + slide/brand label + Share / Close controls
         Row(
-            modifier = Modifier.fillMaxWidth(),
-            horizontalArrangement = Arrangement.SpaceBetween,
+            modifier = Modifier.fillMaxWidth().padding(start = 4.dp),
             verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                Image(
-                    painter = painterResource(R.drawable.wrapped_logo_default),
-                    contentDescription = "LastWave",
-                    modifier = Modifier.size(22.dp),
-                )
-                Text(
-                    text = label.uppercase(),
-                    style = PrismType.mono.copy(letterSpacing = 2.2.sp),
-                    color = animLabelColor,
-                )
-            }
-
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(2.dp),
-            ) {
-                HeaderActionIcon(
-                    icon = Icons.Rounded.IosShare,
-                    contentDescription = "Share slide",
-                    containerColor = animBtnContainer,
-                    contentColor = animBtnContent,
-                    onClick = onShare,
-                )
-                HeaderActionIcon(
-                    icon = Icons.Rounded.Close,
-                    contentDescription = "Close recap",
-                    containerColor = animBtnContainer,
-                    contentColor = animBtnContent,
-                    onClick = onClose,
-                )
-            }
+            Image(
+                painter = painterResource(R.drawable.wrapped_logo_default),
+                contentDescription = "LastWave",
+                modifier = Modifier.size(26.dp),
+            )
+            Text(
+                text = label,
+                style = Xp.title.copy(fontSize = Xp.label.fontSize * 1.15f),
+                color = fg,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f),
+            )
+            HeaderButton(Icons.Rounded.IosShare, "Share slide", onShare)
+            HeaderButton(Icons.Rounded.Close, "Close recap", onClose)
         }
     }
 }
 
 @Composable
-private fun HeaderActionIcon(
-    icon: ImageVector,
-    contentDescription: String,
-    containerColor: Color,
-    contentColor: Color,
-    onClick: () -> Unit,
-) {
-    Box(
-        modifier = Modifier
-            .size(48.dp)
-            .clip(CircleShape)
-            .clickable(role = Role.Button, onClick = onClick),
-        contentAlignment = Alignment.Center,
+private fun HeaderButton(icon: androidx.compose.ui.graphics.vector.ImageVector, description: String, onClick: () -> Unit) {
+    val palette = LocalWrappedPalette.current
+    FilledTonalIconButton(
+        onClick = onClick,
+        colors = IconButtonDefaults.filledTonalIconButtonColors(
+            containerColor = palette.fg.copy(alpha = 0.14f),
+            contentColor = palette.fg,
+        ),
     ) {
-        Box(
-            modifier = Modifier
-                .size(34.dp)
-                .prismCapsule(primary = false),
-            contentAlignment = Alignment.Center,
-        ) {
-            Icon(
-                imageVector = icon,
-                contentDescription = contentDescription,
-                tint = contentColor,
-                modifier = Modifier.size(15.dp),
-            )
-        }
+        Icon(icon, contentDescription = description, modifier = Modifier.size(20.dp))
     }
 }
