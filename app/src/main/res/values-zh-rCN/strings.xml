@@ -1563,6 +1563,7 @@
     <string name="recognize_cancel">取消</string>
     <string name="recognize_close">关闭</string>
     <string name="recognize_search">在 LastWave 中搜索</string>
+    <string name="recognize_error_playback">This song could not be opened. Check your connection and try again.</string>
     <string name="recognize_retry">再试一次</string>
     <string name="recognize_open_settings">打开系统设置</string>
     <string name="recognize_error_permission">听歌识曲需要麦克风录音权限。</string>
