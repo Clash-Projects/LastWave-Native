@@ -36,7 +36,7 @@
 <table align="center">
   <tr>
     <td align="center" width="300">
-      <a href="https://www.greptile.com/?utm_source=oss_badge&utm_medium=readme&utm_campaign=greptile_for_open_source">
+      <a href="https://app.greptile.com/signup?ref=MTY0NjAxOjkxMmI2MWJhLTU4NTEtNDJjNS04NTcxLTRjNDQ2ZTk1ZGYwYQ==">
         <img src="https://www.greptile.com/badge.svg" height="32" alt="Greptile: The War on Bugs" />
       </a>
       <br />
