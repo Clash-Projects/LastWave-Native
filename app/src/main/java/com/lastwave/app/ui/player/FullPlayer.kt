@@ -727,8 +727,9 @@ internal fun FullPlayer(
     )
     val heroArtworkVisible = showFullBleed && currentTab == FullPlayerTab.NOW_PLAYING &&
         (!track.artworkUrl.isNullOrBlank() || !resolvedAmbientUrl.isNullOrBlank() || activeCanvas != null)
-    val solidBackgroundVisible = isSolidBg && !heroArtworkVisible && !canvasMotionVisible
-    val monetColorsBackgroundVisible = isMonetColorsBg && !heroArtworkVisible && !canvasMotionVisible
+    val mediaBackgroundVisible = canvasMotionVisible || (showSyncedVideo && currentTab == FullPlayerTab.NOW_PLAYING)
+    val solidBackgroundVisible = isSolidBg && !heroArtworkVisible && !mediaBackgroundVisible
+    val monetColorsBackgroundVisible = isMonetColorsBg && !heroArtworkVisible && !mediaBackgroundVisible
     val playerForeground = when {
         solidBackgroundVisible && !(isFullBleedVideo && currentTab == FullPlayerTab.NOW_PLAYING) -> solidScheme.onPrimaryContainer
         monetColorsBackgroundVisible && !(isFullBleedVideo && currentTab == FullPlayerTab.NOW_PLAYING) -> monetScheme.onSurface
@@ -802,9 +803,7 @@ internal fun FullPlayer(
         }
         return
     }
-    val isCanvasOverlayActive = activeCanvas != null && !showSyncedVideo && currentTab == FullPlayerTab.NOW_PLAYING
-    val isVideoOverlayActive = showSyncedVideo && currentTab == FullPlayerTab.NOW_PLAYING
-    val isControlsTranslucent = fullGlass || isCanvasOverlayActive || isVideoOverlayActive
+    val isControlsTranslucent = fullGlass || !isSolidBg || mediaBackgroundVisible
     val solidButtonTargetContainer = when {
         isSolidBg -> if (solidSurface.luminance() > 0.35f) {
             lerp(solidSurface, Color.Black, 0.28f)
@@ -827,7 +826,7 @@ internal fun FullPlayer(
     CompositionLocalProvider(
         LocalLiquidGlassBackdrop provides if (fullGlass) playerBackdrop else null,
         LocalLiquidGlassClearControls provides fullGlass,
-        LocalLiquidGlassMediaBackdrop provides ((canvasMotionVisible || isFullBleedVideo) && currentTab == FullPlayerTab.NOW_PLAYING),
+        LocalLiquidGlassMediaBackdrop provides mediaBackgroundVisible,
         LocalLiquidGlassOverlayBackdrop provides if (fullGlass) playerBackdrop else null,
         LocalIsDarkTheme provides !isThemeLight,
         LocalPlayerForeground provides playerForeground,
@@ -870,6 +869,15 @@ internal fun FullPlayer(
 
             val isLyricsTab = currentTab == FullPlayerTab.LYRICS
             val showLyricsFluid = !isMonetBg && !isMonetColorsBg && !isSolidBg && !isStaticBlurBg && rotatingBackgroundEnabled
+            val mediaContrast = remember {
+                Brush.verticalGradient(
+                    0f to Color.Black.copy(alpha = 0.32f),
+                    0.32f to Color.Black.copy(alpha = 0.16f),
+                    0.62f to Color.Black.copy(alpha = 0.40f),
+                    0.80f to Color.Black.copy(alpha = 0.68f),
+                    1f to Color.Black.copy(alpha = 0.90f),
+                )
+            }
             val heroAlpha by animateFloatAsState(
                 targetValue = if (currentTab == FullPlayerTab.NOW_PLAYING && !supportArtworkVisible) 1f else 0f,
                 animationSpec = tween(280, easing = FastOutSlowInEasing),
@@ -880,8 +888,8 @@ internal fun FullPlayer(
                 maxOf(measured, minOf(bgWidth, bgHeight * 0.85f)).toDp()
             }
             val heroBottomScrim = when {
-                isSolidBg && !canvasMotionVisible -> solidSurface
-                isMonetColorsBg && !canvasMotionVisible -> monetColorsSurface
+                isSolidBg && !mediaBackgroundVisible -> solidSurface
+                isMonetColorsBg && !mediaBackgroundVisible -> monetColorsSurface
                 else -> Color.Black
             }
             val lyricsArtBlur = animateFloatAsState(
@@ -898,7 +906,7 @@ internal fun FullPlayer(
 
             // Capture static/song-tinted backdrops cleanly; keep live TextureViews outside to avoid 60fps glass re-blurs.
             Box(Modifier.matchParentSize().liquidGlassSource(if (fullGlass) playerBackdrop else null)) {
-            if (!canvasMotionVisible && !isMonetBg && !isMonetColorsBg && !isSolidBg) {
+            if (!mediaBackgroundVisible && !isMonetBg && !isMonetColorsBg && !isSolidBg) {
                 FluidArtworkBackground(
                     track = track,
                     // The queue list covers it, and live video/full-bleed cover shouldn't re-blur glass every frame.
@@ -988,7 +996,7 @@ internal fun FullPlayer(
                     }
                 )
             }
-            if (canvasMotionVisible && !showFullBleed) {
+            if (mediaBackgroundVisible) {
                 PlayerArtwork(
                     track = track,
                     modifier = Modifier.fillMaxSize(),
@@ -996,27 +1004,9 @@ internal fun FullPlayer(
                     decodeSizePx = 100,
                     transformations = remember { listOf(BlurTransformation(radius = 18, maxDimension = 100)) },
                 )
-                if (!fullGlass) {
-                    CanvasMotionBackdrop(
-                        source = canvasMotionSource,
-                        isPlaying = state.isPlaying && windowActive && shownDismissY <= 1f,
-                        modifier = Modifier.fillMaxSize(),
-                        captureGlass = false,
-                    )
-                }
-                Box(
-                    Modifier.fillMaxSize().background(
-                        Brush.verticalGradient(
-                            0f to Color.Black.copy(alpha = 0.32f),
-                            0.32f to Color.Black.copy(alpha = 0.16f),
-                            0.62f to Color.Black.copy(alpha = 0.40f),
-                            0.80f to Color.Black.copy(alpha = 0.68f),
-                            1f to Color.Black.copy(alpha = 0.90f),
-                        )
-                    )
-                )
+                Box(Modifier.fillMaxSize().background(mediaContrast))
             }
-                if (!canvasMotionVisible && isMonetBg) {
+                if (!mediaBackgroundVisible && isMonetBg) {
                     Box(Modifier.fillMaxSize().background(monetScheme.surfaceContainerLowest))
                     Box(
                         Modifier
@@ -1045,7 +1035,7 @@ internal fun FullPlayer(
                             )
                     )
                     Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = if (isLyricsTab) 0.24f else 0.14f)))
-                } else if (!canvasMotionVisible && isMonetColorsBg) {
+                } else if (!mediaBackgroundVisible && isMonetColorsBg) {
                     Box(Modifier.fillMaxSize().background(monetColorsSurface))
                     Box(
                         Modifier
@@ -1071,9 +1061,9 @@ internal fun FullPlayer(
                                 )
                             )
                     )
-                } else if (!canvasMotionVisible && isSolidBg) {
+                } else if (!mediaBackgroundVisible && isSolidBg) {
                     Box(Modifier.fillMaxSize().background(solidSurface))
-                } else if (!canvasMotionVisible) {
+                } else if (!mediaBackgroundVisible) {
                     // Lyrics keep the same accent as the player as their ambient orbs drift.
                     if (showLyricsFluid) {
                         LyricsDynamicAmbientBackdrop(
@@ -1152,24 +1142,16 @@ internal fun FullPlayer(
                                 )
                             )
                     )
-                } else if (fullGlass && isFullBleedVideo && currentTab == FullPlayerTab.NOW_PLAYING) {
-                    PlayerArtwork(
-                        track = track,
-                        modifier = Modifier.fillMaxSize(),
-                        corner = 0.dp,
-                        decodeSizePx = 100,
-                        transformations = remember { listOf(BlurTransformation(radius = 18, maxDimension = 100)) },
-                    )
-                    Box(
-                        Modifier.fillMaxSize().background(
-                            Brush.verticalGradient(
-                                0f to Color.Black.copy(alpha = 0.35f),
-                                0.50f to Color.Black.copy(alpha = 0.38f),
-                                1f to Color.Black.copy(alpha = 0.82f),
-                            )
-                        )
-                    )
                 }
+            }
+            // Sampling stays outside the glass capture so moving Canvas never re-blurs every button.
+            if (canvasMotionVisible) {
+                CanvasMotionBackdrop(
+                    source = canvasMotionSource,
+                    isPlaying = state.isPlaying && windowActive && shownDismissY <= 1f,
+                    modifier = Modifier.fillMaxSize(),
+                )
+                Box(Modifier.fillMaxSize().background(mediaContrast))
             }
             if (showFullBleed) {
                 val isTallCanvas = remember(activeCanvas, canvasAspect, canvasGradientBlurEnabled) {
@@ -1214,7 +1196,7 @@ internal fun FullPlayer(
                             pausedForTransition = shownDismissY > 1f || currentTab != FullPlayerTab.NOW_PLAYING,
                             modifier = Modifier.fillMaxSize().graphicsLayer {
                                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                                    val baseRadius = if (fullGlass) 10.dp.toPx() else 16.dp.toPx()
+                                    val baseRadius = 28.dp.toPx()
                                     val extraRadius = 6.dp.toPx() * lyricsArtBlur.value
                                     renderEffect = lyricsAreaBlur(
                                         radius = baseRadius + extraRadius,

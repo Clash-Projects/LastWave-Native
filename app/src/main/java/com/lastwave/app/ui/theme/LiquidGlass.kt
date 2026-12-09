@@ -121,7 +121,7 @@ val LocalLiquidGlass = staticCompositionLocalOf { false }
 /** Floating player controls keep the live media visible through the lens. */
 val LocalLiquidGlassClearControls = staticCompositionLocalOf { false }
 
-/** Moving media needs frost and dispersion without hiding the live backdrop. */
+/** Moving media stays visible beneath glass without capturing every video frame. */
 val LocalLiquidGlassMediaBackdrop = compositionLocalOf { false }
 
 /** Shared toggle for classic Material 3 full-width bottom navigation bar. */
@@ -400,7 +400,7 @@ fun LiquidGlassSurface(
 
 // ── Interactive liquid glass core ──────────────────────────────────────────────
 // No custom RuntimeShader, no ambient infiniteTransition, no haptics,
-// no progressive blur; chromatic dispersion is limited to controls over moving media.
+// no progressive blur or chromatic dispersion over moving media.
 // Effect stack is drawInteractiveGlass.
 
 @Composable
@@ -520,6 +520,7 @@ fun Modifier.drawInteractiveGlass(
     minScrim: Float = GlassRecipe.MIN_SCRIM,
     maxScrim: Float = GlassRecipe.MAX_SCRIM,
     chromaticAberration: Boolean = false,
+    backdropAlpha: Float = 1f,
 ): Modifier =
     this
         .drawBackdrop(
@@ -561,6 +562,15 @@ fun Modifier.drawInteractiveGlass(
             },
             onDrawBackdrop = { drawBackdrop ->
                 drawBackdrop()
+                if (backdropAlpha < 1f) {
+                    // This dedicated layer contains only the sampled backdrop, never the icons.
+                    drawRect(
+                        color = Color.White.copy(alpha = backdropAlpha),
+                        topLeft = Offset(-size.width, -size.height),
+                        size = Size(size.width * 3f, size.height * 3f),
+                        blendMode = BlendMode.DstIn,
+                    )
+                }
             },
             onDrawSurface = {
                 val darken = lerp(minScrim, maxScrim, ((luminanceAnimation - 0.3f) / 0.5f).coerceIn(0f, 1f))
@@ -707,10 +717,11 @@ fun Modifier.liquidGlass(
         interaction = if (interactive) interaction else null,
         highlight = highlight,
         blurScale = if (clear) 0.45f else 1f,
-        // Captured video bypasses the screen scrim; bright frames still need readable white icons.
-        minScrim = if (mediaBackdrop) 0.42f else if (clear) 0.03f else GlassRecipe.MIN_SCRIM,
-        maxScrim = if (mediaBackdrop) 0.54f else if (clear) 0.08f else GlassRecipe.MAX_SCRIM,
+        minScrim = if (mediaBackdrop) 0.06f else if (clear) 0.03f else GlassRecipe.MIN_SCRIM,
+        maxScrim = if (mediaBackdrop) 0.12f else if (clear) 0.08f else GlassRecipe.MAX_SCRIM,
         chromaticAberration = false,
+        // A translucent static lens lets video show through without re-blurring it every frame.
+        backdropAlpha = if (mediaBackdrop) 0.18f else 1f,
     )
 }
 
