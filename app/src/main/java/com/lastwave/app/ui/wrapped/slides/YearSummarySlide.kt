@@ -44,6 +44,11 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.lastwave.app.ui.wrapped.components.IndexMark
+import com.lastwave.app.ui.wrapped.components.Prism
+import com.lastwave.app.ui.wrapped.components.PrismHairline
+import com.lastwave.app.ui.wrapped.components.PrismType
+import com.lastwave.app.ui.wrapped.components.chromeSheen
 import com.lastwave.app.R
 import com.lastwave.app.ui.theme.LayerBackdrop
 import com.lastwave.app.ui.theme.isDeviceGlassCapable
@@ -168,9 +173,9 @@ fun YearSummarySlide(
                     .background(
                         Brush.linearGradient(
                             if (isSun) {
-                                listOf(WrappedColors.GoldenAmber.copy(alpha = 0.16f), Color.Transparent, Color(0x26F97316))
+                                listOf(Color(0x22E9C98A), Color.Transparent, Color(0x267DF4FF))
                             } else {
-                                listOf(Color(0x285E0B15), Color.Transparent, Color(0x20F97316))
+                                listOf(Color(0x2A7B5CFF), Color.Transparent, Color(0x247DF4FF))
                             },
                         ),
                     ),
@@ -251,25 +256,14 @@ fun YearSummaryPosterCard(
                     translationY = (1f - p) * sectionRisePx
                 },
             ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Text(
-                        text = "ANNUAL ARCHIVE",
-                        style = WrappedType.monoSm.copy(letterSpacing = 1.4.sp),
-                        color = WrappedColors.IridescentPlatinum.copy(alpha = 0.85f),
-                    )
-                    Text(
-                        text = "WRAPPED ${stats.year}",
-                        style = WrappedType.monoSm.copy(letterSpacing = 1.4.sp),
-                        color = WrappedColors.SupernovaChampagne,
-                    )
-                }
-                Spacer(Modifier.height(8.dp))
-                HorizontalDivider(color = WrappedColors.IridescentPlatinum.copy(alpha = 0.2f))
-                Spacer(Modifier.height(10.dp))
+                IndexMark(
+                    index = 8,
+                    label = "Archive",
+                    trailing = "Wrapped ${stats.year}",
+                    clock = elapsedMsProvider,
+                    animated = animated,
+                )
+                Spacer(Modifier.height(14.dp))
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     verticalAlignment = Alignment.CenterVertically,
@@ -282,32 +276,29 @@ fun YearSummaryPosterCard(
                             .size(72.dp)
                             .shadow(10.dp, RoundedCornerShape(3.dp))
                             .clip(RoundedCornerShape(3.dp))
-                            .border(1.dp, WrappedColors.IridescentPlatinum.copy(alpha = 0.3f), RoundedCornerShape(3.dp)),
+                            .border(1.dp, Color.White.copy(alpha = 0.28f), RoundedCornerShape(3.dp)),
                     )
                     Column(modifier = Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
                         Text(
                             text = "SOUNDTRACK OF THE YEAR",
-                            style = WrappedType.monoSm.copy(letterSpacing = 1.2.sp),
-                            color = WrappedColors.SupernovaChampagne,
+                            style = PrismType.mono.copy(color = Prism.Cyan),
                         )
                         Text(
                             text = topSong?.title ?: "—",
-                            style = WrappedType.displayMdMobile.copy(fontSize = 23.sp, lineHeight = 27.sp),
-                            color = WrappedColors.IridescentPlatinum,
+                            style = PrismType.headline(22.sp),
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                         )
                         Text(
                             text = topSong?.artist ?: "—",
-                            style = WrappedType.titleMd,
-                            color = WrappedColors.IridescentPlatinum.copy(alpha = 0.85f),
+                            style = PrismType.serif(16.sp),
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                         )
                     }
                 }
                 Spacer(Modifier.height(12.dp))
-                HorizontalDivider(color = WrappedColors.IridescentPlatinum.copy(alpha = 0.2f))
+                PrismHairline()
             }
 
             // Stage 02: Primary Listening Statistics
@@ -332,20 +323,12 @@ fun YearSummaryPosterCard(
                     Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
                         Text(
                             text = WrappedMockData.formatCount(stats.minutes),
-                            style = androidx.compose.ui.text.TextStyle(
-                                fontFamily = PlayfairDisplayFont,
-                                fontWeight = FontWeight.Bold,
-                                fontSize = 42.sp,
-                                lineHeight = 42.sp,
-                                letterSpacing = (-1.4).sp,
-                                fontFeatureSettings = "tnum",
-                            ),
-                            color = WrappedColors.IridescentPlatinum,
+                            style = PrismType.numeral(46.sp),
+                            modifier = Modifier.chromeSheen(elapsedMsProvider, animated, delayMs = 1_600L),
                         )
                         Text(
                             text = "MINUTES LISTENED",
-                            style = WrappedType.monoSm.copy(letterSpacing = 1.2.sp),
-                            color = WrappedColors.IridescentPlatinum.copy(alpha = 0.80f),
+                            style = PrismType.mono,
                         )
                     }
                     Column(horizontalAlignment = Alignment.End, verticalArrangement = Arrangement.spacedBy(2.dp)) {
@@ -362,22 +345,12 @@ fun YearSummaryPosterCard(
                         }
                         Text(
                             text = genreLabel,
-                            style = WrappedType.monoSm.copy(letterSpacing = 1.2.sp),
-                            color = WrappedColors.IridescentPlatinum.copy(alpha = 0.80f),
+                            style = PrismType.mono,
                         )
                         Text(
                             text = stats.topGenre,
-                            style = WrappedType.headlineLg.copy(
-                                fontFamily = PlayfairDisplayFont,
-                                fontStyle = FontStyle.Italic,
-                                fontSize = adaptiveGenreSize,
-                                lineHeight = (adaptiveGenreSize.value + 4f).sp,
-                            ),
-                            color = if (stats.topGenreAvailable) {
-                                WrappedColors.SupernovaChampagne
-                            } else {
-                                WrappedColors.IridescentPlatinum.copy(alpha = 0.55f)
-                            },
+                            style = PrismType.serif(adaptiveGenreSize),
+                            color = if (stats.topGenreAvailable) Prism.Cyan else Prism.Dim,
                             textAlign = androidx.compose.ui.text.style.TextAlign.End,
                             maxLines = 2,
                             overflow = TextOverflow.Ellipsis,
@@ -386,7 +359,7 @@ fun YearSummaryPosterCard(
                     }
                 }
                 Spacer(Modifier.height(12.dp))
-                HorizontalDivider(color = WrappedColors.IridescentPlatinum.copy(alpha = 0.2f))
+                PrismHairline()
             }
 
             // Stage 03: Dual Top Five Artists & Songs Columns
@@ -411,23 +384,23 @@ fun YearSummaryPosterCard(
                 ) {
                     RankedMiniList(
                         heading = "TOP ARTISTS",
-                        headingColor = WrappedColors.IridescentPlatinum.copy(alpha = 0.85f),
+                        headingColor = Prism.Silver,
                         items = stats.artists.map { it.name },
                         modifier = Modifier.weight(1f),
                     )
                     VerticalDivider(
-                        color = WrappedColors.IridescentPlatinum.copy(alpha = 0.2f),
+                        color = Color.White.copy(alpha = 0.12f),
                         modifier = Modifier.fillMaxHeight(),
                     )
                     RankedMiniList(
                         heading = "TOP SONGS",
-                        headingColor = WrappedColors.SupernovaChampagne,
+                        headingColor = Prism.Cyan,
                         items = stats.songs.map { it.title },
                         modifier = Modifier.weight(1f),
                     )
                 }
                 Spacer(Modifier.height(12.dp))
-                HorizontalDivider(color = WrappedColors.IridescentPlatinum.copy(alpha = 0.2f))
+                PrismHairline()
             }
 
             // Stage 04: Synchronized Listening Archetype Signature + Sculpture
@@ -456,13 +429,11 @@ fun YearSummaryPosterCard(
                 ) {
                     Text(
                         text = "LISTENING ARCHETYPE",
-                        style = WrappedType.monoSm.copy(letterSpacing = 1.2.sp),
-                        color = WrappedColors.SupernovaChampagne,
+                        style = PrismType.mono.copy(color = Prism.Cyan),
                     )
                     Text(
-                        text = "${variant.prefix} ${variant.title}",
-                        style = WrappedType.headlineLg,
-                        color = WrappedColors.IridescentPlatinum,
+                        text = "${variant.prefix} ${variant.title}".uppercase(),
+                        style = PrismType.sculpt(26.sp),
                     )
                 }
                 Image(
@@ -485,7 +456,7 @@ fun YearSummaryPosterCard(
                     )
                 },
             ) {
-                HorizontalDivider(color = WrappedColors.IridescentPlatinum.copy(alpha = 0.15f))
+                PrismHairline()
                 Spacer(Modifier.height(8.dp))
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -493,13 +464,11 @@ fun YearSummaryPosterCard(
                 ) {
                     Text(
                         text = "LASTWAVE WRAPPED",
-                        style = WrappedType.monoSm.copy(letterSpacing = 1.4.sp),
-                        color = WrappedColors.IridescentPlatinum.copy(alpha = 0.65f),
+                        style = PrismType.mono,
                     )
                     Text(
                         text = "${stats.year} ARCHIVE",
-                        style = WrappedType.monoSm.copy(letterSpacing = 1.4.sp),
-                        color = WrappedColors.IridescentPlatinum.copy(alpha = 0.65f),
+                        style = PrismType.mono,
                     )
                 }
             }
@@ -517,8 +486,7 @@ private fun RankedMiniList(
     Column(modifier = modifier, verticalArrangement = Arrangement.spacedBy(5.dp)) {
         Text(
             text = heading,
-            style = WrappedType.monoSm.copy(letterSpacing = 1.2.sp),
-            color = headingColor,
+            style = PrismType.mono.copy(color = headingColor),
         )
         items.forEachIndexed { idx, label ->
             Row(
@@ -527,17 +495,11 @@ private fun RankedMiniList(
             ) {
                 Text(
                     text = WrappedMockData.slideOrder(idx),
-                    style = WrappedType.monoSm.copy(fontSize = 10.sp),
-                    color = if (idx == 0) WrappedColors.SupernovaChampagne else WrappedColors.IridescentPlatinum.copy(alpha = 0.78f),
+                    style = PrismType.mono.copy(color = if (idx == 0) Prism.Cyan else Prism.Dim),
                 )
                 Text(
                     text = label,
-                    style = if (idx == 0) {
-                        WrappedType.labelLg.copy(fontFamily = PlayfairDisplayFont)
-                    } else {
-                        WrappedType.bodyMd.copy(fontSize = 13.sp, lineHeight = 16.sp)
-                    },
-                    color = if (idx == 0) WrappedColors.IridescentPlatinum else WrappedColors.IridescentPlatinum.copy(alpha = 0.92f),
+                    style = if (idx == 0) PrismType.title.copy(fontSize = 13.5.sp) else PrismType.body.copy(fontSize = 12.5.sp, lineHeight = 16.sp),
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
