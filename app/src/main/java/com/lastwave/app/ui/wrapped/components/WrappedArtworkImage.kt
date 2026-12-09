@@ -23,7 +23,6 @@ import coil.request.ImageRequest
 import com.lastwave.app.ui.wrapped.data.WrappedArtist
 import com.lastwave.app.ui.wrapped.data.WrappedColors
 import com.lastwave.app.ui.wrapped.data.WrappedTrack
-import com.lastwave.app.ui.wrapped.theme.PlayfairDisplayFont
 import java.util.Locale
 
 @Composable
@@ -154,19 +153,9 @@ fun WrappedArtistPortrait(
 
 @Composable
 private fun TrackArtworkFallback(modifier: Modifier = Modifier) {
-    Box(
-        modifier = modifier.background(
-            Brush.linearGradient(
-                listOf(Color(0xFF1A2234), Color(0xFF0A0E19)),
-            ),
-        ),
-        contentAlignment = Alignment.Center,
-    ) {
-        Icon(
-            imageVector = Icons.Rounded.MusicNote,
-            contentDescription = null,
-            tint = WrappedColors.IridescentPlatinum.copy(alpha = 0.45f),
-        )
+    val palette = com.lastwave.app.ui.wrapped.theme.LocalWrappedPalette.current
+    Box(modifier = modifier.background(palette.accent.copy(alpha = 0.28f)), contentAlignment = Alignment.Center) {
+        Icon(imageVector = Icons.Rounded.MusicNote, contentDescription = null, tint = palette.fg)
     }
 }
 
@@ -176,23 +165,8 @@ private fun ArtistPortraitFallback(
     accentColor: Color,
     modifier: Modifier = Modifier,
 ) {
-    Box(
-        modifier = modifier.background(
-            Brush.radialGradient(
-                listOf(accentColor.copy(alpha = 0.22f), Color(0xFF07131D)),
-            ),
-        ),
-        contentAlignment = Alignment.Center,
-    ) {
-        Text(
-            text = initials,
-            style = androidx.compose.ui.text.TextStyle(
-                fontFamily = PlayfairDisplayFont,
-                fontWeight = FontWeight.Bold,
-                fontSize = 44.sp,
-                letterSpacing = (-1).sp,
-            ),
-            color = WrappedColors.IridescentPlatinum.copy(alpha = 0.72f),
-        )
+    val palette = com.lastwave.app.ui.wrapped.theme.LocalWrappedPalette.current
+    Box(modifier = modifier.background(accentColor.copy(alpha = 0.32f)), contentAlignment = Alignment.Center) {
+        Text(text = initials, style = Xp.hero(24.sp, weight = 760), color = palette.fg)
     }
 }
