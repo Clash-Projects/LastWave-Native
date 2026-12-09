@@ -332,6 +332,7 @@ import com.lastwave.app.ui.theme.liquidGlassSource
 import com.lastwave.app.ui.theme.isLiquidGlassBackdropSupported
 import com.lastwave.app.ui.theme.LocalLiquidGlassBackdrop
 import com.lastwave.app.data.repository.pickArtworkAccent
+import com.lastwave.app.ui.theme.LocalLiquidGlassMediaBackdrop
 import com.lastwave.app.ui.theme.LocalLiquidGlassClearControls
 import com.lastwave.app.ui.theme.LocalLiquidGlassOverlayBackdrop
 import com.lastwave.app.ui.theme.LiquidGlassPreset
@@ -761,6 +762,7 @@ internal fun FullPlayer(
     CompositionLocalProvider(
         LocalLiquidGlassBackdrop provides if (fullGlass) playerBackdrop else null,
         LocalLiquidGlassClearControls provides fullGlass,
+        LocalLiquidGlassMediaBackdrop provides ((canvasMotionVisible || isFullBleedVideo) && currentTab == FullPlayerTab.NOW_PLAYING),
         LocalLiquidGlassOverlayBackdrop provides if (fullGlass) playerBackdrop else null,
         LocalIsDarkTheme provides !isThemeLight,
         LocalPlayerForeground provides playerForeground,

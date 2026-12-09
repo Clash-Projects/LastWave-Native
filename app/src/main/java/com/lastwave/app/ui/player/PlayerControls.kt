@@ -355,6 +355,8 @@ internal fun MainControls(state: MusicPlayerState, player: MusicPlayer, isTransl
         return
     }
     val playerForeground = LocalPlayerForeground.current
+    // The player background can be dark even while the app uses a light surface scheme.
+    val sideContainer = liquidGlassContainerColor(playerForeground.copy(alpha = 0.14f))
     val scope = rememberCoroutineScope()
     val prevInteraction = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
     val isPrevPressed by prevInteraction.collectIsPressedAsState()
@@ -406,8 +408,8 @@ internal fun MainControls(state: MusicPlayerState, player: MusicPlayer, isTransl
             },
             interactionSource = prevInteraction,
             shape = CircleShape,
-            color = liquidGlassContainerColor(if (isTranslucent) playerForeground.copy(alpha = 0.14f) else MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.40f)),
-            contentColor = if (isTranslucent) playerForeground.copy(alpha = 0.94f) else MaterialTheme.colorScheme.onSurface,
+            color = sideContainer,
+            contentColor = playerForeground,
             tonalElevation = 0.dp,
             shadowElevation = 0.dp,
             modifier = Modifier
@@ -510,8 +512,8 @@ internal fun MainControls(state: MusicPlayerState, player: MusicPlayer, isTransl
             },
             interactionSource = nextInteraction,
             shape = CircleShape,
-            color = liquidGlassContainerColor(if (isTranslucent) playerForeground.copy(alpha = 0.14f) else MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.40f)),
-            contentColor = if (isTranslucent) playerForeground.copy(alpha = 0.94f) else MaterialTheme.colorScheme.onSurface,
+            color = sideContainer,
+            contentColor = playerForeground,
             tonalElevation = 0.dp,
             shadowElevation = 0.dp,
             modifier = Modifier

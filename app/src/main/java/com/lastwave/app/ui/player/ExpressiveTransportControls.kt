@@ -93,7 +93,7 @@ internal fun ExpressiveTransportControls(design: NowPlayingDesign, state: MusicP
     val scheme = MaterialTheme.colorScheme
     val glass = LocalLiquidGlass.current
     val foreground = LocalPlayerForeground.current
-    val secondaryColor = if (glass) foreground.copy(alpha = 0.14f) else scheme.secondaryContainer
+    val sideColor = liquidGlassContainerColor(foreground.copy(alpha = 0.14f))
     val primaryColor = if (glass) foreground.copy(alpha = 0.14f) else scheme.primary
     Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(16.dp, Alignment.CenterHorizontally), verticalAlignment = Alignment.CenterVertically) {
         LiquidGlassSurface(
@@ -105,8 +105,8 @@ internal fun ExpressiveTransportControls(design: NowPlayingDesign, state: MusicP
                 player.previous()
             },
             shape = shape,
-            color = liquidGlassContainerColor(secondaryColor),
-            contentColor = if (glass) foreground else scheme.onSecondaryContainer,
+            color = sideColor,
+            contentColor = foreground,
             glassModifier = Modifier.liquidGlassChrome(shape, glass, LiquidGlassPreset.PlayerControls, interactionSource = previousInteraction),
             interactionSource = previousInteraction,
             modifier = Modifier.size(52.dp).graphicsLayer { scaleX = previousScale; scaleY = previousScale },
@@ -161,8 +161,8 @@ internal fun ExpressiveTransportControls(design: NowPlayingDesign, state: MusicP
                 player.next()
             },
             shape = shape,
-            color = liquidGlassContainerColor(secondaryColor),
-            contentColor = if (glass) foreground else scheme.onSecondaryContainer,
+            color = sideColor,
+            contentColor = foreground,
             glassModifier = Modifier.liquidGlassChrome(shape, glass, LiquidGlassPreset.PlayerControls, interactionSource = nextInteraction),
             interactionSource = nextInteraction,
             modifier = Modifier.size(52.dp).graphicsLayer { scaleX = nextScale; scaleY = nextScale },

@@ -109,40 +109,39 @@ fun ListeningStatsScreen(
                         checkedContentColor = MaterialTheme.colorScheme.onPrimaryContainer,
                     )
                     Row(
-                        modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
-                        horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween),
-                    ) {
-                        StatsTimeRange.entries.forEachIndexed { index, range ->
-                            FilledTonalToggleButton(
-                                checked = state.selectedRange == range,
-                                onCheckedChange = { viewModel.setTimeRange(range) },
-                                shapes = when (index) {
-                                    0 -> ButtonGroupDefaults.connectedLeadingButtonShapes()
-                                    StatsTimeRange.entries.lastIndex -> ButtonGroupDefaults.connectedTrailingButtonShapes()
-                                    else -> ButtonGroupDefaults.connectedMiddleButtonShapes()
-                                },
-                                colors = colors,
-                                contentPadding = PaddingValues(horizontal = 14.dp, vertical = 10.dp),
-                                modifier = Modifier.heightIn(min = 48.dp),
-                            ) {
-                                Text(range.label, style = MaterialTheme.typography.labelLarge, maxLines = 1)
-                            }
-                        }
-                    }
-                }
-                item {
-                    Row(
                         modifier = Modifier.fillMaxWidth(),
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.SpaceBetween,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
-                        ListeningSourceMenu(
-                            options = state.sources,
-                            selected = state.selectedSource,
-                            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-                            onSelect = viewModel::selectSource,
-                            modifier = Modifier.weight(1f, fill = false),
-                        )
+                        Row(
+                            modifier = Modifier.weight(1f).horizontalScroll(rememberScrollState()),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween),
+                        ) {
+                            ListeningSourceMenu(
+                                options = state.sources,
+                                selected = state.selectedSource,
+                                containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                                onSelect = viewModel::selectSource,
+                            )
+                            Spacer(Modifier.width(8.dp))
+                            StatsTimeRange.entries.forEachIndexed { index, range ->
+                                FilledTonalToggleButton(
+                                    checked = state.selectedRange == range,
+                                    onCheckedChange = { viewModel.setTimeRange(range) },
+                                    shapes = when (index) {
+                                        0 -> ButtonGroupDefaults.connectedLeadingButtonShapes()
+                                        StatsTimeRange.entries.lastIndex -> ButtonGroupDefaults.connectedTrailingButtonShapes()
+                                        else -> ButtonGroupDefaults.connectedMiddleButtonShapes()
+                                    },
+                                    colors = colors,
+                                    contentPadding = PaddingValues(horizontal = 14.dp, vertical = 10.dp),
+                                    modifier = Modifier.heightIn(min = 48.dp),
+                                ) {
+                                    Text(range.label, style = MaterialTheme.typography.labelLarge, maxLines = 1)
+                                }
+                            }
+                        }
                         IconButton(
                             onClick = viewModel::refresh,
                             enabled = !state.isRefreshing && !state.isLoading,
@@ -398,17 +397,16 @@ private fun ListeningSourceMenu(
     selected: HomeStatsSource,
     containerColor: Color,
     onSelect: (HomeStatsSource) -> Unit,
-    modifier: Modifier = Modifier,
 ) {
     var expanded by remember { mutableStateOf(false) }
-    Box(modifier) {
+    Box {
         Surface(
             onClick = { expanded = true },
             shape = RoundedCornerShape(24.dp),
             color = containerColor,
         ) {
             Row(Modifier.heightIn(min = 48.dp).padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text(selected.label.substringBefore(" ("), style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis, modifier = Modifier.weight(1f, fill = false))
+                Text(selected.label.substringBefore(" ("), style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
                 Spacer(Modifier.width(4.dp))
                 Icon(Icons.Rounded.ExpandMore, "Choose statistics provider", modifier = Modifier.size(18.dp))
             }
