@@ -420,7 +420,9 @@ internal fun TvFriendsScreen(onNavigate: (String) -> Unit, viewModel: HomeViewMo
         item(key = "title") { TvHeading("Friends") }
         if (!state.isLoadingFriends && state.friends.isEmpty()) item(key = "retry") { TvButton("Retry loading friends", viewModel::openFriendsSheet) }
         if (state.isLoadingFriends) item(key = "loading") { TvMessage("Loading friends…") }
-        if (!state.isLoadingFriends && state.friends.isEmpty()) item(key = "empty") { TvMessage("Connect Last.fm to see your friends and their music.") }
+        if (!state.isLoadingFriends && state.friends.isEmpty()) item(key = "empty") {
+            TvMessage(state.friendsError ?: "Connect Last.fm to see your friends and their music.")
+        }
         items(state.sortedFriends, key = { it.name }) { friend ->
             TvTrackRow(friend.displayName, friend.name, friend.avatarUrl, {
                 onNavigate(Screen.FriendProfile.createRoute(friend.name, friend.displayName, friend.avatarUrl))
