@@ -40,7 +40,7 @@ class WearApp : Application(), ImageLoaderFactory {
             io.sentry.android.core.SentryAndroid.init(this) { options ->
                 options.dsn = BuildConfig.SENTRY_DSN
                 options.environment = if (BuildConfig.DEBUG) "debug" else "production"
-                options.tracesSampleRate = if (BuildConfig.DEBUG) 1.0 else 0.1
+                options.tracesSampleRate = if (BuildConfig.DEBUG) 1.0 else 0.02
                 options.logs.isEnabled = true
                 options.isAnrEnabled = true
                 // No replay on the watch: small screen, tight battery.

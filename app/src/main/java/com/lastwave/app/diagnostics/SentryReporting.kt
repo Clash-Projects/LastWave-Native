@@ -23,13 +23,14 @@ object SentryReporting {
         SentryAndroid.init(context.applicationContext) { options ->
             options.dsn = BuildConfig.SENTRY_DSN
             options.environment = if (BuildConfig.DEBUG) "debug" else "production"
-            // Every trace while developing; 10% in production.
-            options.tracesSampleRate = if (BuildConfig.DEBUG) 1.0 else 0.1
+            // Sized for ~50K users on the Sponsored Business quota (5M errors, 1B spans,
+            // 100K replays, 5GB logs a month): every crash, a small slice of the rest.
+            options.tracesSampleRate = if (BuildConfig.DEBUG) 1.0 else 0.02
             options.logs.isEnabled = true
             options.isAnrEnabled = true
-            // Replays mask text and images by default; always kept for sessions with an error.
-            options.sessionReplay.onErrorSampleRate = 1.0
-            options.sessionReplay.sessionSampleRate = if (BuildConfig.DEBUG) 1.0 else 0.1
+            // Replays (text and images masked) only around errors, and only a quarter of those.
+            options.sessionReplay.onErrorSampleRate = if (BuildConfig.DEBUG) 1.0 else 0.25
+            options.sessionReplay.sessionSampleRate = if (BuildConfig.DEBUG) 1.0 else 0.0
             options.isSendDefaultPii = false
         }
     }
