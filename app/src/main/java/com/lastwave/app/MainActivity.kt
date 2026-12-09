@@ -216,11 +216,6 @@ open class MainShellActivity : androidx.fragment.app.FragmentActivity() {
                         LocalArtworkViewModel provides artworkVm,
                         LocalArtworkCellular provides artworkCellular,
                     ) {
-                        PlayerHost(
-                            hasBottomNavigation = hasBottomNavigation,
-                            material3NavigationEnabled = themeState.md3NavBar,
-                            hideMiniPlayer = isJamScreen || isWrappedScreen,
-                            webContentScreen = isWebLoginScreen,
                         LaunchBrandHost(
                             splash = launchSplash,
                             appIcon = launchIcon,
@@ -229,7 +224,7 @@ open class MainShellActivity : androidx.fragment.app.FragmentActivity() {
                             PlayerHost(
                                 hasBottomNavigation = hasBottomNavigation,
                                 material3NavigationEnabled = themeState.md3NavBar,
-                                hideMiniPlayer = isJamScreen,
+                                hideMiniPlayer = isJamScreen || isWrappedScreen,
                                 webContentScreen = isWebLoginScreen,
                             ) {
                                 LastWaveNavHost(navController)
