@@ -108,6 +108,7 @@ import androidx.compose.material.icons.rounded.Wifi
 import androidx.compose.material.icons.rounded.SignalCellularAlt
 import com.lastwave.app.util.BatteryOptimizationHelper
 import androidx.compose.material.icons.rounded.Code
+import androidx.compose.material.icons.rounded.BugReport
 import androidx.compose.material.icons.rounded.ChevronRight
 import androidx.compose.material.icons.rounded.CloudDownload
 import androidx.compose.material.icons.rounded.CloudSync
@@ -2691,7 +2692,8 @@ fun SettingsScreen(
                         item {
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     SectionLabel(stringResource(R.string.settings_section_about))
-                    SettingsGroup(rowCount = 4) { index, position ->
+                    var crashReporting by remember { mutableStateOf(com.lastwave.app.diagnostics.SentryReporting.isEnabled(context)) }
+                    SettingsGroup(rowCount = 5) { index, position ->
                         when (index) {
                             0 -> SettingsActionCard(
                                 icon = Icons.AutoMirrored.Rounded.Send,
@@ -2745,6 +2747,20 @@ fun SettingsScreen(
                                 onClick = { viewModel.exportDiagnostics() },
                                 position = position,
                                 isHighlighted = (highlightedSettingId == "about.diagnostics"),
+                            )
+                            4 -> SettingsToggleCard(
+                                icon = Icons.Rounded.BugReport,
+                                iconContainer = MaterialTheme.colorScheme.errorContainer,
+                                iconTint = MaterialTheme.colorScheme.onErrorContainer,
+                                title = stringResource(R.string.settings_crash_reporting),
+                                subtitle = stringResource(R.string.settings_crash_reporting_sub),
+                                checked = crashReporting,
+                                onCheckedChange = { enabled ->
+                                    crashReporting = enabled
+                                    com.lastwave.app.diagnostics.SentryReporting.setEnabled(context, enabled)
+                                },
+                                position = position,
+                                isHighlighted = (highlightedSettingId == "about.crash_reporting"),
                             )
                         }
                     }

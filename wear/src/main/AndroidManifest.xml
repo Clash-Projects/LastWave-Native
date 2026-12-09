@@ -17,6 +17,8 @@
         android:label="@string/app_name"
         android:supportsRtl="true"
         android:theme="@android:style/Theme.DeviceDefault">
+        <!-- Sentry starts from the Application so it can honour the Settings switch. -->
+        <meta-data android:name="io.sentry.auto-init" android:value="false" />
 
         <uses-library android:name="com.google.android.wearable" android:required="false" />
 

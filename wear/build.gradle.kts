@@ -5,6 +5,7 @@ plugins {
     alias(libs.plugins.kotlin.android)
     alias(libs.plugins.kotlin.compose)
     alias(libs.plugins.kotlin.serialization)
+    alias(libs.plugins.sentry)
 }
 
 // The Data Layer requires identical application IDs and signing certificates.
@@ -21,6 +22,9 @@ android {
         targetSdk = 35
         versionCode = phoneAndroid.defaultConfig.versionCode
         versionName = phoneAndroid.defaultConfig.versionName
+        val sentryDsn = System.getenv("SENTRY_WEAR_DSN")?.takeIf { it.isNotBlank() }
+            ?: "https://4ea69f5c547a9da7a00367a3b130f037@o4512566880501760.ingest.de.sentry.io/4512572920299600"
+        buildConfigField("String", "SENTRY_DSN", "\"$sentryDsn\"")
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
@@ -52,6 +56,7 @@ android {
 
     buildFeatures {
         compose = true
+        buildConfig = true
     }
 
     lint {
@@ -79,6 +84,7 @@ dependencies {
     implementation("androidx.media3:media3-session:1.2.1")
     implementation("androidx.media3:media3-datasource:1.2.1")
     implementation(libs.okhttp.core)
+    implementation(libs.sentry.android)
     implementation(project(":core"))
 
     implementation(platform(libs.androidx.compose.bom))
@@ -120,4 +126,32 @@ dependencies {
     androidTestImplementation("androidx.test.ext:junit:1.2.1")
     androidTestImplementation("androidx.test.uiautomator:uiautomator:2.3.0")
     debugImplementation("androidx.compose.ui:ui-test-manifest")
+}
+
+// Sentry: with SENTRY_AUTH_TOKEN (CI secret) each release build uploads its R8 mapping,
+// source context and native symbols so crashes read as real code. Without it nothing uploads.
+sentry {
+    val sentryToken = System.getenv("SENTRY_AUTH_TOKEN")?.takeIf { it.isNotBlank() }
+    org.set("clash-projects")
+    projectName.set("lastwave-wear")
+    authToken.set(sentryToken)
+    autoUploadProguardMapping.set(sentryToken != null)
+    includeSourceContext.set(sentryToken != null)
+    autoInstallation { enabled.set(false) }
+    tracingInstrumentation {
+        enabled.set(true)
+        // No FILE_IO: one span per file read would eat the span quota at 50K users.
+        features.set(
+            setOf(
+                io.sentry.android.gradle.extensions.InstrumentationFeature.DATABASE,
+                io.sentry.android.gradle.extensions.InstrumentationFeature.OKHTTP,
+                io.sentry.android.gradle.extensions.InstrumentationFeature.COMPOSE,
+            ),
+        )
+        // Errors only: the app logs warnings constantly, which would fill the 5GB log quota.
+        logcat {
+            enabled.set(true)
+            minLevel.set(io.sentry.android.gradle.instrumentation.logcat.LogcatLevel.ERROR)
+        }
+    }
 }

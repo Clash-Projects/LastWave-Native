@@ -1578,4 +1578,6 @@
     <string name="recognize_error_network">The recognition service could not be reached. Check your connection and try again.</string>
     <string name="set_cat_wear">Wear OS</string>
     <string name="set_cat_wear_sub">Remote playback and selected playlists</string>
+    <string name="settings_crash_reporting">Crash reporting</string>
+    <string name="settings_crash_reporting_sub">Send crash and error reports to Sentry to help fix bugs</string>
 </resources>

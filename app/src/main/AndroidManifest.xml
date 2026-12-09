@@ -73,6 +73,8 @@
         android:hardwareAccelerated="true"
         android:largeHeap="true"
         android:enableOnBackInvokedCallback="true">
+        <!-- Sentry starts from the Application so it can honour the Settings switch. -->
+        <meta-data android:name="io.sentry.auto-init" android:value="false" />
 
         <meta-data
             android:name="com.google.android.gms.cast.framework.OPTIONS_PROVIDER_CLASS_NAME"
