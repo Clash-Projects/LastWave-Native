@@ -5,7 +5,10 @@ on:
 permissions:
   contents: read
 env:
-  CMAKE_BUILD_PARALLEL_LEVEL: 16
+  CMAKE_BUILD_PARALLEL_LEVEL: ${{ vars.USE_BLACKSMITH != 'false' && '16' || '4' }}
+  GRADLE_MAX_WORKERS: ${{ vars.USE_BLACKSMITH != 'false' && '16' || '4' }}
+  GRADLE_HEAP: ${{ vars.USE_BLACKSMITH != 'false' && '-Xmx10g' || '-Xmx6g' }}
+  KOTLIN_HEAP: ${{ vars.USE_BLACKSMITH != 'false' && '-Xmx4g' || '-Xmx3g' }}
   NINJA_STATUS: "[%f/%t %es] "
   CCACHE_DIR: ${{ github.workspace }}/.ccache
   CCACHE_MAXSIZE: 500M
@@ -46,18 +49,18 @@ jobs:
         run: |
           chmod +x gradlew
           set +e
-          ./gradlew :app:testDebugUnitTest --tests 'com.lastwave.app.ui.settings.UiStringsTest' --tests 'com.lastwave.app.ui.home.HomeExtraStatsTest' --tests 'com.lastwave.app.ui.playlist.PlaylistMoveTracksTest' --tests 'com.lastwave.app.ui.playlist.PlaylistReorderRequestsTest' --tests 'com.lastwave.app.data.local.NowPlayingMiniLyricsPreferenceTest' -Dorg.gradle.jvmargs="-Xmx10g -XX:+UseParallelGC -XX:MaxMetaspaceSize=1g" -Dkotlin.daemon.jvmargs="-Xmx4g -XX:+UseParallelGC" --parallel --build-cache --max-workers=16 --profile --stacktrace -PtargetAbis=arm64-v8a 2>&1 | tee validation-tests.log
+          ./gradlew :app:testDebugUnitTest --tests 'com.lastwave.app.ui.settings.UiStringsTest' --tests 'com.lastwave.app.ui.home.HomeExtraStatsTest' --tests 'com.lastwave.app.ui.playlist.PlaylistMoveTracksTest' --tests 'com.lastwave.app.ui.playlist.PlaylistReorderRequestsTest' --tests 'com.lastwave.app.data.local.NowPlayingMiniLyricsPreferenceTest' -Dorg.gradle.jvmargs="${GRADLE_HEAP} -XX:+UseParallelGC -XX:MaxMetaspaceSize=1g" -Dkotlin.daemon.jvmargs="${KOTLIN_HEAP} -XX:+UseParallelGC" --parallel --build-cache --max-workers="${GRADLE_MAX_WORKERS}" --profile --stacktrace -PtargetAbis=arm64-v8a 2>&1 | tee validation-tests.log
           result=${PIPESTATUS[0]}
           set -e
           if [ "$result" -ne 0 ] && grep -Eq "429|Could not GET|Could not download" validation-tests.log; then
             sleep 15
-            ./gradlew :app:testDebugUnitTest --tests 'com.lastwave.app.ui.settings.UiStringsTest' --tests 'com.lastwave.app.ui.home.HomeExtraStatsTest' --tests 'com.lastwave.app.ui.playlist.PlaylistMoveTracksTest' --tests 'com.lastwave.app.ui.playlist.PlaylistReorderRequestsTest' --tests 'com.lastwave.app.data.local.NowPlayingMiniLyricsPreferenceTest' -Dorg.gradle.jvmargs="-Xmx10g -XX:+UseParallelGC -XX:MaxMetaspaceSize=1g" -Dkotlin.daemon.jvmargs="-Xmx4g -XX:+UseParallelGC" --parallel --build-cache --max-workers=16 --profile --stacktrace -PtargetAbis=arm64-v8a
+            ./gradlew :app:testDebugUnitTest --tests 'com.lastwave.app.ui.settings.UiStringsTest' --tests 'com.lastwave.app.ui.home.HomeExtraStatsTest' --tests 'com.lastwave.app.ui.playlist.PlaylistMoveTracksTest' --tests 'com.lastwave.app.ui.playlist.PlaylistReorderRequestsTest' --tests 'com.lastwave.app.data.local.NowPlayingMiniLyricsPreferenceTest' -Dorg.gradle.jvmargs="${GRADLE_HEAP} -XX:+UseParallelGC -XX:MaxMetaspaceSize=1g" -Dkotlin.daemon.jvmargs="${KOTLIN_HEAP} -XX:+UseParallelGC" --parallel --build-cache --max-workers="${GRADLE_MAX_WORKERS}" --profile --stacktrace -PtargetAbis=arm64-v8a
           else
             exit "$result"
           fi
       - name: Build Debug APK
         if: always()
-        run: ./gradlew :app:assembleDebug -Dorg.gradle.jvmargs="-Xmx10g -XX:+UseParallelGC -XX:MaxMetaspaceSize=1g" -Dkotlin.daemon.jvmargs="-Xmx4g -XX:+UseParallelGC" --parallel --build-cache --max-workers=16 --profile --stacktrace -PtargetAbis=arm64-v8a
+        run: ./gradlew :app:assembleDebug -Dorg.gradle.jvmargs="${GRADLE_HEAP} -XX:+UseParallelGC -XX:MaxMetaspaceSize=1g" -Dkotlin.daemon.jvmargs="${KOTLIN_HEAP} -XX:+UseParallelGC" --parallel --build-cache --max-workers="${GRADLE_MAX_WORKERS}" --profile --stacktrace -PtargetAbis=arm64-v8a
       - name: Upload validation reports and APK
         if: always()
         uses: actions/upload-artifact@v7

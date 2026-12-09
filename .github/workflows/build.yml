@@ -19,7 +19,10 @@ on:
         default: false
 
 env:
-  CMAKE_BUILD_PARALLEL_LEVEL: 16
+  CMAKE_BUILD_PARALLEL_LEVEL: ${{ vars.USE_BLACKSMITH != 'false' && '16' || '4' }}
+  GRADLE_MAX_WORKERS: ${{ vars.USE_BLACKSMITH != 'false' && '16' || '4' }}
+  GRADLE_HEAP: ${{ vars.USE_BLACKSMITH != 'false' && '-Xmx10g' || '-Xmx6g' }}
+  KOTLIN_HEAP: ${{ vars.USE_BLACKSMITH != 'false' && '-Xmx4g' || '-Xmx3g' }}
   NINJA_STATUS: "[%f/%t %es] "
   CCACHE_DIR: ${{ github.workspace }}/.ccache
   CCACHE_MAXSIZE: 500M
@@ -95,9 +98,9 @@ jobs:
           --tests 'com.lastwave.app.data.repository.ScrobbleRepositoryTest'
           --tests 'com.lastwave.app.data.backup.BackupScrobblerCredentialsTest'
           --tests 'com.lastwave.app.ui.settings.SettingsClearAllDataTest'
-          -Dorg.gradle.jvmargs="-Xmx10g -XX:+UseParallelGC -XX:MaxMetaspaceSize=1g"
-          -Dkotlin.daemon.jvmargs="-Xmx4g -XX:+UseParallelGC"
-          --parallel --build-cache --max-workers=16 --profile --stacktrace
+          -Dorg.gradle.jvmargs="${GRADLE_HEAP} -XX:+UseParallelGC -XX:MaxMetaspaceSize=1g"
+          -Dkotlin.daemon.jvmargs="${KOTLIN_HEAP} -XX:+UseParallelGC"
+          --parallel --build-cache --max-workers="${GRADLE_MAX_WORKERS}" --profile --stacktrace
 
       - name: Print slowest Gradle tasks
         if: always()
@@ -195,9 +198,9 @@ jobs:
           RELEASE_KEY_PASSWORD: ${{ secrets.KEY_PASSWORD || secrets.RELEASE_KEY_PASSWORD }}
         run: >-
           ./gradlew :app:assembleRelease
-          -Dorg.gradle.jvmargs="-Xmx10g -XX:+UseParallelGC -XX:MaxMetaspaceSize=1g"
-          -Dkotlin.daemon.jvmargs="-Xmx4g -XX:+UseParallelGC"
-          --parallel --build-cache --max-workers=16 --profile --stacktrace
+          -Dorg.gradle.jvmargs="${GRADLE_HEAP} -XX:+UseParallelGC -XX:MaxMetaspaceSize=1g"
+          -Dkotlin.daemon.jvmargs="${KOTLIN_HEAP} -XX:+UseParallelGC"
+          --parallel --build-cache --max-workers="${GRADLE_MAX_WORKERS}" --profile --stacktrace
 
       - name: Print slowest Gradle tasks
         if: always()
