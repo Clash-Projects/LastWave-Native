@@ -245,6 +245,14 @@ android {
     defaultConfig {
         applicationId = if (vivoOrigin) "com.tencent.qqmusic" else "com.lastwave.app"
         buildConfigField("boolean", "VIVO_ORIGIN", vivoOrigin.toString())
+        // Sentry project per app: the TV build reports to its own project. SENTRY_DSN overrides.
+        val sentryDsn = System.getenv("SENTRY_DSN")?.takeIf { it.isNotBlank() }
+            ?: if (providers.gradleProperty("androidTv").orNull.toBoolean()) {
+                "https://03cf18e273155a1f625a06645baff5dd@o4512566880501760.ingest.de.sentry.io/4512572920037456"
+            } else {
+                "https://a963185e8e3e4de25d31bff6dc10b1c9@o4512566880501760.ingest.de.sentry.io/4512572919709776"
+            }
+        buildConfigField("String", "SENTRY_DSN", "\"$sentryDsn\"")
         minSdk = (project.findProperty("minSdk") as? String)?.toIntOrNull() ?: 29
         targetSdk = 35
         versionCode = 41
@@ -488,6 +496,7 @@ dependencies {
     implementation(libs.hilt.navigation.compose)
 
     implementation(libs.kotlinx.coroutines.android)
+    implementation(libs.sentry.android)
     implementation(libs.kotlinx.serialization.json)
     implementation(libs.kotlinx.serialization.protobuf)
 

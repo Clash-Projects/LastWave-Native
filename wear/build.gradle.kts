@@ -21,6 +21,9 @@ android {
         targetSdk = 35
         versionCode = phoneAndroid.defaultConfig.versionCode
         versionName = phoneAndroid.defaultConfig.versionName
+        val sentryDsn = System.getenv("SENTRY_WEAR_DSN")?.takeIf { it.isNotBlank() }
+            ?: "https://4ea69f5c547a9da7a00367a3b130f037@o4512566880501760.ingest.de.sentry.io/4512572920299600"
+        buildConfigField("String", "SENTRY_DSN", "\"$sentryDsn\"")
 
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
     }
@@ -52,6 +55,7 @@ android {
 
     buildFeatures {
         compose = true
+        buildConfig = true
     }
 
     lint {
@@ -79,6 +83,7 @@ dependencies {
     implementation("androidx.media3:media3-session:1.2.1")
     implementation("androidx.media3:media3-datasource:1.2.1")
     implementation(libs.okhttp.core)
+    implementation(libs.sentry.android)
     implementation(project(":core"))
 
     implementation(platform(libs.androidx.compose.bom))

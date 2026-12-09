@@ -99,6 +99,7 @@ object AppLog {
             LogLevel.WARN -> Log.w(tag, message, throwable)
             LogLevel.ERROR -> Log.e(tag, message, throwable)
         }
+        if (level == LogLevel.WARN || level == LogLevel.ERROR) SentryReporting.log(level, tag, message)
 
         val target = sink ?: return
         if (!LogConfig.shouldPersist(level)) return
