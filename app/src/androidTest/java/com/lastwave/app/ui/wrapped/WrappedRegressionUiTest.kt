@@ -188,7 +188,7 @@ class WrappedRegressionUiTest {
         }
 
         // Replay back to Card 01 from Card 10
-        composeRule.onNodeWithText("REPLAY").performClick()
+        composeRule.onNodeWithText("Replay").performClick()
         composeRule.waitForIdle()
         composeRule.onNodeWithText("Every year has a soundtrack.").assertIsDisplayed()
     }

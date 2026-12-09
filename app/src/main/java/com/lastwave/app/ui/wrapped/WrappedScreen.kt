@@ -85,13 +85,19 @@ import com.lastwave.app.ui.theme.LocalIsDarkTheme
 import com.lastwave.app.ui.wrapped.animation.WrappedMotionSpec
 import com.lastwave.app.ui.wrapped.animation.isSystemAnimatorEnabled
 import com.lastwave.app.ui.wrapped.animation.rememberWrappedMotionPolicy
-import com.lastwave.app.ui.wrapped.components.AnimatedMeshGradient
-import com.lastwave.app.ui.wrapped.components.Prism
-import com.lastwave.app.ui.wrapped.components.PrismEase
+import com.lastwave.app.ui.wrapped.components.MeshBackdrop
+import com.lastwave.app.ui.wrapped.components.Xp
+import com.lastwave.app.ui.wrapped.components.rememberArtworkPalette
+import com.lastwave.app.ui.common.ExpressiveMotion
+import androidx.compose.animation.core.spring
+import androidx.compose.animation.core.VisibilityThreshold
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.FilledTonalButton
 import com.lastwave.app.ui.wrapped.components.WrappedFooterNav
 import com.lastwave.app.ui.wrapped.components.WrappedHeader
 import com.lastwave.app.ui.wrapped.data.ArchetypeId
-import com.lastwave.app.ui.wrapped.data.WrappedColors
 import com.lastwave.app.ui.wrapped.data.WrappedMockData
 import com.lastwave.app.ui.wrapped.data.WrappedPalettes
 import com.lastwave.app.ui.wrapped.data.WrappedStats
@@ -109,7 +115,6 @@ import com.lastwave.app.ui.wrapped.state.PauseReason
 import com.lastwave.app.ui.wrapped.state.WrappedStoryStateMachine
 import com.lastwave.app.ui.wrapped.state.WrappedStoryTiming
 import com.lastwave.app.ui.wrapped.theme.WrappedTheme
-import com.lastwave.app.ui.wrapped.theme.WrappedType
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
@@ -126,53 +131,22 @@ private data class SlideFrameKey(
     val direction: Int,
 )
 
-private data class WrappedChromeSpec(
-    val label: String,
-    val labelColor: Color,
-    val barActiveColor: Color,
-    val barCurrentColor: Color = barActiveColor,
-    val barInactiveColor: Color,
-    val buttonContainerColor: Color,
-    val buttonContentColor: Color,
-    val prevColor: Color,
-    val nextColor: Color,
-    val nextLabel: String = "Next",
-    val nextIsReplay: Boolean = false,
-)
+private fun nextLabelFor(index: Int): String = when (index) {
+    8 -> "Verdict"
+    9 -> "Replay"
+    else -> "Next"
+}
 
-private val ChromeLabels = listOf(
-    "LastWave // Wrapped",
-    "// 01 : Listening_Time",
-    "// 02 : Most_Played",
-    "// 03 : Top_Tracks",
-    "// 04 : Artist_Of_Year",
-    "// 05 : Top_Artists",
-    "// 06 : Rhythm",
-    "// 07 : Archetype",
-    "// 08 : Archive",
-    "// 09 : Verdict",
-)
-
-// One chrome for every card: silver hairlines, cyan for the live segment and the forward action.
-private fun chromeSpecForSlide(index: Int, @Suppress("UNUSED_PARAMETER") archetype: ArchetypeId): WrappedChromeSpec =
-    WrappedChromeSpec(
-        label = ChromeLabels.getOrElse(index) { ChromeLabels.last() },
-        labelColor = Prism.Silver,
-        barActiveColor = Prism.Ink.copy(alpha = 0.78f),
-        barCurrentColor = Prism.Cyan,
-        barInactiveColor = Color.White.copy(alpha = 0.12f),
-        buttonContainerColor = Color.White.copy(alpha = 0.06f),
-        buttonContentColor = Prism.Ink,
-        prevColor = Prism.Silver,
-        nextColor = Prism.Cyan,
-        nextLabel = when (index) {
-            7 -> "Final Frame"
-            8 -> "Verdict"
-            9 -> "Replay"
-            else -> "Next"
-        },
-        nextIsReplay = index >= 9,
-    )
+/** Each slide draws its colours from its own artwork where it has one, so no two slides share a backdrop. */
+private fun artworkFor(index: Int, stats: WrappedStats): String? = when (index) {
+    0, 2, 3 -> stats.songs.firstOrNull()?.coverUrl
+    4, 5 -> stats.artists.firstOrNull()?.portraitUrl
+    1 -> stats.songs.getOrNull(1)?.coverUrl
+    6 -> stats.songs.getOrNull(2)?.coverUrl
+    8 -> stats.artists.getOrNull(1)?.portraitUrl
+    9 -> stats.verdict.artworkUrl
+    else -> null
+}
 
 @Composable
 fun WrappedRoute(
@@ -293,7 +267,7 @@ fun WrappedPreparationScreen(
                 .background(palette.base),
             contentAlignment = Alignment.Center,
         ) {
-            AnimatedMeshGradient(
+            MeshBackdrop(
                 palette = palette,
                 animated = motionPolicy.ambientAnimated,
                 elapsedMsProvider = { ambientElapsedMs },
@@ -317,10 +291,10 @@ fun WrappedPreparationScreen(
                 Spacer(Modifier.height(22.dp))
                 ContainedLoadingIndicator(
                     modifier = Modifier
-                        .size(44.dp)
+                        .size(72.dp)
                         .graphicsLayer { alpha = indicatorAlpha.value },
-                    containerColor = WrappedColors.ArcticCyan.copy(alpha = 0.18f),
-                    indicatorColor = WrappedColors.ArcticCyan,
+                    containerColor = palette.accent,
+                    indicatorColor = palette.base,
                 )
                 Spacer(Modifier.height(18.dp))
                 // Fixed height keeps 1-line and 2-line messages from shifting logo, spinner, or Cancel.
@@ -349,8 +323,8 @@ fun WrappedPreparationScreen(
                     ) { currentMessage ->
                         Text(
                             text = currentMessage,
-                            style = WrappedType.bodyLg,
-                            color = WrappedColors.IridescentPlatinum,
+                            style = Xp.soft(22.sp),
+                            color = palette.fg,
                             textAlign = TextAlign.Center,
                             maxLines = 2,
                             overflow = TextOverflow.Ellipsis,
@@ -358,11 +332,7 @@ fun WrappedPreparationScreen(
                     }
                 }
                 Spacer(Modifier.height(18.dp))
-                WrappedStatusPillButton(
-                    label = "Cancel",
-                    accent = WrappedColors.IridescentPlatinum.copy(alpha = 0.78f),
-                    onClick = onCancel,
-                )
+                WrappedStatusButton("Cancel", primary = false, onClick = onCancel)
             }
         }
     }
@@ -383,7 +353,7 @@ private fun WrappedEmptyScreen(
                 .background(palette.base),
             contentAlignment = Alignment.Center,
         ) {
-            AnimatedMeshGradient(palette = palette, animated = false)
+            MeshBackdrop(palette = palette, animated = false)
             Column(
                 modifier = Modifier
                     .widthIn(max = 320.dp)
@@ -398,23 +368,23 @@ private fun WrappedEmptyScreen(
                 )
                 Text(
                     text = "No listening history yet for $year",
-                    style = WrappedType.headlineLg,
-                    color = WrappedColors.IridescentPlatinum,
+                    style = Xp.hero(34.sp),
+                    color = palette.fg,
                     textAlign = TextAlign.Center,
                 )
                 Text(
                     text = "Play music in LastWave or connect Last.fm, ListenBrainz, or Libre.fm in Settings to build your $year archive.",
-                    style = WrappedType.bodyMd,
-                    color = WrappedColors.IridescentSilver,
+                    style = Xp.body,
+                    color = palette.fgMuted,
                     textAlign = TextAlign.Center,
                 )
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    WrappedStatusPillButton("Refresh", WrappedColors.ArcticCyan, onRetry)
-                    WrappedStatusPillButton("Close", WrappedColors.IridescentPlatinum, onClose)
+                    WrappedStatusButton("Refresh", primary = true, onClick = onRetry)
+                    WrappedStatusButton("Close", primary = false, onClick = onClose)
                 }
                 if (onDebugPreview != null) {
                     Spacer(Modifier.height(4.dp))
-                    WrappedStatusPillButton("Prototype Preview", WrappedColors.SupernovaChampagne, onDebugPreview)
+                    WrappedStatusButton("Prototype preview", primary = false, onClick = onDebugPreview)
                 }
             }
         }
@@ -435,7 +405,7 @@ private fun WrappedErrorScreen(
                 .background(palette.base),
             contentAlignment = Alignment.Center,
         ) {
-            AnimatedMeshGradient(palette = palette, animated = false)
+            MeshBackdrop(palette = palette, animated = false)
             Column(
                 modifier = Modifier
                     .widthIn(max = 320.dp)
@@ -445,13 +415,13 @@ private fun WrappedErrorScreen(
             ) {
                 Text(
                     text = message,
-                    style = WrappedType.bodyLg,
-                    color = WrappedColors.IridescentPlatinum,
+                    style = Xp.soft(22.sp),
+                    color = palette.fg,
                     textAlign = TextAlign.Center,
                 )
                 Row(horizontalArrangement = Arrangement.spacedBy(10.dp)) {
-                    WrappedStatusPillButton("Retry", WrappedColors.ArcticCyan, onRetry)
-                    WrappedStatusPillButton("Close", WrappedColors.IridescentPlatinum, onClose)
+                    WrappedStatusButton("Retry", primary = true, onClick = onRetry)
+                    WrappedStatusButton("Close", primary = false, onClick = onClose)
                 }
             }
         }
@@ -459,25 +429,21 @@ private fun WrappedErrorScreen(
 }
 
 @Composable
-private fun WrappedStatusPillButton(
-    label: String,
-    accent: Color,
-    onClick: () -> Unit,
-) {
-    Box(
-        modifier = Modifier
-            .defaultMinSize(minHeight = 44.dp)
-            .clip(CircleShape)
-            .border(1.dp, accent.copy(alpha = 0.45f), CircleShape)
-            .clickable(role = Role.Button, onClick = onClick)
-            .padding(horizontal = 18.dp, vertical = 10.dp),
-        contentAlignment = Alignment.Center,
-    ) {
-        Text(
-            text = label.uppercase(),
-            style = WrappedType.monoSm.copy(letterSpacing = 1.2.sp),
-            color = accent,
-        )
+private fun WrappedStatusButton(label: String, primary: Boolean, onClick: () -> Unit) {
+    val palette = WrappedPalettes.forSlide(0, ArchetypeId.NIGHT_RIDER)
+    val textStyle = Xp.label.copy(fontSize = 16.sp)
+    if (primary) {
+        Button(
+            onClick = onClick,
+            modifier = Modifier.height(56.dp),
+            colors = ButtonDefaults.buttonColors(containerColor = palette.accent, contentColor = palette.base),
+        ) { Text(label, style = textStyle) }
+    } else {
+        FilledTonalButton(
+            onClick = onClick,
+            modifier = Modifier.height(56.dp),
+            colors = ButtonDefaults.filledTonalButtonColors(containerColor = palette.fg.copy(alpha = 0.14f), contentColor = palette.fg),
+        ) { Text(label, style = textStyle) }
     }
 }
 
@@ -580,8 +546,7 @@ fun WrappedScreen(
     }
 
     val slideIndex = storyMeta.slideIndex
-    val palette = WrappedPalettes.forSlide(slideIndex, archetype)
-    val chromeSpec = chromeSpecForSlide(slideIndex, archetype)
+    val palette = rememberArtworkPalette(artworkFor(slideIndex, stats), WrappedPalettes.forSlide(slideIndex, archetype))
     val density = LocalDensity.current
     val dragThresholdPx = with(density) { 42.dp.toPx() }
 
@@ -596,8 +561,8 @@ fun WrappedScreen(
                 .fillMaxSize()
                 .background(palette.base),
         ) {
-            // Layer 0: Shared pausable background gradient mesh
-            AnimatedMeshGradient(
+            // Layer 0: mesh gradient in the slide's own tonal family
+            MeshBackdrop(
                 palette = palette,
                 animated = motionActive && !isPaused,
                 elapsedMsProvider = { ambientElapsedMsState.longValue },
@@ -690,14 +655,15 @@ fun WrappedScreen(
                         if (!motionActive) {
                             (EnterTransition.None togetherWith ExitTransition.None).using(SizeTransform(clip = false))
                         } else {
-                            // Depth cross: the outgoing card recedes and dissolves, the incoming one glides
-                            // in a quarter width from slightly behind the glass. The shared backdrop stays put.
-                            val enter = slideInHorizontally(tween(SLIDE_NAV_DURATION_MS, easing = PrismEase.Rise)) { w -> navDir * w / 4 } +
-                                fadeIn(tween(SLIDE_NAV_DURATION_MS - 140, delayMillis = 90)) +
-                                scaleIn(tween(SLIDE_NAV_DURATION_MS, easing = PrismEase.Rise), initialScale = 0.94f)
-                            val exit = slideOutHorizontally(tween(SLIDE_NAV_DURATION_MS - 120, easing = WrappedMotionSpec.SlideNavEase)) { w -> -navDir * w / 5 } +
-                                fadeOut(tween(220)) +
-                                scaleOut(tween(SLIDE_NAV_DURATION_MS - 120), targetScale = 1.04f)
+                            // Expressive spring: the new card springs in from a third of the width with a
+                            // little overshoot; the old one shrinks back and fades.
+                            val slideSpring = spring(dampingRatio = 0.82f, stiffness = 380f, visibilityThreshold = IntOffset.VisibilityThreshold)
+                            val enter = slideInHorizontally(slideSpring) { w -> navDir * w / 3 } +
+                                fadeIn(tween(260, delayMillis = 60)) +
+                                scaleIn(ExpressiveMotion.spatialDefault(), initialScale = 0.92f)
+                            val exit = slideOutHorizontally(slideSpring) { w -> -navDir * w / 6 } +
+                                fadeOut(tween(180)) +
+                                scaleOut(tween(SLIDE_NAV_DURATION_MS / 2), targetScale = 0.92f)
                             (enter togetherWith exit).using(SizeTransform(clip = false))
                         }
                     },
@@ -790,6 +756,8 @@ fun WrappedScreen(
                             archetype = state.archetype,
                             ambientAnimated = activeContinuousMotion,
                             ambientElapsedMsProvider = activeAmbientProvider,
+                            animated = motionActive,
+                            elapsedMsProvider = activeElapsedProvider,
                         )
                         8 -> YearSummarySlide(
                             stats = stats,
@@ -813,13 +781,7 @@ fun WrappedScreen(
             WrappedHeader(
                 slideIndex = slideIndex,
                 totalSlides = TOTAL_SLIDES,
-                label = chromeSpec.label,
-                labelColor = chromeSpec.labelColor,
-                barActiveColor = chromeSpec.barActiveColor,
-                barCurrentColor = chromeSpec.barCurrentColor,
-                barInactiveColor = chromeSpec.barInactiveColor,
-                buttonContainerColor = chromeSpec.buttonContainerColor,
-                buttonContentColor = chromeSpec.buttonContentColor,
+                label = WrappedMockData.slideTitles.getOrElse(slideIndex) { "Wrapped" },
                 activeProgressProvider = {
                     val dur = storyMeta.currentDurationMs.toFloat().coerceAtLeast(1f)
                     (elapsedActiveMsState.longValue.toFloat() / dur).coerceIn(0f, 1f)
@@ -844,17 +806,15 @@ fun WrappedScreen(
                         syncFromController()
                     },
                     onNext = {
-                        if (chromeSpec.nextIsReplay) {
+                        if (slideIndex >= TOTAL_SLIDES - 1) {
                             controller.replay()
                         } else {
                             controller.selectSegment(slideIndex + 1)
                         }
                         syncFromController()
                     },
-                    prevColor = chromeSpec.prevColor,
-                    nextColor = chromeSpec.nextColor,
-                    nextLabel = chromeSpec.nextLabel,
-                    nextIsReplay = chromeSpec.nextIsReplay,
+                    nextLabel = nextLabelFor(slideIndex),
+                    nextIsReplay = slideIndex >= TOTAL_SLIDES - 1,
                     modifier = Modifier
                         .align(Alignment.BottomCenter)
                         .zIndex(10f),
@@ -870,9 +830,8 @@ fun WrappedScreen(
                         .padding(bottom = 18.dp)
                         .zIndex(12f)
                         .clip(CircleShape)
-                        .background(Color(0xD90A0E18))
-                        .border(1.dp, palette.accent.copy(alpha = 0.35f), CircleShape)
-                        .padding(3.dp),
+                        .background(palette.base.copy(alpha = 0.9f))
+                        .padding(4.dp),
                     horizontalArrangement = Arrangement.spacedBy(4.dp),
                 ) {
                     DebugArchetypeChip(
@@ -904,14 +863,13 @@ fun WrappedScreen(
                 Box(
                     modifier = Modifier
                         .clip(CircleShape)
-                        .background(WrappedColors.DarkSurfaceContainer.copy(alpha = 0.94f))
-                        .border(1.dp, WrappedColors.IridescentPlatinum.copy(alpha = 0.22f), CircleShape)
-                        .padding(horizontal = 14.dp, vertical = 8.dp),
+                        .background(palette.accent)
+                        .padding(horizontal = 18.dp, vertical = 12.dp),
                 ) {
                     Text(
                         text = shareNote.orEmpty(),
-                        style = WrappedType.monoSm,
-                        color = WrappedColors.IridescentPlatinum,
+                        style = Xp.label,
+                        color = palette.base,
                     )
                 }
             }
@@ -936,9 +894,9 @@ private fun DebugArchetypeChip(
         contentAlignment = Alignment.Center,
     ) {
         Text(
-            text = label.uppercase(),
-            style = WrappedType.monoSm,
-            color = if (selected) accent else WrappedColors.IridescentSilver,
+            text = label,
+            style = Xp.label,
+            color = if (selected) accent else accent.copy(alpha = 0.6f),
         )
     }
 }
