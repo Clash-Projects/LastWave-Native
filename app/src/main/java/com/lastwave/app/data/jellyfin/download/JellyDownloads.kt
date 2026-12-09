@@ -57,6 +57,8 @@ class JellyDownloads @Inject constructor(
     private val api: JellyfinApi,
     private val store: JellyfinSessionStore,
     private val lyrics: com.lastwave.app.data.jellyfin.JellyLyrics,
+    private val tdm: com.lastwave.app.data.download.TrackDownloadManager,
+    private val savedPlaylists: com.lastwave.app.data.local.db.SavedPlaylistDao,
 ) {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
@@ -110,6 +112,8 @@ class JellyDownloads @Inject constructor(
     }
 
     suspend fun collection(id: String) = dao.collection(id)
+    /** The "download on Wi-Fi only" setting. */
+    suspend fun wifiOnly(): Boolean = store.currentWifiOnly()
     suspend fun tracksOf(id: String) = dao.tracksOf(id)
 
     // ---- storage layout ----
@@ -186,8 +190,8 @@ class JellyDownloads @Inject constructor(
     private suspend fun requireSession(): JellyfinSession =
         store.current() ?: throw JellyfinException("Not signed in to Jellyfin")
 
-    private suspend fun register(items: List<JfItem>) {
-        val wantKbps = store.currentDownloadKbps()
+    private suspend fun register(items: List<JfItem>, collectionId: String? = null) {
+        val wantKbps = collectionId?.let { collectionQuality(it) } ?: store.currentDownloadKbps()
         items.forEach { item ->
             val existing = dao.track(item.id)
             val sourceKbps = item.mediaSources.firstOrNull()?.bitrate?.let { (it / 1000L).toInt() }
@@ -222,11 +226,14 @@ class JellyDownloads @Inject constructor(
         else if (type == COLLECTION_PLAYLIST) api.playlistTracks(session, id).items else api.albumTracks(session, id).items
 
     /** Saves an album or playlist for offline use. Playlists start in "keep in sync" mode. */
-    suspend fun download(item: JfItem, type: String) {
+    suspend fun download(item: JfItem, type: String, kbps: Int? = null) {
         val session = requireSession()
+        if (kbps != null) setCollectionQuality(item.id, kbps)
         val items = fetchItems(session, type, item.id)
-        register(items)
+        register(items, item.id)
         val existing = dao.collection(item.id)
+        // YouTube songs already added to this collection stay in it.
+        val keepYt = ytIdsOf(item.id)
         dao.replaceCollection(
             JfCollectionEntity(
                 id = item.id,
@@ -236,7 +243,8 @@ class JellyDownloads @Inject constructor(
                 autoSync = existing?.autoSync ?: (type == COLLECTION_PLAYLIST),
                 createdAt = existing?.createdAt ?: System.currentTimeMillis(),
             ),
-            items.mapIndexed { i, t -> JfCollectionTrackEntity(item.id, i, t.id) },
+            items.mapIndexed { i, t -> JfCollectionTrackEntity(item.id, i, t.id) } +
+                keepYt.mapIndexed { i, y -> JfCollectionTrackEntity(item.id, items.size + i, y) },
         )
         item.imageTags["Primary"]?.let { tag ->
             runCatching { saveCover(session, item.id, tag) }
@@ -265,8 +273,13 @@ class JellyDownloads @Inject constructor(
         if (!existing.autoSync || existing.type != COLLECTION_PLAYLIST) return
         val session = requireSession()
         val items = fetchItems(session, COLLECTION_PLAYLIST, playlistId)
-        register(items)
-        dao.replaceCollection(existing, items.mapIndexed { i, t -> JfCollectionTrackEntity(playlistId, i, t.id) })
+        register(items, playlistId)
+        val keepYt = ytIdsOf(playlistId)
+        dao.replaceCollection(
+            existing,
+            items.mapIndexed { i, t -> JfCollectionTrackEntity(playlistId, i, t.id) } +
+                keepYt.mapIndexed { i, y -> JfCollectionTrackEntity(playlistId, items.size + i, y) },
+        )
         deleteOrphans()
         enqueue()
     }
@@ -277,6 +290,7 @@ class JellyDownloads @Inject constructor(
     }
 
     suspend fun remove(id: String) {
+        setCollectionQuality(id, null)
         dao.deleteCollection(id)
         dao.clearLinks(id)
         deleteOrphans()
@@ -307,6 +321,110 @@ class JellyDownloads @Inject constructor(
         val dest = coverFile(id)
         dest.parentFile?.mkdirs()
         api.downloadToFile(session, api.imageUrl(session, id, tag, 600), dest) {}
+    }
+
+    // ---- per-album / per-playlist quality ----
+
+    private fun qPrefs() = context.getSharedPreferences("jw_dl_quality", Context.MODE_PRIVATE)
+
+    /** This album/playlist's own download quality: null = follow the general setting, 0 = original, else MP3 kbps. */
+    fun collectionQuality(id: String): Int? = qPrefs().let { if (it.contains(id)) it.getInt(id, 0) else null }
+
+    fun setCollectionQuality(id: String, kbps: Int?) {
+        qPrefs().edit().apply { if (kbps == null) remove(id) else putInt(id, kbps) }.apply()
+    }
+
+    /** Wipes the downloaded copy and fetches it again at [kbps] (songs shared with another download keep their quality). */
+    suspend fun redownload(item: JfItem, type: String, kbps: Int) {
+        val yt = ytIdsOf(item.id).mapNotNull { dao.track(it) }
+        remove(item.id)
+        download(item, type, kbps)
+        if (yt.isNotEmpty()) addYtRows(item.id, yt)
+    }
+
+    // ---- YouTube songs inside a downloaded playlist ----
+
+    private suspend fun ytIdsOf(collectionId: String): List<String> =
+        dao.trackIds(collectionId).first().filter { it.startsWith(YT_PREFIX) }
+
+    private suspend fun addYtRows(collectionId: String, rows: List<JfTrackEntity>) {
+        val existing = dao.collection(collectionId) ?: return
+        rows.forEach { dao.insertTrackIfAbsent(it.copy(state = JF_STATE_QUEUED, filePath = null, error = null)) }
+        val have = dao.trackIds(collectionId).first()
+        val fresh = rows.map { it.itemId }.filter { it !in have }
+        if (fresh.isNotEmpty()) {
+            dao.replaceCollection(existing, (have + fresh).mapIndexed { i, id -> JfCollectionTrackEntity(collectionId, i, id) })
+        }
+        dao.requeueFailed()
+        enqueue()
+    }
+
+    /**
+     * Adds YouTube songs to a downloaded playlist so they count as part of it: they show the same downloading and downloaded
+     * marks, count towards the playlist's progress, and are saved with the rest (into `JellyWave/YouTube`). A song that was
+     * downloaded earlier through the "On this phone" list is moved over instead of fetched again.
+     */
+    suspend fun addYt(collectionId: String, tracks: List<com.lastwave.app.playback.PlayableTrack>) {
+        val rows = tracks.filter { !it.videoId.isNullOrBlank() }.map { t ->
+            JfTrackEntity(
+                itemId = YT_PREFIX + t.videoId, title = t.title, artist = t.artist, albumArtist = null, album = t.album,
+                albumId = null, trackNumber = null, durationMs = t.durationMs, container = null, filePath = null,
+                sizeBytes = 0L, state = JF_STATE_QUEUED,
+            )
+        }
+        if (rows.isNotEmpty()) addYtRows(collectionId, rows)
+    }
+
+    /** The server has this song now: take its YouTube copy out of the playlist (and off the phone). */
+    suspend fun dropYt(collectionId: String, title: String, artist: String) {
+        val existing = dao.collection(collectionId) ?: return
+        fun n(s: String) = s.trim().lowercase()
+        val gone = dao.tracksOf(collectionId)
+            .filter { it.itemId.startsWith(YT_PREFIX) && n(it.title) == n(title) && n(it.artist) == n(artist) }
+            .map { it.itemId }.toSet()
+        if (gone.isEmpty()) return
+        val keep = dao.trackIds(collectionId).first().filter { it !in gone }
+        dao.replaceCollection(existing, keep.mapIndexed { i, id -> JfCollectionTrackEntity(collectionId, i, id) })
+        deleteOrphans()
+    }
+
+    private suspend fun inLastWavePlaylist(title: String, artist: String): Boolean = runCatching {
+        val t = title.trim().lowercase()
+        val a = artist.trim().lowercase()
+        savedPlaylists.getAll().any { p -> val j = p.tracksJson.lowercase(); j.contains(t) && j.contains(a) }
+    }.getOrDefault(true) // unsure: leave the original alone
+
+    private fun openYtSource(row: com.lastwave.app.data.local.db.DownloadedTrackEntity): java.io.InputStream? {
+        File(row.filePath).takeIf { it.exists() && it.length() > 0 }?.let { return it.inputStream() }
+        return row.mediaStoreUri?.let { runCatching { context.contentResolver.openInputStream(Uri.parse(it)) }.getOrNull() }
+    }
+
+    private suspend fun downloadYt(t: JfTrackEntity) {
+        val vid = t.itemId.removePrefix(YT_PREFIX)
+        val key = tdm.makeDownloadKey(t.title, t.artist)
+        val tdao = tdm.downloadedTrackDao
+        suspend fun find() = tdao.findByTrackKey(key) ?: tdao.findByTitleAndArtist(t.title.trim(), t.artist.trim())
+        var row = find()
+        if (row == null) {
+            tdm.downloadTrack(t.title, t.artist, t.album, "https://i.ytimg.com/vi/$vid/hqdefault.jpg", videoId = vid, durationMs = t.durationMs)
+            val started = System.currentTimeMillis()
+            while (row == null) {
+                kotlinx.coroutines.delay(1500)
+                row = find()
+                val age = System.currentTimeMillis() - started
+                if (row == null && !tdm.activeKeys.contains(key) && age > 8_000) throw JellyfinException("YouTube download failed")
+                if (age > 15 * 60_000L) throw JellyfinException("YouTube download timed out")
+            }
+        }
+        val src = openYtSource(row) ?: throw JellyfinException("Couldn't read the downloaded song")
+        val ext = File(row.filePath).extension.ifBlank { "m4a" }
+        val dest = File(File(root(), "YouTube"), safe("${t.artist} - ${t.title}") + "." + ext)
+        dest.parentFile?.mkdirs()
+        src.use { i -> dest.outputStream().use { o -> i.copyTo(o) } }
+        if (dest.length() == 0L) { dest.delete(); throw JellyfinException("Couldn't save the song") }
+        dao.markDone(t.itemId, dest.absolutePath, dest.length())
+        // The copy now lives with the playlist; remove the separate one unless a LastWave playlist is using it.
+        if (!inLastWavePlaylist(t.title, t.artist)) runCatching { tdm.deleteDownloadedTrack(row) }
     }
 
     // ---- background work ----
@@ -356,15 +474,16 @@ class JellyDownloads @Inject constructor(
 
     /** Downloads queued songs one at a time. Returns false if any failed. Called by the worker. */
     internal suspend fun runQueue(onStatus: suspend (done: Int, total: Int, title: String) -> Unit): Boolean {
-        val session = store.current() ?: return false
+        val session = store.current()
         var done = 0
         var allOk = true
         while (true) {
-            val queue = dao.pending()
+            // Without the server only the YouTube songs can be fetched; the rest stay queued for later.
+            val queue = dao.pending().let { q -> if (session == null) q.filter { it.itemId.startsWith(YT_PREFIX) } else q }
             val next = queue.firstOrNull() ?: break
             onStatus(done, done + queue.size, next.title)
             val ok = try {
-                downloadOne(session, next)
+                if (next.itemId.startsWith(YT_PREFIX)) downloadYt(next) else downloadOne(session!!, next)
                 true
             } catch (e: kotlinx.coroutines.CancellationException) {
                 throw e
@@ -454,3 +573,6 @@ class JellyDownloadWorker(context: Context, params: WorkerParameters) : Coroutin
         return if (ok) Result.success() else Result.retry()
     }
 }
+
+/** Marks a YouTube song stored as a row beside the Jellyfin ones (`yt:<videoId>`). */
+const val YT_PREFIX = "yt:"

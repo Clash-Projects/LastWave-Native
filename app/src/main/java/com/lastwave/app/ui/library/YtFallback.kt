@@ -93,13 +93,23 @@ class YtFallback @Inject constructor(
         }
     }
 
-    private suspend fun download(list: List<PlayableTrack>) {
-        if (!unmetered()) return
-        for (t in list) runCatching {
-            if (tdm.downloadedTrackDao.findByTrackKey(tdm.makeDownloadKey(t.title, t.artist)) == null) {
-                tdm.downloadTrack(t.title, t.artist, t.album, t.artworkUrl, videoId = t.videoId, durationMs = t.durationMs)
-            }
-        }
+    /** Saves one YouTube song to the phone now (the long-press "Download to phone"), whatever the network. */
+    /** Adds one YouTube song to a playlist that is downloaded, so it's saved with it. False when the playlist isn't downloaded. */
+    suspend fun addToDownload(pid: String, t: PlayableTrack): Boolean {
+        if (downloads.collection(pid) == null) return false
+        downloads.addYt(pid, listOf(t))
+        return true
+    }
+
+    /** What's already matched for this playlist's leftovers (no network), so they can show up with the first screen. */
+    fun cached(pid: String): List<PlayableTrack> = ImportLeftovers.load(context, pid).mapNotNull { t ->
+        cache().getString(key(pid, t), null)?.let { s -> runCatching { build(t, JSONObject(s)) }.getOrNull() }
+    }
+
+    fun saveToPhone(t: PlayableTrack): Boolean {
+        if (t.videoId.isNullOrBlank()) return false
+        tdm.downloadTrack(t.title, t.artist, t.album, t.artworkUrl, videoId = t.videoId, durationMs = t.durationMs)
+        return true
     }
 
     /**
@@ -120,7 +130,7 @@ class YtFallback @Inject constructor(
                 answered = true
                 val id = found.getOrNull()?.jellyfinItemIdOrNull() ?: continue
                 if (runCatching { repo.addToPlaylist(pid, listOf(id)) }.isSuccess) {
-                    ImportLeftovers.remove(context, pid, t); dropDownload(t); matched++
+                    ImportLeftovers.remove(context, pid, t); dropDownload(t); runCatching { downloads.dropYt(pid, t.title, t.artist) }; matched++
                 }
             }
             if (answered) rePrefs().edit().putLong(pid, System.currentTimeMillis()).apply()
@@ -128,7 +138,7 @@ class YtFallback @Inject constructor(
         }
         val gate = Semaphore(4)
         val yt = coroutineScope { left.take(80).map { t -> async { gate.withPermit { resolve(pid, t, online) } } }.awaitAll().filterNotNull() }
-        if (yt.isNotEmpty() && runCatching { downloads.collections.first().any { it.id == pid } }.getOrDefault(false)) download(yt)
+        if (yt.isNotEmpty() && runCatching { downloads.collection(pid) != null }.getOrDefault(false)) runCatching { downloads.addYt(pid, yt) }
         Result(matched, yt)
     }
 }

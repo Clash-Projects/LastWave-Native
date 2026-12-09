@@ -22,6 +22,8 @@ object JwPlayerPrefs {
     var djBar by mutableStateOf("top"); private set
     /** The floating voice-control mic. */
     var voiceButton by mutableStateOf(true); private set
+    /** Ask for a download quality each time an album or playlist is downloaded. */
+    var askDownloadQuality by mutableStateOf(false); private set
     /** Tapping a library song opens its lyrics instead of playing it. */
     var lyricsOnlyTap by mutableStateOf(false); private set
     /** A flag button in the Now Playing header to mark the song for review (wrong cover, audio problem...). */
@@ -38,6 +40,7 @@ object JwPlayerPrefs {
         djBar = p.getString("dj_bar", "top") ?: "top"
         voiceButton = p.getBoolean("voice_button", true)
         lyricsOnlyTap = p.getBoolean("lyrics_only_tap", false)
+        askDownloadQuality = p.getBoolean("ask_dl_quality", false)
         reviewButton = p.getBoolean("review_button", true)
     }
 
@@ -46,6 +49,7 @@ object JwPlayerPrefs {
     fun saveGlassStatusLong(v: Boolean) { glassStatusLong = v; prefs?.edit()?.putBoolean("glass_status_long", v)?.apply() }
     fun saveGlassStatusBar(v: Boolean) { glassStatusBar = v; prefs?.edit()?.putBoolean("glass_status_bar", v)?.apply() }
     fun saveVoiceButton(v: Boolean) { voiceButton = v; prefs?.edit()?.putBoolean("voice_button", v)?.apply() }
+    fun saveAskDownloadQuality(v: Boolean) { askDownloadQuality = v; prefs?.edit()?.putBoolean("ask_dl_quality", v)?.apply() }
     fun saveLyricsOnlyTap(v: Boolean) { lyricsOnlyTap = v; prefs?.edit()?.putBoolean("lyrics_only_tap", v)?.apply() }
     fun saveReviewButton(v: Boolean) { reviewButton = v; prefs?.edit()?.putBoolean("review_button", v)?.apply() }
     fun saveDjBar(v: String) { djBar = v; prefs?.edit()?.putString("dj_bar", v)?.apply() }

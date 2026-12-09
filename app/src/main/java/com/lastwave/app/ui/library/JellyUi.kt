@@ -227,7 +227,7 @@ internal fun JellyTrackRow(
                     )
                 }
                 Spacer(Modifier.width(6.dp))
-                TrackDownloadIndicator(track.jellyfinItemIdOrNull())
+                TrackDownloadIndicator(track.jellyfinItemIdOrNull() ?: track.videoId?.takeIf { it.isNotBlank() }?.let { "yt:$it" })
                 track.durationMs?.let { ms ->
                     Spacer(Modifier.width(8.dp))
                     Text(

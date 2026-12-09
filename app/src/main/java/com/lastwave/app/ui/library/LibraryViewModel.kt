@@ -438,9 +438,11 @@ class LibraryViewModel @Inject constructor(
                             null
                         }
                         if (entries != null) {
+                            // Songs matched on YouTube earlier come with the list straight away instead of a moment later.
+                            val ytNow = yt.cached(id)
                             _detailTracks.value = TracksState(
-                                tracks = entries.map { it.track },
-                                entryIds = entries.map { it.entryId },
+                                tracks = entries.map { it.track } + ytNow,
+                                entryIds = entries.map { it.entryId } + ytNow.map { null },
                             )
                             // A playlist kept in sync picks up changes made elsewhere.
                             launch { runCatching { downloads.sync(id) } }
@@ -451,7 +453,9 @@ class LibraryViewModel @Inject constructor(
                             val saved = if (local.isEmpty()) snapshot.playlistSongs(id) else emptyList()
                             val shown = if (local.isNotEmpty()) local else repository.playablePairs(saved).map { it.second }
                             if (shown.isEmpty()) throw JellyfinException("Couldn't reach the server")
-                            _detailTracks.value = TracksState(tracks = shown, entryIds = shown.map { null })
+                            val haveYt = shown.mapNotNull { it.videoId }.toSet()
+                            val ytNow = yt.cached(id).filter { it.videoId !in haveYt }
+                            _detailTracks.value = TracksState(tracks = shown + ytNow, entryIds = (shown + ytNow).map { null })
                             appendYt(id)
                         }
                     }
@@ -540,6 +544,31 @@ class LibraryViewModel @Inject constructor(
     val events: SharedFlow<String> = _events.asSharedFlow()
 
     private fun playlistId(): String? = (_detailStack.value.lastOrNull() as? LibraryDetail.Playlist)?.item?.id
+
+    /** Long-press "Download to phone" on a song that comes from YouTube Music. */
+    fun downloadYt(track: PlayableTrack) {
+        val pid = playlistId()
+        viewModelScope.launch {
+            // In a downloaded playlist it becomes part of that download; otherwise it's saved on its own.
+            val inPlaylist = pid != null && runCatching { yt.addToDownload(pid, track) }.getOrDefault(false)
+            _events.tryEmit(
+                when {
+                    inPlaylist -> "Added to this playlist's download"
+                    yt.saveToPhone(track) -> "Downloading ${track.title}"
+                    else -> "Can't download that one"
+                },
+            )
+        }
+    }
+
+    fun collectionQuality(id: String): Int? = downloads.collectionQuality(id)
+
+    fun redownloadCollection(item: JfItem, type: String, kbps: Int) {
+        launchEdit("Couldn't change the quality") {
+            downloads.redownload(item, type, kbps)
+            _events.tryEmit("Downloading “${item.name.orEmpty()}” again at the new quality")
+        }
+    }
 
     private fun launchEdit(failure: String, block: suspend () -> Unit) {
         viewModelScope.launch {
@@ -725,9 +754,9 @@ class LibraryViewModel @Inject constructor(
     val coverTags: StateFlow<Map<String, String>> = _coverTags.asStateFlow()
 
     /** Saves an album/playlist for offline use. Downloading also hearts it, so it shows up as saved. */
-    fun downloadCollection(item: JfItem, type: String) {
+    fun downloadCollection(item: JfItem, type: String, kbps: Int? = null) {
         launchEdit("Couldn't start download") {
-            downloads.download(item, type)
+            downloads.download(item, type, kbps)
             if (type == com.lastwave.app.data.jellyfin.download.COLLECTION_PLAYLIST) runCatching { yt.process(item.id) }
             if (item.id != LikedSongsItem.id && !(_favouriteOverrides.value[item.id] ?: item.isFavorite)) {
                 repository.setFavorite(item.id, true)

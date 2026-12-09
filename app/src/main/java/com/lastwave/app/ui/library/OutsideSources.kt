@@ -74,8 +74,17 @@ class OutsideSourcesViewModel @Inject constructor(
     private val navigator: com.lastwave.app.ui.navigation.ArtistAlbumNavigator,
     private val jellyNavigator: JellyNavigator,
     private val jelly: com.lastwave.app.data.jellyfin.JellyfinRepository,
+    private val tdm: com.lastwave.app.data.download.TrackDownloadManager,
     @dagger.hilt.android.qualifiers.ApplicationContext private val appContext: android.content.Context,
 ) : ViewModel() {
+    /** Saves a YouTube Music song to the phone. */
+    fun downloadToPhone(t: PlayableTrack) {
+        if (!t.videoId.isNullOrBlank()) {
+            tdm.downloadTrack(t.title, t.artist, t.album, t.artworkUrl, videoId = t.videoId, durationMs = t.durationMs)
+            android.widget.Toast.makeText(appContext, "Downloading ${t.title}", android.widget.Toast.LENGTH_SHORT).show()
+        }
+    }
+
     /** Looks for a YouTube song, album or artist on your Jellyfin server; opens its page when found. */
     internal fun findOnServer(q: FindQuery, onResult: (Boolean) -> Unit) {
         viewModelScope.launch {
@@ -352,6 +361,7 @@ internal fun YouTubeShelf(
             round = false,
             actions = buildList {
                 add(SheetAction(Icons.Filled.PlayArrow, "Play", null) { player.playQueue(tracks, index, "From YouTube", startShuffled = false) })
+                add(SheetAction(Icons.Filled.CloudDownload, "Download to phone", "Keeps it for offline listening") { viewModel.downloadToPhone(t) })
                 add(
                     SheetAction(Icons.Filled.Search, "Find on server", "Check if it's already in your library") {
                         find(FindQuery(FindKind.SONG, t.title, t.artist, album))

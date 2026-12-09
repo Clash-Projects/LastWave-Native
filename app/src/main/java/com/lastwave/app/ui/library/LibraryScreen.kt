@@ -1,5 +1,7 @@
 package com.lastwave.app.ui.library
 
+import com.lastwave.app.data.jellyfin.jellyfinItemIdOrNull
+import androidx.compose.material.icons.filled.CloudDownload
 import androidx.compose.material.icons.filled.Headset
 import com.lastwave.app.data.jellyfin.download.COLLECTION_PLAYLIST
 import com.lastwave.app.data.jellyfin.download.COLLECTION_ALBUM
@@ -857,6 +859,7 @@ private fun DetailPage(session: JellyfinSession, detail: LibraryDetail, viewMode
     var confirmDelete by remember { mutableStateOf(false) }
     var editing by remember { mutableStateOf(false) }
     var confirmRemoveDownload by remember { mutableStateOf(false) }
+    var pickQuality by remember { mutableStateOf(false) }
     val downloaded by viewModel.downloadedCollections.collectAsStateWithLifecycle()
     val progressMap by viewModel.downloadProgress.collectAsStateWithLifecycle()
     @Suppress("UNUSED_VARIABLE") val coverTags by viewModel.coverTags.collectAsStateWithLifecycle()
@@ -883,7 +886,8 @@ private fun DetailPage(session: JellyfinSession, detail: LibraryDetail, viewMode
                     viewModel = viewModel,
                     onClick = {
                         // Tapping again retries failed songs; otherwise offers to remove the download.
-                        if (collection == null || (progress?.failed ?: 0) > 0) viewModel.downloadCollection(item, collectionType)
+                        if (collection == null && com.lastwave.app.ui.player.JwPlayerPrefs.askDownloadQuality) pickQuality = true
+                        else if (collection == null || (progress?.failed ?: 0) > 0) viewModel.downloadCollection(item, collectionType)
                         else confirmRemoveDownload = true
                     },
                 )
@@ -897,7 +901,26 @@ private fun DetailPage(session: JellyfinSession, detail: LibraryDetail, viewMode
             confirmButton = {
                 TextButton(onClick = { confirmRemoveDownload = false; viewModel.removeDownload(item.id) }) { Text("Remove") }
             },
-            dismissButton = { TextButton(onClick = { confirmRemoveDownload = false }) { Text("Cancel") } },
+            dismissButton = {
+                Row {
+                    TextButton(onClick = { confirmRemoveDownload = false; pickQuality = true }) { Text("Change quality") }
+                    TextButton(onClick = { confirmRemoveDownload = false }) { Text("Cancel") }
+                }
+            },
+        )
+    }
+    if (pickQuality) {
+        val ytCount = tracksNow.tracks.count { it.jellyfinItemIdOrNull() == null && !it.videoId.isNullOrBlank() }
+        DownloadQualityDialog(
+            current = viewModel.collectionQuality(item.id),
+            isDownloaded = collection != null,
+            hasYouTubeSongs = ytCount > 0,
+            onPick = { kbps ->
+                pickQuality = false
+                if (collection == null) viewModel.downloadCollection(item, collectionType, kbps)
+                else viewModel.redownloadCollection(item, collectionType, kbps)
+            },
+            onDismiss = { pickQuality = false },
         )
     }
 
@@ -1182,6 +1205,9 @@ val overCover = (detail is LibraryDetail.Playlist && heroCoverUrl != null) || (d
                     rowActions = { index, track ->
                         buildList {
                             add(RowAction("Add to playlist") { addToPlaylist(listOf(track)) })
+                            if (track.jellyfinItemIdOrNull() == null && !track.videoId.isNullOrBlank()) {
+                                add(RowAction("Download to phone", androidx.compose.material.icons.Icons.Filled.CloudDownload) { viewModel.downloadYt(track) })
+                            }
                             when (detail) {
                                 is LibraryDetail.Playlist -> {
                                     add(RowAction("Remove from playlist", Icons.Filled.Delete) { viewModel.removeFromPlaylist(index) })

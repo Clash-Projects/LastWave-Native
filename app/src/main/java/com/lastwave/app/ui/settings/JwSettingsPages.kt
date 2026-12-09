@@ -135,6 +135,13 @@ private fun QualityPage(download: Boolean, vm: JellyfinSettingsViewModel = hiltV
     val stream by vm.streamKbps.collectAsStateWithLifecycle()
     val dl by vm.downloadKbps.collectAsStateWithLifecycle()
     val cur = if (download) dl else stream
+    if (download) {
+        // One list page: the switch sits above the quality choices.
+        androidx.compose.foundation.layout.Column {
+            val p = com.lastwave.app.ui.player.JwPlayerPrefs
+            SwitchRow("Choose quality per album or playlist", "Asks which quality to use each time you download one, so a playlist can be original and another low. Change it later from its download button", p.askDownloadQuality) { p.saveAskDownloadQuality(it) }
+        }
+    }
     ChoiceList(
         intro = if (download) "Lower qualities are saved as MP3 to use less space. Songs already downloaded keep their quality."
         else "Applies to streaming on any network when Auto quality is off. Downloads always keep the original file unless set otherwise.",
@@ -209,7 +216,7 @@ private fun PlayerLookPage() {
                 SwitchRow("Glass behind \"Now playing\"", "A glass pill around the label, like the DJ bar", p.glassNowPlaying) { p.saveGlassNowPlaying(it) }
                 SwitchRow("Glass behind the status bar", "A glass strip behind the clock and phone icons", p.glassStatusBar) { p.saveGlassStatusBar(it) }
                 if (p.glassStatusBar) SwitchRow("Long, fading glass", "A tall soft pull that fades out downwards instead of a thin strip", p.glassStatusLong) { p.saveGlassStatusLong(it) }
-                SwitchRow("Voice control mic", "A small mic on the right edge: say pause, next, lyrics, search, play something chill", p.voiceButton) { p.saveVoiceButton(it) }
+                SwitchRow("Voice control mic", "A glass mic on the now playing bar (or above the menu bar): say pause, next, like, lyrics, search, play something chill", p.voiceButton) { p.saveVoiceButton(it) }
                 SwitchRow("Review flag button", "A flag in the header to mark a song with a wrong cover, audio problem or wrong tags, to look at later (also in every song's menu)", p.reviewButton) { p.saveReviewButton(it) }
                 com.lastwave.app.ui.voice.OfflineSpeechRow()
                 SwitchRow("Tap a song to read its lyrics", "Library songs open full-screen lyrics instead of playing (works offline for downloads). Long-press > View lyrics works either way", p.lyricsOnlyTap) { p.saveLyricsOnlyTap(it) }

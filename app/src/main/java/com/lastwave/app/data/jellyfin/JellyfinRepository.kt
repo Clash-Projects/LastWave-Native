@@ -331,12 +331,15 @@ class JellyfinRepository @Inject constructor(
         val rows = downloads.tracksOf(id)
         val playable = rows.mapNotNull { t ->
             val uri = downloads.localUri(t.itemId) ?: return@mapNotNull null
+            val ytId = t.itemId.takeIf { it.startsWith(com.lastwave.app.data.jellyfin.download.YT_PREFIX) }
+                ?.removePrefix(com.lastwave.app.data.jellyfin.download.YT_PREFIX)
             PlayableTrack(
                 title = t.title,
                 artist = t.artist,
                 album = t.album,
-                artworkUrl = downloads.localCover(t.albumId),
-                internalTrackId = JELLYFIN_TRACK_PREFIX + t.itemId,
+                artworkUrl = if (ytId != null) "https://i.ytimg.com/vi/$ytId/hqdefault.jpg" else downloads.localCover(t.albumId),
+                videoId = ytId,
+                internalTrackId = if (ytId != null) null else JELLYFIN_TRACK_PREFIX + t.itemId,
                 playbackUrl = uri,
                 durationMs = t.durationMs,
                 trackNumber = t.trackNumber,
