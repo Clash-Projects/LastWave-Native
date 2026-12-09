@@ -106,6 +106,56 @@ interface ListeningHistoryDao {
     suspend fun clearAll()
 }
 
+/** Window within which two listens of the same track, from any source, are the same play. */
+const val SAME_PLAY_WINDOW_MS = 180_000L
+
+/**
+ * Saves scrobbler listens onto the device, skipping any whose track already has a listen within
+ * [SAME_PLAY_WINDOW_MS] from any source, so a scrobbled local play is never counted twice.
+ */
+suspend fun ListeningHistoryDao.insertNewListens(rows: List<ListeningHistoryEntity>): Int {
+    val valid = rows.filter { it.title.isNotBlank() && it.listenedAtMillis > 0L }
+    if (valid.isEmpty()) return 0
+    val seen = HashMap<String, MutableList<Long>>()
+    for (row in getInRange(valid.minOf { it.listenedAtMillis } - SAME_PLAY_WINDOW_MS, valid.maxOf { it.listenedAtMillis } + SAME_PLAY_WINDOW_MS + 1)) {
+        seen.getOrPut(row.trackKey) { ArrayList() } += row.listenedAtMillis
+    }
+    val fresh = valid.filter { row ->
+        val times = seen.getOrPut(row.trackKey) { ArrayList() }
+        if (times.any { kotlin.math.abs(it - row.listenedAtMillis) <= SAME_PLAY_WINDOW_MS }) {
+            false
+        } else {
+            times += row.listenedAtMillis
+            true
+        }
+    }
+    return if (fresh.isEmpty()) 0 else insert(fresh).count { it != -1L }
+}
+
+/** A scrobbler listen as a device history row, tagged with its service. */
+fun scrobbleListen(
+    source: String,
+    account: String,
+    title: String,
+    artist: String,
+    album: String,
+    listenedAtMillis: Long,
+    durationMs: Long = 0L,
+): ListeningHistoryEntity {
+    val key = listeningTrackKey(title, artist)
+    return ListeningHistoryEntity(
+        eventId = listeningEventId(source, account, listenedAtMillis, key),
+        trackKey = key,
+        title = title,
+        artist = artist,
+        album = album,
+        listenedAtMillis = listenedAtMillis,
+        durationMs = durationMs.coerceAtLeast(0L),
+        source = source,
+        sourceAccount = account,
+    )
+}
+
 /** Kept public so the real upgrade path can be exercised without deleting user data. */
 val LISTENING_HISTORY_MIGRATION = object : Migration(15, 16) {
     override fun migrate(db: SupportSQLiteDatabase) {

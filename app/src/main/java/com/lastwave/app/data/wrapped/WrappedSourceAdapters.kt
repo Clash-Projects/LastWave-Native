@@ -5,6 +5,8 @@ import com.lastwave.app.data.local.SessionData
 import com.lastwave.app.data.local.SessionPreferences
 import com.lastwave.app.data.local.awaitLoadedSession
 import com.lastwave.app.data.local.db.ListeningHistoryDao
+import com.lastwave.app.data.local.db.insertNewListens
+import com.lastwave.app.data.local.db.scrobbleListen
 import com.lastwave.app.data.local.db.listeningEventId
 import com.lastwave.app.data.local.db.ListeningHistoryEntity
 import com.lastwave.app.data.local.db.SongPlayStatsDao
@@ -45,7 +47,6 @@ import okhttp3.Request
 private const val TAG = "WrappedSources"
 const val SYNC_SOURCE_LASTFM = "lastfm"
 const val SYNC_SOURCE_LIBREFM = "librefm"
-private const val SYNC_MATCH_WINDOW_MS = 180_000L
 private const val LASTFM_PLACEHOLDER_HASH = "2a96cbd8b46e442fc41c2b86b821562f"
 private const val MAX_REMOTE_PAGES = 120
 
@@ -177,42 +178,22 @@ class WrappedSourceAdapters @Inject constructor(
 
     /**
      * Saves scrobbler history onto the device so Wrapped (and local stats) only ever read local
-     * rows. A listen already on the device for the same track within [SYNC_MATCH_WINDOW_MS], from
+     * rows. A listen already on the device for the same track within [com.lastwave.app.data.local.db.SAME_PLAY_WINDOW_MS], from
      * any source, is the same play and is skipped, so a scrobbled local play is never counted twice.
      */
     suspend fun saveRemoteToLocal(period: WrappedListeningPeriod, events: List<RawWrappedEvent>): Int =
         withContext(Dispatchers.IO) {
-            if (events.isEmpty()) return@withContext 0
-            val seen = HashMap<String, MutableList<Long>>()
-            for (row in historyDao.getInRange(period.startInclusiveMs, period.effectiveEndExclusiveMs)) {
-                seen.getOrPut(row.trackKey) { ArrayList() } += row.listenedAtMillis
-            }
-            val rows = ArrayList<ListeningHistoryEntity>()
-            for (ev in events) {
+            val rows = events.mapNotNull { ev ->
                 val tag = when (ev.source) {
                     WrappedSourceId.LASTFM -> SYNC_SOURCE_LASTFM
                     WrappedSourceId.LISTENBRAINZ -> "listenbrainz"
                     WrappedSourceId.LIBREFM -> SYNC_SOURCE_LIBREFM
-                    else -> continue
+                    else -> return@mapNotNull null
                 }
-                if (ev.title.isBlank() || ev.listenedAtMillis <= 0L || !period.contains(ev.listenedAtMillis)) continue
-                val key = listeningTrackKey(ev.title, ev.artist)
-                val times = seen.getOrPut(key) { ArrayList() }
-                if (times.any { kotlin.math.abs(it - ev.listenedAtMillis) <= SYNC_MATCH_WINDOW_MS }) continue
-                times += ev.listenedAtMillis
-                rows += ListeningHistoryEntity(
-                    eventId = listeningEventId(tag, ev.sourceAccount, ev.listenedAtMillis, key),
-                    trackKey = key,
-                    title = ev.title,
-                    artist = ev.artist,
-                    album = ev.album,
-                    listenedAtMillis = ev.listenedAtMillis,
-                    durationMs = ev.trackDurationMs.coerceAtLeast(0L),
-                    source = tag,
-                    sourceAccount = ev.sourceAccount,
-                )
+                if (!period.contains(ev.listenedAtMillis)) return@mapNotNull null
+                scrobbleListen(tag, ev.sourceAccount, ev.title, ev.artist, ev.album, ev.listenedAtMillis, ev.trackDurationMs)
             }
-            if (rows.isEmpty()) 0 else historyDao.insert(rows).count { it != -1L }
+            historyDao.insertNewListens(rows)
         }
 
     suspend fun fetchLastFmHistory(
