@@ -46,7 +46,7 @@ class WrappedArtworkPreparer @Inject constructor(
         val resolvedTrackUrls = LinkedHashMap<String, String>(top5Tracks.size)
         val resolvedArtistUrls = LinkedHashMap<String, String>(top5Artists.size)
 
-        withTimeoutOrNull(8_000L) {
+        withTimeoutOrNull(20_000L) {
             coroutineScope {
                 val trackJobs = top5Tracks.map { track ->
                     async {
@@ -87,7 +87,7 @@ class WrappedArtworkPreparer @Inject constructor(
 
         val urlsToWarm = (resolvedTrackUrls.values + resolvedArtistUrls.values).distinct()
         if (urlsToWarm.isNotEmpty()) {
-            withTimeoutOrNull(4_500L) {
+            withTimeoutOrNull(9_000L) {
                 coroutineScope {
                     urlsToWarm.map { url ->
                         async {
@@ -95,6 +95,8 @@ class WrappedArtworkPreparer @Inject constructor(
                                 context.imageLoader.execute(
                                     ImageRequest.Builder(context)
                                         .data(url)
+                                        // Warms the disk cache; a small decode keeps ten covers from filling memory.
+                                        .size(256)
                                         .allowHardware(false)
                                         .build(),
                                 )

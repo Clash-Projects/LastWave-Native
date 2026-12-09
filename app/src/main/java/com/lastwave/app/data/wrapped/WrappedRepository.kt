@@ -32,6 +32,7 @@ private const val REMOTE_CACHE_TTL_MS = 6L * 60L * 60_000L
 
 // Hard ceilings so Wrapped always finishes from local plays, whatever the network does.
 private const val REMOTE_SYNC_BUDGET_MS = 10_000L
+private const val ARTWORK_BUDGET_MS = 30_000L
 private const val GENRE_BUDGET_MS = 12_000L
 private const val MUSIC_AGE_BUDGET_MS = 12_000L
 private const val CHARACTER_BUDGET_MS = 6_000L
@@ -194,8 +195,15 @@ class WrappedRepository @Inject constructor(
                     )
                 }
             }
-            // Covers load on screen through the app's shared artwork cache, like everywhere else.
-            val artDef = async { prelimSnapshot }
+            // Every cover the slides show is resolved through the app's shared artwork cache and
+            // downloaded before the story opens, so no slide waits on a cover.
+            val artDef = async {
+                runCatching { withTimeoutOrNull(ARTWORK_BUDGET_MS) { artworkPreparer.enrichSnapshotVisuals(prelimSnapshot) } ?: prelimSnapshot }
+                    .getOrElse {
+                        if (it is CancellationException) throw it
+                        prelimSnapshot
+                    }
+            }
             val ageDef = async {
                 withTimeoutOrNull(MUSIC_AGE_BUDGET_MS) {
                     computeMusicAgeAndAudit(wrappedYear = year, inputs = musicAgeInputs)
