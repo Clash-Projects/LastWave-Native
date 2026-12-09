@@ -2693,7 +2693,7 @@ fun SettingsScreen(
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     SectionLabel(stringResource(R.string.settings_section_about))
                     var crashReporting by remember { mutableStateOf(com.lastwave.app.diagnostics.SentryReporting.isEnabled(context)) }
-                    SettingsGroup(rowCount = 6) { index, position ->
+                    SettingsGroup(rowCount = 5) { index, position ->
                         when (index) {
                             0 -> SettingsActionCard(
                                 icon = Icons.AutoMirrored.Rounded.Send,
@@ -2761,16 +2761,6 @@ fun SettingsScreen(
                                 },
                                 position = position,
                                 isHighlighted = (highlightedSettingId == "about.crash_reporting"),
-                            )
-                            // TEMPORARY: proves Sentry receives a real crash. Remove after verification.
-                            5 -> SettingsActionCard(
-                                icon = Icons.Rounded.BugReport,
-                                iconContainer = MaterialTheme.colorScheme.errorContainer,
-                                iconTint = MaterialTheme.colorScheme.onErrorContainer,
-                                title = "Send Sentry test error",
-                                subtitle = "Crashes the app on purpose; reopen it to send the report",
-                                onClick = { throw IllegalStateException("Sentry test error ${System.currentTimeMillis() / 1000}") },
-                                position = position,
                             )
                         }
                     }
