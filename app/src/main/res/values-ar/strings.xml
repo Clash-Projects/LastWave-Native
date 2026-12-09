@@ -1533,4 +1533,6 @@
     <string name="recognize_error_network">تعذر الوصول إلى خدمة التعرف. تحقق من اتصالك وحاول مرة أخرى.</string>
     <string name="set_cat_wear">Wear OS</string>
     <string name="set_cat_wear_sub">التشغيل عن بُعد وقوائم التشغيل المحددة</string>
+    <string name="settings_crash_reporting">Crash reporting</string>
+    <string name="settings_crash_reporting_sub">Send crash and error reports to Sentry to help fix bugs</string>
 </resources>
