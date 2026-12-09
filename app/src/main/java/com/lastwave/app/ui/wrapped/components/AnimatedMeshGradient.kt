@@ -4,7 +4,6 @@ import android.graphics.Bitmap
 import android.graphics.BitmapShader
 import android.graphics.Shader
 import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.fillMaxSize
@@ -15,12 +14,17 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.TileMode
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
 import androidx.compose.ui.graphics.nativeCanvas
 import com.lastwave.app.ui.wrapped.animation.WrappedTimeMath
 import com.lastwave.app.ui.wrapped.data.SlidePalette
+import kotlin.math.PI
 import kotlin.math.max
-import kotlin.math.roundToInt
+import kotlin.math.sin
 
 internal object WrappedNoiseShaderCache {
     @Volatile
@@ -48,6 +52,11 @@ internal object WrappedNoiseShaderCache {
     }
 }
 
+/**
+ * Shared Wrapped backdrop: obsidian base, technical grid, and a liquid-chrome waveform topography
+ * refracting cyan / ultraviolet / silver. [palette] only tints a faint aurora so each card keeps a
+ * hint of identity while the whole story reads as one object.
+ */
 @Composable
 fun AnimatedMeshGradient(
     palette: SlidePalette,
@@ -55,98 +64,124 @@ fun AnimatedMeshGradient(
     elapsedMsProvider: () -> Long = { 0L },
     modifier: Modifier = Modifier,
 ) {
-    val baseColor by animateColorAsState(palette.base, tween(550), label = "meshBase")
-    val stop0 by animateColorAsState(palette.stops.first, tween(550), label = "meshStop0")
-    val stop1 by animateColorAsState(palette.stops.second, tween(550), label = "meshStop1")
-    val stop2 by animateColorAsState(palette.stops.third, tween(550), label = "meshStop2")
-
-    val cycleMs = (palette.cycleSeconds * 1000f).roundToInt().coerceAtLeast(8000).toLong()
-    val slowCycleMs = ((palette.cycleSeconds + 6f) * 1000f).roundToInt().coerceAtLeast(10000).toLong()
-
+    val tint by animateColorAsState(palette.accent, tween(700), label = "prismTint")
     val noiseShader = remember { WrappedNoiseShaderCache.getOrCreate() }
-    val noisePaint = remember { android.graphics.Paint() }.apply {
-        shader = noiseShader
-        alpha = (palette.grainAlpha * 255f).roundToInt().coerceIn(0, 36)
-    }
+    val noisePaint = remember { android.graphics.Paint().apply { shader = noiseShader; alpha = 14 } }
+    val wavePath = remember { Path() }
 
     Canvas(modifier = modifier.fillMaxSize()) {
-        drawRect(color = baseColor)
-
         val w = size.width
         val h = size.height
-        val maxDim = max(w, h)
         if (w <= 0f || h <= 0f) return@Canvas
+        val t = elapsedMsProvider()
+        val sec = if (animated) t / 1000f else 0f
+        val maxDim = max(w, h)
 
-        // Read monotonic elapsed time inside Canvas draw phase -> pauses cleanly on hold with zero recomposition
-        val elapsedMs = elapsedMsProvider()
-        val phaseA = FastOutSlowInEasing.transform(WrappedTimeMath.pingPongPhase(elapsedMs, cycleMs, animated))
-        val phaseB = FastOutSlowInEasing.transform(WrappedTimeMath.pingPongPhase(elapsedMs, slowCycleMs, animated))
-        val phaseC = FastOutSlowInEasing.transform(WrappedTimeMath.pingPongPhase(elapsedMs, cycleMs, animated))
+        drawRect(Brush.verticalGradient(listOf(Color(0xFF080A12), Color(0xFF06070D), Color(0xFF05060B))))
 
-        val shift = maxDim * 0.11f
-
-        val o0 = palette.origins.getOrElse(0) { 0.2f to 0.2f }
-        val center0 = Offset(
-            x = w * o0.first + lerpTri(phaseA, 0f, shift, -shift * 0.55f),
-            y = h * o0.second + lerpTri(phaseA, 0f, shift * 0.65f, -shift * 0.4f),
-        )
-        val r0 = maxDim * lerpTri(phaseA, 0.72f, 0.80f, 0.68f)
+        // Faint aurora: per-card tint top-right, ultraviolet low-left.
+        val drift = WrappedTimeMath.pingPongPhase(t, 14_000L, animated)
         drawRect(
-            brush = Brush.radialGradient(
-                0.0f to stop0.copy(alpha = 0.84f),
-                0.38f to stop0.copy(alpha = 0.42f),
-                0.76f to Color.Transparent,
-                center = center0,
-                radius = r0,
+            Brush.radialGradient(
+                listOf(tint.copy(alpha = 0.13f), Color.Transparent),
+                center = Offset(w * (0.78f + 0.08f * drift), h * 0.08f),
+                radius = maxDim * 0.62f,
+            ),
+        )
+        drawRect(
+            Brush.radialGradient(
+                listOf(Color(0x1F7B5CFF), Color.Transparent),
+                center = Offset(w * (0.12f - 0.06f * drift), h * 0.86f),
+                radius = maxDim * 0.55f,
             ),
         )
 
-        val o1 = palette.origins.getOrElse(1) { 0.8f to 0.38f }
-        val center1 = Offset(
-            x = w * o1.first + lerpTri(phaseB, 0f, -shift * 0.8f, shift * 0.6f),
-            y = h * o1.second + lerpTri(phaseB, 0f, shift * 0.5f, -shift * 0.7f),
-        )
-        val r1 = maxDim * lerpTri(phaseB, 0.74f, 0.70f, 0.82f)
-        drawRect(
-            brush = Brush.radialGradient(
-                0.0f to stop1.copy(alpha = 0.80f),
-                0.36f to stop1.copy(alpha = 0.38f),
-                0.74f to Color.Transparent,
-                center = center1,
-                radius = r1,
-            ),
-        )
-
-        val o2 = palette.origins.getOrElse(2) { 0.5f to 0.84f }
-        val center2 = Offset(
-            x = w * o2.first + (phaseC * 0.75f * shift),
-            y = h * o2.second - (phaseC * 0.65f * shift),
-        )
-        val r2 = maxDim * (0.66f + 0.10f * phaseC)
-        drawRect(
-            brush = Brush.radialGradient(
-                0.0f to stop2.copy(alpha = 0.46f),
-                0.34f to stop2.copy(alpha = 0.18f),
-                0.72f to Color.Transparent,
-                center = center2,
-                radius = r2,
-            ),
-        )
-
-        drawRect(
-            brush = Brush.radialGradient(
-                0.35f to Color.Transparent,
-                1.0f to Color(0x4704060E),
-                center = Offset(w * 0.5f, h * 0.42f),
-                radius = maxDim * 0.85f,
-            ),
-        )
-
-        drawIntoCanvas { canvas ->
-            canvas.nativeCanvas.drawPaint(noisePaint)
+        // Technical grid with registration crosses every fourth intersection.
+        val cell = 28.dp.toPx()
+        val gridColor = Color.White.copy(alpha = 0.022f)
+        var gx = 0f
+        while (gx <= w) { drawLine(gridColor, Offset(gx, 0f), Offset(gx, h), 1f); gx += cell }
+        var gy = 0f
+        while (gy <= h) { drawLine(gridColor, Offset(0f, gy), Offset(w, gy), 1f); gy += cell }
+        val cross = 3.dp.toPx()
+        val crossColor = Color.White.copy(alpha = 0.10f)
+        var ix = cell * 4f
+        while (ix < w) {
+            var iy = cell * 4f
+            while (iy < h) {
+                drawLine(crossColor, Offset(ix - cross, iy), Offset(ix + cross, iy), 1f)
+                drawLine(crossColor, Offset(ix, iy - cross), Offset(ix, iy + cross), 1f)
+                iy += cell * 4f
+            }
+            ix += cell * 4f
         }
+
+        // Liquid-chrome waveform topography: stacked frequency contours in perspective.
+        val lines = 30
+        val step = 5.dp.toPx()
+        // Colour flows along the contours: a mirrored spectrum sliding slowly sideways.
+        val flow = sec * w * 0.035f
+        val front = Brush.horizontalGradient(
+            0.00f to Color(0xFF7DF4FF),
+            0.30f to Color(0xFFA48BFF),
+            0.55f to Color(0xFFE9EDF4),
+            0.80f to tint,
+            1.00f to Color(0xFF7DF4FF),
+            startX = -flow,
+            endX = w * 1.3f - flow,
+            tileMode = TileMode.Mirror,
+        )
+        // Edge fade so contours dissolve into the vignette rather than hitting the bezel.
+        val edgeFade = Brush.horizontalGradient(
+            0.0f to Color(0xFF06070D),
+            0.10f to Color.Transparent,
+            0.90f to Color.Transparent,
+            1.0f to Color(0xFF06070D),
+        )
+        for (j in 0 until lines) {
+            val d = j / (lines - 1f)
+            val depth = d * d
+            val baseY = h * (0.56f + 0.40f * depth)
+            val amp = h * (0.018f + 0.060f * d)
+            val k1 = (2f * PI.toFloat() / w) * (1.1f + 0.4f * (1f - d))
+            val k2 = (2f * PI.toFloat() / w) * 2.7f
+            val centre = w * (0.5f + 0.18f * sin(sec * 0.11f + j * 0.05f))
+            wavePath.reset()
+            var x = 0f
+            var first = true
+            while (x <= w + step) {
+                val e = (x - centre) / (w * 0.42f)
+                val envelope = kotlin.math.exp(-e * e)
+                val y = baseY - amp * envelope * (
+                    0.62f * sin(x * k1 + sec * 0.55f + j * 0.23f) +
+                        0.28f * sin(x * k2 - sec * 0.85f + j * 0.11f) +
+                        0.10f * sin(x * k2 * 2.3f + sec * 1.3f)
+                    ) - amp * 0.9f * envelope
+                if (first) { wavePath.moveTo(x, y); first = false } else wavePath.lineTo(x, y)
+                x += step
+            }
+            val alpha = 0.10f + 0.42f * d
+            drawPath(wavePath, front, alpha = alpha, style = Stroke(width = (0.6f + 1.0f * d).dp.toPx()))
+            // Molten crest: a bright specular contour with a soft halo.
+            if (j == (lines * 0.62f).toInt()) {
+                drawPath(wavePath, front, alpha = 0.10f, style = Stroke(width = 10.dp.toPx()))
+                drawPath(wavePath, front, alpha = 0.22f, style = Stroke(width = 4.dp.toPx()))
+                drawPath(wavePath, Color.White, alpha = 0.75f, style = Stroke(width = 1.2.dp.toPx()))
+            }
+        }
+
+        drawRect(edgeFade, topLeft = Offset(0f, h * 0.45f), size = androidx.compose.ui.geometry.Size(w, h * 0.55f), alpha = 0.85f)
+
+        // Vignette, then film grain.
+        drawRect(
+            Brush.radialGradient(
+                0.45f to Color.Transparent,
+                1.0f to Color(0xCC030408),
+                center = Offset(w * 0.5f, h * 0.42f),
+                radius = maxDim * 0.82f,
+            ),
+        )
+        drawRect(Brush.verticalGradient(0.0f to Color(0x9906070D), 0.16f to Color.Transparent))
+        drawIntoCanvas { canvas -> canvas.nativeCanvas.drawPaint(noisePaint) }
     }
 }
-
-private fun lerpTri(t: Float, a: Float, b: Float, c: Float): Float =
-    if (t <= 0.5f) a + (b - a) * (t * 2f) else b + (c - b) * ((t - 0.5f) * 2f)
