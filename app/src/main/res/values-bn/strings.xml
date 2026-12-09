@@ -1267,7 +1267,7 @@
     <string name="ly_word_sync">ওয়ার্ড সিঙ্ক</string>
     <string name="ly_line_sync">লাইন সিঙ্ক</string>
     <string name="ly_provider_fallback">গানের কথা</string>
-    <string name="ly_sync_badge">%1$s  • %2$s</string>
+    <string name="ly_sync_badge">%1$s • %2$s</string>
     <string name="ly_not_synced">গানের কথা সময়-সিঙ্ক করা হয়নি</string>
     <string name="ly_instrumental">ইন্সট্রুমেন্টাল</string>
     <string name="ly_none">কোন গানের কথা নেই</string>
@@ -1544,6 +1544,6 @@
     <string name="recognize_error_network">স্বীকৃতি পরিষেবা পৌঁছানো যায়নি৷ আপনার সংযোগ পরীক্ষা করুন এবং আবার চেষ্টা করুন.</string>
     <string name="set_cat_wear">ওয়্যার ওএস</string>
     <string name="set_cat_wear_sub">রিমোট প্লেব্যাক এবং নির্বাচিত প্লেলিস্ট</string>
-    <string name="settings_crash_reporting">Crash reporting</string>
-    <string name="settings_crash_reporting_sub">Send crash and error reports to Sentry to help fix bugs</string>
+    <string name="settings_crash_reporting">ক্র্যাশ রিপোর্টিং</string>
+    <string name="settings_crash_reporting_sub">বাগ সমাধানে সাহায্য করতে Sentry-তে ক্র্যাশ এবং ত্রুটির রিপোর্ট পাঠান</string>
 </resources>
