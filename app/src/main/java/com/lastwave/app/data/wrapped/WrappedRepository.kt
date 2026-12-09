@@ -107,15 +107,9 @@ class WrappedRepository @Inject constructor(
         val load = if (synced > 0) sourceAdapters.loadLocalHistory(period) else localLoad
 
         onStage(WrappedPreparationStage.MERGING)
-        // Device rows carry no cover for synced scrobbles; reuse the cover the scrobbler sent with them.
-        val remoteArt = remoteEvents.mapNotNull { ev ->
-            ev.artworkUrl?.takeIf { it.isNotBlank() }?.let { artKey(ev.title, ev.artist) to it }
-        }.toMap()
-        fun withArt(ev: RawWrappedEvent) =
-            if (ev.artworkUrl.isNullOrBlank()) remoteArt[artKey(ev.title, ev.artist)]?.let { ev.copy(artworkUrl = it) } ?: ev else ev
         val rawEvents = ArrayList<RawWrappedEvent>(load.localEvents.size + load.dbImportedListenBrainzEvents.size).apply {
-            load.localEvents.mapTo(this, ::withArt)
-            load.dbImportedListenBrainzEvents.mapTo(this, ::withArt)
+            addAll(load.localEvents)
+            addAll(load.dbImportedListenBrainzEvents)
         }
 
         val rawCounts = WrappedSourceId.entries.associateWith { id -> rawEvents.count { it.source == id } }
@@ -539,6 +533,3 @@ class WrappedRepository @Inject constructor(
         }
     }
 }
-
-private fun artKey(title: String, artist: String) =
-    "${title.trim().lowercase(java.util.Locale.ROOT)}|${artist.trim().lowercase(java.util.Locale.ROOT)}"

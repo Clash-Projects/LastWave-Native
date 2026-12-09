@@ -113,7 +113,7 @@ class WrappedSourceAdapters @Inject constructor(
         for (stat in playStats) {
             val resolved = WrappedIdentityResolver.resolve(stat.title, stat.artist)
             val legacyKey = listeningTrackKey(stat.title, stat.artist)
-            stat.artworkUrl?.takeIf(String::isNotBlank)?.let { url ->
+            stat.artworkUrl?.takeIf { isMusicServiceCover(it) }?.let { url ->
                 artworkByKey.putIfAbsent(resolved.metadataTrackKey, url)
                 artworkByKey.putIfAbsent(legacyKey, url)
             }
@@ -581,7 +581,7 @@ class WrappedSourceAdapters @Inject constructor(
             val artist = extractTextOrName(item["artist"]).ifBlank { "Unknown Artist" }
             val album = extractTextOrName(item["album"])
             val mbid = item.text("mbid")?.takeIf(String::isNotBlank)
-            val art = extractImageUrl(item["image"])
+            val art: String? = null // Scrobblers are not cover providers; covers come from the music services.
             val key = WrappedIdentityResolver.resolve(title, artist, mbid).metadataTrackKey
             result += RawWrappedEvent(
                 source = WrappedSourceId.LASTFM,
@@ -621,11 +621,10 @@ class WrappedSourceAdapters @Inject constructor(
             ?: item.text("recording_msid")
         val artistMbid = firstMbid(mapping, "artist_mbids", "artist_mbid")
             ?: firstMbid(info, "artist_mbids", "artist_mbid")
-        val caaMbid = meta.text("caa_release_mbid")
             ?: mapping?.text("caa_release_mbid")
             ?: mapping?.text("release_mbid")
             ?: info?.text("release_mbid")
-        val art = caaMbid?.trim()?.takeIf { it.length >= 32 }?.let { "https://coverartarchive.org/release/$it/front-500" }
+        val art: String? = null // Scrobblers are not cover providers; covers come from the music services.
         val key = WrappedIdentityResolver.resolve(title, artist, recordingMbid).metadataTrackKey
         return RawWrappedEvent(
             source = WrappedSourceId.LISTENBRAINZ,
@@ -661,7 +660,7 @@ class WrappedSourceAdapters @Inject constructor(
             if (title.isBlank()) continue
             val artist = extractTextOrName(item["artist"]).ifBlank { "Unknown Artist" }
             val album = extractTextOrName(item["album"])
-            val art = extractImageUrl(item["image"])
+            val art: String? = null // Scrobblers are not cover providers; covers come from the music services.
             val key = WrappedIdentityResolver.resolve(title, artist).metadataTrackKey
             result += RawWrappedEvent(
                 source = WrappedSourceId.LIBREFM,
@@ -714,12 +713,6 @@ class WrappedSourceAdapters @Inject constructor(
         is JsonPrimitive -> el.contentOrNull.orEmpty().trim()
         is JsonObject -> (el.text("#text") ?: el.text("name") ?: "").trim()
         else -> ""
-    }
-
-    private fun extractImageUrl(el: JsonElement?): String? {
-        val images = (el as? JsonArray)?.mapNotNull { it as? JsonObject }.orEmpty()
-        return images.mapNotNull { it.text("#text")?.trim() }
-            .lastOrNull { it.isNotBlank() && !it.contains(LASTFM_PLACEHOLDER_HASH) }
     }
 
     private fun firstMbid(obj: JsonObject?, arrKey: String, scalarKey: String): String? {

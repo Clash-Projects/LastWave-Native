@@ -59,6 +59,7 @@ import androidx.compose.ui.unit.sp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.lastwave.app.R
+import com.lastwave.app.data.wrapped.isMusicServiceCover
 import com.lastwave.app.ui.common.ArtworkImage
 import com.lastwave.app.ui.common.ExpressiveHeader
 import com.lastwave.app.ui.common.ExpressiveInlineLoadingIndicator
@@ -488,7 +489,7 @@ private fun TopRow(item: RankedCategoryItem, first: Boolean, last: Boolean) {
             ArtworkImage(
                 name = item.artworkName,
                 artist = item.artworkArtist,
-                embeddedUrl = item.artworkUrl,
+                embeddedUrl = item.artworkUrl?.takeIf { isMusicServiceCover(it) },
                 fallbackIcon = Icons.Rounded.MusicNote,
                 modifier = Modifier.size(52.dp).clip(RoundedCornerShape(14.dp))
                     .background(MaterialTheme.colorScheme.surfaceVariant),

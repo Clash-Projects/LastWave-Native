@@ -50,23 +50,22 @@ class WrappedArtworkPreparer @Inject constructor(
             coroutineScope {
                 val trackJobs = top5Tracks.map { track ->
                     async {
-                        val existing = track.artworkUrl?.takeIf(ArtworkNormalizer::isRealImage)
-                        val url = existing ?: lookupSemaphore.withPermit {
+                        // Apple Music -> Tidal -> Deezer -> Spotify -> YouTube Music, then the cover the player saved.
+                        val url = lookupSemaphore.withPermit {
                             runCatching { artworkRepository.resolve(track.title, track.artist) }
                             val key = ArtworkNormalizer.cacheKey(track.title, track.artist)
-                            artworkRepository.resolved.value[key]?.takeIf(ArtworkNormalizer::isRealImage)
-                        }
+                            artworkRepository.resolved.value[key]?.takeIf { isMusicServiceCover(it) }
+                        } ?: track.artworkUrl?.takeIf { isMusicServiceCover(it) }
                         if (!url.isNullOrBlank()) track.canonicalTrackKey to url else null
                     }
                 }
                 val artistJobs = top5Artists.map { artist ->
                     async {
-                        val existing = artist.portraitUrl?.takeIf(ArtworkNormalizer::isRealImage)
-                        val url = existing ?: lookupSemaphore.withPermit {
+                        val url = lookupSemaphore.withPermit {
                             runCatching { artworkRepository.resolveArtist(artist.name) }
                                 .getOrNull()
-                                ?.takeIf(ArtworkNormalizer::isRealImage)
-                        }
+                                ?.takeIf { isMusicServiceCover(it) }
+                        } ?: artist.portraitUrl?.takeIf { isMusicServiceCover(it) }
                         if (!url.isNullOrBlank()) artist.canonicalArtistKey to url else null
                     }
                 }
@@ -77,12 +76,12 @@ class WrappedArtworkPreparer @Inject constructor(
 
         val updatedTracks = snapshot.topTracks.map { track ->
             if (track.rank > 5) track else track.copy(
-                artworkUrl = resolvedTrackUrls[track.canonicalTrackKey] ?: track.artworkUrl,
+                artworkUrl = resolvedTrackUrls[track.canonicalTrackKey],
             )
         }
         val updatedArtists = snapshot.topArtists.map { artist ->
             if (artist.rank > 5) artist else artist.copy(
-                portraitUrl = resolvedArtistUrls[artist.canonicalArtistKey] ?: artist.portraitUrl,
+                portraitUrl = resolvedArtistUrls[artist.canonicalArtistKey],
             )
         }
 
@@ -205,3 +204,10 @@ private fun fastBoxBlur(source: Bitmap, radius: Int): Bitmap {
     mutable.setPixels(pixels, 0, w, 0, 0, w, h)
     return mutable
 }
+
+private val SCROBBLER_IMAGE_HOSTS = listOf("last.fm", "lastfm", "libre.fm", "listenbrainz", "coverartarchive.org")
+
+/** True for a real cover from a music service; scrobbler-hosted images never count as covers. */
+internal fun isMusicServiceCover(url: String?): Boolean =
+    ArtworkNormalizer.isRealImage(url) &&
+        SCROBBLER_IMAGE_HOSTS.none { url!!.substringAfter("://").substringBefore('/').lowercase().contains(it) }
