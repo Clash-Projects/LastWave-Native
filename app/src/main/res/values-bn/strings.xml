@@ -1544,4 +1544,6 @@
     <string name="recognize_error_network">স্বীকৃতি পরিষেবা পৌঁছানো যায়নি৷ আপনার সংযোগ পরীক্ষা করুন এবং আবার চেষ্টা করুন.</string>
     <string name="set_cat_wear">ওয়্যার ওএস</string>
     <string name="set_cat_wear_sub">রিমোট প্লেব্যাক এবং নির্বাচিত প্লেলিস্ট</string>
+    <string name="settings_crash_reporting">Crash reporting</string>
+    <string name="settings_crash_reporting_sub">Send crash and error reports to Sentry to help fix bugs</string>
 </resources>
