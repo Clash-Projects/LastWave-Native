@@ -138,10 +138,12 @@ class GenresPeriodStatsTest {
     }
 
     @Test
-    fun guestWithoutProfileSeedsKeepsOverallChartFallback() = runTest {
+    fun guestWithoutProfileSeedsFallsBackToProfileTagsNotLastFmCharts() = runTest {
         session.value = SessionData()
-        coEvery { profiles.get(any()) } returns profile.copy(topArtistsRaw = emptyList(), ytMusicFeedRaw = emptyList())
-        assertThat(repository.fetchGenreStats("overall")).containsExactly(GenreStat("global pop", 50, 1f))
+        coEvery { profiles.get(any()) } returns
+            profile.copy(topArtistsRaw = emptyList(), ytMusicFeedRaw = emptyList(), topTags = setOf("indie", "jazz"))
+        assertThat(repository.fetchGenreStats("overall").map { it.name }).containsExactly("indie", "jazz").inOrder()
+        coVerify(exactly = 0) { generator.call(match { it["method"]?.startsWith("chart.") == true }) }
     }
     @Test
     fun reopeningPeriodReusesGenreSnapshotWithoutRepeatingNetwork() = runTest {
