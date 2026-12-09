@@ -787,10 +787,10 @@ object SettingsSearchIndex {
                 SettingsEntry(
                     id = "now_playing.background_style",
                     title = "Now Playing Background",
-                    subtitle = "Choose Fluid Artwork, Static Blur, Monet Dynamic Color, or Solid",
+                    subtitle = "Choose Fluid Artwork, Static Blur, Monet Dynamic Color, Solid Surface, or Monet Colors",
                     keywords = listOf(
                         "now playing background", "player background", "fluid artwork", "static blur",
-                        "monet background", "solid background", "wallpaper background"
+                        "monet background", "monet colors", "solid background", "wallpaper background"
                     ),
                     icon = Icons.Rounded.Palette,
                     iconContainer = { MaterialTheme.colorScheme.primaryContainer },

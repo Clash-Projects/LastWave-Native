@@ -43,12 +43,11 @@ internal fun CanvasMotionBackdrop(
         val view = surface ?: return@LaunchedEffect
         while (isActive) {
             if (!view.isAvailable || view.width == 0 || view.height == 0) {
-                delay(125L)
+                delay(200L)
                 continue
             }
-            // Read back the existing decoder at a bounded size; glass only needs a small
-            // live texture, while the ambient backdrop can use a much smaller blurred one.
-            val scale = (if (clearVideo || captureGlass) 192f else 48f) / maxOf(view.width, view.height, 1)
+            // Keep readbacks tiny and unhurried so hardware video/Canvas never stalls.
+            val scale = 36f / maxOf(view.width, view.height, 1)
             val bitmap = runCatching {
                 view.getBitmap(
                     (view.width * scale).roundToInt().coerceAtLeast(1),
@@ -56,17 +55,16 @@ internal fun CanvasMotionBackdrop(
                 )
             }.getOrNull()
             if (bitmap != null) {
-                if (captureGlass) source.glassFrame = bitmap.asImageBitmap()
                 frame = withContext(Dispatchers.Default) {
                     (if (clearVideo) bitmap else FastBlur.stackBlur(
                         bitmap,
-                        radius = if (captureGlass) 32 else 8,
-                        canReuseInBitmap = !captureGlass,
+                        radius = 6,
+                        canReuseInBitmap = true,
                     )).asImageBitmap()
                 }
-                if (!isPlaying) break
+                if (!isPlaying || captureGlass) break
             }
-            delay(125L)
+            delay(320L)
         }
     }
     Canvas(modifier) {

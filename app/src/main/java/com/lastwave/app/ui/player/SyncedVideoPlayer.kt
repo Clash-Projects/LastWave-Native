@@ -667,11 +667,12 @@ fun SyncedCoverVideoPlayer(
             }
             is SyncedVideoUiState.Ready -> {
                 if (fullBleed) {
+                    val glassOn = com.lastwave.app.ui.theme.LocalLiquidGlass.current
                     BoxWithConstraints(
                         Modifier.fillMaxSize().clipToBounds().graphicsLayer {
                             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
                                 renderEffect = lyricsAreaBlur(
-                                    radius = 28.dp.toPx(),
+                                    radius = if (glassOn) 10.dp.toPx() else 16.dp.toPx(),
                                     top = size.height * 0.48f,
                                     bottom = size.height * 1.5f,
                                     feather = size.height * 0.20f,

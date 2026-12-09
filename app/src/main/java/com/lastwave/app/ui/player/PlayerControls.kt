@@ -351,12 +351,17 @@ internal fun MainControls(state: MusicPlayerState, player: MusicPlayer, isTransl
     val textContext = LocalContext.current
 
     if (design != com.lastwave.app.data.local.NowPlayingDesign.CLASSIC) {
-        ExpressiveTransportControls(design, state, player)
+        ExpressiveTransportControls(design, state, player, isTranslucent = isTranslucent)
         return
     }
     val playerForeground = LocalPlayerForeground.current
+    val solidContainer = LocalPlayerButtonContainer.current
+    val solidContent = LocalPlayerButtonContent.current
     // The player background can be dark even while the app uses a light surface scheme.
-    val sideContainer = liquidGlassContainerColor(playerForeground.copy(alpha = 0.14f))
+    val sideContainer = liquidGlassContainerColor(
+        if (!isTranslucent && solidContainer != null) solidContainer else playerForeground.copy(alpha = 0.14f),
+    )
+    val sideContent = if (!isTranslucent && solidContent != null) solidContent else playerForeground
     val scope = rememberCoroutineScope()
     val prevInteraction = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
     val isPrevPressed by prevInteraction.collectIsPressedAsState()
@@ -409,7 +414,7 @@ internal fun MainControls(state: MusicPlayerState, player: MusicPlayer, isTransl
             interactionSource = prevInteraction,
             shape = CircleShape,
             color = sideContainer,
-            contentColor = playerForeground,
+            contentColor = sideContent,
             tonalElevation = 0.dp,
             shadowElevation = 0.dp,
             modifier = Modifier
@@ -457,7 +462,7 @@ internal fun MainControls(state: MusicPlayerState, player: MusicPlayer, isTransl
             // Fallback matches the sibling prev/next buttons (14% white veil,
             // never solid white): on the full player's dark scrim the white
             // icon stays readable with or without refraction.
-            color = liquidGlassContainerColor(if (isTranslucent) playerForeground.copy(alpha = 0.14f) else MaterialTheme.colorScheme.primary.copy(alpha = 0.85f)),
+            color = liquidGlassContainerColor(if (isTranslucent) playerForeground.copy(alpha = 0.14f) else MaterialTheme.colorScheme.primary),
             contentColor = if (isPillGlassActive) {
                 if (isTranslucent) playerForeground else MaterialTheme.colorScheme.primary
             } else if (isTranslucent) playerForeground.copy(alpha = 0.94f) else MaterialTheme.colorScheme.onPrimary,
@@ -513,7 +518,7 @@ internal fun MainControls(state: MusicPlayerState, player: MusicPlayer, isTransl
             interactionSource = nextInteraction,
             shape = CircleShape,
             color = sideContainer,
-            contentColor = playerForeground,
+            contentColor = sideContent,
             tonalElevation = 0.dp,
             shadowElevation = 0.dp,
             modifier = Modifier
@@ -613,9 +618,11 @@ internal fun PlayerUtilityControls(
     val textContext = LocalContext.current
     val colors = MaterialTheme.colorScheme
     val glass = LocalLiquidGlass.current
-    val pillForeground = if (glass) LocalPlayerForeground.current else colors.onSecondaryContainer
+    val solidContainer = LocalPlayerButtonContainer.current
+    val solidContent = LocalPlayerButtonContent.current
+    val pillForeground = if (glass) LocalPlayerForeground.current else (solidContent ?: colors.onSecondaryContainer)
     val railColor = if (glass) Color.Transparent else colors.surfaceContainerLow
-    val segmentColor = if (glass) pillForeground.copy(alpha = 0.14f) else colors.secondaryContainer
+    val segmentColor = if (glass) pillForeground.copy(alpha = 0.14f) else (solidContainer ?: colors.secondaryContainer)
     val iconSize = if (isTranslucent) 19.dp else 20.dp
     val pillHeight = if (isTranslucent) 58.dp else 62.dp
 
@@ -990,14 +997,16 @@ internal fun YouTubeLikeButton(liked: Boolean?, onClick: () -> Unit, size: andro
 
     if (liked == null) return
     val playerForeground = LocalPlayerForeground.current
+    val solidContainer = LocalPlayerButtonContainer.current
+    val solidContent = LocalPlayerButtonContent.current
     val interaction = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
     LiquidGlassSurface(
         glassModifier = Modifier.liquidGlassChrome(CircleShape, LocalLiquidGlass.current, LiquidGlassPreset.PlayerControls, interactionSource = interaction),
         onClick = onClick,
         interactionSource = interaction,
         shape = CircleShape,
-        color = liquidGlassContainerColor(playerForeground.copy(alpha = 0.14f)),
-        contentColor = playerForeground.copy(alpha = if (liked) 1f else 0.85f),
+        color = liquidGlassContainerColor(solidContainer ?: playerForeground.copy(alpha = 0.14f)),
+        contentColor = (solidContent ?: playerForeground).copy(alpha = if (liked) 1f else 0.85f),
         tonalElevation = 0.dp,
         shadowElevation = 0.dp,
         modifier = Modifier.size(size),

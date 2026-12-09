@@ -185,7 +185,6 @@ import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Surface
-import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
@@ -257,6 +256,10 @@ import com.lastwave.app.data.local.eqBandLabel
 import com.lastwave.app.ui.common.ConnectedButtonGroup
 import com.lastwave.app.ui.common.ConnectedButtonItem
 import com.lastwave.app.ui.common.ExpressiveHeader
+import com.lastwave.app.ui.common.ExpressiveModalSheet
+import com.lastwave.app.ui.common.ExpressiveSegmentedGroup
+import com.lastwave.app.ui.common.ExpressiveSegmentedOptionRow
+import com.lastwave.app.ui.common.groupPositionFor
 import com.lastwave.app.ui.common.safeDrawingBottomPadding
 import com.lastwave.app.ui.common.safeHorizontalContentPadding
 import com.lastwave.app.ui.common.adaptiveContentWidth
@@ -833,52 +836,28 @@ internal fun LoudnessModeDialog(
     onSelect: (LoudnessMode) -> Unit,
     onDismiss: () -> Unit,
 ) {
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.set_loud_title)) },
-        text = {
-            Column(
-                modifier = Modifier.verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(4.dp),
-            ) {
-                Text(
-                    stringResource(R.string.set_loud_desc),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+    val context = LocalContext.current
+    val modes = LoudnessMode.entries
+
+    ExpressiveModalSheet(
+        title = stringResource(R.string.set_loud_title),
+        subtitle = stringResource(R.string.set_loud_desc),
+        icon = Icons.Rounded.VolumeUp,
+        onDismiss = onDismiss,
+        scrollable = true,
+    ) {
+        ExpressiveSegmentedGroup {
+            modes.forEachIndexed { index, mode ->
+                ExpressiveSegmentedOptionRow(
+                    selected = mode == current,
+                    position = groupPositionFor(index, modes.size),
+                    title = loudnessModeTitle(context, mode),
+                    subtitle = loudnessModeSubtitle(context, mode),
+                    onClick = { onSelect(mode) },
                 )
-                Spacer(Modifier.height(4.dp))
-                LoudnessMode.entries.forEach { mode ->
-                    val selected = mode == current
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clip(RoundedCornerShape(12.dp))
-                            .clickable { onSelect(mode) }
-                            .padding(vertical = 6.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        RadioButton(selected = selected, onClick = { onSelect(mode) })
-                        Spacer(Modifier.width(8.dp))
-                        Column(Modifier.weight(1f)) {
-                            Text(
-                                loudnessModeTitle(LocalContext.current, mode),
-                                style = MaterialTheme.typography.bodyMedium,
-                                fontWeight = if (selected) FontWeight.Bold else FontWeight.SemiBold,
-                            )
-                            Text(
-                                loudnessModeSubtitle(LocalContext.current, mode),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        }
-                    }
-                }
             }
-        },
-        confirmButton = {
-            TextButton(onClick = onDismiss) { Text(stringResource(R.string.common_done)) }
-        },
-    )
+        }
+    }
 }
 
 @Composable
@@ -888,56 +867,29 @@ internal fun DsdOutputModeDialog(
     onDismiss: () -> Unit,
 ) {
     val textContext = LocalContext.current
+    val modes = DsdOutputMode.entries
 
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(textContext.getString(R.string.set_dsd_output_mode)) },
-        text = {
-            Column(
-                modifier = Modifier.verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(4.dp),
-            ) {
-                Text(
-                    textContext.getString(R.string.dsd_mode_hint),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+    ExpressiveModalSheet(
+        title = textContext.getString(R.string.set_dsd_output_mode),
+        subtitle = textContext.getString(R.string.dsd_mode_hint),
+        icon = Icons.Rounded.GraphicEq,
+        onDismiss = onDismiss,
+        scrollable = true,
+    ) {
+        ExpressiveSegmentedGroup {
+            modes.forEachIndexed { index, mode ->
+                ExpressiveSegmentedOptionRow(
+                    selected = mode == current,
+                    position = groupPositionFor(index, modes.size),
+                    title = mode.title,
+                    subtitle = mode.subtitle,
+                    onClick = { onSelect(mode) },
                 )
-                Spacer(Modifier.height(4.dp))
-                DsdOutputMode.entries.forEach { mode ->
-                    val selected = mode == current
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clip(RoundedCornerShape(12.dp))
-                            .clickable { onSelect(mode) }
-                            .padding(vertical = 6.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        RadioButton(selected = selected, onClick = { onSelect(mode) })
-                        Spacer(Modifier.width(8.dp))
-                        Column(Modifier.weight(1f)) {
-                            Text(
-                                mode.title,
-                                style = MaterialTheme.typography.bodyMedium,
-                                fontWeight = if (selected) FontWeight.Bold else FontWeight.SemiBold,
-                            )
-                            Text(
-                                mode.subtitle,
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        }
-                    }
-                }
             }
-        },
-        confirmButton = {
-            TextButton(onClick = onDismiss) { Text(stringResource(R.string.common_done)) }
-        },
-    )
+        }
+    }
 }
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun ClarityPresetDialog(
     currentIndex: Int,
@@ -945,53 +897,27 @@ internal fun ClarityPresetDialog(
     onDismiss: () -> Unit,
 ) {
     val textContext = LocalContext.current
+    val presets = ClarityPresets.ALL
 
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.set_clarity_title)) },
-        text = {
-            Column(
-                modifier = Modifier.verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(4.dp),
-            ) {
-                Text(
-                    textContext.getString(R.string.set_clarity_desc),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+    ExpressiveModalSheet(
+        title = stringResource(R.string.set_clarity_title),
+        subtitle = textContext.getString(R.string.set_clarity_desc),
+        icon = Icons.Rounded.Tune,
+        onDismiss = onDismiss,
+        scrollable = true,
+    ) {
+        ExpressiveSegmentedGroup {
+            presets.forEachIndexed { index, preset ->
+                ExpressiveSegmentedOptionRow(
+                    selected = preset.index == currentIndex,
+                    position = groupPositionFor(index, presets.size),
+                    title = clarityPresetName(preset),
+                    subtitle = clarityPresetDescription(preset),
+                    onClick = { onSelect(preset.index) },
                 )
-                Spacer(Modifier.height(4.dp))
-                ClarityPresets.ALL.forEach { preset ->
-                    val selected = preset.index == currentIndex
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clip(RoundedCornerShape(12.dp))
-                            .clickable { onSelect(preset.index) }
-                            .padding(vertical = 6.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        RadioButton(selected = selected, onClick = { onSelect(preset.index) })
-                        Spacer(Modifier.width(8.dp))
-                        Column(Modifier.weight(1f)) {
-                            Text(
-                                clarityPresetName(preset),
-                                style = MaterialTheme.typography.bodyMedium,
-                                fontWeight = if (selected) FontWeight.Bold else FontWeight.SemiBold,
-                            )
-                            Text(
-                                clarityPresetDescription(preset),
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        }
-                    }
-                }
             }
-        },
-        confirmButton = {
-            TextButton(onClick = onDismiss) { Text(stringResource(R.string.common_done)) }
-        },
-    )
+        }
+    }
 }
 
 @Composable
@@ -1001,51 +927,25 @@ internal fun UsbVolumeModeDialog(
     onDismiss: () -> Unit,
 ) {
     val textContext = LocalContext.current
+    val modes = com.lastwave.app.playback.usb.UsbVolumeMode.entries
 
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(textContext.getString(R.string.set_usb_dac_volume_mode)) },
-        text = {
-            Column(
-                modifier = Modifier.verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(4.dp),
-            ) {
-                Text(
-                    textContext.getString(R.string.usb_volume_hint),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+    ExpressiveModalSheet(
+        title = textContext.getString(R.string.set_usb_dac_volume_mode),
+        subtitle = textContext.getString(R.string.usb_volume_hint),
+        icon = Icons.Rounded.Usb,
+        onDismiss = onDismiss,
+        scrollable = true,
+    ) {
+        ExpressiveSegmentedGroup {
+            modes.forEachIndexed { index, mode ->
+                ExpressiveSegmentedOptionRow(
+                    selected = mode == current,
+                    position = groupPositionFor(index, modes.size),
+                    title = mode.title,
+                    subtitle = mode.subtitle,
+                    onClick = { onSelect(mode) },
                 )
-                Spacer(Modifier.height(4.dp))
-                com.lastwave.app.playback.usb.UsbVolumeMode.entries.forEach { mode ->
-                    val selected = mode == current
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clip(RoundedCornerShape(12.dp))
-                            .clickable { onSelect(mode) }
-                            .padding(vertical = 6.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        RadioButton(selected = selected, onClick = { onSelect(mode) })
-                        Spacer(Modifier.width(8.dp))
-                        Column(Modifier.weight(1f)) {
-                            Text(
-                                mode.title,
-                                style = MaterialTheme.typography.bodyMedium,
-                                fontWeight = if (selected) FontWeight.Bold else FontWeight.SemiBold,
-                            )
-                            Text(
-                                mode.subtitle,
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        }
-                    }
-                }
             }
-        },
-        confirmButton = {
-            TextButton(onClick = onDismiss) { Text(stringResource(R.string.common_done)) }
-        },
-    )
+        }
+    }
 }

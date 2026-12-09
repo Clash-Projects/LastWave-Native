@@ -28,22 +28,24 @@ import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.ExpandMore
 import androidx.compose.material.icons.rounded.History
 import androidx.compose.material.icons.rounded.MusicNote
-import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Sync
 import androidx.compose.material.icons.rounded.Timer
 import androidx.compose.material.icons.rounded.TrendingUp
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonGroupDefaults
-import androidx.compose.material3.FilledTonalToggleButton
-import androidx.compose.material3.FilledTonalToggleButtonDefaults
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.IconButton
-import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilledTonalToggleButton
+import androidx.compose.material3.FilledTonalToggleButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.pulltorefresh.PullToRefreshBox
+import androidx.compose.material3.pulltorefresh.PullToRefreshDefaults
+import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -51,7 +53,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
@@ -67,6 +68,7 @@ import com.lastwave.app.ui.common.safeHorizontalContentPadding
 import com.lastwave.app.ui.home.HomeStatsOption
 import com.lastwave.app.ui.home.HomeStatsSource
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun ListeningStatsScreen(
     onBack: () -> Unit,
@@ -91,6 +93,22 @@ fun ListeningStatsScreen(
                 )
             },
         ) { headerInset ->
+            val pullState = rememberPullToRefreshState()
+            PullToRefreshBox(
+                isRefreshing = state.isRefreshing,
+                onRefresh = viewModel::refresh,
+                state = pullState,
+                indicator = {
+                    PullToRefreshDefaults.LoadingIndicator(
+                        state = pullState,
+                        isRefreshing = state.isRefreshing,
+                        modifier = Modifier
+                            .align(Alignment.TopCenter)
+                            .padding(top = headerInset),
+                    )
+                },
+                modifier = Modifier.fillMaxSize(),
+            ) {
             LazyColumn(
                 modifier = Modifier.fillMaxSize().safeHorizontalContentPadding(),
                 contentPadding = PaddingValues(
@@ -102,56 +120,33 @@ fun ListeningStatsScreen(
                 verticalArrangement = Arrangement.spacedBy(16.dp),
             ) {
                 item {
-                    val colors = FilledTonalToggleButtonDefaults.filledTonalToggleButtonColors(
-                        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-                        contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                        checkedContainerColor = MaterialTheme.colorScheme.primaryContainer,
-                        checkedContentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                    )
+                    val colors = statsSegmentColors()
                     Row(
-                        modifier = Modifier.fillMaxWidth(),
+                        modifier = Modifier.fillMaxWidth().horizontalScroll(rememberScrollState()),
                         verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween),
                     ) {
-                        Row(
-                            modifier = Modifier.weight(1f).horizontalScroll(rememberScrollState()),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween),
-                        ) {
-                            ListeningSourceMenu(
-                                options = state.sources,
-                                selected = state.selectedSource,
-                                containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-                                onSelect = viewModel::selectSource,
-                            )
-                            Spacer(Modifier.width(8.dp))
-                            StatsTimeRange.entries.forEachIndexed { index, range ->
-                                FilledTonalToggleButton(
-                                    checked = state.selectedRange == range,
-                                    onCheckedChange = { viewModel.setTimeRange(range) },
-                                    shapes = when (index) {
-                                        0 -> ButtonGroupDefaults.connectedLeadingButtonShapes()
-                                        StatsTimeRange.entries.lastIndex -> ButtonGroupDefaults.connectedTrailingButtonShapes()
-                                        else -> ButtonGroupDefaults.connectedMiddleButtonShapes()
-                                    },
-                                    colors = colors,
-                                    contentPadding = PaddingValues(horizontal = 14.dp, vertical = 10.dp),
-                                    modifier = Modifier.heightIn(min = 48.dp),
-                                ) {
-                                    Text(range.label, style = MaterialTheme.typography.labelLarge, maxLines = 1)
-                                }
+                        StatsTimeRange.entries.forEachIndexed { index, range ->
+                            FilledTonalToggleButton(
+                                checked = state.selectedRange == range,
+                                onCheckedChange = { viewModel.setTimeRange(range) },
+                                shapes = if (index == 0) {
+                                    ButtonGroupDefaults.connectedLeadingButtonShapes()
+                                } else {
+                                    ButtonGroupDefaults.connectedMiddleButtonShapes()
+                                },
+                                colors = colors,
+                                contentPadding = PaddingValues(horizontal = 14.dp, vertical = 10.dp),
+                                modifier = Modifier.heightIn(min = 48.dp),
+                            ) {
+                                Text(range.label, style = MaterialTheme.typography.labelLarge, maxLines = 1)
                             }
                         }
-                        IconButton(
-                            onClick = viewModel::refresh,
-                            enabled = !state.isRefreshing && !state.isLoading,
-                        ) {
-                            if (state.isRefreshing) {
-                                ExpressiveInlineLoadingIndicator(size = 20.dp)
-                            } else {
-                                Icon(Icons.Rounded.Refresh, stringResource(R.string.stats_refresh))
-                            }
-                        }
+                        ListeningSourceMenu(
+                            options = state.sources,
+                            selected = state.selectedSource,
+                            onSelect = viewModel::selectSource,
+                        )
                     }
                 }
                 if (state.isLoading) {
@@ -382,6 +377,7 @@ fun ListeningStatsScreen(
                     items(state.categoryItems) { item -> RankedCategoryRow(item) }
                 }
             }
+            }
         }
     }
 }
@@ -397,24 +393,37 @@ private fun InsightMetric(label: String, value: String, modifier: Modifier = Mod
 }
 
 @Composable
+private fun statsSegmentColors() = FilledTonalToggleButtonDefaults.filledTonalToggleButtonColors(
+    containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+    contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+    checkedContainerColor = MaterialTheme.colorScheme.primaryContainer,
+    checkedContentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+)
+
+@Composable
 private fun ListeningSourceMenu(
     options: List<HomeStatsOption>,
     selected: HomeStatsSource,
-    containerColor: Color,
     onSelect: (HomeStatsSource) -> Unit,
 ) {
     var expanded by remember { mutableStateOf(false) }
     Box {
-        Surface(
-            onClick = { expanded = true },
-            shape = RoundedCornerShape(24.dp),
-            color = containerColor,
+        FilledTonalToggleButton(
+            checked = expanded,
+            onCheckedChange = { expanded = true },
+            shapes = ButtonGroupDefaults.connectedTrailingButtonShapes(),
+            colors = statsSegmentColors(),
+            contentPadding = PaddingValues(horizontal = 14.dp, vertical = 10.dp),
+            modifier = Modifier.heightIn(min = 48.dp),
         ) {
-            Row(Modifier.heightIn(min = 48.dp).padding(horizontal = 16.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text(selected.label.substringBefore(" ("), style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
-                Spacer(Modifier.width(4.dp))
-                Icon(Icons.Rounded.ExpandMore, stringResource(R.string.stats_provider), modifier = Modifier.size(18.dp))
-            }
+            Text(
+                selected.label.substringBefore(" ("),
+                style = MaterialTheme.typography.labelLarge,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+            )
+            Spacer(Modifier.width(4.dp))
+            Icon(Icons.Rounded.ExpandMore, stringResource(R.string.stats_provider), modifier = Modifier.size(18.dp))
         }
         DropdownMenu(expanded, onDismissRequest = { expanded = false }) {
             options.forEach { option ->

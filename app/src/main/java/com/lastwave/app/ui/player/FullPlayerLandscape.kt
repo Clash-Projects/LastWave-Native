@@ -378,7 +378,9 @@ internal fun FullPlayerLandscape(
     val textContext = LocalContext.current
 
     val playerForeground = LocalPlayerForeground.current
-    val overlayControls = LocalLiquidGlass.current || LocalCanvasMotionSource.current != null
+    val solidContainer = LocalPlayerButtonContainer.current
+    val solidContent = LocalPlayerButtonContent.current
+    val overlayControls = LocalLiquidGlass.current || solidContainer == null
     val windowActive = rememberPlayerWindowActive()
 
     Row(
@@ -522,8 +524,8 @@ internal fun FullPlayerLandscape(
                         onClick = hapticClick { onTabChange(FullPlayerTab.LYRICS) },
                         interactionSource = lyricsInteraction,
                         shape = CircleShape,
-                        color = liquidGlassContainerColor(playerForeground.copy(alpha = 0.14f)),
-                        contentColor = playerForeground.copy(alpha = 0.90f),
+                        color = liquidGlassContainerColor(solidContainer ?: playerForeground.copy(alpha = 0.14f)),
+                        contentColor = (solidContent ?: playerForeground).copy(alpha = 0.90f),
                         tonalElevation = 0.dp,
                         shadowElevation = 0.dp,
                         modifier = Modifier

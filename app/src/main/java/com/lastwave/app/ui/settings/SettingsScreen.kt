@@ -249,7 +249,6 @@ import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Surface
-import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
@@ -264,7 +263,11 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
+import com.lastwave.app.ui.common.ExpressiveModalSheet
+import com.lastwave.app.ui.common.ExpressiveSegmentedGroup
+import com.lastwave.app.ui.common.ExpressiveSegmentedOptionRow
 import com.lastwave.app.ui.common.GlassHeaderLayout
+import com.lastwave.app.ui.common.groupPositionFor
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
@@ -3019,144 +3022,109 @@ fun SettingsScreen(
     // -- App language picker (Settings -> Language) styled like reference screenshot --
     if (showLanguageDialog) {
         var selectedLanguage by remember(currentLanguage) { mutableStateOf(currentLanguage) }
-        androidx.compose.ui.window.Dialog(onDismissRequest = { showLanguageDialog = false }) {
-            Surface(
-                shape = RoundedCornerShape(28.dp),
-                color = MaterialTheme.colorScheme.surfaceContainer,
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(vertical = 16.dp),
-            ) {
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 22.dp, vertical = 20.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                ) {
-                    Icon(
-                        Icons.Rounded.Language,
-                        contentDescription = null,
-                        modifier = Modifier.size(32.dp),
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                    Spacer(Modifier.height(8.dp))
-                    Text(
-                        stringResource(R.string.settings_language_dialog_title),
-                        style = MaterialTheme.typography.headlineSmall,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onSurface,
-                    )
-                    Spacer(Modifier.height(18.dp))
-
-                    Surface(
-                        shape = RoundedCornerShape(20.dp),
-                        color = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.6f),
-                        modifier = Modifier.fillMaxWidth(),
-                    ) {
-                        LazyColumn(
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .heightIn(max = 380.dp),
-                        ) {
-                            items(AppLanguage.SELECTABLE) { language ->
-                                val isSelected = language == selectedLanguage
-                                Row(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .background(
-                                            if (isSelected) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.5f)
-                                            else Color.Transparent
-                                        )
-                                        .clickable { selectedLanguage = language }
-                                        .padding(horizontal = 16.dp, vertical = 14.dp),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                ) {
-                                    if (language == AppLanguage.SYSTEM) {
+        val languages = AppLanguage.SELECTABLE
+        ExpressiveModalSheet(
+            title = stringResource(R.string.settings_language_dialog_title),
+            icon = Icons.Rounded.Language,
+            onDismiss = { showLanguageDialog = false },
+            scrollable = true,
+        ) {
+            Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                ExpressiveSegmentedGroup {
+                    languages.forEachIndexed { index, language ->
+                        val isSelected = language == selectedLanguage
+                        val flag = when (language) {
+                            AppLanguage.ENGLISH -> "🇺🇸"
+                            AppLanguage.TURKISH -> "🇹🇷"
+                            AppLanguage.CHINESE_SIMPLIFIED -> "🇨🇳"
+                            AppLanguage.RUSSIAN -> "🇷🇺"
+                            AppLanguage.PORTUGUESE_BRAZIL -> "🇧🇷"
+                            AppLanguage.SPANISH -> "🇪🇸"
+                            AppLanguage.INDONESIAN -> "🇮🇩"
+                            AppLanguage.HINDI, AppLanguage.BENGALI -> "🇮🇳"
+                            AppLanguage.GERMAN -> "🇩🇪"
+                            AppLanguage.FRENCH -> "🇫🇷"
+                            AppLanguage.ITALIAN -> "🇮🇹"
+                            AppLanguage.JAPANESE -> "🇯🇵"
+                            AppLanguage.KOREAN -> "🇰🇷"
+                            AppLanguage.ARABIC -> "🇸🇦"
+                            AppLanguage.VIETNAMESE -> "🇻🇳"
+                            else -> "🌐"
+                        }
+                        ExpressiveSegmentedOptionRow(
+                            selected = isSelected,
+                            position = groupPositionFor(index, languages.size),
+                            title = language.nativeDisplayName(),
+                            leadingContent = {
+                                if (language == AppLanguage.SYSTEM) {
+                                    Box(
+                                        modifier = Modifier
+                                            .size(40.dp)
+                                            .clip(CircleShape)
+                                            .background(
+                                                if (isSelected) MaterialTheme.colorScheme.primary.copy(alpha = 0.16f)
+                                                else MaterialTheme.colorScheme.surfaceContainerHighest,
+                                            ),
+                                        contentAlignment = Alignment.Center,
+                                    ) {
                                         Icon(
                                             Icons.Rounded.Android,
                                             contentDescription = null,
-                                            tint = if (isSelected) MaterialTheme.colorScheme.onPrimaryContainer
-                                                   else MaterialTheme.colorScheme.onSurfaceVariant,
-                                            modifier = Modifier.size(24.dp),
+                                            tint = if (isSelected) MaterialTheme.colorScheme.primary
+                                            else MaterialTheme.colorScheme.onSurfaceVariant,
+                                            modifier = Modifier.size(20.dp),
                                         )
-                                    } else {
-                                        val flag = when (language) {
-                                            AppLanguage.ENGLISH -> "🇺🇸"
-                                            AppLanguage.TURKISH -> "🇹🇷"
-                                            AppLanguage.CHINESE_SIMPLIFIED -> "🇨🇳"
-                                            AppLanguage.RUSSIAN -> "🇷🇺"
-                                            AppLanguage.PORTUGUESE_BRAZIL -> "🇧🇷"
-                                            AppLanguage.SPANISH -> "🇪🇸"
-                                            AppLanguage.INDONESIAN -> "🇮🇩"
-                                            AppLanguage.HINDI, AppLanguage.BENGALI -> "🇮🇳"
-                                            AppLanguage.GERMAN -> "🇩🇪"
-                                            AppLanguage.FRENCH -> "🇫🇷"
-                                            AppLanguage.ITALIAN -> "🇮🇹"
-                                            AppLanguage.JAPANESE -> "🇯🇵"
-                                            AppLanguage.KOREAN -> "🇰🇷"
-                                            AppLanguage.ARABIC -> "🇸🇦"
-                                            AppLanguage.VIETNAMESE -> "🇻🇳"
-                                            else -> "🌐"
-                                        }
+                                    }
+                                } else {
+                                    Box(
+                                        modifier = Modifier
+                                            .size(40.dp)
+                                            .clip(CircleShape)
+                                            .background(
+                                                if (isSelected) MaterialTheme.colorScheme.primary.copy(alpha = 0.16f)
+                                                else MaterialTheme.colorScheme.surfaceContainerHighest,
+                                            ),
+                                        contentAlignment = Alignment.Center,
+                                    ) {
                                         Text(
                                             flag,
                                             style = MaterialTheme.typography.titleMedium,
                                         )
                                     }
-                                    Spacer(Modifier.width(14.dp))
-                                    Text(
-                                        language.nativeDisplayName(),
-                                        style = MaterialTheme.typography.bodyLarge,
-                                        fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
-                                        color = if (isSelected) MaterialTheme.colorScheme.onSurface
-                                               else MaterialTheme.colorScheme.onSurfaceVariant,
-                                        modifier = Modifier.weight(1f),
-                                    )
-                                    RadioButton(
-                                        selected = isSelected,
-                                        onClick = { selectedLanguage = language },
-                                    )
                                 }
-                            }
-                        }
-                    }
-
-                    Spacer(Modifier.height(20.dp))
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.End,
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        TextButton(
-                            onClick = { showLanguageDialog = false },
-                            shape = CircleShape,
-                        ) {
-                            Text(
-                                stringResource(R.string.common_cancel),
-                                style = MaterialTheme.typography.labelLarge,
-                                fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.primary,
-                            )
-                        }
-                        Spacer(Modifier.width(8.dp))
-                        Button(
-                            onClick = {
-                                viewModel.setAppLanguage(selectedLanguage)
-                                showLanguageDialog = false
                             },
-                            shape = CircleShape,
-                            colors = ButtonDefaults.buttonColors(
-                                containerColor = MaterialTheme.colorScheme.primaryContainer,
-                                contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-                            ),
-                            contentPadding = PaddingValues(horizontal = 24.dp, vertical = 10.dp),
-                        ) {
-                            Text(
-                                stringResource(android.R.string.ok),
-                                style = MaterialTheme.typography.labelLarge,
-                                fontWeight = FontWeight.Bold,
-                            )
-                        }
+                            onClick = { selectedLanguage = language },
+                        )
+                    }
+                }
+
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    FilledTonalButton(
+                        onClick = { showLanguageDialog = false },
+                        shape = CircleShape,
+                        modifier = Modifier.weight(1f).height(48.dp),
+                    ) {
+                        Text(
+                            stringResource(R.string.common_cancel),
+                            fontWeight = FontWeight.SemiBold,
+                        )
+                    }
+                    Button(
+                        onClick = {
+                            viewModel.setAppLanguage(selectedLanguage)
+                            showLanguageDialog = false
+                        },
+                        shape = CircleShape,
+                        modifier = Modifier.weight(1f).height(48.dp),
+                    ) {
+                        Text(
+                            stringResource(android.R.string.ok),
+                            fontWeight = FontWeight.Bold,
+                        )
                     }
                 }
             }
@@ -3421,174 +3389,47 @@ fun SettingsScreen(
             Triple(4, textContext.getString(R.string.menu_quality_saver), textContext.getString(R.string.set_data_saver_sub) to "DATA SAVER"),
         )
         val selectedQuality = if (editingCellularQuality) misc.cellularStreamingQuality else misc.wifiStreamingQuality
-        val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-        val haptic = androidx.compose.ui.platform.LocalHapticFeedback.current
-
-        ModalBottomSheet(
-            onDismissRequest = { showQualityDialog = false },
-            sheetState = sheetState,
-            shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
-            containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
-            dragHandle = {
-                Surface(
-                    shape = RoundedCornerShape(50),
-                    color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f),
-                    modifier = Modifier
-                        .padding(top = 12.dp, bottom = 8.dp)
-                        .size(width = 36.dp, height = 4.dp),
-                ) {}
+        ExpressiveQualityPickerSheet(
+            title = if (editingCellularQuality) textContext.getString(R.string.set_mobile_quality) else textContext.getString(R.string.set_wifi_streaming_quality_label),
+            subtitle = textContext.getString(R.string.set_quality_hint),
+            note = textContext.getString(R.string.set_streaming_quality_fallback_sub),
+            icon = Icons.Rounded.HighQuality,
+            tiers = tiers,
+            selectedId = selectedQuality,
+            onSelect = { qualityId ->
+                if (editingCellularQuality) {
+                    viewModel.setCellularStreamingQuality(qualityId)
+                } else {
+                    viewModel.setWifiStreamingQuality(qualityId)
+                }
+                showQualityDialog = false
             },
-        ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .adaptiveContentWidth(maxWidth = 640.dp)
-                    .align(Alignment.CenterHorizontally)
-                    .verticalScroll(rememberScrollState())
-                    .padding(horizontal = 20.dp)
-                    .padding(bottom = 24.dp + safeDrawingBottomPadding()),
-                verticalArrangement = Arrangement.spacedBy(14.dp),
-            ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier.padding(top = 4.dp),
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .size(44.dp)
-                            .clip(RoundedCornerShape(14.dp))
-                            .background(MaterialTheme.colorScheme.primaryContainer),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Icon(
-                            Icons.Rounded.HighQuality,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                            modifier = Modifier.size(24.dp),
-                        )
-                    }
-                    Spacer(Modifier.width(14.dp))
-                    Column {
-                        Text(
-                            if (editingCellularQuality) textContext.getString(R.string.set_mobile_quality) else textContext.getString(R.string.set_wifi_streaming_quality_label),
-                            style = MaterialTheme.typography.titleLarge,
-                            fontWeight = FontWeight.Bold,
-                        )
-                        Text(
-                            textContext.getString(R.string.set_quality_hint),
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
-                }
-
-                Text(
-                    textContext.getString(R.string.set_streaming_quality_fallback_sub),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.outline,
-                )
-
-                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    tiers.forEach { (qualityId, title, meta) ->
-                        val (subtitle, badge) = meta
-                        val isSelected = selectedQuality == qualityId
-                        Surface(
-                            onClick = {
-                                haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.ContextClick)
-                                if (editingCellularQuality) {
-                                    viewModel.setCellularStreamingQuality(qualityId)
-                                } else {
-                                    viewModel.setWifiStreamingQuality(qualityId)
-                                }
-                                showQualityDialog = false
-                            },
-                            shape = RoundedCornerShape(20.dp),
-                            color = if (isSelected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerHigh,
-                            border = if (isSelected) androidx.compose.foundation.BorderStroke(1.5.dp, MaterialTheme.colorScheme.primary) else null,
-                            shadowElevation = if (isSelected) 3.dp else 0.dp,
-                            modifier = Modifier.fillMaxWidth(),
-                        ) {
-                            Row(
-                                modifier = Modifier.padding(horizontal = 18.dp, vertical = 16.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                            ) {
-                                Column(modifier = Modifier.weight(1f)) {
-                                    Row(verticalAlignment = Alignment.CenterVertically) {
-                                        Text(
-                                            title,
-                                            style = MaterialTheme.typography.bodyLarge,
-                                            fontWeight = if (isSelected) FontWeight.Bold else FontWeight.SemiBold,
-                                            color = if (isSelected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface,
-                                        )
-                                        Spacer(Modifier.width(8.dp))
-                                        Surface(
-                                            shape = RoundedCornerShape(6.dp),
-                                            color = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceContainerHighest,
-                                        ) {
-                                            Text(
-                                                badge,
-                                                style = MaterialTheme.typography.labelSmall,
-                                                fontWeight = FontWeight.Bold,
-                                                color = if (isSelected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
-                                                modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
-                                            )
-                                        }
-                                    }
-                                    Spacer(Modifier.height(4.dp))
-                                    Text(
-                                        subtitle,
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = if (isSelected) MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.8f) else MaterialTheme.colorScheme.onSurfaceVariant,
-                                    )
-                                }
-
-                                if (isSelected) {
-                                    Box(
-                                        modifier = Modifier
-                                            .size(28.dp)
-                                            .clip(CircleShape)
-                                            .background(MaterialTheme.colorScheme.primary),
-                                        contentAlignment = Alignment.Center,
-                                    ) {
-                                        Icon(
-                                            Icons.Rounded.Check,
-                                            contentDescription = stringResource(R.string.set_selected_cd),
-                                            tint = MaterialTheme.colorScheme.onPrimary,
-                                            modifier = Modifier.size(18.dp),
-                                        )
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-        }
+            onDismiss = { showQualityDialog = false },
+        )
     }
 
     if (showHiResStartDialog) {
-        AlertDialog(
-            onDismissRequest = { showHiResStartDialog = false },
-            title = { Text(textContext.getString(R.string.set_auto_upgrade_hi_res)) },
-            text = {
-                Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                    com.lastwave.app.data.local.HiResStart.entries.forEach { mode ->
-                        SettingsRadioOption(
-                            label = mode.title,
-                            subtitle = mode.subtitle,
-                            selected = misc.hiResStart == mode,
-                            onClick = {
-                                viewModel.setHiResStart(mode)
-                                showHiResStartDialog = false
-                            },
-                        )
-                    }
+        val modes = com.lastwave.app.data.local.HiResStart.entries
+        ExpressiveModalSheet(
+            title = textContext.getString(R.string.set_auto_upgrade_hi_res),
+            icon = Icons.Rounded.HighQuality,
+            onDismiss = { showHiResStartDialog = false },
+        ) {
+            ExpressiveSegmentedGroup {
+                modes.forEachIndexed { index, mode ->
+                    ExpressiveSegmentedOptionRow(
+                        selected = misc.hiResStart == mode,
+                        position = groupPositionFor(index, modes.size),
+                        title = mode.title,
+                        subtitle = mode.subtitle,
+                        onClick = {
+                            viewModel.setHiResStart(mode)
+                            showHiResStartDialog = false
+                        },
+                    )
                 }
-            },
-            confirmButton = {
-                TextButton(onClick = { showHiResStartDialog = false }) { Text(stringResource(R.string.common_done)) }
-            },
-        )
+            }
+        }
     }
 
     if (showDownloadQualityDialog || showAutoSaveQualityDialog) {
@@ -3615,162 +3456,36 @@ fun SettingsScreen(
             Triple(4, textContext.getString(R.string.menu_quality_saver), "96 kbps • High Efficiency AAC" to "96 kbps"),
             Triple(-1, textContext.getString(R.string.settings_section_youtube), "128-256 kbps • YouTube Music AAC / Opus stream" to "YOUTUBE"),
         )
-        val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-        val haptic = androidx.compose.ui.platform.LocalHapticFeedback.current
         val activeSelectedQuality = if (isAutoSavePicker) misc.autoSaveLikedQuality else misc.downloadQuality
-
-        ModalBottomSheet(
-            onDismissRequest = {
+        ExpressiveQualityPickerSheet(
+            title = if (isAutoSavePicker) {
+                stringResource(R.string.settings_auto_save_liked_quality)
+            } else {
+                textContext.getString(R.string.settings_download_quality)
+            },
+            subtitle = if (isAutoSavePicker) {
+                stringResource(R.string.settings_auto_save_liked_quality_sub)
+            } else {
+                textContext.getString(R.string.set_download_format_sub)
+            },
+            note = textContext.getString(R.string.set_download_quality_fallback_sub),
+            icon = Icons.Rounded.CloudDownload,
+            tiers = pickerTiers,
+            selectedId = activeSelectedQuality,
+            onSelect = { qualityId ->
+                if (isAutoSavePicker) {
+                    viewModel.setAutoSaveLikedQuality(qualityId)
+                    showAutoSaveQualityDialog = false
+                } else {
+                    viewModel.setDownloadQuality(qualityId)
+                    showDownloadQualityDialog = false
+                }
+            },
+            onDismiss = {
                 showDownloadQualityDialog = false
                 showAutoSaveQualityDialog = false
             },
-            sheetState = sheetState,
-            shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
-            containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
-            dragHandle = {
-                Surface(
-                    shape = RoundedCornerShape(50),
-                    color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f),
-                    modifier = Modifier
-                        .padding(top = 12.dp, bottom = 8.dp)
-                        .size(width = 36.dp, height = 4.dp),
-                ) {}
-            },
-        ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .adaptiveContentWidth(maxWidth = 640.dp)
-                    .align(Alignment.CenterHorizontally)
-                    .verticalScroll(rememberScrollState())
-                    .padding(horizontal = 20.dp)
-                    .padding(bottom = 24.dp + safeDrawingBottomPadding()),
-                verticalArrangement = Arrangement.spacedBy(14.dp),
-            ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    modifier = Modifier.padding(top = 4.dp),
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .size(44.dp)
-                            .clip(RoundedCornerShape(14.dp))
-                            .background(MaterialTheme.colorScheme.secondaryContainer),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Icon(
-                            Icons.Rounded.CloudDownload,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.onSecondaryContainer,
-                            modifier = Modifier.size(24.dp),
-                        )
-                    }
-                    Spacer(Modifier.width(14.dp))
-                    Column {
-                        Text(
-                            if (isAutoSavePicker) {
-                                stringResource(R.string.settings_auto_save_liked_quality)
-                            } else {
-                                textContext.getString(R.string.settings_download_quality)
-                            },
-                            style = MaterialTheme.typography.titleLarge,
-                            fontWeight = FontWeight.Bold,
-                        )
-                        Text(
-                            if (isAutoSavePicker) {
-                                stringResource(R.string.settings_auto_save_liked_quality_sub)
-                            } else {
-                                textContext.getString(R.string.set_download_format_sub)
-                            },
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
-                }
-
-                Text(
-                    textContext.getString(R.string.set_download_quality_fallback_sub),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.outline,
-                )
-
-                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                    pickerTiers.forEach { (qualityId, title, meta) ->
-                        val (subtitle, badge) = meta
-                        val isSelected = activeSelectedQuality == qualityId
-                        Surface(
-                            onClick = {
-                                haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.ContextClick)
-                                if (isAutoSavePicker) {
-                                    viewModel.setAutoSaveLikedQuality(qualityId)
-                                    showAutoSaveQualityDialog = false
-                                } else {
-                                    viewModel.setDownloadQuality(qualityId)
-                                    showDownloadQualityDialog = false
-                                }
-                            },
-                            shape = RoundedCornerShape(20.dp),
-                            color = if (isSelected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerHigh,
-                            border = if (isSelected) androidx.compose.foundation.BorderStroke(1.5.dp, MaterialTheme.colorScheme.primary) else null,
-                            shadowElevation = if (isSelected) 3.dp else 0.dp,
-                            modifier = Modifier.fillMaxWidth(),
-                        ) {
-                            Row(
-                                modifier = Modifier.padding(horizontal = 18.dp, vertical = 16.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                            ) {
-                                Column(modifier = Modifier.weight(1f)) {
-                                    Row(verticalAlignment = Alignment.CenterVertically) {
-                                        Text(
-                                            title,
-                                            style = MaterialTheme.typography.bodyLarge,
-                                            fontWeight = if (isSelected) FontWeight.Bold else FontWeight.SemiBold,
-                                            color = if (isSelected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface,
-                                        )
-                                        Spacer(Modifier.width(8.dp))
-                                        Surface(
-                                            shape = RoundedCornerShape(6.dp),
-                                            color = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.surfaceContainerHighest,
-                                        ) {
-                                            Text(
-                                                badge,
-                                                style = MaterialTheme.typography.labelSmall,
-                                                fontWeight = FontWeight.Bold,
-                                                color = if (isSelected) MaterialTheme.colorScheme.onPrimary else MaterialTheme.colorScheme.onSurfaceVariant,
-                                                modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp),
-                                            )
-                                        }
-                                    }
-                                    Spacer(Modifier.height(4.dp))
-                                    Text(
-                                        subtitle,
-                                        style = MaterialTheme.typography.bodySmall,
-                                        color = if (isSelected) MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.8f) else MaterialTheme.colorScheme.onSurfaceVariant,
-                                    )
-                                }
-
-                                if (isSelected) {
-                                    Box(
-                                        modifier = Modifier
-                                            .size(28.dp)
-                                            .clip(CircleShape)
-                                            .background(MaterialTheme.colorScheme.primary),
-                                        contentAlignment = Alignment.Center,
-                                    ) {
-                                        Icon(
-                                            Icons.Rounded.Check,
-                                            contentDescription = stringResource(R.string.set_selected_cd),
-                                            tint = MaterialTheme.colorScheme.onPrimary,
-                                            modifier = Modifier.size(18.dp),
-                                        )
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
-            }
-        }
+        )
     }
 
     if (showYouTubeImportSheet) {
@@ -3902,6 +3617,47 @@ fun SettingsScreen(
                             Text(textContext.getString(R.string.common_close), fontWeight = FontWeight.SemiBold)
                         }
                     }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun ExpressiveQualityPickerSheet(
+    title: String,
+    subtitle: String,
+    note: String,
+    icon: ImageVector,
+    tiers: List<Triple<Int, String, Pair<String, String>>>,
+    selectedId: Int,
+    onSelect: (Int) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    ExpressiveModalSheet(
+        title = title,
+        subtitle = subtitle,
+        icon = icon,
+        onDismiss = onDismiss,
+        scrollable = true,
+    ) {
+        Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            Text(
+                text = note,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.outline,
+            )
+            ExpressiveSegmentedGroup {
+                tiers.forEachIndexed { index, (qualityId, tierTitle, meta) ->
+                    val (tierSubtitle, badge) = meta
+                    ExpressiveSegmentedOptionRow(
+                        selected = selectedId == qualityId,
+                        position = groupPositionFor(index, tiers.size),
+                        title = tierTitle,
+                        subtitle = tierSubtitle,
+                        badge = badge,
+                        onClick = { onSelect(qualityId) },
+                    )
                 }
             }
         }
