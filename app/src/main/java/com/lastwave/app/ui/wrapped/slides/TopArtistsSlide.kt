@@ -1,68 +1,50 @@
 package com.lastwave.app.ui.wrapped.slides
 
-import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.material3.HorizontalDivider
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.platform.LocalDensity
-import androidx.compose.ui.text.font.FontStyle
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.zIndex
 import com.lastwave.app.ui.wrapped.animation.WrappedMotionSpec
 import com.lastwave.app.ui.wrapped.animation.WrappedTimeMath
+import com.lastwave.app.ui.wrapped.components.IndexMark
+import com.lastwave.app.ui.wrapped.components.Prism
+import com.lastwave.app.ui.wrapped.components.PrismMeter
+import com.lastwave.app.ui.wrapped.components.PrismType
 import com.lastwave.app.ui.wrapped.components.WrappedArtistPortrait
+import com.lastwave.app.ui.wrapped.components.prismGlass
+import com.lastwave.app.ui.wrapped.components.Rise
+import com.lastwave.app.ui.wrapped.components.chromeSheen
+import com.lastwave.app.ui.wrapped.components.glassSweep
+import com.lastwave.app.ui.wrapped.components.DrawnHairline
+import com.lastwave.app.ui.wrapped.components.prismReveal
 import com.lastwave.app.ui.wrapped.components.wrappedFooterClearance
 import com.lastwave.app.ui.wrapped.components.wrappedHeaderClearance
-import com.lastwave.app.ui.wrapped.data.WrappedColors
+import com.lastwave.app.ui.wrapped.data.WrappedArtist
 import com.lastwave.app.ui.wrapped.data.WrappedMockData
 import com.lastwave.app.ui.wrapped.data.WrappedStats
-import com.lastwave.app.ui.wrapped.theme.PlayfairDisplayFont
-import com.lastwave.app.ui.wrapped.theme.WrappedType
-
-private data class CollagePlacement(
-    val dx: Dp,
-    val dy: Dp,
-    val endRot: Float,
-    val xDp: Dp,
-    val yDp: Dp,
-    val wDp: Dp,
-    val hDp: Dp,
-    val zIndex: Float,
-    val borderAlpha: Float,
-    val isHero: Boolean = false,
-)
-
-private val CollagePlacements = listOf(
-    CollagePlacement(dx = (-90).dp, dy = (-70).dp, endRot = -2f, xDp = 0.dp, yDp = 12.dp, wDp = 196.dp, hDp = 258.dp, zIndex = 2f, borderAlpha = 0.48f, isHero = true),
-    CollagePlacement(dx = 80.dp, dy = (-70).dp, endRot = 2f, xDp = 188.dp, yDp = 0.dp, wDp = 144.dp, hDp = 158.dp, zIndex = 3f, borderAlpha = 0.28f),
-    CollagePlacement(dx = 90.dp, dy = 0.dp, endRot = -1f, xDp = 190.dp, yDp = 170.dp, wDp = 138.dp, hDp = 156.dp, zIndex = 1f, borderAlpha = 0.28f),
-    CollagePlacement(dx = (-90).dp, dy = 90.dp, endRot = 2f, xDp = 8.dp, yDp = 286.dp, wDp = 158.dp, hDp = 174.dp, zIndex = 2f, borderAlpha = 0.28f),
-    CollagePlacement(dx = 80.dp, dy = 90.dp, endRot = -2f, xDp = 176.dp, yDp = 338.dp, wDp = 154.dp, hDp = 154.dp, zIndex = 3f, borderAlpha = 0.28f),
-)
 
 @Composable
 fun TopArtistsSlide(
@@ -73,164 +55,160 @@ fun TopArtistsSlide(
     ambientElapsedMsProvider: () -> Long = elapsedMsProvider,
     modifier: Modifier = Modifier,
 ) {
-    Box(modifier = modifier.fillMaxSize()) {
-        Canvas(modifier = Modifier.fillMaxSize()) {
-            val ambT = ambientElapsedMsProvider()
-            val glowA = FastOutSlowInEasing.transform(WrappedTimeMath.pingPongPhase(ambT, 20_000L, ambientAnimated))
-            val glowB = FastOutSlowInEasing.transform(WrappedTimeMath.pingPongPhase(ambT, 23_000L, ambientAnimated))
-            val glowC = FastOutSlowInEasing.transform(WrappedTimeMath.pingPongPhase(ambT, 26_000L, ambientAnimated))
+    val artists = stats.artists.take(5)
+    if (artists.isEmpty()) return
+    val maxShare = artists.maxOf { it.sharePercent }.coerceAtLeast(0.01)
 
-            drawRect(
-                brush = Brush.radialGradient(
-                    colors = listOf(Color(0x6B467B79), Color(0x3D174E50), Color.Transparent),
-                    center = Offset(size.width * (-0.04f + 0.16f * glowA), size.height * (-0.04f + 0.14f * glowA)),
-                    radius = size.maxDimension * 0.50f,
-                ),
+    Column(
+        modifier = modifier
+            .fillMaxSize()
+            .clipToBounds()
+            .wrappedHeaderClearance()
+            .wrappedFooterClearance()
+            .padding(horizontal = 24.dp),
+        verticalArrangement = Arrangement.SpaceBetween,
+    ) {
+        Column(verticalArrangement = Arrangement.spacedBy(18.dp)) {
+            IndexMark(
+                index = 5,
+                label = "Top_Artists",
+                trailing = "${WrappedMockData.formatCount(stats.uniqueArtists)} total",
+                clock = elapsedMsProvider,
+                animated = animated,
+                modifier = Modifier.prismReveal(elapsedMsProvider, animated, delayMs = 0L),
             )
-            drawRect(
-                brush = Brush.radialGradient(
-                    colors = listOf(Color(0x8F174E50), Color(0x38081F2D), Color.Transparent),
-                    center = Offset(size.width * (1.06f - 0.18f * glowB), size.height * (0.54f - 0.14f * glowB)),
-                    radius = size.maxDimension * 0.52f,
-                ),
-            )
-            drawRect(
-                brush = Brush.radialGradient(
-                    colors = listOf(Color(0x339BC9BB), Color(0x24467B79), Color.Transparent),
-                    center = Offset(size.width * (0.15f + 0.15f * glowC), size.height * (0.95f - 0.13f * glowC)),
-                    radius = size.maxDimension * 0.48f,
-                ),
-            )
-            drawRect(
-                brush = Brush.linearGradient(
-                    colors = listOf(Color(0x47041826), Color(0x2409323E), Color(0x70041826)),
-                ),
+            Column {
+                Rise(elapsedMsProvider, animated, delayMs = 120L) {
+                    Text(
+                        text = "THE VOICES",
+                        style = PrismType.sculpt(44.sp),
+                        modifier = Modifier.chromeSheen(elapsedMsProvider, ambientAnimated, delayMs = 1_400L),
+                    )
+                }
+                Rise(elapsedMsProvider, animated, delayMs = 260L) {
+                    Text(text = "of ${stats.year}", style = PrismType.serif(24.sp).copy(color = Prism.Ink))
+                }
+            }
+            ShareSpectrum(
+                artists = artists,
+                animated = animated,
+                elapsedMsProvider = elapsedMsProvider,
             )
         }
 
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .wrappedHeaderClearance()
-                .wrappedFooterClearance()
-                .padding(horizontal = 24.dp, vertical = 10.dp),
-            verticalArrangement = Arrangement.Center,
-        ) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.Bottom,
-            ) {
-                Text(
-                    text = "The Voices of ${stats.year}",
-                    style = WrappedType.headlineLg,
-                    color = Color(0xFFF2F8F3),
-                )
-                Text(
-                    text = "${stats.uniqueArtists} TOTAL",
-                    style = WrappedType.monoSm,
-                    color = WrappedColors.OceanicJadeAccent,
+        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            artists.forEachIndexed { i, artist ->
+                ArtistModule(
+                    artist = artist,
+                    relative = (artist.sharePercent / maxShare).toFloat(),
+                    lead = i == 0,
+                    sweep = Modifier.glassSweep(elapsedMsProvider, animated, delayMs = 660L + i * 110L),
+                    meterProgress = {
+                        WrappedTimeMath.finiteProgress(elapsedMsProvider(), 1_100L, WrappedMotionSpec.EditorialEaseOut, delayMs = 700L + i * 110L, animated = animated)
+                    },
+                    modifier = Modifier.prismReveal(elapsedMsProvider, animated, delayMs = 420L + i * 110L, rise = 22.dp),
                 )
             }
-            Spacer(Modifier.height(8.dp))
-            HorizontalDivider(color = WrappedColors.OceanicJadeAccent.copy(alpha = 0.28f))
-            Spacer(Modifier.height(14.dp))
+        }
+        Spacer(Modifier.height(4.dp))
+    }
+}
 
-            BoxWithConstraints(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(500.dp),
-            ) {
-                val density = LocalDensity.current
-                val scale = (maxWidth.value / 332f).coerceIn(0.86f, 1.08f)
-
-                stats.artists.take(CollagePlacements.size).forEachIndexed { idx, artist ->
-                    val cfg = CollagePlacements[idx]
-                    val dxPx = with(density) { (cfg.dx * scale).toPx() }
-                    val dyPx = with(density) { (cfg.dy * scale).toPx() }
-                    val delayMs = idx * 230L
-
-                    Box(
-                        modifier = Modifier
-                            .offset(x = cfg.xDp * scale, y = cfg.yDp * scale)
-                            .size(width = cfg.wDp * scale, height = cfg.hDp * scale)
-                            .zIndex(cfg.zIndex)
-                            .graphicsLayer {
-                                val p = WrappedTimeMath.finiteProgress(
-                                    elapsedMsProvider(),
-                                    800L,
-                                    WrappedMotionSpec.EditorialEaseOut,
-                                    delayMs = delayMs,
-                                    animated = animated,
-                                )
-                                val currentScale = 1f + (1f - p) * 0.10f
-                                alpha = p
-                                translationX = (1f - p) * dxPx
-                                translationY = (1f - p) * dyPx
-                                scaleX = currentScale
-                                scaleY = currentScale
-                                rotationZ = cfg.endRot + (1f - p) * 14f
-                                shadowElevation = 20.dp.toPx()
-                            }
-                            .border(1.dp, WrappedColors.OceanicJadeAccent.copy(alpha = cfg.borderAlpha)),
-                    ) {
-                        WrappedArtistPortrait(
-                            artist = artist,
-                            contentDescription = artist.name,
-                            accentColor = WrappedColors.OceanicJadeAccent,
-                            modifier = Modifier.fillMaxSize(),
-                        )
-                        Box(
-                            modifier = Modifier
-                                .fillMaxSize()
-                                .background(
-                                    Brush.verticalGradient(
-                                        0.35f to Color(0x0D041826),
-                                        1.00f to Color(0xEB041826),
-                                    ),
-                                ),
-                        )
-                        Row(
-                            modifier = Modifier
-                                .align(Alignment.BottomStart)
-                                .fillMaxWidth()
-                                .padding(horizontal = 8.dp, vertical = 8.dp),
-                            horizontalArrangement = Arrangement.SpaceBetween,
-                            verticalAlignment = if (cfg.isHero) Alignment.Bottom else Alignment.CenterVertically,
-                        ) {
-                            Text(
-                                text = artist.name,
-                                style = if (cfg.isHero) {
-                                    WrappedType.displayMdMobile.copy(lineHeight = 26.sp)
-                                } else if (idx >= 3) {
-                                    WrappedType.titleMd
-                                } else {
-                                    WrappedType.labelLg
-                                },
-                                color = Color(0xFFF2F8F3),
-                                maxLines = if (cfg.isHero) 2 else 1,
-                                overflow = TextOverflow.Ellipsis,
-                                modifier = Modifier.weight(1f).padding(end = 6.dp),
-                            )
-                            Text(
-                                text = WrappedMockData.slideOrder(idx),
-                                style = if (cfg.isHero) {
-                                    WrappedType.displayLgMobile.copy(
-                                        fontFamily = PlayfairDisplayFont,
-                                        fontStyle = FontStyle.Italic,
-                                    )
-                                } else {
-                                    WrappedType.headlineMd.copy(
-                                        fontFamily = PlayfairDisplayFont,
-                                        fontStyle = FontStyle.Italic,
-                                    )
-                                },
-                                color = WrappedColors.OceanicJadeAccent,
-                            )
-                        }
-                    }
+/** One bar for the whole year: each top artist's real share, then everyone else as a dim remainder. */
+@Composable
+private fun ShareSpectrum(
+    artists: List<WrappedArtist>,
+    animated: Boolean,
+    elapsedMsProvider: () -> Long,
+) {
+    Column {
+        Canvas(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(6.dp),
+        ) {
+            val p = WrappedTimeMath.finiteProgress(elapsedMsProvider(), 1400L, WrappedMotionSpec.EditorialEaseOut, delayMs = 300L, animated = animated)
+            drawRect(Color.White.copy(alpha = 0.07f))
+            val gap = 2.dp.toPx()
+            var x = 0f
+            artists.forEachIndexed { i, a ->
+                val segW = size.width * (a.sharePercent / 100.0).toFloat().coerceIn(0f, 1f) * p
+                if (segW > gap) {
+                    val c = lerp(Prism.Cyan, Prism.Ultraviolet, i / 4f)
+                    drawRect(c.copy(alpha = 1f - i * 0.13f), topLeft = Offset(x, 0f), size = Size(segW - gap, size.height))
+                    x += segW
                 }
             }
+        }
+        Spacer(Modifier.height(6.dp))
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+            Text(text = "TOP 5 SHARE", style = PrismType.mono)
+            Text(
+                text = WrappedMockData.formatPercent(artists.sumOf { it.sharePercent }.coerceAtMost(100.0)),
+                style = PrismType.mono.copy(color = Prism.Ink),
+            )
+        }
+    }
+}
+
+@Composable
+private fun ArtistModule(
+    artist: WrappedArtist,
+    relative: Float,
+    lead: Boolean,
+    sweep: Modifier,
+    meterProgress: () -> Float,
+    modifier: Modifier = Modifier,
+) {
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .prismGlass(
+                glow = if (lead) Prism.Cyan else Prism.Ultraviolet,
+                emphasis = if (lead) 1.4f else 0.6f,
+                cornerTicks = lead,
+            )
+            .then(sweep)
+            .padding(horizontal = 12.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+    ) {
+        Text(
+            text = artist.rank.toString().padStart(2, '0'),
+            style = PrismType.numeral(34.sp),
+            modifier = Modifier.width(48.dp),
+        )
+        Box(
+            modifier = Modifier
+                .size(44.dp)
+                .clip(RoundedCornerShape(3.dp))
+                .border(1.dp, Color.White.copy(alpha = 0.18f), RoundedCornerShape(3.dp)),
+        ) {
+            WrappedArtistPortrait(
+                artist = artist,
+                contentDescription = "${artist.name} portrait",
+                accentColor = Prism.Ultraviolet,
+                modifier = Modifier.fillMaxSize(),
+            )
+        }
+        Column(
+            modifier = Modifier
+                .weight(1f)
+                .padding(start = 12.dp),
+        ) {
+            Row(verticalAlignment = Alignment.Bottom) {
+                Text(
+                    text = artist.name,
+                    style = PrismType.title,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f).padding(end = 8.dp),
+                )
+                Text(text = WrappedMockData.formatPercent(artist.sharePercent), style = PrismType.monoValue.copy(fontSize = 11.sp))
+            }
+            Spacer(Modifier.height(7.dp))
+            PrismMeter(fraction = relative, modifier = Modifier.fillMaxWidth(), height = 1.5.dp, progress = meterProgress)
+            Spacer(Modifier.height(5.dp))
+            Text(text = "${WrappedMockData.formatCount(artist.minutes)} MIN", style = PrismType.mono.copy(fontSize = 8.5.sp))
         }
     }
 }
