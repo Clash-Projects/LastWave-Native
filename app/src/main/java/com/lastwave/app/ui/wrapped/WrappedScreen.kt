@@ -87,7 +87,7 @@ import com.lastwave.app.ui.wrapped.animation.isSystemAnimatorEnabled
 import com.lastwave.app.ui.wrapped.animation.rememberWrappedMotionPolicy
 import com.lastwave.app.ui.wrapped.components.MeshBackdrop
 import com.lastwave.app.ui.wrapped.components.Xp
-import com.lastwave.app.ui.wrapped.components.rememberArtworkPalette
+import com.lastwave.app.ui.wrapped.components.rememberSlidePalette
 import com.lastwave.app.ui.common.ExpressiveMotion
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.VisibilityThreshold
@@ -209,7 +209,7 @@ fun WrappedPreparationScreen(
     onCancel: () -> Unit,
     motionEnabled: Boolean = true,
 ) {
-    val palette = WrappedPalettes.forSlide(0, ArchetypeId.NIGHT_RIDER)
+    val palette = rememberSlidePalette(null, WrappedPalettes.forSlide(0, ArchetypeId.NIGHT_RIDER), WrappedPalettes.hueFor(0, ArchetypeId.NIGHT_RIDER))
     val motionPolicy = rememberWrappedMotionPolicy(motionEnabled = motionEnabled)
     var ambientElapsedMs by remember { mutableLongStateOf(0L) }
 
@@ -346,7 +346,7 @@ private fun WrappedEmptyScreen(
     onClose: () -> Unit,
     onDebugPreview: (() -> Unit)?,
 ) {
-    val palette = WrappedPalettes.forSlide(0, ArchetypeId.NIGHT_RIDER)
+    val palette = rememberSlidePalette(null, WrappedPalettes.forSlide(0, ArchetypeId.NIGHT_RIDER), WrappedPalettes.hueFor(0, ArchetypeId.NIGHT_RIDER))
     WrappedTheme(palette = palette, animated = false) {
         Box(
             modifier = Modifier
@@ -398,7 +398,7 @@ private fun WrappedErrorScreen(
     onRetry: () -> Unit,
     onClose: () -> Unit,
 ) {
-    val palette = WrappedPalettes.forSlide(0, ArchetypeId.NIGHT_RIDER)
+    val palette = rememberSlidePalette(null, WrappedPalettes.forSlide(0, ArchetypeId.NIGHT_RIDER), WrappedPalettes.hueFor(0, ArchetypeId.NIGHT_RIDER))
     WrappedTheme(palette = palette, animated = false) {
         Box(
             modifier = Modifier
@@ -431,7 +431,7 @@ private fun WrappedErrorScreen(
 
 @Composable
 private fun WrappedStatusButton(label: String, primary: Boolean, onClick: () -> Unit) {
-    val palette = WrappedPalettes.forSlide(0, ArchetypeId.NIGHT_RIDER)
+    val palette = rememberSlidePalette(null, WrappedPalettes.forSlide(0, ArchetypeId.NIGHT_RIDER), WrappedPalettes.hueFor(0, ArchetypeId.NIGHT_RIDER))
     val textStyle = Xp.label.copy(fontSize = 16.sp)
     if (primary) {
         Button(
@@ -547,7 +547,11 @@ fun WrappedScreen(
     }
 
     val slideIndex = storyMeta.slideIndex
-    val palette = rememberArtworkPalette(artworkFor(slideIndex, stats), WrappedPalettes.forSlide(slideIndex, archetype))
+    val palette = rememberSlidePalette(
+        artworkUrl = artworkFor(slideIndex, stats),
+        preset = WrappedPalettes.forSlide(slideIndex, archetype),
+        presetHue = WrappedPalettes.hueFor(slideIndex, archetype),
+    )
     val density = LocalDensity.current
     val dragThresholdPx = with(density) { 42.dp.toPx() }
 
