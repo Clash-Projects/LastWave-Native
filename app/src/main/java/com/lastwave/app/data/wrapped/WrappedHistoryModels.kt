@@ -233,6 +233,6 @@ data class WrappedSnapshot(
 
     companion object {
         const val CURRENT_SCHEMA_VERSION = 6
-        const val CURRENT_ALGORITHM_VERSION = 3
+        const val CURRENT_ALGORITHM_VERSION = 4
     }
 }

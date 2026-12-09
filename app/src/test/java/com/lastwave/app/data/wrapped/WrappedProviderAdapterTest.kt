@@ -308,9 +308,13 @@ class WrappedProviderAdapterTest {
         assertThat(coldSnap.topSongCaption).isEqualTo(snap1.topSongCaption)
         coVerify(exactly = 1) { sourceAdapters.fetchLastFmHistory(any(), any()) }
 
-        // Changing local data revision invalidates cache cleanly
+        // New local plays reuse a fresh build instead of rebuilding on every open
         currentRevision = "rev-2"
         repo.loadOrBuild()
+        coVerify(exactly = 1) { sourceAdapters.fetchLastFmHistory(any(), any()) }
+
+        // An explicit refresh still rebuilds
+        repo.loadOrBuild(forceRefresh = true)
         coVerify(exactly = 2) { sourceAdapters.fetchLastFmHistory(any(), any()) }
 
         // Switching connected account invalidates cache so prior account data is never exposed

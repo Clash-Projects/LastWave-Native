@@ -27,14 +27,15 @@ enum class WrappedPreparationStage(val message: String) {
 private const val TAG = "WrappedRepository"
 private const val AUDIT_TAG = "WrappedAudit"
 private const val CACHE_FILE_NAME = "wrapped_snapshot_cache_v1.json"
-private const val REMOTE_CACHE_TTL_MS = 30L * 60_000L
+// Wrapped reads only device history, so a build stays good for hours; new plays show on the next rebuild.
+private const val REMOTE_CACHE_TTL_MS = 6L * 60L * 60_000L
 
 // Hard ceilings so Wrapped always finishes from local plays, whatever the network does.
-private const val REMOTE_SYNC_BUDGET_MS = 20_000L
-private const val GENRE_BUDGET_MS = 20_000L
-private const val ARTWORK_BUDGET_MS = 15_000L
-private const val MUSIC_AGE_BUDGET_MS = 30_000L
-private const val CHARACTER_BUDGET_MS = 10_000L
+private const val REMOTE_SYNC_BUDGET_MS = 10_000L
+private const val GENRE_BUDGET_MS = 12_000L
+private const val ARTWORK_BUDGET_MS = 10_000L
+private const val MUSIC_AGE_BUDGET_MS = 12_000L
+private const val CHARACTER_BUDGET_MS = 6_000L
 
 @Singleton
 class WrappedRepository @Inject constructor(
@@ -106,9 +107,15 @@ class WrappedRepository @Inject constructor(
         val load = if (synced > 0) sourceAdapters.loadLocalHistory(period) else localLoad
 
         onStage(WrappedPreparationStage.MERGING)
+        // Device rows carry no cover for synced scrobbles; reuse the cover the scrobbler sent with them.
+        val remoteArt = remoteEvents.mapNotNull { ev ->
+            ev.artworkUrl?.takeIf { it.isNotBlank() }?.let { artKey(ev.title, ev.artist) to it }
+        }.toMap()
+        fun withArt(ev: RawWrappedEvent) =
+            if (ev.artworkUrl.isNullOrBlank()) remoteArt[artKey(ev.title, ev.artist)]?.let { ev.copy(artworkUrl = it) } ?: ev else ev
         val rawEvents = ArrayList<RawWrappedEvent>(load.localEvents.size + load.dbImportedListenBrainzEvents.size).apply {
-            addAll(load.localEvents)
-            addAll(load.dbImportedListenBrainzEvents)
+            load.localEvents.mapTo(this, ::withArt)
+            load.dbImportedListenBrainzEvents.mapTo(this, ::withArt)
         }
 
         val rawCounts = WrappedSourceId.entries.associateWith { id -> rawEvents.count { it.source == id } }
@@ -435,7 +442,8 @@ class WrappedRepository @Inject constructor(
         if (cached.characterMatch.matcherAlgorithmVersion != WrappedCharacterMatcher.MATCHER_ALGORITHM_VERSION) return false
         if (cached.period.year != year || cached.period.timezoneId != zoneId.id) return false
         if (cached.accountSignature != accountSignature) return false
-        if (cached.localDataRevision != localRevision) return false
+        val age = nowMs - cached.period.generatedAtMs
+        if (cached.localDataRevision != localRevision && age >= REMOTE_CACHE_TTL_MS) return false
         if (cached.musicAgeResult is WrappedMusicAgeResult.InsufficientReleaseYearMetadata && releaseYearResolver != null) {
             val audit = cached.musicAgeAudit
             if ((audit?.metadataPipelineVersion ?: 1) < WrappedReleaseYearResolver.METADATA_PIPELINE_VERSION) return false
@@ -531,3 +539,6 @@ class WrappedRepository @Inject constructor(
         }
     }
 }
+
+private fun artKey(title: String, artist: String) =
+    "${title.trim().lowercase(java.util.Locale.ROOT)}|${artist.trim().lowercase(java.util.Locale.ROOT)}"
