@@ -85,8 +85,8 @@
     <string name="settings_downloads_sub_custom">%1$d 歌曲 • %2$s • %3$s</string>
     <string name="settings_downloads_sub_structured_custom">%1$d 歌曲 • %2$s • %3$s • %4$s</string>
     <string name="settings_downloads_empty">暂无离线歌曲</string>
-    <string name="settings_connectors">Connectors</string>
-    <string name="settings_connectors_sub">YouTube Music, Spotify &amp; Scrobblers</string>
+    <string name="settings_connectors">服务连接</string>
+    <string name="settings_connectors_sub">YouTube Music、Spotify &amp; 听歌记录服务</string>
     <string name="settings_modules_title">提供者模块</string>
     <string name="settings_modules_sub">与插件一起查询的额外来源</string>
     <string name="settings_modules_query_title">播放时查询模块</string>
@@ -131,17 +131,17 @@
     <string name="settings_collapsing_nav_bar">折叠式导航栏</string>
     <string name="settings_collapsing_nav_bar_sub">滑动时将导航栏收缩为标签图标并将迷你播放器停靠在其侧边</string>
     <string name="settings_section_accent">强调色</string>
-    <string name="settings_section_customization">Customization</string>
+    <string name="settings_section_customization">个性化</string>
     <string name="settings_section_experimental">实验性功能</string>
-    <string name="settings_section_navigation_menus">Navigation &amp; menus</string>
-    <string name="settings_discord_sub">Control how your listening appears on Discord</string>
-    <string name="settings_integrations">Integrations</string>
-    <string name="settings_integrations_sub">Discord Rich Presence &amp; Wear OS</string>
+    <string name="settings_section_navigation_menus">导航 &amp; 菜单</string>
+    <string name="settings_discord_sub">设置你在 Discord 上显示的听歌状态</string>
+    <string name="settings_integrations">应用集成</string>
+    <string name="settings_integrations_sub">Discord 活动状态 &amp; Wear OS</string>
     <string name="settings_music_video">音乐视频</string>
     <string name="settings_music_video_on">在“正在播放”菜单中观看同步音乐视频</string>
     <string name="settings_music_video_off">已停用（启用后可在播放器菜单中观看同步视频）</string>
     <string name="menu_watch_video">观看视频</string>
-    <string name="menu_stop_video">Stop Music Video</string>
+    <string name="menu_stop_video">停止播放音乐视频</string>
     <string name="menu_watch_video_sub">与当前播放音乐毫秒级精准同步</string>
     <string name="video_sync_tag">已同步</string>
     <string name="video_buffering">正在同步视频流…</string>
@@ -165,13 +165,13 @@
     <string name="settings_lyrics_provider">歌词提供者</string>
     <string name="settings_lyrics_settings">歌词设置</string>
     <string name="settings_lyrics_settings_sub">歌词来源、同步偏移、文字大小和按钮显示</string>
-    <string name="settings_now_playing_title">Now Playing</string>
-    <string name="settings_now_playing_player_sub">Background, Monet colors, seekbar and canvas</string>
-    <string name="settings_mini_player_timeline">Mini player timeline</string>
-    <string name="settings_mini_player_timeline_sub">Show song progress around the mini player pill</string>
-    <string name="settings_mini_player_timeline_glass_disabled">Turn off Liquid Glass to use the timeline</string>
-    <string name="settings_now_playing_mini_lyrics">Mini lyrics</string>
-    <string name="settings_now_playing_mini_lyrics_sub">Show the current synced lyric line above the song title</string>
+    <string name="settings_now_playing_title">正在播放</string>
+    <string name="settings_now_playing_player_sub">背景、Monet 动态配色、进度条和动态封面</string>
+    <string name="settings_mini_player_timeline">迷你播放器进度条</string>
+    <string name="settings_mini_player_timeline_sub">沿迷你播放器的胶囊边缘显示歌曲播放进度</string>
+    <string name="settings_mini_player_timeline_glass_disabled">关闭液态玻璃效果后即可使用进度条</string>
+    <string name="settings_now_playing_mini_lyrics">迷你歌词</string>
+    <string name="settings_now_playing_mini_lyrics_sub">在歌名上方显示当前播放到的那一句歌词</string>
     <string name="settings_lyrics_provider_desc">每首歌都会先尝试此来源；如果没有返回歌词，应用会自动尝试其他来源。</string>
     <string name="settings_equalizer">均衡器</string>
     <string name="settings_equalizer_sub">15 段频率塑造声音</string>
@@ -205,14 +205,14 @@
     <string name="settings_section_audio">音频与流媒体</string>
     <string name="settings_streaming_quality">流媒体音质</string>
     <string name="settings_download_quality">下载音质</string>
-    <string name="settings_download_quality_select">Select at Download Time</string>
-    <string name="settings_auto_save_liked">Auto-save Liked Songs on play</string>
-    <string name="settings_auto_save_liked_on">Automatically download played songs in Liked Songs</string>
-    <string name="settings_auto_save_liked_off">Only download Liked Songs manually</string>
-    <string name="settings_auto_save_liked_quality">Auto-save Liked quality</string>
-    <string name="settings_auto_save_liked_quality_match">Match playing quality</string>
-    <string name="settings_auto_save_liked_quality_match_sub">Save the exact stream quality currently playing and reuse cached audio</string>
-    <string name="settings_auto_save_liked_quality_sub">Choose whether auto-saved Liked Songs match playback or force a specific quality</string>
+    <string name="settings_download_quality_select">下载时选择</string>
+    <string name="settings_auto_save_liked">播放时自动下载喜欢的歌曲</string>
+    <string name="settings_auto_save_liked_on">播放「喜欢的歌曲」中的歌曲时自动下载</string>
+    <string name="settings_auto_save_liked_off">仅手动下载「喜欢的歌曲」中的歌曲</string>
+    <string name="settings_auto_save_liked_quality">自动下载音质</string>
+    <string name="settings_auto_save_liked_quality_match">与播放音质一致</string>
+    <string name="settings_auto_save_liked_quality_match_sub">按当前播放的音质保存，并复用已缓存的音频</string>
+    <string name="settings_auto_save_liked_quality_sub">选择按播放音质或指定音质自动下载喜欢的歌曲</string>
     <string name="settings_bit_perfect">比特完美模式（直接输出）</string>
     <string name="settings_bit_perfect_sub">绕过所有 DSP、EQ 与音频处理，实现比特级精确还原</string>
     <string name="settings_crossfade">淡入淡出</string>
@@ -224,8 +224,8 @@
     <string name="settings_stop_on_recents_off">在多任务中划掉后继续在后台播放音乐</string>
     <string name="settings_pause_on_zero_volume">音量为 0 时暂停播放</string>
     <string name="settings_pause_on_zero_volume_desc">媒体音量降至 0 时自动暂停播放</string>
-    <string name="settings_persistent_shuffle">Persistent shuffle</string>
-    <string name="settings_persistent_shuffle_desc">Keep shuffling continuously (songs may repeat); turn off to shuffle the queue once and stop after the last track</string>
+    <string name="settings_persistent_shuffle">持续随机播放</string>
+    <string name="settings_persistent_shuffle_desc">持续随机播放 (歌曲可能重复)。关闭后，播放队列只打乱一次，播完最后一首便停止</string>
     <string name="settings_download_lyrics">下载同步歌词</string>
     <string name="settings_download_lyrics_on">保存 .lrc 文件并将歌词嵌入下载</string>
     <string name="settings_download_lyrics_off">下载时不获取或保存歌词</string>
@@ -414,11 +414,11 @@
     <string name="signal_grant_usb">授予 USB 访问权限</string>
     <string name="signal_bit_perfect">BIT-PERFECT</string>
     <string name="signal_check_path">检查链路</string>
-    <string name="signal_mode_direct">DIRECT</string>
-    <string name="signal_mode_direct_eq">DIRECT + AUTOEQ</string>
-    <string name="signal_mode_direct_bt">DIRECT → BLUETOOTH</string>
-    <string name="signal_mode_mixer">MIXER</string>
-    <string name="signal_mode_mixer_eq">MIXER + AUTOEQ</string>
+    <string name="signal_mode_direct">直出</string>
+    <string name="signal_mode_direct_eq">直出 + AutoEQ</string>
+    <string name="signal_mode_direct_bt">直出 → 蓝牙</string>
+    <string name="signal_mode_mixer">混音</string>
+    <string name="signal_mode_mixer_eq">混音 + AutoEQ</string>
     <string name="signal_resampled_dac">DAC 已重采样（48 kHz 硬件限制）</string>
     <string name="signal_shared_track">共享 AudioTrack</string>
     <string name="signal_direct_track">直接USB输出</string>
@@ -476,8 +476,8 @@
     <!-- Queue + notification accessibility -->
     <string name="queue_rearrange_hint">长按 ⋮⋮ 以重新排序</string>
     <string name="queue_drag_hint">拖动以排序</string>
-    <string name="queue_clear_title">Clear queue?</string>
-    <string name="queue_clear_message">Remove all songs except the one currently playing?</string>
+    <string name="queue_clear_title">清空播放队列？</string>
+    <string name="queue_clear_message">移除除当前正在播放的歌曲以外的所有歌曲？</string>
     <string name="desc_shuffle">随机播放</string>
     <string name="desc_repeat">重复</string>
     <string name="desc_play_pause">播放或暂停</string>
@@ -604,23 +604,23 @@
     <string name="settings_internal_direct_off">关闭 • 与 UAPP HiRes Direct 类似，不带 USB DAC</string>
     <string name="settings_internal_direct_inactive">开启，此处不活动 — %1$s</string>
     <string name="settings_internal_direct_enabled_toast">内部直接输出开启 — Bit-Perfect 也启用</string>
-    <string name="settings_qualcomm_direct">Direct Qualcomm (experimental)</string>
-    <string name="settings_qualcomm_direct_on">Uses Android\'s private C++ AudioTrack API (DIRECT flag, 24-bit at source rate) with automatic fallback</string>
-    <string name="settings_qualcomm_direct_off">Off • Experimental private path for Qualcomm direct_pcm_out (Android 10+)</string>
-    <string name="settings_qualcomm_direct_needs_internal">On, inactive until Internal direct output above is enabled</string>
-    <string name="settings_qualcomm_direct_old">Requires Android 10 or newer</string>
+    <string name="settings_qualcomm_direct">高通音频直出（实验性）</string>
+    <string name="settings_qualcomm_direct_on">使用 Android 的私有 C++ AudioTrack API（DIRECT 标志，按音源采样率以 24 位输出），支持自动回退</string>
+    <string name="settings_qualcomm_direct_off">关闭 • 高通 direct_pcm_out 实验性私有输出路径（Android 10 及以上）</string>
+    <string name="settings_qualcomm_direct_needs_internal">已开启，启用上方的「内部直出」后生效</string>
+    <string name="settings_qualcomm_direct_old">需要 Android 10 或更高版本</string>
     <string name="settings_force_sw_volume">软件音量（USB DAC）</string>
     <string name="settings_force_sw_volume_on">由应用程序缩放的 PCM • DAC 硬件级别停在 0 dB</string>
     <string name="settings_force_sw_volume_off">DAC 硬件音量（如果可用），否则软件音量</string>
-    <string name="signal_detail_internal_mixer_qualcomm_direct">Bypassed — Qualcomm direct_pcm_out opened with AUDIO_OUTPUT_FLAG_DIRECT (no mixing, no resampling)</string>
+    <string name="signal_detail_internal_mixer_qualcomm_direct">已绕过混音器：使用 AUDIO_OUTPUT_FLAG_DIRECT 打开高通 direct_pcm_out（不混音、不重采样）</string>
     <string name="signal_detail_internal_mixer_direct_track">绕过 - Android 授予直接输出（无混合，无重采样）</string>
     <string name="signal_detail_internal_mixer_direct_unverified">请求直接输出 - Android 未确认</string>
     <string name="signal_label_bt_codec">蓝牙编解码器</string>
     <string name="signal_detail_bt_codec">旁路后由蓝牙编解码器（LDAC、aptX…）重新编码 - 对于耳机来说并不完美</string>
     <string name="internal_reason_mixed">Android 在此输出上混合流 - 这里没有直接路径</string>
-    <string name="internal_reason_android_auto">Android Auto detected — using standard mixer (48 kHz / 16-bit)</string>
+    <string name="internal_reason_android_auto">检测到 Android Auto，正在使用标准混音器（48 kHz / 16 位）</string>
     <string name="signal_internal_backend_direct">直接输出</string>
-    <string name="signal_internal_backend_qualcomm_direct">Qualcomm DIRECT</string>
+    <string name="signal_internal_backend_qualcomm_direct">高通直出</string>
     <string name="signal_usb_diag_copy">复制 USB 诊断</string>
     <string name="signal_usb_diag_copied">USB 诊断已复制 — 将其粘贴到消息中</string>
     <!-- Track details sheet -->
@@ -776,9 +776,9 @@
     <string name="pd_search_hint">在播放列表中搜索</string>
     <string name="pd_search_cd">在播放列表中搜索</string>
     <string name="pd_options_cd">播放列表选项</string>
-    <string name="pd_select_songs">Select songs</string>
-    <string name="pd_move_songs">Move</string>
-    <string name="pd_move_to">Move to</string>
+    <string name="pd_select_songs">选择歌曲</string>
+    <string name="pd_move_songs">移动</string>
+    <string name="pd_move_to">移动到</string>
     <string name="pd_song_options_cd">歌曲选项</string>
     <string name="pd_back_cd">返回</string>
     <string name="pd_shuffle_cd">随机播放</string>
@@ -817,8 +817,8 @@
     <string name="pd_delete_item">删除播放列表</string>
     <!-- Feed -->
     <string name="feed_home">首页</string>
-    <string name="feed_music_no_songs">No new songs available.</string>
-    <string name="feed_music_more_songs">Load more songs</string>
+    <string name="feed_music_no_songs">暂无新歌。</string>
+    <string name="feed_music_more_songs">加载更多歌曲</string>
     <string name="feed_greeting_morning">早上好</string>
     <string name="feed_greeting_afternoon">下午好</string>
     <string name="feed_greeting_evening">晚上好</string>
@@ -872,8 +872,8 @@
     <string name="feed_open_artist_cd">打开%1$s</string>
     <string name="feed_artist_radio">艺人电台</string>
     <string name="feed_shuffle_title_cd">随机播放 %1$s</string>
-    <string name="feed_add_queue_title_cd">Add %1$s to queue</string>
-    <string name="feed_added_to_queue_toast">Added %1$d song(s) to queue</string>
+    <string name="feed_add_queue_title_cd">将 %1$s 添加到播放队列</string>
+    <string name="feed_added_to_queue_toast">已添加到播放队列 (%1$d 首)</string>
     <string name="feed_search_music">搜索音乐</string>
     <!-- Home -->
     <string name="home_no_tracks">还没有曲目</string>
@@ -977,7 +977,7 @@
     <string name="player_seek_back_cd">寻求倒带</string>
     <string name="player_seek_fwd_cd">向前寻求</string>
     <string name="player_show_lyrics_cd">显示歌词</string>
-    <string name="player_mini_lyrics_open_cd">Open full lyrics</string>
+    <string name="player_mini_lyrics_open_cd">打开完整歌词</string>
     <string name="player_delete_cd">删除</string>
     <string name="player_menu_cd">菜单</string>
     <!-- Downloads screen -->
@@ -1014,15 +1014,15 @@
     <!-- Provider modules screen -->
     <string name="mod_addon_url">插件网址</string>
     <string name="mod_test_cd">测试连接</string>
-    <string name="mod_test">Test</string>
+    <string name="mod_test">测试</string>
     <string name="mod_edit_cd">编辑插件 URL</string>
     <string name="mod_remove_cd">删除插件</string>
-    <string name="mod_move_up_cd">Move up</string>
-    <string name="mod_move_down_cd">Move down</string>
-    <string name="mod_addon_race">Race</string>
-    <string name="mod_addon_race_desc">Every addon is asked at once; the first one that has the track plays it</string>
-    <string name="mod_addon_order">Order</string>
-    <string name="mod_addon_order_desc">Addons are asked one after another, in the order above</string>
+    <string name="mod_move_up_cd">上移</string>
+    <string name="mod_move_down_cd">下移</string>
+    <string name="mod_addon_race">并行查找</string>
+    <string name="mod_addon_race_desc">同时向所有插件查找歌曲，由最先找到歌曲的插件播放</string>
+    <string name="mod_addon_order">按顺序查找</string>
+    <string name="mod_addon_order_desc">按上方顺序逐个向插件查找歌曲</string>
     <!-- External playlist import -->
     <string name="imp_clear_cd">清除</string>
     <string name="imp_paste_cd">粘贴</string>
@@ -1102,9 +1102,9 @@
     <string name="set_discord_title">不和谐丰富的存在</string>
     <string name="set_discord_on">• 您的曲目、质量和封面显示在您的 Discord 个人资料上</string>
     <string name="set_discord_off">关闭 • LastWave 远离您的 Discord 个人资料</string>
-    <string name="set_discord_paused_title">Show When Paused</string>
-    <string name="set_discord_paused_on">On • a Paused card stays up for up to 10 minutes</string>
-    <string name="set_discord_paused_off">Off • the card clears as soon as you pause</string>
+    <string name="set_discord_paused_title">暂停时显示状态</string>
+    <string name="set_discord_paused_on">开启 • 暂停状态卡片最多保留 10 分钟</string>
+    <string name="set_discord_paused_off">关闭 • 暂停播放后立即清除状态卡片</string>
     <string name="set_tg_sub">在 Telegram 上加入 @clashprojects</string>
     <string name="set_discord_support">不和谐支持</string>
     <string name="set_discord_support_sub">加入我们的 Discord 社区</string>
@@ -1563,7 +1563,7 @@
     <string name="recognize_cancel">取消</string>
     <string name="recognize_close">关闭</string>
     <string name="recognize_search">在 LastWave 中搜索</string>
-    <string name="recognize_error_playback">This song could not be opened. Check your connection and try again.</string>
+    <string name="recognize_error_playback">无法打开这首歌曲。请检查网络连接后重试。</string>
     <string name="recognize_retry">再试一次</string>
     <string name="recognize_open_settings">打开系统设置</string>
     <string name="recognize_error_permission">听歌识曲需要麦克风录音权限。</string>
@@ -1573,5 +1573,5 @@
     <string name="recognize_error_rate_limited">尝试过于频繁，请稍候再试。</string>
     <string name="recognize_error_network">无法连接识别服务，请检查网络连接后重试。</string>
     <string name="set_cat_wear">Wear OS</string>
-    <string name="set_cat_wear_sub">Remote playback and selected playlists</string>
+    <string name="set_cat_wear_sub">远程播放和选定的歌单</string>
 </resources>
