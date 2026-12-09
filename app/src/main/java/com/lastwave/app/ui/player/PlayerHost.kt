@@ -98,6 +98,7 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.only
 import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.wrapContentWidth
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.safeDrawing
 import androidx.compose.foundation.layout.size
@@ -698,12 +699,30 @@ fun PlayerHost(
             }
             com.lastwave.app.ui.lyricsonly.LyricsOnlyHost()
             if (!expanded && com.lastwave.app.ui.player.JwPlayerPrefs.voiceButton) {
-                // Bottom corner, sitting just above the mini player (or the nav bar when nothing is playing).
-                com.lastwave.app.ui.voice.VoiceMicButton(
-                    Modifier.align(Alignment.BottomEnd)
-                        .padding(end = 14.dp, bottom = miniBottomPadding + if (miniPlayerVisible) 92.dp else 12.dp)
-                        .zIndex(3f),
-                )
+                val cardB = miniCardBounds
+                val orbDp = 48.dp
+                if (miniPlayerVisible && cardB != null) {
+                    // Sits on the top-right corner of the now playing bar, half over its glass, and moves with it
+                    // (including when the bar docks beside the collapsed nav pill).
+                    com.lastwave.app.ui.voice.VoiceMicButton(
+                        Modifier.align(Alignment.TopStart)
+                            .fillMaxWidth()
+                            .offset { androidx.compose.ui.unit.IntOffset(0, (cardB.top - 30.dp.toPx()).toInt()) }
+                            .padding(end = 14.dp)
+                            .wrapContentWidth(Alignment.End)
+                            .zIndex(3f),
+                    )
+                } else {
+                    // Nothing playing: above the nav bar, or beside the pill when the nav bar is collapsed.
+                    val p = chromeCollapse.progress()
+                    val bottom = miniBottomPadding + 12.dp
+                    val collapsed = CompactRowBottomMargin + (CompactPillSize - orbDp) / 2
+                    com.lastwave.app.ui.voice.VoiceMicButton(
+                        Modifier.align(Alignment.BottomEnd)
+                            .padding(end = 14.dp, bottom = androidx.compose.ui.unit.lerp(bottom, collapsed, p))
+                            .zIndex(3f),
+                    )
+                }
             }
             val currentTrack = state.current
             if (currentTrack != null && !expanded && settings.buttonNowPlayingEnabled) {

@@ -115,6 +115,9 @@ class JellyfinFeedViewModel @Inject constructor(
         }
         viewModelScope.launch {
             downloads.collections.collect { list ->
+                // Downloaded playlists with no picture of their own get a collage of their album covers.
+                list.filter { it.type == com.lastwave.app.data.jellyfin.download.COLLECTION_PLAYLIST }
+                    .forEach { runCatching { downloads.ensureCollectionCover(it.id) } }
                 _state.update { s ->
                     s.copy(offlineItems = list.map { JfItem(
                         id = it.id, name = it.name, albumArtist = it.subtitle,

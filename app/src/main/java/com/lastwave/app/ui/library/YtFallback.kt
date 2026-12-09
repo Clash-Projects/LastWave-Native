@@ -75,7 +75,11 @@ class YtFallback @Inject constructor(
         val k = key(pid, t)
         cache().getString(k, null)?.let { s -> runCatching { return build(t, JSONObject(s)) } }
         if (!online) return null
-        val m = runCatching { innerTube.findBestMatchOrNull(t.title, t.artist, prefetchStreams = false) }.getOrNull() ?: return null
+        // The strict matcher rejects anything that isn't clearly the same take; for a fallback a close hit beats a missing song,
+        // so when it finds nothing the broader ranked search is used instead.
+        val m = runCatching { innerTube.findBestMatchOrNull(t.title, t.artist, prefetchStreams = false) }.getOrNull()
+            ?: runCatching { innerTube.findDownloadCandidates(t.title, t.artist, limit = 3).firstOrNull { it.videoId.isNotBlank() } }.getOrNull()
+            ?: return null
         val o = JSONObject().put("v", m.videoId).put("a", m.artworkUrl ?: "https://i.ytimg.com/vi/${m.videoId}/hqdefault.jpg").put("al", m.album ?: "").put("d", (m.durationSeconds ?: 0) * 1000L)
         cache().edit().putString(k, o.toString()).apply()
         return build(t, o)
@@ -107,14 +111,19 @@ class YtFallback @Inject constructor(
         if (left.isEmpty()) return@withContext Result(0, emptyList())
         val online = connectivity.online.value
         var matched = 0
-        if (online && System.currentTimeMillis() - rePrefs().getLong(pid, 0L) > 12 * 3_600_000L) {
-            rePrefs().edit().putLong(pid, System.currentTimeMillis()).apply()
+        if (online && System.currentTimeMillis() - rePrefs().getLong(pid, 0L) > 6 * 3_600_000L) {
+            // Only counts as a check when the server actually answered, so a server that was down doesn't hold off the next one.
+            var answered = false
             for (t in left.take(60)) {
-                val id = runCatching { repo.findSong(t.title, t.artist) }.getOrNull()?.jellyfinItemIdOrNull() ?: continue
+                val found = runCatching { repo.findSong(t.title, t.artist) }
+                if (found.isFailure) { if (!answered) break else continue }
+                answered = true
+                val id = found.getOrNull()?.jellyfinItemIdOrNull() ?: continue
                 if (runCatching { repo.addToPlaylist(pid, listOf(id)) }.isSuccess) {
                     ImportLeftovers.remove(context, pid, t); dropDownload(t); matched++
                 }
             }
+            if (answered) rePrefs().edit().putLong(pid, System.currentTimeMillis()).apply()
             left = ImportLeftovers.load(context, pid)
         }
         val gate = Semaphore(4)

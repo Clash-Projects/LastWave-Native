@@ -261,12 +261,14 @@ private fun FeedSections(feedViewModel: JellyfinFeedViewModel, libraryViewModel:
                 items(state.offlineShelves, key = { "offs_" + it.key }) { shelf ->
                     AlbumShelf(shelf.title, shelf.items, feedViewModel, session, libraryViewModel)
                 }
+                if (state.online) noServerShelves(outsideRecs, player, includeReleases = false)
             } else if (state.error != null && state.recentlyAdded.isEmpty()) {
                 item(key = "error") {
                     Box(Modifier.fillMaxWidth().padding(24.dp), contentAlignment = Alignment.Center) {
                         ErrorWithRetry(state.error!!, feedViewModel::refresh)
                     }
                 }
+                if (state.online) noServerShelves(outsideRecs, player, includeReleases = true)
             } else if (state.loading && state.recentlyAdded.isEmpty()) {
                 item(key = "loading") {
                     Box(Modifier.fillMaxWidth().padding(32.dp), contentAlignment = Alignment.Center) { CenteredProgressInline() }
@@ -352,4 +354,29 @@ private fun AlbumShelf(
             }
         }
     }
+}
+
+/**
+ * Discovery that doesn't need your server: YouTube Music picks, new releases, ListenBrainz and Last.fm. Shown on the home
+ * page when the phone has internet but the server isn't answering, so there's still new music to find.
+ */
+private fun androidx.compose.foundation.lazy.LazyListScope.noServerShelves(
+    recs: List<com.lastwave.app.playback.PlayableTrack>,
+    player: com.lastwave.app.playback.MusicPlayer,
+    includeReleases: Boolean,
+) {
+    if (recs.isNotEmpty()) {
+        item(key = "ytoff-note") {
+            Text(
+                "Your server isn't answering, so here's music from YouTube Music:",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(horizontal = 16.dp),
+            )
+        }
+        item(key = "ytoff-picks") { com.lastwave.app.ui.library.YouTubeShelf(recs, player) }
+    }
+    if (includeReleases) item(key = "ytoff-releases") { NewReleasesShelf() }
+    item(key = "ytoff-listenbrainz") { ListenBrainzShelf() }
+    item(key = "ytoff-lastfm") { LastFmShelf() }
 }

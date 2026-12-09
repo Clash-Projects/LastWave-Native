@@ -203,7 +203,8 @@ class AccountSync @Inject constructor(
     private suspend fun readBlob(s: JellyfinSession): String? {
         val m = api.customPrefs(s)
         val n = m["jw.acc.n"]?.toIntOrNull() ?: return null
-        return (0 until n).joinToString("") { m["jw.acc.$it"] ?: return null }
+        val parts = (0 until n).map { m["jw.acc.$it"] ?: return null }
+        return parts.joinToString("")
     }
 
     /**

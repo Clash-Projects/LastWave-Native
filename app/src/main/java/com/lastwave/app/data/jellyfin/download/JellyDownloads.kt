@@ -123,6 +123,43 @@ class JellyDownloads @Inject constructor(
 
     private fun coverFile(id: String) = File(File(root(), ".covers"), "$id.jpg")
 
+    /**
+     * A playlist without a picture of its own (the server often has none) gets a 2x2 of its songs' album covers, saved once
+     * beside the other covers so every place that shows the playlist's cover picks it up. Needs the album covers that
+     * downloaded songs already saved, so it works offline and fills in on a later call if they aren't there yet.
+     */
+    suspend fun ensureCollectionCover(id: String) = withContext(Dispatchers.IO) {
+        val dest = coverFile(id)
+        if (dest.exists()) return@withContext
+        runCatching {
+            val bitmaps = dao.tracksOf(id).mapNotNull { it.albumId }.distinct()
+                .mapNotNull { a -> coverFile(a).takeIf { it.exists() } }
+                .mapNotNull { f -> android.graphics.BitmapFactory.decodeFile(f.path) }
+                .take(4)
+            if (bitmaps.isEmpty()) return@runCatching
+            val size = 600
+            val out = android.graphics.Bitmap.createBitmap(size, size, android.graphics.Bitmap.Config.ARGB_8888)
+            val canvas = android.graphics.Canvas(out)
+            val paint = android.graphics.Paint(android.graphics.Paint.FILTER_BITMAP_FLAG)
+            fun draw(b: android.graphics.Bitmap, l: Int, t: Int, r: Int, bt: Int) {
+                // centre-crop to the cell
+                val side = minOf(b.width, b.height)
+                val src = android.graphics.Rect((b.width - side) / 2, (b.height - side) / 2, (b.width + side) / 2, (b.height + side) / 2)
+                canvas.drawBitmap(b, src, android.graphics.Rect(l, t, r, bt), paint)
+            }
+            if (bitmaps.size < 4) {
+                draw(bitmaps[0], 0, 0, size, size)
+            } else {
+                val h = size / 2
+                draw(bitmaps[0], 0, 0, h, h); draw(bitmaps[1], h, 0, size, h)
+                draw(bitmaps[2], 0, h, h, size); draw(bitmaps[3], h, h, size, size)
+            }
+            dest.parentFile?.mkdirs()
+            dest.outputStream().use { out.compress(android.graphics.Bitmap.CompressFormat.JPEG, 88, it) }
+            bitmaps.forEach { it.recycle() }; out.recycle()
+        }
+    }
+
     private fun safe(name: String?): String {
         val cleaned = (name ?: "").replace(Regex("[\\\\/:*?\"<>|\\p{Cntrl}]"), "_").trim().trim('.')
         return cleaned.ifBlank { "Unknown" }.take(80)

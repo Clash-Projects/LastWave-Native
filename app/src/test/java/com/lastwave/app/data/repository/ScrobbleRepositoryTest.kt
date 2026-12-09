@@ -22,7 +22,7 @@ class ScrobbleRepositoryTest {
     }
     private val api = mockk<LastFmApiService>()
     private val extras = mockk<ExtraScrobblers>(relaxUnitFun = true)
-    private val repository = ScrobbleRepository(api, preferences, mockk<LastFmRateGuard>(), extras)
+    private val repository = ScrobbleRepository(api, preferences, mockk<LastFmRateGuard>(), extras, mockk(relaxed = true))
 
     @Test
     fun disconnectedLastFmStillDispatchesBothPlaybackEvents() = runTest {

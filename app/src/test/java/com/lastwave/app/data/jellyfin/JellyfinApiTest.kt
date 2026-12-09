@@ -7,7 +7,7 @@ import org.junit.Test
 
 class JellyfinApiTest {
     private val api = JellyfinApi(OkHttpClient())
-    private val repo = JellyfinRepository(api, mockk(relaxed = true), mockk(relaxed = true), mockk(relaxed = true), mockk(relaxed = true))
+    private val repo = JellyfinRepository(api, mockk(relaxed = true), mockk(relaxed = true), mockk(relaxed = true), mockk(relaxed = true), mockk(relaxed = true), mockk(relaxed = true))
     private val session = JellyfinSession(
         serverUrl = "http://192.168.1.5:8096",
         token = "tok123",
