@@ -8,6 +8,10 @@ import java.time.ZoneId
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
@@ -28,6 +32,7 @@ private const val TAG = "WrappedRepository"
 private const val AUDIT_TAG = "WrappedAudit"
 private const val CACHE_FILE_NAME = "wrapped_snapshot_cache_v1.json"
 // Wrapped reads only device history, so a build stays good for hours; new plays show on the next rebuild.
+private const val TAG_REFRESH = "WrappedRefresh"
 private const val REMOTE_CACHE_TTL_MS = 6L * 60L * 60_000L
 
 // Hard ceilings so Wrapped always finishes from local plays, whatever the network does.
@@ -68,22 +73,21 @@ class WrappedRepository @Inject constructor(
         val period = WrappedListeningPeriod.forYear(year = year, zoneId = zoneId, nowMs = nowMs)
 
         onStage(WrappedPreparationStage.GATHERING)
-        val (accounts, localLoad) = coroutineScope {
-            val accDef = async { sourceAdapters.loadConnectedAccounts() }
-            val locDef = async { sourceAdapters.loadLocalHistory(period) }
-            accDef.await() to locDef.await()
-        }
+        val accounts = sourceAdapters.loadConnectedAccounts()
         val accountSig = accounts.signature
-        val localRev = localLoad.revisionToken
 
+        // A built Wrapped opens at once, before any history is read. An old one is still shown
+        // and rebuilt quietly in the background, so the next open has the new plays.
         if (!forceRefresh) {
             val cached = memorySnapshot ?: readCachedSnapshot()
-            if (cached != null && isCacheValid(cached, year, zoneId, accountSig, localRev, nowMs, accounts)) {
+            if (cached != null && isReusable(cached, year, zoneId, accountSig, nowMs)) {
                 memorySnapshot = cached
                 logAudit(cached.audit, cached.musicAgeAudit, cached.characterAudit, cached.editorialResult, fromCache = true)
+                if (nowMs - cached.period.generatedAtMs >= REMOTE_CACHE_TTL_MS) refreshInBackground(year)
                 return@withLock cached
             }
         }
+        val localLoad = sourceAdapters.loadLocalHistory(period)
 
         // Scrobblers only feed the device's history; Wrapped itself reads local rows alone. An
         // unreachable or slow service is skipped silently within the budget and never blocks.
@@ -425,14 +429,13 @@ class WrappedRepository @Inject constructor(
         }
     }
 
-    private suspend fun isCacheValid(
+    /** Same year, accounts and algorithms, and nothing pending a retry: safe to show as is. */
+    private suspend fun isReusable(
         cached: WrappedSnapshot,
         year: Int,
         zoneId: ZoneId,
         accountSignature: String,
-        localRevision: String,
         nowMs: Long,
-        accounts: WrappedSourceAdapters.ConnectedAccountsSnapshot,
     ): Boolean {
         if (cached.schemaVersion != WrappedSnapshot.CURRENT_SCHEMA_VERSION) return false
         if (cached.algorithmVersion != WrappedSnapshot.CURRENT_ALGORITHM_VERSION) return false
@@ -442,24 +445,27 @@ class WrappedRepository @Inject constructor(
         if (cached.period.year != year || cached.period.timezoneId != zoneId.id) return false
         if (cached.accountSignature != accountSignature) return false
         val age = nowMs - cached.period.generatedAtMs
-        if (cached.localDataRevision != localRevision && age >= REMOTE_CACHE_TTL_MS) return false
         if (cached.musicAgeResult is WrappedMusicAgeResult.InsufficientReleaseYearMetadata && releaseYearResolver != null) {
             val audit = cached.musicAgeAudit
             if ((audit?.metadataPipelineVersion ?: 1) < WrappedReleaseYearResolver.METADATA_PIPELINE_VERSION) return false
             if (releaseYearResolver.currentCacheRevision() != (audit?.releaseYearCacheRevision ?: 0L)) return false
-            if ((nowMs - cached.period.generatedAtMs) >= WrappedMusicAgeConfig.UNRESOLVED_RETRY_TTL_MS) return false
+            if (age >= WrappedMusicAgeConfig.UNRESOLVED_RETRY_TTL_MS) return false
         }
-        if (cached.genre.topGenre == null && (nowMs - cached.period.generatedAtMs) >= WrappedMusicAgeConfig.UNRESOLVED_RETRY_TTL_MS) {
-            return false
+        if (cached.genre.topGenre == null && age >= WrappedMusicAgeConfig.UNRESOLVED_RETRY_TTL_MS) return false
+        return true
+    }
+
+    private val refreshScope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
+
+    @Volatile
+    private var refreshJob: Job? = null
+
+    private fun refreshInBackground(year: Int) {
+        if (refreshJob?.isActive == true) return
+        refreshJob = refreshScope.launch {
+            runCatching { loadOrBuild(year, forceRefresh = true) }
+                .onFailure { if (it !is CancellationException) Log.w(TAG_REFRESH, "Background Wrapped refresh failed", it) }
         }
-        val hasRemote = (accounts.lastFmSession.isAuthenticated && accounts.lastFmSession.hasApiKey) ||
-            accounts.listenBrainzAccount.connected ||
-            accounts.libreFmAccount.connected
-        if (!hasRemote) return true
-        // Reuse remote snapshot inside TTL if none of the active remote providers marked UNAVAILABLE
-        val hadUnavailable = cached.sourceCoverage.any { it.completeness == SourceCompleteness.UNAVAILABLE }
-        if (hadUnavailable) return false
-        return (nowMs - cached.period.generatedAtMs) < REMOTE_CACHE_TTL_MS
     }
 
     private suspend fun readCachedSnapshot(): WrappedSnapshot? = withContext(Dispatchers.IO) {
