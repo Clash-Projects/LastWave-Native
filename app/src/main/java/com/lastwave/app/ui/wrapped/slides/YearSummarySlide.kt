@@ -75,10 +75,10 @@ fun YearSummarySlide(
                 WrappedArtistPortrait(artist, contentDescription = artist?.name.orEmpty(), accentColor = p.accent, modifier = m.clip(CircleShape))
             }
             Row(horizontalArrangement = Arrangement.spacedBy(gap), modifier = Modifier.height(IntrinsicSize.Min).pop(clock, animated, delayMs = 420L)) {
-                StatTile("tracks", Modifier.weight(1f).fillMaxHeight()) {
+                StatTile(plural(stats.uniqueTracks, "track", "tracks"), Modifier.weight(1f).fillMaxHeight()) {
                     Text(WrappedMockData.formatCount(stats.uniqueTracks), style = Xp.number(24.sp), color = it)
                 }
-                StatTile("artists", Modifier.weight(1f).fillMaxHeight(), tone = 2) {
+                StatTile(plural(stats.uniqueArtists, "artist", "artists"), Modifier.weight(1f).fillMaxHeight(), tone = 2) {
                     Text(WrappedMockData.formatCount(stats.uniqueArtists), style = Xp.number(24.sp), color = it)
                 }
                 StatTile("listener type", Modifier.weight(1.4f).fillMaxHeight(), tone = 1) {

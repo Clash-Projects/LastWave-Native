@@ -1,5 +1,6 @@
 package com.lastwave.app.ui.wrapped.slides
 
+import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
@@ -26,11 +27,11 @@ internal fun Pill(text: String, modifier: Modifier = Modifier, emphasis: Boolean
         style = Xp.label,
         color = p.onContainer(emphasis),
         maxLines = 1,
-        overflow = TextOverflow.Ellipsis,
         modifier = modifier
             .clip(CircleShape)
             .background(p.container(emphasis))
-            .padding(horizontal = 14.dp, vertical = 8.dp),
+            .padding(horizontal = 14.dp, vertical = 8.dp)
+            .basicMarquee(),
     )
 }
 
@@ -70,8 +71,8 @@ internal fun RankedRow(
         art(Modifier.size(if (hero) 72.dp else 60.dp))
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
-            Text(title, style = Xp.title.copy(fontSize = if (hero) 22.sp else 19.sp, lineHeight = 24.sp), color = fg, maxLines = 1, overflow = TextOverflow.Ellipsis)
-            Text(subtitle, style = Xp.label, color = fg.copy(alpha = 0.7f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(title, style = Xp.title.copy(fontSize = if (hero) 22.sp else 19.sp, lineHeight = 24.sp), color = fg, maxLines = 1, modifier = Modifier.basicMarquee())
+            Text(subtitle, style = Xp.label, color = fg.copy(alpha = 0.7f), maxLines = 1, modifier = Modifier.basicMarquee())
         }
         Spacer(Modifier.width(8.dp))
         Column(horizontalAlignment = Alignment.End) {
@@ -96,3 +97,6 @@ fun CaptionCard(text: String, modifier: Modifier = Modifier) {
         Text(text, style = Xp.soft(if (text.length > 105) 16.sp else 18.sp), color = p.fg)
     }
 }
+
+/** "1 play" / "2 plays": labels always agree with their number. */
+internal fun plural(n: Int, one: String, many: String): String = if (n == 1) one else many

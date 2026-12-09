@@ -44,7 +44,7 @@ fun ListeningTimeSlide(
             cellHeightFactor = 1.0f,
             elapsedMsProvider = clock,
         )
-        Text("minutes", style = Xp.soft(44.sp, weight = 640), color = p.accent, modifier = Modifier.pop(clock, animated, delayMs = 900L))
+        Text(plural(stats.minutes, "minute", "minutes"), style = Xp.soft(44.sp, weight = 640), color = p.accent, modifier = Modifier.pop(clock, animated, delayMs = 900L))
         Spacer(Modifier.height(8.dp))
         Text(
             stats.daysEquivText.sentenceCase(),
@@ -58,9 +58,9 @@ fun ListeningTimeSlide(
             modifier = Modifier.height(IntrinsicSize.Min).pop(clock, animated, delayMs = 1_200L),
         ) {
             listOf(
-                Triple(stats.uniqueTracks, "tracks", false),
-                Triple(stats.uniqueArtists, "artists", true),
-                Triple(stats.activeDays, "active days", false),
+                Triple(stats.uniqueTracks, plural(stats.uniqueTracks, "track", "tracks"), false),
+                Triple(stats.uniqueArtists, plural(stats.uniqueArtists, "artist", "artists"), true),
+                Triple(stats.activeDays, plural(stats.activeDays, "active day", "active days"), false),
             ).forEachIndexed { i, (value, caption, emphasis) ->
                 StatTile(caption, Modifier.weight(1f).fillMaxHeight(), emphasis = emphasis, tone = i) { color ->
                     RollingNumber(

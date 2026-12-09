@@ -37,7 +37,7 @@ fun TopArtistsSlide(
                 RankedRow(
                     rank = i + 1,
                     title = artist.name,
-                    subtitle = "${WrappedMockData.formatCount(artist.minutes)} minutes",
+                    subtitle = "${WrappedMockData.formatCount(artist.minutes)} ${plural(artist.minutes, "minute", "minutes")}",
                     trailing = WrappedMockData.formatPercent(artist.sharePercent),
                     trailingCaption = "of plays",
                     modifier = Modifier.pop(clock, animated, delayMs = 260L + i * 90L),

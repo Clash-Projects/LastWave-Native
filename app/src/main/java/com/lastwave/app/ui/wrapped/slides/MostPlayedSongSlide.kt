@@ -1,5 +1,6 @@
 package com.lastwave.app.ui.wrapped.slides
 
+import androidx.compose.foundation.basicMarquee
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
@@ -50,7 +51,7 @@ fun MostPlayedSongSlide(
             ) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
                     Text(WrappedMockData.formatCount(song?.plays ?: 0), style = Xp.number(30.sp), color = p.base)
-                    Text("plays", style = Xp.label, color = p.base)
+                    Text(plural(song?.plays ?: 0, "play", "plays"), style = Xp.label, color = p.base)
                 }
             }
         }
@@ -78,8 +79,7 @@ fun MostPlayedSongSlide(
             color = p.fgMuted,
             textAlign = TextAlign.Center,
             maxLines = 1,
-            overflow = TextOverflow.Ellipsis,
-            modifier = Modifier.pop(clock, animated, delayMs = 460L),
+            modifier = Modifier.pop(clock, animated, delayMs = 460L).basicMarquee(),
         )
         Spacer(Modifier.weight(1f))
         CaptionCard(stats.topSongCaption, Modifier.pop(clock, animated, delayMs = 800L))

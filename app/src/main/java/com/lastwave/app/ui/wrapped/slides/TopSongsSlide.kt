@@ -39,7 +39,7 @@ fun TopSongsSlide(
                     title = song.title,
                     subtitle = song.artist,
                     trailing = WrappedMockData.formatCount(song.plays),
-                    trailingCaption = "plays",
+                    trailingCaption = plural(song.plays, "play", "plays"),
                     modifier = Modifier.pop(clock, animated, delayMs = 260L + i * 90L),
                 ) { m -> WrappedTrackArtwork(song, contentDescription = song.title, modifier = m.clip(Xp.Art)) }
             }

@@ -1,5 +1,7 @@
 package com.lastwave.app.ui.wrapped
 
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import android.app.Activity
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
@@ -564,6 +566,14 @@ fun WrappedScreen(
     }
 
     val slideIndex = storyMeta.slideIndex
+    val haptic = LocalHapticFeedback.current
+    var lastTickSlide by remember { mutableIntStateOf(slideIndex) }
+    LaunchedEffect(slideIndex) {
+        if (slideIndex != lastTickSlide) {
+            lastTickSlide = slideIndex
+            haptic.performHapticFeedback(HapticFeedbackType.SegmentTick)
+        }
+    }
     val palette = rememberSlidePalette(
         artworkUrl = resolvedArtworkUrl(artworkFor(slideIndex, stats)),
         preset = WrappedPalettes.forSlide(slideIndex, archetype),
