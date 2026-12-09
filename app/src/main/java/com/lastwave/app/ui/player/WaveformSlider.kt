@@ -211,10 +211,10 @@ fun WaveformSlider(
             val topOfBase = centerY - baseH / 2f
             val thumbOuterRadius = 10.dp.toPx()
 
-            // Leave a ~6% flat active-track lead-in on the left and settle just
+            // Leave a ~4% flat active-track lead-in on the left and settle just
             // before the thumb's white ring. Keep wavelength independent of
             // progress and ramp height across ~28% span so low progress stays flat/shallow.
-            val waveStartX = w * 0.06f
+            val waveStartX = w * 0.04f
             val waveEndX = (splitX - thumbOuterRadius * 0.75f).coerceAtLeast(waveStartX)
             val waveSpan = waveEndX - waveStartX
             val minWaveSpan = baseH * 0.5f
