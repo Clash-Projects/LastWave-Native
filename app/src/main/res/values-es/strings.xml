@@ -1529,4 +1529,6 @@
     <string name="recognize_error_network">No se ha podido conectar con el servicio de reconocimiento. Comprueba tu conexión y vuelve a intentarlo.</string>
     <string name="set_cat_wear">Wear OS</string>
     <string name="set_cat_wear_sub">Remote playback and selected playlists</string>
+    <string name="settings_crash_reporting">Crash reporting</string>
+    <string name="settings_crash_reporting_sub">Send crash and error reports to Sentry to help fix bugs</string>
 </resources>
