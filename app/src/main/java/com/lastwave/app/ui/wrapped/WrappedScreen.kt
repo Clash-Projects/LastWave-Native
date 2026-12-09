@@ -1,5 +1,11 @@
 package com.lastwave.app.ui.wrapped
 
+import androidx.compose.ui.unit.toIntSize
+import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.graphics.layer.drawLayer
+import androidx.compose.ui.graphics.rememberGraphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import android.app.Activity
@@ -582,9 +588,13 @@ fun WrappedScreen(
     val density = LocalDensity.current
     val dragThresholdPx = with(density) { 42.dp.toPx() }
 
+    val cardLayer = rememberGraphicsLayer()
+    val shareScope = rememberCoroutineScope()
+    val shareContext = LocalContext.current
     val triggerShare: () -> Unit = {
-        val title = WrappedMockData.slideTitles.getOrElse(slideIndex) { "Wrapped" }
-        shareNote = "Share preview ($title) ready in Phase 5"
+        shareScope.launch {
+            if (!shareWrappedCard(shareContext, cardLayer, stats.year)) shareNote = "Couldn’t create the share card"
+        }
     }
 
     WrappedTheme(palette = palette, animated = motionActive) {
@@ -593,6 +603,15 @@ fun WrappedScreen(
                 .fillMaxSize()
                 .background(palette.base),
         ) {
+            // Layers 0 and 1 are recorded so the share button can export this slide as a card.
+            Box(
+                Modifier
+                    .fillMaxSize()
+                    .drawWithContent {
+                        cardLayer.record(this, layoutDirection, size.toIntSize()) { this@drawWithContent.drawContent() }
+                        drawLayer(cardLayer)
+                    },
+            ) {
             // Layer 0: mesh gradient in the slide's own tonal family
             MeshBackdrop(
                 palette = palette,
@@ -809,6 +828,7 @@ fun WrappedScreen(
                     }
                 }
             }
+            }
 
             // Layer 2: Single Persistent Story Header & Real-Time Segmented Progress Bar (zero transition ghosting)
             WrappedHeader(
@@ -882,7 +902,7 @@ fun WrappedScreen(
                 }
             }
 
-            // Non-blocking Phase 5 share-readiness notice
+            // Share failure notice
             AnimatedVisibility(
                 visible = shareNote != null,
                 enter = fadeIn(tween(180)),
