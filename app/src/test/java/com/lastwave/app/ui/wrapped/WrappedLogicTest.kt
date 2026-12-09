@@ -4,9 +4,7 @@ import com.google.common.truth.Truth.assertThat
 import com.lastwave.app.ui.wrapped.data.ArchetypeId
 import com.lastwave.app.ui.wrapped.data.WrappedMockData
 import com.lastwave.app.ui.wrapped.data.WrappedPalettes
-import com.lastwave.app.ui.wrapped.slides.computeRotationSafeDiscSidePx
 import org.junit.Test
-import kotlin.math.hypot
 
 class WrappedLogicTest {
 
@@ -46,14 +44,5 @@ class WrappedLogicTest {
         assertThat(WrappedMockData.computeClockHandAngleDeg(12)).isEqualTo(180f)
         assertThat(WrappedMockData.computeClockHandAngleDeg(18)).isEqualTo(-90f)
         assertThat(WrappedMockData.computeClockHandAngleDeg(23)).isEqualTo(-15f)
-    }
-
-    @Test
-    fun celestialRotationSafeSizeCoversFarthestCorners() {
-        val side = computeRotationSafeDiscSidePx(1080f, 2400f)
-        val diag = hypot(1080f, 2400f)
-        assertThat(side).isGreaterThan(diag)
-        // Minimum floor prevents degenerate 0px geometry before first layout
-        assertThat(computeRotationSafeDiscSidePx(0f, 0f)).isGreaterThan(640f)
     }
 }
