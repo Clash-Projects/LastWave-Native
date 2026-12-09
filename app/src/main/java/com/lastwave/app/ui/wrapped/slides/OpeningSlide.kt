@@ -1,217 +1,96 @@
 package com.lastwave.app.ui.wrapped.slides
 
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.BoxWithConstraints
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Row
-import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.WindowInsetsSides
-import androidx.compose.foundation.layout.displayCutout
-import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.navigationBars
-import androidx.compose.foundation.layout.offset
-import androidx.compose.foundation.layout.only
-import androidx.compose.foundation.layout.padding
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.union
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.windowInsetsPadding
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.rounded.ArrowForward
-import androidx.compose.material3.Icon
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.*
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.clipToBounds
-import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.semantics.Role
-import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.lastwave.app.ui.wrapped.animation.WrappedMotionSpec
-import com.lastwave.app.ui.wrapped.animation.WrappedTimeMath
-import com.lastwave.app.ui.wrapped.components.IndexMark
-import com.lastwave.app.ui.wrapped.components.MetaPair
-import com.lastwave.app.ui.wrapped.components.MiniSpectrum
-import com.lastwave.app.ui.wrapped.components.Prism
-import com.lastwave.app.ui.wrapped.components.DrawnHairline
-import com.lastwave.app.ui.wrapped.components.Rise
-import com.lastwave.app.ui.wrapped.components.chromeSheen
-import com.lastwave.app.ui.wrapped.components.glassSweep
-import com.lastwave.app.ui.wrapped.components.PrismType
-import com.lastwave.app.ui.wrapped.components.prismCapsule
-import com.lastwave.app.ui.wrapped.components.prismGlass
-import com.lastwave.app.ui.wrapped.components.prismReveal
-import com.lastwave.app.ui.wrapped.components.wrappedHeaderClearance
-import com.lastwave.app.ui.wrapped.data.WrappedMockData
-import com.lastwave.app.ui.wrapped.data.WrappedStats
+import com.lastwave.app.ui.wrapped.components.*
+import com.lastwave.app.ui.wrapped.data.*
+import com.lastwave.app.ui.wrapped.theme.LocalWrappedPalette
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.ArrowForward
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Icon
 
 @Composable
 fun OpeningSlide(
     stats: WrappedStats,
-    totalSlides: Int,
+    @Suppress("UNUSED_PARAMETER") totalSlides: Int,
     animated: Boolean,
     ambientAnimated: Boolean = animated,
     elapsedMsProvider: () -> Long = { 0L },
     ambientElapsedMsProvider: () -> Long = elapsedMsProvider,
-    onNext: () -> Unit,
+    onNext: () -> Unit = {},
     modifier: Modifier = Modifier,
 ) {
-    val year = stats.year.toString()
-    val head = year.take(2)
-    val tail = year.drop(2)
-
-    BoxWithConstraints(
-        modifier = modifier
-            .fillMaxSize()
-            .clipToBounds(),
-    ) {
-        val numeralSp = (maxWidth.value * 0.50f).coerceIn(150f, 210f).sp
-        val tailIndent = maxWidth * 0.34f
-
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .wrappedHeaderClearance()
-                .windowInsetsPadding(
-                    WindowInsets.navigationBars
-                        .union(WindowInsets.displayCutout)
-                        .only(WindowInsetsSides.Bottom + WindowInsetsSides.Horizontal),
-                )
-                .padding(start = 24.dp, end = 24.dp, bottom = 24.dp),
-            verticalArrangement = Arrangement.SpaceBetween,
-        ) {
-            IndexMark(
-                index = 0,
-                label = "Overture",
-                trailing = "${WrappedMockData.slideOrder(totalSlides - 1)} chapters",
-                clock = elapsedMsProvider,
-                animated = animated,
-                modifier = Modifier.prismReveal(elapsedMsProvider, animated, delayMs = 0L),
+    val p = LocalWrappedPalette.current
+    val clock = elapsedMsProvider
+    SlideColumn(modifier.navigationBarsPadding(), clearFooter = false) {
+        Spacer(Modifier.weight(1f))
+        Text("Your", style = Xp.soft(34.sp), color = p.fgMuted, modifier = Modifier.pop(clock, animated))
+        Text(
+            text = stats.year.toString(),
+            style = Xp.hero(132.sp, width = 75f),
+            color = p.fg,
+            maxLines = 1,
+            modifier = Modifier.pop(clock, animated, delayMs = 120L, rise = 48.dp),
+        )
+        Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.pop(clock, animated, delayMs = 260L)) {
+            Text("Wrapped", style = Xp.soft(64.sp, weight = 640), color = p.accent)
+            Spacer(Modifier.width(14.dp))
+            ShapeBadge(
+                shape = Xp.sunny(),
+                color = p.accent,
+                modifier = Modifier.size(52.dp),
+                shapeModifier = Modifier.spin(ambientElapsedMsProvider, ambientAnimated, periodMs = 14_000L),
             )
-
-            // Sculptural year: two hairline chrome numerals set against each other, wordmark threaded through.
-            Box(modifier = Modifier.fillMaxWidth()) {
-                Box {
-                    Text(
-                        text = head,
-                        style = PrismType.numeral(numeralSp),
-                        modifier = Modifier
-                            // Optical hang: pull the hairline figures left so their stems align with the text column.
-                            .offset(x = -(numeralSp.value * 0.045f).dp)
-                            .chromeSheen(elapsedMsProvider, ambientAnimated, delayMs = 1_500L)
-                            .graphicsLayer {
-                            val p = WrappedTimeMath.finiteProgress(elapsedMsProvider(), 1400L, WrappedMotionSpec.EditorialEaseOut, animated = animated)
-                            alpha = p
-                            translationX = (1f - p) * -60.dp.toPx()
-                        },
-                    )
-                    Text(
-                        text = tail,
-                        style = PrismType.numeral(numeralSp),
-                        modifier = Modifier
-                            .padding(start = tailIndent, top = (numeralSp.value * 0.62f).dp)
-                            .chromeSheen(elapsedMsProvider, ambientAnimated, delayMs = 1_750L)
-                            .graphicsLayer {
-                                val p = WrappedTimeMath.finiteProgress(elapsedMsProvider(), 1400L, WrappedMotionSpec.EditorialEaseOut, delayMs = 180L, animated = animated)
-                                alpha = p
-                                translationX = (1f - p) * 60.dp.toPx()
-                            },
-                    )
-                }
-                Column(
-                    modifier = Modifier
-                        .align(Alignment.CenterStart)
-                        .padding(top = 8.dp),
-                ) {
-                    Rise(elapsedMsProvider, animated, delayMs = 650L) {
-                        Text(text = "Wrapped", style = PrismType.serif(54.sp).copy(color = Prism.Ink))
-                    }
-                    Spacer(Modifier.height(6.dp))
-                    Rise(elapsedMsProvider, animated, delayMs = 820L) {
-                        Text(text = "LASTWAVE / ANNUAL LISTENING ARCHIVE", style = PrismType.mono)
-                    }
-                }
+        }
+        Spacer(Modifier.height(28.dp))
+        Text(
+            text = stats.opening.headline,
+            style = Xp.hero(30.sp, weight = 700, width = 92f),
+            color = p.fg,
+            modifier = Modifier.pop(clock, animated, delayMs = 420L),
+        )
+        Spacer(Modifier.height(6.dp))
+        Text(
+            text = stats.opening.subheadline,
+            style = Xp.soft(21.sp),
+            color = p.fgMuted,
+            modifier = Modifier.pop(clock, animated, delayMs = 500L),
+        )
+        Spacer(Modifier.weight(1f))
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(8.dp),
+            modifier = Modifier.height(IntrinsicSize.Min).pop(clock, animated, delayMs = 640L),
+        ) {
+            StatTile("tracks", Modifier.weight(1f).fillMaxHeight()) {
+                Text(WrappedMockData.formatCount(stats.uniqueTracks), style = Xp.number(28.sp), color = it)
             }
-
-            Column(verticalArrangement = Arrangement.spacedBy(18.dp)) {
-                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
-                    Rise(elapsedMsProvider, animated, delayMs = 950L) {
-                        Text(text = stats.opening.headline, style = PrismType.headline(30.sp))
-                    }
-                    Rise(elapsedMsProvider, animated, delayMs = 1_080L) {
-                        Text(text = stats.opening.subheadline, style = PrismType.serif(20.sp))
-                    }
-                }
-
-                // Instrument strip: the year in three readings, with a live signal glyph.
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .prismReveal(elapsedMsProvider, animated, delayMs = 1150L)
-                        .prismGlass()
-                        .glassSweep(elapsedMsProvider, animated, delayMs = 1_350L)
-                        .padding(horizontal = 16.dp, vertical = 14.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(14.dp),
-                ) {
-                    MetaPair("Minutes", WrappedMockData.formatCount(stats.minutes), Modifier.weight(1f))
-                    MetaPair("Tracks", WrappedMockData.formatCount(stats.uniqueTracks), Modifier.weight(1f))
-                    MetaPair("Artists", WrappedMockData.formatCount(stats.uniqueArtists), Modifier.weight(1f))
-                    MiniSpectrum(
-                        seed = stats.year,
-                        bars = 10,
-                        elapsedMsProvider = ambientElapsedMsProvider,
-                        animated = ambientAnimated,
-                        modifier = Modifier.size(width = 38.dp, height = 22.dp),
-                    )
-                }
-
-                DrawnHairline(elapsedMsProvider, animated, delayMs = 1_250L, modifier = Modifier.fillMaxWidth())
-
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .prismReveal(elapsedMsProvider, animated, delayMs = 1300L),
-                    horizontalArrangement = Arrangement.SpaceBetween,
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Text(
-                        text = stats.opening.archiveLabel.uppercase(),
-                        style = PrismType.mono,
-                        maxLines = 1,
-                        modifier = Modifier.weight(1f).padding(end = 12.dp),
-                    )
-                    Row(
-                        modifier = Modifier
-                            .prismCapsule(primary = true)
-                            .clip(RoundedCornerShape(50))
-                            .clickable(role = Role.Button, onClick = onNext)
-                            .padding(horizontal = 22.dp, vertical = 14.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Text(
-                            text = "BEGIN",
-                            style = PrismType.mono.copy(color = Prism.Ink, fontWeight = FontWeight.Bold, letterSpacing = 3.sp),
-                        )
-                        Spacer(Modifier.width(10.dp))
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Rounded.ArrowForward,
-                            contentDescription = "Begin story",
-                            tint = Prism.Cyan,
-                            modifier = Modifier.size(15.dp),
-                        )
-                    }
-                }
+            StatTile("artists", Modifier.weight(1f).fillMaxHeight()) {
+                Text(WrappedMockData.formatCount(stats.uniqueArtists), style = Xp.number(28.sp), color = it)
             }
         }
+        Spacer(Modifier.height(12.dp))
+        Button(
+            onClick = onNext,
+            modifier = Modifier.fillMaxWidth().height(64.dp).pop(clock, animated, delayMs = 760L),
+            colors = ButtonDefaults.buttonColors(containerColor = p.accent, contentColor = p.base),
+        ) {
+            Text("Let\u2019s go", style = Xp.title)
+            Spacer(Modifier.width(10.dp))
+            Icon(Icons.AutoMirrored.Rounded.ArrowForward, contentDescription = null)
+        }
+        Spacer(Modifier.height(12.dp))
     }
 }
