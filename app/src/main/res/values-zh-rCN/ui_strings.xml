@@ -395,10 +395,10 @@
     <string name="stats_no_albums">这段时间内暂无专辑排行。</string>
     <string name="stats_no_genres">这段时间内暂无曲风排行。</string>
     <!-- Keep mood resources in a source file collected by Crowdin. -->
-    <string name="moods_title">心情 &amp; 曲风</string>
+    <string name="moods_title">心情与流派</string>
     <string name="moods_open_all">浏览全部心情和曲风</string>
     <string name="moods_load_failed">无法加载此页面，请重试。</string>
     <string name="moods_empty">暂无内容，请稍后再试。</string>
     <string name="moods_retry">重试</string>
-    <string name="moods_loading">正在加载心情和曲风</string>
+    <string name="moods_loading">正在加载心情与流派</string>
 </resources>
