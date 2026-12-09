@@ -28,7 +28,7 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathOperation
-import androidx.compose.ui.graphics.drawscope.Fill
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.drawscope.clipRect
@@ -37,9 +37,8 @@ import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.lastwave.app.ui.common.LocalAmbientAnimationsActive
 import kotlinx.coroutines.delay
-import kotlin.math.PI
-import kotlin.math.pow
 import kotlin.math.sin
+import kotlin.math.cos
 
 private fun Color.shiftTonal(lightnessDelta: Float, saturationScale: Float): Color {
     val hsv = FloatArray(3)
@@ -56,14 +55,9 @@ private fun Color.shiftTonal(lightnessDelta: Float, saturationScale: Float): Col
 }
 
 /**
- * Samsung One UI 6 style waveform slider with LastWave artwork color extraction.
- *
- * Artwork color extraction:
- * - Wavy seekbar has 3 waves (tertiary, secondary, primary).
- * - Waveform seekbar has 2 waves:
- *   1. Foreground main wave & active base track: extracts primary tonal gradient.
- *   2. Background phantom wave (liquid depth): extracts secondary tonal gradient.
- * - Circular thumb knob: extracts primary tonal core with white outer ring and subtle glow halo.
+ * Four-layer fluid waveform using LastWave's existing artwork palette.
+ * Two primary-colour waves, a secondary accent and a pale highlight.
+ * The waveform is procedural; playback controls its animation and collapse.
  */
 @Composable
 fun WaveformSlider(
@@ -103,10 +97,22 @@ fun WaveformSlider(
         )
     }
 
-    val phantomColors = remember(secondary, isTranslucent) {
+    val phantomColors = remember(primary) {
         listOf(
-            secondary.shiftTonal(+0.16f, 0.85f).copy(alpha = if (isTranslucent) 0.60f else 0.55f),
-            secondary.shiftTonal(-0.08f, 1.15f).copy(alpha = if (isTranslucent) 0.45f else 0.40f),
+            primary.shiftTonal(-0.10f, 1.08f).copy(alpha = 0.82f),
+            primary.shiftTonal(+0.06f, 0.95f).copy(alpha = 0.74f),
+        )
+    }
+    val accentColors = remember(secondary) {
+        listOf(
+            secondary.shiftTonal(+0.14f, 0.95f).copy(alpha = 0.84f),
+            secondary.shiftTonal(+0.04f, 1.05f).copy(alpha = 0.74f),
+        )
+    }
+    val highlightColors = remember(tertiaryColor) {
+        listOf(
+            lerp(Color.White, tertiaryColor, 0.12f).copy(alpha = 0.78f),
+            lerp(Color.White, tertiaryColor, 0.20f).copy(alpha = 0.66f),
         )
     }
 
@@ -118,20 +124,22 @@ fun WaveformSlider(
         inactiveColor ?: Color.White.copy(alpha = if (isTranslucent) 0.24f else 0.22f)
     }
 
-    // Phase animation for water flow
-    val animationsActive = isPlaying && !isDragging &&
-        LocalAmbientAnimationsActive.current && rememberPlayerWindowActive()
+    // One shared clock. All temporal harmonics use integer cycle counts,
+    // so the 30-second clock wrap is continuous for every layer.
+    val ambientActive = LocalAmbientAnimationsActive.current
+    val windowActive = rememberPlayerWindowActive()
+    val animationsActive = isPlaying && !isDragging && ambientActive && windowActive
     var phase by remember { mutableFloatStateOf(0f) }
     LaunchedEffect(animationsActive) {
-        phase = 0f
         if (!animationsActive) return@LaunchedEffect
+        val initialPhase = phase
         var startNanos = -1L
         while (true) {
             withFrameNanos { now ->
                 if (startNanos < 0L) startNanos = now
-                phase = ((now - startNanos) % WAVE_PERIOD_NANOS) / WAVE_PERIOD_NANOS.toFloat() * 2f * PI.toFloat()
+                val elapsed = (now - startNanos) % WAVE_PERIOD_NANOS
+                phase = (initialPhase + elapsed / WAVE_PERIOD_NANOS.toFloat() * TWO_PI) % TWO_PI
             }
-            // Same as WavySeekBar: a 3 s wave looks the same at 30 fps; every vsync kept the GPU busy.
             delay(WAVE_FRAME_MS)
         }
     }
@@ -150,6 +158,8 @@ fun WaveformSlider(
     val pillPath = remember { Path() }
     val mainWavePath = remember { Path() }
     val phantomWavePath = remember { Path() }
+    val accentWavePath = remember { Path() }
+    val highlightWavePath = remember { Path() }
 
     Box(modifier = modifier.fillMaxWidth().height(trackHeight)) {
         Canvas(
@@ -199,11 +209,18 @@ fun WaveformSlider(
             val baseH = 9.dp.toPx()
             val baseCornerRadius = CornerRadius(baseH / 2f, baseH / 2f)
             val topOfBase = centerY - baseH / 2f
+            val thumbOuterRadius = 10.dp.toPx()
 
-            // Dynamic breathing amplitude based on base track height
-            val baseAmplitude = 13.dp.toPx()
-            val breathingFactor = 0.85f + 0.15f * sin(phase)
-            val ampPx = baseAmplitude * breathingFactor * animatedMultiplier
+            // Leave a ~4% flat active-track lead-in on the left and settle just
+            // before the thumb's white ring. Keep wavelength independent of
+            // progress and ramp height across ~28% span so low progress stays flat/shallow.
+            val waveStartX = w * 0.04f
+            val waveEndX = (splitX - thumbOuterRadius * 0.75f).coerceAtLeast(waveStartX)
+            val waveSpan = waveEndX - waveStartX
+            val minWaveSpan = baseH * 0.5f
+            val progressGain = smoothWaveEdge(((waveSpan - minWaveSpan) / (w * 0.28f)).coerceIn(0f, 1f))
+            val ampPx = minOf(17.dp.toPx(), topOfBase.coerceAtLeast(0f)) *
+                animatedMultiplier * progressGain
 
             // --- 1. Draw Inactive Thick Base Track ---
             drawRoundRect(
@@ -216,7 +233,7 @@ fun WaveformSlider(
             // --- 2. Draw Active Base Track & Wave (Merged via Mask) ---
             if (splitX > 0f) {
                 rectPath.reset()
-                rectPath.addRect(Rect(baseH / 2f, -1000f, w, centerY))
+                rectPath.addRect(Rect(0f, -1000f, w, topOfBase))
 
                 pillPath.reset()
                 pillPath.addRoundRect(
@@ -232,90 +249,52 @@ fun WaveformSlider(
                 maskPath.reset()
                 maskPath.op(rectPath, pillPath, PathOperation.Union)
 
-                if (ampPx > 0.1f) {
-                    val frequency = 4.6f * PI.toFloat()
-                    val step = 4f
-
-                    // A. Calculate Phantom Wave (Background Secondary Liquid Layer)
-                    phantomWavePath.reset()
-                    phantomWavePath.moveTo(0f, topOfBase)
-                    var px = 0f
-                    val phantomPhase = phase - 1.2f
-                    val phantomAmp = ampPx * 0.7f
-
-                    while (px <= w + step) {
-                        val currentX = px.coerceAtMost(w)
-                        val originEase = smoothstep(0f, w * 0.15f, currentX)
-                        val knobEase = 1f - smoothstep(splitX - (w * 0.15f), splitX, currentX)
-                        val progressFactor = originEase * knobEase
-
-                        val rawSin = sin((currentX / w * frequency) - phantomPhase) * 0.5f + 0.5f
-                        val curvedSin = rawSin.pow(0.7f)
-
-                        val waveHeight = curvedSin * phantomAmp * progressFactor
-                        phantomWavePath.lineTo(currentX, topOfBase - waveHeight)
-                        if (currentX == w) break
-                        px += step
-                    }
-                    phantomWavePath.lineTo(w, topOfBase + baseH + 10f)
-                    phantomWavePath.lineTo(0f, topOfBase + baseH + 10f)
-                    phantomWavePath.close()
-
-                    // B. Calculate Main Wave (Foreground Primary Liquid Layer)
-                    mainWavePath.reset()
-                    mainWavePath.moveTo(0f, topOfBase)
-                    var mx = 0f
-
-                    while (mx <= w + step) {
-                        val currentX = mx.coerceAtMost(w)
-                        val originEase = smoothstep(0f, w * 0.15f, currentX)
-                        val knobEase = 1f - smoothstep(splitX - (w * 0.15f), splitX, currentX)
-                        val progressFactor = originEase * knobEase
-
-                        val rawSin = sin((currentX / w * frequency) - phase) * 0.5f + 0.5f
-                        val curvedSin = rawSin.pow(0.7f)
-
-                        val waveHeight = curvedSin * ampPx * progressFactor
-                        mainWavePath.lineTo(currentX, topOfBase - waveHeight)
-                        if (currentX == w) break
-                        mx += step
-                    }
-                    mainWavePath.lineTo(w, topOfBase + baseH + 10f)
-                    mainWavePath.lineTo(0f, topOfBase + baseH + 10f)
-                    mainWavePath.close()
-                } else {
-                    phantomWavePath.reset()
-                    phantomWavePath.addRect(Rect(0f, topOfBase, w, topOfBase + baseH + 10f))
-
-                    mainWavePath.reset()
-                    mainWavePath.addRect(Rect(0f, topOfBase, w, topOfBase + baseH + 10f))
-                }
-
                 val activeWidth = splitX.coerceAtLeast(1f)
                 val primaryBrush = Brush.horizontalGradient(activeColors, 0f, activeWidth)
-                val secondaryBrush = Brush.horizontalGradient(phantomColors, 0f, activeWidth)
+
+                if (ampPx > 0.1f && waveSpan > 2f) {
+                    // All layers travel left to right in fixed track coordinates.
+                    // Broad tapers avoid pinching the incoming or outgoing crests,
+                    // and integer cycle counts keep the 30 s wrap seamless (~1.2 s main cycle).
+                    val sampleStep = 1.5.dp.toPx().coerceAtLeast(1f)
+                    val leftTaper = minOf(w * 0.16f, waveSpan * 0.48f)
+                    val rightTaper = minOf(w * 0.18f, waveSpan * 0.50f)
+                    buildFluidWave(phantomWavePath, w, waveStartX, waveEndX, topOfBase,
+                        ampPx * 0.78f, leftTaper, rightTaper, sampleStep, phase,
+                        0.31f, 23, 1.8f, 5)
+                    buildFluidWave(mainWavePath, w, waveStartX, waveEndX, topOfBase,
+                        ampPx, leftTaper, rightTaper, sampleStep, phase,
+                        0.35f, 25, 0.1f, 7)
+                    buildFluidWave(accentWavePath, w, waveStartX, waveEndX, topOfBase,
+                        ampPx * 0.70f, leftTaper, rightTaper, sampleStep, phase,
+                        0.28f, 27, 3.1f, 8)
+                    buildFluidWave(highlightWavePath, w, waveStartX, waveEndX, topOfBase,
+                        ampPx * 0.68f, leftTaper, rightTaper, sampleStep, phase,
+                        0.25f, 26, 4.7f, 9)
+                }
 
                 clipPath(maskPath) {
                     clipRect(left = 0f, right = splitX) {
-                        // Background phantom layer (extracted secondary color)
-                        drawPath(
-                            path = phantomWavePath,
-                            brush = secondaryBrush,
-                            style = Fill
-                        )
-
-                        // Foreground primary layer (extracted primary color)
-                        drawPath(
-                            path = mainWavePath,
+                        // The base remains primary-coloured, even while paused.
+                        drawRect(
                             brush = primaryBrush,
-                            style = Fill
+                            topLeft = Offset(0f, topOfBase),
+                            size = Size(splitX, baseH)
                         )
+                        if (ampPx > 0.1f && waveSpan > 2f) {
+                            // Back-to-front order: two dominant layers, then the
+                            // smaller accent and highlight. Wave paths end at
+                            // topOfBase, so these colours never repaint the base.
+                            drawPath(phantomWavePath, Brush.horizontalGradient(phantomColors, 0f, activeWidth))
+                            drawPath(mainWavePath, primaryBrush)
+                            drawPath(accentWavePath, Brush.horizontalGradient(accentColors, 0f, activeWidth))
+                            drawPath(highlightWavePath, Brush.horizontalGradient(highlightColors, 0f, activeWidth))
+                        }
                     }
                 }
             }
 
             // --- 3. Circular Thumb Indicator ---
-            val thumbOuterRadius = 10.dp.toPx()
             val thumbInnerRadius = 6.5.dp.toPx()
             val thumbY = centerY
 
@@ -351,12 +330,100 @@ fun WaveformSlider(
     }
 }
 
-// Math interpolator to ensure continuous path bridging with base coordinates
-private fun smoothstep(edge0: Float, edge1: Float, x: Float): Float {
-    val denom = edge1 - edge0
-    if (denom == 0f) return 0f
-    val t = ((x - edge0) / denom).coerceIn(0f, 1f)
-    return t * t * (3f - 2f * t)
+/**
+ * A periodic train of rounded crests translated in one direction.
+ * No moving/clamped crest position, no whole-bump rejection and no
+ * normalization to the played width. Partial crests are always rendered.
+ */
+private fun buildFluidWave(
+    path: Path,
+    width: Float,
+    startX: Float,
+    endX: Float,
+    baseline: Float,
+    amplitude: Float,
+    leftTaper: Float,
+    rightTaper: Float,
+    step: Float,
+    phase: Float,
+    wavelengthFraction: Float,
+    speed: Int,
+    offset: Float,
+    breathingSpeed: Int,
+) {
+    path.reset()
+    if (width <= 0f || endX <= startX || leftTaper <= 0f || rightTaper <= 0f) return
+    path.moveTo(startX, baseline)
+
+    val wavelength = width * wavelengthFraction
+    val waveNumber = TWO_PI / wavelength
+    val travel = phase * speed + offset
+    val breathing = 0.90f + 0.10f * sin(phase * breathingSpeed + offset)
+    val gain = amplitude * breathing
+
+    // A raised cosine produces one broad, symmetric bump per wavelength.
+    // Smooth quintic tapers at startX and endX preserve horizontal tangents
+    // and prevent pinched shoulders on the outgoing crest.
+    fun heightAt(x: Float): Float {
+        val left = smoothWaveEdge((x - startX) / leftTaper)
+        val right = smoothWaveEdge((endX - x) / rightTaper)
+        val bump = 0.5f + 0.5f * cos(waveNumber * x - travel)
+        return gain * (0.02f + 0.98f * bump) * left * right
+    }
+
+    // Analytic derivative of the same contour. Cubic Hermite segments join
+    // with matching tangents, including horizontal tangents at both ends.
+    fun slopeAt(x: Float): Float {
+        if (x <= startX || x >= endX) return 0f
+        val u = (x - startX) / leftTaper
+        val v = (endX - x) / rightTaper
+        val left = smoothWaveEdge(u)
+        val right = smoothWaveEdge(v)
+        val leftSlope = smoothWaveEdgeDerivative(u) / leftTaper
+        val rightSlope = -smoothWaveEdgeDerivative(v) / rightTaper
+        val angle = waveNumber * x - travel
+        val bump = 0.02f + 0.98f * (0.5f + 0.5f * cos(angle))
+        val bumpSlope = -0.49f * waveNumber * sin(angle)
+        return -gain * (bumpSlope * left * right +
+            bump * (leftSlope * right + left * rightSlope))
+    }
+
+    // Sample densely across taper transitions while guarding against tiny steps.
+    val sampleStep = minOf(step, leftTaper / 8f, rightTaper / 8f, wavelength / 32f).coerceAtLeast(1f)
+    var x = startX
+    var y = baseline
+    var slope = 0f
+    while (x < endX) {
+        val nextX = minOf(x + sampleStep, endX)
+        if (nextX <= x) break
+        val nextY = if (nextX == endX) baseline else baseline - heightAt(nextX)
+        val nextSlope = slopeAt(nextX)
+        val dx = (nextX - x) / 3f
+        path.cubicTo(
+            x + dx, y + slope * dx,
+            nextX - dx, nextY - nextSlope * dx,
+            nextX, nextY,
+        )
+        x = nextX
+        y = nextY
+        slope = nextSlope
+    }
+    path.lineTo(endX, baseline)
+    path.close()
 }
 
-private const val WAVE_PERIOD_NANOS = 3_000_000_000L
+// Quintic smootherstep: zero first and second derivatives at both ends.
+private fun smoothWaveEdge(value: Float): Float {
+    val t = value.coerceIn(0f, 1f)
+    return t * t * t * (t * (t * 6f - 15f) + 10f)
+}
+
+private fun smoothWaveEdgeDerivative(value: Float): Float {
+    if (value <= 0f || value >= 1f) return 0f
+    val t = value
+    val oneMinusT = 1f - t
+    return 30f * t * t * oneMinusT * oneMinusT
+}
+
+private const val TWO_PI = 6.2831855f
+private const val WAVE_PERIOD_NANOS = 30_000_000_000L

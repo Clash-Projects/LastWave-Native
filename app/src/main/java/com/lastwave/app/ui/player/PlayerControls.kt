@@ -419,6 +419,7 @@ internal fun MainControls(state: MusicPlayerState, player: MusicPlayer, isTransl
             shadowElevation = 0.dp,
             modifier = Modifier
                 .size(sideSize)
+                .playerLikeNextTarget()
                 .graphicsLayer {
                     scaleX = prevScale
                     scaleY = prevScale
@@ -471,6 +472,7 @@ internal fun MainControls(state: MusicPlayerState, player: MusicPlayer, isTransl
             modifier = Modifier
                 .width(pillWidth)
                 .height(if (isTranslucent) 56.dp else 60.dp)
+                .playerLikePauseTarget()
                 .graphicsLayer {
                     val s = playScale * playPulse.value
                     scaleX = s
@@ -523,6 +525,7 @@ internal fun MainControls(state: MusicPlayerState, player: MusicPlayer, isTransl
             shadowElevation = 0.dp,
             modifier = Modifier
                 .size(sideSize)
+                .playerLikeNextTarget()
                 .graphicsLayer {
                     scaleX = nextScale
                     scaleY = nextScale
