@@ -107,7 +107,9 @@ internal fun PlayerLikeButton(
             interactionSource = interaction,
         ),
         onClick = {
-            if (liked && overlayHandlesUnlike) likeMotion?.triggerUnlike()
+            if (overlayHandlesUnlike) {
+                if (liked) likeMotion?.triggerUnlike() else likeMotion?.cancelUnlike()
+            }
             onClick()
         },
         interactionSource = interaction,
