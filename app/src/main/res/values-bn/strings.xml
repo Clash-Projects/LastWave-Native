@@ -696,7 +696,7 @@
     <string name="pl_filter_all">সব</string>
     <string name="pl_filter_generated">জেনারেট হয়েছে</string>
     <string name="pl_filter_ytmusic">YT সঙ্গীত</string>
-    <string name="pl_filter_spotify">Spotify</string>
+    <string name="pl_filter_spotify">স্পটিফাই</string>
     <string name="pl_filter_imported">আমদানি করা</string>
     <string name="pl_filter_pinned">পিন করা হয়েছে</string>
     <string name="song_copied">গানের নাম ক্লিপবোর্ডে কপি করা হয়েছে</string>
@@ -883,7 +883,7 @@
     <string name="feed_open_artist_cd">খুলুন %1$s</string>
     <string name="feed_artist_radio">শিল্পী রেডিও</string>
     <string name="feed_shuffle_title_cd">শাফেল %1$s</string>
-    <string name="feed_add_queue_title_cd">Add %1$s to queue</string>
+    <string name="feed_add_queue_title_cd">%1$s কিউতে যোগ করুন</string>
     <string name="feed_added_to_queue_toast">Added %1$d song(s) to queue</string>
     <string name="feed_search_music">সঙ্গীত অনুসন্ধান করুন</string>
     <!-- Home -->
@@ -1588,6 +1588,6 @@
     <string name="recognize_error_no_match">এই গানটি চিনতে পারেনি৷ সঙ্গীতের কাছাকাছি যান এবং আবার চেষ্টা করুন।</string>
     <string name="recognize_error_rate_limited">অনেক প্রচেষ্টা। কিছুক্ষণ অপেক্ষা করুন এবং আবার চেষ্টা করুন।</string>
     <string name="recognize_error_network">স্বীকৃতি পরিষেবা পৌঁছানো যায়নি৷ আপনার সংযোগ পরীক্ষা করুন এবং আবার চেষ্টা করুন.</string>
-    <string name="set_cat_wear">Wear OS</string>
+    <string name="set_cat_wear">ওয়্যার ওএস</string>
     <string name="set_cat_wear_sub">রিমোট প্লেব্যাক এবং নির্বাচিত প্লেলিস্ট</string>
 </resources>
