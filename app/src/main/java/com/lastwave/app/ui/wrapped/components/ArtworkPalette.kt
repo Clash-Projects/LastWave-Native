@@ -1,5 +1,6 @@
 package com.lastwave.app.ui.wrapped.components
 
+import androidx.compose.material3.ColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -11,23 +12,27 @@ import androidx.core.graphics.ColorUtils
 import com.lastwave.app.data.repository.NowPlayingPaletteExtractor
 import com.lastwave.app.ui.theme.Md3SchemeBuilder
 import com.lastwave.app.ui.wrapped.data.SlidePalette
-import com.lastwave.app.ui.wrapped.data.tonal
 import java.util.concurrent.ConcurrentHashMap
+import kotlin.math.abs
+import kotlin.math.roundToInt
 
 private val hueCache = ConcurrentHashMap<String, Float>()
+private val schemeCache = ConcurrentHashMap<Int, ColorScheme>()
 private const val NO_HUE = -1f
 
 /**
- * Slide palette in the artwork's own hue: the seed colour's hue drives one vivid tonal family for
- * the mesh, containers and type. Grey covers, and slides without art, keep [fallback].
+ * The slide's Material 3 dark scheme, seeded from its artwork's hue (or [presetHue] when there is
+ * no art or the art is grey). Surface is the base, three container tones on analogous hues glow
+ * in from the corners and fill the cards, and primary is the accent: the same recipe as an M3
+ * Expressive dynamic-colour page.
  */
 @Composable
-fun rememberArtworkPalette(artworkUrl: String?, fallback: SlidePalette): SlidePalette {
-    val url = artworkUrl?.takeIf(String::isNotBlank) ?: return fallback
+fun rememberSlidePalette(artworkUrl: String?, preset: SlidePalette, presetHue: Float): SlidePalette {
+    val url = artworkUrl?.takeIf(String::isNotBlank)
     val context = LocalContext.current
-    var hue by remember(url) { mutableStateOf(hueCache[url]) }
+    var artHue by remember(url) { mutableStateOf(url?.let(hueCache::get)) }
     LaunchedEffect(url) {
-        if (hue != null) return@LaunchedEffect
+        if (url == null || artHue != null) return@LaunchedEffect
         val seed = NowPlayingPaletteExtractor(context.applicationContext).extractAccent(url)?.seed ?: return@LaunchedEffect
         val resolved = if (Md3SchemeBuilder.isAchromatic(seed)) {
             NO_HUE
@@ -35,8 +40,59 @@ fun rememberArtworkPalette(artworkUrl: String?, fallback: SlidePalette): SlidePa
             FloatArray(3).also { ColorUtils.colorToHSL(android.graphics.Color.parseColor(seed), it) }[0]
         }
         hueCache[url] = resolved
-        hue = resolved
+        artHue = resolved
     }
-    val h = hue ?: return fallback
-    return if (h == NO_HUE) fallback else fallback.tonal(h)
+    val hue = artHue?.takeIf { it != NO_HUE } ?: presetHue
+    return remember(hue.roundToInt(), preset.id) { preset.fromSchemes(hue) }
+}
+
+private fun SlidePalette.fromSchemes(hue: Float): SlidePalette {
+    val main = schemeFor(hue)
+    return copy(
+        base = main.surface,
+        stops = Triple(
+            schemeFor(containerSafe(hue)).primaryContainer,
+            schemeFor(containerSafe(hue + 40f)).primaryContainer,
+            schemeFor(containerSafe(hue - 50f)).primaryContainer,
+        ),
+        accent = main.primary,
+        accentMuted = main.primary.copy(alpha = 0.28f),
+        fg = main.onSurface,
+        fgMuted = main.onSurfaceVariant,
+        rule = main.outlineVariant,
+    )
+}
+
+private fun schemeFor(hue: Float): ColorScheme {
+    val h = norm(hue)
+    return schemeCache.getOrPut(h.roundToInt()) { Md3SchemeBuilder.buildDarkScheme(hexOf(h, 0.72f, 0.5f), amoled = false) }
+}
+
+/** Dark container tones of orange, yellow and olive hues read as brown; move them to red or green. */
+private fun containerSafe(hue: Float): Float {
+    val h = norm(hue)
+    return when (h) {
+        in 16f..52f -> 6f
+        in 52f..96f -> 128f
+        else -> h
+    }
+}
+
+private fun norm(hue: Float) = ((hue % 360f) + 360f) % 360f
+
+/** Pure HSL to #RRGGBB so seeds are built without Android colour parsing. */
+internal fun hexOf(hue: Float, s: Float, l: Float): String {
+    val c = (1f - abs(2f * l - 1f)) * s
+    val x = c * (1f - abs((hue / 60f) % 2f - 1f))
+    val m = l - c / 2f
+    val (r, g, b) = when ((hue / 60f).toInt() % 6) {
+        0 -> Triple(c, x, 0f)
+        1 -> Triple(x, c, 0f)
+        2 -> Triple(0f, c, x)
+        3 -> Triple(0f, x, c)
+        4 -> Triple(x, 0f, c)
+        else -> Triple(c, 0f, x)
+    }
+    fun ch(v: Float) = ((v + m) * 255f).roundToInt().coerceIn(0, 255)
+    return "#%02X%02X%02X".format(ch(r), ch(g), ch(b))
 }

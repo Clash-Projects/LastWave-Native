@@ -220,40 +220,18 @@ object WrappedPalettes {
         cycleSeconds = 22f,
     )
 
-    /** One vivid hue per slide; brown-prone oranges are avoided on purpose. */
+    /** One seed hue per slide, so every slide gets its own Material 3 scheme. */
     private val slideHues = listOf(262f, 158f, 342f, 222f, 8f, 186f, 288f, 240f, 172f, 322f)
     private const val SUN_HUE = 48f
 
+    fun hueFor(index: Int, archetype: ArchetypeId): Float =
+        if (archetype == ArchetypeId.SUN_BRINGER && (index == 7 || index == 8)) SUN_HUE else slideHues[index.coerceIn(0, slideHues.lastIndex)]
+
     fun forSlide(index: Int, archetype: ArchetypeId): SlidePalette {
-        val i = index.coerceIn(0, slides.lastIndex)
         if (archetype == ArchetypeId.SUN_BRINGER) {
-            if (index == 7) return sunBringer08Palette.tonal(SUN_HUE)
-            if (index == 8) return sunBringer09Palette.tonal(SUN_HUE)
+            if (index == 7) return sunBringer08Palette
+            if (index == 8) return sunBringer09Palette
         }
-        return slides[i].tonal(slideHues[i])
+        return slides[index.coerceIn(0, slides.lastIndex)]
     }
-}
-
-private fun hsl(hue: Float, saturation: Float, lightness: Float): Color =
-    Color(androidx.core.graphics.ColorUtils.HSLToColor(floatArrayOf(((hue % 360f) + 360f) % 360f, saturation, lightness)))
-
-/**
- * Rebuilds a palette as one vivid tonal family around [hue]: a deep tinted base, three saturated
- * mesh tones on analogous hues, a light accent for containers and type. Orange hues, which turn
- * brown when darkened, are pulled towards coral red.
- */
-fun SlidePalette.tonal(hue: Float): SlidePalette {
-    val h = ((hue % 360f) + 360f) % 360f
-    val safe = if (h in 16f..44f) 8f else h
-    val accent = hsl(safe, 0.95f, 0.80f)
-    val fg = hsl(safe, 0.40f, 0.97f)
-    return copy(
-        base = hsl(safe, 0.60f, 0.075f),
-        stops = Triple(hsl(safe, 0.82f, 0.42f), hsl(safe + 38f, 0.78f, 0.34f), hsl(safe - 34f, 0.72f, 0.27f)),
-        accent = accent,
-        accentMuted = accent.copy(alpha = 0.28f),
-        fg = fg,
-        fgMuted = hsl(safe, 0.30f, 0.82f),
-        rule = fg.copy(alpha = 0.2f),
-    )
 }
