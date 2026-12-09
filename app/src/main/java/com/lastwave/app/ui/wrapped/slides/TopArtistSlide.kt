@@ -31,8 +31,8 @@ fun TopArtistSlide(
     val artist = stats.artists.firstOrNull()
     SlideColumn(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
         Text("Artist of the year", style = Xp.title, color = p.fgMuted, modifier = Modifier.pop(clock, animated))
-        Spacer(Modifier.weight(0.6f))
-        Box(Modifier.size(256.dp).pop(clock, animated, delayMs = 140L, fromScale = 0.7f)) {
+        Spacer(Modifier.weight(0.25f))
+        Box(Modifier.weight(1f, fill = false).fillMaxWidth(0.86f).widthIn(max = 380.dp).aspectRatio(1f, matchHeightConstraintsFirst = true).pop(clock, animated, delayMs = 140L, fromScale = 0.7f)) {
             Box(
                 Modifier
                     .fillMaxSize()
@@ -44,10 +44,10 @@ fun TopArtistSlide(
             ShapeBadge(
                 shape = Xp.sunny(),
                 color = p.accent,
-                modifier = Modifier.align(Alignment.TopEnd).size(76.dp).pop(clock, animated, delayMs = 620L, fromScale = 0.4f),
+                modifier = Modifier.align(Alignment.TopEnd).size(92.dp).pop(clock, animated, delayMs = 620L, fromScale = 0.4f),
                 shapeModifier = Modifier.spin(ambientElapsedMsProvider, ambientAnimated, periodMs = 16_000L),
             ) {
-                Text("#1", style = Xp.number(24.sp), color = p.base)
+                Text("#1", style = Xp.number(30.sp), color = p.base)
             }
         }
         Spacer(Modifier.height(24.dp))
@@ -56,9 +56,9 @@ fun TopArtistSlide(
             text = name,
             style = Xp.hero(
                 when {
-                    name.length > 22 -> 36.sp
-                    name.length > 12 -> 46.sp
-                    else -> 58.sp
+                    name.length > 22 -> 40.sp
+                    name.length > 12 -> 52.sp
+                    else -> 64.sp
                 },
             ),
             color = p.fg,

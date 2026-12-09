@@ -31,8 +31,8 @@ fun MostPlayedSongSlide(
     val song = stats.songs.firstOrNull()
     SlideColumn(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
         Text("Your song of the year", style = Xp.title, color = p.fgMuted, modifier = Modifier.pop(clock, animated))
-        Spacer(Modifier.weight(0.6f))
-        Box(Modifier.size(264.dp).pop(clock, animated, delayMs = 140L, fromScale = 0.7f)) {
+        Spacer(Modifier.weight(0.25f))
+        Box(Modifier.weight(1f, fill = false).fillMaxWidth(0.86f).widthIn(max = 380.dp).aspectRatio(1f, matchHeightConstraintsFirst = true).pop(clock, animated, delayMs = 140L, fromScale = 0.7f)) {
             // The cover spins slowly like a record inside its cookie shape.
             Box(
                 Modifier
@@ -45,24 +45,24 @@ fun MostPlayedSongSlide(
             ShapeBadge(
                 shape = Xp.burst(),
                 color = p.accent,
-                modifier = Modifier.align(Alignment.BottomEnd).offset(x = 8.dp, y = 8.dp).size(104.dp).pop(clock, animated, delayMs = 640L, fromScale = 0.4f),
+                modifier = Modifier.align(Alignment.BottomEnd).offset(x = 6.dp, y = 6.dp).size(120.dp).pop(clock, animated, delayMs = 640L, fromScale = 0.4f),
                 shapeModifier = Modifier.spin(ambientElapsedMsProvider, ambientAnimated, periodMs = 20_000L, reverse = true),
             ) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text(WrappedMockData.formatCount(song?.plays ?: 0), style = Xp.number(26.sp), color = p.base)
+                    Text(WrappedMockData.formatCount(song?.plays ?: 0), style = Xp.number(30.sp), color = p.base)
                     Text("plays", style = Xp.label, color = p.base)
                 }
             }
         }
-        Spacer(Modifier.height(28.dp))
+        Spacer(Modifier.height(24.dp))
         val title = song?.title.orEmpty()
         Text(
             text = title,
             style = Xp.hero(
                 when {
-                    title.length > 26 -> 32.sp
-                    title.length > 14 -> 40.sp
-                    else -> 50.sp
+                    title.length > 26 -> 36.sp
+                    title.length > 14 -> 46.sp
+                    else -> 58.sp
                 },
             ),
             color = p.fg,

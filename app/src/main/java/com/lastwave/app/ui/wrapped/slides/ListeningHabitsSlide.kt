@@ -37,16 +37,16 @@ fun ListeningHabitsSlide(
             textAlign = TextAlign.Center,
             modifier = Modifier.pop(clock, animated),
         )
-        Spacer(Modifier.weight(1f))
+        Spacer(Modifier.weight(0.5f))
         Text("Your peak hour", style = Xp.title, color = p.fgMuted, modifier = Modifier.pop(clock, animated, delayMs = 160L))
         Spacer(Modifier.height(16.dp))
         ShapeBadge(
             shape = Xp.sunny(),
             color = p.accent,
-            modifier = Modifier.size(236.dp).pop(clock, animated, delayMs = 240L, fromScale = 0.5f),
+            modifier = Modifier.weight(1f, fill = false).fillMaxWidth(0.86f).widthIn(max = 380.dp).aspectRatio(1f, matchHeightConstraintsFirst = true).pop(clock, animated, delayMs = 240L, fromScale = 0.5f),
             shapeModifier = Modifier.spin(ambientElapsedMsProvider, ambientAnimated, periodMs = 36_000L),
         ) {
-            Text(h.peakHourLabel, style = Xp.hero(60.sp, width = 78f), color = p.base, maxLines = 1)
+            Text(h.peakHourLabel, style = Xp.hero(80.sp, width = 76f), color = p.base, maxLines = 1)
         }
         Spacer(Modifier.weight(1f))
         Row(
