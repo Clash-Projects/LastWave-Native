@@ -409,32 +409,15 @@ class GenresRepository @Inject constructor(
             if (sorted.isNotEmpty() || !overall) {
                 normalizeStats(sorted)
             } else {
-                fetchChartTags().ifEmpty {
-                    runCatching { tasteProfileProvider.get().topTags }
-                        .getOrDefault(emptySet())
-                        .mapIndexed { idx, tag -> tag to (18L - idx).coerceAtLeast(1L) }
-                        .let(::normalizeStats)
-                }
+                runCatching { tasteProfileProvider.get().topTags }
+                    .getOrDefault(emptySet())
+                    .mapIndexed { idx, tag -> tag to (18L - idx).coerceAtLeast(1L) }
+                    .let(::normalizeStats)
             }
         } catch (e: Exception) {
             currentCoroutineContext().ensureActive()
             Log.d(TAG, "genre derivation failed for $period", e)
-            if (overall) fetchChartTags() else throw e
-        }
-    }
-
-    private suspend fun fetchChartTags(): List<GenreStat> {
-        return try {
-            val d = call(mapOf("method" to "chart.gettoptags", "limit" to "18"))
-            val tags = GenerateJson.asObjectList(d["tags"]?.jsonObject?.get("tag"))
-                .mapNotNull { obj ->
-                    val name = (obj["name"] as? kotlinx.serialization.json.JsonPrimitive)?.content ?: return@mapNotNull null
-                    val count = (obj["count"] as? kotlinx.serialization.json.JsonPrimitive)?.content?.toLongOrNull() ?: 100L
-                    name to count
-                }
-            normalizeStats(tags)
-        } catch (_: Exception) {
-            emptyList()
+            if (overall) emptyList() else throw e
         }
     }
 

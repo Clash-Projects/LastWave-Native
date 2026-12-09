@@ -174,34 +174,8 @@ class HomeRepository @Inject constructor(
         limit: Int,
     ): Result<RecentTracksPage> = try {
         if (targetUser.isBlank() || targetUser.equals("Guest User", ignoreCase = true)) {
-            val chartResponse = api.get(
-                mapOf(
-                    "method" to "chart.gettoptracks",
-                    "limit" to limit.toString(),
-                    "page" to page.toString(),
-                    "api_key" to session.apiKey,
-                    "format" to "json",
-                )
-            )
-            val body = chartResponse.body()?.string().orEmpty()
-            val parsed = json.decodeFromString<TopTracksFullEnvelope>(body)
-            val tracks = parsed.toptracks?.track?.tracks.orEmpty().filter { it.name.isNotBlank() }.map {
-                RecentTrack(
-                    name = it.name,
-                    artist = it.artist,
-                    image = it.image,
-                    url = it.url,
-                    date = null,
-                )
-            }
-            Result.success(
-                RecentTracksPage(
-                    nowPlaying = null,
-                    tracks = tracks,
-                    page = page,
-                    totalPages = 10,
-                )
-            )
+            // No account: nothing to list (global charts live on the Feed, from YouTube Music).
+            Result.success(RecentTracksPage(nowPlaying = null, tracks = emptyList(), page = page, totalPages = 1))
         } else {
             val response = api.get(
                 mapOf(
@@ -381,27 +355,24 @@ class HomeRepository @Inject constructor(
     suspend fun fetchTopTracksForPeriod(period: String = "overall", limit: Int = 50, username: String? = null): Result<List<HomeTrack>> = try {
         val session = requireSession()
         val targetUser = username ?: session.username
-        val response = if (targetUser.isBlank() || targetUser.equals("Guest User", ignoreCase = true)) {
-            api.get(
-                mapOf(
-                    "method" to "chart.gettoptracks",
-                    "limit" to limit.toString(),
-                    "api_key" to session.apiKey,
-                    "format" to "json",
-                )
-            )
-        } else {
-            api.get(
-                mapOf(
-                    "method" to "user.gettoptracks",
-                    "user" to targetUser,
-                    "period" to period,
-                    "limit" to limit.toString(),
-                    "api_key" to session.apiKey,
-                    "format" to "json",
-                )
+        if (targetUser.isBlank() || targetUser.equals("Guest User", ignoreCase = true)) {
+            // No account: the global chart comes from YouTube Music.
+            return Result.success(
+                innerTube.fetchCharts().take(limit).map {
+                    HomeTrack(name = it.title, artist = it.artist, artworkUrl = it.artworkUrl, timestampMillis = null, playCount = 0, videoId = it.videoId)
+                },
             )
         }
+        val response = api.get(
+            mapOf(
+                "method" to "user.gettoptracks",
+                "user" to targetUser,
+                "period" to period,
+                "limit" to limit.toString(),
+                "api_key" to session.apiKey,
+                "format" to "json",
+            )
+        )
         val body = response.body()?.string() ?: throw LastFmException("Empty response from Last.fm")
         val parsed = json.decodeFromString<TopTracksFullEnvelope>(body)
         if (parsed.error != null) {
@@ -428,27 +399,18 @@ class HomeRepository @Inject constructor(
     suspend fun fetchTopArtistsForPeriod(period: String = "overall", limit: Int = 30, username: String? = null): Result<List<HomeArtistItem>> = try {
         val session = requireSession()
         val targetUser = username ?: session.username
-        val response = if (targetUser.isBlank() || targetUser.equals("Guest User", ignoreCase = true)) {
-            api.get(
-                mapOf(
-                    "method" to "chart.gettopartists",
-                    "limit" to limit.toString(),
-                    "api_key" to session.apiKey,
-                    "format" to "json",
-                )
+        // No account: no artist chart (YouTube Music has none to offer here).
+        if (targetUser.isBlank() || targetUser.equals("Guest User", ignoreCase = true)) return Result.success(emptyList())
+        val response = api.get(
+            mapOf(
+                "method" to "user.gettopartists",
+                "user" to targetUser,
+                "period" to period,
+                "limit" to limit.toString(),
+                "api_key" to session.apiKey,
+                "format" to "json",
             )
-        } else {
-            api.get(
-                mapOf(
-                    "method" to "user.gettopartists",
-                    "user" to targetUser,
-                    "period" to period,
-                    "limit" to limit.toString(),
-                    "api_key" to session.apiKey,
-                    "format" to "json",
-                )
-            )
-        }
+        )
         val body = response.body()?.string() ?: throw LastFmException("Empty response from Last.fm")
         val jsonElem = json.parseToJsonElement(body).jsonObject
         if (jsonElem.containsKey("error")) {
