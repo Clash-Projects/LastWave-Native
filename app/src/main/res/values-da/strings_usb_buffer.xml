@@ -2,6 +2,6 @@
 <resources>
     <string name="set_usb_buffer_title">USB Buffer</string>
     <string name="set_usb_buffer_ms">%1$d ms</string>
-    <string name="set_usb_buffer_reset">Reset to default</string>
-    <string name="set_usb_buffer_description">Controls how much audio LastWave queues for USB Exclusive Output. A larger buffer can help prevent dropouts, but pause and seek may respond more slowly. The default is %1$d ms.</string>
+    <string name="set_usb_buffer_reset">Nulstil til standard</string>
+    <string name="set_usb_buffer_description">Styrer hvor meget lyd LastWave køer til USB Eksklusiv Output. En større buffer kan hjælpe med at forhindre dropouts, men pause og søge kan reagere langsommere. Standard er %1$d ms.</string>
 </resources>
