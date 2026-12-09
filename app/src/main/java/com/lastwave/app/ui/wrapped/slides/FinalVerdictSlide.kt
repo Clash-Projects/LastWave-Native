@@ -51,6 +51,10 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.text.withStyle
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.lastwave.app.ui.wrapped.components.Prism
+import com.lastwave.app.ui.wrapped.components.PrismHairline
+import com.lastwave.app.ui.wrapped.components.PrismType
+import com.lastwave.app.ui.wrapped.components.chromeSheen
 import androidx.compose.ui.zIndex
 import coil.compose.AsyncImage
 import coil.request.ImageRequest
@@ -92,21 +96,21 @@ fun FinalVerdictSlide(
 
             drawRect(
                 brush = Brush.radialGradient(
-                    colors = listOf(Color(0xB8702B32), Color.Transparent),
+                    colors = listOf(Color(0x4D7B5CFF), Color.Transparent),
                     center = Offset(size.width * (-0.06f + 0.16f * glowA), size.height * (0.14f + 0.12f * glowA)),
                     radius = size.maxDimension * 0.50f,
                 ),
             )
             drawRect(
                 brush = Brush.radialGradient(
-                    colors = listOf(Color(0xD6203442), Color.Transparent),
+                    colors = listOf(Color(0x40203B55), Color.Transparent),
                     center = Offset(size.width * (1.06f - 0.16f * glowB), size.height * (0.34f - 0.12f * glowB)),
                     radius = size.maxDimension * 0.54f,
                 ),
             )
             drawRect(
                 brush = Brush.radialGradient(
-                    colors = listOf(Color(0x29D8B47A), Color.Transparent),
+                    colors = listOf(Color(0x1A7DF4FF), Color.Transparent),
                     center = Offset(size.width * 0.50f, size.height * 0.52f),
                     radius = size.maxDimension * 0.36f,
                 ),
@@ -132,12 +136,12 @@ fun FinalVerdictSlide(
                 text = buildAnnotatedString {
                     append(v.openingPrefix)
                     append(" ")
-                    withStyle(SpanStyle(fontStyle = FontStyle.Italic, color = WrappedColors.VerdictChampagne)) {
+                    withStyle(SpanStyle(fontStyle = FontStyle.Italic, color = Prism.Cyan)) {
                         append(v.openingAccent)
                     }
                 },
-                style = WrappedType.bodyMd.copy(fontFamily = PlayfairDisplayFont),
-                color = WrappedColors.VerdictIvory.copy(alpha = 0.85f),
+                style = PrismType.serif(17.sp),
+                color = Prism.Ink.copy(alpha = 0.85f),
                 modifier = Modifier
                     .padding(horizontal = 24.dp)
                     .graphicsLayer {
@@ -178,19 +182,15 @@ fun FinalVerdictSlide(
                 ) {
                     Text(
                         text = if (stats.isRealData) "MUSIC AGE" else "YOUR MUSIC AGE",
-                        style = WrappedType.monoSm.copy(letterSpacing = 1.6.sp),
-                        color = WrappedColors.VerdictChampagne,
+                        style = PrismType.mono.copy(letterSpacing = 1.6.sp),
+                        color = Prism.Cyan,
                     )
                     if (displayAge != null) {
                         RollingNumber(
                             value = displayAge,
-                            textStyle = androidx.compose.ui.text.TextStyle(
-                                fontFamily = PlayfairDisplayFont,
-                                fontWeight = FontWeight.Bold,
-                                fontSize = if (displayAge >= 100) 76.sp else 88.sp,
-                                letterSpacing = (-2.5).sp,
-                            ),
-                            color = WrappedColors.VerdictChampagne.copy(alpha = 0.88f),
+                            textStyle = PrismType.numeral(if (displayAge >= 100) 92.sp else 112.sp),
+                            color = Color.Unspecified,
+                            modifier = Modifier.chromeSheen(elapsedMsProvider, ambientAnimated, delayMs = 2_200L),
                             animated = animated,
                             durationMs = 1400,
                             delayMs = 550,
@@ -202,8 +202,8 @@ fun FinalVerdictSlide(
                         )
                         Text(
                             text = "YEARS",
-                            style = WrappedType.monoSm.copy(letterSpacing = 1.6.sp),
-                            color = WrappedColors.VerdictIvory.copy(alpha = 0.85f),
+                            style = PrismType.mono.copy(letterSpacing = 1.6.sp),
+                            color = Prism.Ink.copy(alpha = 0.85f),
                         )
                         if (realAge != null && realAge.isEstimate) {
                             Spacer(Modifier.height(4.dp))
@@ -213,25 +213,20 @@ fun FinalVerdictSlide(
                                     MusicAgeResultTier.LIMITED_DATA_ESTIMATE -> "LIMITED-DATA ESTIMATE"
                                     else -> ""
                                 },
-                                style = WrappedType.monoSm.copy(fontSize = 9.sp, letterSpacing = 1.1.sp),
-                                color = WrappedColors.VerdictIvory.copy(alpha = 0.62f),
+                                style = PrismType.mono.copy(fontSize = 9.sp, letterSpacing = 1.1.sp),
+                                color = Prism.Ink.copy(alpha = 0.62f),
                             )
                         }
                     } else {
                         Text(
                             text = "\u2014",
-                            style = androidx.compose.ui.text.TextStyle(
-                                fontFamily = PlayfairDisplayFont,
-                                fontWeight = FontWeight.Bold,
-                                fontSize = 84.sp,
-                            ),
-                            color = WrappedColors.VerdictChampagne.copy(alpha = 0.88f),
+                            style = PrismType.numeral(96.sp),
                         )
                         Spacer(Modifier.height(4.dp))
                         Text(
                             text = "Not enough release-year data.",
-                            style = WrappedType.bodyMd,
-                            color = WrappedColors.VerdictIvory.copy(alpha = 0.78f),
+                            style = PrismType.body,
+                            color = Prism.Ink.copy(alpha = 0.78f),
                             modifier = Modifier.widthIn(max = 200.dp),
                         )
                     }
@@ -337,10 +332,10 @@ fun FinalVerdictSlide(
                                             .clip(CircleShape)
                                             .border(
                                                 1.dp,
-                                                WrappedColors.VerdictChampagne.copy(alpha = 0.28f),
+                                                Prism.Cyan.copy(alpha = 0.28f),
                                                 CircleShape,
                                             )
-                                            .background(WrappedColors.VerdictChampagne.copy(alpha = 0.06f)),
+                                            .background(Prism.Cyan.copy(alpha = 0.06f)),
                                         contentAlignment = Alignment.Center,
                                     ) {
                                         Text(
@@ -351,7 +346,7 @@ fun FinalVerdictSlide(
                                                 fontSize = 46.sp,
                                                 letterSpacing = (-1.0).sp,
                                             ),
-                                            color = WrappedColors.VerdictChampagne.copy(alpha = 0.42f),
+                                            color = Prism.Cyan.copy(alpha = 0.42f),
                                         )
                                     }
                                 }
@@ -418,31 +413,24 @@ fun FinalVerdictSlide(
                                     modifier = Modifier
                                         .width(20.dp)
                                         .height(1.dp)
-                                        .background(WrappedColors.VerdictChampagne.copy(alpha = 0.6f)),
+                                        .background(Prism.Cyan.copy(alpha = 0.6f)),
                                 )
                                 Text(
                                     text = matchTagLabel,
-                                    style = WrappedType.monoSm.copy(letterSpacing = 1.6.sp),
-                                    color = WrappedColors.VerdictChampagne,
+                                    style = PrismType.mono.copy(letterSpacing = 1.6.sp),
+                                    color = Prism.Cyan,
                                 )
                                 Box(
                                     modifier = Modifier
                                         .width(20.dp)
                                         .height(1.dp)
-                                        .background(WrappedColors.VerdictChampagne.copy(alpha = 0.6f)),
+                                        .background(Prism.Cyan.copy(alpha = 0.6f)),
                                 )
                             }
 
                             Text(
                                 text = v.characterName,
-                                style = androidx.compose.ui.text.TextStyle(
-                                    fontFamily = PlayfairDisplayFont,
-                                    fontWeight = FontWeight.Bold,
-                                    fontSize = charNameFont,
-                                    lineHeight = (charNameFont.value + 4f).sp,
-                                    letterSpacing = (-1.2).sp,
-                                ),
-                                color = WrappedColors.VerdictIvory,
+                                style = PrismType.sculpt(charNameFont),
                                 textAlign = TextAlign.Center,
                                 maxLines = 2,
                                 overflow = TextOverflow.Ellipsis,
@@ -452,8 +440,8 @@ fun FinalVerdictSlide(
                         if (v.movieMetadata.isNotBlank()) {
                             Text(
                                 text = v.movieMetadata.uppercase(),
-                                style = WrappedType.monoSm.copy(letterSpacing = 1.5.sp),
-                                color = WrappedColors.VerdictIvory.copy(alpha = 0.85f),
+                                style = PrismType.mono.copy(letterSpacing = 1.5.sp),
+                                color = Prism.Ink.copy(alpha = 0.85f),
                                 textAlign = TextAlign.Center,
                                 maxLines = 2,
                                 overflow = TextOverflow.Ellipsis,
@@ -475,13 +463,13 @@ fun FinalVerdictSlide(
 
                         Text(
                             text = v.caption,
-                            style = WrappedType.bodyMd.copy(
+                            style = PrismType.body.copy(
                                 fontFamily = PlayfairDisplayFont,
                                 fontStyle = FontStyle.Italic,
-                                fontSize = if (v.caption.length > 105) 14.sp else WrappedType.bodyMd.fontSize,
+                                fontSize = if (v.caption.length > 105) 14.sp else PrismType.body.fontSize,
                                 lineHeight = 20.sp,
                             ),
-                            color = WrappedColors.VerdictIvory.copy(alpha = 0.90f),
+                            color = Prism.Ink.copy(alpha = 0.90f),
                             textAlign = TextAlign.Center,
                             maxLines = 4,
                             overflow = TextOverflow.Ellipsis,
@@ -506,16 +494,16 @@ fun FinalVerdictSlide(
                         ) {
                             Text(
                                 text = "LISTENING EDITION · ${stats.year}",
-                                style = WrappedType.monoSm.copy(letterSpacing = 1.6.sp),
-                                color = WrappedColors.VerdictChampagne,
+                                style = PrismType.mono.copy(letterSpacing = 1.6.sp),
+                                color = Prism.Cyan,
                             )
                             Text(
                                 text = v.caption,
-                                style = WrappedType.bodyMd.copy(
+                                style = PrismType.body.copy(
                                     fontFamily = PlayfairDisplayFont,
                                     fontStyle = FontStyle.Italic,
                                 ),
-                                color = WrappedColors.VerdictIvory.copy(alpha = 0.86f),
+                                color = Prism.Ink.copy(alpha = 0.86f),
                                 textAlign = TextAlign.Center,
                                 maxLines = 4,
                                 overflow = TextOverflow.Ellipsis,
@@ -538,7 +526,7 @@ fun FinalVerdictSlide(
                             },
                         horizontalAlignment = Alignment.CenterHorizontally,
                     ) {
-                        HorizontalDivider(color = WrappedColors.VerdictChampagne.copy(alpha = 0.25f))
+                        PrismHairline()
                         Spacer(Modifier.height(10.dp))
                         Row(
                             horizontalArrangement = Arrangement.spacedBy(12.dp),
@@ -546,18 +534,18 @@ fun FinalVerdictSlide(
                         ) {
                             Text(
                                 text = "LASTWAVE WRAPPED ${stats.year}",
-                                style = WrappedType.monoSm.copy(letterSpacing = 1.4.sp),
-                                color = WrappedColors.VerdictIvory.copy(alpha = 0.70f),
+                                style = PrismType.mono.copy(letterSpacing = 1.4.sp),
+                                color = Prism.Ink.copy(alpha = 0.70f),
                             )
                             Text(
                                 text = "\u00b7",
-                                style = WrappedType.monoSm,
-                                color = WrappedColors.VerdictChampagne.copy(alpha = 0.50f),
+                                style = PrismType.mono,
+                                color = Prism.Cyan.copy(alpha = 0.50f),
                             )
                             Text(
                                 text = "FIN.",
-                                style = WrappedType.monoSm.copy(letterSpacing = 1.4.sp),
-                                color = WrappedColors.VerdictChampagne,
+                                style = PrismType.mono.copy(letterSpacing = 1.4.sp),
+                                color = Prism.Cyan,
                             )
                         }
                     }
