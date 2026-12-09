@@ -36,15 +36,15 @@
 <table align="center">
   <tr>
     <td align="center" width="300">
-      <a href="https://www.greptile.com">
-        <img src="https://img.shields.io/badge/Greptile-AI_Code_Reviews-10B981?style=for-the-badge&logo=github&logoColor=white" height="32" alt="Greptile" />
+      <a href="https://www.greptile.com/?utm_source=oss_badge&utm_medium=readme&utm_campaign=greptile_for_open_source">
+        <img src="https://www.greptile.com/badge.svg" height="32" alt="Greptile: The War on Bugs" />
       </a>
       <br />
-      <sub>AI Code Reviews</sub>
+      <sub>Code Review</sub>
     </td>
     <td align="center" width="300">
       <a href="https://crowdin.com/project/lastwave-native">
-        <img src="https://img.shields.io/crowdin/progress/lastwave-native?style=for-the-badge&logo=crowdin&logoColor=white&color=2E3340" height="32" alt="Crowdin" />
+        <img src="https://img.shields.io/badge/Crowdin-Localization-2E3340?style=for-the-badge&logo=crowdin&logoColor=white" height="32" alt="Crowdin" />
       </a>
       <br />
       <sub>Community Localization</sub>
