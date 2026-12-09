@@ -134,12 +134,12 @@
     <string name="settings_collapsing_nav_bar">সঙ্কুচিত নেভিগেশন বার</string>
     <string name="settings_collapsing_nav_bar_sub">বারটিকে একটি ট্যাব আইকনে সঙ্কুচিত করুন এবং স্ক্রল করার সময় এটির পাশে মিনি প্লেয়ারটি ডক করুন</string>
     <string name="settings_section_accent">অ্যাকসেন্ট</string>
-    <string name="settings_section_customization">Customization</string>
+    <string name="settings_section_customization">কাস্টমাইজেশন</string>
     <string name="settings_section_experimental">পরীক্ষামূলক</string>
     <string name="settings_section_navigation_menus">নেভিগেশন এবং মেনু</string>
     <string name="settings_discord_sub">ডিসকর্ডে আপনার শ্রবণ কীভাবে প্রদর্শিত হবে তা নিয়ন্ত্রণ করুন</string>
     <string name="settings_integrations">ইন্টিগ্রেশন</string>
-    <string name="settings_integrations_sub">Discord Rich Presence &amp; Wear OS</string>
+    <string name="settings_integrations_sub">Discord Rich Presence ও Wear OS</string>
     <string name="settings_music_video">মিউজিক ভিডিও</string>
     <string name="settings_music_video_on">এখন চলছে মেনুতে সিঙ্ক করা মিউজিক ভিডিও দেখুন</string>
     <string name="settings_music_video_off">নিষ্ক্রিয় (প্লেয়ার মেনুতে সিঙ্ক করা ভিডিও দেখতে সক্ষম)</string>
@@ -172,10 +172,10 @@
     <string name="settings_now_playing_title">এখন চলছে</string>
     <string name="settings_now_playing_player_sub">ব্যাকগ্রাউন্ড, মোনেট কালার, সিকবার এবং ক্যানভাস</string>
     <string name="settings_mini_player_timeline">মিনি প্লেয়ারের টাইমলাইন</string>
-    <string name="settings_mini_player_timeline_sub">Show song progress around the mini player pill</string>
-    <string name="settings_mini_player_timeline_glass_disabled">Turn off Liquid Glass to use the timeline</string>
-    <string name="settings_now_playing_mini_lyrics">Mini lyrics</string>
-    <string name="settings_now_playing_mini_lyrics_sub">Show the current synced lyric line above the song title</string>
+    <string name="settings_mini_player_timeline_sub">মিনি প্লেয়ার পিলের চারপাশে গানের অগ্রগতি দেখান</string>
+    <string name="settings_mini_player_timeline_glass_disabled">টাইমলাইন ব্যবহার করতে Liquid Glass বন্ধ করুন</string>
+    <string name="settings_now_playing_mini_lyrics">মিনি লিরিক্স</string>
+    <string name="settings_now_playing_mini_lyrics_sub">গানের শিরোনামের ওপরে বর্তমান সিঙ্ক করা গানের লাইন দেখান</string>
     <string name="settings_lyrics_provider_desc">প্রতিটি গানের জন্য প্রথমে চেষ্টা করেছি। যদি এটি কিছুই ফেরত না দেয় তবে অ্যাপটি স্বয়ংক্রিয়ভাবে অন্যান্য প্রদানকারীদের কাছে চলে যায়।</string>
     <string name="settings_equalizer">ইকুয়ালাইজার</string>
     <string name="settings_equalizer_sub">15টি ফ্রিকোয়েন্সি জুড়ে আপনার শব্দকে আকার দিন</string>
@@ -210,13 +210,13 @@
     <string name="settings_streaming_quality">স্ট্রিমিং গুণমান</string>
     <string name="settings_download_quality">ডাউনলোড কোয়ালিটি</string>
     <string name="settings_download_quality_select">ডাউনলোডের সময় নির্বাচন করুন</string>
-    <string name="settings_auto_save_liked">Auto-save Liked Songs on play</string>
-    <string name="settings_auto_save_liked_on">Automatically download played songs in Liked Songs</string>
-    <string name="settings_auto_save_liked_off">Only download Liked Songs manually</string>
+    <string name="settings_auto_save_liked">গান চালানোর সময় পছন্দের গানগুলো স্বয়ংক্রিয়ভাবে সংরক্ষণ করুন</string>
+    <string name="settings_auto_save_liked_on">লাইক করা গান বাজানো হলে স্বয়ংক্রিয়ভাবে ডাউনলোড করুন</string>
+    <string name="settings_auto_save_liked_off">শুধুমাত্র ম্যানুয়ালি লাইক করা গান ডাউনলোড করুন</string>
     <string name="settings_auto_save_liked_quality">লাইক করা গানের অটো-সেভ কোয়ালিটি</string>
-    <string name="settings_auto_save_liked_quality_match">Match playing quality</string>
-    <string name="settings_auto_save_liked_quality_match_sub">Save the exact stream quality currently playing and reuse cached audio</string>
-    <string name="settings_auto_save_liked_quality_sub">Choose whether auto-saved Liked Songs match playback or force a specific quality</string>
+    <string name="settings_auto_save_liked_quality_match">প্লেব্যাক কোয়ালিটির সাথে মিল রাখুন</string>
+    <string name="settings_auto_save_liked_quality_match_sub">বর্তমানে যে স্ট্রিম কোয়ালিটিতে গান চলছে ঠিক সেটিই সেভ করুন এবং ক্যাশ করা অডিও পুনরায় ব্যবহার করুন</string>
+    <string name="settings_auto_save_liked_quality_sub">অটো-সেভ করা লাইকড গানগুলো প্লেব্যাকের কোয়ালিটির সাথে মিলবে নাকি একটি নির্দিষ্ট কোয়ালিটিতে সেভ হবে তা বেছে নিন</string>
     <string name="settings_bit_perfect">বিট-পারফেক্ট মোড (সরাসরি পাসথ্রু)</string>
     <string name="settings_bit_perfect_sub">বিট-সঠিক প্রজননের জন্য সমস্ত DSP, EQ এবং অডিও প্রক্রিয়াকরণকে বাইপাস করুন</string>
     <string name="settings_crossfade">ক্রসফেড</string>
@@ -228,8 +228,8 @@
     <string name="settings_stop_on_recents_off">সাম্প্রতিকগুলি ছেড়ে যাওয়ার পরে পটভূমিতে প্লেব্যাক চলতে থাকে৷</string>
     <string name="settings_pause_on_zero_volume">ভলিউম 0 এ প্লেব্যাক পজ করুন</string>
     <string name="settings_pause_on_zero_volume_desc">মিডিয়া ভলিউম 0 এ পৌঁছালে স্বয়ংক্রিয়ভাবে প্লেব্যাক পজ করুন</string>
-    <string name="settings_persistent_shuffle">Persistent shuffle</string>
-    <string name="settings_persistent_shuffle_desc">Keep shuffling continuously (songs may repeat); turn off to shuffle the queue once and stop after the last track</string>
+    <string name="settings_persistent_shuffle">নিরবচ্ছিন্ন শাফেল</string>
+    <string name="settings_persistent_shuffle_desc">একটানা শাফেল চালু রাখুন (গান পুনরাবৃত্তি হতে পারে); কিউ একবার শাফেল করে শেষ ট্র্যাকের পর থামাতে এটি বন্ধ করুন</string>
     <string name="settings_download_lyrics">সিঙ্ক করা গান ডাউনলোড করুন</string>
     <string name="settings_download_lyrics_on">.lrc সঙ্গী ফাইলগুলি সংরক্ষণ করুন এবং ডাউনলোডে গানের কথা এম্বেড করুন</string>
     <string name="settings_download_lyrics_off">ডাউনলোড করার সময় লিরিক্স আনবেন না বা সেভ করবেন না</string>
@@ -311,7 +311,7 @@
     <string name="settings_home_sections">হোমের বিভাগগুলি</string>
     <string name="home_sections_visible">%2$d বিভাগের মধ্যে %1$dটি দৃশ্যমান</string>
     <string name="home_sections_show_all">সব দেখান</string>
-    <string name="home_sections_hide_all">Hide all</string>
+    <string name="home_sections_hide_all">সব লুকান</string>
     <string name="home_sections_desc">লুকানো বিভাগগুলি আপনার হোম ট্যাব থেকে অদৃশ্য হয়ে যায়। ভবিষ্যতের আপডেটগুলি থেকে নতুন বিভাগগুলি দৃশ্যমান থাকবে যতক্ষণ না আপনি সেগুলি লুকান৷</string>
     <string name="home_section_hero_title">স্বাগতম নায়ক</string>
     <string name="home_section_hero_sub">শুভেচ্ছা এবং অসীম রেডিও</string>
@@ -483,8 +483,8 @@
     <!-- Queue + notification accessibility -->
     <string name="queue_rearrange_hint">পুনরায় সাজানোর জন্য ⋮⋮ দীর্ঘক্ষণ প্রেস করুন</string>
     <string name="queue_drag_hint">পুনরায় সাজাতে টেনে আনুন</string>
-    <string name="queue_clear_title">Clear queue?</string>
-    <string name="queue_clear_message">Remove all songs except the one currently playing?</string>
+    <string name="queue_clear_title">কিউ মুছে ফেলবেন?</string>
+    <string name="queue_clear_message">বর্তমানে চলা গানটি ছাড়া বাকি সব গান সরিয়ে ফেলবেন?</string>
     <string name="desc_shuffle">এলোমেলো</string>
     <string name="desc_repeat">পুনরাবৃত্তি করুন</string>
     <string name="desc_play_pause">চালান বা বিরতি দিন</string>
@@ -884,7 +884,7 @@
     <string name="feed_artist_radio">শিল্পী রেডিও</string>
     <string name="feed_shuffle_title_cd">শাফেল %1$s</string>
     <string name="feed_add_queue_title_cd">%1$s কিউতে যোগ করুন</string>
-    <string name="feed_added_to_queue_toast">Added %1$d song(s) to queue</string>
+    <string name="feed_added_to_queue_toast">%1$dটি গান কিউতে যোগ করা হয়েছে</string>
     <string name="feed_search_music">সঙ্গীত অনুসন্ধান করুন</string>
     <!-- Home -->
     <string name="home_no_tracks">এখনও কোন ট্র্যাক নেই</string>
@@ -988,7 +988,7 @@
     <string name="player_seek_back_cd">রিওয়াইন্ড সন্ধান করুন</string>
     <string name="player_seek_fwd_cd">এগিয়ে যান</string>
     <string name="player_show_lyrics_cd">গানের কথা দেখান</string>
-    <string name="player_mini_lyrics_open_cd">Open full lyrics</string>
+    <string name="player_mini_lyrics_open_cd">সম্পূর্ণ লিরিক্স খুলুন</string>
     <string name="player_delete_cd">মুছুন</string>
     <string name="player_menu_cd">মেনু</string>
     <!-- Downloads screen -->
@@ -1026,7 +1026,7 @@
     <!-- Provider modules screen -->
     <string name="mod_addon_url">অ্যাডন ইউআরএল</string>
     <string name="mod_test_cd">পরীক্ষা সংযোগ</string>
-    <string name="mod_test">Test</string>
+    <string name="mod_test">টেস্ট</string>
     <string name="mod_edit_cd">অ্যাডন URL সম্পাদনা করুন</string>
     <string name="mod_remove_cd">অ্যাডন সরান</string>
     <string name="mod_move_up_cd">উপরে সরান</string>
@@ -1047,7 +1047,7 @@
     <string name="set_scrobble_enable">সক্ষম করুন</string>
     <string name="set_xfade_dur">ক্রসফেডের সময়কাল</string>
     <string name="set_xfade_1">1s (আঁটসাঁট)</string>
-    <string name="set_xfade_6">6s</string>
+    <string name="set_xfade_6">৬ সেকেন্ড</string>
     <string name="set_xfade_12">12s (দীর্ঘ)</string>
     <string name="set_lfm_connect">সংযোগ Last.fm</string>
     <string name="set_lfm_apikey">API কী (32 অক্ষর)</string>
@@ -1313,7 +1313,7 @@
     <string name="ly_word_sync">ওয়ার্ড সিঙ্ক</string>
     <string name="ly_line_sync">লাইন সিঙ্ক</string>
     <string name="ly_provider_fallback">গানের কথা</string>
-    <string name="ly_sync_badge">%1$s • %2$s</string>
+    <string name="ly_sync_badge">%1$s  • %2$s</string>
     <string name="ly_not_synced">গানের কথা সময়-সিঙ্ক করা হয়নি</string>
     <string name="ly_instrumental">ইন্সট্রুমেন্টাল</string>
     <string name="ly_none">কোন গানের কথা নেই</string>
@@ -1439,7 +1439,7 @@
     <string name="ly_offset_title">লিরিক্স সিঙ্ক অফসেট</string>
     <string name="ly_size_title">লিরিক্স টেক্সট সাইজ</string>
     <string name="excluded_restore">পুনরুদ্ধার করুন</string>
-    <string name="cast_title">Chromecast</string>
+    <string name="cast_title">ক্রোমকাস্ট</string>
     <string name="cast_unavailable">Chromecast এর জন্য Google Play পরিষেবার প্রয়োজন৷</string>
     <string name="ytimport_fetching">প্লেলিস্ট আনা হচ্ছে...</string>
     <string name="ytimport_fetch">প্লেলিস্ট আনুন</string>
@@ -1523,7 +1523,7 @@
     <string name="autoeq_devices_save">%1$s এর জন্য ব্যবহার করুন</string>
     <string name="autoeq_devices_forget">ডিভাইস ভুলে যান</string>
     <string name="autoeq_attribution">প্রোফাইল: Jaakko Pasanen (MIT) দ্বারা AutoEQ, পরিমাপ: %1$s। GitHub থেকে ডাউনলোড করে অফলাইনে রাখা হয়েছে।</string>
-    <string name="autoeq_legend_eq">EQ</string>
+    <string name="autoeq_legend_eq">ইক্যুয়ালাইজার</string>
     <string name="autoeq_legend_raw">পরিমাপ করা হয়েছে</string>
     <string name="autoeq_legend_target">টার্গেট</string>
     <string name="autoeq_legend_result">সংশোধন করা হয়েছে</string>
@@ -1563,13 +1563,13 @@
     <string name="settings_recommendations_connect_first">প্রথমে Spotify কানেক্ট করুন</string>
     <string name="recommendation_source_yt_music">YouTube সঙ্গীত</string>
     <string name="recommendation_source_yt_music_sub">ইউটিউব মিউজিক দ্বারা সিডেড</string>
-    <string name="recommendation_source_spotify">Spotify</string>
+    <string name="recommendation_source_spotify">স্পটিফাই</string>
     <string name="recommendation_source_spotify_sub">Spotify দ্বারা সিড করা হয়েছে, YouTube Music থেকে চালানো হয়েছে</string>
     <string name="toast_spotify_connect_first">প্রথমে Spotify কানেক্ট করুন</string>
     <string name="toast_spotify_disconnected">Spotify অ্যাকাউন্ট সংযোগ বিচ্ছিন্ন হয়েছে৷</string>
     <string name="settings_spotify_live_playlists_title">লাইভ সিঙ্ক প্লেলিস্ট</string>
     <string name="settings_spotify_live_playlists_sub">আপনার প্লেলিস্ট লাইব্রেরিতে Spotify প্লেলিস্ট এবং পছন্দ করা গান দেখান</string>
-    <string name="spotify_playlists_section_title">Spotify</string>
+    <string name="spotify_playlists_section_title">স্পটিফাই</string>
     <string name="spotify_liked_songs_title">গান পছন্দ হয়েছে</string>
     <string name="spotify_liked_songs_sub">আপনার Spotify পছন্দ করে</string>
     <string name="recognize_music">সঙ্গীত সনাক্ত করুন</string>
@@ -1579,7 +1579,7 @@
     <string name="recognize_cancel">বাতিল</string>
     <string name="recognize_close">বন্ধ</string>
     <string name="recognize_search">LastWave এ অনুসন্ধান করুন</string>
-    <string name="recognize_error_playback">This song could not be opened. Check your connection and try again.</string>
+    <string name="recognize_error_playback">এই গানটি খোলা সম্ভব হয়নি। আপনার ইন্টারনেট সংযোগ পরীক্ষা করে আবার চেষ্টা করুন।</string>
     <string name="recognize_retry">আবার চেষ্টা করুন</string>
     <string name="recognize_open_settings">সেটিংস খুলুন</string>
     <string name="recognize_error_permission">সঙ্গীত শোনার জন্য মাইক্রোফোন অ্যাক্সেস প্রয়োজন।</string>
