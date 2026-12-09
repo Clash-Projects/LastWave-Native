@@ -50,8 +50,8 @@
     <string name="common_player_heading" formatted="false">"NOW PLAYING"</string>
     <string name="set_bg_style" formatted="false">"Now Playing Background"</string>
     <string name="set_output_and_loudness" formatted="false">"Output &amp; Loudness"</string>
-    <string name="player_playing_queue" formatted="false">"PLAYING QUEUE"</string>
-    <string name="set_sync_status">"Playlists mirror to your account • synced %1$s"</string>
+    <string name="player_playing_queue" formatted="false">"সারিটি প্লে করা হচ্ছে"</string>
+    <string name="set_sync_status">"প্লেলিস্টগুলো আপনার অ্যাকাউন্টের সাথে মিরর করা থাকে • সিঙ্ক করা হয়েছে %1$s"</string>
     <string name="set_karaoke_sub" formatted="false">"Real-time syllable sync &amp; karaoke highlight"</string>
     <string name="player_repeat_all" formatted="false">"Repeat all"</string>
     <string name="player_repeat_off" formatted="false">"Repeat off"</string>
@@ -101,7 +101,7 @@
     <string name="player_android_native_haptics" formatted="false">"Android native haptics"</string>
     <string name="profile_settings_sub" formatted="false">"App preferences and audio options"</string>
     <string name="set_scrobbler_browser_approval_sub" formatted="false">"Approve in your browser. You can disconnect anytime — Stats keep working locally."</string>
-    <string name="set_prefer_canvas_sub" formatted="false">"Ask Spotify first, before Apple Music, Tidal and community artwork"</string>
+    <string name="set_prefer_canvas_sub" formatted="false">"Apple Music, Tidal এবং কমিউনিটি আর্টওয়ার্কের আগে প্রথমে Spotify-এ খুঁজুন"</string>
     <string name="player_audio_controls" formatted="false">"Audio controls"</string>
     <string name="set_automix" formatted="false">"AutoMix"</string>
     <string name="set_autoplay_similar_songs" formatted="false">"Autoplay similar songs"</string>
@@ -150,7 +150,7 @@
     <string name="set_disconnect_spotify" formatted="false">"Disconnect Spotify?"</string>
     <string name="player_dismiss_error" formatted="false">"Dismiss error"</string>
     <string name="set_atmos_sub" formatted="false">"Dolby Atmos (Spatial Immersive Audio)"</string>
-    <string name="profile_do_not_show_again" formatted="false">"Don't show again"</string>
+    <string name="profile_do_not_show_again" formatted="false">"আর দেখাবেন না"</string>
     <string name="common_downloads" formatted="false">"Downloads"</string>
     <string name="player_echo_freeze_tail" formatted="false">"ECHO FREEZE TAIL"</string>
     <string name="set_edit_streaming_addon" formatted="false">"Edit Streaming Addon"</string>
@@ -200,7 +200,7 @@
     <string name="profile_lastwave_discord" formatted="false">"LastWave Discord"</string>
     <string name="haptics_vocals_sub" formatted="false">"Lead vocal phrasing · 300–3,200 Hz"</string>
     <string name="player_likely_match" formatted="false">" • likely match"</string>
-    <string name="player_linked" formatted="false">"Linked"</string>
+    <string name="player_linked" formatted="false">"সংযুক্ত"</string>
     <string name="jam_listen_together" formatted="false">"LISTEN TOGETHER"</string>
     <string name="common_listening_stats" formatted="false">"Listening stats"</string>
     <string name="youtube_login_personalization_sub" formatted="false">"Log in to YouTube Music, or create a free account, to get personalized songs and queues."</string>
@@ -250,7 +250,7 @@
     <string name="set_rejected_value">"Rejected: %1$s"</string>
     <string name="player_remove_from_youtube_liked" formatted="false">"Remove from YouTube Liked"</string>
     <string name="player_reset_speed_and_pitch" formatted="false">"Reset speed and pitch"</string>
-    <string name="set_restore_backup" formatted="false">"Restore backup?"</string>
+    <string name="set_restore_backup" formatted="false">"ব্যাকআপ পুনরুদ্ধার করবেন?"</string>
     <string name="set_search_downloaded_albums" formatted="false">"Search downloaded albums..."</string>
     <string name="set_search_downloaded_artists" formatted="false">"Search downloaded artists..."</string>
     <string name="search_search_for_value">"Search for \"%1$s\""</string>
@@ -300,7 +300,7 @@
     <string name="set_transition_duration" formatted="false">"Transition Duration"</string>
     <string name="player_ultra_hd_4k" formatted="false">"Ultra HD 4K"</string>
     <string name="haptics_fallback" formatted="false">"Unavailable on this hardware (falling back to DSP)"</string>
-    <string name="pl_unknown_album" formatted="false">"Unknown Album"</string>
+    <string name="pl_unknown_album" formatted="false">"অজানা অ্যালবাম"</string>
     <string name="pl_unknown_artist" formatted="false">"Unknown Artist"</string>
     <string name="set_unreachable_value">"Unreachable: %1$s"</string>
     <string name="dl_hires_quality_sub" formatted="false">"Up to 24-bit / 192 kHz • Lossless FLAC"</string>
