@@ -75,6 +75,7 @@ fun OpeningSlide(
             .clipToBounds(),
     ) {
         val numeralSp = (maxWidth.value * 0.50f).coerceIn(150f, 210f).sp
+        val tailIndent = maxWidth * 0.34f
 
         Column(
             modifier = Modifier
@@ -117,7 +118,7 @@ fun OpeningSlide(
                         text = tail,
                         style = PrismType.numeral(numeralSp),
                         modifier = Modifier
-                            .padding(start = maxWidth * 0.34f, top = (numeralSp.value * 0.62f).dp)
+                            .padding(start = tailIndent, top = (numeralSp.value * 0.62f).dp)
                             .chromeSheen(elapsedMsProvider, ambientAnimated, delayMs = 1_750L)
                             .graphicsLayer {
                                 val p = WrappedTimeMath.finiteProgress(elapsedMsProvider(), 1400L, WrappedMotionSpec.EditorialEaseOut, delayMs = 180L, animated = animated)
