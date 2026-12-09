@@ -34,13 +34,14 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.lastwave.app.ui.common.ExpressiveMotion
+import com.lastwave.app.ui.common.LocalAmbientAnimationsActive
 import com.lastwave.app.ui.theme.LiquidGlassPreset
 import com.lastwave.app.ui.theme.LiquidGlassSurface
 import com.lastwave.app.ui.theme.LocalLiquidGlass
 import com.lastwave.app.ui.theme.liquidGlassChrome
 import com.lastwave.app.ui.theme.liquidGlassContainerColor
 
-private val LikedColor = Color(0xFFE91E63) // Vibrant pink-red
+internal val PlayerLikedColor = Color(0xFFE91E63) // Vibrant pink-red
 private val LikedBg = Color.White.copy(alpha = 0.92f)
 
 @Composable
@@ -52,6 +53,9 @@ internal fun PlayerLikeButton(
 ) {
     val playerForeground = LocalPlayerForeground.current
     val likeMotion = LocalPlayerLikeMotion.current
+    val ambientActive = LocalAmbientAnimationsActive.current
+    val reduceMotion = rememberPlayerReduceMotion()
+    val overlayHandlesUnlike = likeMotion != null && ambientActive && !reduceMotion
     val interaction = remember { MutableInteractionSource() }
     val pressed by interaction.collectIsPressedAsState()
     val pressScale by animateFloatAsState(
@@ -90,7 +94,7 @@ internal fun PlayerLikeButton(
     )
 
     val foreground by animateColorAsState(
-        targetValue = if (liked) LikedColor else playerForeground.copy(alpha = 0.85f),
+        targetValue = if (liked) PlayerLikedColor else playerForeground.copy(alpha = 0.85f),
         animationSpec = tween(durationMillis = 200, easing = FastOutSlowInEasing),
         label = "heartForeground",
     )
@@ -102,7 +106,10 @@ internal fun PlayerLikeButton(
             LiquidGlassPreset.PlayerControls,
             interactionSource = interaction,
         ),
-        onClick = onClick,
+        onClick = {
+            if (liked && overlayHandlesUnlike) likeMotion?.triggerUnlike()
+            onClick()
+        },
         interactionSource = interaction,
         shape = CircleShape,
         color = liquidGlassContainerColor(background),
@@ -127,7 +134,8 @@ internal fun PlayerLikeButton(
     ) {
         val iconSize = size * 0.52f
         Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-            if (fillProgress < 1f) {
+            val outlineVisible = if (overlayHandlesUnlike && !liked) true else fillProgress < 1f
+            if (outlineVisible) {
                 Icon(
                     imageVector = Icons.Rounded.FavoriteBorder,
                     contentDescription = null,
@@ -135,18 +143,26 @@ internal fun PlayerLikeButton(
                     modifier = Modifier
                         .size(iconSize)
                         .graphicsLayer {
-                            alpha = (1f - fillProgress).coerceIn(0f, 1f)
-                            val s = (1f - 0.2f * fillProgress).coerceIn(0.8f, 1f)
-                            scaleX = s
-                            scaleY = s
+                            if (overlayHandlesUnlike && !liked) {
+                                // Stationary unliked heart revealed cleanly as broken halves separate.
+                                alpha = 1f
+                                scaleX = 1f
+                                scaleY = 1f
+                            } else {
+                                alpha = (1f - fillProgress).coerceIn(0f, 1f)
+                                val s = (1f - 0.2f * fillProgress).coerceIn(0.8f, 1f)
+                                scaleX = s
+                                scaleY = s
+                            }
                         },
                 )
             }
-            if (fillProgress > 0f) {
+            val filledVisible = if (overlayHandlesUnlike) liked else fillProgress > 0f
+            if (filledVisible) {
                 Icon(
                     imageVector = Icons.Rounded.Favorite,
                     contentDescription = null,
-                    tint = LikedColor,
+                    tint = PlayerLikedColor,
                     modifier = Modifier
                         .size(iconSize)
                         .graphicsLayer {
