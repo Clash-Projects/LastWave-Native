@@ -143,6 +143,7 @@ internal fun ExpressiveTransportControls(
             modifier = Modifier.weight(1f, fill = false)
                 .widthIn(min = 64.dp, max = if (design == NowPlayingDesign.ORBIT) 80.dp else if (design == NowPlayingDesign.FOCUS) 112.dp else 160.dp)
                 .height(if (design == NowPlayingDesign.FOCUS) 64.dp else 72.dp)
+                .playerLikePauseTarget()
                 .graphicsLayer {
                     val s = scale * playPulse.value
                     scaleX = s
@@ -177,7 +178,7 @@ internal fun ExpressiveTransportControls(
             contentColor = sideContent,
             glassModifier = Modifier.liquidGlassChrome(shape, glass, LiquidGlassPreset.PlayerControls, interactionSource = nextInteraction),
             interactionSource = nextInteraction,
-            modifier = Modifier.size(52.dp).graphicsLayer { scaleX = nextScale; scaleY = nextScale },
+            modifier = Modifier.size(52.dp).playerLikeNextTarget().graphicsLayer { scaleX = nextScale; scaleY = nextScale },
         ) {
             Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                 Icon(Icons.Rounded.SkipNext, "Next", Modifier.size(28.dp).graphicsLayer { translationX = nextNudge.value })
