@@ -1564,6 +1564,7 @@
     <string name="recognize_cancel">Cancelar</string>
     <string name="recognize_close">Cerrar</string>
     <string name="recognize_search">Buscar en LastWave</string>
+    <string name="recognize_error_playback">This song could not be opened. Check your connection and try again.</string>
     <string name="recognize_retry">Reintentar</string>
     <string name="recognize_open_settings">Abrir ajustes</string>
     <string name="recognize_error_permission">Se necesita acceso al micrófono para escuchar la música.</string>
