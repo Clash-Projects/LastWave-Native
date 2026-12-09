@@ -96,8 +96,7 @@ internal fun PlayerLikeButton(
     )
 
     val foreground by animateColorAsState(
-        targetValue = if (liked) PlayerLikedColor else playerForeground.copy(alpha = 0.85f),
-        targetValue = if (liked) LikedColor else (solidContent ?: playerForeground.copy(alpha = 0.85f)),
+        targetValue = if (liked) PlayerLikedColor else (solidContent ?: playerForeground.copy(alpha = 0.85f)),
         animationSpec = tween(durationMillis = 200, easing = FastOutSlowInEasing),
         label = "heartForeground",
     )
