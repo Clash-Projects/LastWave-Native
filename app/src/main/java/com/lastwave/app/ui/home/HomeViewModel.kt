@@ -4,7 +4,6 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.lastwave.app.data.local.SessionPreferences
 import com.lastwave.app.data.local.awaitLoadedSession
-import com.lastwave.app.data.model.FriendEntry
 import com.lastwave.app.data.repository.HomeInitialData
 import com.lastwave.app.data.repository.HomeRepository
 import com.lastwave.app.data.repository.HomeSortMode
@@ -88,11 +87,7 @@ data class HomeUiState(
     val isLoading: Boolean = true,
     val isRefreshing: Boolean = false,
     val username: String = "",
-    /** The account whose data is currently loaded — equal to [username]
-     *  (the signed-in user) unless viewing a friend's profile via the
-     *  friend-switcher (tap the username pill), in which case this is the
-     *  friend's Last.fm username instead. Every list/stat on screen
-     *  reflects THIS account, not necessarily the signed-in one. */
+    /** The account whose data is currently loaded (the selected stats source's user). */
     val viewingUsername: String = "",
     val stats: HomeStats? = null,
     val nowPlaying: HomeTrack? = null,
@@ -109,10 +104,6 @@ data class HomeUiState(
     val page: Int = 1,
     val totalPages: Int = 1,
     val error: String? = null,
-    val friends: List<FriendEntry> = emptyList(),
-    val isLoadingFriends: Boolean = false,
-    val showFriendsSheet: Boolean = false,
-    val pinnedFriends: Set<String> = emptySet(),
     /**
      * True when Last.fm is NOT connected or temporarily unreachable and Stats
      * runs in Local Stats Mode (aggregated from the local Room database).
@@ -128,13 +119,7 @@ data class HomeUiState(
     val notice: String? = null,
     val statsSource: HomeStatsSource = HomeStatsSource.LOCAL,
     val statsSources: List<HomeStatsOption> = listOf(HomeStatsOption(HomeStatsSource.LOCAL)),
-) {
-    val isViewingFriend: Boolean get() = viewingUsername.isNotBlank() && viewingUsername != username
-
-    /** Pinned friends first (stable within each group — user.getfriends'
-     *  own order otherwise), for the friend-switcher sheet. */
-    val sortedFriends: List<FriendEntry> get() = friends.sortedByDescending { it.name in pinnedFriends }
-}
+)
 
 @Immutable
 sealed interface HomeRow {
@@ -251,7 +236,7 @@ private const val LISTEN_TICK_MS = 1_000L
 
 /** Bundles just the fields [HomeUiState.visibleRows] actually reads, so the
  *  background row-computation below only re-runs when one of them changes —
- *  not on every unrelated uiState update (e.g. the friends sheet opening). */
+ *  not on every unrelated uiState update. */
 private data class RowsKey(
     val allTracks: List<HomeTrack>,
     val sortMode: HomeSortMode,
@@ -271,7 +256,6 @@ class HomeViewModel @Inject constructor(
     private val tasteProfileProvider: com.lastwave.app.data.generate.TasteProfileProvider,
     private val sessionPreferences: SessionPreferences,
     private val themeRepository: ThemeRepository,
-    private val viewingProfileState: com.lastwave.app.data.repository.ViewingProfileState,
     private val settingsPreferences: com.lastwave.app.data.local.SettingsPreferences,
     private val scrobbleRepository: com.lastwave.app.data.repository.ScrobbleRepository,
     private val artworkRepository: com.lastwave.app.data.artwork.ArtworkRepository,
@@ -334,7 +318,6 @@ class HomeViewModel @Inject constructor(
         viewModelScope.launch(start = CoroutineStart.UNDISPATCHED) {
             settingsPreferences.settings.collect { misc ->
                 val preferred = HomeStatsSource.entries.firstOrNull { it.name == misc.statsProvider }
-                _uiState.update { it.copy(pinnedFriends = misc.pinnedFriends) }
                 requestedStatsSource.value = preferred
             }
         }
@@ -374,11 +357,7 @@ class HomeViewModel @Inject constructor(
                 val key = selection.key
                 _uiState.update { it.copy(statsSources = selection.options, isLastFmConnected = selection.lastFmConnected) }
                 if (loadedSelection == key) return@collect
-                val viewingFriend = key.source == HomeStatsSource.LAST_FM &&
-                    loadedSelection?.source == HomeStatsSource.LAST_FM &&
-                    loadedSelection?.username == key.username && _uiState.value.isViewingFriend
                 loadedSelection = key
-                if (viewingFriend) return@collect
                 // All requests here belong to the selected source, including metadata and paging.
                 statsScope.cancel()
                 statsScope = newStatsScope()
@@ -387,14 +366,12 @@ class HomeViewModel @Inject constructor(
                 pageLoadInFlight = false
                 cachedTopTracks = emptyList()
                 extraCursor = null
-                viewingProfileState.set(null)
                 activeExtra = key.extraService?.let { it to requireNotNull(key.extraAccount) }
                 _uiState.update {
                     HomeUiState(
                         username = key.username, viewingUsername = key.username,
                         statsSource = key.source, statsSources = selection.options,
                         isLastFmConnected = selection.lastFmConnected, extraService = key.extraService,
-                        pinnedFriends = it.pinnedFriends,
                     )
                 }
                 when (key.source) {
@@ -418,7 +395,7 @@ class HomeViewModel @Inject constructor(
                 .distinctUntilChanged()
                 .collect {
                     val state = _uiState.value
-                    if (!state.isViewingFriend && (state.statsSource == HomeStatsSource.LOCAL || state.isLocalStatsMode)) {
+                    if (state.statsSource == HomeStatsSource.LOCAL || state.isLocalStatsMode) {
                         val np = localNowPlayingTrack(musicPlayer.stateWithoutProgress.value, state.nowPlaying)
                         if (np != state.nowPlaying) {
                             notifyNowPlayingArtwork(np)
@@ -430,7 +407,7 @@ class HomeViewModel @Inject constructor(
         viewModelScope.launch {
             localStatsRepository.observeChanges().collect {
                 val state = _uiState.value
-                if (!state.isViewingFriend && (state.statsSource == HomeStatsSource.LOCAL || state.isLocalStatsMode)) {
+                if (state.statsSource == HomeStatsSource.LOCAL || state.isLocalStatsMode) {
                     refreshSilently()
                 }
             }
@@ -663,7 +640,7 @@ class HomeViewModel @Inject constructor(
             buildLocalUiLists(
                 local = local,
                 previousNowPlaying = _uiState.value.nowPlaying,
-                includeNowPlaying = !_uiState.value.isViewingFriend,
+                includeNowPlaying = true,
             )
         }
         currentCoroutineContext().ensureActive()
@@ -727,7 +704,7 @@ class HomeViewModel @Inject constructor(
     }
 
     /** Podium meta for a connected Last.fm account: top artists + albums for
-     *  [username] (own or friend) plus own taste tags. Each fetch fails
+     *  [username] plus own taste tags. Each fetch fails
      *  independently so one flaky call never clears the others. */
     private fun preloadTopMeta(username: String, period: String = "overall") {
         statsScope.launch(Dispatchers.IO) {
@@ -748,13 +725,8 @@ class HomeViewModel @Inject constructor(
                     _uiState.update { it.copy(topAlbums = albums.take(10)) }
                 }
         }
-        // Tags are personal (own taste), not the viewed friend's.
         if (!isLastFmUsername(_uiState.value.username)) {
             preloadLocalTags()
-            return
-        }
-        if (_uiState.value.isViewingFriend) {
-            _uiState.update { it.copy(topTags = emptyList()) }
             return
         }
         statsScope.launch(Dispatchers.IO) {
@@ -838,7 +810,6 @@ class HomeViewModel @Inject constructor(
                     statsSources = it.statsSources,
                     isLastFmConnected = it.isLastFmConnected,
                     sortMode = if (it.isLocalStatsMode) HomeSortMode.RECENT else it.sortMode,
-                    pinnedFriends = it.pinnedFriends,
                 )
             }
         } else if (!silent) _uiState.update { it.copy(isRefreshing = true, error = null) }
@@ -909,7 +880,6 @@ class HomeViewModel @Inject constructor(
     fun selectStatsSource(source: HomeStatsSource) {
         if (_uiState.value.statsSources.none { it.source == source }) return
         requestedStatsSource.value = source
-        if (_uiState.value.statsSource == source && _uiState.value.isViewingFriend) returnToOwnProfile()
     }
 
     private fun loadLocalStats(refresh: Boolean = false, silent: Boolean = false) {
@@ -948,7 +918,7 @@ class HomeViewModel @Inject constructor(
         }
         // When degraded to local stats while signed in, pull-to-refresh must
         // retry Last.fm instead of trapping the user until relogin.
-        if (_uiState.value.isLocalStatsMode && !_uiState.value.isViewingFriend) {
+        if (_uiState.value.isLocalStatsMode) {
             statsScope.launch(Dispatchers.IO) {
                 _uiState.update { it.copy(isRefreshing = true) }
                 val session = sessionPreferences.awaitLoadedSession()
@@ -1106,59 +1076,6 @@ class HomeViewModel @Inject constructor(
         }
     }
 
-    /** Opens the friend-switcher sheet — lazily loads the signed-in user's
-     *  own friends list (user.getfriends) the first time it's opened. */
-    fun openFriendsSheet() {
-        if (_uiState.value.statsSource != HomeStatsSource.LAST_FM) return
-        _uiState.update { it.copy(showFriendsSheet = true) }
-        if (_uiState.value.friends.isEmpty()) {
-            statsScope.launch(Dispatchers.IO) {
-                _uiState.update { it.copy(isLoadingFriends = true) }
-                val result = homeRepository.fetchFriends()
-                currentCoroutineContext().ensureActive()
-                result.fold(
-                    onSuccess = { list ->
-                        currentCoroutineContext().ensureActive()
-                        _uiState.update { it.copy(friends = list, isLoadingFriends = false) }
-                    },
-                    onFailure = { _uiState.update { it.copy(isLoadingFriends = false) } },
-                )
-            }
-        }
-    }
-
-    fun dismissFriendsSheet() {
-        _uiState.update { it.copy(showFriendsSheet = false) }
-    }
-
-    fun toggleFriendPinned(username: String) {
-        viewModelScope.launch { settingsPreferences.toggleFriendPinned(username) }
-    }
-
-    /** Switches the whole Home screen over to a friend's data — every
-     *  fetch (recent tracks, stats, top tracks for every period) re-runs
-     *  for [friend]'s username instead of the signed-in one. */
-    fun viewFriend(friend: FriendEntry) {
-        if (_uiState.value.statsSource != HomeStatsSource.LAST_FM) return
-        _uiState.update { it.copy(showFriendsSheet = false) }
-        viewingProfileState.set(friend.name)
-        loadForUsername(friend.name)
-    }
-
-    /** Switches back to the signed-in user's own data. */
-    fun returnToOwnProfile() {
-        viewingProfileState.set(null)
-        if (_uiState.value.statsSource == HomeStatsSource.LOCAL) {
-            loadLocalStats()
-            return
-        }
-        activeExtra?.let { (service, account) ->
-            loadExtraStats(service, account, initial = true)
-            return
-        }
-        loadForUsername(_uiState.value.username)
-    }
-
     private fun loadForUsername(username: String, isConnectedSession: Boolean? = null) {
         profileLoadJob?.cancel()
         profileLoadJob = statsScope.launch(Dispatchers.IO) {
@@ -1216,7 +1133,7 @@ class HomeViewModel @Inject constructor(
                 },
                 onFailure = { e ->
                     // Own profile failing (e.g. offline / cold-start timeout)
-                    // degrades to local mode; friend failures stay errors.
+                    // degrades to local mode.
                     if (isOwnProfile) {
                         if (!tryLoadLocalStats(username, isConnected = connected)) {
                             _uiState.update {
@@ -1242,7 +1159,7 @@ class HomeViewModel @Inject constructor(
         }
         // Recover automatically to Last.fm when signed in if earlier cold-start
         // fell back to local stats; otherwise refresh Room aggregates cheaply.
-        if (_uiState.value.isLocalStatsMode && !_uiState.value.isViewingFriend) {
+        if (_uiState.value.isLocalStatsMode) {
             statsScope.launch(Dispatchers.IO) {
                 val session = sessionPreferences.awaitLoadedSession()
                 val connected = isLastFmUsername(session.username) && session.apiKey.isNotBlank()
@@ -1254,9 +1171,7 @@ class HomeViewModel @Inject constructor(
                     result?.onSuccess { data ->
                         currentCoroutineContext().ensureActive()
                         if (activeExtra != null) return@launch
-                        if (!_uiState.value.isViewingFriend) {
-                            applyLastFmInitialData(session.username, data, connected = true)
-                        }
+                        applyLastFmInitialData(session.username, data, connected = true)
                         recovered = true
                     }
                     if (recovered) return@launch
@@ -1319,7 +1234,7 @@ class HomeViewModel @Inject constructor(
         // stay manual-refresh only.
         val current = _uiState.value
         if (current.extraService != null && !current.isLoading) refreshSilently()
-        if (!current.isLoading && !current.isViewingFriend &&
+        if (!current.isLoading &&
             (current.statsSource == HomeStatsSource.LOCAL ||
                 (current.isLocalStatsMode && current.statsSource == HomeStatsSource.LAST_FM))
         ) {
@@ -1333,9 +1248,7 @@ class HomeViewModel @Inject constructor(
         }
         // Counts your own listening on top of the lifetime estimate. Keyed on the
         // stale Last.fm nowPlaying (no longer polled) it kept counting after playback stopped.
-        combine(musicPlayer.state.map { it.isPlaying }, _uiState.map { it.isViewingFriend }) { playing, friend ->
-            playing && !friend
-        }.distinctUntilChanged().collectLatest { counting ->
+        musicPlayer.state.map { it.isPlaying }.distinctUntilChanged().collectLatest { counting ->
             while (counting) {
                 delay(LISTEN_TICK_MS)
                 _listenElapsedSeconds.update { it + 1 }

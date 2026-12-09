@@ -206,8 +206,6 @@
     <string name="home_section_charts_sub">Top listeler</string>
     <string name="home_section_releases_title">Yeni çıkanlar</string>
     <string name="home_section_releases_sub">Taze single ve albümler</string>
-    <string name="home_section_friends_title">Arkadaşlarınız</string>
-    <string name="home_section_friends_sub">Arkadaş dinleme hareketleri</string>
 
     <string name="settings_downloads_sub">%1$d şarkı • %2$s • Music/%3$s</string>
     <string name="settings_downloads_sub_structured">%1$d şarkı • %2$s • Music/%3$s • %4$s</string>
@@ -630,8 +628,6 @@
     <string name="feed_trending_sub">Şu an en popülerler • çalmak için sıraya dokunun</string>
     <string name="feed_releases">Yeni çıkanlar</string>
     <string name="feed_releases_sub">Taze single ve albümler</string>
-    <string name="feed_friends">Arkadaşlarınız</string>
-    <string name="feed_friends_sub">Dinleme çevrenizdekiler</string>
     <string name="feed_footer_default">Zevkinize göre sizin için hazırlandı</string>
     <string name="feed_footer_updated">%1$s güncellendi • Zevkinize göre sizin için hazırlandı</string>
     <string name="feed_ago_min">%1$d dk önce</string>
@@ -650,7 +646,6 @@
 
     <!-- Ana sayfa -->
     <string name="home_no_tracks">Henüz parça yok</string>
-    <string name="home_switch_profile_cd">Profil değiştir</string>
     <string name="home_listen_time_cd">Tahmini toplam dinleme süresi</string>
     <string name="home_view_genres_cd">Türleri gör</string>
     <string name="home_menu_cd">Menü</string>
@@ -707,21 +702,17 @@
     <!-- Arama -->
     <string name="search_cd">Ara</string>
     <string name="search_clear_cd">Temizle</string>
-    <string name="search_hint_users">Last.fm kullanıcılarında ara…</string>
     <string name="search_hint_yt">YouTube Music’te ara…</string>
     <string name="search_tab_tracks">Parçalar</string>
     <string name="search_tab_artists">Sanatçılar</string>
     <string name="search_tab_albums">Albümler</string>
     <string name="search_tab_playlists">Listeler</string>
-    <string name="search_tab_users">Kullanıcılar</string>
     <string name="search_recent">Son aramalar</string>
     <string name="search_clear_all">Tümünü temizle</string>
     <string name="search_explore">Türleri ve havaları keşfet</string>
     <string name="search_no_results">“%1$s” için sonuç bulunamadı</string>
     <string name="search_insert_cd">Arama çubuğuna ekle</string>
     <string name="search_remove_cd">Geçmişten kaldır</string>
-    <string name="search_follow_cd">Last.fm’de %1$s takip et</string>
-    <string name="search_unfollow_cd">Last.fm’de %1$s takibi bırak</string>
     <string name="search_open_playlist_cd">Listeyi aç</string>
     <string name="search_play_top_cd">En iyi sonucu çal</string>
 
@@ -971,43 +962,7 @@
     <string name="ytimp_type_rom">%1$s içe aktarma bu ROM’da desteklenmiyor</string>
 
     <!-- Arkadaş profili -->
-    <string name="fr_open_lfm_cd">Last.fm profilini aç</string>
-    <string name="fr_pin_cd">Arkadaşı sabitle</string>
-    <string name="fr_unpin_cd">Arkadaş sabitini kaldır</string>
-    <string name="fr_loading">%1$s profili yükleniyor</string>
-    <string name="fr_load_fail">Arkadaş profili yüklenemedi</string>
-    <string name="fr_load_error">Arkadaş profili yüklenemedi</string>
-    <string name="fr_tab_recent">Son</string>
-    <string name="fr_tab_tracks">En İyi Parçalar</string>
-    <string name="fr_tab_artists">En İyi Sanatçılar</string>
-    <string name="fr_empty_recent">Bu arkadaş için son scrobble bulunamadı.</string>
-    <string name="fr_empty_tracks">Bu dönem için en iyi parça yok.</string>
-    <string name="fr_empty_artists">Bu arkadaş için en iyi sanatçı yok.</string>
-    <string name="fr_period_all">Genel</string>
-    <string name="fr_period_7d">7 Gün</string>
-    <string name="fr_period_30d">30 Gün</string>
-    <string name="fr_badge_plays">%1$d dinlenme</string>
-    <string name="fr_badge_lfm">Last.fm Arkadaşı</string>
-    <string name="fr_listen_along">Birlikte Dinle</string>
     <string name="fr_start_mix">Mix Başlat</string>
-    <string name="fr_time_now">Az önce</string>
-    <string name="fr_time_min">%1$d dk önce</string>
-    <string name="fr_time_hour">%1$d sa önce</string>
-    <string name="fr_time_yesterday">Dün</string>
-    <string name="fr_time_day">%1$d gün önce</string>
-    <string name="fr_date">%1$d %2$s</string>
-    <string name="fr_month_jan">Oca</string>
-    <string name="fr_month_feb">Şub</string>
-    <string name="fr_month_mar">Mar</string>
-    <string name="fr_month_apr">Nis</string>
-    <string name="fr_month_may">May</string>
-    <string name="fr_month_jun">Haz</string>
-    <string name="fr_month_jul">Tem</string>
-    <string name="fr_month_aug">Ağu</string>
-    <string name="fr_month_sep">Eyl</string>
-    <string name="fr_month_oct">Eki</string>
-    <string name="fr_month_nov">Kas</string>
-    <string name="fr_month_dec">Ara</string>
 
     <!-- Şarkı sözü görünümleri -->
     <string name="ly_word_sync">KELİME EŞİTLEME</string>

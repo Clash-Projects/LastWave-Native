@@ -288,7 +288,6 @@ fun SearchScreen(
                                     if (state.query.isEmpty()) {
                                         Text(
                                             text = when (state.tab) {
-                                                SearchTab.USERS -> stringResource(R.string.search_hint_users)
                                                 SearchTab.LOCAL -> stringResource(R.string.search_hint_local)
                                                 else -> stringResource(R.string.search_hint_yt)
                                             },
@@ -595,7 +594,7 @@ fun SearchScreen(
                                         bottom = 24.dp + LocalMiniPlayerScrollClearance.current + safeDrawingBottomPadding(),
                                     ),
                                 ) {
-                                    if (topResult != null && state.tab != SearchTab.USERS) {
+                                    if (topResult != null) {
                                         val isTopPlaying = (state.tab == SearchTab.TRACKS || state.tab == SearchTab.LOCAL || state.tab == SearchTab.PODCASTS) && playbackState.isPlaying &&
                                             playbackState.current?.title.equals(topResult.name, ignoreCase = true) &&
                                             (topResult.artist.isNullOrBlank() || playbackState.current?.artist.equals(topResult.artist, ignoreCase = true))
@@ -625,7 +624,7 @@ fun SearchScreen(
                                         }
                                     }
 
-                                    val displayResults = if (state.tab == SearchTab.USERS) state.results else otherResults
+                                    val displayResults = otherResults
                                     itemsIndexed(
                                         displayResults,
                                         key = { index, item -> "${item.entityId ?: item.url.ifBlank { "${item.name}_${item.artist.orEmpty()}" }}_$index" },
@@ -663,7 +662,7 @@ fun SearchScreen(
                                                     SearchTab.TRACKS, SearchTab.LOCAL, SearchTab.PODCASTS -> TrackMenuTarget.Track(item.name, item.artist.orEmpty(), item.url)
                                                     SearchTab.ARTISTS -> TrackMenuTarget.Artist(item.name, item.url)
                                                     SearchTab.ALBUMS -> TrackMenuTarget.Album(item.name, item.artist.orEmpty(), item.url)
-                                                    SearchTab.PLAYLISTS, SearchTab.USERS -> null
+                                                    SearchTab.PLAYLISTS -> null
                                                 }
                                             },
                                         )
@@ -767,7 +766,6 @@ private fun TopResultCard(
                 SearchTab.ARTISTS -> Icons.Rounded.Person
                 SearchTab.ALBUMS -> Icons.Rounded.Album
                 SearchTab.PLAYLISTS -> Icons.AutoMirrored.Rounded.QueueMusic
-                SearchTab.USERS -> Icons.Rounded.Person
             }
             Box(
                 modifier = Modifier
@@ -802,7 +800,6 @@ private fun TopResultCard(
                             SearchTab.ARTISTS -> textContext.getString(R.string.search_top_artist)
                             SearchTab.ALBUMS -> textContext.getString(R.string.search_top_album)
                             SearchTab.PLAYLISTS -> textContext.getString(R.string.search_top_playlist)
-                            SearchTab.USERS -> textContext.getString(R.string.search_user)
                         },
                         style = MaterialTheme.typography.labelSmall,
                         fontWeight = FontWeight.ExtraBold,
@@ -824,7 +821,6 @@ private fun TopResultCard(
                     SearchTab.ALBUMS -> item.artist.orEmpty()
                     SearchTab.PLAYLISTS -> item.subtitle.orEmpty()
                     SearchTab.ARTISTS -> item.subtitle.orEmpty().ifBlank { "Artist" }
-                    SearchTab.USERS -> item.artist.orEmpty()
                 }
                 if (subtitle.isNotBlank()) {
                         Text(
@@ -1030,17 +1026,6 @@ private fun SearchResultRow(
     onMenu: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
-    val context = LocalContext.current
-    fun openLastFm(path: String) {
-        val base = item.url.ifBlank { "https://www.last.fm/user/${item.name}" }.trimEnd('/')
-        try {
-            context.startActivity(
-                android.content.Intent(android.content.Intent.ACTION_VIEW, android.net.Uri.parse("$base$path"))
-                    .addFlags(android.content.Intent.FLAG_ACTIVITY_NEW_TASK),
-            )
-        } catch (e: Exception) { }
-    }
-
     Row(
         modifier = modifier
             .fillMaxWidth()
@@ -1052,7 +1037,6 @@ private fun SearchResultRow(
                 else MaterialTheme.colorScheme.surfaceContainer,
             )
             .combinedClickable(
-                enabled = tab != SearchTab.USERS,
                 onClick = onClick,
                 onLongClick = if (tab == SearchTab.TRACKS || tab == SearchTab.LOCAL) onLongClick else onMenu,
             )
@@ -1070,7 +1054,6 @@ private fun SearchResultRow(
             SearchTab.ARTISTS -> Icons.Rounded.Person
             SearchTab.ALBUMS -> Icons.Rounded.Album
             SearchTab.PLAYLISTS -> Icons.AutoMirrored.Rounded.QueueMusic
-            SearchTab.USERS -> Icons.Rounded.Person
         }
         Box(modifier = Modifier.size(48.dp)) {
             ArtworkImage(
@@ -1078,7 +1061,7 @@ private fun SearchResultRow(
                 artist = item.artist.orEmpty(),
                 embeddedUrl = item.artworkUrl,
                 fallbackIcon = fallback,
-                modifier = Modifier.fillMaxSize().clip(if (tab == SearchTab.ARTISTS || tab == SearchTab.USERS) CircleShape else RoundedCornerShape(4.dp)),
+                modifier = Modifier.fillMaxSize().clip(if (tab == SearchTab.ARTISTS) CircleShape else RoundedCornerShape(4.dp)),
             )
             if (isPlaying) {
                 com.lastwave.app.ui.player.PlayingWaveBars(
@@ -1102,20 +1085,12 @@ private fun SearchResultRow(
                 SearchTab.ALBUMS -> item.subtitle ?: item.artist.orEmpty()
                 SearchTab.PLAYLISTS -> item.subtitle.orEmpty()
                 SearchTab.ARTISTS -> item.subtitle.orEmpty()
-                SearchTab.USERS -> listOfNotNull(item.artist, item.listeners?.let { "$it scrobbles" }).joinToString(" \u2022 ")
             }
             if (subtitle.isNotBlank()) {
                 Text(subtitle, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
         }
-        if (tab == SearchTab.USERS) {
-            IconButton(onClick = { openLastFm("/+addfriend") }) {
-                Icon(Icons.Rounded.PersonAdd, contentDescription = stringResource(R.string.search_follow_cd, item.name))
-            }
-            IconButton(onClick = { openLastFm("/+removefriend") }) {
-                Icon(Icons.Rounded.PersonRemove, contentDescription = stringResource(R.string.search_unfollow_cd, item.name))
-            }
-        } else if (tab != SearchTab.PLAYLISTS && item.entityId?.startsWith("offline_playlist:") != true) {
+        if (tab != SearchTab.PLAYLISTS && item.entityId?.startsWith("offline_playlist:") != true) {
             com.lastwave.app.ui.common.OverflowMenuButton(onClick = onMenu)
         }
     }
@@ -1134,7 +1109,6 @@ private fun SearchFilterPills(
         SearchTab.ARTISTS to R.string.search_tab_artists,
         SearchTab.ALBUMS to R.string.search_tab_albums,
         SearchTab.PLAYLISTS to R.string.search_tab_playlists,
-        SearchTab.USERS to R.string.search_tab_users,
     )
     val colors = FilledTonalToggleButtonDefaults.filledTonalToggleButtonColors(
         containerColor = MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.72f),

@@ -142,10 +142,7 @@ import kotlinx.coroutines.flow.map
 @Composable
 internal fun HeaderRow(
     displayUsername: String,
-    isViewingFriend: Boolean,
-    onClick: () -> Unit,
     viewModel: HomeViewModel,
-    friendsEnabled: Boolean = true,
 ) {
     Row(
         modifier = Modifier.fillMaxWidth().padding(start = 16.dp, end = 16.dp, top = 4.dp, bottom = 2.dp),
@@ -153,11 +150,9 @@ internal fun HeaderRow(
         horizontalArrangement = Arrangement.SpaceBetween,
     ) {
         Surface(
-            onClick = onClick,
-            enabled = friendsEnabled,
             modifier = Modifier.weight(1f, fill = false).padding(end = 8.dp),
             shape = BadgePillShape,
-            color = if (isViewingFriend) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainerHigh,
+            color = MaterialTheme.colorScheme.surfaceContainerHigh,
         ) {
             Row(
                 modifier = Modifier.padding(horizontal = 14.dp, vertical = 6.dp),
@@ -167,19 +162,10 @@ internal fun HeaderRow(
                     displayUsername.ifBlank { "—" },
                     style = MaterialTheme.typography.labelLarge,
                     fontWeight = FontWeight.SemiBold,
-                    color = if (isViewingFriend) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface,
+                    color = MaterialTheme.colorScheme.onSurface,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
-                if (isViewingFriend) {
-                    Spacer(Modifier.width(6.dp))
-                    Icon(
-                        Icons.Rounded.People,
-                        contentDescription = stringResource(R.string.home_switch_profile_cd),
-                        modifier = Modifier.size(15.dp),
-                        tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                    )
-                }
             }
         }
 

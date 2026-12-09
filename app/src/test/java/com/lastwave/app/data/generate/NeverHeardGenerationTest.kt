@@ -14,7 +14,6 @@ import com.lastwave.app.data.naming.PlaylistNamer
 import com.lastwave.app.data.network.LastFmApiService
 import com.lastwave.app.data.playlist.PlaylistRepository
 import com.lastwave.app.data.playlist.SavedPlaylist
-import com.lastwave.app.data.repository.ViewingProfileState
 import com.lastwave.app.ui.generate.GenerateMode
 import io.mockk.coEvery
 import io.mockk.every
@@ -47,7 +46,6 @@ class NeverHeardGenerationTest {
         val recommendationExclusionDao: RecommendationExclusionDao = mockk(relaxed = true)
         val tasteProfileProvider: TasteProfileProvider = mockk(relaxed = true)
         val playlistRepository: PlaylistRepository = mockk(relaxed = true)
-        val viewingProfileState: ViewingProfileState = mockk(relaxed = true)
         val innerTube: InnerTubeMusicApi = mockk(relaxed = true)
         val recommendationRepository: com.lastwave.app.data.recommend.RecommendationRepository =
             mockk(relaxed = true)
@@ -57,7 +55,6 @@ class NeverHeardGenerationTest {
         every { sessionPreferences.session } returns MutableStateFlow(
             SessionData(username = "testuser", apiKey = "")
         )
-        every { viewingProfileState.viewingUsername } returns MutableStateFlow(null)
 
         // 1. Setup TasteProfile with heard songs across scrobbles, top tracks, YT Music recent and likes
         val heardRecent = GeneratedTrack(name = "Heard Recent Track", artist = "Artist One", url = "https://music.youtube.com/watch?v=11111111111")
@@ -177,7 +174,6 @@ class NeverHeardGenerationTest {
             recommendationExclusionDao = recommendationExclusionDao,
             tasteProfileProvider = tasteProfileProvider,
             playlistRepository = playlistRepository,
-            viewingProfileState = viewingProfileState,
             innerTube = innerTube,
             recommendationRepository = recommendationRepository,
             songPlayStatsDao = songPlayStatsDao,

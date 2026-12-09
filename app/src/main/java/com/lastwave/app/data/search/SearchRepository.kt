@@ -27,7 +27,7 @@ import java.net.URLEncoder
 import javax.inject.Inject
 import javax.inject.Singleton
 
-enum class SearchTab { TRACKS, LOCAL, PODCASTS, ARTISTS, ALBUMS, PLAYLISTS, USERS }
+enum class SearchTab { TRACKS, LOCAL, PODCASTS, ARTISTS, ALBUMS, PLAYLISTS }
 
 @Immutable
 data class SearchResultItem(
@@ -159,11 +159,6 @@ class SearchRepository @Inject constructor(
                     durationMs = episode.durationMs,
                     showId = episode.showId,
                 )
-            }
-            // No shared key: user search needs a personal key, otherwise empty.
-            SearchTab.USERS -> {
-                val key = sessionPreferences.awaitLoadedSession().apiKey
-                if (key.isBlank()) emptyList() else lookupUser(key, trimmed)
             }
         }.filter { it.name.isNotBlank() }
 
@@ -331,37 +326,6 @@ class SearchRepository @Inject constructor(
                 keep
             }.take(limit)
         }
-
-    private suspend fun lookupUser(key: String, username: String): List<SearchResultItem> {
-        val response = api.get(
-            mapOf(
-                "method" to "user.getinfo",
-                "user" to username.trim(),
-                "api_key" to key,
-                "format" to "json",
-            ),
-        )
-        val body = response.body()?.string() ?: return emptyList()
-        if (!response.isSuccessful) return emptyList()
-        val user = json.parseToJsonElement(body).jsonObject["user"]?.jsonObject ?: return emptyList()
-        val name = (user["name"] as? JsonPrimitive)?.content.orEmpty()
-        if (name.isBlank()) return emptyList()
-        val images = user["image"]?.let { GenerateJson.asObjectList(it) }.orEmpty()
-        val avatarUrl = images.lastOrNull {
-            (it["#text"] as? JsonPrimitive)?.content?.isNotBlank() == true
-        }?.get("#text")?.let { (it as? JsonPrimitive)?.content }
-        val realName = (user["realname"] as? JsonPrimitive)?.content
-        val playcount = (user["playcount"] as? JsonPrimitive)?.content
-        return listOf(
-            SearchResultItem(
-                name = name,
-                artist = realName?.takeIf(String::isNotBlank),
-                url = (user["url"] as? JsonPrimitive)?.content.orEmpty(),
-                listeners = playcount,
-                artworkUrl = avatarUrl,
-            ),
-        )
-    }
 
     private fun queueTitleKey(title: String): String = title
         .lowercase()

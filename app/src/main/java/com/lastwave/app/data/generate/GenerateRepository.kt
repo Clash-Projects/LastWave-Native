@@ -58,7 +58,6 @@ class GenerateRepository @Inject constructor(
     private val recommendationExclusionDao: RecommendationExclusionDao,
     private val tasteProfileProvider: TasteProfileProvider,
     private val playlistRepository: PlaylistRepository,
-    private val viewingProfileState: com.lastwave.app.data.repository.ViewingProfileState,
     private val innerTube: com.lastwave.app.data.music.InnerTubeMusicApi,
     private val recommendationRepository: RecommendationRepository,
     private val songPlayStatsDao: SongPlayStatsDao,
@@ -135,11 +134,8 @@ class GenerateRepository @Inject constructor(
 
 
 
-    /** Whichever profile is currently being viewed on Home (see
-     *  ViewingProfileState) — a friend's username if the friend-switcher is
-     *  active there, otherwise the signed-in session's own username. */
-    private suspend fun username(): String =
-        viewingProfileState.viewingUsername.value ?: sessionPreferences.awaitLoadedSession().username
+    /** The signed-in Last.fm username. */
+    private suspend fun username(): String = sessionPreferences.awaitLoadedSession().username
 
     // ── Shared helpers — exact ports of shuffleArray / deduplicateTracks / _precheckTracks ──
 

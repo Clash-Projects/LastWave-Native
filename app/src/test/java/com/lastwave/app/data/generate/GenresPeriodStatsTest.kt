@@ -5,7 +5,6 @@ import com.lastwave.app.data.local.SessionData
 import com.lastwave.app.data.local.SessionPreferences
 import com.lastwave.app.data.music.InnerTubeMusicApi
 import com.lastwave.app.data.repository.LocalStatsRepository
-import com.lastwave.app.data.repository.ViewingProfileState
 import com.lastwave.app.data.scrobbler.ExtraScrobblerPreferences
 import com.lastwave.app.data.scrobbler.ExtraService
 import com.lastwave.app.data.scrobbler.ExtraStatsRepository
@@ -51,7 +50,6 @@ class GenresPeriodStatsTest {
             preferences,
             generator,
             profiles,
-            ViewingProfileState(),
             extraPrefs,
             listenBrainzClient,
             extraStatsRepository,

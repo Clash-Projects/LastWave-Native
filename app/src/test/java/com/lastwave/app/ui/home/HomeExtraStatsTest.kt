@@ -22,7 +22,6 @@ import com.lastwave.app.data.repository.LocalStatsRepository
 import com.lastwave.app.data.repository.RecentTracksPage
 import com.lastwave.app.data.repository.ScrobbleRepository
 import com.lastwave.app.data.repository.ThemeRepository
-import com.lastwave.app.data.repository.ViewingProfileState
 import com.lastwave.app.data.scrobbler.ExtraScrobblerPreferences
 import com.lastwave.app.data.scrobbler.ExtraScrobblers
 import com.lastwave.app.data.scrobbler.ExtraService
@@ -121,7 +120,6 @@ class HomeExtraStatsTest {
         tasteProfileProvider = taste,
         sessionPreferences = sessions,
         themeRepository = mockk<ThemeRepository>(relaxed = true),
-        viewingProfileState = ViewingProfileState(),
         settingsPreferences = settings,
         scrobbleRepository = submissions,
         artworkRepository = mockk<ArtworkRepository>(relaxed = true),
@@ -157,7 +155,6 @@ class HomeExtraStatsTest {
         val state = vm.awaitState { !it.isLoading && it.stats?.scrobbles == 7L }
         assertThat(state.extraService).isEqualTo(ExtraService.LISTENBRAINZ)
         assertThat(state.username).isEqualTo("brainz-user")
-        assertThat(state.isViewingFriend).isFalse()
         assertThat(state.isLocalStatsMode).isFalse()
         assertThat(state.isLastFmConnected).isFalse()
         assertThat(state.allTracks.single().name).isEqualTo("Song")

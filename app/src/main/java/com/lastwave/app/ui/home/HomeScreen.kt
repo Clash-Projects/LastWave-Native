@@ -166,7 +166,6 @@ fun HomeScreen(
     onOpenDiscover: () -> Unit,
     onOpenGenres: () -> Unit = {},
     onOpenListeningStats: () -> Unit = {},
-    onOpenFriends: () -> Unit,
     onOpenDownloads: () -> Unit = {},
     avatarUrl: String? = null,
     viewModel: HomeViewModel = hiltViewModel(),
@@ -204,8 +203,7 @@ fun HomeScreen(
             Column(Modifier.fillMaxSize().padding(scaffoldPadding).safeHorizontalContentPadding()) {
                 HeaderRow(
                     displayUsername = uiState.username.ifBlank { "On this device" },
-                    isViewingFriend = false, onClick = onOpenFriends, viewModel = viewModel,
-                    friendsEnabled = uiState.statsSource == HomeStatsSource.LAST_FM,
+                    viewModel = viewModel,
                 )
                 Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
                     com.lastwave.app.ui.common.ExpressiveLoadingIndicator(message = "Loading your listening history")
@@ -231,22 +229,18 @@ fun HomeScreen(
             ) {
             HeaderRow(
                 displayUsername = when {
-                    uiState.isViewingFriend -> uiState.viewingUsername
                     uiState.username.isNotBlank() -> uiState.username
                     uiState.isLocalStatsMode -> "On this device"
                     else -> uiState.username
                 },
-                isViewingFriend = uiState.isViewingFriend,
-                onClick = onOpenFriends,
                 viewModel = viewModel,
-                friendsEnabled = uiState.statsSource == HomeStatsSource.LAST_FM,
             )
             Spacer(Modifier.height(2.dp))
 
             val stats = uiState.stats
             if (stats != null) {
                 // Honest label: local Room aggregates are plays, not global scrobbles.
-                val headlineLabel = if (uiState.isLocalStatsMode && !uiState.isViewingFriend) "Plays" else "Scrobbles"
+                val headlineLabel = if (uiState.isLocalStatsMode) "Plays" else "Scrobbles"
                 // Banner and card condense into one row as the list scrolls up,
                 // and open again when the list is scrolled back to its top.
                 CollapsingStatsHeader(
