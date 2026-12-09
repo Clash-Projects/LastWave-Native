@@ -33,8 +33,8 @@
 
 ## Sponsors
 
-- **Code Review By Greptile** — [![Greptile: The War on Bugs](https://www.greptile.com/badge.svg)](https://www.greptile.com/?utm_source=oss_badge&utm_medium=readme&utm_campaign=greptile_for_open_source)
-- **Translations** — [![Crowdin](https://badges.crowdin.net/lastwave-native/localized.svg)](https://crowdin.com/project/lastwave-native)
+- **Code Review By Greptile** — <a href="https://www.greptile.com/?utm_source=oss_badge&utm_medium=readme&utm_campaign=greptile_for_open_source" target="_blank"><img src="https://www.greptile.com/badge.svg" alt="Greptile: The War on Bugs" height="20" /></a>
+- **Translations** — <a href="https://crowdin.com/project/lastwave-native" target="_blank"><img src="https://badges.crowdin.net/lastwave-native/localized.svg" alt="Crowdin Localization" height="20" /></a>
 
 ---
 
