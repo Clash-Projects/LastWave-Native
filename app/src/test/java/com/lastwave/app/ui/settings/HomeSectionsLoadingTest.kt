@@ -177,4 +177,19 @@ class HomeSectionsLoadingTest {
         assertThat(ALL_DEFAULT_UNIVERSAL_SECTIONS.map { it.id })
             .containsAtLeast("hero_greeting", "infinite_radio", "quick_tiles")
     }
+
+    @Test
+    fun fixedPositionHeroRowsIgnoreReorderAndPinActions() {
+        initialSettings.complete(MiscSettings())
+        val initialOrder = viewModel.uiState.value.sections.map { it.id }
+
+        viewModel.moveSection(0, 3)
+        viewModel.moveSectionLive(1, 3)
+        viewModel.togglePin("hero_greeting")
+        viewModel.togglePin("infinite_radio")
+
+        assertThat(viewModel.uiState.value.sections.map { it.id }).isEqualTo(initialOrder)
+        assertThat(viewModel.uiState.value.pinnedSections).isEmpty()
+        coVerify(exactly = 0) { preferences.saveUniversalHomeSections(any(), any(), any()) }
+    }
 }
