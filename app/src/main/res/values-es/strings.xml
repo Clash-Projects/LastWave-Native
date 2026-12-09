@@ -36,11 +36,11 @@
     <string name="wave_widget_playlist_liked">Me gusta</string>
     <string name="wave_widget_playlist_recent">Recientes</string>
     <string name="wave_widget_playlist_most_played">Más escuchadas</string>
-    <string name="wave_widget_preview_title">Midnight Current</string>
+    <string name="wave_widget_preview_title">Corriente medianoche</string>
     <string name="wave_widget_preview_artist">Radio LastWave</string>
-    <string name="wave_widget_preview_next_one">Afterglow &#183; Lumen</string>
-    <string name="wave_widget_preview_next_two">Low Tide &#183; Nocturne</string>
-    <string name="wave_widget_preview_next_three">Signal Bloom &#183; Arc</string>
+    <string name="wave_widget_preview_next_one">Después de &#183; Lumen</string>
+    <string name="wave_widget_preview_next_two">Bajo Piedra &#183; Nocturne</string>
+    <string name="wave_widget_preview_next_three">Señal Bloom &#183; Arco</string>
     <string name="wave_widget_preview_playlist_four">Mix para concentrarse</string>
     <string name="wave_widget_preview_playlist_five">Ruta nocturna</string>
     <!-- Bottom navigation -->
@@ -62,7 +62,7 @@
     <string name="settings_language_system">Predeterminado del sistema</string>
     <string name="settings_language_system_sub">Seguir el idioma del dispositivo</string>
     <string name="settings_language_applied">Idioma aplicado</string>
-    <string name="settings_section_youtube">YouTube Music</string>
+    <string name="settings_section_youtube">Música de YouTube</string>
     <string name="playback_vpn_youtube_login_required">Para reproducir con VPN necesitas una cuenta de YouTube Music conectada. Inicia sesión en Ajustes y vuelve a intentarlo.</string>
     <string name="settings_connect_yt">Conectar YouTube Music</string>
     <string name="settings_connect_yt_sub">Inicia sesión para ver y sincronizar todas las listas</string>
@@ -85,7 +85,7 @@
     <string name="settings_downloads_sub_custom">%1$d canción(es) • %2$s • %3$s</string>
     <string name="settings_downloads_sub_structured_custom">%1$d canción(es) • %2$s • %3$s • %4$s</string>
     <string name="settings_downloads_empty">Sin canciones sin conexión</string>
-    <string name="settings_connectors">Connectors</string>
+    <string name="settings_connectors">Conectores</string>
     <string name="settings_connectors_sub">YouTube Music, Spotify y Scrobblers</string>
     <string name="settings_modules_title">Módulos de proveedor</string>
     <string name="settings_modules_sub">Fuentes adicionales consultadas junto con el complemento</string>
@@ -135,8 +135,8 @@
     <string name="settings_section_experimental">Experimental</string>
     <string name="settings_section_navigation_menus">Navegación y menús</string>
     <string name="settings_discord_sub">Controla como aparece la reproducción en Discord</string>
-    <string name="settings_integrations">Integrations</string>
-    <string name="settings_integrations_sub">Discord Rich Presence &amp; Wear OS</string>
+    <string name="settings_integrations">Integraciones</string>
+    <string name="settings_integrations_sub">Presencia Enriquecida de Discord &amp; Wear OS</string>
     <string name="settings_music_video">Videoclip</string>
     <string name="settings_music_video_on">Mira videoclips sincronizados desde el menú de reproducción</string>
     <string name="settings_music_video_off">Desactivado (actívalo para ver el vídeo sincronizado en el menú del reproductor)</string>
@@ -166,7 +166,7 @@
     <string name="settings_lyrics_settings">Letras</string>
     <string name="settings_lyrics_settings_sub">Proveedor, estilo, retraso de sincronización, tamaño de texto y salida visual</string>
     <string name="settings_now_playing_title">En reproducción</string>
-    <string name="settings_now_playing_player_sub">Background, Monet colors, seekbar and canvas</string>
+    <string name="settings_now_playing_player_sub">Fondo de fondo, colores monetarios, barra de búsqueda y lienzo</string>
     <string name="settings_mini_player_timeline">Línea de tiempo del mini reproductor</string>
     <string name="settings_mini_player_timeline_sub">Mostrar el progreso de la canción alrededor del mini reproductor</string>
     <string name="settings_mini_player_timeline_glass_disabled">Desactivar Cristal Líquido para usar la línea de tiempo</string>
@@ -205,14 +205,14 @@
     <string name="settings_section_audio">Audio y streaming</string>
     <string name="settings_streaming_quality">Calidad de streaming</string>
     <string name="settings_download_quality">Calidad de descarga</string>
-    <string name="settings_download_quality_select">Select at Download Time</string>
+    <string name="settings_download_quality_select">Seleccionar a la hora de descarga</string>
     <string name="settings_auto_save_liked">Guardar automáticamente canciones en me gusta al reproducir</string>
     <string name="settings_auto_save_liked_on">Descargar automáticamente canciones reproducidas en me gusta</string>
     <string name="settings_auto_save_liked_off">Solo descargar canciones en me gusta manualmente</string>
     <string name="settings_auto_save_liked_quality">Guardar automáticamente calidad de me gusta</string>
     <string name="settings_auto_save_liked_quality_match">Sincronizar calidad de reproducción</string>
     <string name="settings_auto_save_liked_quality_match_sub">Guardar la calidad de transmisión exacta que se está reproduciendo y reutilizar audio en caché</string>
-    <string name="settings_auto_save_liked_quality_sub">Choose whether auto-saved Liked Songs match playback or force a specific quality</string>
+    <string name="settings_auto_save_liked_quality_sub">Elegir si se guardó automáticamente la reproducción del partido \"Me gusta\" o forzar una calidad específica</string>
     <string name="settings_bit_perfect">Modo Bit-Perfect (paso directo)</string>
     <string name="settings_bit_perfect_sub">Omite DSP, EQ y procesado para una reproducción bit a bit exacta</string>
     <string name="settings_crossfade">Fundido (crossfade)</string>
@@ -474,8 +474,8 @@
     <!-- Queue + notification accessibility -->
     <string name="queue_rearrange_hint">Mantén ⋮⋮ para reordenar</string>
     <string name="queue_drag_hint">Arrastra para reordenar</string>
-    <string name="queue_clear_title">Clear queue?</string>
-    <string name="queue_clear_message">Remove all songs except the one currently playing?</string>
+    <string name="queue_clear_title">¿Borrar cola?</string>
+    <string name="queue_clear_message">¿Eliminar todas las canciones excepto la que se está reproduciendo?</string>
     <string name="desc_shuffle">Aleatorio</string>
     <string name="desc_repeat">Repetir</string>
     <string name="desc_play_pause">Reproducir o pausar</string>
@@ -603,15 +603,15 @@
     <string name="settings_internal_direct_off">Apagado • Como UAPP HiRes Direct, sin DAC USB</string>
     <string name="settings_internal_direct_inactive">Activado, inactivo aquí — %1$s</string>
     <string name="settings_internal_direct_enabled_toast">Salida directa interna activada: Bit-Perfect también habilitada</string>
-    <string name="settings_qualcomm_direct">Direct Qualcomm (experimental)</string>
-    <string name="settings_qualcomm_direct_on">Uses Android\'s private C++ AudioTrack API (DIRECT flag, 24-bit at source rate) with automatic fallback</string>
-    <string name="settings_qualcomm_direct_off">Off • Experimental private path for Qualcomm direct_pcm_out (Android 10+)</string>
-    <string name="settings_qualcomm_direct_needs_internal">On, inactive until Internal direct output above is enabled</string>
-    <string name="settings_qualcomm_direct_old">Requires Android 10 or newer</string>
+    <string name="settings_qualcomm_direct">Qualcomm directo (experimental)</string>
+    <string name="settings_qualcomm_direct_on">Utiliza la API privada de AudioTrack C++ de Android (bandera DIRECT, 24 bits en código fuente) con respaldo automático</string>
+    <string name="settings_qualcomm_direct_off">Desactivado • Ruta privada experimental para Qualcomm direct_pcm_out (Android 10+)</string>
+    <string name="settings_qualcomm_direct_needs_internal">Encendido, inactivo hasta que la salida directa interna de arriba esté habilitada</string>
+    <string name="settings_qualcomm_direct_old">Requiere Android 10 o superior</string>
     <string name="settings_force_sw_volume">Volumen de software (USB DAC)</string>
     <string name="settings_force_sw_volume_on">PCM escalado por la aplicación • Nivel de hardware DAC estacionado en 0 dB</string>
     <string name="settings_force_sw_volume_off">Volumen de hardware DAC cuando esté disponible, software en caso contrario</string>
-    <string name="signal_detail_internal_mixer_qualcomm_direct">Bypassed — Qualcomm direct_pcm_out opened with AUDIO_OUTPUT_FLAG_DIRECT (no mixing, no resampling)</string>
+    <string name="signal_detail_internal_mixer_qualcomm_direct">Pasado — Qualcomm direct_pcm_out abierto con AUDIO_OUTPUT_FLAG_DIRECT (sin mezclar, sin volver a muestrear)</string>
     <string name="signal_detail_internal_mixer_direct_track">Omitido: Android otorgó una salida DIRECTA (sin mezcla, sin remuestreo)</string>
     <string name="signal_detail_internal_mixer_direct_unverified">Salida directa solicitada: Android no la confirmó</string>
     <string name="signal_label_bt_codec">Códec Bluetooth</string>
@@ -655,7 +655,7 @@
     <string name="details_resolution">Resolución</string>
     <string name="details_bitrate">tasa de bits</string>
     <string name="details_provider">Proveedor</string>
-    <string name="details_canvas_source">Canvas</string>
+    <string name="details_canvas_source">Lona</string>
     <string name="details_canvas_none">Ninguno</string>
     <string name="details_duration">Duración</string>
     <string name="details_offline_storage">Almacenamiento sin conexión</string>
@@ -717,11 +717,11 @@
     <string name="menu_quick_play">Jugar</string>
     <string name="menu_quick_play_next">Reproducir siguiente</string>
     <string name="menu_quick_add_playlist">Agregar a la lista de reproducción</string>
-    <string name="menu_quick_jam">Jam</string>
+    <string name="menu_quick_jam">Amermelada</string>
     <string name="menu_start_mix_short">Inicia un mix</string>
     <string name="menu_audio_details">Detalles del audio</string>
-    <string name="menu_cast_short">Cast</string>
-    <string name="settings_jam_title">LastWave Jam</string>
+    <string name="menu_cast_short">Emitir</string>
+    <string name="settings_jam_title">Mermelada de la Última Ola</string>
     <string name="settings_jam_sub">Escucha música con otros en tiempo real • Crea una sesión o únete con un código</string>
     <!-- Playlists screen -->
     <string name="pl_sort_newest">Lo más nuevo primero</string>
@@ -969,7 +969,7 @@
     <string name="player_seek_back_cd">buscar rebobinar</string>
     <string name="player_seek_fwd_cd">buscar adelante</string>
     <string name="player_show_lyrics_cd">Mostrar letras</string>
-    <string name="player_mini_lyrics_open_cd">Open full lyrics</string>
+    <string name="player_mini_lyrics_open_cd">Abrir letras completas</string>
     <string name="player_delete_cd">Eliminar</string>
     <string name="player_menu_cd">Menú</string>
     <!-- Downloads screen -->
@@ -1006,15 +1006,15 @@
     <!-- Provider modules screen -->
     <string name="mod_addon_url">URL del complemento</string>
     <string name="mod_test_cd">Conexión de prueba</string>
-    <string name="mod_test">Test</string>
+    <string name="mod_test">Prueba</string>
     <string name="mod_edit_cd">Editar URL del complemento</string>
     <string name="mod_remove_cd">Eliminar complemento</string>
-    <string name="mod_move_up_cd">Move up</string>
-    <string name="mod_move_down_cd">Move down</string>
-    <string name="mod_addon_race">Race</string>
-    <string name="mod_addon_race_desc">Every addon is asked at once; the first one that has the track plays it</string>
-    <string name="mod_addon_order">Order</string>
-    <string name="mod_addon_order_desc">Addons are asked one after another, in the order above</string>
+    <string name="mod_move_up_cd">Subir</string>
+    <string name="mod_move_down_cd">Bajar</string>
+    <string name="mod_addon_race">Carrera</string>
+    <string name="mod_addon_race_desc">Cada complemento es preguntado a la vez; el primero que tiene la pista la reproduce</string>
+    <string name="mod_addon_order">Pedido</string>
+    <string name="mod_addon_order_desc">Los complementos se preguntan uno tras otro, en el orden anterior</string>
     <!-- External playlist import -->
     <string name="imp_clear_cd">Borrar</string>
     <string name="imp_paste_cd">Pegar</string>
@@ -1027,7 +1027,7 @@
     <string name="set_scrobble_enable">Habilitar</string>
     <string name="set_xfade_dur">Duración del fundido cruzado</string>
     <string name="set_xfade_1">1s (apretado)</string>
-    <string name="set_xfade_6">6s</string>
+    <string name="set_xfade_6">6 s</string>
     <string name="set_xfade_12">12s (largo)</string>
     <string name="set_lfm_connect">Conectar Last.fm</string>
     <string name="set_lfm_apikey">Clave API (32 caracteres)</string>
@@ -1042,7 +1042,7 @@
     <string name="set_lfm_disc_title">¿Desconectar Last.fm?</string>
     <string name="set_lfm_disc_text">Los scrobbles globales hacen una pausa. Tus estadísticas cambian al historial de escucha local: no se elimina nada.</string>
     <string name="set_lfm_disc_btn">Desconectar</string>
-    <string name="set_about_title">LastWave</string>
+    <string name="set_about_title">Última Ola</string>
     <string name="set_color_title">Color personalizado</string>
     <string name="set_hue">tono</string>
     <string name="set_sat">Saturación</string>
@@ -1094,9 +1094,9 @@
     <string name="set_discord_title">Presencia rica en discordia</string>
     <string name="set_discord_on">En • tu pista, la calidad y la portada se muestran en tu perfil de Discord</string>
     <string name="set_discord_off">Desactivado • LastWave permanece fuera de tu perfil de Discord</string>
-    <string name="set_discord_paused_title">Show When Paused</string>
-    <string name="set_discord_paused_on">On • a Paused card stays up for up to 10 minutes</string>
-    <string name="set_discord_paused_off">Off • the card clears as soon as you pause</string>
+    <string name="set_discord_paused_title">Mostrar en pausa</string>
+    <string name="set_discord_paused_on">El • una tarjeta pausada permanece hasta 10 minutos</string>
+    <string name="set_discord_paused_off">Apagado • la tarjeta se limpia tan pronto como se pausa</string>
     <string name="set_tg_sub">Únase a @clashprojects en Telegram</string>
     <string name="set_discord_support">Soporte de discordia</string>
     <string name="set_discord_support_sub">Únete a nuestra comunidad de Discord</string>
@@ -1151,12 +1151,12 @@
     <string name="set_cat_spotify_sub">Conexión de cuenta, Canvas, importación de listas y sincronización de canciones favoritas</string>
     <string name="set_cat_scrobblers">Scrobblers</string>
     <string name="set_cat_scrobblers_sub">ListenBrainz, Libre.fm &amp; Last.fm</string>
-    <string name="set_scrobbler_lb_desc">Scrobble with your user token. A server address is optional for compatible services such as Maloja or Koito.</string>
-    <string name="set_scrobbler_lf_desc">Sign in to Libre.fm or your GNU FM server. Your password is used for sign-in and is never saved.</string>
-    <string name="set_scrobbler_token">User token</string>
-    <string name="set_scrobbler_username">Username</string>
-    <string name="set_scrobbler_password">Password</string>
-    <string name="set_scrobbler_server">Server (optional)</string>
+    <string name="set_scrobbler_lb_desc">Scrobble con su token de usuario. Una dirección de servidor es opcional para servicios compatibles como Maloja o Koito.</string>
+    <string name="set_scrobbler_lf_desc">Inicie sesión en Libre.fm o en su servidor GNU FM. Su contraseña se utiliza para iniciar sesión y nunca se guarda.</string>
+    <string name="set_scrobbler_token">Token de usuario</string>
+    <string name="set_scrobbler_username">Usuario</string>
+    <string name="set_scrobbler_password">Contraseña</string>
+    <string name="set_scrobbler_server">Servidor (opcional)</string>
     <string name="set_scrobbler_get_token">Obtén tu token de ListenBrainz</string>
     <string name="set_scrobbler_connect">Conectar %1$s</string>
     <string name="set_scrobbler_connecting">Actualizando la conexión de %1$s…</string>
@@ -1321,8 +1321,8 @@
     <string name="ge_sub">Según tu historial de escucha</string>
     <string name="ge_empty">Aún no hay datos de género</string>
     <string name="ge_glance">Tu gusto, de un vistazo</string>
-    <string name="ge_leading_genre">Leading genre</string>
-    <string name="ge_relative_strength">Strength relative to your top genre</string>
+    <string name="ge_leading_genre">Género principal</string>
+    <string name="ge_relative_strength">Fuerza relativa a tu género superior</string>
     <string name="ge_beyond_top">Más allá de tu género principal</string>
     <string name="ge_strength_percent">%1$d%%</string>
     <string name="ge_updating">Actualizando géneros</string>
@@ -1527,8 +1527,8 @@
     <string name="recognize_error_no_match">No se ha podido reconocer esta canción. Acércate a la música y vuelve a intentarlo.</string>
     <string name="recognize_error_rate_limited">Demasiados intentos. Espera un momento y vuelve a intentarlo.</string>
     <string name="recognize_error_network">No se ha podido conectar con el servicio de reconocimiento. Comprueba tu conexión y vuelve a intentarlo.</string>
-    <string name="set_cat_wear">Wear OS</string>
-    <string name="set_cat_wear_sub">Remote playback and selected playlists</string>
-    <string name="settings_crash_reporting">Crash reporting</string>
-    <string name="settings_crash_reporting_sub">Send crash and error reports to Sentry to help fix bugs</string>
+    <string name="set_cat_wear">Usar SO</string>
+    <string name="set_cat_wear_sub">Reproducción remota y listas de reproducción seleccionadas</string>
+    <string name="settings_crash_reporting">Reporte de errores</string>
+    <string name="settings_crash_reporting_sub">Enviar reportes de errores y errores a Sentry para ayudar a corregir errores</string>
 </resources>
