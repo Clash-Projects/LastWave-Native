@@ -707,8 +707,9 @@ fun Modifier.liquidGlass(
         interaction = if (interactive) interaction else null,
         highlight = highlight,
         blurScale = if (clear && !mediaBackdrop) 0.45f else 1f,
-        minScrim = if (mediaBackdrop) 0.12f else if (clear) 0.03f else GlassRecipe.MIN_SCRIM,
-        maxScrim = if (mediaBackdrop) 0.24f else if (clear) 0.08f else GlassRecipe.MAX_SCRIM,
+        // Captured video bypasses the screen scrim; bright frames still need readable white icons.
+        minScrim = if (mediaBackdrop) 0.50f else if (clear) 0.03f else GlassRecipe.MIN_SCRIM,
+        maxScrim = if (mediaBackdrop) 0.62f else if (clear) 0.08f else GlassRecipe.MAX_SCRIM,
         chromaticAberration = mediaBackdrop,
     )
 }
