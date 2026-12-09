@@ -1528,6 +1528,6 @@
     <string name="recognize_error_network">无法连接识别服务，请检查网络连接后重试。</string>
     <string name="set_cat_wear">Wear OS</string>
     <string name="set_cat_wear_sub">远程播放和选定的歌单</string>
-    <string name="settings_crash_reporting">Crash reporting</string>
-    <string name="settings_crash_reporting_sub">Send crash and error reports to Sentry to help fix bugs</string>
+    <string name="settings_crash_reporting">崩溃报告</string>
+    <string name="settings_crash_reporting_sub">向 Sentry 发送崩溃和错误报告以帮助修复错误</string>
 </resources>
