@@ -80,7 +80,7 @@ class ListenBrainzGenerationTest {
     fun mixUsesListenBrainzRecommendationsWithoutLastFmKey() = runTest {
         val cfTitle = "Recommended Gem"
         val cfArtist = "Indie Act"
-        coEvery { stats.fetch(ExtraService.LISTENBRAINZ, account) } returns Result.success(
+        coEvery { stats.fetchBrainzTaste(account) } returns Result.success(
             com.lastwave.app.data.scrobbler.ExtraStatsData(
                 stats = com.lastwave.app.data.repository.HomeStats(5, 1, 1, 0),
                 recent = listOf(track),

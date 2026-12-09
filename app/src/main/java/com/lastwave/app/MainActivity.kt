@@ -432,6 +432,16 @@ open class MainShellActivity : androidx.fragment.app.FragmentActivity() {
     }
 }
 
+// Manifest themes let Android draw the selected icon before the process starts.
+@AndroidEntryPoint
+class MainShellActivityDesktop : MainShellActivity()
+
+@AndroidEntryPoint
+class MainShellActivityWhite : MainShellActivity()
+
+@AndroidEntryPoint
+class MainShellActivityBlack : MainShellActivity()
+
 /** Legacy alias class retained for backwards compatibility with any explicit intents. */
 @AndroidEntryPoint
 class MainActivity : MainShellActivity()

@@ -181,7 +181,6 @@ import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Surface
-import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
@@ -253,6 +252,10 @@ import com.lastwave.app.data.local.eqBandLabel
 import com.lastwave.app.ui.common.ConnectedButtonGroup
 import com.lastwave.app.ui.common.ConnectedButtonItem
 import com.lastwave.app.ui.common.ExpressiveHeader
+import com.lastwave.app.ui.common.ExpressiveModalSheet
+import com.lastwave.app.ui.common.ExpressiveSegmentedOptionRow
+import com.lastwave.app.ui.common.GroupGap
+import com.lastwave.app.ui.common.groupPositionFor
 import com.lastwave.app.ui.common.safeDrawingBottomPadding
 import com.lastwave.app.ui.common.safeHorizontalContentPadding
 import com.lastwave.app.ui.common.adaptiveContentWidth
@@ -284,151 +287,85 @@ internal fun YouTubeChannelSheet(
     onSelect: (com.lastwave.app.data.music.YtChannelOption) -> Unit,
     onDismiss: () -> Unit,
 ) {
-    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-    val haptic = androidx.compose.ui.platform.LocalHapticFeedback.current
-
-    ModalBottomSheet(
-        onDismissRequest = onDismiss,
-        sheetState = sheetState,
-        shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
-        containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
+    ExpressiveModalSheet(
+        title = stringResource(R.string.set_yt_channel),
+        subtitle = stringResource(R.string.set_yt_channel_sub),
+        icon = Icons.Rounded.Group,
+        onDismiss = onDismiss,
     ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .adaptiveContentWidth(maxWidth = 640.dp)
-                .align(Alignment.CenterHorizontally)
-                .statusBarsPadding()
-                .padding(horizontal = 20.dp)
-                .padding(bottom = 32.dp + safeDrawingBottomPadding()),
-        ) {
-            Row(
-                modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween,
+        when {
+            isLoading -> Box(
+                modifier = Modifier.fillMaxWidth().padding(vertical = 40.dp),
+                contentAlignment = Alignment.Center,
             ) {
-                Column(Modifier.weight(1f)) {
-                    Text(stringResource(R.string.set_yt_channel), style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-                    Text(
-                        stringResource(R.string.set_yt_channel_sub),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
-                }
+                com.lastwave.app.ui.common.ExpressiveLoadingIndicator(
+                    message = stringResource(R.string.set_yt_loading),
+                )
             }
 
-            when {
-                isLoading -> Box(
+            channels.isEmpty() -> {
+                Box(
                     modifier = Modifier.fillMaxWidth().padding(vertical = 40.dp),
                     contentAlignment = Alignment.Center,
                 ) {
                     Column(
                         horizontalAlignment = Alignment.CenterHorizontally,
-                        verticalArrangement = Arrangement.spacedBy(12.dp),
+                        verticalArrangement = Arrangement.spacedBy(10.dp),
                     ) {
-                        com.lastwave.app.ui.common.ExpressiveLoadingIndicator(
-                            message = stringResource(R.string.set_yt_loading),
+                        Text(
+                            stringResource(R.string.set_yt_empty_title),
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.Bold,
+                        )
+                        Text(
+                            stringResource(R.string.set_yt_empty_sub),
+                            style = MaterialTheme.typography.bodyMedium,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                        FilledTonalButton(onClick = onReload, shape = CircleShape) {
+                            Text(stringResource(R.string.set_yt_retry))
+                        }
+                    }
+                }
+            }
+
+            else -> {
+                Text(
+                    "Each channel keeps its own sync mirrors — switching re-mirrors cleanly instead of mixing libraries.",
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.padding(bottom = 12.dp),
+                )
+                LazyColumn(
+                    modifier = Modifier.fillMaxWidth().heightIn(max = 420.dp),
+                    verticalArrangement = Arrangement.spacedBy(GroupGap),
+                ) {
+                    items(channels.size, key = { index ->
+                        val c = channels[index]
+                        "${c.channelId}|${c.authUserIndex}|${c.pageId}|${c.accountName}"
+                    }) { index ->
+                        val channel = channels[index]
+                        val isSelected = channel.channelId == selectedChannelId &&
+                            channel.authUserIndex == selectedAuthUser &&
+                            channel.pageId == selectedPageId
+                        val detail = channel.channelHandle
+                            ?: if (channel.channelId != null) stringResource(R.string.set_channel_generic) else stringResource(R.string.set_channel_default)
+                        ExpressiveSegmentedOptionRow(
+                            selected = isSelected,
+                            position = groupPositionFor(index, channels.size),
+                            title = channel.accountName,
+                            subtitle = detail,
+                            badge = if (isSelected) "Active" else null,
+                            onClick = { if (!isSelected) onSelect(channel) },
                         )
                     }
                 }
-
-                channels.isEmpty() -> {
-                    Box(
-                        modifier = Modifier.fillMaxWidth().padding(vertical = 40.dp),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Column(
-                            horizontalAlignment = Alignment.CenterHorizontally,
-                            verticalArrangement = Arrangement.spacedBy(10.dp),
-                        ) {
-                            Text(
-                                stringResource(R.string.set_yt_empty_title),
-                                style = MaterialTheme.typography.titleSmall,
-                                fontWeight = FontWeight.Bold,
-                            )
-                            Text(
-                                stringResource(R.string.set_yt_empty_sub),
-                                style = MaterialTheme.typography.bodyMedium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                            FilledTonalButton(onClick = onReload) {
-                                Text(stringResource(R.string.set_yt_retry))
-                            }
-                        }
-                    }
-                }
-
-                else -> {
-                    Text(
-                        "Each channel keeps its own sync mirrors — switching re-mirrors cleanly instead of mixing libraries.",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(bottom = 12.dp),
-                    )
-                    LazyColumn(
-                        modifier = Modifier.fillMaxWidth().heightIn(max = 440.dp),
-                        verticalArrangement = Arrangement.spacedBy(8.dp),
-                    ) {
-                        items(channels.size, key = { index ->
-                            val c = channels[index]
-                            "${c.channelId}|${c.authUserIndex}|${c.pageId}|${c.accountName}"
-                        }) { index ->
-                            val channel = channels[index]
-                            val isSelected = channel.channelId == selectedChannelId &&
-                                channel.authUserIndex == selectedAuthUser &&
-                                channel.pageId == selectedPageId
-                            Surface(
-                                onClick = {
-                                    haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.ContextClick)
-                                    if (!isSelected) onSelect(channel)
-                                },
-                                shape = RoundedCornerShape(16.dp),
-                                color = if (isSelected) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.5f) else MaterialTheme.colorScheme.surfaceContainerHigh,
-                                modifier = Modifier.fillMaxWidth(),
-                            ) {
-                                Row(
-                                    modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 12.dp),
-                                    verticalAlignment = Alignment.CenterVertically,
-                                ) {
-                                    RadioButton(
-                                        selected = isSelected,
-                                        onClick = { if (!isSelected) onSelect(channel) },
-                                    )
-                                    Spacer(Modifier.width(10.dp))
-                                    Column(Modifier.weight(1f)) {
-                                        Text(
-                                            channel.accountName,
-                                            fontWeight = if (isSelected) FontWeight.Bold else FontWeight.SemiBold,
-                                            maxLines = 1,
-                                        )
-                                        val detail = channel.channelHandle
-                                            ?: if (channel.channelId != null) stringResource(R.string.set_channel_generic) else stringResource(R.string.set_channel_default)
-                                        Text(
-                                            detail,
-                                            style = MaterialTheme.typography.bodySmall,
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                            maxLines = 1,
-                                        )
-                                    }
-                                    if (isSelected) {
-                                        Text(
-                                            "Active",
-                                            style = MaterialTheme.typography.labelMedium,
-                                            fontWeight = FontWeight.Bold,
-                                            color = MaterialTheme.colorScheme.primary,
-                                        )
-                                    }
-                                }
-                            }
-                        }
-                    }
-                }
             }
+        }
 
-            Spacer(Modifier.height(16.dp))
-            Button(onClick = onDismiss, shape = CircleShape, modifier = Modifier.fillMaxWidth().height(48.dp)) {
-                Text(stringResource(R.string.common_done), fontWeight = FontWeight.Bold)
-            }
+        Spacer(Modifier.height(16.dp))
+        Button(onClick = onDismiss, shape = CircleShape, modifier = Modifier.fillMaxWidth().height(48.dp)) {
+            Text(stringResource(R.string.common_done), fontWeight = FontWeight.Bold)
         }
     }
 }

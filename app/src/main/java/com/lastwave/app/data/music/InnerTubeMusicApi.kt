@@ -106,6 +106,7 @@ class InnerTubeMusicApi @Inject constructor(
     internal val failedClientsUntil = ConcurrentHashMap<String, Long>()
     internal val lastResolvedStreams = ConcurrentHashMap<String, YouTubeAudioStream>()
     @Volatile internal var lastSuccessfulClientName: String? = null
+    internal val premiumState = YtPremiumState()
     @Volatile internal var lastVideoClientName: String? = null
     @Volatile internal var cachedVideoCipherContext: PlaybackCipherContext? = null
     @Volatile internal var cachedVideoCipherContextAtMs = 0L

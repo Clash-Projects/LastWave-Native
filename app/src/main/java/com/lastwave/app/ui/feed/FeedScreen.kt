@@ -308,7 +308,7 @@ fun FeedScreen(
         }
     }
     LaunchedEffect(shouldLoadMore, state.pagedShelves.size, state.chipShelves.size, musicRecommendations.size, state.chipContinuationToken, state.selectedChip, state.isChipLoading, state.isLoading, state.isRefreshing) {
-        val prefetchMusic = state.isMusicChipActive && musicRecommendations.size < 28 && state.musicRequestCount < 4
+        val prefetchMusic = state.isMusicChipActive && musicRecommendations.size < 28 && state.musicRequestCount < 24
         if ((shouldLoadMore || prefetchMusic) && (!state.isLoading || state.isChipActive) && !state.isLoadingMore && !state.isRefreshing && !state.isChipLoading) {
             viewModel.loadMoreHomeShelves()
         }
@@ -841,6 +841,13 @@ fun FeedScreen(
                                 }
                             }
                         } else if (state.isMusicChipActive) {
+                            if (musicRecommendations.isEmpty() && state.chipContinuationToken != null) {
+                                item(key = "music_discovery_loading", contentType = "loading") {
+                                    Box(Modifier.fillMaxWidth().padding(32.dp), contentAlignment = Alignment.Center) {
+                                        ExpressiveInlineLoadingIndicator(size = 36.dp)
+                                    }
+                                }
+                            }
                             if (musicRecommendations.isEmpty() && state.chipContinuationToken == null) {
                                 item(key = "music_empty_state", contentType = "empty_state") {
                                     Text(
@@ -1099,10 +1106,10 @@ fun FeedScreen(
                                                     ) { pq ->
                                                         FeedMediaCard(
                                                             title = pq.title,
-                                                            subtitle = "${pq.tracks.size} songs",
+                                                            subtitle = "${pq.currentIndex + 1} / ${pq.tracks.size} songs",
                                                             artworkUrl = pq.artworkUrl,
                                                             fallbackIcon = Icons.AutoMirrored.Rounded.QueueMusic,
-                                                            badgeText = "QUEUE",
+                                                            badgeText = if (pq.id == com.lastwave.app.data.queue.NOW_PLAYING_QUEUE_ID) "NOW PLAYING" else "RESUME",
                                                             onClick = { viewModel.playPreviewQueue(pq) },
                                                             onPlayClick = { viewModel.playPreviewQueue(pq) },
                                                         )

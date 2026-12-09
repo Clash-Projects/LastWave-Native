@@ -27,7 +27,8 @@ private val FAMILIARITY_SHELF_KEYWORDS = listOf(
     "favorites",
 )
 
-private const val MAX_TRACKS_PER_ARTIST_IN_SESSION = 2
+private const val MAX_TRACKS_PER_ARTIST_IN_BATCH = 2
+private const val MAX_SESSION_REQUESTS = 24
 
 /** Keeps discovery moving when Home contains playlists rather than song rows. */
 internal class MusicRecommendationSession(
@@ -56,7 +57,8 @@ internal class MusicRecommendationSession(
     private val requestedTokens = mutableSetOf<String>()
     private val songKeys = mutableSetOf<String>()
     private val videoIds = mutableSetOf<String>()
-    private val artistCounts = mutableMapOf<String, Int>()
+    private val deferredShown = ArrayDeque<YouTubeMusicTrack>()
+    private val deferredIds = mutableSetOf<String>()
     private val candidates = ArrayDeque<Pair<YouTubeMusicTrack, Boolean>>()
 
     init {
@@ -64,9 +66,9 @@ internal class MusicRecommendationSession(
     }
 
     fun enqueueSeeds(seedIds: Collection<String>) {
-        seedIds.forEach { id ->
+        seedIds.toList().asReversed().forEach { id ->
             if (id.isNotBlank() && seeds.size < 48 && queuedSeeds.add(id)) {
-                seeds.addLast(id)
+                seeds.addFirst(id)
             }
         }
     }
@@ -83,12 +85,13 @@ internal class MusicRecommendationSession(
     ): HomePage {
         if (exhausted) return HomePage()
         val tracks = mutableListOf<YouTubeMusicTrack>()
+        val artistCounts = mutableMapOf<String, Int>()
         fun queueSeed(videoId: String) {
             if (videoId.isNotBlank() && seeds.size < 48 && queuedSeeds.add(videoId)) {
                 seeds.addLast(videoId)
             }
         }
-        fun accept(rawTrack: YouTubeMusicTrack, seedOnly: Boolean = false) {
+        fun accept(rawTrack: YouTubeMusicTrack, seedOnly: Boolean = false, allowShown: Boolean = false) {
             val (title, artist) = cleanScrobbleMetadata(rawTrack.title, rawTrack.artist)
             val track = rawTrack.copy(title = title, artist = artist)
             if (track.videoId.isBlank()) return
@@ -98,15 +101,19 @@ internal class MusicRecommendationSession(
             val normKey = normalizedDiscoveryKey(track.title, track.artist)
             if (key in heardKeys || normKey in heardKeys || track.videoId in heardVideoIds ||
                 key in excludedKeys || normKey in excludedKeys ||
-                key in previouslyShown || normKey in previouslyShown ||
                 key in songKeys || normKey in songKeys || track.videoId in videoIds
             ) return
+            // Exposure is a ranking signal, not a permanent ban on an unheard song.
+            if (!allowShown && (key in previouslyShown || normKey in previouslyShown)) {
+                if (deferredShown.size < 240 && deferredIds.add(track.videoId)) deferredShown += track
+                return
+            }
             val (_, cleanedArtist) = cleanScrobbleMetadata(track.title, track.artist)
             val primaryArtist = ArtistHelper.primaryArtist(cleanedArtist)
                 .ifBlank { cleanedArtist }
                 .trim()
                 .lowercase()
-            if (primaryArtist.isNotEmpty() && (artistCounts[primaryArtist] ?: 0) >= MAX_TRACKS_PER_ARTIST_IN_SESSION) return
+            if (primaryArtist.isNotEmpty() && (artistCounts[primaryArtist] ?: 0) >= MAX_TRACKS_PER_ARTIST_IN_BATCH) return
             if (primaryArtist.isNotEmpty()) artistCounts[primaryArtist] = (artistCounts[primaryArtist] ?: 0) + 1
             songKeys += key
             songKeys += normKey
@@ -148,8 +155,9 @@ internal class MusicRecommendationSession(
         // Skip empty/fully-heard pages automatically, with bounded work per batch.
         val targetBatchSize = batchSize.coerceAtLeast(1)
         val maxChecks = maxOf(36, targetBatchSize * 3)
-        repeat(6) {
+        for (attempt in 0 until 6) {
             currentCoroutineContext().ensureActive()
+            if (requestCount >= MAX_SESSION_REQUESTS) break
             requestCount++
             when {
                 candidates.isNotEmpty() -> Unit
@@ -161,6 +169,16 @@ internal class MusicRecommendationSession(
                             api.fetchHomeChip(chip)
                         } else api.fetchHomePage(),
                     )
+                }
+                seeds.isNotEmpty() && (requestCount % 2 == 0 || (playlists.isEmpty() && homeContinuation == null)) -> {
+                    val seed = seeds.removeFirst()
+                    val songs = try {
+                        api.fetchRelatedSongs(seed, limit = 40)
+                    } catch (_: Exception) {
+                        currentCoroutineContext().ensureActive()
+                        emptyList()
+                    }
+                    songs.forEach { candidates += it to false }
                 }
                 playlists.isNotEmpty() -> {
                     val playlistBatch = buildList {
@@ -191,17 +209,7 @@ internal class MusicRecommendationSession(
                     homeContinuation = null
                     acceptPage(api.fetchHomeContinuation(token))
                 }
-                seeds.isNotEmpty() -> {
-                    val seed = seeds.removeFirst()
-                    val songs = try {
-                        api.fetchRelatedSongs(seed, limit = 40)
-                    } catch (_: Exception) {
-                        currentCoroutineContext().ensureActive()
-                        emptyList()
-                    }
-                    songs.forEach { candidates += it to false }
-                }
-                else -> return HomePage()
+                else -> break
             }
             var checkedCount = 0
             // These are catalog rows with a playable video ID already. Searching
@@ -217,8 +225,16 @@ internal class MusicRecommendationSession(
                 )
             }
         }
-        exhausted = true
-        return HomePage()
+        while (deferredShown.isNotEmpty() && tracks.size < targetBatchSize) {
+            accept(deferredShown.removeFirst(), allowShown = true)
+        }
+        if (requestCount >= MAX_SESSION_REQUESTS || continuation == null) exhausted = true
+        return HomePage(
+            shelves = if (tracks.isEmpty()) emptyList() else listOf(
+                HomeShelf("Music", items = tracks.map { HomeShelfItem.Track(it) }),
+            ),
+            continuationToken = continuation,
+        )
     }
 }
 

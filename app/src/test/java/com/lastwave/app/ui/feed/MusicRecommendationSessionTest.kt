@@ -72,18 +72,55 @@ class MusicRecommendationSessionTest {
     }
 
     @Test
-    fun fullyFilteredRecommendationsStopAfterSixRequests() = runBlocking<Unit> {
-        val heard = (1..20).map { YouTubeMusicTrack("heard$it", "Song $it", "Artist") }
+    fun emptyBatchesContinueSearchingButTheSessionStaysBounded() = runBlocking<Unit> {
+        val heard = (1..40).map { YouTubeMusicTrack("heard$it", "Song $it", "Artist") }
         coEvery { api.fetchHomePage() } returns page(*heard.toTypedArray())
         coEvery { api.fetchRelatedSongs(any(), limit = 40) } returns heard
         val session = MusicRecommendationSession(api, HomeChip("Music"), emptySet())
-        val result = session.next(heard.map { GeneratedTrack(it.title, it.artist).key }.toSet(), emptySet(), emptySet())
+        val keys = heard.map { GeneratedTrack(it.title, it.artist).key }.toSet()
+        val first = session.next(keys, emptySet(), emptySet())
 
-        assertThat(result.continuationToken).isNull()
-        assertThat(session.requestCount).isEqualTo(6)
-        coVerify(exactly = 5) { api.fetchRelatedSongs(any(), limit = 40) }
-        session.next(emptySet(), emptySet(), emptySet())
-        assertThat(session.requestCount).isEqualTo(6)
+        assertThat(first.tracks()).isEmpty()
+        assertThat(first.continuationToken).isNotNull()
+        repeat(4) { session.next(keys, emptySet(), emptySet()) }
+        assertThat(session.requestCount).isEqualTo(24)
+        assertThat(session.next(keys, emptySet(), emptySet()).continuationToken).isNull()
+    }
+
+    @Test
+    fun findsFreshSongsBeyondTheFirstEmptyBatch() = runBlocking<Unit> {
+        val heard = (1..12).map { YouTubeMusicTrack("heard$it", "Song $it", "Artist") }
+        val fresh = YouTubeMusicTrack("fresh-later", "Hidden Gem", "New Artist")
+        coEvery { api.fetchHomePage() } returns page(*heard.toTypedArray())
+        coEvery { api.fetchRelatedSongs(any(), limit = 40) } returns heard
+        coEvery { api.fetchRelatedSongs("heard6", limit = 40) } returns listOf(fresh)
+        val session = MusicRecommendationSession(api, HomeChip("Music"), emptySet())
+        val keys = heard.map { GeneratedTrack(it.title, it.artist).key }.toSet()
+        assertThat(session.next(keys, emptySet(), emptySet()).tracks()).isEmpty()
+
+        assertThat(session.next(keys, emptySet(), emptySet()).tracks()).containsExactly(fresh)
+    }
+
+    @Test
+    fun previouslyShownUnheardSongsAreAvailableWhenFreshSourcesRunOut() = runBlocking<Unit> {
+        val shown = YouTubeMusicTrack("shown", "Unheard Song", "Artist")
+        val blocked = YouTubeMusicTrack("blocked", "Blocked Song", "Other Artist")
+        coEvery { api.fetchHomePage() } returns page(shown, blocked)
+        val shownKeys = setOf(GeneratedTrack(shown.title, shown.artist).key)
+        val blockedKeys = setOf(GeneratedTrack(blocked.title, blocked.artist).key)
+        val session = MusicRecommendationSession(api, HomeChip("Music"), shownKeys)
+
+        assertThat(session.next(emptySet(), emptySet(), blockedKeys).tracks()).containsExactly(shown)
+    }
+
+    @Test
+    fun personalSeedsTakePriorityWhenHomeHasNoPlayableSongs() = runBlocking<Unit> {
+        val fresh = YouTubeMusicTrack("taste", "Taste Match", "Favorite Artist")
+        coEvery { api.fetchHomePage() } returns HomePage()
+        coEvery { api.fetchRelatedSongs("favorite", limit = 40) } returns listOf(fresh)
+        val session = MusicRecommendationSession(api, HomeChip("Music"), emptySet(), personalSeeds = listOf("favorite"))
+
+        assertThat(session.next(emptySet(), emptySet(), emptySet()).tracks()).containsExactly(fresh)
     }
 
     @Test

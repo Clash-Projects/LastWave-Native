@@ -1,0 +1,34 @@
+files:
+  - source: /app/src/main/res/values/*strings*.xml
+    translation: /app/src/main/res/values-%android_code%/%original_file_name%
+    languages_mapping:
+      android_code:
+        af: af
+        ar: ar
+        bn: bn
+        ca: ca
+        cs: cs
+        da: da
+        de: de
+        el: el
+        es-ES: es
+        fi: fi
+        fr: fr
+        he: iw
+        hi: hi
+        hu: hu
+        id: in
+        it: it
+        ja: ja
+        ko: ko
+        nl: nl
+        no: nb
+        pl: pl
+        pt-PT: pt
+        ro: ro
+        ru: ru
+        sr: sr
+        sv-SE: sv
+        tr: tr
+        uk: uk
+        vi: vi

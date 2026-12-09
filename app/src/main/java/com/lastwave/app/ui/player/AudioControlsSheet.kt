@@ -12,7 +12,6 @@ import androidx.compose.material.icons.rounded.BatterySaver
 import androidx.compose.material.icons.rounded.Mic
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material3.RadioButton
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.semantics.contentDescription
 import com.lastwave.app.ui.theme.M3ExpressiveShape
@@ -126,6 +125,8 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.layout.windowInsetsPadding
 import com.lastwave.app.ui.common.adaptiveContentWidth
+import com.lastwave.app.ui.common.ExpressiveSegmentedGroup
+import com.lastwave.app.ui.common.ExpressiveSegmentedOptionRow
 import com.lastwave.app.ui.common.isTabletOrWideScreen
 import com.lastwave.app.ui.theme.LocalMd3NavBar
 import androidx.compose.foundation.lazy.LazyColumn
@@ -804,72 +805,35 @@ internal fun AudioControlsSheet(
                                 style = MaterialTheme.typography.labelLarge,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
-                            Column(
-                                modifier = Modifier.selectableGroup(),
-                                verticalArrangement = Arrangement.spacedBy(4.dp),
-                            ) {
-                                MusicHapticsMode.entries.forEach { mode ->
+                            val modes = MusicHapticsMode.entries
+                            ExpressiveSegmentedGroup(modifier = Modifier.selectableGroup()) {
+                                modes.forEachIndexed { index, mode ->
                                     val isSelected = hapticsConfig.mode == mode
-                                    val shape = MaterialTheme.shapes.large
-                                    Surface(
-                                        shape = shape,
-                                        color = if (isSelected) MaterialTheme.colorScheme.primaryContainer else Color.Transparent,
-                                        modifier = Modifier
-                                            .fillMaxWidth()
-                                            .clip(shape)
-                                            .selectable(
-                                                selected = isSelected,
-                                                role = Role.RadioButton,
-                                                onClick = {
-                                                    player.updateMusicHapticsConfig(hapticsConfig.copy(mode = mode))
-                                                },
-                                            ),
-                                    ) {
-                                        Row(
-                                            modifier = Modifier
-                                                .heightIn(min = 48.dp)
-                                                .padding(horizontal = 12.dp, vertical = 8.dp),
-                                            verticalAlignment = Alignment.CenterVertically,
-                                            horizontalArrangement = Arrangement.spacedBy(12.dp),
-                                        ) {
-                                            Icon(
-                                                imageVector = when (mode) {
-                                                    MusicHapticsMode.WHOLE_SONG -> Icons.Rounded.Audiotrack
-                                                    MusicHapticsMode.BASS_AND_BEATS -> Icons.Rounded.GraphicEq
-                                                    MusicHapticsMode.VOCALS_ONLY -> Icons.Rounded.Mic
-                                                },
-                                                contentDescription = null,
-                                                tint = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-                                                modifier = Modifier.size(24.dp),
-                                            )
-                                            Column(
-                                                modifier = Modifier.weight(1f),
-                                                verticalArrangement = Arrangement.spacedBy(4.dp),
-                                            ) {
-                                                Text(
-                                                    text = when (mode) {
-                                                        MusicHapticsMode.WHOLE_SONG -> textContext.getString(R.string.player_whole_song)
-                                                        MusicHapticsMode.BASS_AND_BEATS -> textContext.getString(R.string.set_haptics_mode_bass_and_beats)
-                                                        MusicHapticsMode.VOCALS_ONLY -> textContext.getString(R.string.player_vocals_only)
-                                                    },
-                                                    style = MaterialTheme.typography.bodyLarge,
-                                                    fontWeight = if (isSelected) FontWeight.SemiBold else FontWeight.Medium,
-                                                )
-                                                if (isSelected) {
-                                                    Text(
-                                                        text = when (mode) {
-                                                            MusicHapticsMode.WHOLE_SONG -> textContext.getString(R.string.haptics_full_range_sub)
-                                                            MusicHapticsMode.BASS_AND_BEATS -> textContext.getString(R.string.haptics_bass_sub)
-                                                            MusicHapticsMode.VOCALS_ONLY -> textContext.getString(R.string.haptics_vocals_sub)
-                                                        },
-                                                        style = MaterialTheme.typography.bodySmall,
-                                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                                    )
-                                                }
-                                            }
-                                            RadioButton(selected = isSelected, onClick = null)
-                                        }
+                                    val modeTitle = when (mode) {
+                                        MusicHapticsMode.WHOLE_SONG -> textContext.getString(R.string.player_whole_song)
+                                        MusicHapticsMode.BASS_AND_BEATS -> textContext.getString(R.string.set_haptics_mode_bass_and_beats)
+                                        MusicHapticsMode.VOCALS_ONLY -> textContext.getString(R.string.player_vocals_only)
                                     }
+                                    val modeSubtitle = when (mode) {
+                                        MusicHapticsMode.WHOLE_SONG -> textContext.getString(R.string.haptics_full_range_sub)
+                                        MusicHapticsMode.BASS_AND_BEATS -> textContext.getString(R.string.haptics_bass_sub)
+                                        MusicHapticsMode.VOCALS_ONLY -> textContext.getString(R.string.haptics_vocals_sub)
+                                    }
+                                    val modeIcon = when (mode) {
+                                        MusicHapticsMode.WHOLE_SONG -> Icons.Rounded.Audiotrack
+                                        MusicHapticsMode.BASS_AND_BEATS -> Icons.Rounded.GraphicEq
+                                        MusicHapticsMode.VOCALS_ONLY -> Icons.Rounded.Mic
+                                    }
+                                    ExpressiveSegmentedOptionRow(
+                                        selected = isSelected,
+                                        position = groupPositionFor(index, modes.size),
+                                        title = modeTitle,
+                                        subtitle = if (isSelected) modeSubtitle else null,
+                                        icon = modeIcon,
+                                        onClick = {
+                                            player.updateMusicHapticsConfig(hapticsConfig.copy(mode = mode))
+                                        },
+                                    )
                                 }
                             }
                         }

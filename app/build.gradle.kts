@@ -247,8 +247,8 @@ android {
         buildConfigField("boolean", "VIVO_ORIGIN", vivoOrigin.toString())
         minSdk = (project.findProperty("minSdk") as? String)?.toIntOrNull() ?: 29
         targetSdk = 35
-        versionCode = 38
-        versionName = "5.3.4"
+        versionCode = 40
+        versionName = "5.3.6"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
         (project.findProperty("targetAbis") as? String)?.let { prop ->
@@ -280,7 +280,9 @@ android {
     }
 
     val requestsRelease =
-        gradle.startParameter.taskNames.any { it.contains("Release", ignoreCase = true) }
+        gradle.startParameter.taskNames.any {
+            !it.startsWith("-") && !it.contains('.') && !it.endsWith("Test") && it.contains("Release", ignoreCase = true)
+        }
     val base64Key = resolveSecret("SIGNING_KEY")
     val storeFilePath = resolveSecret("RELEASE_STORE_FILE")
     val storePasswordProp = resolveSecret("RELEASE_STORE_PASSWORD", "KEY_STORE_PASSWORD")

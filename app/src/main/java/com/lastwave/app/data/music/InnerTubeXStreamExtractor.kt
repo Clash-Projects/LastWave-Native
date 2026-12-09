@@ -51,6 +51,7 @@ class InnerTubeXStreamExtractor @Inject constructor(
         visitorData: String?,
         authScope: String,
         maxBitrateBps: Int? = null,
+        premium: Boolean = false,
     ): YouTubeAudioStream? = withContext(Dispatchers.IO) {
         val stack = runtime ?: return@withContext null
         try {
@@ -69,12 +70,22 @@ class InnerTubeXStreamExtractor @Inject constructor(
             // <=512 KB ranges, which is exactly what the token-free ANDROID_VR
             // clients need to play a whole song. With it off, InnerTubeX
             // skipped those clients entirely.
-            val constrainedHints = withCapabilities.invoke(hints, true, false, true)
+            val capabilityHints = withCapabilities.invoke(hints, true, false, true)
+            // Premium hint routes InnerTubeX to its authenticated clients that list itag 141/774.
+            val constrainedHints = if (premium) {
+                capabilityHints.javaClass.methods.firstOrNull {
+                    it.name == "withPremium" && it.parameterCount == 1
+                }?.invoke(capabilityHints, true) ?: return@withContext null
+            } else capabilityHints
             // AUTO ranks Opus (webm) first, then the best of it; HIGH is a plain
             // max-by-listed-bitrate that kept landing on AAC 128 (itag 140) when
             // YouTube listed it a few kbps above Opus. HIGH only matters for
-            // InnerTubeX's Premium path, which is not used here.
-            val quality = if (maxBitrateBps == null) "AUTO" else "LOW"
+            // InnerTubeX's Premium path, used only by the premium-first attempt.
+            val quality = when {
+                premium -> "HIGH"
+                maxBitrateBps == null -> "AUTO"
+                else -> "LOW"
+            }
             val audioQuality = enumValue("com.metrolist.innertubex.extraction.AudioQuality", quality)
             val now = System.currentTimeMillis()
             failedProfilesUntil.entries.removeIf { it.value <= now }

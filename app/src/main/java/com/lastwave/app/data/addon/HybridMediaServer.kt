@@ -291,7 +291,7 @@ class HybridMediaServer @Inject constructor(
             return null
         }
 
-        private suspend fun fetchRange(range: HybridRange, retries: Int = 2): ByteArray? {
+        private suspend fun fetchRange(range: HybridRange, retries: Int = 4): ByteArray? {
             for (attempt in 0..retries) {
                 currentCoroutineContext().ensureActive()
                 val bytes = try {
@@ -304,7 +304,7 @@ class HybridMediaServer @Inject constructor(
                     null
                 }
                 if (bytes != null && bytes.isNotEmpty()) return bytes
-                if (attempt < retries) delay(100L * (attempt + 1))
+                if (attempt < retries) delay(minOf(1_000L, 150L * (1 shl attempt)))
             }
             return null
         }

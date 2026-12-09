@@ -57,6 +57,10 @@ import androidx.compose.material.icons.rounded.Delete
 import androidx.compose.material.icons.rounded.Download
 import androidx.compose.material.icons.rounded.Edit
 import androidx.compose.material.icons.rounded.Favorite
+import com.lastwave.app.ui.common.ExpressiveModalSheet
+import com.lastwave.app.ui.common.ExpressiveSegmentedGroup
+import com.lastwave.app.ui.common.ExpressiveSegmentedOptionRow
+import com.lastwave.app.ui.common.GroupPosition
 import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material.icons.rounded.ExpandLess
 import androidx.compose.material.icons.rounded.ExpandMore
@@ -129,7 +133,6 @@ import java.util.Locale
  * capability set, matching the original's playlist.js menu exactly).
  */
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun ExportBottomSheet(
     onDismiss: () -> Unit,
@@ -139,55 +142,53 @@ internal fun ExportBottomSheet(
     onShareM3u: () -> Unit,
 ) {
     var selected by remember { mutableStateOf(ExportFormat.CSV) }
-    val sheetState = rememberModalBottomSheetState()
 
-    ModalBottomSheet(onDismissRequest = onDismiss, sheetState = sheetState) {
-        Column(Modifier.padding(20.dp)) {
-            Text(stringResource(R.string.pl_export_title), style = MaterialTheme.typography.titleLarge)
-            Spacer(Modifier.height(16.dp))
-
-            FormatOptionRow(
-                title = "CSV",
-                description = stringResource(R.string.pl_format_csv_desc),
-                selected = selected == ExportFormat.CSV,
-                onClick = { selected = ExportFormat.CSV },
-            )
-            Spacer(Modifier.height(8.dp))
-            FormatOptionRow(
-                title = "M3U",
-                description = stringResource(R.string.pl_format_m3u_desc),
-                selected = selected == ExportFormat.M3U,
-                onClick = { selected = ExportFormat.M3U },
-            )
-
-            Spacer(Modifier.height(20.dp))
-            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
-                TextButton(onClick = onDismiss, modifier = Modifier.weight(1f)) { Text(stringResource(R.string.common_cancel)) }
-                TextButton(
-                    onClick = { if (selected == ExportFormat.CSV) onSaveCsv() else onSaveM3u() },
-                    modifier = Modifier.weight(1f),
-                ) { Text(stringResource(R.string.common_save)) }
-                TextButton(
-                    onClick = { if (selected == ExportFormat.CSV) onShareCsv() else onShareM3u() },
-                    modifier = Modifier.weight(1f),
-                ) { Text(stringResource(R.string.common_share)) }
-            }
-        }
-    }
-}
-
-@Composable
-internal fun FormatOptionRow(title: String, description: String, selected: Boolean, onClick: () -> Unit) {
-    Surface(
-        onClick = onClick,
-        shape = RoundedCornerShape(14.dp),
-        color = if (selected) MaterialTheme.colorScheme.primaryContainer else MaterialTheme.colorScheme.surfaceContainer,
-        modifier = Modifier.fillMaxWidth(),
+    ExpressiveModalSheet(
+        title = stringResource(R.string.pl_export_title),
+        icon = Icons.Rounded.Share,
+        onDismiss = onDismiss,
+        scrollable = true,
     ) {
-        Row(Modifier.padding(14.dp).fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-            Column(Modifier.weight(1f)) {
-                Text(title, style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.SemiBold)
-                Text(description, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+            ExpressiveSegmentedGroup {
+                ExpressiveSegmentedOptionRow(
+                    selected = selected == ExportFormat.CSV,
+                    position = GroupPosition.TOP,
+                    title = "CSV",
+                    subtitle = stringResource(R.string.pl_format_csv_desc),
+                    onClick = { selected = ExportFormat.CSV },
+                )
+                ExpressiveSegmentedOptionRow(
+                    selected = selected == ExportFormat.M3U,
+                    position = GroupPosition.BOTTOM,
+                    title = "M3U",
+                    subtitle = stringResource(R.string.pl_format_m3u_desc),
+                    onClick = { selected = ExportFormat.M3U },
+                )
+            }
+
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                TextButton(
+                    onClick = onDismiss,
+                    shape = CircleShape,
+                    modifier = Modifier.height(48.dp),
+                ) {
+                    Text(stringResource(R.string.common_cancel))
+                }
+                FilledTonalButton(
+                    onClick = { if (selected == ExportFormat.CSV) onSaveCsv() else onSaveM3u() },
+                    shape = CircleShape,
+                    modifier = Modifier.weight(1f).height(48.dp),
+                ) {
+                    Text(stringResource(R.string.common_save), fontWeight = FontWeight.Bold)
+                }
+                androidx.compose.material3.Button(
+                    onClick = { if (selected == ExportFormat.CSV) onShareCsv() else onShareM3u() },
+                    shape = CircleShape,
+                    modifier = Modifier.weight(1f).height(48.dp),
+                ) {
+                    Text(stringResource(R.string.common_share), fontWeight = FontWeight.Bold)
+                }
             }
         }
     }

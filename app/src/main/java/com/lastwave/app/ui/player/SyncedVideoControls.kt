@@ -52,7 +52,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Close
@@ -139,7 +139,11 @@ import com.lastwave.app.playback.PlayableTrack
 import com.lastwave.app.playback.PlaybackProgressState
 import com.lastwave.app.ui.common.EdgeToEdgeDialogWindow
 import com.lastwave.app.ui.common.ExpressiveLoadingIndicator
+import com.lastwave.app.ui.common.ExpressiveModalSheet
+import com.lastwave.app.ui.common.ExpressiveSegmentedOptionRow
+import com.lastwave.app.ui.common.GroupGap
 import com.lastwave.app.ui.common.adaptiveContentWidth
+import com.lastwave.app.ui.common.groupPositionFor
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -190,72 +194,65 @@ internal fun VideoCandidatePickerDialog(
             text = { Text(picker.message) },
             confirmButton = { TextButton(onClick = viewModel::dismissVideoPicker) { Text(textContext.getString(R.string.pl_scrobble_auth_ok)) } },
         )
-        is VideoPickerUiState.Results -> AlertDialog(
-            onDismissRequest = viewModel::dismissVideoPicker,
-            title = { Text(textContext.getString(R.string.player_choose_a_video)) },
-            text = {
-                Column {
+        is VideoPickerUiState.Results -> ExpressiveModalSheet(
+            title = textContext.getString(R.string.player_choose_a_video),
+            subtitle = textContext.getString(R.string.video_pick_hint, (track.title).toString()),
+            icon = Icons.Rounded.SmartDisplay,
+            onDismiss = viewModel::dismissVideoPicker,
+        ) {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                VideoLinkInput(
+                    videoLink = videoLink,
+                    onVideoLinkChange = { videoLink = it },
+                    onUseLink = { viewModel.selectVideoUrl(videoLink) },
+                )
+                if (picker.candidates.isEmpty()) {
                     Text(
-                        textContext.getString(R.string.video_pick_hint, (track.title).toString()),
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        textContext.getString(R.string.video_no_match_hint),
+                        style = MaterialTheme.typography.bodyMedium,
                     )
-                    Spacer(Modifier.height(10.dp))
-                    VideoLinkInput(
-                        videoLink = videoLink,
-                        onVideoLinkChange = { videoLink = it },
-                        onUseLink = { viewModel.selectVideoUrl(videoLink) },
-                    )
-                    Spacer(Modifier.height(4.dp))
-                    if (picker.candidates.isEmpty()) {
-                        Text(
-                            textContext.getString(R.string.video_no_match_hint),
-                            style = MaterialTheme.typography.bodyMedium,
-                        )
-                    } else {
-                        LazyColumn(modifier = Modifier.height(320.dp)) {
-                            items(picker.candidates, key = { it.videoId }) { candidate ->
-                                Surface(
-                                    onClick = { viewModel.selectVideo(candidate) },
-                                    shape = RoundedCornerShape(12.dp),
-                                    color = if (candidate.videoId == picker.savedVideoId) {
-                                        MaterialTheme.colorScheme.secondaryContainer
-                                    } else Color.Transparent,
-                                    modifier = Modifier.fillMaxWidth(),
-                                ) {
-                                    Column(modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp)) {
-                                        Text(
-                                            candidate.title,
-                                            style = MaterialTheme.typography.bodyMedium,
-                                            fontWeight = FontWeight.SemiBold,
-                                            maxLines = 2,
-                                            overflow = TextOverflow.Ellipsis,
-                                        )
-                                        Text(
-                                            buildString {
-                                                append(candidate.channel)
-                                                candidate.durationSeconds?.let { append(" • ").append(formatTime(it * 1_000L)) }
-                                                append(textContext.getString(R.string.player_likely_match))
-                                            },
-                                            style = MaterialTheme.typography.bodySmall,
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                            maxLines = 1,
-                                            overflow = TextOverflow.Ellipsis,
-                                        )
-                                    }
-                                }
+                } else {
+                    LazyColumn(
+                        modifier = Modifier.fillMaxWidth().height(320.dp),
+                        verticalArrangement = Arrangement.spacedBy(GroupGap),
+                    ) {
+                        itemsIndexed(picker.candidates, key = { _, it -> it.videoId }) { index, candidate ->
+                            val details = buildString {
+                                append(candidate.channel)
+                                candidate.durationSeconds?.let { append(" • ").append(formatTime(it * 1_000L)) }
+                                append(textContext.getString(R.string.player_likely_match))
                             }
+                            ExpressiveSegmentedOptionRow(
+                                selected = candidate.videoId == picker.savedVideoId,
+                                position = groupPositionFor(index, picker.candidates.size),
+                                title = candidate.title,
+                                subtitle = details,
+                                onClick = { viewModel.selectVideo(candidate) },
+                            )
                         }
                     }
                 }
-            },
-            confirmButton = {
-                Row {
-                    TextButton(onClick = viewModel::clearVideoOverride) { Text(textContext.getString(R.string.pl_use_automatic)) }
-                    TextButton(onClick = viewModel::dismissVideoPicker) { Text(textContext.getString(R.string.common_close)) }
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    FilledTonalButton(
+                        onClick = viewModel::clearVideoOverride,
+                        shape = CircleShape,
+                        modifier = Modifier.weight(1f).height(48.dp),
+                    ) {
+                        Text(textContext.getString(R.string.pl_use_automatic))
+                    }
+                    TextButton(
+                        onClick = viewModel::dismissVideoPicker,
+                        shape = CircleShape,
+                        modifier = Modifier.height(48.dp),
+                    ) {
+                        Text(textContext.getString(R.string.common_close))
+                    }
                 }
-            },
-        )
+            }
+        }
     }
 }
 
@@ -355,128 +352,55 @@ internal fun VideoQualityDialog(
     onDismiss: () -> Unit,
 ) {
     val textContext = LocalContext.current
+    val isAutoSelected = selectedHeight == null || selectedHeight <= 0
+    val heights = bundle.availableStreams
+        .mapNotNull { it.height }
+        .distinct()
+        .sortedDescending()
+    val totalCount = 1 + heights.size
 
-    Dialog(onDismissRequest = onDismiss) {
-        Surface(
-            shape = RoundedCornerShape(24.dp),
-            color = MaterialTheme.colorScheme.surfaceContainerHigh,
-            tonalElevation = 8.dp,
-            modifier = Modifier
-                .fillMaxWidth(0.92f)
-                .adaptiveContentWidth(maxWidth = 380.dp),
+    ExpressiveModalSheet(
+        title = stringResource(R.string.video_quality_title),
+        icon = Icons.Rounded.HighQuality,
+        onDismiss = onDismiss,
+    ) {
+        LazyColumn(
+            modifier = Modifier.fillMaxWidth().weight(1f, fill = false),
+            verticalArrangement = Arrangement.spacedBy(GroupGap),
         ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(vertical = 18.dp, horizontal = 18.dp),
-            ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Icon(
-                        imageVector = Icons.Rounded.HighQuality,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.size(24.dp),
-                    )
-                    Spacer(Modifier.width(10.dp))
-                    Text(
-                        text = stringResource(R.string.video_quality_title),
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onSurface,
-                    )
-                }
-
-                Spacer(Modifier.height(14.dp))
-
-                val isAutoSelected = selectedHeight == null || selectedHeight <= 0
-                QualityOptionRow(
-                    label = stringResource(R.string.video_quality_auto_recommended),
+            item(key = "auto") {
+                ExpressiveSegmentedOptionRow(
+                    selected = isAutoSelected,
+                    position = groupPositionFor(0, totalCount),
+                    title = stringResource(R.string.video_quality_auto_recommended),
                     subtitle = textContext.getString(R.string.player_value_best_for_smooth_sync, (bundle.defaultStream.displayQuality).toString()),
-                    isSelected = isAutoSelected,
+                    badge = "AUTO",
                     onClick = {
                         onSelectQuality(null)
                         onDismiss()
                     },
                 )
-
-                Spacer(Modifier.height(4.dp))
-
-                val heights = bundle.availableStreams
-                    .mapNotNull { it.height }
-                    .distinct()
-                    .sortedDescending()
-
-                LazyColumn(modifier = Modifier.weight(1f, fill = false)) {
-                    items(heights) { h ->
-                        val isSelected = !isAutoSelected && selectedHeight == h
-                        val stream = bundle.availableStreams.firstOrNull { it.height == h }
-                        val label = stream?.displayQuality ?: "${h}p"
-                        val subtitle = when {
-                            h >= 2160 -> textContext.getString(R.string.player_ultra_hd_4k)
-                            h >= 1440 -> textContext.getString(R.string.player_quad_hd_2k)
-                            h >= 1080 -> textContext.getString(R.string.player_full_hd)
-                            h >= 720 -> textContext.getString(R.string.player_high_definition)
-                            else -> textContext.getString(R.string.player_standard_definition)
-                        }
-                        QualityOptionRow(
-                            label = label,
-                            subtitle = subtitle,
-                            isSelected = isSelected,
-                            onClick = {
-                                onSelectQuality(h)
-                                onDismiss()
-                            },
-                        )
-                    }
-                }
             }
-        }
-    }
-}
-
-@Composable
-internal fun QualityOptionRow(
-    label: String,
-    subtitle: String? = null,
-    isSelected: Boolean,
-    onClick: () -> Unit,
-) {
-    Surface(
-        onClick = onClick,
-        shape = RoundedCornerShape(14.dp),
-        color = if (isSelected) MaterialTheme.colorScheme.primaryContainer else Color.Transparent,
-        modifier = Modifier.fillMaxWidth(),
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 14.dp, vertical = 10.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = label,
-                    style = MaterialTheme.typography.bodyMedium,
-                    fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
-                    color = if (isSelected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface,
-                )
-                if (subtitle != null) {
-                    Text(
-                        text = subtitle,
-                        style = MaterialTheme.typography.labelSmall,
-                        color = if (isSelected) MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.8f) else MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
+            itemsIndexed(heights, key = { _, h -> h }) { index, h ->
+                val isSelected = !isAutoSelected && selectedHeight == h
+                val stream = bundle.availableStreams.firstOrNull { it.height == h }
+                val label = stream?.displayQuality ?: "${h}p"
+                val subtitle = when {
+                    h >= 2160 -> textContext.getString(R.string.player_ultra_hd_4k)
+                    h >= 1440 -> textContext.getString(R.string.player_quad_hd_2k)
+                    h >= 1080 -> textContext.getString(R.string.player_full_hd)
+                    h >= 720 -> textContext.getString(R.string.player_high_definition)
+                    else -> textContext.getString(R.string.player_standard_definition)
                 }
-            }
-            if (isSelected) {
-                Icon(
-                    imageVector = Icons.Rounded.Check,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.size(20.dp),
+                ExpressiveSegmentedOptionRow(
+                    selected = isSelected,
+                    position = groupPositionFor(index + 1, totalCount),
+                    title = label,
+                    subtitle = subtitle,
+                    onClick = {
+                        onSelectQuality(h)
+                        onDismiss()
+                    },
                 )
             }
         }
