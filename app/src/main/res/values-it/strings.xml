@@ -202,8 +202,6 @@
     <string name="home_section_charts_sub">Classifiche</string>
     <string name="home_section_releases_title">Nuove uscite</string>
     <string name="home_section_releases_sub">Novità e album appena usciti</string>
-    <string name="home_section_friends_title">I tuoi amici</string>
-    <string name="home_section_friends_sub">Attività di ascolto degli amici</string>
 
     <!-- Downloads: custom folder + organization -->
     <string name="dl_folder">Cartella dei download</string>
@@ -632,8 +630,6 @@
     <string name="feed_trending_sub">I più ascoltati ora • tocca una posizione per riprodurre</string>
     <string name="feed_releases">Nuove uscite</string>
     <string name="feed_releases_sub">Novità e album appena usciti</string>
-    <string name="feed_friends">I tuoi amici</string>
-    <string name="feed_friends_sub">Persone nella tua cerchia di ascolto</string>
     <string name="feed_footer_default">Fatto per te, dai tuoi gusti</string>
     <string name="feed_footer_updated">Aggiornato %1$s • fatto per te, dai tuoi gusti</string>
     <string name="feed_ago_min">%1$d min fa</string>
@@ -652,7 +648,6 @@
 
     <!-- Home -->
     <string name="home_no_tracks">Ancora nessun brano</string>
-    <string name="home_switch_profile_cd">Cambia profilo</string>
     <string name="home_listen_time_cd">Tempo di ascolto stimato complessivo</string>
     <string name="home_view_genres_cd">Vedi generi</string>
     <string name="home_menu_cd">Menu</string>
@@ -709,21 +704,17 @@
     <!-- Search -->
     <string name="search_cd">Cerca</string>
     <string name="search_clear_cd">Cancella</string>
-    <string name="search_hint_users">Cerca utenti Last.fm…</string>
     <string name="search_hint_yt">Cerca su YouTube Music…</string>
     <string name="search_tab_tracks">Brani</string>
     <string name="search_tab_artists">Artisti</string>
     <string name="search_tab_albums">Album</string>
     <string name="search_tab_playlists">Playlist</string>
-    <string name="search_tab_users">Utenti</string>
     <string name="search_recent">Ricerche recenti</string>
     <string name="search_clear_all">Cancella tutto</string>
     <string name="search_explore">Esplora generi e mood</string>
     <string name="search_no_results">Nessun risultato per “%1$s”</string>
     <string name="search_insert_cd">Inserisci nella barra di ricerca</string>
     <string name="search_remove_cd">Rimuovi dalla cronologia</string>
-    <string name="search_follow_cd">Segui %1$s su Last.fm</string>
-    <string name="search_unfollow_cd">Smetti di seguire %1$s su Last.fm</string>
     <string name="search_open_playlist_cd">Apri playlist</string>
     <string name="search_play_top_cd">Riproduci il primo risultato</string>
 
@@ -1006,44 +997,7 @@
     <string name="ytimp_type_fail">Importazione %1$s non riuscita: %2$s</string>
     <string name="ytimp_type_rom">L\'importazione %1$s non è supportata da questa ROM</string>
 
-    <!-- Friend profile -->
-    <string name="fr_open_lfm_cd">Apri profilo Last.fm</string>
-    <string name="fr_pin_cd">Fissa amico</string>
-    <string name="fr_unpin_cd">Rimuovi fissaggio amico</string>
-    <string name="fr_loading">Caricamento del profilo di %1$s</string>
-    <string name="fr_load_fail">Impossibile caricare il profilo dell\'amico</string>
-    <string name="fr_load_error">Caricamento del profilo dell\'amico non riuscito</string>
-    <string name="fr_tab_recent">Recenti</string>
-    <string name="fr_tab_tracks">Brani top</string>
-    <string name="fr_tab_artists">Artisti top</string>
-    <string name="fr_empty_recent">Nessuno scrobble recente per questo amico.</string>
-    <string name="fr_empty_tracks">Nessun brano top in questo periodo.</string>
-    <string name="fr_empty_artists">Nessun artista top per questo amico.</string>
-    <string name="fr_period_all">Complessivo</string>
-    <string name="fr_period_7d">7 giorni</string>
-    <string name="fr_period_30d">30 giorni</string>
-    <string name="fr_badge_plays">%1$d riproduzioni</string>
-    <string name="fr_badge_lfm">Amico Last.fm</string>
-    <string name="fr_listen_along">Ascolta insieme</string>
     <string name="fr_start_mix">Avvia mix</string>
-    <string name="fr_time_now">Proprio ora</string>
-    <string name="fr_time_min">%1$d min fa</string>
-    <string name="fr_time_hour">%1$d h fa</string>
-    <string name="fr_time_yesterday">Ieri</string>
-    <string name="fr_time_day">%1$d g fa</string>
-    <string name="fr_date">%1$d %2$s</string>
-    <string name="fr_month_jan">gen</string>
-    <string name="fr_month_feb">feb</string>
-    <string name="fr_month_mar">mar</string>
-    <string name="fr_month_apr">apr</string>
-    <string name="fr_month_may">mag</string>
-    <string name="fr_month_jun">giu</string>
-    <string name="fr_month_jul">lug</string>
-    <string name="fr_month_aug">ago</string>
-    <string name="fr_month_sep">set</string>
-    <string name="fr_month_oct">ott</string>
-    <string name="fr_month_nov">nov</string>
-    <string name="fr_month_dec">dic</string>
 
     <!-- Lyrics views -->
     <string name="ly_word_sync">SYNC PAROLE</string>

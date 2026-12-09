@@ -222,30 +222,17 @@ class TasteProfileProvider @Inject constructor(
             lbTopTracks.isNotEmpty() || lbRecentTracks.isNotEmpty() || lbTopArtists.isNotEmpty() ||
             localPlayTopTracks.isNotEmpty() || localHistoryRecent.isNotEmpty()
 
-        // Seamless chart seeding fallback if user data is missing or user is a guest
+        // No listening yet (fresh install or guest): seed from YouTube Music's global chart.
         if (!hasPersonalSignals) {
-            coroutineScope {
-                val chartTracksDeferred = async(Dispatchers.IO) { call(mapOf("method" to "chart.gettoptracks", "limit" to "50")) }
-                val chartArtistsDeferred = async(Dispatchers.IO) { call(mapOf("method" to "chart.gettopartists", "limit" to "30")) }
-                val chartTagsDeferred = async(Dispatchers.IO) { call(mapOf("method" to "chart.gettoptags", "limit" to "15")) }
-
-                val chartTracksResult = chartTracksDeferred.await()
-                val chartArtistsResult = chartArtistsDeferred.await()
-                val chartTagsResult = chartTagsDeferred.await()
-
-                topTracksRaw = chartTracksResult?.let { GenerateJson.normalise(it["tracks"]?.jsonObject?.get("track")) }
-                    ?: chartTracksResult?.let { GenerateJson.normalise(it["toptracks"]?.jsonObject?.get("track")) }
-                    ?: emptyList()
-                recentRaw = topTracksRaw
-
-                topArtistsRaw = chartArtistsResult?.let { GenerateJson.namesOf(it["artists"]?.jsonObject?.get("artist")) }
-                    ?: emptyList()
-                topArtistNames = topArtistsRaw.map { it.trim().lowercase() }.toSet()
-
-                topTags = chartTagsResult?.let { GenerateJson.namesOf(it["tags"]?.jsonObject?.get("tag")) }
-                    ?.map { it.lowercase() }?.toSet()
-                    ?: setOf("rock", "indie", "pop", "electronic", "hip-hop", "synthwave", "alternative", "rnb", "jazz")
-            }
+            val chart = runCatching { innerTube.fetchCharts() }.getOrDefault(emptyList())
+                .filter { it.title.isNotBlank() && it.artist.isNotBlank() }
+                .take(50)
+                .map { GeneratedTrack(name = it.title, artist = it.artist, artworkUrl = it.artworkUrl, album = it.album) }
+            topTracksRaw = chart
+            recentRaw = chart
+            topArtistsRaw = chart.map { it.artist.trim() }.distinctBy { it.lowercase() }.take(30)
+            topArtistNames = topArtistsRaw.map { it.trim().lowercase() }.toSet()
+            topTags = setOf("rock", "indie", "pop", "electronic", "hip-hop", "synthwave", "alternative", "rnb", "jazz")
         }
 
         val lastFmOrChartTop = (topTracksRaw + lbTopTracks + localPlayTopTracks + localHistoryTopTracks).distinctBy { it.key }

@@ -61,7 +61,6 @@ class GenresRepository @Inject constructor(
     private val sessionPreferences: SessionPreferences,
     private val generateRepository: GenerateRepository,
     private val tasteProfileProvider: TasteProfileProvider,
-    private val viewingProfileState: com.lastwave.app.data.repository.ViewingProfileState,
     private val extraScrobblerPreferences: ExtraScrobblerPreferences,
     private val listenBrainzClient: ListenBrainzClient,
     private val extraStatsRepository: com.lastwave.app.data.scrobbler.ExtraStatsRepository,
@@ -99,13 +98,8 @@ class GenresRepository @Inject constructor(
         return normalized
     }
 
-    /** Whichever profile is currently being viewed on Home (a friend's, via
-     *  the friend-switcher, or your own by default) — same ViewingProfileState
-     *  GenerateRepository already reads, so tapping the stats card's arrow
-     *  into Genres while viewing a friend shows THEIR genre breakdown, not
-     *  always your own regardless of whose profile you're actually on. */
-    private suspend fun username(): String =
-        viewingProfileState.viewingUsername.value ?: sessionPreferences.awaitLoadedSession().username
+    /** The signed-in Last.fm username. */
+    private suspend fun username(): String = sessionPreferences.awaitLoadedSession().username
 
     private suspend fun call(params: Map<String, String>): JsonObject = generateRepository.call(params)
 
@@ -415,32 +409,15 @@ class GenresRepository @Inject constructor(
             if (sorted.isNotEmpty() || !overall) {
                 normalizeStats(sorted)
             } else {
-                fetchChartTags().ifEmpty {
-                    runCatching { tasteProfileProvider.get().topTags }
-                        .getOrDefault(emptySet())
-                        .mapIndexed { idx, tag -> tag to (18L - idx).coerceAtLeast(1L) }
-                        .let(::normalizeStats)
-                }
+                runCatching { tasteProfileProvider.get().topTags }
+                    .getOrDefault(emptySet())
+                    .mapIndexed { idx, tag -> tag to (18L - idx).coerceAtLeast(1L) }
+                    .let(::normalizeStats)
             }
         } catch (e: Exception) {
             currentCoroutineContext().ensureActive()
             Log.d(TAG, "genre derivation failed for $period", e)
-            if (overall) fetchChartTags() else throw e
-        }
-    }
-
-    private suspend fun fetchChartTags(): List<GenreStat> {
-        return try {
-            val d = call(mapOf("method" to "chart.gettoptags", "limit" to "18"))
-            val tags = GenerateJson.asObjectList(d["tags"]?.jsonObject?.get("tag"))
-                .mapNotNull { obj ->
-                    val name = (obj["name"] as? kotlinx.serialization.json.JsonPrimitive)?.content ?: return@mapNotNull null
-                    val count = (obj["count"] as? kotlinx.serialization.json.JsonPrimitive)?.content?.toLongOrNull() ?: 100L
-                    name to count
-                }
-            normalizeStats(tags)
-        } catch (_: Exception) {
-            emptyList()
+            if (overall) emptyList() else throw e
         }
     }
 

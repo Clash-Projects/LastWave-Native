@@ -5,7 +5,6 @@ import com.lastwave.app.data.local.SessionData
 import com.lastwave.app.data.local.SessionPreferences
 import com.lastwave.app.data.music.InnerTubeMusicApi
 import com.lastwave.app.data.repository.LocalStatsRepository
-import com.lastwave.app.data.repository.ViewingProfileState
 import com.lastwave.app.data.scrobbler.ExtraScrobblerPreferences
 import com.lastwave.app.data.scrobbler.ExtraService
 import com.lastwave.app.data.scrobbler.ExtraStatsRepository
@@ -51,7 +50,6 @@ class GenresPeriodStatsTest {
             preferences,
             generator,
             profiles,
-            ViewingProfileState(),
             extraPrefs,
             listenBrainzClient,
             extraStatsRepository,
@@ -91,7 +89,6 @@ class GenresPeriodStatsTest {
                     "All-time artist" -> json("""{"toptags":{"tag":[{"name":"ambient"}]}}""")
                     else -> json("""{"toptags":{"tag":[{"name":"electronic"}]}}""")
                 }
-                "chart.gettoptags" -> json("""{"tags":{"tag":[{"name":"global pop","count":"50"}]}}""")
                 else -> error("Unexpected request: $params")
             }
         }
@@ -141,10 +138,12 @@ class GenresPeriodStatsTest {
     }
 
     @Test
-    fun guestWithoutProfileSeedsKeepsOverallChartFallback() = runTest {
+    fun guestWithoutProfileSeedsFallsBackToProfileTagsNotLastFmCharts() = runTest {
         session.value = SessionData()
-        coEvery { profiles.get(any()) } returns profile.copy(topArtistsRaw = emptyList(), ytMusicFeedRaw = emptyList())
-        assertThat(repository.fetchGenreStats("overall")).containsExactly(GenreStat("global pop", 50, 1f))
+        coEvery { profiles.get(any()) } returns
+            profile.copy(topArtistsRaw = emptyList(), ytMusicFeedRaw = emptyList(), topTags = setOf("indie", "jazz"))
+        assertThat(repository.fetchGenreStats("overall").map { it.name }).containsExactly("indie", "jazz").inOrder()
+        coVerify(exactly = 0) { generator.call(match { it["method"]?.startsWith("chart.") == true }) }
     }
     @Test
     fun reopeningPeriodReusesGenreSnapshotWithoutRepeatingNetwork() = runTest {

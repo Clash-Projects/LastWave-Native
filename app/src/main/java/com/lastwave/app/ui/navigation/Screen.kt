@@ -26,7 +26,6 @@ sealed class Screen(val route: String) {
     }
     data object Settings : Screen("settings")
     data object Storage : Screen("storage")
-    data object Friends : Screen("friends")
     data object Downloads : Screen("downloads")
     data object ProviderModules : Screen("provider_modules")
     data object HomeSections : Screen("home_sections")
@@ -65,14 +64,6 @@ sealed class Screen(val route: String) {
             val encArtist = encodeArg(artistName)
             val encBrowseId = if (!browseId.isNullOrBlank()) encodeArg(browseId) else ""
             return "album_detail/$encTitle?artistName=$encArtist&browseId=$encBrowseId"
-        }
-    }
-    data object FriendProfile : Screen("friend_profile/{username}?displayName={displayName}&avatarUrl={avatarUrl}") {
-        fun createRoute(username: String, displayName: String? = null, avatarUrl: String? = null): String {
-            val encName = encodeArg(username)
-            val encDisplay = if (!displayName.isNullOrBlank()) encodeArg(displayName) else ""
-            val encAvatar = if (!avatarUrl.isNullOrBlank()) encodeArg(avatarUrl) else ""
-            return "friend_profile/$encName?displayName=$encDisplay&avatarUrl=$encAvatar"
         }
     }
 
