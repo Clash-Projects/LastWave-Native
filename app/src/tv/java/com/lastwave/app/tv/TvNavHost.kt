@@ -91,34 +91,6 @@ internal fun TvNavHost(navController: NavHostController) {
             }
         }
 
-        composable(Screen.Friends.route) { backStackEntry ->
-            TvFocusScope {
-                TvFriendsScreen({ navController.navigate(it) })
-            }
-        }
-
-        composable(
-            route = Screen.FriendProfile.route,
-            arguments = listOf(
-                androidx.navigation.navArgument("username") { type = androidx.navigation.NavType.StringType },
-                androidx.navigation.navArgument("displayName") {
-                    type = androidx.navigation.NavType.StringType
-                    defaultValue = ""
-                },
-                androidx.navigation.navArgument("avatarUrl") {
-                    type = androidx.navigation.NavType.StringType
-                    defaultValue = ""
-                },
-            ),
-        ) { backStackEntry ->
-            val username = backStackEntry.arguments?.getString("username").orEmpty()
-            val displayName = backStackEntry.arguments?.getString("displayName")?.takeIf(String::isNotBlank)
-            val avatarUrl = backStackEntry.arguments?.getString("avatarUrl")?.takeIf(String::isNotBlank)
-            TvFocusScope {
-                TvFriendProfileScreen(username, displayName, avatarUrl, { navController.navigate(it) })
-            }
-        }
-
         composable(Screen.Genres.route) { backStackEntry ->
             TvFocusScope {
                 TvGenresScreen({ navController.navigate(it) })

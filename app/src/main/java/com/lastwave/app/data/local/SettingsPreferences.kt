@@ -223,11 +223,6 @@ data class MiscSettings(
     val useBoldFont: Boolean = false,
     /** Scrolling a tab shrinks the nav bar to an icon pill with the mini player docked beside it. Off keeps the classic bar. */
     val collapsingNavBar: Boolean = true,
-    /** Last.fm usernames pinned to the top of Home's friend-switcher sheet
-     *  (long-press a friend row to toggle). Order among pinned friends
-     *  follows whatever order user.getfriends itself returns them in —
-     *  just filtered to the front, not independently reorderable. */
-    val pinnedFriends: Set<String> = emptySet(),
     /** When true, the player attempts to resolve and stream lossless / Hi-Res audio
      *  directly from lossless CDN when a high-confidence match exists. Falls back to YouTube Music. */
     val preferLosslessStreaming: Boolean = true,
@@ -450,7 +445,6 @@ val DEFAULT_SECTION_ORDER: List<String> = listOf(
     "yt:Your daily discover",
     "yt:Featured playlist for you",
     "yt:Live performances",
-    "friends_activity",
     "podcast_shelf",
     "moods_and_genres",
     "yt:Similar to",
@@ -488,7 +482,6 @@ enum class HomeSection(val id: String, val titleRes: Int, val subtitleRes: Int) 
     ALBUMS("albums_in_rotation", com.lastwave.app.R.string.home_section_albums_title, com.lastwave.app.R.string.home_section_albums_sub),
     CHARTS("trending_charts", com.lastwave.app.R.string.home_section_charts_title, com.lastwave.app.R.string.home_section_charts_sub),
     NEW_RELEASES("new_releases", com.lastwave.app.R.string.home_section_releases_title, com.lastwave.app.R.string.home_section_releases_sub),
-    FRIENDS("friends_activity", com.lastwave.app.R.string.home_section_friends_title, com.lastwave.app.R.string.home_section_friends_sub),
     PODCASTS("podcast_shelf", com.lastwave.app.R.string.home_section_podcasts_title, com.lastwave.app.R.string.home_section_podcasts_sub);
 
     companion object {
@@ -549,7 +542,6 @@ class SettingsPreferences @Inject constructor(
         val USE_CUSTOM_FONT = booleanPreferencesKey("lw_use_custom_font")
         val USE_BOLD_FONT = booleanPreferencesKey("lw_use_bold_font")
         val COLLAPSING_NAV_BAR = booleanPreferencesKey("lw_collapsing_nav_bar")
-        val PINNED_FRIENDS = stringSetPreferencesKey("lw_pinned_friends")
         val PREFER_LOSSLESS_STREAMING = booleanPreferencesKey("lw_prefer_lossless_streaming")
         /** Legacy on/off toggle; read once to seed [HI_RES_START]. */
         val AUTO_UPGRADE_HI_RES = booleanPreferencesKey("lw_auto_upgrade_hi_res")
@@ -682,7 +674,6 @@ class SettingsPreferences @Inject constructor(
                 useCustomFont = p.readSafely(Keys.USE_CUSTOM_FONT) ?: true,
                 useBoldFont = p.readSafely(Keys.USE_BOLD_FONT) ?: false,
                 collapsingNavBar = p.readSafely(Keys.COLLAPSING_NAV_BAR) ?: true,
-                pinnedFriends = p.readSafely(Keys.PINNED_FRIENDS) ?: emptySet(),
                 preferLosslessStreaming = p.readSafely(Keys.PREFER_LOSSLESS_STREAMING) ?: true,
                 hiResStart = HiResStart.fromId(p.readSafely(Keys.HI_RES_START), p.readSafely(Keys.AUTO_UPGRADE_HI_RES)),
                 preferProviderModules = p.readSafely(Keys.PREFER_PROVIDER_MODULES) ?: true,
@@ -1464,13 +1455,6 @@ class SettingsPreferences @Inject constructor(
                     .putString(AppLanguage.SYNC_KEY, language.tag)
                     .commit()
             }
-        }
-    }
-
-    suspend fun toggleFriendPinned(username: String) {
-        dataStore.edit { prefs ->
-            val current = prefs.readSafely(Keys.PINNED_FRIENDS) ?: emptySet()
-            prefs[Keys.PINNED_FRIENDS] = if (username in current) current - username else current + username
         }
     }
 

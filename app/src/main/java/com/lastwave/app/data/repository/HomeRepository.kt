@@ -2,8 +2,6 @@ package com.lastwave.app.data.repository
 
 import com.lastwave.app.data.local.SessionPreferences
 import com.lastwave.app.data.local.awaitLoadedSession
-import com.lastwave.app.data.model.FriendEntry
-import com.lastwave.app.data.model.FriendsEnvelope
 import com.lastwave.app.data.model.RecentTrack
 import com.lastwave.app.data.model.RecentTracksEnvelope
 import com.lastwave.app.data.model.TopAlbumsEnvelope
@@ -142,8 +140,7 @@ class HomeRepository @Inject constructor(
         return LastFmException(LastFmErrors.friendlyMessage(errCode, errMsg), errCode)
     }
 
-    /** Every fetch below takes an optional [username] override for viewing
-     *  a friend's profile (see fetchFriends/§ Home friend-switching). */
+    /** Every fetch below takes an optional [username] override (the selected stats account). */
     suspend fun fetchRecentTracks(
         page: Int = 1,
         limit: Int = 50,
@@ -611,30 +608,6 @@ class HomeRepository @Inject constructor(
                 Result.success(HomeInitialData(resolvedStats, recent, topTracks))
             }
         }
-    } catch (e: Exception) {
-        Result.failure(e)
-    }
-
-    /** user.getfriends — always the SIGNED-IN user's own friends list
-     *  (never a friend-of-a-friend's — Last.fm's `user` param here is
-     *  always the current session's username, unlike every fetch above). */
-    suspend fun fetchFriends(limit: Int = 50): Result<List<FriendEntry>> = try {
-        val session = requireSession()
-        val response = api.get(
-            mapOf(
-                "method" to "user.getfriends",
-                "user" to session.username,
-                "limit" to limit.toString(),
-                "api_key" to session.apiKey,
-                "format" to "json",
-            )
-        )
-        val body = response.body()?.string() ?: throw LastFmException("Empty response from Last.fm")
-        val parsed = json.decodeFromString<FriendsEnvelope>(body)
-        if (parsed.error != null) {
-            throw LastFmException(LastFmErrors.friendlyMessage(parsed.error, parsed.message), parsed.error)
-        }
-        Result.success(parsed.friends?.user.orEmpty())
     } catch (e: Exception) {
         Result.failure(e)
     }

@@ -313,8 +313,6 @@
     <string name="home_section_charts_sub">Bảng xếp hạng hàng đầu</string>
     <string name="home_section_releases_title">Phát hành mới</string>
     <string name="home_section_releases_sub">Bài hát và album mới ra mắt</string>
-    <string name="home_section_friends_title">Bạn bè của bạn</string>
-    <string name="home_section_friends_sub">Hoạt động nghe nhạc của bạn bè</string>
     <string name="home_section_podcasts_title">Podcast</string>
     <string name="home_section_podcasts_sub">Chương trình podcast phổ biến</string>
 
@@ -753,8 +751,6 @@
     <string name="feed_trending_sub">Phổ biến nhất hiện nay • chạm vào thứ hạng để phát</string>
     <string name="feed_releases">Phát hành mới</string>
     <string name="feed_releases_sub">Bài hát và album mới ra mắt</string>
-    <string name="feed_friends">Bạn bè của bạn</string>
-    <string name="feed_friends_sub">Những người trong vòng kết nối nghe nhạc của bạn</string>
     <string name="feed_footer_default">Dành riêng cho bạn từ gu nhạc của bạn</string>
     <string name="feed_footer_updated">Cập nhật %1$s • Dành riêng cho bạn từ gu nhạc của bạn</string>
     <string name="feed_ago_min">%1$d phút trước</string>
@@ -773,7 +769,6 @@
 
     <!-- Home -->
     <string name="home_no_tracks">Chưa có bài hát nào</string>
-    <string name="home_switch_profile_cd">Chuyển hồ sơ</string>
     <string name="home_listen_time_cd">Tổng thời gian nghe ước tính</string>
     <string name="home_view_genres_cd">Xem thể loại</string>
     <string name="home_menu_cd">Menu</string>
@@ -833,22 +828,18 @@
     <string name="search_voice_cd">Tìm bằng giọng nói</string>
     <string name="search_voice_prompt">Hãy nói tên bài hát, nghệ sĩ hoặc album để tìm kiếm</string>
     <string name="search_voice_unavailable">Thiết bị này không hỗ trợ tìm kiếm bằng giọng nói.</string>
-    <string name="search_hint_users">Tìm người dùng Last.fm…</string>
     <string name="search_hint_yt">Tìm trên YouTube Music…</string>
     <string name="search_tab_tracks">Bài hát</string>
     <string name="search_tab_podcasts">Podcast</string>
     <string name="search_tab_artists">Nghệ sĩ</string>
     <string name="search_tab_albums">Album</string>
     <string name="search_tab_playlists">Danh sách phát</string>
-    <string name="search_tab_users">Người dùng</string>
     <string name="search_recent">Tìm kiếm gần đây</string>
     <string name="search_clear_all">Xóa tất cả</string>
     <string name="search_explore">Khám phá thể loại &amp; tâm trạng</string>
     <string name="search_no_results">Không tìm thấy kết quả nào cho “%1$s”</string>
     <string name="search_insert_cd">Chèn vào thanh tìm kiếm</string>
     <string name="search_remove_cd">Xóa khỏi lịch sử</string>
-    <string name="search_follow_cd">Theo dõi %1$s trên Last.fm</string>
-    <string name="search_unfollow_cd">Bỏ theo dõi %1$s trên Last.fm</string>
     <string name="search_open_playlist_cd">Mở danh sách phát</string>
     <string name="search_play_top_cd">Phát kết quả hàng đầu</string>
 
@@ -1133,44 +1124,7 @@
     <string name="ytimp_type_fail">Nhập %1$s thất bại: %2$s</string>
     <string name="ytimp_type_rom">ROM này không hỗ trợ nhập %1$s</string>
 
-    <!-- Friend profile -->
-    <string name="fr_open_lfm_cd">Mở hồ sơ Last.fm</string>
-    <string name="fr_pin_cd">Ghim bạn bè</string>
-    <string name="fr_unpin_cd">Bỏ ghim bạn bè</string>
-    <string name="fr_loading">Đang tải hồ sơ của %1$s</string>
-    <string name="fr_load_fail">Không thể tải hồ sơ của bạn bè</string>
-    <string name="fr_load_error">Tải hồ sơ của bạn bè thất bại</string>
-    <string name="fr_tab_recent">Gần đây</string>
-    <string name="fr_tab_tracks">Bài hát hàng đầu</string>
-    <string name="fr_tab_artists">Nghệ sĩ hàng đầu</string>
-    <string name="fr_empty_recent">Không tìm thấy scrobble gần đây nào của người bạn này.</string>
-    <string name="fr_empty_tracks">Không có bài hát hàng đầu nào trong khoảng thời gian này.</string>
-    <string name="fr_empty_artists">Không có nghệ sĩ hàng đầu nào của người bạn này.</string>
-    <string name="fr_period_all">Tổng thể</string>
-    <string name="fr_period_7d">7 ngày</string>
-    <string name="fr_period_30d">30 ngày</string>
-    <string name="fr_badge_plays">%1$d lượt phát</string>
-    <string name="fr_badge_lfm">Bạn bè Last.fm</string>
-    <string name="fr_listen_along">Nghe cùng</string>
     <string name="fr_start_mix">Bắt đầu Mix</string>
-    <string name="fr_time_now">Vừa xong</string>
-    <string name="fr_time_min">%1$d phút trước</string>
-    <string name="fr_time_hour">%1$d giờ trước</string>
-    <string name="fr_time_yesterday">Hôm qua</string>
-    <string name="fr_time_day">%1$d ngày trước</string>
-    <string name="fr_date">%1$d %2$s</string>
-    <string name="fr_month_jan">Th1</string>
-    <string name="fr_month_feb">Th2</string>
-    <string name="fr_month_mar">Th3</string>
-    <string name="fr_month_apr">Th4</string>
-    <string name="fr_month_may">Th5</string>
-    <string name="fr_month_jun">Th6</string>
-    <string name="fr_month_jul">Th7</string>
-    <string name="fr_month_aug">Th8</string>
-    <string name="fr_month_sep">Th9</string>
-    <string name="fr_month_oct">Th10</string>
-    <string name="fr_month_nov">Th11</string>
-    <string name="fr_month_dec">Th12</string>
 
     <!-- Lyrics views -->
     <string name="ly_word_sync">ĐỒNG BỘ TỪNG TỪ</string>
