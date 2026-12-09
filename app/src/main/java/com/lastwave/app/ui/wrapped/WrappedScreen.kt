@@ -12,6 +12,8 @@ import androidx.compose.animation.core.keyframes
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideInVertically
 import androidx.compose.animation.slideOutHorizontally
@@ -84,6 +86,8 @@ import com.lastwave.app.ui.wrapped.animation.WrappedMotionSpec
 import com.lastwave.app.ui.wrapped.animation.isSystemAnimatorEnabled
 import com.lastwave.app.ui.wrapped.animation.rememberWrappedMotionPolicy
 import com.lastwave.app.ui.wrapped.components.AnimatedMeshGradient
+import com.lastwave.app.ui.wrapped.components.Prism
+import com.lastwave.app.ui.wrapped.components.PrismEase
 import com.lastwave.app.ui.wrapped.components.WrappedFooterNav
 import com.lastwave.app.ui.wrapped.components.WrappedHeader
 import com.lastwave.app.ui.wrapped.data.ArchetypeId
@@ -113,7 +117,7 @@ import kotlin.math.abs
 import kotlin.math.hypot
 
 private const val TOTAL_SLIDES = 10
-private const val SLIDE_NAV_DURATION_MS = 240
+private const val SLIDE_NAV_DURATION_MS = 560
 
 private data class SlideFrameKey(
     val index: Int,
@@ -136,128 +140,39 @@ private data class WrappedChromeSpec(
     val nextIsReplay: Boolean = false,
 )
 
-private fun chromeSpecForSlide(index: Int, archetype: ArchetypeId): WrappedChromeSpec = when (index) {
-    0 -> WrappedChromeSpec(
-        label = "LastWave",
-        labelColor = WrappedColors.IridescentPlatinum.copy(alpha = 0.9f),
-        barActiveColor = WrappedColors.IridescentPlatinum,
-        barInactiveColor = WrappedColors.IridescentPlatinum.copy(alpha = 0.3f),
-        buttonContainerColor = WrappedColors.DarkSurfaceContainer.copy(alpha = 0.6f),
-        buttonContentColor = WrappedColors.IridescentPlatinum,
-        prevColor = WrappedColors.IridescentPlatinum.copy(alpha = 0.75f),
-        nextColor = WrappedColors.ArcticCyan,
+private val ChromeLabels = listOf(
+    "LastWave // Wrapped",
+    "// 01 : Listening_Time",
+    "// 02 : Most_Played",
+    "// 03 : Top_Tracks",
+    "// 04 : Artist_Of_Year",
+    "// 05 : Top_Artists",
+    "// 06 : Rhythm",
+    "// 07 : Archetype",
+    "// 08 : Archive",
+    "// 09 : Verdict",
+)
+
+// One chrome for every card: silver hairlines, cyan for the live segment and the forward action.
+private fun chromeSpecForSlide(index: Int, @Suppress("UNUSED_PARAMETER") archetype: ArchetypeId): WrappedChromeSpec =
+    WrappedChromeSpec(
+        label = ChromeLabels.getOrElse(index) { ChromeLabels.last() },
+        labelColor = Prism.Silver,
+        barActiveColor = Prism.Ink.copy(alpha = 0.78f),
+        barCurrentColor = Prism.Cyan,
+        barInactiveColor = Color.White.copy(alpha = 0.12f),
+        buttonContainerColor = Color.White.copy(alpha = 0.06f),
+        buttonContentColor = Prism.Ink,
+        prevColor = Prism.Silver,
+        nextColor = Prism.Cyan,
+        nextLabel = when (index) {
+            7 -> "Final Frame"
+            8 -> "Verdict"
+            9 -> "Replay"
+            else -> "Next"
+        },
+        nextIsReplay = index >= 9,
     )
-    1 -> WrappedChromeSpec(
-        label = "LastWave // 02",
-        labelColor = WrappedColors.SilkIvory.copy(alpha = 0.9f),
-        barActiveColor = WrappedColors.SilkIvory,
-        barCurrentColor = WrappedColors.SilkCeladon,
-        barInactiveColor = WrappedColors.SilkIvory.copy(alpha = 0.25f),
-        buttonContainerColor = WrappedColors.SilkTeal.copy(alpha = 0.5f),
-        buttonContentColor = WrappedColors.SilkIvory,
-        prevColor = WrappedColors.SilkIvory.copy(alpha = 0.85f),
-        nextColor = WrappedColors.SilkCeladon,
-    )
-    2 -> WrappedChromeSpec(
-        label = "03 / Most Played Track",
-        labelColor = WrappedColors.SupernovaChampagne,
-        barActiveColor = WrappedColors.IridescentPlatinum,
-        barInactiveColor = WrappedColors.IridescentPlatinum.copy(alpha = 0.3f),
-        buttonContainerColor = WrappedColors.DarkSurfaceContainer.copy(alpha = 0.6f),
-        buttonContentColor = WrappedColors.IridescentPlatinum,
-        prevColor = WrappedColors.IridescentPlatinum.copy(alpha = 0.75f),
-        nextColor = WrappedColors.SupernovaChampagne,
-    )
-    3 -> WrappedChromeSpec(
-        label = "04 / Top Five Songs",
-        labelColor = WrappedColors.UltramarinePeriwinkle,
-        barActiveColor = WrappedColors.UltramarineIce,
-        barInactiveColor = WrappedColors.UltramarineIce.copy(alpha = 0.3f),
-        buttonContainerColor = WrappedColors.DarkSurfaceContainer.copy(alpha = 0.6f),
-        buttonContentColor = WrappedColors.UltramarineIce,
-        prevColor = WrappedColors.UltramarineIce.copy(alpha = 0.75f),
-        nextColor = WrappedColors.UltramarinePeriwinkle,
-    )
-    4 -> WrappedChromeSpec(
-        label = "05 / Artist of the Year",
-        labelColor = WrappedColors.IridescentPlatinum,
-        barActiveColor = WrappedColors.IridescentPlatinum,
-        barInactiveColor = WrappedColors.IridescentPlatinum.copy(alpha = 0.3f),
-        buttonContainerColor = WrappedColors.DarkSurfaceContainer.copy(alpha = 0.6f),
-        buttonContentColor = WrappedColors.IridescentPlatinum,
-        prevColor = WrappedColors.IridescentPlatinum.copy(alpha = 0.75f),
-        nextColor = WrappedColors.SupernovaChampagne,
-    )
-    5 -> WrappedChromeSpec(
-        label = "06 / Top Five Artists",
-        labelColor = WrappedColors.OceanicJadeAccent,
-        barActiveColor = WrappedColors.OceanicJadeAccent,
-        barInactiveColor = WrappedColors.OceanicJadeAccent.copy(alpha = 0.28f),
-        buttonContainerColor = WrappedColors.DarkSurfaceContainer.copy(alpha = 0.6f),
-        buttonContentColor = Color(0xFFF2F8F3),
-        prevColor = Color(0xFFF2F8F3).copy(alpha = 0.75f),
-        nextColor = WrappedColors.OceanicJadeAccent,
-    )
-    6 -> WrappedChromeSpec(
-        label = "07 / Listening Rhythm",
-        labelColor = WrappedColors.GoldenChampagne,
-        barActiveColor = WrappedColors.GoldenChampagne,
-        barInactiveColor = WrappedColors.GoldenChampagne.copy(alpha = 0.3f),
-        buttonContainerColor = WrappedColors.DarkSurfaceContainer.copy(alpha = 0.6f),
-        buttonContentColor = WrappedColors.GoldenChampagne,
-        prevColor = WrappedColors.GoldenChampagne.copy(alpha = 0.75f),
-        nextColor = WrappedColors.GoldenChampagne,
-    )
-    7 -> if (archetype == ArchetypeId.SUN_BRINGER) {
-        WrappedChromeSpec(
-            label = "08 / Listening Archetype",
-            labelColor = WrappedColors.GoldenChampagne,
-            barActiveColor = WrappedColors.GoldenChampagne,
-            barInactiveColor = WrappedColors.GoldenChampagne.copy(alpha = 0.30f),
-            buttonContainerColor = WrappedColors.DarkSurfaceContainer.copy(alpha = 0.6f),
-            buttonContentColor = WrappedColors.GoldenChampagne,
-            prevColor = WrappedColors.GoldenChampagne.copy(alpha = 0.80f),
-            nextColor = WrappedColors.SupernovaChampagne,
-            nextLabel = "Final Frame",
-        )
-    } else {
-        WrappedChromeSpec(
-            label = "08 / Listening Archetype",
-            labelColor = WrappedColors.LunarSilver,
-            barActiveColor = WrappedColors.LunarSilver,
-            barInactiveColor = WrappedColors.LunarSilver.copy(alpha = 0.30f),
-            buttonContainerColor = WrappedColors.DarkSurfaceContainer.copy(alpha = 0.6f),
-            buttonContentColor = WrappedColors.IridescentPlatinum,
-            prevColor = WrappedColors.LunarSilver.copy(alpha = 0.75f),
-            nextColor = WrappedColors.IridescentPlatinum,
-            nextLabel = "Final Frame",
-        )
-    }
-    8 -> WrappedChromeSpec(
-        label = "09 / Glass Archive",
-        labelColor = WrappedColors.SupernovaChampagne,
-        barActiveColor = WrappedColors.IridescentPlatinum,
-        barInactiveColor = WrappedColors.IridescentPlatinum.copy(alpha = 0.30f),
-        buttonContainerColor = WrappedColors.DarkSurfaceContainer.copy(alpha = 0.65f),
-        buttonContentColor = WrappedColors.IridescentPlatinum,
-        prevColor = WrappedColors.IridescentPlatinum.copy(alpha = 0.75f),
-        nextColor = WrappedColors.SupernovaChampagne,
-        nextLabel = "Final Verdict",
-    )
-    else -> WrappedChromeSpec(
-        label = "10 / The Final Verdict",
-        labelColor = WrappedColors.VerdictIvory.copy(alpha = 0.9f),
-        barActiveColor = WrappedColors.VerdictIvory.copy(alpha = 0.8f),
-        barCurrentColor = WrappedColors.VerdictChampagne,
-        barInactiveColor = WrappedColors.VerdictIvory.copy(alpha = 0.25f),
-        buttonContainerColor = WrappedColors.VerdictCharcoal.copy(alpha = 0.7f),
-        buttonContentColor = WrappedColors.VerdictIvory,
-        prevColor = WrappedColors.VerdictIvory.copy(alpha = 0.75f),
-        nextColor = WrappedColors.VerdictChampagne,
-        nextLabel = "Replay",
-        nextIsReplay = true,
-    )
-}
 
 @Composable
 fun WrappedRoute(
@@ -771,15 +686,20 @@ fun WrappedScreen(
                     modifier = Modifier.fillMaxSize(),
                     contentKey = { "${it.index}-${it.archetype}-${it.generationId}" },
                     transitionSpec = {
-                        val dur = if (motionActive) SLIDE_NAV_DURATION_MS else 0
                         val navDir = targetState.direction
-                        val enter = slideInHorizontally(tween(dur, easing = WrappedMotionSpec.SlideNavEase)) { fullWidth ->
-                            if (motionActive) navDir * fullWidth else 0
+                        if (!motionActive) {
+                            (EnterTransition.None togetherWith ExitTransition.None).using(SizeTransform(clip = false))
+                        } else {
+                            // Depth cross: the outgoing card recedes and dissolves, the incoming one glides
+                            // in a quarter width from slightly behind the glass. The shared backdrop stays put.
+                            val enter = slideInHorizontally(tween(SLIDE_NAV_DURATION_MS, easing = PrismEase.Rise)) { w -> navDir * w / 4 } +
+                                fadeIn(tween(SLIDE_NAV_DURATION_MS - 140, delayMillis = 90)) +
+                                scaleIn(tween(SLIDE_NAV_DURATION_MS, easing = PrismEase.Rise), initialScale = 0.94f)
+                            val exit = slideOutHorizontally(tween(SLIDE_NAV_DURATION_MS - 120, easing = WrappedMotionSpec.SlideNavEase)) { w -> -navDir * w / 5 } +
+                                fadeOut(tween(220)) +
+                                scaleOut(tween(SLIDE_NAV_DURATION_MS - 120), targetScale = 1.04f)
+                            (enter togetherWith exit).using(SizeTransform(clip = false))
                         }
-                        val exit = slideOutHorizontally(tween(dur, easing = WrappedMotionSpec.SlideNavEase)) { fullWidth ->
-                            if (motionActive) -navDir * fullWidth else 0
-                        }
-                        (enter togetherWith exit).using(SizeTransform(clip = false))
                     },
                     label = "wrappedSlideHost",
                 ) { state ->
