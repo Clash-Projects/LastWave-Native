@@ -4,7 +4,7 @@
     <string name="set_stats_source_sub" formatted="false">"Choose which source powers the Statistics tab."</string>
     <string name="set_video_crop_sub" formatted="false">"Crop music videos to fill the player, with a soft blur below the artwork"</string>
     <string name="ui_follows_player_1_s">"Follows Now Playing • %1$s"</string>
-    <string name="set_music_video_full_bleed" formatted="false">"Full Screen Music Video"</string>
+    <string name="set_music_video_full_bleed" formatted="false">"全屏音乐视频"</string>
     <string name="ui_importing_listening_history" formatted="false">"Importing listening history"</string>
     <string name="listenbrainz_local_history" formatted="false">"ListenBrainz history on this device"</string>
     <string name="set_lyrics_rotating_bg" formatted="false">"Lyrics Background"</string>
