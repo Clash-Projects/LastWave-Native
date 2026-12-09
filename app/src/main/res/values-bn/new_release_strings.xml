@@ -2,5 +2,5 @@
 <resources>
     <string name="release_notifications_channel">New music releases</string>
     <string name="release_notifications_description">আপনার ইউটিউব মিউজিক-এর নতুন রিলিজ ফিড থেকে নতুন সব গান</string>
-    <string name="release_notifications_title">New music is out</string>
+    <string name="release_notifications_title">নতুন গান প্রকাশিত হয়েছে</string>
 </resources>
