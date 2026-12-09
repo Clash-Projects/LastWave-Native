@@ -1,25 +1,25 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="support_title">Support LastWave</string>
-    <string name="support_eyebrow">Enjoying LastWave?</string>
-    <string name="support_headline">Support LastWave\'s development!</string>
-    <string name="support_body">LastWave stays free forever. A star or any donation helps keep the music flowing. Thanks for being here.</string>
-    <string name="support_donate">Donate</string>
-    <string name="support_star">Star the repo</string>
-    <string name="support_opt_out">Don\'t show again</string>
-    <string name="support_close">Close support card</string>
+    <string name="support_title">Υποστήριξη LastWave</string>
+    <string name="support_eyebrow">Απολαμβάνοντας LastWave?</string>
+    <string name="support_headline">Υποστηρίξτε την ανάπτυξη του LastWave!</string>
+    <string name="support_body">Το LastWave παραμένει δωρεάν για πάντα. Ένα αστέρι ή οποιαδήποτε δωρεά βοηθά στη διατήρηση της μουσικής που ρέει.</string>
+    <string name="support_donate">Δωρεά</string>
+    <string name="support_star">Αστέρι το repo</string>
+    <string name="support_opt_out">Να μην εμφανιστεί ξανά</string>
+    <string name="support_close">Κλείσιμο κάρτας υποστήριξης</string>
     <plurals name="support_close_countdown">
-        <item quantity="one">Close available in %1$d second</item>
-        <item quantity="other">Close available in %1$d seconds</item>
+        <item quantity="one">Κλείσιμο διαθέσιμο σε %1$d δευτερόλεπτο</item>
+        <item quantity="other">Κλείσιμο διαθέσιμο σε %1$d δευτερόλεπτα</item>
     </plurals>
-    <string name="support_expand_short">Take a look</string>
-    <string name="support_donate_title">Keep the waves coming</string>
-    <string name="support_donate_body">Choose a way to support LastWave. Every little bit means a lot.</string>
-    <string name="support_back">Back to support options</string>
-    <string name="support_coffee">Buy Me a Coffee</string>
+    <string name="support_expand_short">Ρίξτε μια ματιά</string>
+    <string name="support_donate_title">Κρατήστε τα κύματα που έρχονται</string>
+    <string name="support_donate_body">Επιλέξτε έναν τρόπο για να υποστηρίξετε το LastWave. Κάθε λίγο σημαίνει πολλά.</string>
+    <string name="support_back">Πίσω στις επιλογές υποστήριξης</string>
+    <string name="support_coffee">Αγοράστε μου έναν καφέ</string>
     <string name="support_crypto">Crypto</string>
-    <string name="support_crypto_network_hint">USDT only. Choose the matching network before sending.</string>
+    <string name="support_crypto_network_hint">USDT μόνο. Επιλέξτε το αντίστοιχο δίκτυο πριν την αποστολή.</string>
     <string name="support_usdt_network">USDT · %1$s</string>
-    <string name="support_copy_address">Copy %1$s address</string>
-    <string name="support_copied">Copied</string>
+    <string name="support_copy_address">Αντιγραφή διεύθυνσης %1$s</string>
+    <string name="support_copied">Αντιγράφηκε</string>
 </resources>
