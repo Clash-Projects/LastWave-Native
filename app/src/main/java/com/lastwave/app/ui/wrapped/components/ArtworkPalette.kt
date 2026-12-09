@@ -1,6 +1,5 @@
 package com.lastwave.app.ui.wrapped.components
 
-import androidx.compose.material3.ColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -8,43 +7,36 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.platform.LocalContext
+import androidx.core.graphics.ColorUtils
 import com.lastwave.app.data.repository.NowPlayingPaletteExtractor
 import com.lastwave.app.ui.theme.Md3SchemeBuilder
 import com.lastwave.app.ui.wrapped.data.SlidePalette
+import com.lastwave.app.ui.wrapped.data.tonal
 import java.util.concurrent.ConcurrentHashMap
 
-private val schemeCache = ConcurrentHashMap<String, SlidePalette>()
+private val hueCache = ConcurrentHashMap<String, Float>()
+private const val NO_HUE = -1f
 
 /**
- * Material 3 dark scheme seeded from [artworkUrl], expressed as a slide palette: the mesh, the
- * containers and the type all come from one tonal family. Falls back to [fallback] until the
- * artwork resolves, and for good when there is none.
+ * Slide palette in the artwork's own hue: the seed colour's hue drives one vivid tonal family for
+ * the mesh, containers and type. Grey covers, and slides without art, keep [fallback].
  */
 @Composable
 fun rememberArtworkPalette(artworkUrl: String?, fallback: SlidePalette): SlidePalette {
     val url = artworkUrl?.takeIf(String::isNotBlank) ?: return fallback
     val context = LocalContext.current
-    var palette by remember(url) { mutableStateOf(schemeCache[url]) }
+    var hue by remember(url) { mutableStateOf(hueCache[url]) }
     LaunchedEffect(url) {
-        if (palette != null) return@LaunchedEffect
-        val accent = NowPlayingPaletteExtractor(context.applicationContext).extractAccent(url) ?: return@LaunchedEffect
-        val scheme = if (Md3SchemeBuilder.isAchromatic(accent.seed)) {
-            Md3SchemeBuilder.buildMonochromeDarkScheme(amoled = false)
+        if (hue != null) return@LaunchedEffect
+        val seed = NowPlayingPaletteExtractor(context.applicationContext).extractAccent(url)?.seed ?: return@LaunchedEffect
+        val resolved = if (Md3SchemeBuilder.isAchromatic(seed)) {
+            NO_HUE
         } else {
-            Md3SchemeBuilder.buildDarkScheme(accent.seed, amoled = false)
+            FloatArray(3).also { ColorUtils.colorToHSL(android.graphics.Color.parseColor(seed), it) }[0]
         }
-        palette = scheme.toSlidePalette(url, fallback).also { schemeCache[url] = it }
+        hueCache[url] = resolved
+        hue = resolved
     }
-    return palette ?: fallback
+    val h = hue ?: return fallback
+    return if (h == NO_HUE) fallback else fallback.tonal(h)
 }
-
-private fun ColorScheme.toSlidePalette(id: String, fallback: SlidePalette) = fallback.copy(
-    id = id,
-    base = surfaceContainerLowest,
-    stops = Triple(primaryContainer, secondaryContainer, surfaceContainerHighest),
-    accent = primary,
-    accentMuted = primary.copy(alpha = 0.28f),
-    fg = onSurface,
-    fgMuted = onSurfaceVariant,
-    rule = outlineVariant,
-)
