@@ -350,7 +350,7 @@ class WrappedProviderAdapterTest {
 
     @Test
     fun genreAggregatorReusesCachedStatsAndFiltersNoiseAndNormalizesEquivalents() = runTest {
-        // 1. Reuses cached GenreResolver & artist tags without hitting network clients
+        // 1. Reuses cached GenreResolver track genres without hitting network clients
         val resolver = mockk<com.lastwave.app.data.genre.GenreResolver>()
         every { resolver.peekCached(any(), any()) } returns null
         every { resolver.peekCached("Song A", "Artist One") } returns "hip hop, seen live, 2024, Artist One, my favorite"
@@ -381,7 +381,10 @@ class WrappedProviderAdapterTest {
         assertThat(res.sourcesUsed).contains("STATISTICS_CACHE")
         assertThat(res.localContributionCount).isEqualTo(7)
         assertThat(res.scrobblerContributionCount).isEqualTo(3)
-        coVerify(exactly = 0) { resolver.resolve(any(), any()) }
+        // Tracks with their own cached genre skip the network; Song C only has a cached artist tag, so iTunes (via GenreResolver) is still tried first.
+        coVerify(exactly = 0) { resolver.resolve("Song A", any()) }
+        coVerify(exactly = 0) { resolver.resolve("Song B", any()) }
+        coVerify(exactly = 1) { resolver.resolve("Song C", "Artist Three") }
     }
 
     @Test

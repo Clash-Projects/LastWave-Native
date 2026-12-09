@@ -142,25 +142,25 @@ class ArtistRepository @Inject constructor(
             )
             if (topSongs.isNotEmpty()) onLoaded(pageData)
             val lfmData = lastFmDeferred.await()
+            // iTunes genre is always primary; ListenBrainz only when iTunes has none, Last.fm tags after both.
+            val itunesGenres = runCatching {
+                iTunesSearchClient.searchSongs(finalName, limit = 5)
+                    .filter { it.artistName?.contains(finalName, ignoreCase = true) == true }
+                    .mapNotNull { it.primaryGenreName?.takeIf { g -> g.isNotBlank() && !g.equals("Music", ignoreCase = true) } }
+                    .distinct()
+            }.onFailure { if (it is kotlinx.coroutines.CancellationException) throw it }.getOrDefault(emptyList())
             var lbTags = brainzTagsDeferred.await()
-            if (lfmData?.tags.isNullOrEmpty() && lbTags.isEmpty()) {
+            if (itunesGenres.isEmpty() && lbTags.isEmpty()) {
                 val hintTrack = topSongs.firstOrNull()?.title
                 lbTags = runCatching {
                     listenBrainzClient.artistTags(finalName, brainzAccount, trackName = hintTrack)
                 }.getOrDefault(emptyList())
-                if (lbTags.isEmpty()) {
-                    lbTags = runCatching {
-                        iTunesSearchClient.searchSongs(finalName, limit = 3)
-                            .mapNotNull { it.primaryGenreName?.takeIf { g -> g.isNotBlank() && !g.equals("Music", ignoreCase = true) } }
-                            .distinct()
-                    }.getOrDefault(emptyList())
-                }
             }
             pageData.copy(
                 artworkUrl = pageData.artworkUrl ?: lfmData?.artworkUrl?.takeIf(ArtworkNormalizer::isRealImage),
                 bannerUrl = pageData.bannerUrl ?: lfmData?.artworkUrl?.takeIf(ArtworkNormalizer::isRealImage),
                 bio = pageData.bio ?: lfmData?.bio,
-                tags = (lfmData?.tags.orEmpty() + lbTags).distinctBy { it.lowercase().trim() }.take(8),
+                tags = (itunesGenres + lbTags + lfmData?.tags.orEmpty()).distinctBy { it.lowercase().trim() }.take(8),
                 monthlyListeners = pageData.monthlyListeners ?: lfmData?.listeners,
                 subscribers = pageData.subscribers ?: lfmData?.listeners,
                 similarArtists = pageData.similarArtists.ifEmpty { lfmData?.similarArtists.orEmpty() },

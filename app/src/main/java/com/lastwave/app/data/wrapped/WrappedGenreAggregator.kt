@@ -148,11 +148,8 @@ class WrappedGenreAggregator @Inject constructor(
 
         val sem = Semaphore(6)
 
-        // Phase 1: Bounded fast track-level resolution for tracks lacking cached track or artist tags.
-        val missingTracksAfterCache = candidates.filter {
-            !tagsByTrackKey.containsKey(it.canonicalTrackKey) &&
-                !artistTags.containsKey(primaryArtistKey(it.artist))
-        }
+        // Phase 1: Bounded fast track-level resolution (GenreResolver: iTunes first) for every track without its own genre.
+        val missingTracksAfterCache = candidates.filter { !tagsByTrackKey.containsKey(it.canonicalTrackKey) }
         if (missingTracksAfterCache.isNotEmpty()) {
             withTimeoutOrNull(2_500L) {
                 coroutineScope {
@@ -182,6 +179,33 @@ class WrappedGenreAggregator @Inject constructor(
             }
         }
 
+        // Phase 1B: iTunes retry for tracks Phase 1 did not finish (2.0s cap). iTunes is always the primary genre source.
+        val missingTracksForItunes = candidates.filter { !tagsByTrackKey.containsKey(it.canonicalTrackKey) }.take(8)
+        if (missingTracksForItunes.isNotEmpty()) {
+            withTimeoutOrNull(2_000L) {
+                coroutineScope {
+                    missingTracksForItunes.map { track ->
+                        async {
+                            sem.withPermit {
+                                val primary = ArtistHelper.primaryArtist(track.artist).ifBlank { track.artist }.trim()
+                                val song = runCatching {
+                                    iTunesSearchClient.searchBestMatch(track.title, primary)
+                                        ?: iTunesSearchClient.searchSongs("${track.title} $primary", limit = 1).firstOrNull()
+                                }.onFailure { if (it is CancellationException) throw it }.getOrNull()
+                                val normalized = song?.primaryGenreName
+                                    ?.let { normalizeTagLabel(it, track.artist, track.title) }
+                                if (normalized != null) {
+                                    tagsByTrackKey.putIfAbsent(track.canonicalTrackKey, listOf(normalized))
+                                    artistTags.putIfAbsent(primaryArtistKey(track.artist), listOf(normalized))
+                                    sourcesUsed.add("ITUNES")
+                                }
+                            }
+                        }
+                    }.awaitAll()
+                }
+            }
+        }
+
         // Collect all artists that still need artist-level tags across Top 10 artists + unresolved Top 25 tracks.
         val sampleTrackByArtist = LinkedHashMap<String, String>()
         val displayArtistByKey = LinkedHashMap<String, String>()
@@ -199,7 +223,35 @@ class WrappedGenreAggregator @Inject constructor(
             }
         }
 
-        // Phase 2A: Independent Last.fm & Libre.fm artist tags pass (2.5s cap).
+        // Phase 2A: ListenBrainz / MusicBrainz artist tags, only for artists iTunes left without a genre (2.5s cap).
+        val missingArtistsStepB = displayArtistByKey.keys.filter { !artistTags.containsKey(it) }.take(12)
+        if (missingArtistsStepB.isNotEmpty()) {
+            withTimeoutOrNull(2_500L) {
+                val pairs = missingArtistsStepB.map { ak ->
+                    val name = displayArtistByKey[ak].orEmpty()
+                    val normMbidKey = WrappedIdentityResolver.normalizeUnicode(name).lowercase(Locale.ROOT)
+                    name to mergedMbidByArtistKey[normMbidKey]
+                }
+                val hints = missingArtistsStepB.mapNotNull { ak ->
+                    val name = displayArtistByKey[ak].orEmpty().lowercase(Locale.ROOT)
+                    val title = sampleTrackByArtist[ak] ?: return@mapNotNull null
+                    name to title
+                }.toMap()
+                val batch = runCatching {
+                    listenBrainzClient.artistTagsBatch(pairs, brainzAccount, hints)
+                }.onFailure { if (it is CancellationException) throw it }.getOrDefault(emptyMap())
+
+                for ((artistName, rawList) in batch) {
+                    val clean = rawList.mapNotNull { normalizeTagLabel(it, artistName) }.distinct().take(2)
+                    if (clean.isNotEmpty()) {
+                        artistTags.putIfAbsent(artistName.trim().lowercase(Locale.ROOT), clean)
+                        sourcesUsed.add("LISTENBRAINZ")
+                    }
+                }
+            }
+        }
+
+        // Phase 2B: Last.fm & Libre.fm artist tags, last resort after iTunes and ListenBrainz (2.5s cap).
         val missingArtistsStepA = displayArtistByKey.keys.filter { !artistTags.containsKey(it) }.take(12)
         if (missingArtistsStepA.isNotEmpty() && (!keyMissing.get() || libreAccount.connected)) {
             withTimeoutOrNull(2_500L) {
@@ -234,64 +286,6 @@ class WrappedGenreAggregator @Inject constructor(
                             }
                         }.awaitAll()
                     }
-                }
-            }
-        }
-
-        // Phase 2B: Independent ListenBrainz / MusicBrainz batch artist tags pass (2.5s cap).
-        val missingArtistsStepB = displayArtistByKey.keys.filter { !artistTags.containsKey(it) }.take(12)
-        if (missingArtistsStepB.isNotEmpty()) {
-            withTimeoutOrNull(2_500L) {
-                val pairs = missingArtistsStepB.map { ak ->
-                    val name = displayArtistByKey[ak].orEmpty()
-                    val normMbidKey = WrappedIdentityResolver.normalizeUnicode(name).lowercase(Locale.ROOT)
-                    name to mergedMbidByArtistKey[normMbidKey]
-                }
-                val hints = missingArtistsStepB.mapNotNull { ak ->
-                    val name = displayArtistByKey[ak].orEmpty().lowercase(Locale.ROOT)
-                    val title = sampleTrackByArtist[ak] ?: return@mapNotNull null
-                    name to title
-                }.toMap()
-                val batch = runCatching {
-                    listenBrainzClient.artistTagsBatch(pairs, brainzAccount, hints)
-                }.onFailure { if (it is CancellationException) throw it }.getOrDefault(emptyMap())
-
-                for ((artistName, rawList) in batch) {
-                    val clean = rawList.mapNotNull { normalizeTagLabel(it, artistName) }.distinct().take(2)
-                    if (clean.isNotEmpty()) {
-                        artistTags.putIfAbsent(artistName.trim().lowercase(Locale.ROOT), clean)
-                        sourcesUsed.add("LISTENBRAINZ")
-                    }
-                }
-            }
-        }
-
-        // Phase 2C: Dedicated iTunes fallback pass (2.0s cap) so slow MusicBrainz cannot starve iTunes.
-        val missingTracksForItunes = candidates.filter {
-            !tagsByTrackKey.containsKey(it.canonicalTrackKey) &&
-                !artistTags.containsKey(primaryArtistKey(it.artist))
-        }.take(8)
-        if (missingTracksForItunes.isNotEmpty()) {
-            withTimeoutOrNull(2_000L) {
-                coroutineScope {
-                    missingTracksForItunes.map { track ->
-                        async {
-                            sem.withPermit {
-                                val primary = ArtistHelper.primaryArtist(track.artist).ifBlank { track.artist }.trim()
-                                val song = runCatching {
-                                    iTunesSearchClient.searchBestMatch(track.title, primary)
-                                        ?: iTunesSearchClient.searchSongs("${track.title} $primary", limit = 1).firstOrNull()
-                                }.onFailure { if (it is CancellationException) throw it }.getOrNull()
-                                val normalized = song?.primaryGenreName
-                                    ?.let { normalizeTagLabel(it, track.artist, track.title) }
-                                if (normalized != null) {
-                                    tagsByTrackKey.putIfAbsent(track.canonicalTrackKey, listOf(normalized))
-                                    artistTags.putIfAbsent(primaryArtistKey(track.artist), listOf(normalized))
-                                    sourcesUsed.add("ITUNES")
-                                }
-                            }
-                        }
-                    }.awaitAll()
                 }
             }
         }
