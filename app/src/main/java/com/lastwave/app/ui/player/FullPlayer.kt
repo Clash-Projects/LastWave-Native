@@ -331,6 +331,8 @@ import com.lastwave.app.ui.theme.liquidGlassContainerColor
 import com.lastwave.app.ui.theme.liquidGlassSource
 import com.lastwave.app.ui.theme.isLiquidGlassBackdropSupported
 import com.lastwave.app.ui.theme.LocalLiquidGlassBackdrop
+import com.lastwave.app.data.repository.pickArtworkAccent
+import com.lastwave.app.ui.theme.LocalLiquidGlassClearControls
 import com.lastwave.app.ui.theme.LocalLiquidGlassOverlayBackdrop
 import com.lastwave.app.ui.theme.LiquidGlassPreset
 import com.lastwave.app.ui.theme.Backdrop
@@ -485,7 +487,7 @@ internal fun FullPlayer(
         }
     }
     val canvasMotionVisible = activeCanvas != null && !showSyncedVideo && currentTab == FullPlayerTab.NOW_PLAYING
-    val canvasMotionSource = remember(activeCanvas) { CanvasMotionSource() }
+    val canvasMotionSource = remember(activeCanvas, track.videoId) { CanvasMotionSource() }
     var canvasAspect by remember(activeCanvas?.url) { mutableFloatStateOf(0f) }
     // How much of the hero the canvas currently covers â€” its own fade-in alpha
     // times the presentation alpha. The static hero fades out in step with it,
@@ -610,17 +612,13 @@ internal fun FullPlayer(
     val resolvedAmbientUrl = if (track.artworkUrl?.startsWith("file://") == true) null else onlineAmbientUrl
 
     var ambientPrimary by remember(track.videoId, track.artworkUrl, track.title, track.artist) { mutableStateOf<Color?>(null) }
-    var ambientSecondary by remember(track.videoId, track.artworkUrl, track.title, track.artist) { mutableStateOf<Color?>(null) }
-    var ambientTertiary by remember(track.videoId, track.artworkUrl, track.title, track.artist) { mutableStateOf<Color?>(null) }
     LaunchedEffect(track.videoId, track.artworkUrl, track.title, track.artist, resolvedAmbientUrl) {
         val url = resolvedAmbientUrl?.takeIf { it.isNotBlank() }
             ?: ArtworkNormalizer.upscaleYoutubeArtwork(track.artworkUrl)?.takeIf { it.isNotBlank() }
             ?: return@LaunchedEffect
         val cached = ambientPaletteCache.get(url)
         if (cached != null) {
-            ambientPrimary = cached.first
-            ambientSecondary = cached.second
-            ambientTertiary = cached.third
+            ambientPrimary = cached
             return@LaunchedEffect
         }
         withContext(Dispatchers.Default) {
@@ -632,26 +630,12 @@ internal fun FullPlayer(
                     .build()
                 val bitmap = ((context.imageLoader.execute(request) as? SuccessResult)?.drawable as? BitmapDrawable)?.bitmap
                     ?: return@runCatching
-                val palette = Palette.from(bitmap).clearFilters().generate()
-                val p = palette.vibrantSwatch ?: palette.dominantSwatch ?: palette.mutedSwatch
-                val s = palette.lightVibrantSwatch ?: palette.darkVibrantSwatch ?: palette.mutedSwatch ?: palette.dominantSwatch
-                val t = palette.darkVibrantSwatch ?: palette.darkMutedSwatch ?: palette.dominantSwatch
-                val cP = p?.let { Color(it.rgb) }
-                val cS = s?.let { Color(it.rgb) }
-                val cT = t?.let { Color(it.rgb) }
-                if (cP != null) ambientPrimary = cP
-                if (cS != null) ambientSecondary = cS
-                if (cT != null) ambientTertiary = cT
-                if (cP != null || cS != null || cT != null) {
-                    ambientPaletteCache.put(
-                        url,
-                        Triple(
-                            cP ?: Color.Transparent,
-                            cS ?: Color.Transparent,
-                            cT ?: Color.Transparent,
-                        ),
-                    )
-                }
+                val palette = Palette.from(bitmap).clearFilters().maximumColorCount(24).generate()
+                val accent = pickArtworkAccent(palette.swatches.map { it.rgb to it.population })
+                    ?: return@runCatching
+                val color = Color(android.graphics.Color.parseColor(accent.seed))
+                ambientPrimary = color
+                ambientPaletteCache.put(url, color)
             }
         }
     }
@@ -660,16 +644,6 @@ internal fun FullPlayer(
         animationSpec = tween(700),
         label = "playerAmbientColor",
     )
-    val ambientCompanion by animateColorAsState(
-        targetValue = ambientSecondary ?: androidx.compose.ui.graphics.lerp(MaterialTheme.colorScheme.tertiary, ambientColor, 0.42f),
-        animationSpec = tween(700),
-        label = "playerAmbientCompanion",
-    )
-    val ambientDeep by animateColorAsState(
-        targetValue = ambientTertiary ?: androidx.compose.ui.graphics.lerp(MaterialTheme.colorScheme.secondary, ambientColor, 0.25f),
-        animationSpec = tween(700),
-        label = "playerAmbientDeep",
-    )
 
     val solidSeed = ambientPrimary ?: MaterialTheme.colorScheme.primary
     val solidScheme = remember(solidSeed) {
@@ -677,6 +651,24 @@ internal fun FullPlayer(
             hex = String.format("#%06X", 0xFFFFFF and solidSeed.toArgb()),
             amoled = false,
             useLegacyColors = true,
+        )
+    }
+    val inheritedScheme = MaterialTheme.colorScheme
+    val playerScheme = remember(inheritedScheme, solidScheme) {
+        inheritedScheme.copy(
+            primary = solidScheme.primary,
+            onPrimary = solidScheme.onPrimary,
+            primaryContainer = solidScheme.primaryContainer,
+            onPrimaryContainer = solidScheme.onPrimaryContainer,
+            secondary = solidScheme.primary,
+            onSecondary = solidScheme.onPrimary,
+            secondaryContainer = solidScheme.primaryContainer,
+            onSecondaryContainer = solidScheme.onPrimaryContainer,
+            tertiary = solidScheme.primary,
+            onTertiary = solidScheme.onPrimary,
+            tertiaryContainer = solidScheme.primaryContainer,
+            onTertiaryContainer = solidScheme.onPrimaryContainer,
+            surfaceTint = solidScheme.primary,
         )
     }
     val solidSurface by animateColorAsState(
@@ -737,7 +729,14 @@ internal fun FullPlayer(
 
     // Unconditional remember keeps composition stable; usage gated by glass flag.
     // Single backdrop, sibling source below â€” never nest glass inside its own capture.
-    val playerBackdrop = rememberLayerBackdrop()
+    val playerBackdrop = rememberLayerBackdrop {
+        drawContent()
+        // Keep the on-screen contrast scrims while recording clean moving pixels
+        // for the lens. A TextureView cannot record itself into a Compose layer.
+        if ((canvasMotionVisible || isFullBleedVideo) && currentTab == FullPlayerTab.NOW_PLAYING) {
+            canvasMotionSource.glassFrame?.let { drawMotionFrame(it) }
+        }
+    }
     val fullGlass = LocalLiquidGlass.current && isLiquidGlassBackdropSupported()
 
     if (videoFullscreenActive) {
@@ -758,12 +757,14 @@ internal fun FullPlayer(
         return
     }
     val isSolidBg = nowPlayingBackgroundStyle == NowPlayingBackgroundStyle.SOLID
+    MaterialTheme(colorScheme = playerScheme) {
     CompositionLocalProvider(
         LocalLiquidGlassBackdrop provides if (fullGlass) playerBackdrop else null,
+        LocalLiquidGlassClearControls provides fullGlass,
         LocalLiquidGlassOverlayBackdrop provides if (fullGlass) playerBackdrop else null,
         LocalIsDarkTheme provides !isThemeLight,
         LocalPlayerForeground provides playerForeground,
-        LocalCanvasMotionSource provides if (canvasMotionVisible) canvasMotionSource else null,
+        LocalCanvasMotionSource provides if (canvasMotionVisible || isFullBleedVideo) canvasMotionSource else null,
         LocalPlayerLikeMotion provides likeMotion,
         LocalLyricsAlignment provides LyricsAlignment(lyricsCentered, onSetLyricsCentered),
         LocalLyricsStyleState provides LyricsStyleState(lyricsStyle, onSetLyricsStyle),
@@ -798,9 +799,10 @@ internal fun FullPlayer(
             val isMonetBg = nowPlayingBackgroundStyle == NowPlayingBackgroundStyle.MONET_DYNAMIC
             val isStaticBlurBg = nowPlayingBackgroundStyle == NowPlayingBackgroundStyle.STATIC_BLUR
             val showLyricsFluid = !isMonetBg && !isSolidBg && !isStaticBlurBg && rotatingBackgroundEnabled
+            // Capture the real background before drawing sibling controls; capturing only
+            // the contrast scrims made the glass refract a flat black layer.
+            Box(Modifier.matchParentSize().liquidGlassSource(if (fullGlass) playerBackdrop else null)) {
             if (!canvasMotionVisible && !isMonetBg && !isSolidBg) {
-                // Kept out of the glass capture: every motion step re-blurred each glass
-                // control (~2x frame cost). The fluid is already blurred, so it shows through.
                 FluidArtworkBackground(
                     track = track,
                     // The queue list covers it: motion there redrew a static list at ~13 fps.
@@ -866,8 +868,8 @@ internal fun FullPlayer(
                                 .fillMaxSize()
                                 .background(
                                     Brush.radialGradient(
-                                        0f to ambientCompanion.copy(alpha = 0.52f),
-                                        0.50f to ambientCompanion.copy(alpha = 0.20f),
+                                        0f to ambientColor.copy(alpha = 0.52f),
+                                        0.50f to ambientColor.copy(alpha = 0.20f),
                                         1f to Color.Transparent,
                                         center = androidx.compose.ui.geometry.Offset(bgWidth * 0.88f, bgHeight * 0.65f),
                                         radius = bgMaxDimension * 0.78f,
@@ -879,8 +881,8 @@ internal fun FullPlayer(
                                 .fillMaxSize()
                                 .background(
                                     Brush.radialGradient(
-                                        0f to ambientDeep.copy(alpha = 0.42f),
-                                        0.55f to ambientDeep.copy(alpha = 0.14f),
+                                        0f to ambientColor.copy(alpha = 0.42f),
+                                        0.55f to ambientColor.copy(alpha = 0.14f),
                                         1f to Color.Transparent,
                                         center = androidx.compose.ui.geometry.Offset(bgWidth * 0.15f, bgHeight * 0.82f),
                                         radius = bgMaxDimension * 0.70f,
@@ -903,6 +905,7 @@ internal fun FullPlayer(
                     source = canvasMotionSource,
                     isPlaying = state.isPlaying && windowActive && shownDismissY <= 1f,
                     modifier = Modifier.fillMaxSize(),
+                    captureGlass = fullGlass,
                 )
                 Box(
                     Modifier.fillMaxSize().background(
@@ -916,7 +919,6 @@ internal fun FullPlayer(
                     )
                 )
             }
-            Box(Modifier.matchParentSize().liquidGlassSource(if (fullGlass) playerBackdrop else null)) {
                 if (!canvasMotionVisible && isMonetBg) {
                     val artworkSeedHex = remember(ambientColor) {
                         String.format("#%06X", 0xFFFFFF and ambientColor.toArgb())
@@ -965,8 +967,8 @@ internal fun FullPlayer(
                             .fillMaxSize()
                             .background(
                                 Brush.radialGradient(
-                                    0f to monetScheme.secondaryContainer.copy(alpha = 0.62f),
-                                    0.55f to monetScheme.tertiaryContainer.copy(alpha = 0.22f),
+                                    0f to monetScheme.primaryContainer.copy(alpha = 0.62f),
+                                    0.55f to monetScheme.primaryContainer.copy(alpha = 0.22f),
                                     1f to Color.Transparent,
                                     center = Offset(bgWidth * 0.85f, bgHeight * 0.68f),
                                     radius = bgMaxDimension * 0.85f,
@@ -977,8 +979,7 @@ internal fun FullPlayer(
                 } else if (!canvasMotionVisible && isSolidBg) {
                     Box(Modifier.fillMaxSize().background(solidSurface))
                 } else if (!canvasMotionVisible) {
-                    // Dynamic ambient lyrics gradient overlay: subtly shifts line-by-line strictly
-                    // using the album cover art palette, preserving zero text visibility issues.
+                    // Lyrics keep the same accent as the player as their ambient orbs drift.
                     if (showLyricsFluid) {
                         LyricsDynamicAmbientBackdrop(
                             isLyricsTab = isLyricsTab,
@@ -986,8 +987,6 @@ internal fun FullPlayer(
                             progressState = progressState,
                             lyricsOffsetMs = lyricsOffsetMs,
                             ambientColor = ambientColor,
-                            ambientCompanion = ambientCompanion,
-                            ambientDeep = ambientDeep,
                             bgWidth = bgWidth,
                             bgHeight = bgHeight,
                             bgMaxDimension = bgMaxDimension,
@@ -1167,7 +1166,17 @@ internal fun FullPlayer(
                     label = "playerLyricsScrim",
                 )
                 Box(Modifier.fillMaxSize().drawBehind { drawRect(Color.Black, alpha = playerLyricsScrim.value) })
-
+                if (isFullBleedVideo && currentTab == FullPlayerTab.NOW_PLAYING && fullGlass) {
+                    // TextureView is outside Compose's recorded drawing commands. Sample the
+                    // existing decoder so glass still refracts the currently playing frame.
+                    CanvasMotionBackdrop(
+                        source = canvasMotionSource,
+                        isPlaying = state.isPlaying && windowActive && shownDismissY <= 1f,
+                        modifier = Modifier.fillMaxSize(),
+                        clearVideo = true,
+                        captureGlass = true,
+                    )
+                }
             }
             // Bottom inset is applied per tab below, so the queue can run under the gesture pill.
             val showError = state.error != null && !lyricsFullscreen
@@ -1464,8 +1473,8 @@ internal fun FullPlayer(
                                     isFullscreen = lyricsFullscreen,
                                     onOpenLyricsOffset = { showLyricsOffsetDialog = true },
                                     primaryColor = ambientColor,
-                                    secondaryColor = ambientCompanion,
-                                    tertiaryColor = ambientDeep,
+                                    secondaryColor = ambientColor,
+                                    tertiaryColor = ambientColor,
                                     resolvedArtworkUrl = resolvedAmbientUrl,
                                     modifier = if (isTabletLandscape) {
                                         Modifier
@@ -1518,8 +1527,6 @@ internal fun FullPlayer(
                                     canvasFullBleed = canvasFullBleedEnabled,
                                     hideArtwork = isFullBleedVideo,
                                     ambientColor = ambientColor,
-                                    ambientCompanion = ambientCompanion,
-                                    ambientDeep = ambientDeep,
                                     isLiked = isLiked,
                                     onToggleLiked = onHeartClick,
                                     onDoubleTapLike = onArtworkLike,
@@ -1713,7 +1720,7 @@ internal fun FullPlayer(
                                                         .background(
                                                             Brush.radialGradient(
                                                                 0.0f to ambientColor.copy(alpha = 0.50f),
-                                                                0.60f to ambientCompanion.copy(alpha = 0.22f),
+                                                                0.60f to ambientColor.copy(alpha = 0.22f),
                                                                 1.0f to Color.Transparent,
                                                             ),
                                                         ),
@@ -1762,7 +1769,7 @@ internal fun FullPlayer(
                                                     .background(
                                                         Brush.radialGradient(
                                                             0.0f to ambientColor.copy(alpha = 0.50f),
-                                                            0.50f to ambientCompanion.copy(alpha = 0.22f),
+                                                            0.50f to ambientColor.copy(alpha = 0.22f),
                                                             1.0f to Color.Transparent,
                                                         ),
                                                         shape = CircleShape,
@@ -2106,8 +2113,8 @@ internal fun FullPlayer(
                                         isTranslucent = LocalLiquidGlass.current || showFullBleed || canvasMotionVisible,
                                         fallbackDurationMs = track.durationMs ?: state.durationMs,
                                         primaryColor = ambientColor,
-                                        secondaryColor = ambientCompanion,
-                                        tertiaryColor = ambientDeep,
+                                        secondaryColor = ambientColor,
+                                        tertiaryColor = ambientColor,
                                         telemetry = state.deckBlendTelemetry,
                                     )
                                     Spacer(Modifier.height(0.dp))
@@ -2278,6 +2285,7 @@ internal fun FullPlayer(
             onOpenGraphicEq = { showAutoEq = false; showEqualizer = true },
         )
     }
+}
 }
 }
 

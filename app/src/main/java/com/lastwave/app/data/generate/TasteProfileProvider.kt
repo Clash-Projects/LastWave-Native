@@ -16,6 +16,9 @@ import com.lastwave.app.util.ArtistHelper
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.serialization.json.Json
@@ -120,14 +123,17 @@ class TasteProfileProvider @Inject constructor(
             }
             val lbDeferred = async(Dispatchers.IO) {
                 if (lbAccount?.connected == true) {
-                    extraStatsRepository.fetch(ExtraService.LISTENBRAINZ, lbAccount).getOrNull()
+                    extraStatsRepository.fetchBrainzTaste(lbAccount).getOrNull()
                 } else null
             }
             val playStatsDeferred = async(Dispatchers.IO) {
                 runCatching { songPlayStatsDao.getAll() }.getOrDefault(emptyList())
             }
             val historyDeferred = async(Dispatchers.IO) {
-                runCatching { listeningHistoryDao.getAll() }.getOrDefault(emptyList())
+                runCatching { listeningHistoryDao.getRecent(80) }.getOrDefault(emptyList())
+            }
+            val historySummariesDeferred = async(Dispatchers.IO) {
+                runCatching { listeningHistoryDao.getTrackSummaries() }.getOrDefault(emptyList())
             }
             if (!isGuest) {
                 val topTracksDeferred = async(Dispatchers.IO) { call(mapOf("method" to "user.gettoptracks", "user" to username, "period" to "overall", "limit" to "50")) }
@@ -189,32 +195,24 @@ class TasteProfileProvider @Inject constructor(
                     )
                 }
 
-            val history = historyDeferred.await()
-            if (history.isNotEmpty()) {
-                localHistoryRecent = history.take(80).map {
-                    GeneratedTrack(name = it.title, artist = it.artist, album = it.album)
-                }
-                val trackCounts = HashMap<String, Pair<GeneratedTrack, Int>>()
-                val artistCounts = HashMap<String, Pair<String, Int>>()
-                for (row in history) {
-                    val primary = ArtistHelper.primaryArtist(row.artist).ifBlank { row.artist }.trim()
-                    if (primary.isNotBlank()) {
-                        val ak = primary.lowercase()
-                        val prev = artistCounts[ak]
-                        artistCounts[ak] = (prev?.first ?: primary) to ((prev?.second ?: 0) + 1)
-                    }
-                    val existing = trackCounts[row.trackKey]
-                    trackCounts[row.trackKey] = (existing?.first ?: GeneratedTrack(row.title, row.artist, album = row.album)) to ((existing?.second ?: 0) + 1)
-                }
-                localHistoryTopTracks = trackCounts.values
-                    .sortedByDescending { it.second }
-                    .take(50)
-                    .map { (track, count) -> track.copy(playcount = count.toLong()) }
-                localArtists = artistCounts.values
-                    .sortedByDescending { it.second }
-                    .take(30)
-                    .map { it.first }
+            localHistoryRecent = historyDeferred.await().map {
+                GeneratedTrack(name = it.title, artist = it.artist, album = it.album)
             }
+            val historySummaries = historySummariesDeferred.await()
+            localHistoryTopTracks = historySummaries.sortedByDescending { it.playCount }.take(50).map {
+                GeneratedTrack(it.title, it.artist, album = it.album, playcount = it.playCount)
+            }
+            val artistCounts = HashMap<String, Pair<String, Long>>()
+            for (row in historySummaries) {
+                val primary = ArtistHelper.primaryArtist(row.artist).ifBlank { row.artist }.trim()
+                if (primary.isNotBlank()) {
+                    val key = primary.lowercase()
+                    val previous = artistCounts[key]
+                    artistCounts[key] = (previous?.first ?: primary) to ((previous?.second ?: 0L) + row.playCount)
+                }
+            }
+            localArtists = artistCounts.values.sortedByDescending { it.second }.take(30).map { it.first }
+
         }
 
         val hadLastFmTaste = topTracksRaw.isNotEmpty() || recentRaw.isNotEmpty() ||
@@ -323,9 +321,10 @@ class TasteProfileProvider @Inject constructor(
                 val ak = ArtistHelper.primaryArtist(t.artist).ifBlank { t.artist }.trim().lowercase()
                 if (ak.isNotBlank() && t.name.isNotBlank()) hints.putIfAbsent(ak, t.name)
             }
-            val resolvedMap = runCatching {
-                listenBrainzClient.artistTagsBatch(tagCandidates, lbAccount, hints)
-            }.getOrDefault(emptyMap())
+            val resolvedMap = withTimeoutOrNull(3_500L) {
+                runCatching { listenBrainzClient.artistTagsBatch(tagCandidates, lbAccount, hints) }
+                    .onFailure { currentCoroutineContext().ensureActive() }.getOrDefault(emptyMap())
+            }.orEmpty()
             val tagScores = linkedMapOf<String, Int>()
             tagCandidates.forEachIndexed { idx, (artistName, _) ->
                 val weight = (12 - idx).coerceAtLeast(1)
