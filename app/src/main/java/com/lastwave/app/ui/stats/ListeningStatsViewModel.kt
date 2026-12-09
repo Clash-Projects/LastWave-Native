@@ -3,7 +3,10 @@ package com.lastwave.app.ui.stats
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.lastwave.app.data.local.SessionPreferences
+import com.lastwave.app.data.local.db.ListeningHistoryDao
 import com.lastwave.app.data.local.db.ListeningHistoryEntity
+import com.lastwave.app.data.local.db.insertNewListens
+import com.lastwave.app.data.local.db.scrobbleListen
 import com.lastwave.app.data.local.db.listeningTrackKey
 import com.lastwave.app.data.repository.HomeRepository
 import com.lastwave.app.data.repository.HomeTrack
@@ -42,6 +45,7 @@ class ListeningStatsViewModel @Inject constructor(
     private val accounts: ExtraScrobblerPreferences,
     private val extraStats: ExtraStatsRepository,
     private val listenBrainzImport: ListenBrainzHistoryImport,
+    private val historyDao: ListeningHistoryDao,
 ) : ViewModel() {
     private val _uiState = MutableStateFlow(ListeningStatsUiState())
     val uiState = _uiState.asStateFlow()
@@ -57,6 +61,7 @@ class ListeningStatsViewModel @Inject constructor(
     private var loadGeneration = 0L
     private var loadJob: Job? = null
     private var calculationJob: Job? = null
+    private var scrobblersSynced = false
 
     init {
         viewModelScope.launch {
@@ -126,6 +131,39 @@ class ListeningStatsViewModel @Inject constructor(
         }
     }
 
+    /**
+     * Copies recent listens from every connected scrobbler onto the device, skipping plays already
+     * saved, so Local always holds the full picture. Failures are silent: Local still works.
+     */
+    private suspend fun syncScrobblersToLocal() {
+        val rows = ArrayList<ListeningHistoryEntity>()
+        val session = sessionPreferences.session.value
+        if (session.isAuthenticated && session.hasApiKey) {
+            quietly { homeRepository.fetchInitialData(session.username, forceRefresh = false).getOrThrow() }
+                ?.recent?.tracks?.forEach { row ->
+                    val ts = row.date?.uts?.toLongOrNull()?.times(1000L) ?: return@forEach
+                    rows += scrobbleListen("lastfm", session.username.lowercase(Locale.ROOT), row.name, row.artist.displayName, row.album.displayName, ts)
+                }
+        }
+        for ((service, tag) in listOf(ExtraService.LISTENBRAINZ to "listenbrainz", ExtraService.LIBREFM to "librefm")) {
+            val account = accounts.current(service)
+            if (!account.connected) continue
+            quietly { extraStats.fetchRecent(service, account).getOrThrow() }?.tracks?.forEach { t ->
+                val ts = t.timestampMillis ?: return@forEach
+                rows += scrobbleListen(tag, account.user.lowercase(Locale.ROOT), t.name, t.artist, t.album, ts, t.durationMs)
+            }
+        }
+        quietly { historyDao.insertNewListens(rows) }
+    }
+
+    private suspend fun <T> quietly(block: suspend () -> T): T? = try {
+        block()
+    } catch (c: kotlinx.coroutines.CancellationException) {
+        throw c
+    } catch (_: Exception) {
+        null
+    }
+
     private fun loadData(forceRefresh: Boolean = false) {
         loadJob?.cancel()
         calculationJob?.cancel()
@@ -154,6 +192,10 @@ class ListeningStatsViewModel @Inject constructor(
                         HomeStatsSource.LOCAL -> {
                             val data = localStatsRepository.loadStatsScreenData(statsHistoryCutoff())
                             publish(snapshot(data.history, data.artworkByTrackKey))
+                            if (!scrobblersSynced) {
+                                scrobblersSynced = true
+                                viewModelScope.launch(Dispatchers.IO) { syncScrobblersToLocal() }
+                            }
                         }
                         HomeStatsSource.LAST_FM -> {
                             val username = sessionPreferences.session.value.username
@@ -205,8 +247,14 @@ class ListeningStatsViewModel @Inject constructor(
                 currentCoroutineContext().ensureActive()
                 if (generation == loadGeneration && _uiState.value.selectedSource == source) {
                     val hasPreview = dataSnapshot?.let { it.generation == generation && it.source == source } == true
-                    _uiState.update { it.copy(isLoading = false, isRefreshing = false,
-                        error = if (hasPreview) null else "Couldn't load ${source.label} statistics. Check the connection and try again.") }
+                    if (!hasPreview && source != HomeStatsSource.LOCAL) {
+                        // An unreachable scrobbler quietly falls back to the plays saved on this device.
+                        _uiState.update { it.copy(selectedSource = HomeStatsSource.LOCAL, isRefreshing = false) }
+                        loadData(forceRefresh = false)
+                    } else {
+                        _uiState.update { it.copy(isLoading = false, isRefreshing = false,
+                            error = if (hasPreview) null else "Couldn't load ${source.label} statistics. Check the connection and try again.") }
+                    }
                 }
             }
         }
