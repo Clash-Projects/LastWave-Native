@@ -72,7 +72,7 @@ fun TopArtistSlide(
             horizontalArrangement = Arrangement.spacedBy(8.dp),
             modifier = Modifier.height(IntrinsicSize.Min).pop(clock, animated, delayMs = 760L),
         ) {
-            StatTile("minutes together", Modifier.weight(1f).fillMaxHeight()) { color ->
+            StatTile("minutes together", Modifier.weight(1f).fillMaxHeight(), tone = 1) { color ->
                 RollingNumber(
                     value = artist?.minutes ?: 0,
                     textStyle = Xp.number(30.sp),

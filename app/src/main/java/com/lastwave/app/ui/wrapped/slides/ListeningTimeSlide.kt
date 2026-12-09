@@ -62,7 +62,7 @@ fun ListeningTimeSlide(
                 Triple(stats.uniqueArtists, "artists", true),
                 Triple(stats.activeDays, "active days", false),
             ).forEachIndexed { i, (value, caption, emphasis) ->
-                StatTile(caption, Modifier.weight(1f).fillMaxHeight(), emphasis = emphasis) { color ->
+                StatTile(caption, Modifier.weight(1f).fillMaxHeight(), emphasis = emphasis, tone = i) { color ->
                     RollingNumber(
                         value = value,
                         textStyle = Xp.number(26.sp),

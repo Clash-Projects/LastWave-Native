@@ -61,7 +61,7 @@ internal fun RankedRow(
     ) {
         ShapeBadge(
             shape = Xp.rank(rank - 1),
-            color = if (hero) p.base else p.fg.copy(alpha = 0.14f),
+            color = if (hero) p.base else p.container(tone = rank),
             modifier = Modifier.size(44.dp),
         ) {
             Text("$rank", style = Xp.number(19.sp), color = if (hero) p.accent else p.fg)

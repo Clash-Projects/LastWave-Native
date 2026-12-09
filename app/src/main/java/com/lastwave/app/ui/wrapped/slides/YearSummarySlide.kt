@@ -52,7 +52,7 @@ fun YearSummarySlide(
                 StatTile("minutes listened", Modifier.weight(1.3f).fillMaxHeight(), emphasis = true) {
                     Text(WrappedMockData.formatCount(stats.minutes), style = Xp.number(42.sp), color = it, maxLines = 1)
                 }
-                StatTile(genreCaption, Modifier.weight(1f).fillMaxHeight()) {
+                StatTile(genreCaption, Modifier.weight(1f).fillMaxHeight(), tone = 1) {
                     Text(
                         stats.topGenre,
                         style = Xp.hero(if (stats.topGenre.length > 12) 20.sp else 26.sp, weight = 720),
@@ -70,6 +70,7 @@ fun YearSummarySlide(
                 artist?.name.orEmpty(),
                 "${WrappedMockData.formatCount(artist?.minutes ?: 0)} minutes",
                 Modifier.pop(clock, animated, delayMs = 340L),
+                tone = 2,
             ) { m ->
                 WrappedArtistPortrait(artist, contentDescription = artist?.name.orEmpty(), accentColor = p.accent, modifier = m.clip(CircleShape))
             }
@@ -77,10 +78,10 @@ fun YearSummarySlide(
                 StatTile("tracks", Modifier.weight(1f).fillMaxHeight()) {
                     Text(WrappedMockData.formatCount(stats.uniqueTracks), style = Xp.number(24.sp), color = it)
                 }
-                StatTile("artists", Modifier.weight(1f).fillMaxHeight()) {
+                StatTile("artists", Modifier.weight(1f).fillMaxHeight(), tone = 2) {
                     Text(WrappedMockData.formatCount(stats.uniqueArtists), style = Xp.number(24.sp), color = it)
                 }
-                StatTile("listener type", Modifier.weight(1.4f).fillMaxHeight()) {
+                StatTile("listener type", Modifier.weight(1.4f).fillMaxHeight(), tone = 1) {
                     Text(variant.title, style = Xp.hero(20.sp, weight = 720), color = it, maxLines = 2, overflow = TextOverflow.Ellipsis)
                 }
             }
@@ -94,6 +95,7 @@ private fun FeatureTile(
     title: String,
     subtitle: String,
     modifier: Modifier = Modifier,
+    tone: Int = 0,
     art: @Composable (Modifier) -> Unit,
 ) {
     val p = LocalWrappedPalette.current
@@ -101,7 +103,7 @@ private fun FeatureTile(
         modifier = modifier
             .fillMaxWidth()
             .clip(Xp.Tile)
-            .background(p.container())
+            .background(p.container(tone = tone))
             .padding(14.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {

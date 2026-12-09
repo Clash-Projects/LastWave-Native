@@ -135,10 +135,14 @@ object Xp {
     @Composable fun sunny(): Shape = MaterialShapes.VerySunny.toShape()
 }
 
-/** Translucent tonal container that lets the ambient colour glow through. */
+/** Solid tonal container: the accent for emphasis, else one of the three container tones by [tone]. */
 @Composable
-fun SlidePalette.container(emphasis: Boolean = false): Color =
-    if (emphasis) accent else fg.copy(alpha = 0.11f)
+fun SlidePalette.container(emphasis: Boolean = false, tone: Int = 0): Color = when {
+    emphasis -> accent
+    tone.mod(3) == 1 -> stops.second
+    tone.mod(3) == 2 -> stops.third
+    else -> stops.first
+}
 
 @Composable
 fun SlidePalette.onContainer(emphasis: Boolean = false): Color = if (emphasis) base else fg
@@ -210,6 +214,7 @@ fun StatTile(
     caption: String,
     modifier: Modifier = Modifier,
     emphasis: Boolean = false,
+    tone: Int = 0,
     value: @Composable (Color) -> Unit,
 ) {
     val palette = LocalWrappedPalette.current
@@ -217,7 +222,7 @@ fun StatTile(
     Column(
         modifier = modifier
             .clip(Xp.Tile)
-            .background(palette.container(emphasis))
+            .background(palette.container(emphasis, tone))
             .padding(horizontal = 16.dp, vertical = 16.dp),
         verticalArrangement = Arrangement.spacedBy(6.dp),
     ) {

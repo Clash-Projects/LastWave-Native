@@ -77,7 +77,7 @@ fun OpeningSlide(
             StatTile("tracks", Modifier.weight(1f).fillMaxHeight()) {
                 Text(WrappedMockData.formatCount(stats.uniqueTracks), style = Xp.number(28.sp), color = it)
             }
-            StatTile("artists", Modifier.weight(1f).fillMaxHeight()) {
+            StatTile("artists", Modifier.weight(1f).fillMaxHeight(), tone = 1) {
                 Text(WrappedMockData.formatCount(stats.uniqueArtists), style = Xp.number(28.sp), color = it)
             }
         }
