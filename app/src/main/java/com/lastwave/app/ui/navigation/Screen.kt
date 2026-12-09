@@ -20,6 +20,7 @@ sealed class Screen(val route: String) {
     data object Discover : Screen("discover")
     data object Genres : Screen("genres")
     data object ListeningStats : Screen("listening_stats")
+    data object Wrapped : Screen("wrapped")
     data object Search : Screen("search?q={q}") {
         fun createRoute(query: String = "") = if (query.isBlank()) "search" else "search?q=${encodeArg(query)}"
     }

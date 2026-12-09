@@ -2,6 +2,8 @@ package com.lastwave.app.data.scrobbler
 
 import android.util.Log
 import com.lastwave.app.BuildConfig
+import com.lastwave.app.data.lyrics.LrclibLyricsApi
+import com.lastwave.app.util.ArtistHelper
 import com.lastwave.app.data.network.LastFmSigner
 import java.io.IOException
 import java.net.URLEncoder
@@ -315,6 +317,128 @@ class ListenBrainzClient @Inject constructor(
         val pause = if (resp?.code == 503 || resp?.code == 429) 1_100L else 280L
         mbNextCallAtMs.set(System.nanoTime() / 1_000_000L + pause)
         resp
+    }
+
+    internal data class MusicBrainzRecordingRelease(
+        val recordingMbid: String?,
+        val title: String,
+        val firstReleaseDate: String?,
+        val earliestNonCompilationDate: String?,
+        val hadNetworkFailure: Boolean = false,
+    )
+
+    internal suspend fun lookupListenBrainzRecordingMbid(
+        title: String,
+        artist: String,
+        account: ScrobblerAccount = ScrobblerAccount(),
+    ): String? {
+        val cleanTitle = title.trim()
+        val cleanArtist = artist.trim()
+        if (cleanTitle.isBlank() || cleanArtist.isBlank()) return null
+        val base = normalizeServer(account.server, DEFAULT_SERVER).toHttpUrlOrNull() ?: return null
+        val url = base.newBuilder()
+            .addPathSegments("1/metadata/lookup/")
+            .addQueryParameter("recording_name", cleanTitle)
+            .addQueryParameter("artist_name", cleanArtist)
+            .addQueryParameter("metadata", "true")
+            .build()
+        val req = Request.Builder().url(url).apply {
+            if (account.connected) header("Authorization", "Token ${account.credential}")
+        }.build()
+        val resp = call(req) ?: return null
+        if (!resp.successful) return null
+        val body = resp.body ?: return null
+        val mbid = (body["recording_mbid"] as? JsonPrimitive)?.contentOrNull?.trim()?.takeIf(String::isNotBlank)
+            ?: return null
+        val matchedName = ((body["metadata"] as? JsonObject)?.get("recording") as? JsonObject)
+            ?.get("name")?.let { (it as? JsonPrimitive)?.contentOrNull }
+        // Never adopt an MBID if ListenBrainz mapped a remaster/remix/live query onto a different version.
+        if (!matchedName.isNullOrBlank() && !LrclibLyricsApi.sameVersion(cleanTitle, matchedName)) {
+            return null
+        }
+        return mbid
+    }
+
+    internal suspend fun lookupMusicBrainzRecordingRelease(mbid: String): MusicBrainzRecordingRelease? {
+        val clean = mbid.trim()
+        if (clean.isBlank()) return null
+        val resp = musicBrainzRequest(
+            "https://musicbrainz.org/ws/2/recording/$clean?inc=releases+release-groups&fmt=json",
+        ) ?: return MusicBrainzRecordingRelease(null, "", null, null, hadNetworkFailure = true)
+        if (resp.code == 429 || resp.code >= 500) {
+            return MusicBrainzRecordingRelease(null, "", null, null, hadNetworkFailure = true)
+        }
+        if (!resp.successful) return null
+        val body = resp.body ?: return null
+        return parseMusicBrainzRecording(body, fallbackMbid = clean)
+    }
+
+    internal suspend fun searchMusicBrainzRecordingRelease(
+        title: String,
+        artist: String,
+    ): MusicBrainzRecordingRelease? {
+        val cleanTitle = LrclibLyricsApi.cleanTrackTitle(title).replace("\"", "").trim()
+        val cleanArtist = ArtistHelper.primaryArtist(artist).ifBlank { artist }.replace("\"", "").trim()
+        if (cleanTitle.isBlank() || cleanArtist.isBlank()) return null
+        val q = URLEncoder.encode("recording:\"$cleanTitle\" AND artist:\"$cleanArtist\"", StandardCharsets.UTF_8.name())
+        val resp = musicBrainzRequest(
+            "https://musicbrainz.org/ws/2/recording/?query=$q&limit=5&fmt=json",
+        ) ?: return MusicBrainzRecordingRelease(null, "", null, null, hadNetworkFailure = true)
+        if (resp.code == 429 || resp.code >= 500) {
+            return MusicBrainzRecordingRelease(null, "", null, null, hadNetworkFailure = true)
+        }
+        if (!resp.successful) return null
+        val recordings = (resp.body?.get("recordings") as? JsonArray)?.mapNotNull { it as? JsonObject }.orEmpty()
+        val matched = recordings.firstOrNull { cand ->
+            val score = (cand["score"] as? JsonPrimitive)?.contentOrNull?.toIntOrNull() ?: 0
+            val candTitle = (cand["title"] as? JsonPrimitive)?.contentOrNull.orEmpty()
+            if (score < 85 || candTitle.isBlank()) return@firstOrNull false
+            if (!LrclibLyricsApi.sameVersion(title, candTitle)) return@firstOrNull false
+            val candClean = LrclibLyricsApi.cleanTrackTitle(candTitle)
+            val titleMatch = candClean.equals(cleanTitle, ignoreCase = true) ||
+                LrclibLyricsApi.isSimilar(candClean, cleanTitle)
+            if (!titleMatch) return@firstOrNull false
+            val credits = (cand["artist-credit"] as? JsonArray)?.mapNotNull { it as? JsonObject }.orEmpty()
+            credits.any { c ->
+                val cName = (c["name"] as? JsonPrimitive)?.contentOrNull
+                    ?: ((c["artist"] as? JsonObject)?.get("name") as? JsonPrimitive)?.contentOrNull.orEmpty()
+                cName.equals(cleanArtist, ignoreCase = true) ||
+                    ArtistHelper.primaryArtist(cName).equals(cleanArtist, ignoreCase = true) ||
+                    cName.contains(cleanArtist, ignoreCase = true)
+            }
+        } ?: return null
+        return parseMusicBrainzRecording(matched, fallbackMbid = null)
+    }
+
+    private fun parseMusicBrainzRecording(
+        obj: JsonObject,
+        fallbackMbid: String?,
+    ): MusicBrainzRecordingRelease {
+        val mbid = (obj["id"] as? JsonPrimitive)?.contentOrNull?.trim()?.takeIf(String::isNotBlank) ?: fallbackMbid
+        val recTitle = (obj["title"] as? JsonPrimitive)?.contentOrNull?.trim().orEmpty()
+        val firstRelease = (obj["first-release-date"] as? JsonPrimitive)?.contentOrNull?.trim()?.takeIf(String::isNotBlank)
+        val releases = (obj["releases"] as? JsonArray)?.mapNotNull { it as? JsonObject }.orEmpty()
+        var earliestDate: String? = null
+        for (rel in releases) {
+            val rg = rel["release-group"] as? JsonObject
+            val secondaryTypes = (rg?.get("secondary-types") as? JsonArray)
+                ?.mapNotNull { (it as? JsonPrimitive)?.contentOrNull?.lowercase(Locale.ROOT) }
+                .orEmpty()
+            // Do not let Greatest Hits/compilations override original studio/single dates.
+            if ("compilation" in secondaryTypes || "dj-mix" in secondaryTypes) continue
+            val candDate = (rg?.get("first-release-date") as? JsonPrimitive)?.contentOrNull?.trim()
+                ?.takeIf(String::isNotBlank)
+                ?: (rel["date"] as? JsonPrimitive)?.contentOrNull?.trim()?.takeIf(String::isNotBlank)
+            if (candDate != null && (earliestDate == null || candDate < earliestDate)) {
+                earliestDate = candDate
+            }
+        }
+        return MusicBrainzRecordingRelease(
+            recordingMbid = mbid,
+            title = recTitle,
+            firstReleaseDate = firstRelease,
+            earliestNonCompilationDate = earliestDate,
+        )
     }
 
     private suspend fun lookupMetadataByMbids(

@@ -2169,6 +2169,13 @@ class InnerTubeMusicApi @Inject constructor(
                 ?.obj("onTap")?.obj("innertubeCommand")?.obj("browseEndpoint")?.string("browseId")
 
         val releaseYear = subRuns.mapNotNull { it.string("text") }.firstOrNull { it.trim().matches(com.lastwave.app.util.ArtistHelper.YEAR) }
+        val releaseType = subRuns.mapNotNull { it.string("text")?.trim() }
+            .firstOrNull {
+                it.equals("Album", ignoreCase = true) ||
+                    it.equals("Single", ignoreCase = true) ||
+                    it.equals("EP", ignoreCase = true) ||
+                    it.equals("Compilation", ignoreCase = true)
+            }
 
         val secondSubtitleRuns = header?.obj("secondSubtitle")?.array("runs")?.mapNotNull { it.asObject()?.string("text") }.orEmpty()
         val durationText = secondSubtitleRuns.firstOrNull { "min" in it.lowercase() || "hour" in it.lowercase() || "sec" in it.lowercase() }
@@ -2229,6 +2236,7 @@ class InnerTubeMusicApi @Inject constructor(
             description = descRuns?.takeIf(String::isNotBlank),
             tracks = tracks,
             otherAlbums = otherAlbums.distinctBy { it.browseId.ifBlank { it.title } },
+            releaseType = releaseType,
         )
     }
 
@@ -2497,8 +2505,19 @@ class InnerTubeMusicApi @Inject constructor(
         parsePlaylistRenderers(fallbackRoot).take(limit)
     }
 
-    /** Full "A, B & C" artist credit for [videoId] from the YouTube Music /next queue entry. */
-    private suspend fun fullArtistCreditFromNext(videoId: String, config: WebConfig): String? = try {
+    /** Returns cached in-memory YouTube Music track metadata matching [videoId] without network I/O. */
+    fun peekCachedTrackByVideoId(videoId: String): YouTubeMusicTrack? {
+        if (videoId.isBlank()) return null
+        return matchCache.values.firstOrNull { it.videoId == videoId }
+    }
+
+    /** Track metadata (including album name and `MPRE*` album browseId) for [videoId] via `/next`. */
+    suspend fun fetchWatchTrackMetadata(videoId: String): YouTubeMusicTrack? = withContext(Dispatchers.IO) {
+        if (videoId.isBlank()) return@withContext null
+        fetchWatchTrackFromNext(videoId, getWebConfig())
+    }
+
+    private suspend fun fetchWatchTrackFromNext(videoId: String, config: WebConfig): YouTubeMusicTrack? = try {
         val root = post(
             url = "$MUSIC_API/next?key=${config.apiKey}&prettyPrint=false",
             body = buildJsonObject {
@@ -2512,12 +2531,16 @@ class InnerTubeMusicApi @Inject constructor(
             callTimeoutMs = RELATED_REQUEST_TIMEOUT_MS,
         )
         parseRadioResponse(root).tracks.firstOrNull { it.videoId == videoId }
-            ?.artist?.takeIf { it.isNotBlank() && it != "Unknown artist" }
     } catch (e: kotlinx.coroutines.CancellationException) {
         throw e
     } catch (_: Exception) {
         null
     }
+
+    /** Full "A, B & C" artist credit for [videoId] from the YouTube Music /next queue entry. */
+    private suspend fun fullArtistCreditFromNext(videoId: String, config: WebConfig): String? =
+        fetchWatchTrackFromNext(videoId, config)
+            ?.artist?.takeIf { it.isNotBlank() && it != "Unknown artist" }
 
     /** Fetches rich metadata (title, artist, album, artwork) for a single YouTube video ID */
     suspend fun fetchSongDetails(videoId: String): YouTubeMusicTrack? = withContext(Dispatchers.IO) {
@@ -2556,8 +2579,9 @@ class InnerTubeMusicApi @Inject constructor(
                 }
                 // videoDetails.author is only the uploading channel (the primary
                 // artist). The /next byline carries the full credit, so prefer it
-                // when it names more artists (issue #788).
-                fullArtistCreditFromNext(videoId, config)?.let { full ->
+                // when it names more artists (issue #788), and keep its album metadata.
+                val watchTrack = fetchWatchTrackFromNext(videoId, config)
+                watchTrack?.artist?.takeIf { it.isNotBlank() && it != "Unknown artist" }?.let { full ->
                     if (full.length > artist.length &&
                         com.lastwave.app.util.ArtistHelper.splitArtists(full).size >
                         com.lastwave.app.util.ArtistHelper.splitArtists(artist).size
@@ -2567,8 +2591,10 @@ class InnerTubeMusicApi @Inject constructor(
                     videoId = videoId,
                     title = title,
                     artist = artist,
+                    album = watchTrack?.album,
                     artworkUrl = artworkUrl ?: "https://i.ytimg.com/vi/$videoId/hqdefault.jpg",
                     durationSeconds = durationSec,
+                    albumBrowseId = watchTrack?.albumBrowseId,
                 )
             }
         } catch (_: Exception) {}

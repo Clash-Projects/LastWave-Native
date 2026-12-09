@@ -73,6 +73,8 @@ import com.kyant.backdrop.effects.blur
 import com.kyant.backdrop.effects.colorControls
 import com.kyant.backdrop.effects.lens
 import com.kyant.backdrop.highlight.Highlight
+import io.github.fletchmckee.liquid.LiquidState
+import io.github.fletchmckee.liquid.liquid
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import kotlin.math.sign
@@ -673,6 +675,41 @@ private object HeaderGlassRecipe {
     const val LENS_HEIGHT_DP = 14f
     const val LENS_AMOUNT_DP = 28f
     val RIM = Highlight(width = 1.dp)
+}
+
+/**
+ * Translucent rail tint used by the floating navigation bar's frosted glass section.
+ */
+internal fun navigationRailTint(
+    isDark: Boolean,
+    alpha: Float = if (isDark) 0.32f else 0.30f,
+): Color = if (isDark) Color(0xFF111319).copy(alpha = alpha) else Color.White.copy(alpha = alpha)
+
+/**
+ * Frosted liquid-glass recipe shared between the floating navigation bar's frosted rail
+ * (behind Stats and Playlists) and Card 09 Glass Archive, powered by fletchmckee.liquid.
+ */
+internal fun Modifier.frostedNavigationGlass(
+    state: LiquidState,
+    shape: Shape = CircleShape,
+    tint: Color,
+    blurRadius: Dp = 12.dp,
+    refraction: Float = 0.07f,
+    curve: Float = 0.12f,
+    edge: Float = 0.012f,
+    saturation: Float = 1.1f,
+    dispersion: Float = 0.01f,
+    contrast: Float = 1f,
+): Modifier = liquid(state) {
+    this.shape = shape
+    frost = blurRadius
+    this.refraction = refraction
+    this.curve = curve
+    this.edge = edge
+    this.saturation = saturation
+    this.dispersion = dispersion
+    this.contrast = contrast
+    this.tint = tint
 }
 
 /**

@@ -565,12 +565,10 @@ internal fun InnerTubeMusicApi.parseCardShelfSong(renderer: JsonObject): YouTube
         val subRuns = renderer.obj("subtitle")?.array("runs")?.mapNotNull { it.asObject() }.orEmpty()
         val artist = extractArtistLine(subRuns)
             ?: "Unknown artist"
-        val album = subRuns.firstOrNull { run ->
-            run.obj("navigationEndpoint")?.obj("browseEndpoint")?.string("browseId")?.startsWith("MPRE") == true
-        }?.string("text")
+        val (album, albumBrowseId) = extractAlbumMeta(subRuns)
         val duration = subRuns.mapNotNull { it.string("text") }.firstNotNullOfOrNull(::parseDuration)
         val artwork = extractThumbnailsUrl(renderer)
-        return YouTubeMusicTrack(videoId, title, artist, album, artwork, duration)
+        return YouTubeMusicTrack(videoId, title, artist, album, artwork, duration, albumBrowseId)
     }
 
 internal fun InnerTubeMusicApi.parseTwoRowSong(renderer: JsonObject): YouTubeMusicTrack? {
@@ -587,10 +585,7 @@ internal fun InnerTubeMusicApi.parseTwoRowSong(renderer: JsonObject): YouTubeMus
             ?.mapNotNull { it.asObject() }.orEmpty()
         val artist = extractArtistLine(details)
             ?: "Unknown artist"
-        val album = details.firstOrNull { run ->
-            run.obj("navigationEndpoint")?.obj("browseEndpoint")
-                ?.string("browseId")?.startsWith("MPRE") == true
-        }?.string("text")
+        val (album, albumBrowseId) = extractAlbumMeta(details)
         val duration = details.mapNotNull { it.string("text") }.firstNotNullOfOrNull(::parseDuration)
         val artwork = extractThumbnailsUrl(renderer)
             ?: (renderer.obj("thumbnailRenderer") ?: renderer.obj("thumbnail"))
@@ -598,7 +593,7 @@ internal fun InnerTubeMusicApi.parseTwoRowSong(renderer: JsonObject): YouTubeMus
                 ?.lastOrNull()?.asObject()?.string("url")?.let {
                     if (it.startsWith("//")) "https:$it" else it
                 }?.highResolutionArtwork()
-        return YouTubeMusicTrack(videoId, title, artist, album, artwork, duration)
+        return YouTubeMusicTrack(videoId, title, artist, album, artwork, duration, albumBrowseId)
     }
 
 internal fun InnerTubeMusicApi.parsePlaylistVideoRenderer(renderer: JsonObject): YouTubeMusicTrack? {
@@ -685,10 +680,7 @@ internal fun InnerTubeMusicApi.parsePlaylistPanelSong(renderer: JsonObject): You
             ?.array("runs")?.mapNotNull { it.asObject() }.orEmpty()
         val artist = extractArtistLine(detailRuns)
             ?: "Unknown artist"
-        val album = detailRuns.firstOrNull { run ->
-            run.obj("navigationEndpoint")?.obj("browseEndpoint")
-                ?.string("browseId")?.startsWith("MPRE") == true
-        }?.string("text")
+        val (album, albumBrowseId) = extractAlbumMeta(detailRuns)
         val duration = renderer.obj("lengthText")?.array("runs")
             ?.mapNotNull { it.asObject()?.string("text") }
             ?.firstNotNullOfOrNull(::parseDuration)
@@ -697,7 +689,7 @@ internal fun InnerTubeMusicApi.parsePlaylistPanelSong(renderer: JsonObject): You
                 ?.lastOrNull()?.asObject()?.string("url")?.let {
                     if (it.startsWith("//")) "https:$it" else it
                 }?.highResolutionArtwork()
-        return YouTubeMusicTrack(videoId, title, artist, album, artwork, duration)
+        return YouTubeMusicTrack(videoId, title, artist, album, artwork, duration, albumBrowseId)
     }
 
 internal fun InnerTubeMusicApi.parseSong(renderer: JsonObject): YouTubeMusicTrack? {
@@ -733,14 +725,22 @@ internal fun InnerTubeMusicApi.parseSong(renderer: JsonObject): YouTubeMusicTrac
 
         val artist = extractArtistLine(allDetailRuns)
             ?: "Unknown artist"
-        val album = allDetailRuns.firstOrNull { run ->
-            run.obj("navigationEndpoint")?.obj("browseEndpoint")?.string("browseId")?.startsWith("MPRE") == true
-        }?.string("text")
+        val (album, albumBrowseId) = extractAlbumMeta(allDetailRuns)
         val duration = allDetailRuns.mapNotNull { it.string("text") }.firstNotNullOfOrNull(::parseDuration)
             ?: renderer.string("lengthSeconds")?.toIntOrNull()
         val artwork = extractThumbnailsUrl(renderer)
-        return YouTubeMusicTrack(videoId, title, artist, album, artwork, duration)
+        return YouTubeMusicTrack(videoId, title, artist, album, artwork, duration, albumBrowseId)
     }
+
+/** Extracts `(albumTitle, albumBrowseId)` from detail text runs carrying an `MPRE*` browse endpoint. */
+private fun extractAlbumMeta(runs: List<JsonObject>): Pair<String?, String?> {
+    for (run in runs) {
+        val browseId = run.obj("navigationEndpoint")?.obj("browseEndpoint")?.string("browseId")
+            ?.takeIf { it.startsWith("MPRE") } ?: continue
+        return run.string("text")?.trim()?.takeIf { it.isNotBlank() } to browseId
+    }
+    return null to null
+}
 
 internal fun InnerTubeMusicApi.parseEntityRenderers(root: JsonElement, kind: YouTubeMusicEntityKind): List<YouTubeMusicEntity> {
         val renderers = mutableListOf<JsonObject>()

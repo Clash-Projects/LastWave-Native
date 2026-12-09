@@ -203,6 +203,7 @@ open class MainShellActivity : androidx.fragment.app.FragmentActivity() {
                     val currentRoute = backStackEntry?.destination?.route
                     val hasBottomNavigation = currentRoute == Screen.MainShell.route && !themeState.hideNavTabs
                     val isJamScreen = currentRoute == Screen.Jam.route || currentRoute?.startsWith("jam") == true
+                    val isWrappedScreen = currentRoute == Screen.Wrapped.route
 
                     val isWebLoginScreen = currentRoute == Screen.SpotifyLogin.route ||
                         currentRoute == Screen.SpotifyTokenImport.route ||
@@ -223,7 +224,7 @@ open class MainShellActivity : androidx.fragment.app.FragmentActivity() {
                             PlayerHost(
                                 hasBottomNavigation = hasBottomNavigation,
                                 material3NavigationEnabled = themeState.md3NavBar,
-                                hideMiniPlayer = isJamScreen,
+                                hideMiniPlayer = isJamScreen || isWrappedScreen,
                                 webContentScreen = isWebLoginScreen,
                             ) {
                                 LastWaveNavHost(navController)

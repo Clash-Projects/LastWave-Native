@@ -243,6 +243,7 @@ private fun KeptShell(
                 onOpenDiscover = { navController.navigate(Screen.Discover.route) },
                 onOpenGenres = { navController.navigate(Screen.Genres.route) },
                 onOpenListeningStats = { navController.navigate(Screen.ListeningStats.route) },
+                onOpenWrapped = { navController.navigate(Screen.Wrapped.route) { launchSingleTop = true } },
                 onOpenFriends = { navController.navigate(Screen.Friends.route) },
                 onOpenFriendProfile = { username, displayName, avatarUrl ->
                     navController.navigate(Screen.FriendProfile.createRoute(username, displayName, avatarUrl))
@@ -823,6 +824,14 @@ private fun RootNavHost(navController: NavHostController) {
                     onOpenAlbum = { title, artist, id ->
                         navController.navigate(Screen.AlbumDetail.createRoute(title, artist, id))
                     },
+                )
+            }
+        }
+
+        composable(Screen.Wrapped.route) { backStackEntry ->
+            PredictiveBackScreen(onBack = { navController.safePopBackStack(backStackEntry) }) {
+                com.lastwave.app.ui.wrapped.WrappedRoute(
+                    onClose = { navController.safePopBackStack(backStackEntry) },
                 )
             }
         }
