@@ -33,8 +33,24 @@
 
 ## Sponsors
 
-- **Code Review By Greptile** — <a href="https://www.greptile.com/?utm_source=oss_badge&utm_medium=readme&utm_campaign=greptile_for_open_source" target="_blank"><img src="https://www.greptile.com/badge.svg" alt="Greptile: The War on Bugs" height="20" /></a>
-- **Translations** — <a href="https://crowdin.com/project/lastwave-native" target="_blank"><img src="https://badges.crowdin.net/lastwave-native/localized.svg" alt="Crowdin Localization" height="20" /></a>
+<table align="center">
+  <tr>
+    <td align="center" width="300">
+      <a href="https://www.greptile.com">
+        <img src="https://img.shields.io/badge/Greptile-AI_Code_Reviews-10B981?style=for-the-badge&logo=github&logoColor=white" height="32" alt="Greptile" />
+      </a>
+      <br />
+      <sub>AI Code Reviews</sub>
+    </td>
+    <td align="center" width="300">
+      <a href="https://crowdin.com/project/lastwave-native">
+        <img src="https://img.shields.io/crowdin/progress/lastwave-native?style=for-the-badge&logo=crowdin&logoColor=white&color=2E3340" height="32" alt="Crowdin" />
+      </a>
+      <br />
+      <sub>Community Localization</sub>
+    </td>
+  </tr>
+</table>
 
 ---
 
