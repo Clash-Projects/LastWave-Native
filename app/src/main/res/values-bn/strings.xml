@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">LastWave</string>
+    <string name="app_name">লাস্টওয়েভ</string>
     <string name="widget_name">লাস্টওয়েভ প্লেয়ার</string>
     <string name="widget_description">আর্টওয়ার্ক, ট্র্যাক বিবরণ এবং প্রতিটি মিডিয়া অ্যাপের জন্য প্লেব্যাক নিয়ন্ত্রণ</string>
     <string name="widget_obsidian_name">লাস্টওয়েভ অবসিডিয়ান গ্লাস</string>
@@ -138,7 +138,7 @@
     <string name="settings_section_experimental">পরীক্ষামূলক</string>
     <string name="settings_section_navigation_menus">নেভিগেশন এবং মেনু</string>
     <string name="settings_discord_sub">ডিসকর্ডে আপনার শ্রবণ কীভাবে প্রদর্শিত হবে তা নিয়ন্ত্রণ করুন</string>
-    <string name="settings_integrations">Integrations</string>
+    <string name="settings_integrations">ইন্টিগ্রেশন</string>
     <string name="settings_integrations_sub">Discord Rich Presence &amp; Wear OS</string>
     <string name="settings_music_video">মিউজিক ভিডিও</string>
     <string name="settings_music_video_on">এখন চলছে মেনুতে সিঙ্ক করা মিউজিক ভিডিও দেখুন</string>
@@ -171,7 +171,7 @@
     <string name="settings_lyrics_settings_sub">প্রদানকারী, শৈলী, সিঙ্ক অফসেট, পাঠ্য আকার এবং প্রদর্শন</string>
     <string name="settings_now_playing_title">এখন চলছে</string>
     <string name="settings_now_playing_player_sub">ব্যাকগ্রাউন্ড, মোনেট কালার, সিকবার এবং ক্যানভাস</string>
-    <string name="settings_mini_player_timeline">Mini player timeline</string>
+    <string name="settings_mini_player_timeline">মিনি প্লেয়ারের টাইমলাইন</string>
     <string name="settings_mini_player_timeline_sub">Show song progress around the mini player pill</string>
     <string name="settings_mini_player_timeline_glass_disabled">Turn off Liquid Glass to use the timeline</string>
     <string name="settings_now_playing_mini_lyrics">Mini lyrics</string>
@@ -213,7 +213,7 @@
     <string name="settings_auto_save_liked">Auto-save Liked Songs on play</string>
     <string name="settings_auto_save_liked_on">Automatically download played songs in Liked Songs</string>
     <string name="settings_auto_save_liked_off">Only download Liked Songs manually</string>
-    <string name="settings_auto_save_liked_quality">Auto-save Liked quality</string>
+    <string name="settings_auto_save_liked_quality">লাইক করা গানের অটো-সেভ কোয়ালিটি</string>
     <string name="settings_auto_save_liked_quality_match">Match playing quality</string>
     <string name="settings_auto_save_liked_quality_match_sub">Save the exact stream quality currently playing and reuse cached audio</string>
     <string name="settings_auto_save_liked_quality_sub">Choose whether auto-saved Liked Songs match playback or force a specific quality</string>
