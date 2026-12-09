@@ -240,6 +240,26 @@ LastWave wouldn't be possible without our incredible community of contributors. 
 
 ---
 
+<h2 align="center">Translations</h2>
+
+<p align="center">
+  <a href="https://crowdin.com/project/lastwave-native">
+    <img src="https://lastwave-crowdin-badges.clashgram.workers.dev/badge.svg" alt="Translated" />
+  </a>
+</p>
+
+<p align="center">
+  We use <a href="https://crowdin.com/project/lastwave-native">Crowdin</a> to translate LastWave. <a href="https://crowdin.com/project/lastwave-native">Contribute a translation</a>.
+</p>
+
+<p align="center">
+  <a href="https://crowdin.com/project/lastwave-native">
+    <img src="https://lastwave-crowdin-badges.clashgram.workers.dev/chart.svg" alt="Translation Progress" />
+  </a>
+</p>
+
+---
+
 
 ## Disclaimer
 
