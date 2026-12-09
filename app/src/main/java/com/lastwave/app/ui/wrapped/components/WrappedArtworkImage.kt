@@ -11,7 +11,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.res.painterResource
+import coil.compose.AsyncImage
 import com.lastwave.app.ui.common.ArtworkImage
+import com.lastwave.app.ui.common.LocalArtworkViewModel
 import com.lastwave.app.ui.wrapped.data.WrappedArtist
 import com.lastwave.app.ui.wrapped.data.WrappedColors
 import com.lastwave.app.ui.wrapped.data.WrappedTrack
@@ -28,6 +30,10 @@ fun WrappedTrackArtwork(
     val res = track?.coverRes
     if (res != null) {
         Image(painterResource(res), contentDescription, modifier, contentScale = ContentScale.Crop)
+        return
+    }
+    if (LocalArtworkViewModel.current == null) {
+        PlainArtwork(track?.coverUrl, contentDescription, modifier, Alignment.Center)
         return
     }
     ArtworkImage(
@@ -55,6 +61,10 @@ fun WrappedArtistPortrait(
         Image(painterResource(res), contentDescription, modifier, alignment = align, contentScale = ContentScale.Crop)
         return
     }
+    if (LocalArtworkViewModel.current == null) {
+        PlainArtwork(artist?.portraitUrl, contentDescription, modifier.background(accentColor.copy(alpha = 0.32f)), align)
+        return
+    }
     val name = artist?.name.orEmpty()
     ArtworkImage(
         name = "artist:$name",
@@ -64,6 +74,18 @@ fun WrappedArtistPortrait(
         alignment = align,
         decodeSizePx = decodeSizePx,
         modifier = modifier.background(accentColor.copy(alpha = 0.32f)),
+    )
+}
+
+/** Without the app's artwork ViewModel (tests, previews), show the saved URL directly. */
+@Composable
+private fun PlainArtwork(url: String?, contentDescription: String, modifier: Modifier, alignment: Alignment) {
+    AsyncImage(
+        model = url,
+        contentDescription = contentDescription,
+        contentScale = ContentScale.Crop,
+        alignment = alignment,
+        modifier = modifier.background(LocalWrappedPalette.current.accent.copy(alpha = 0.28f)),
     )
 }
 

@@ -100,3 +100,6 @@ fun CaptionCard(text: String, modifier: Modifier = Modifier) {
 
 /** "1 play" / "2 plays": labels always agree with their number. */
 internal fun plural(n: Int, one: String, many: String): String = if (n == 1) one else many
+
+/** Smallest height a ranked row needs before a short window drops later rows. */
+internal val ROW_MIN_HEIGHT = 84.dp

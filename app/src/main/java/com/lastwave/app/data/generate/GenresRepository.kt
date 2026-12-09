@@ -75,13 +75,19 @@ class GenresRepository @Inject constructor(
     private val artistTagsCache = ConcurrentHashMap<String, List<String>>()
     private val detailTracksCache = ConcurrentHashMap<String, Pair<List<GeneratedTrack>, Long>>()
     
-    /** Returns cached Statistics genre rankings for [period] if fresh within the 5-minute TTL. */
-    fun peekCachedGenreStats(period: String): List<GenreStat>? {
-        val now = System.currentTimeMillis()
-        val prefix = "$period|"
-        return statsCache.entries
-            .firstOrNull { (k, v) -> k.startsWith(prefix) && now - v.second < 300_000L && v.first.isNotEmpty() }
-            ?.value?.first
+    /**
+     * Returns the signed-in listener's own cached genre rankings for [period] if fresh within the
+     * 5-minute TTL. Keyed to their account, never whichever friend's profile was viewed last.
+     */
+    suspend fun peekCachedGenreStats(period: String): List<GenreStat>? {
+        val key = statsKey(period, sessionPreferences.awaitLoadedSession().username)
+        return statsCache[key]?.takeIf { System.currentTimeMillis() - it.second < 300_000L && it.first.isNotEmpty() }?.first
+    }
+
+    private suspend fun statsKey(period: String, user: String): String {
+        val session = sessionPreferences.awaitLoadedSession()
+        val account = extraScrobblerPreferences.current(ExtraService.LISTENBRAINZ)
+        return "$period|$user|${session.apiKey.hashCode()}|${account.user}|${account.server}|${account.credential.hashCode()}|${com.lastwave.app.data.scrobbler.ExtraScrobbleStamp.version.get()}"
     }
 
     /** Returns an immutable snapshot of artist -> tags already cached by Statistics genre lookups. */
@@ -173,9 +179,7 @@ class GenresRepository @Inject constructor(
     /** Periods use dated listening (Last.fm, ListenBrainz, or on-device history);
      *  missing period history stays empty. Overall retains personal tags and fallbacks. */
     suspend fun fetchGenreStats(period: String): List<GenreStat> = withContext(Dispatchers.Default) {
-        val session = sessionPreferences.awaitLoadedSession()
-        val account = extraScrobblerPreferences.current(ExtraService.LISTENBRAINZ)
-        val key = "$period|${username()}|${session.apiKey.hashCode()}|${account.user}|${account.server}|${account.credential.hashCode()}|${com.lastwave.app.data.scrobbler.ExtraScrobbleStamp.version.get()}"
+        val key = statsKey(period, username())
         val now = System.currentTimeMillis()
         statsCache[key]?.takeIf { now - it.second < 300_000L }?.let { return@withContext it.first }
         var created = false

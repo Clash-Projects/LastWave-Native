@@ -32,8 +32,11 @@ fun TopSongsSlide(
         Text("Top songs", style = Xp.hero(56.sp), color = p.fg, modifier = Modifier.pop(clock, animated))
         Text("The ones you couldn\u2019t skip", style = Xp.soft(22.sp), color = p.accent, modifier = Modifier.pop(clock, animated, delayMs = 100L))
         Spacer(Modifier.height(12.dp))
-        Column(Modifier.weight(1f).fillMaxWidth(), verticalArrangement = Arrangement.SpaceEvenly) {
-            stats.songs.take(5).forEachIndexed { i, song ->
+        // Short windows (landscape, split screen) show as many rows as fit rather than clipping.
+        BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
+        val rowsThatFit = (maxHeight / ROW_MIN_HEIGHT).toInt().coerceIn(1, 5)
+        Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.SpaceEvenly) {
+            stats.songs.take(5).take(rowsThatFit).forEachIndexed { i, song ->
                 RankedRow(
                     rank = i + 1,
                     title = song.title,
@@ -43,6 +46,7 @@ fun TopSongsSlide(
                     modifier = Modifier.pop(clock, animated, delayMs = 260L + i * 90L),
                 ) { m -> WrappedTrackArtwork(song, contentDescription = song.title, modifier = m.clip(Xp.Art)) }
             }
+        }
         }
     }
 }

@@ -110,22 +110,30 @@ interface ListeningHistoryDao {
 const val SAME_PLAY_WINDOW_MS = 180_000L
 
 /**
- * Saves scrobbler listens onto the device, skipping any whose track already has a listen within
- * [SAME_PLAY_WINDOW_MS] from any source, so a scrobbled local play is never counted twice.
+ * Saves scrobbler listens onto the device. A listen is the same play as one already saved from
+ * another source (a scrobbled LastWave play, say) when the track matches within
+ * [SAME_PLAY_WINDOW_MS]; each saved play absorbs at most one copy. Repeat plays from the same
+ * source are kept, so a short song played twice in a row counts twice.
  */
 suspend fun ListeningHistoryDao.insertNewListens(rows: List<ListeningHistoryEntity>): Int {
     val valid = rows.filter { it.title.isNotBlank() && it.listenedAtMillis > 0L }
     if (valid.isEmpty()) return 0
-    val seen = HashMap<String, MutableList<Long>>()
+    class Slot(val atMs: Long, val source: String, var absorbed: Boolean = false)
+    val seen = HashMap<String, MutableList<Slot>>()
     for (row in getInRange(valid.minOf { it.listenedAtMillis } - SAME_PLAY_WINDOW_MS, valid.maxOf { it.listenedAtMillis } + SAME_PLAY_WINDOW_MS + 1)) {
-        seen.getOrPut(row.trackKey) { ArrayList() } += row.listenedAtMillis
+        seen.getOrPut(row.trackKey) { ArrayList() } += Slot(row.listenedAtMillis, row.source)
     }
     val fresh = valid.filter { row ->
-        val times = seen.getOrPut(row.trackKey) { ArrayList() }
-        if (times.any { kotlin.math.abs(it - row.listenedAtMillis) <= SAME_PLAY_WINDOW_MS }) {
+        val slots = seen.getOrPut(row.trackKey) { ArrayList() }
+        if (slots.any { it.source == row.source && it.atMs == row.listenedAtMillis }) return@filter false
+        val twin = slots.firstOrNull {
+            !it.absorbed && it.source != row.source && kotlin.math.abs(it.atMs - row.listenedAtMillis) <= SAME_PLAY_WINDOW_MS
+        }
+        if (twin != null) {
+            twin.absorbed = true
             false
         } else {
-            times += row.listenedAtMillis
+            slots += Slot(row.listenedAtMillis, row.source)
             true
         }
     }

@@ -50,6 +50,14 @@ const val SYNC_SOURCE_LIBREFM = "librefm"
 private const val LASTFM_PLACEHOLDER_HASH = "2a96cbd8b46e442fc41c2b86b821562f"
 private const val MAX_REMOTE_PAGES = 120
 
+/** Wall-clock time at which history paging stops and keeps the pages already fetched. */
+class FetchDeadline(val atMs: Long) : kotlin.coroutines.AbstractCoroutineContextElement(FetchDeadline) {
+    companion object Key : kotlin.coroutines.CoroutineContext.Key<FetchDeadline>
+}
+
+private suspend fun pastFetchDeadline(): Boolean =
+    currentCoroutineContext()[FetchDeadline]?.let { System.currentTimeMillis() >= it.atMs } == true
+
 data class WrappedLocalLoad(
     val localEvents: List<RawWrappedEvent>,
     val dbImportedListenBrainzEvents: List<RawWrappedEvent>,
@@ -155,8 +163,9 @@ class WrappedSourceAdapters @Inject constructor(
                 artist = row.artist,
                 album = row.album,
                 listenedAtMillis = row.listenedAtMillis,
-                measuredDurationMs = if (source == WrappedSourceId.LOCAL) row.durationMs.coerceAtLeast(0L) else 0L,
-                trackDurationMs = if (source != WrappedSourceId.LOCAL) row.durationMs.coerceAtLeast(0L) else row.durationMs.coerceAtLeast(0L),
+                // Stored durations are track lengths, not time listened, so totals are marked estimated.
+                measuredDurationMs = 0L,
+                trackDurationMs = row.durationMs.coerceAtLeast(0L),
                 videoId = vid,
                 artworkUrl = art,
                 qualifiedPlay = true,
@@ -216,7 +225,7 @@ class WrappedSourceAdapters @Inject constructor(
         var errorNote: String? = null
 
         try {
-            while (page <= totalPages && page <= MAX_REMOTE_PAGES) {
+            while (page <= totalPages && page <= MAX_REMOTE_PAGES && !pastFetchDeadline()) {
                 currentCoroutineContext().ensureActive()
                 if (!rateGuard.suspendAwaitClearance(8_000L)) {
                     hadError = true
@@ -374,7 +383,7 @@ class WrappedSourceAdapters @Inject constructor(
         val baseUrl = normalizeServer(resolvedAccount.server, ListenBrainzClient.DEFAULT_SERVER)
 
         try {
-            while (pagesFetched < MAX_REMOTE_PAGES) {
+            while (pagesFetched < MAX_REMOTE_PAGES && !pastFetchDeadline()) {
                 currentCoroutineContext().ensureActive()
                 val url = baseUrl.toHttpUrl().newBuilder()
                     .addEncodedPathSegments("1/user/$encodedUser/listens")
@@ -487,10 +496,11 @@ class WrappedSourceAdapters @Inject constructor(
         var totalPages = 1
         var hadError = false
         var note: String? = null
+        var rangeExhausted = false
         val baseServer = normalizeServer(account.server, LibreFmClient.DEFAULT_SERVER)
 
         try {
-            while (page <= totalPages && page <= MAX_REMOTE_PAGES) {
+            while (page <= totalPages && page <= MAX_REMOTE_PAGES && !pastFetchDeadline()) {
                 currentCoroutineContext().ensureActive()
                 val resp = withTimeoutOrNull(12_000L) {
                     libreFmClient.call(
@@ -533,8 +543,10 @@ class WrappedSourceAdapters @Inject constructor(
                         added++
                     }
                 }
-                if (sawBeforePeriod || (rawTracks.isEmpty() && page >= totalPages)) break
-                if (page > 1 && added == 0) break
+                if (sawBeforePeriod || (rawTracks.isEmpty() && page >= totalPages) || (page > 1 && added == 0)) {
+                    rangeExhausted = true
+                    break
+                }
                 page++
             }
         } catch (c: CancellationException) {
@@ -547,7 +559,8 @@ class WrappedSourceAdapters @Inject constructor(
 
         val completeness = when {
             events.isEmpty() && hadError -> SourceCompleteness.UNAVAILABLE
-            hadError -> SourceCompleteness.PARTIAL
+            // The page cap or time limit ended the loop before the year was covered.
+            hadError || !(rangeExhausted || page > totalPages) -> SourceCompleteness.PARTIAL
             else -> SourceCompleteness.COMPLETE
         }
         WrappedProviderFetchResult(

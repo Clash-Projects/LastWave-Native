@@ -62,9 +62,10 @@ object WrappedIdentityResolver {
 
         val normTitle = normalizeUnicode(finalTitle).lowercase(Locale.ROOT)
         val normPrimary = normalizeUnicode(primary).lowercase(Locale.ROOT)
-        val metaKey = "$normTitle|$normPrimary"
         val validMbid = normalizeMbid(recordingMbid)
-        val versionQualifier = extractVersionQualifier(finalTitle)
+        // Read version markers from the raw title: cleaning strips "(Remastered)" and similar.
+        val versionQualifier = extractVersionQualifier(uniTitle)
+        val metaKey = if (versionQualifier.isEmpty()) "$normTitle|$normPrimary" else "$normTitle|$normPrimary|v:$versionQualifier"
 
         return ResolvedTrackIdentity(
             canonicalTrackKey = metaKey,

@@ -37,6 +37,7 @@ private const val REMOTE_CACHE_TTL_MS = 6L * 60L * 60_000L
 
 // Hard ceilings so Wrapped always finishes from local plays, whatever the network does.
 private const val REMOTE_SYNC_BUDGET_MS = 10_000L
+private const val REMOTE_SYNC_HARD_CAP_MS = 25_000L
 private const val ARTWORK_BUDGET_MS = 30_000L
 private const val GENRE_BUDGET_MS = 12_000L
 private const val MUSIC_AGE_BUDGET_MS = 12_000L
@@ -67,26 +68,18 @@ class WrappedRepository @Inject constructor(
         onStage: (WrappedPreparationStage) -> Unit = {},
     ): WrappedSnapshot = withContext(Dispatchers.Default) {
         // Built off the main thread: release-year matching over a large history froze the UI (ANR).
+        // A saved recap is read outside the lock, so a background rebuild never delays reopening.
+        if (!forceRefresh) reuseCached(year)?.let { return@withContext it }
         mutex.withLock {
         val nowMs = System.currentTimeMillis()
         val zoneId = ZoneId.systemDefault()
         val period = WrappedListeningPeriod.forYear(year = year, zoneId = zoneId, nowMs = nowMs)
 
         onStage(WrappedPreparationStage.GATHERING)
+        // Another caller may have finished a build while this one waited for the lock.
+        if (!forceRefresh) reuseCached(year)?.let { return@withLock it }
         val accounts = sourceAdapters.loadConnectedAccounts()
         val accountSig = accounts.signature
-
-        // A built Wrapped opens at once, before any history is read. An old one is still shown
-        // and rebuilt quietly in the background, so the next open has the new plays.
-        if (!forceRefresh) {
-            val cached = memorySnapshot ?: readCachedSnapshot()
-            if (cached != null && isReusable(cached, year, zoneId, accountSig, nowMs)) {
-                memorySnapshot = cached
-                logAudit(cached.audit, cached.musicAgeAudit, cached.characterAudit, cached.editorialResult, fromCache = true)
-                if (nowMs - cached.period.generatedAtMs >= REMOTE_CACHE_TTL_MS) refreshInBackground(year)
-                return@withLock cached
-            }
-        }
         val localLoad = sourceAdapters.loadLocalHistory(period)
 
         // Scrobblers only feed the device's history; Wrapped itself reads local rows alone. An
@@ -94,13 +87,22 @@ class WrappedRepository @Inject constructor(
         // Adapters return at once for services that are not connected.
         val remoteEvents = coroutineScope {
             // Each service gets its own budget, so one slow service never drops another's listens.
+            // Paging stops at the deadline and keeps what it fetched; the hard cap only catches a hung request.
             suspend fun fetch(block: suspend () -> WrappedProviderFetchResult) =
-                runCatching { withTimeoutOrNull(REMOTE_SYNC_BUDGET_MS) { block() } }
+                runCatching {
+                    withTimeoutOrNull(REMOTE_SYNC_HARD_CAP_MS) {
+                        withContext(FetchDeadline(System.currentTimeMillis() + REMOTE_SYNC_BUDGET_MS)) { block() }
+                    }
+                }
                     .onFailure { if (it is CancellationException) throw it }
                     .getOrNull()?.events.orEmpty()
             val lb = async {
                 fetch {
-                    sourceAdapters.fetchListenBrainzHistory(period, accounts.listenBrainzAccount, localLoad.dbImportedListenBrainzEvents)
+                    val lbUser = accounts.listenBrainzAccount.user
+                    val ownRows = localLoad.dbImportedListenBrainzEvents.filter {
+                        it.sourceAccount.substringAfterLast('|').equals(lbUser, ignoreCase = true)
+                    }
+                    sourceAdapters.fetchListenBrainzHistory(period, accounts.listenBrainzAccount, ownRows)
                 }
             }
             val lfm = async { fetch { sourceAdapters.fetchLastFmHistory(period, accounts.lastFmSession) } }
@@ -113,9 +115,33 @@ class WrappedRepository @Inject constructor(
         val load = if (synced > 0) sourceAdapters.loadLocalHistory(period) else localLoad
 
         onStage(WrappedPreparationStage.MERGING)
+        // History synced from another account of a service that is now connected as someone else
+        // stays on the device but never enters this listener's recap.
+        fun ownedByListener(ev: RawWrappedEvent): Boolean {
+            val user = ev.sourceAccount.substringAfterLast('|')
+            fun mine(connected: Boolean, current: String) = !connected || user.isBlank() || user.equals(current, ignoreCase = true)
+            return when (ev.source) {
+                WrappedSourceId.LASTFM -> mine(accounts.lastFmSession.isAuthenticated, accounts.lastFmSession.username)
+                WrappedSourceId.LISTENBRAINZ -> mine(accounts.listenBrainzAccount.connected, accounts.listenBrainzAccount.user)
+                WrappedSourceId.LIBREFM -> mine(accounts.libreFmAccount.connected, accounts.libreFmAccount.user)
+                else -> true
+            }
+        }
+        // Saved rows have no MusicBrainz IDs; restore those the scrobblers sent so release-year and
+        // genre lookups can use them directly. (Covers come only from music services.)
+        fun idKey(title: String, artist: String) = "${title.trim().lowercase()}|${artist.trim().lowercase()}"
+        val remoteIds = HashMap<String, RawWrappedEvent>()
+        for (ev in remoteEvents) {
+            if (ev.recordingMbid != null || ev.artistMbid != null) remoteIds.putIfAbsent(idKey(ev.title, ev.artist), ev)
+        }
+        fun withIds(ev: RawWrappedEvent): RawWrappedEvent {
+            if (ev.recordingMbid != null || ev.artistMbid != null) return ev
+            val ids = remoteIds[idKey(ev.title, ev.artist)] ?: return ev
+            return ev.copy(recordingMbid = ids.recordingMbid, artistMbid = ids.artistMbid)
+        }
         val rawEvents = ArrayList<RawWrappedEvent>(load.localEvents.size + load.dbImportedListenBrainzEvents.size).apply {
-            addAll(load.localEvents)
-            addAll(load.dbImportedListenBrainzEvents)
+            load.localEvents.asSequence().filter(::ownedByListener).mapTo(this, ::withIds)
+            load.dbImportedListenBrainzEvents.asSequence().filter(::ownedByListener).mapTo(this, ::withIds)
         }
 
         val rawCounts = WrappedSourceId.entries.associateWith { id -> rawEvents.count { it.source == id } }
@@ -427,6 +453,21 @@ class WrappedRepository @Inject constructor(
         withContext(Dispatchers.IO) {
             runCatching { File(context.filesDir, CACHE_FILE_NAME).delete() }
         }
+    }
+
+    /**
+     * A built Wrapped opens at once, before any history is read. An old one is still shown and
+     * rebuilt quietly in the background, so the next open has the new plays.
+     */
+    private suspend fun reuseCached(year: Int): WrappedSnapshot? {
+        val nowMs = System.currentTimeMillis()
+        val accounts = sourceAdapters.loadConnectedAccounts()
+        val cached = memorySnapshot ?: readCachedSnapshot() ?: return null
+        if (!isReusable(cached, year, ZoneId.systemDefault(), accounts.signature, nowMs)) return null
+        memorySnapshot = cached
+        logAudit(cached.audit, cached.musicAgeAudit, cached.characterAudit, cached.editorialResult, fromCache = true)
+        if (nowMs - cached.period.generatedAtMs >= REMOTE_CACHE_TTL_MS) refreshInBackground(year)
+        return cached
     }
 
     /** Same year, accounts and algorithms, and nothing pending a retry: safe to show as is. */

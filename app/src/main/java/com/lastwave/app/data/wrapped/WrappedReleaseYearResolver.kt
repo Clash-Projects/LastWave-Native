@@ -448,62 +448,42 @@ class WrappedReleaseYearResolver @Inject constructor(
     ) = coroutineScope {
         val sem = Semaphore(4)
 
-        // 1. Discover missing YT album identity via /next (for videoId tracks) or strict song search.
-        val enrichedCandidates = candidates.map { candidate ->
-            async {
-                if (candidate.albumBrowseId != null && candidate.album.isNotBlank()) return@async candidate
-                sem.withPermit {
-                    discoverYtAlbumCandidate(candidate)
-                }
-            }
-        }.awaitAll()
-
-        // 2. Group tracks by verified YT Music album identity (unique MPRE* browseId or album+primaryArtist).
-        val grouped = LinkedHashMap<String, MutableList<YtWorkingCandidate>>()
-        for (item in enrichedCandidates) {
-            val groupKey = buildAlbumLookupKey(item.albumBrowseId, item.album, item.track.artist) ?: continue
-            grouped.getOrPut(groupKey) { mutableListOf() }.add(item)
-        }
-        if (grouped.isEmpty()) return@coroutineScope
-
-        // 3. Deduplicate remote album lookups once per unique album identity.
+        // Each song runs its own pipeline (identify album, fetch it once, map the year), so a slow
+        // lookup for one song never holds back the others. Results land in the shared maps as they
+        // finish and survive the caller's time limit.
+        val batchScope = this
         val inFlightAlbums = ConcurrentHashMap<String, Deferred<CachedYtAlbumEntry?>>()
-        grouped.entries.map { (groupKey, groupItems) ->
+        candidates.map { candidate ->
             async {
-                val representative = groupItems.firstOrNull { it.albumBrowseId != null } ?: groupItems.first()
+                val item = if (candidate.albumBrowseId != null && candidate.album.isNotBlank()) {
+                    candidate
+                } else {
+                    sem.withPermit { discoverYtAlbumCandidate(candidate) }
+                }
+                val groupKey = buildAlbumLookupKey(item.albumBrowseId, item.album, item.track.artist) ?: return@async
                 val diskHit = diskAlbums[groupKey]?.takeIf { isAlbumCacheEntryValid(it, wrappedYear, nowMs) }
-                val albumEntry = diskHit ?: inFlightAlbums.getOrPut(groupKey) {
-                    async {
-                        sem.withPermit {
-                            fetchAndCacheYtAlbum(groupKey, representative, wrappedYear, nowMs, uniqueAlbumsQueried)
-                        }
+                var startedFetch = false
+                val albumEntry = diskHit ?: inFlightAlbums.computeIfAbsent(groupKey) {
+                    startedFetch = true
+                    batchScope.async {
+                        sem.withPermit { fetchAndCacheYtAlbum(groupKey, item, wrappedYear, nowMs, uniqueAlbumsQueried) }
                     }
                 }.await()
-
                 if (albumEntry == null) return@async
                 if (diskHit == null) {
                     albumUpdates[groupKey] = albumEntry
-                    if (albumEntry.browseId.startsWith("MPRE")) {
-                        albumUpdates["id:${albumEntry.browseId}"] = albumEntry
-                    }
+                    if (albumEntry.browseId.startsWith("MPRE")) albumUpdates["id:${albumEntry.browseId}"] = albumEntry
                 }
-
-                var eligibleInGroup = 0
-                for (item in groupItems) {
-                    val mapped = mapCachedAlbumToTrack(item, albumEntry, wrappedYear, nowMs) ?: continue
-                    val key = item.track.canonicalTrackKey
-                    if (albumEntry.isCompilationOrReissue) {
-                        ytFallbackByKey[key] = mapped
-                    } else if (resolved.putIfAbsent(key, mapped) == null) {
-                        eligibleInGroup++
-                        remoteCount.incrementAndGet()
-                        ytResolutions.incrementAndGet()
-                        trackUpdates[buildCacheKey(item.track)] = toCacheEntry(item.track, mapped, ytMusicAttempted = true)
-                    }
-                }
-                if (eligibleInGroup > 0) {
-                    val reused = if (diskHit != null) eligibleInGroup else (eligibleInGroup - 1).coerceAtLeast(0)
-                    if (reused > 0) albumReuseCount.addAndGet(reused)
+                val mapped = mapCachedAlbumToTrack(item, albumEntry, wrappedYear, nowMs) ?: return@async
+                val key = item.track.canonicalTrackKey
+                if (albumEntry.isCompilationOrReissue) {
+                    ytFallbackByKey[key] = mapped
+                } else if (resolved.putIfAbsent(key, mapped) == null) {
+                    remoteCount.incrementAndGet()
+                    ytResolutions.incrementAndGet()
+                    trackUpdates[buildCacheKey(item.track)] = toCacheEntry(item.track, mapped, ytMusicAttempted = true)
+                    // Album metadata reused: from disk, or fetched by another song on the same album.
+                    if (diskHit != null || !startedFetch) albumReuseCount.incrementAndGet()
                 }
             }
         }.awaitAll()

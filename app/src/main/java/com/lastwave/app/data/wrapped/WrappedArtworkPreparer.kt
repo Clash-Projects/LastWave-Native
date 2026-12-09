@@ -43,8 +43,9 @@ class WrappedArtworkPreparer @Inject constructor(
         val top5Artists = snapshot.topArtists.take(5)
         if (top5Tracks.isEmpty() && top5Artists.isEmpty()) return@withContext snapshot
 
-        val resolvedTrackUrls = LinkedHashMap<String, String>(top5Tracks.size)
-        val resolvedArtistUrls = LinkedHashMap<String, String>(top5Artists.size)
+        // Filled as each lookup finishes, so a timeout keeps every result found before it.
+        val resolvedTrackUrls = java.util.concurrent.ConcurrentHashMap<String, String>(top5Tracks.size)
+        val resolvedArtistUrls = java.util.concurrent.ConcurrentHashMap<String, String>(top5Artists.size)
 
         withTimeoutOrNull(20_000L) {
             coroutineScope {
@@ -56,7 +57,7 @@ class WrappedArtworkPreparer @Inject constructor(
                             val key = ArtworkNormalizer.cacheKey(track.title, track.artist)
                             artworkRepository.resolved.value[key]?.takeIf { isMusicServiceCover(it) }
                         } ?: track.artworkUrl?.takeIf { isMusicServiceCover(it) }
-                        if (!url.isNullOrBlank()) track.canonicalTrackKey to url else null
+                        if (!url.isNullOrBlank()) resolvedTrackUrls[track.canonicalTrackKey] = url
                     }
                 }
                 val artistJobs = top5Artists.map { artist ->
@@ -66,22 +67,22 @@ class WrappedArtworkPreparer @Inject constructor(
                                 .getOrNull()
                                 ?.takeIf { isMusicServiceCover(it) }
                         } ?: artist.portraitUrl?.takeIf { isMusicServiceCover(it) }
-                        if (!url.isNullOrBlank()) artist.canonicalArtistKey to url else null
+                        if (!url.isNullOrBlank()) resolvedArtistUrls[artist.canonicalArtistKey] = url
                     }
                 }
-                trackJobs.awaitAll().filterNotNull().forEach { (k, u) -> resolvedTrackUrls[k] = u }
-                artistJobs.awaitAll().filterNotNull().forEach { (k, u) -> resolvedArtistUrls[k] = u }
+                (trackJobs + artistJobs).awaitAll()
             }
         }
 
         val updatedTracks = snapshot.topTracks.map { track ->
             if (track.rank > 5) track else track.copy(
-                artworkUrl = resolvedTrackUrls[track.canonicalTrackKey],
+                // A lookup that ran out of time keeps the cover the player saved.
+                artworkUrl = resolvedTrackUrls[track.canonicalTrackKey] ?: track.artworkUrl?.takeIf { isMusicServiceCover(it) },
             )
         }
         val updatedArtists = snapshot.topArtists.map { artist ->
             if (artist.rank > 5) artist else artist.copy(
-                portraitUrl = resolvedArtistUrls[artist.canonicalArtistKey],
+                portraitUrl = resolvedArtistUrls[artist.canonicalArtistKey] ?: artist.portraitUrl?.takeIf { isMusicServiceCover(it) },
             )
         }
 

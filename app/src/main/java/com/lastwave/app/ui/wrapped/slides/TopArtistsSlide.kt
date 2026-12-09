@@ -32,8 +32,11 @@ fun TopArtistsSlide(
         Text("Top artists", style = Xp.hero(56.sp), color = p.fg, modifier = Modifier.pop(clock, animated))
         Text("Your most-played voices", style = Xp.soft(22.sp), color = p.accent, modifier = Modifier.pop(clock, animated, delayMs = 100L))
         Spacer(Modifier.height(12.dp))
-        Column(Modifier.weight(1f).fillMaxWidth(), verticalArrangement = Arrangement.SpaceEvenly) {
-            stats.artists.take(5).forEachIndexed { i, artist ->
+        // Short windows (landscape, split screen) show as many rows as fit rather than clipping.
+        BoxWithConstraints(Modifier.weight(1f).fillMaxWidth()) {
+        val rowsThatFit = (maxHeight / ROW_MIN_HEIGHT).toInt().coerceIn(1, 5)
+        Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.SpaceEvenly) {
+            stats.artists.take(5).take(rowsThatFit).forEachIndexed { i, artist ->
                 RankedRow(
                     rank = i + 1,
                     title = artist.name,
@@ -45,6 +48,7 @@ fun TopArtistsSlide(
                     WrappedArtistPortrait(artist, contentDescription = artist.name, accentColor = p.accent, modifier = m.clip(CircleShape))
                 }
             }
+        }
         }
     }
 }

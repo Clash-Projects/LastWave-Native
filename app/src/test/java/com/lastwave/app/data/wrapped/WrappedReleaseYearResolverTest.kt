@@ -365,4 +365,43 @@ class WrappedReleaseYearResolverTest {
         assertThat(res.metadataByTrackKey["clocks|coldplay"]?.source).isEqualTo(ReleaseYearSource.YTMUSIC_ALBUM)
         assertThat(res.metadataByTrackKey["1999|prince"]).isNull()
     }
+
+    @Test
+    fun slowSongLookupDoesNotBlockAFastSongsReleaseYear() = runTest {
+        val dir = Files.createTempDirectory("yt_slow_song_test").toFile()
+        val extraPrefs = mockk<ExtraScrobblerPreferences>(relaxed = true)
+        coEvery { extraPrefs.current(any()) } returns ScrobblerAccount()
+        val lbClient = mockk<ListenBrainzClient>(relaxed = true)
+        coEvery { lbClient.lookupListenBrainzRecordingMbid(any(), any(), any()) } returns null
+        coEvery { lbClient.searchMusicBrainzRecordingRelease(any(), any()) } returns null
+        val itunes = mockk<ITunesSearchClient>(relaxed = true)
+        coEvery { itunes.searchBestMatch(any(), any(), any(), any()) } returns null
+
+        val yt = noOpInnerTube()
+        coEvery { yt.searchAlbums("After Hours The Weeknd", any()) } returns listOf(
+            YouTubeMusicEntity(YouTubeMusicEntityKind.ALBUM, "After Hours", "The Weeknd", browseId = "MPRE_AH_WEEKND"),
+        )
+        coEvery { yt.fetchAlbumPage("MPRE_AH_WEEKND", any(), any()) } returns AlbumPageData(
+            title = "After Hours",
+            artist = "The Weeknd",
+            browseId = "MPRE_AH_WEEKND",
+            releaseYear = "2020",
+            releaseType = "Album",
+            tracks = listOf(PlayableTrack("Blinding Lights", "The Weeknd", "After Hours", videoId = "vid-bl")),
+        )
+        // This song's lookup never answers within the budget.
+        coEvery { yt.searchSongs("Slow Song Slow Artist", any(), any()) } coAnswers {
+            delay(60_000L)
+            emptyList()
+        }
+
+        val tracks = listOf(
+            MusicAgeTrackInput("blinding lights|the weeknd", "Blinding Lights", "The Weeknd", "After Hours", playCount = 12, totalDurationMs = 2_400_000L),
+            MusicAgeTrackInput("slow song|slow artist", "Slow Song", "Slow Artist", "", playCount = 6, totalDurationMs = 1_200_000L),
+        )
+        val resolver = WrappedReleaseYearResolver(testContext(dir), lbClient, extraPrefs, itunes, yt)
+        val res = resolver.resolveAll(2026, tracks, enrichmentBudgetMs = 2_000L, nowMs = 1_780_000_000_000L)
+
+        assertThat(res.metadataByTrackKey["blinding lights|the weeknd"]?.releaseYear).isEqualTo(2020)
+    }
 }

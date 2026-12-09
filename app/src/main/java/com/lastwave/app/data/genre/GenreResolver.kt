@@ -58,8 +58,8 @@ class GenreResolver @Inject constructor(
 
         // Step 1: iTunes primaryGenreName (always the primary source)
         val song = runCatching {
+            // Only a result that names this song and artist; an unrelated top hit must not supply the genre.
             iTunesSearchClient.searchBestMatch(name, artist)
-                ?: iTunesSearchClient.searchSongs("$name $artist", limit = 1).firstOrNull()
         }.onFailure { if (it is CancellationException) throw it }.getOrNull()
         val genre = song?.primaryGenreName
         if (!genre.isNullOrBlank() && genre != "Music") {

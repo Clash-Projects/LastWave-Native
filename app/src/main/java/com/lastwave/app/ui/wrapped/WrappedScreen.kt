@@ -84,7 +84,6 @@ import androidx.compose.ui.zIndex
 import androidx.core.view.WindowCompat
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.lastwave.app.data.artwork.ArtworkNormalizer
-import com.lastwave.app.ui.common.ArtworkViewModel
 import com.lastwave.app.ui.common.LocalArtworkViewModel
 import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.compose.LocalLifecycleOwner
@@ -166,7 +165,8 @@ private fun artworkFor(index: Int, stats: WrappedStats): Triple<String, String, 
 
 @Composable
 private fun resolvedArtworkUrl(art: Triple<String, String, String?>?): String? {
-    val vm = LocalArtworkViewModel.current ?: hiltViewModel<ArtworkViewModel>()
+    // The app provides this for every screen; tests and previews have none and use the saved URL.
+    val vm = LocalArtworkViewModel.current ?: return art?.third
     val resolved by vm.resolved.collectAsStateWithLifecycle()
     if (art == null) return null
     if (art.first.isBlank()) return art.third
@@ -222,6 +222,8 @@ fun WrappedRoute(
                 onClose = handleClose,
                 stats = state.stats,
                 legacyBlurBitmap = state.legacyBlurBitmap,
+                // Daytime listeners bring the sun; late-night ones ride the night.
+                initialArchetype = if (state.stats.habits.peakHour24 in 5..17) ArchetypeId.SUN_BRINGER else ArchetypeId.NIGHT_RIDER,
             )
         }
     }
@@ -615,7 +617,7 @@ fun WrappedScreen(
             // Layer 0: mesh gradient in the slide's own tonal family
             MeshBackdrop(
                 palette = palette,
-                animated = motionActive && !isPaused,
+                animated = motionActive,
                 elapsedMsProvider = { ambientElapsedMsState.longValue },
                 decorIndex = slideIndex,
             )
@@ -696,7 +698,9 @@ fun WrappedScreen(
                     direction = storyMeta.direction,
                 )
 
-                val activeContinuousMotion = motionActive && !isPaused
+                // Holding pauses the story clock itself, so motion freezes in place instead of
+                // snapping to phase zero; only reduced motion turns it off.
+                val activeContinuousMotion = motionActive
 
                 AnimatedContent(
                     targetState = frameKey,

@@ -362,7 +362,7 @@ class WrappedProviderAdapterTest {
         coEvery { resolver.resolve(any(), any()) } returns ""
 
         val genresRepo = mockk<com.lastwave.app.data.generate.GenresRepository>()
-        every { genresRepo.peekCachedGenreStats(any()) } returns null
+        coEvery { genresRepo.peekCachedGenreStats(any()) } returns null
         every { genresRepo.snapshotArtistTagsCache() } returns mapOf("artist three" to listOf("hip-hop", "favorites"))
         coEvery { genresRepo.fetchGenreStats(any()) } returns emptyList()
 
@@ -395,7 +395,7 @@ class WrappedProviderAdapterTest {
     fun genreAggregatorHandlesLowCoverageTopArtistsAnnualAndAllTimeStatisticsAndUnavailable() = runTest {
         // Case A: Track coverage < 15% (1 play out of 100), falls back to approximate Top Artists weighting without failing
         val genresRepoApprox = mockk<com.lastwave.app.data.generate.GenresRepository>()
-        every { genresRepoApprox.peekCachedGenreStats(any()) } returns null
+        coEvery { genresRepoApprox.peekCachedGenreStats(any()) } returns null
         every { genresRepoApprox.snapshotArtistTagsCache() } returns mapOf(
             "artist a" to listOf("Synthwave", "Electronic"),
             "artist b" to listOf("Electronic"),
@@ -418,11 +418,11 @@ class WrappedProviderAdapterTest {
 
         // Case B: No track/artist tags at all -> reuses annual Statistics ("12month")
         val annualStatsRepo = mockk<com.lastwave.app.data.generate.GenresRepository>()
-        every { annualStatsRepo.peekCachedGenreStats("12month") } returns listOf(
+        coEvery { annualStatsRepo.peekCachedGenreStats("12month") } returns listOf(
             com.lastwave.app.data.generate.GenreStat("90s", 10L, 1.0f),
             com.lastwave.app.data.generate.GenreStat("indie rock", 8L, 0.8f),
         )
-        every { annualStatsRepo.peekCachedGenreStats("overall") } returns null
+        coEvery { annualStatsRepo.peekCachedGenreStats("overall") } returns null
         every { annualStatsRepo.snapshotArtistTagsCache() } returns emptyMap()
         coEvery { annualStatsRepo.fetchGenreStats(any()) } returns emptyList()
 
@@ -438,7 +438,7 @@ class WrappedProviderAdapterTest {
 
         // Case C: Only all-time Statistics ("overall") available -> marked ALL_TIME approximate
         val overallStatsRepo = mockk<com.lastwave.app.data.generate.GenresRepository>()
-        every { overallStatsRepo.peekCachedGenreStats(any()) } returns null
+        coEvery { overallStatsRepo.peekCachedGenreStats(any()) } returns null
         every { overallStatsRepo.snapshotArtistTagsCache() } returns emptyMap()
         coEvery { overallStatsRepo.fetchGenreStats("12month") } returns emptyList()
         coEvery { overallStatsRepo.fetchGenreStats("overall") } returns listOf(
@@ -474,7 +474,7 @@ class WrappedProviderAdapterTest {
             coEvery { it.artistTagsBatch(any(), any(), any()) } returns emptyMap()
         },
         genresRepository: com.lastwave.app.data.generate.GenresRepository = mockk<com.lastwave.app.data.generate.GenresRepository>().also {
-            every { it.peekCachedGenreStats(any()) } returns null
+            coEvery { it.peekCachedGenreStats(any()) } returns null
             every { it.snapshotArtistTagsCache() } returns emptyMap()
             coEvery { it.fetchGenreStats(any()) } returns emptyList()
         },

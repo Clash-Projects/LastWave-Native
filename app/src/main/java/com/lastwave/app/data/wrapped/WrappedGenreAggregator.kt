@@ -190,7 +190,6 @@ class WrappedGenreAggregator @Inject constructor(
                                 val primary = ArtistHelper.primaryArtist(track.artist).ifBlank { track.artist }.trim()
                                 val song = runCatching {
                                     iTunesSearchClient.searchBestMatch(track.title, primary)
-                                        ?: iTunesSearchClient.searchSongs("${track.title} $primary", limit = 1).firstOrNull()
                                 }.onFailure { if (it is CancellationException) throw it }.getOrNull()
                                 val normalized = song?.primaryGenreName
                                     ?.let { normalizeTagLabel(it, track.artist, track.title) }
