@@ -1579,6 +1579,7 @@
     <string name="recognize_cancel">বাতিল</string>
     <string name="recognize_close">বন্ধ</string>
     <string name="recognize_search">LastWave এ অনুসন্ধান করুন</string>
+    <string name="recognize_error_playback">This song could not be opened. Check your connection and try again.</string>
     <string name="recognize_retry">আবার চেষ্টা করুন</string>
     <string name="recognize_open_settings">সেটিংস খুলুন</string>
     <string name="recognize_error_permission">সঙ্গীত শোনার জন্য মাইক্রোফোন অ্যাক্সেস প্রয়োজন।</string>
