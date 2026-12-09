@@ -1,46 +1,48 @@
 package com.lastwave.app.ui.wrapped.slides
 
-import androidx.compose.animation.core.EaseOut
-import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.foundation.Canvas
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
-import androidx.compose.material3.HorizontalDivider
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material3.Text
-import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.clipToBounds
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.CompositingStrategy
-import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.lastwave.app.ui.wrapped.animation.WrappedMotionSpec
 import com.lastwave.app.ui.wrapped.animation.WrappedTimeMath
+import com.lastwave.app.ui.wrapped.components.IndexMark
+import com.lastwave.app.ui.wrapped.components.Prism
+import com.lastwave.app.ui.wrapped.components.PrismMeter
+import com.lastwave.app.ui.wrapped.components.PrismType
 import com.lastwave.app.ui.wrapped.components.WrappedArtistPortrait
+import com.lastwave.app.ui.wrapped.components.prismGlass
+import com.lastwave.app.ui.wrapped.components.Rise
+import com.lastwave.app.ui.wrapped.components.chromeSheen
+import com.lastwave.app.ui.wrapped.components.glassSweep
+import com.lastwave.app.ui.wrapped.components.DrawnHairline
+import com.lastwave.app.ui.wrapped.components.prismReveal
 import com.lastwave.app.ui.wrapped.components.wrappedFooterClearance
-import com.lastwave.app.ui.wrapped.data.WrappedColors
+import com.lastwave.app.ui.wrapped.components.wrappedHeaderClearance
 import com.lastwave.app.ui.wrapped.data.WrappedMockData
 import com.lastwave.app.ui.wrapped.data.WrappedStats
-import com.lastwave.app.ui.wrapped.theme.PlayfairDisplayFont
-import com.lastwave.app.ui.wrapped.theme.WrappedType
 
 @Composable
 fun TopArtistSlide(
@@ -52,175 +54,149 @@ fun TopArtistSlide(
     modifier: Modifier = Modifier,
 ) {
     val artist = stats.artists.firstOrNull() ?: return
-    val words = artist.name.uppercase().split(" ")
-    val firstWord = words.getOrElse(0) { artist.name.uppercase() }
-    val secondWord = words.drop(1).joinToString(" ")
+    val nameSp = when {
+        artist.name.length <= 8 -> 64.sp
+        artist.name.length <= 14 -> 48.sp
+        else -> 36.sp
+    }
 
-    Box(modifier = modifier.fillMaxSize()) {
-        // Edge-Visible Atmospheric Gradient Layer
-        Canvas(modifier = Modifier.fillMaxSize()) {
-            val ambT = ambientElapsedMsProvider()
-            val glowPhaseA = FastOutSlowInEasing.transform(WrappedTimeMath.pingPongPhase(ambT, 21_000L, ambientAnimated))
-            val glowPhaseB = FastOutSlowInEasing.transform(WrappedTimeMath.pingPongPhase(ambT, 24_000L, ambientAnimated))
-
-            drawRect(
-                brush = Brush.radialGradient(
-                    colors = listOf(Color(0xD93F1D24), Color(0x1A18181B), Color.Transparent),
-                    center = Offset(size.width * (-0.06f + 0.16f * glowPhaseA), size.height * (-0.04f + 0.12f * glowPhaseA)),
-                    radius = size.maxDimension * 0.52f,
-                ),
-            )
-            drawRect(
-                brush = Brush.radialGradient(
-                    colors = listOf(Color(0xD11E293B), Color(0x24FDE68A), Color.Transparent),
-                    center = Offset(size.width * (1.06f - 0.16f * glowPhaseB), size.height * (0.24f - 0.12f * glowPhaseB)),
-                    radius = size.maxDimension * 0.52f,
-                ),
-            )
-        }
-
-        // Edge-to-Edge Portrait with soft perimeter mask and paused-clock scale settle
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .graphicsLayer { compositingStrategy = CompositingStrategy.Offscreen }
-                .drawWithContent {
-                    drawContent()
-                    drawRect(
-                        brush = Brush.verticalGradient(
-                            0.00f to Color(0x85000000),
-                            0.14f to Color.Black,
-                            0.62f to Color.Black,
-                            0.88f to Color(0x47000000),
-                            1.00f to Color(0x0D000000),
-                        ),
-                        blendMode = BlendMode.DstIn,
-                    )
-                    drawRect(
-                        brush = Brush.horizontalGradient(
-                            0.00f to Color(0x6B000000),
-                            0.16f to Color.Black,
-                            0.84f to Color.Black,
-                            1.00f to Color(0x6B000000),
-                        ),
-                        blendMode = BlendMode.DstIn,
-                    )
-                },
-        ) {
-            WrappedArtistPortrait(
-                artist = artist,
-                contentDescription = "${artist.name} editorial portrait",
-                accentColor = WrappedColors.SupernovaChampagne,
-                modifier = Modifier
-                    .fillMaxSize()
-                    .graphicsLayer {
-                        val p = WrappedTimeMath.finiteProgress(elapsedMsProvider(), 1100L, EaseOut, animated = animated)
-                        val s = 1.09f - 0.09f * p
-                        scaleX = s
-                        scaleY = s
-                        transformOrigin = TransformOrigin(0.5f, 0.24f)
-                    },
-            )
-        }
-
-        Box(
-            modifier = Modifier
-                .fillMaxSize()
-                .background(
-                    Brush.verticalGradient(
-                        0.0f to WrappedColors.IridescentGraphite.copy(alpha = 0.75f),
-                        0.45f to Color.Transparent,
-                        1.0f to WrappedColors.IridescentGraphite.copy(alpha = 0.96f),
-                    ),
-                ),
-        )
+    BoxWithConstraints(
+        modifier = modifier
+            .fillMaxSize()
+            .clipToBounds(),
+    ) {
+        val portraitHeight = (maxHeight * 0.36f).coerceIn(200.dp, 340.dp)
 
         Column(
             modifier = Modifier
                 .fillMaxSize()
+                .wrappedHeaderClearance()
                 .wrappedFooterClearance()
-                .padding(horizontal = 24.dp, vertical = 14.dp),
-            verticalArrangement = Arrangement.Bottom,
+                .padding(horizontal = 24.dp),
+            verticalArrangement = Arrangement.SpaceBetween,
         ) {
-            Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                Text(
-                    text = "COVER STORY \u2014 NO. 01",
-                    style = WrappedType.monoSm.copy(letterSpacing = 1.6.sp),
-                    color = WrappedColors.SupernovaChampagne,
-                )
-                Spacer(Modifier.height(4.dp))
-                Text(
-                    text = firstWord,
-                    style = androidx.compose.ui.text.TextStyle(
-                        fontFamily = PlayfairDisplayFont,
-                        fontWeight = FontWeight.Bold,
-                        fontSize = 42.sp,
-                        lineHeight = 44.sp,
-                        letterSpacing = (-1).sp,
-                    ),
-                    color = WrappedColors.IridescentPlatinum,
-                )
-                if (secondWord.isNotEmpty()) {
+            IndexMark(
+                index = 4,
+                label = "Artist_Of_Year",
+                trailing = "Cover Story",
+                clock = elapsedMsProvider,
+                animated = animated,
+                modifier = Modifier.prismReveal(elapsedMsProvider, animated, delayMs = 0L),
+            )
+
+            Column {
+                // Portrait plaque: glass mount, slow drift in depth, editorial marks in the mount.
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(portraitHeight)
+                        .graphicsLayer {
+                            val p = WrappedTimeMath.finiteProgress(elapsedMsProvider(), 1200L, WrappedMotionSpec.EditorialSettleEase, animated = animated)
+                            alpha = p
+                            scaleX = 1.06f - 0.06f * p
+                            scaleY = 1.06f - 0.06f * p
+                            rotationX = 6f * (1f - p)
+                            cameraDistance = 16f * density
+                        }
+                        .prismGlass(shape = RoundedCornerShape(8.dp), emphasis = 1.2f)
+                        .padding(8.dp),
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .clip(RoundedCornerShape(3.dp))
+                            .drawWithContent {
+                                drawContent()
+                                drawRect(Brush.verticalGradient(0.45f to Color.Transparent, 1f to Color(0xE606070D)))
+                                drawRect(
+                                    Brush.linearGradient(
+                                        0.0f to Color.White.copy(alpha = 0.14f),
+                                        0.28f to Color.Transparent,
+                                        start = Offset.Zero,
+                                        end = Offset(size.width, size.height),
+                                    ),
+                                )
+                            },
+                    ) {
+                        WrappedArtistPortrait(
+                            artist = artist,
+                            contentDescription = "${artist.name} portrait",
+                            accentColor = Prism.Ultraviolet,
+                            modifier = Modifier
+                                .fillMaxSize()
+                                .graphicsLayer {
+                                    val drift = WrappedTimeMath.pingPongPhase(ambientElapsedMsProvider(), 9_000L, ambientAnimated, idlePhase = 0f)
+                                    scaleX = 1.04f + 0.03f * drift
+                                    scaleY = 1.04f + 0.03f * drift
+                                },
+                        )
+                    }
+                    Row(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(10.dp),
+                        horizontalArrangement = Arrangement.SpaceBetween,
+                    ) {
+                        Text(text = "NO. 01", style = PrismType.mono.copy(color = Prism.Ink))
+                        Text(text = "${stats.year}", style = PrismType.mono.copy(color = Prism.Ink))
+                    }
+                }
+
+                // Name rides over the lower edge of the plaque.
+                Rise(
+                    elapsedMsProvider,
+                    animated,
+                    delayMs = 750L,
+                    durationMs = 1_100L,
+                    modifier = Modifier
+                        .offset(y = -(nameSp.value * 0.42f).dp)
+                        .padding(horizontal = 12.dp),
+                ) {
                     Text(
-                        text = secondWord,
-                        style = androidx.compose.ui.text.TextStyle(
-                            fontFamily = PlayfairDisplayFont,
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 54.sp,
-                            lineHeight = 56.sp,
-                            letterSpacing = (-1.8).sp,
-                        ),
-                        color = WrappedColors.IridescentPlatinum,
+                        text = artist.name.uppercase(),
+                        style = PrismType.sculpt(nameSp),
                         maxLines = 2,
                         overflow = TextOverflow.Ellipsis,
+                        modifier = Modifier.chromeSheen(elapsedMsProvider, ambientAnimated, delayMs = 1_900L),
                     )
                 }
             }
 
-            Spacer(Modifier.height(20.dp))
-
-            Column(verticalArrangement = Arrangement.spacedBy(18.dp)) {
-                HorizontalDivider(color = WrappedColors.IridescentPlatinum.copy(alpha = 0.3f))
-                Row(
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(bottom = 8.dp),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+            ) {
+                Column(
                     modifier = Modifier
-                        .fillMaxWidth()
-                        .height(IntrinsicSize.Min),
-                    horizontalArrangement = Arrangement.spacedBy(20.dp),
+                        .weight(1f)
+                        .prismReveal(elapsedMsProvider, animated, delayMs = 1000L)
+                        .prismGlass()
+                        .glassSweep(elapsedMsProvider, animated, delayMs = 1_250L)
+                        .padding(14.dp),
                 ) {
-                    Column(
-                        modifier = Modifier.weight(1f),
-                        verticalArrangement = Arrangement.spacedBy(4.dp),
-                    ) {
-                        Text(
-                            text = WrappedMockData.formatCount(artist.minutes),
-                            style = WrappedType.displayMdMobile.copy(fontFeatureSettings = "tnum"),
-                            color = WrappedColors.IridescentPlatinum,
-                        )
-                        Text(
-                            text = "MINUTES LISTENED",
-                            style = WrappedType.monoSm,
-                            color = WrappedColors.IridescentSilver,
-                        )
-                    }
-                    VerticalDivider(
-                        color = WrappedColors.IridescentPlatinum.copy(alpha = 0.25f),
-                        modifier = Modifier.fillMaxHeight(),
+                    Text(text = "MINUTES", style = PrismType.mono)
+                    Spacer(Modifier.height(8.dp))
+                    Text(text = WrappedMockData.formatCount(artist.minutes), style = PrismType.sculpt(30.sp))
+                }
+                Column(
+                    modifier = Modifier
+                        .weight(1f)
+                        .prismReveal(elapsedMsProvider, animated, delayMs = 1120L)
+                        .prismGlass(glow = Prism.Ultraviolet)
+                        .glassSweep(elapsedMsProvider, animated, delayMs = 1_370L)
+                        .padding(14.dp),
+                ) {
+                    Text(text = "SHARE OF YEAR", style = PrismType.mono)
+                    Spacer(Modifier.height(8.dp))
+                    Text(text = WrappedMockData.formatPercent(artist.sharePercent), style = PrismType.sculpt(30.sp))
+                    Spacer(Modifier.height(8.dp))
+                    PrismMeter(
+                        fraction = (artist.sharePercent / 100.0).toFloat(),
+                        modifier = Modifier.fillMaxWidth(),
+                        progress = { WrappedTimeMath.finiteProgress(elapsedMsProvider(), 1_200L, WrappedMotionSpec.EditorialEaseOut, delayMs = 1_300L, animated = animated) },
                     )
-                    Column(
-                        modifier = Modifier.weight(1f),
-                        verticalArrangement = Arrangement.spacedBy(4.dp),
-                    ) {
-                        Text(
-                            text = WrappedMockData.formatPercent(artist.sharePercent),
-                            style = WrappedType.displayMdMobile.copy(fontFeatureSettings = "tnum"),
-                            color = WrappedColors.SupernovaChampagne,
-                        )
-                        Text(
-                            text = "SHARE OF YOUR YEAR",
-                            style = WrappedType.monoSm,
-                            color = WrappedColors.IridescentSilver,
-                        )
-                    }
                 }
             }
         }
