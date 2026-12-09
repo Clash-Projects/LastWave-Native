@@ -42,15 +42,15 @@ fun YearSummarySlide(
     val gap = 8.dp
     SlideColumn(modifier) {
         Row(verticalAlignment = Alignment.Bottom, modifier = Modifier.pop(clock, animated)) {
-            Text("${stats.year}", style = Xp.hero(64.sp, width = 78f), color = p.accent)
+            Text("${stats.year}", style = Xp.hero(76.sp, width = 76f), color = p.accent)
             Spacer(Modifier.width(10.dp))
             Text("in one frame", style = Xp.soft(26.sp), color = p.fg, modifier = Modifier.padding(bottom = 6.dp))
         }
-        Spacer(Modifier.weight(1f))
-        Column(verticalArrangement = Arrangement.spacedBy(gap)) {
+        Spacer(Modifier.height(16.dp))
+        Column(Modifier.weight(1f).fillMaxWidth(), verticalArrangement = Arrangement.SpaceEvenly) {
             Row(horizontalArrangement = Arrangement.spacedBy(gap), modifier = Modifier.height(IntrinsicSize.Min).pop(clock, animated, delayMs = 160L)) {
                 StatTile("minutes listened", Modifier.weight(1.3f).fillMaxHeight(), emphasis = true) {
-                    Text(WrappedMockData.formatCount(stats.minutes), style = Xp.number(34.sp), color = it, maxLines = 1)
+                    Text(WrappedMockData.formatCount(stats.minutes), style = Xp.number(42.sp), color = it, maxLines = 1)
                 }
                 StatTile(genreCaption, Modifier.weight(1f).fillMaxHeight()) {
                     Text(
@@ -85,7 +85,6 @@ fun YearSummarySlide(
                 }
             }
         }
-        Spacer(Modifier.weight(0.4f))
     }
 }
 
@@ -103,10 +102,10 @@ private fun FeatureTile(
             .fillMaxWidth()
             .clip(Xp.Tile)
             .background(p.container())
-            .padding(12.dp),
+            .padding(14.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        art(Modifier.size(56.dp))
+        art(Modifier.size(68.dp))
         Spacer(Modifier.width(14.dp))
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(caption, style = Xp.label, color = p.fgMuted)

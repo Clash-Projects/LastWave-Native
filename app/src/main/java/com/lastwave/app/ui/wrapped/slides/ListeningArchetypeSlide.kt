@@ -36,25 +36,25 @@ fun ListeningArchetypeSlide(
     val v = stats.archetypes[archetype] ?: stats.archetypes.getValue(ArchetypeId.NIGHT_RIDER)
     SlideColumn(modifier) {
         Pill(v.archetypeNumber, Modifier.pop(clock, animated))
-        Spacer(Modifier.weight(1f))
+        Spacer(Modifier.weight(0.5f))
         ShapeBadge(
             shape = Xp.flower(),
             color = p.accent,
-            modifier = Modifier.size(128.dp).pop(clock, animated, delayMs = 160L, fromScale = 0.4f),
+            modifier = Modifier.size(184.dp).pop(clock, animated, delayMs = 160L, fromScale = 0.4f),
             shapeModifier = Modifier.spin(ambientElapsedMsProvider, ambientAnimated, periodMs = 22_000L),
         ) {
             Icon(
                 if (archetype == ArchetypeId.SUN_BRINGER) Icons.Rounded.WbSunny else Icons.Rounded.Bedtime,
                 contentDescription = null,
                 tint = p.base,
-                modifier = Modifier.size(52.dp),
+                modifier = Modifier.size(80.dp),
             )
         }
         Spacer(Modifier.height(28.dp))
         Text("You are", style = Xp.soft(30.sp), color = p.fgMuted, modifier = Modifier.pop(clock, animated, delayMs = 320L))
         Text(
             "${v.prefix} ${v.title}",
-            style = Xp.hero(if (v.title.length > 14) 54.sp else 68.sp),
+            style = Xp.hero(if (v.title.length > 14) 60.sp else 78.sp),
             color = p.fg,
             modifier = Modifier.pop(clock, animated, delayMs = 420L, rise = 40.dp),
         )
