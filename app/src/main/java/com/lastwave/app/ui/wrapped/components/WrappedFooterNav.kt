@@ -33,7 +33,6 @@ import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import com.lastwave.app.ui.wrapped.theme.WrappedType
 
 /** Reserves navigation-bar + cutout insets plus persistent WrappedFooterNav height. */
 @Composable
@@ -98,9 +97,11 @@ private fun FooterActionButton(
     Row(
         modifier = Modifier
             .defaultMinSize(minHeight = 48.dp)
-            .clip(RoundedCornerShape(12.dp))
+            .padding(vertical = 4.dp)
+            .prismCapsule(primary = !leadingIcon)
+            .clip(RoundedCornerShape(50))
             .clickable(role = Role.Button, onClick = onClick)
-            .padding(horizontal = 12.dp, vertical = 12.dp),
+            .padding(horizontal = 18.dp, vertical = 11.dp),
         verticalAlignment = Alignment.CenterVertically,
         horizontalArrangement = Arrangement.spacedBy(6.dp),
     ) {
@@ -109,7 +110,7 @@ private fun FooterActionButton(
         }
         Text(
             text = label.uppercase(),
-            style = WrappedType.monoSm.copy(letterSpacing = 1.2.sp),
+            style = PrismType.mono.copy(letterSpacing = 2.2.sp, fontWeight = androidx.compose.ui.text.font.FontWeight.Bold),
             color = color,
         )
         if (!leadingIcon) {

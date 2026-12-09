@@ -46,7 +46,6 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.lastwave.app.R
-import com.lastwave.app.ui.wrapped.theme.WrappedType
 
 /** Reserves status-bar + cutout insets plus persistent WrappedHeader height for slide foregrounds. */
 @Composable
@@ -121,7 +120,7 @@ fun WrappedHeader(
                     Canvas(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(2.5.dp),
+                            .height(1.5.dp),
                     ) {
                         val radius = CornerRadius(size.height / 2f, size.height / 2f)
                         drawRoundRect(
@@ -162,7 +161,7 @@ fun WrappedHeader(
                 )
                 Text(
                     text = label.uppercase(),
-                    style = WrappedType.monoSm.copy(letterSpacing = 1.6.sp),
+                    style = PrismType.mono.copy(letterSpacing = 2.2.sp),
                     color = animLabelColor,
                 )
             }
@@ -207,16 +206,15 @@ private fun HeaderActionIcon(
     ) {
         Box(
             modifier = Modifier
-                .size(36.dp)
-                .clip(CircleShape)
-                .background(containerColor),
+                .size(34.dp)
+                .prismCapsule(primary = false),
             contentAlignment = Alignment.Center,
         ) {
             Icon(
                 imageVector = icon,
                 contentDescription = contentDescription,
                 tint = contentColor,
-                modifier = Modifier.size(16.dp),
+                modifier = Modifier.size(15.dp),
             )
         }
     }
