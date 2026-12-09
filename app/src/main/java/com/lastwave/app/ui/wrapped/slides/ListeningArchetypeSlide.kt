@@ -30,6 +30,10 @@ import androidx.compose.ui.text.font.FontStyle
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import com.lastwave.app.ui.wrapped.components.IndexMark
+import com.lastwave.app.ui.wrapped.components.PrismType
+import com.lastwave.app.ui.wrapped.components.prismGlass
+import com.lastwave.app.ui.wrapped.components.chromeSheen
 import com.lastwave.app.ui.wrapped.animation.WrappedTimeMath
 import com.lastwave.app.ui.wrapped.components.wrappedFooterClearance
 import com.lastwave.app.ui.wrapped.data.ArchetypeId
@@ -173,70 +177,35 @@ fun ListeningArchetypeSlide(
                 .padding(horizontal = 24.dp, vertical = 20.dp),
             verticalArrangement = Arrangement.Bottom,
         ) {
-            Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp),
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .width(24.dp)
-                            .height(1.dp)
-                            .background(theme.ruleColor),
-                    )
+            Column(verticalArrangement = Arrangement.spacedBy(18.dp)) {
+                IndexMark(
+                    index = 7,
+                    label = "Archetype",
+                    trailing = if (stats.isRealData) {
+                        "${variant.archetypeNumber} · preview sample"
+                    } else {
+                        variant.archetypeNumber
+                    },
+                    accent = theme.prefixColor,
+                )
+
+                Column {
+                    Text(text = variant.prefix, style = PrismType.serif(30.sp).copy(color = theme.prefixColor))
                     Text(
-                        text = if (stats.isRealData) {
-                            "${variant.archetypeNumber.uppercase()} · PREVIEW SAMPLE"
-                        } else {
-                            variant.archetypeNumber.uppercase()
-                        },
-                        style = WrappedType.monoSm.copy(letterSpacing = 1.8.sp),
-                        color = theme.eyebrowColor,
+                        text = variant.title.uppercase(),
+                        style = PrismType.sculpt(if (variant.title.length > 10) 46.sp else 60.sp),
+                        modifier = Modifier.chromeSheen(ambientElapsedMsProvider, ambientAnimated, delayMs = 0L, periodMs = 7_000L),
                     )
                 }
 
-                Column(verticalArrangement = Arrangement.spacedBy(2.dp)) {
-                    Text(
-                        text = variant.prefix,
-                        style = androidx.compose.ui.text.TextStyle(
-                            fontFamily = PlayfairDisplayFont,
-                            fontStyle = FontStyle.Italic,
-                            fontWeight = FontWeight.SemiBold,
-                            fontSize = 30.sp,
-                            lineHeight = 34.sp,
-                        ),
-                        color = theme.prefixColor,
-                    )
-                    Text(
-                        text = variant.title,
-                        style = androidx.compose.ui.text.TextStyle(
-                            fontFamily = PlayfairDisplayFont,
-                            fontWeight = FontWeight.Bold,
-                            fontSize = 48.sp,
-                            lineHeight = 52.sp,
-                            letterSpacing = (-1.4).sp,
-                        ),
-                        color = theme.titleColor,
-                    )
-                }
-
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(14.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .width(2.dp)
-                            .height(44.dp)
-                            .background(theme.quoteRuleColor),
-                    )
-                    Text(
-                        text = variant.quote,
-                        style = WrappedType.bodyLg,
-                        color = theme.quoteColor,
-                    )
-                }
+                Text(
+                    text = variant.quote,
+                    style = PrismType.body.copy(color = theme.quoteColor, fontSize = 14.5.sp, lineHeight = 22.sp),
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .prismGlass(glow = theme.prefixColor)
+                        .padding(horizontal = 16.dp, vertical = 14.dp),
+                )
             }
         }
     }
