@@ -89,7 +89,6 @@ class GenresPeriodStatsTest {
                     "All-time artist" -> json("""{"toptags":{"tag":[{"name":"ambient"}]}}""")
                     else -> json("""{"toptags":{"tag":[{"name":"electronic"}]}}""")
                 }
-                "chart.gettoptags" -> json("""{"tags":{"tag":[{"name":"global pop","count":"50"}]}}""")
                 else -> error("Unexpected request: $params")
             }
         }
