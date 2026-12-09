@@ -39,7 +39,7 @@ fun TopArtistSlide(
                     .breathe(ambientElapsedMsProvider, ambientAnimated)
                     .clip(Xp.cookie12()),
             ) {
-                WrappedArtistPortrait(artist, contentDescription = artist?.name.orEmpty(), accentColor = p.accent, modifier = Modifier.fillMaxSize())
+                WrappedArtistPortrait(artist, contentDescription = artist?.name.orEmpty(), accentColor = p.accent, modifier = Modifier.fillMaxSize(), decodeSizePx = HERO_DECODE_PX)
             }
             ShapeBadge(
                 shape = Xp.sunny(),

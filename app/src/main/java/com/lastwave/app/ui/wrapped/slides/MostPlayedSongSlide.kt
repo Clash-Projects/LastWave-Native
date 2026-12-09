@@ -41,7 +41,7 @@ fun MostPlayedSongSlide(
                     .spin(ambientElapsedMsProvider, ambientAnimated, periodMs = 40_000L)
                     .clip(Xp.cookie()),
             ) {
-                WrappedTrackArtwork(song, contentDescription = song?.title.orEmpty(), modifier = Modifier.fillMaxSize())
+                WrappedTrackArtwork(song, contentDescription = song?.title.orEmpty(), modifier = Modifier.fillMaxSize(), decodeSizePx = HERO_DECODE_PX)
             }
             ShapeBadge(
                 shape = Xp.burst(),

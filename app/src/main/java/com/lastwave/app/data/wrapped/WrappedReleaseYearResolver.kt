@@ -760,7 +760,7 @@ class WrappedReleaseYearResolver @Inject constructor(
     private fun normalizeMatchToken(raw: String): String =
         WrappedIdentityResolver.normalizeUnicode(raw)
             .lowercase(Locale.ROOT)
-            .replace(Regex("""[^\p{L}\p{N}]+"""), " ")
+            .replace(nonAlphanumericRun, " ")
             .trim()
 
     private fun recordProviderMetric(
@@ -1039,6 +1039,8 @@ class WrappedReleaseYearResolver @Inject constructor(
 
     companion object {
         const val METADATA_PIPELINE_VERSION = 2
+        // Compiled once; building it per call ran for every track and blocked the build for seconds.
+        private val nonAlphanumericRun = Regex("""[^\p{L}\p{N}]+""")
         private val structuredYearPrefixRegex = Regex("""^(\d{4})(?:-\d{2}(?:-\d{2})?(?:[T ].*)?)?$""")
         private val compilationOrReissueRegex = Regex(
             """(?i)\b(?:greatest\s+hits|best\s+of|anthology|essentials|collection|complete|chronicles?|reissue|anniversary|remaster(?:ed)?|deluxe|expanded|special\s+edition|soundtrack|ost)\b""",

@@ -59,7 +59,9 @@ class WrappedRepository @Inject constructor(
         year: Int = WrappedListeningPeriod.DEFAULT_WRAPPED_YEAR,
         forceRefresh: Boolean = false,
         onStage: (WrappedPreparationStage) -> Unit = {},
-    ): WrappedSnapshot = mutex.withLock {
+    ): WrappedSnapshot = withContext(Dispatchers.Default) {
+        // Built off the main thread: release-year matching over a large history froze the UI (ANR).
+        mutex.withLock {
         val nowMs = System.currentTimeMillis()
         val zoneId = ZoneId.systemDefault()
         val period = WrappedListeningPeriod.forYear(year = year, zoneId = zoneId, nowMs = nowMs)
@@ -227,6 +229,7 @@ class WrappedRepository @Inject constructor(
         writeCachedSnapshot(finalSnapshot)
         logAudit(finalSnapshot.audit, finalSnapshot.musicAgeAudit, finalSnapshot.characterAudit, finalSnapshot.editorialResult, fromCache = false)
         finalSnapshot
+        }
     }
 
     private suspend fun resolveCinematicIdentityAndCaption(snapshot: WrappedSnapshot): WrappedSnapshot {

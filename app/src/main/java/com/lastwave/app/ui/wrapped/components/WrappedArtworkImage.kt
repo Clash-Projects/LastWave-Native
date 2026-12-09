@@ -23,6 +23,7 @@ fun WrappedTrackArtwork(
     track: WrappedTrack?,
     contentDescription: String,
     modifier: Modifier = Modifier,
+    decodeSizePx: Int = ROW_DECODE_PX,
 ) {
     val res = track?.coverRes
     if (res != null) {
@@ -34,6 +35,7 @@ fun WrappedTrackArtwork(
         artist = track?.artist.orEmpty(),
         embeddedUrl = track?.coverUrl,
         fallbackIcon = Icons.Rounded.MusicNote,
+        decodeSizePx = decodeSizePx,
         modifier = modifier.background(LocalWrappedPalette.current.accent.copy(alpha = 0.28f)),
     )
 }
@@ -45,6 +47,7 @@ fun WrappedArtistPortrait(
     contentDescription: String,
     accentColor: Color = WrappedColors.OceanicJadeAccent,
     modifier: Modifier = Modifier,
+    decodeSizePx: Int = ROW_DECODE_PX,
 ) {
     val align = artist?.portraitAlignment ?: Alignment.TopCenter
     val res = artist?.portraitRes
@@ -59,6 +62,11 @@ fun WrappedArtistPortrait(
         embeddedUrl = artist?.portraitUrl,
         fallbackIcon = Icons.Rounded.Person,
         alignment = align,
+        decodeSizePx = decodeSizePx,
         modifier = modifier.background(accentColor.copy(alpha = 0.32f)),
     )
 }
+
+/** Decode covers at display size: full 1200px covers in every row ran the phone out of memory. */
+const val ROW_DECODE_PX = 256
+const val HERO_DECODE_PX = 900
