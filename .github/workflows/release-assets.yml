@@ -197,6 +197,7 @@ jobs:
         with:
           key: ${{ runner.os }}-ndk-${{ matrix.variant }}
           max-size: 500M
+          update-package-index: true
 
       - name: Cache CMake/NDK .cxx build state
         if: startsWith(matrix.task, ':app:')

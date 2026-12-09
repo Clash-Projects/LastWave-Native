@@ -94,6 +94,7 @@ jobs:
         with:
           key: ${{ runner.os }}-ndk-x86_64
           max-size: 500M
+          update-package-index: true
       - name: Cache CMake/NDK .cxx build state
         uses: actions/cache@v4
         with:
