@@ -14,6 +14,7 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 
@@ -27,6 +28,13 @@ private const val TAG = "WrappedRepository"
 private const val AUDIT_TAG = "WrappedAudit"
 private const val CACHE_FILE_NAME = "wrapped_snapshot_cache_v1.json"
 private const val REMOTE_CACHE_TTL_MS = 30L * 60_000L
+
+// Hard ceilings so Wrapped always finishes from local plays, whatever the network does.
+private const val REMOTE_SYNC_BUDGET_MS = 20_000L
+private const val GENRE_BUDGET_MS = 20_000L
+private const val ARTWORK_BUDGET_MS = 15_000L
+private const val MUSIC_AGE_BUDGET_MS = 30_000L
+private const val CHARACTER_BUDGET_MS = 10_000L
 
 @Singleton
 class WrappedRepository @Inject constructor(
@@ -74,62 +82,55 @@ class WrappedRepository @Inject constructor(
             }
         }
 
-        val hasAnyRemote =
-            (accounts.lastFmSession.isAuthenticated && accounts.lastFmSession.hasApiKey) ||
-                accounts.listenBrainzAccount.connected ||
-                accounts.libreFmAccount.connected
-
-        val (lfmRes, lbRes, lfRes) = coroutineScope {
-            val lfmDef = async { sourceAdapters.fetchLastFmHistory(period, accounts.lastFmSession) }
-            val lbDef = async {
-                sourceAdapters.fetchListenBrainzHistory(
-                    period = period,
-                    account = accounts.listenBrainzAccount,
-                    cachedDbEvents = localLoad.dbImportedListenBrainzEvents,
-                )
+        // Scrobblers only feed the device's history; Wrapped itself reads local rows alone. An
+        // unreachable or slow service is skipped silently within the budget and never blocks.
+        // Adapters return at once for services that are not connected.
+        val remoteEvents = coroutineScope {
+            // Each service gets its own budget, so one slow service never drops another's listens.
+            suspend fun fetch(block: suspend () -> WrappedProviderFetchResult) =
+                runCatching { withTimeoutOrNull(REMOTE_SYNC_BUDGET_MS) { block() } }
+                    .onFailure { if (it is CancellationException) throw it }
+                    .getOrNull()?.events.orEmpty()
+            val lb = async {
+                fetch {
+                    sourceAdapters.fetchListenBrainzHistory(period, accounts.listenBrainzAccount, localLoad.dbImportedListenBrainzEvents)
+                }
             }
-            val lfDef = async { sourceAdapters.fetchLibreFmHistory(period, accounts.libreFmAccount) }
-            Triple(lfmDef.await(), lbDef.await(), lfDef.await())
+            val lfm = async { fetch { sourceAdapters.fetchLastFmHistory(period, accounts.lastFmSession) } }
+            val lf = async { fetch { sourceAdapters.fetchLibreFmHistory(period, accounts.libreFmAccount) } }
+            lb.await() + lfm.await() + lf.await()
         }
+        val synced = runCatching { sourceAdapters.saveRemoteToLocal(period, remoteEvents) }
+            .onFailure { if (it is CancellationException) throw it }
+            .getOrDefault(0)
+        val load = if (synced > 0) sourceAdapters.loadLocalHistory(period) else localLoad
 
         onStage(WrappedPreparationStage.MERGING)
-        val rawEvents = ArrayList<RawWrappedEvent>(
-            localLoad.localEvents.size + lfmRes.events.size + lbRes.events.size + lfRes.events.size,
-        ).apply {
-            addAll(localLoad.localEvents)
-            addAll(lfmRes.events)
-            addAll(lbRes.events)
-            addAll(lfRes.events)
+        val rawEvents = ArrayList<RawWrappedEvent>(load.localEvents.size + load.dbImportedListenBrainzEvents.size).apply {
+            addAll(load.localEvents)
+            addAll(load.dbImportedListenBrainzEvents)
         }
 
-        val rawCounts = mapOf(
-            WrappedSourceId.LOCAL to localLoad.localEvents.size,
-            WrappedSourceId.LASTFM to lfmRes.events.size,
-            WrappedSourceId.LISTENBRAINZ to lbRes.events.size,
-            WrappedSourceId.LIBREFM to lfRes.events.size,
-        )
-        val coverages = listOf(
+        val rawCounts = WrappedSourceId.entries.associateWith { id -> rawEvents.count { it.source == id } }
+        val coverages = rawCounts.filter { (id, n) -> id == WrappedSourceId.LOCAL || n > 0 }.map { (id, n) ->
             WrappedSourceCoverage(
-                source = WrappedSourceId.LOCAL,
+                source = id,
                 completeness = SourceCompleteness.COMPLETE,
-                rawEventCount = localLoad.localEvents.size,
-                accountLabel = "On this device",
-            ),
-            lfmRes.coverage,
-            lbRes.coverage,
-            lfRes.coverage,
-        )
+                rawEventCount = n,
+                accountLabel = if (id == WrappedSourceId.LOCAL) "On this device" else id.displayName,
+            )
+        }
 
         val dedupResult = withContext(Dispatchers.Default) {
             val deduped = WrappedEventDeduplicator.deduplicate(rawEvents)
             val durResolved = WrappedDurationResolver.resolveAll(
                 events = deduped.canonicalEvents,
-                knownTrackDurationsMs = localLoad.knownTrackDurationsMs,
+                knownTrackDurationsMs = load.knownTrackDurationsMs,
             )
             // Enrich any track lacking artwork using cached local artwork/videoId lookup
             val enrichedEvents = durResolved.events.map { ev ->
-                val localArt = localLoad.artworkByTrackKey[ev.metadataTrackKey]
-                val localVid = localLoad.videoIdByTrackKey[ev.metadataTrackKey]
+                val localArt = load.artworkByTrackKey[ev.metadataTrackKey]
+                val localVid = load.videoIdByTrackKey[ev.metadataTrackKey]
                 if ((ev.artworkUrl.isNullOrBlank() && !localArt.isNullOrBlank()) || (ev.videoId == null && localVid != null)) {
                     ev.copy(
                         artworkUrl = ev.artworkUrl ?: localArt,
@@ -152,7 +153,7 @@ class WrappedRepository @Inject constructor(
                 sourceCoverage = coverages,
                 genreResult = WrappedGenreResult(null, 0, 0, 0.0),
                 accountSignature = accountSig,
-                localDataRevision = localRev,
+                localDataRevision = load.revisionToken,
             )
         }
 
@@ -168,14 +169,16 @@ class WrappedRepository @Inject constructor(
         val (genreResult, visualSnapshot, musicAgePair) = coroutineScope {
             val genreDef = async {
                 runCatching {
-                    genreAggregator.aggregateTopGenre(
+                    withTimeoutOrNull(GENRE_BUDGET_MS) {
+                        genreAggregator.aggregateTopGenre(
                         topTracks = prelimSnapshot.topTracks,
                         totalQualifyingPlays = prelimSnapshot.totalQualifyingPlays,
                         artistMbidByKey = artistMbidByKey,
                         topArtists = prelimSnapshot.topArtists,
                         localContributionCount = localContribCount,
                         scrobblerContributionCount = scrobblerContribCount,
-                    )
+                        )
+                    } ?: error("GenreTimeout")
                 }.getOrElse {
                     if (it is CancellationException) throw it
                     WrappedGenreResult(
@@ -190,17 +193,16 @@ class WrappedRepository @Inject constructor(
                 }
             }
             val artDef = async {
-                runCatching { artworkPreparer.enrichSnapshotVisuals(prelimSnapshot) }
+                runCatching { withTimeoutOrNull(ARTWORK_BUDGET_MS) { artworkPreparer.enrichSnapshotVisuals(prelimSnapshot) } ?: prelimSnapshot }
                     .getOrElse {
                         if (it is CancellationException) throw it
                         prelimSnapshot
                     }
             }
             val ageDef = async {
-                computeMusicAgeAndAudit(
-                    wrappedYear = year,
-                    inputs = musicAgeInputs,
-                )
+                withTimeoutOrNull(MUSIC_AGE_BUDGET_MS) {
+                    computeMusicAgeAndAudit(wrappedYear = year, inputs = musicAgeInputs)
+                } ?: computeMusicAgeAndAudit(wrappedYear = year, inputs = emptyList())
             }
             Triple(genreDef.await(), artDef.await(), ageDef.await())
         }
@@ -223,13 +225,11 @@ class WrappedRepository @Inject constructor(
             musicAgeAudit = musicAgePair.second,
         )
 
-        val finalSnapshot = resolveCinematicIdentityAndCaption(baseSnapshot)
+        val finalSnapshot = withTimeoutOrNull(CHARACTER_BUDGET_MS) { resolveCinematicIdentityAndCaption(baseSnapshot) }
+            ?: baseSnapshot
 
-        // Do not overwrite good cached remote data if a force/auto run ended with empty offline failure when remote existed
-        if (!finalSnapshot.isEmpty || !hasAnyRemote || coverages.all { it.completeness != SourceCompleteness.UNAVAILABLE }) {
-            memorySnapshot = finalSnapshot
-            writeCachedSnapshot(finalSnapshot)
-        }
+        memorySnapshot = finalSnapshot
+        writeCachedSnapshot(finalSnapshot)
         logAudit(finalSnapshot.audit, finalSnapshot.musicAgeAudit, finalSnapshot.characterAudit, finalSnapshot.editorialResult, fromCache = false)
         finalSnapshot
     }
