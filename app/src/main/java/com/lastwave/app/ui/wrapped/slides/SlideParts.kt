@@ -80,3 +80,19 @@ internal fun RankedRow(
         }
     }
 }
+
+/** The witty caption: a vivid tonal card with a large accent quote mark. */
+@Composable
+fun CaptionCard(text: String, modifier: Modifier = Modifier) {
+    val p = LocalWrappedPalette.current
+    Column(
+        modifier
+            .fillMaxWidth()
+            .clip(Xp.Card)
+            .background(p.container(tone = 1))
+            .padding(start = 20.dp, end = 20.dp, top = 10.dp, bottom = 20.dp),
+    ) {
+        Text("“", style = Xp.hero(52.sp), color = p.accent, modifier = Modifier.height(40.dp))
+        Text(text, style = Xp.soft(if (text.length > 105) 16.sp else 18.sp), color = p.fg)
+    }
+}

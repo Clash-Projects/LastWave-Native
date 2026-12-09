@@ -82,16 +82,6 @@ fun MostPlayedSongSlide(
             modifier = Modifier.pop(clock, animated, delayMs = 460L),
         )
         Spacer(Modifier.weight(1f))
-        Text(
-            text = stats.topSongCaption,
-            style = Xp.soft(18.sp),
-            color = p.fg,
-            modifier = Modifier
-                .fillMaxWidth()
-                .pop(clock, animated, delayMs = 800L)
-                .clip(Xp.Card)
-                .background(p.container())
-                .padding(20.dp),
-        )
+        CaptionCard(stats.topSongCaption, Modifier.pop(clock, animated, delayMs = 800L))
     }
 }

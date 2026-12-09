@@ -1,5 +1,7 @@
 package com.lastwave.app.ui.wrapped.components
 
+import androidx.compose.ui.graphics.toArgb
+import androidx.compose.ui.graphics.Color
 import androidx.compose.material3.ColorScheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -51,11 +53,11 @@ private fun SlidePalette.fromSchemes(hue: Float): SlidePalette {
     return copy(
         base = main.surface,
         stops = Triple(
-            schemeFor(containerSafe(hue)).primaryContainer,
-            schemeFor(containerSafe(hue + 40f)).primaryContainer,
-            schemeFor(containerSafe(hue - 50f)).primaryContainer,
+            schemeFor(containerSafe(hue)).primaryContainer.vivid(0.62f, 0.34f),
+            schemeFor(containerSafe(hue + 40f)).primaryContainer.vivid(0.58f, 0.31f),
+            schemeFor(containerSafe(hue - 50f)).primaryContainer.vivid(0.58f, 0.31f),
         ),
-        accent = main.primary,
+        accent = main.primary.vivid(0.78f, 0.78f),
         accentMuted = main.primary.copy(alpha = 0.28f),
         fg = main.onSurface,
         fgMuted = main.onSurfaceVariant,
@@ -76,6 +78,18 @@ private fun containerSafe(hue: Float): Float {
         in 52f..96f -> 128f
         else -> h
     }
+}
+
+/**
+ * Stock M3 dark containers are grey-toned; lift saturation and set lightness so the cards and
+ * glows read vibrant like a dynamic-colour page while light text stays readable on them.
+ */
+private fun Color.vivid(minSaturation: Float, lightness: Float): Color {
+    val hsl = FloatArray(3)
+    ColorUtils.colorToHSL(toArgb(), hsl)
+    hsl[1] = maxOf(hsl[1], minSaturation)
+    hsl[2] = lightness
+    return Color(ColorUtils.HSLToColor(hsl))
 }
 
 private fun norm(hue: Float) = ((hue % 360f) + 360f) % 360f

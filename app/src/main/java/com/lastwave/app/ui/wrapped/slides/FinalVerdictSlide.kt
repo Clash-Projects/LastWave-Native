@@ -137,17 +137,7 @@ fun FinalVerdictSlide(
             Pill("Listening edition \u00b7 ${stats.year}", Modifier.pop(clock, animated, delayMs = 1_100L))
             Spacer(Modifier.height(12.dp))
         }
-        Text(
-            v.caption,
-            style = Xp.soft(if (v.caption.length > 105) 16.sp else 18.sp),
-            color = p.fg,
-            modifier = Modifier
-                .fillMaxWidth()
-                .pop(clock, animated, delayMs = 1_450L)
-                .clip(Xp.Card)
-                .background(p.container())
-                .padding(20.dp),
-        )
+        CaptionCard(v.caption, Modifier.pop(clock, animated, delayMs = 1_450L))
     }
 }
 
