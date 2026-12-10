@@ -57,6 +57,7 @@
     <string name="settings">Ρυθμίσεις</string>
     <string name="settings_section_language">Γλώσσα</string>
     <string name="settings_language_title">Γλώσσα Εφαρμογής</string>
+    <string name="settings_language_subtitle">%1$s</string>
     <string name="settings_language_dialog_title">Επιλέξτε γλώσσα</string>
     <string name="settings_language_system">Προεπιλογή συστήματος</string>
     <string name="settings_language_system_sub">Ακολουθήστε τη γλώσσα συσκευής</string>
@@ -132,6 +133,7 @@
     <string name="settings_section_accent">Απόχρωση</string>
     <string name="settings_section_customization">Προσαρμογή</string>
     <string name="settings_section_experimental">Πειραματικό</string>
+    <string name="settings_section_navigation_menus">Navigation &amp; menus</string>
     <string name="settings_discord_sub">Ελέγξτε πώς θα εμφανίζεται η ακρόασή σας στο Discord</string>
     <string name="settings_integrations">Ενσωματώσεις</string>
     <string name="settings_integrations_sub">Discord Πλούσια Παρουσία &amp; Wear OS</string>
@@ -198,9 +200,11 @@
     <string name="settings_canvas_full_bleed_sub">Εργασίες πλήρους οθόνης για στατικές και κινούμενες τροχιές</string>
     <string name="settings_canvas_gradient_blur">Θόλωμα κλίσης σε καμβά</string>
     <string name="settings_canvas_gradient_blur_sub">Συνδυάστε το κάτω μέρος του καμβά σε κλίσεις περιβάλλοντος φόντου</string>
+    <string name="settings_now_playing_media_glass">Liquid Glass for videos &amp; Canvas</string>
     <string name="settings_now_playing_media_glass_sub">Χρησιμοποιήστε το Liquid Glass στο Τώρα Παίζοντας όταν ένα βίντεο μουσικής ή κινούμενος καμβάς είναι ορατό, ακόμη και όταν η εφαρμογή υγρό γυαλί είναι απενεργοποιημένη</string>
     <string name="settings_canvas_cellular">Καμβά Πάνω Από Την Κυτταρική</string>
     <string name="settings_canvas_cellular_sub">Κατεβάστε το εξώφυλλο κίνησης μέσω δεδομένων κινητής τηλεφωνίας (αποθηκευμένο μετά τον πρώτο βρόχο)</string>
+    <string name="settings_section_audio">Audio &amp; Streaming</string>
     <string name="settings_streaming_quality">Ποιότητα Ροής</string>
     <string name="settings_download_quality">Ποιότητα Λήψης</string>
     <string name="settings_download_quality_select">Επιλέξτε κατά την ώρα λήψης</string>
@@ -228,6 +232,7 @@
     <string name="settings_download_lyrics_on">Αποθήκευση σύντροφων .lrc αρχείων &amp; ενσωμάτωση στίχων σε λήψεις</string>
     <string name="settings_download_lyrics_off">Να μην γίνεται λήψη ή αποθήκευση στίχων κατά τη λήψη</string>
     <string name="settings_battery_title">Αναπαραγωγή Φόντου (Battery Optimization)</string>
+    <string name="settings_section_imports">Library &amp; Playlist Imports</string>
     <string name="settings_import_file">Εισαγωγή λίστας αναπαραγωγής από αρχείο</string>
     <string name="settings_import_file_sub">CSV, TSV, M3U/ M3U8, ή TXT • παραλείπονται αβέβαιες τροχιές</string>
     <string name="settings_section_scrobbler">Scrobbler</string>
@@ -355,9 +360,12 @@
     <string name="dl_use_album_artist">Χρήση καλλιτέχνη άλμπουμ για φακέλους</string>
     <string name="dl_use_album_artist_sub">Φάκελος που ονομάστηκε από ετικέτα άλμπουμ-καλλιτέχνη όταν είναι διαθέσιμος</string>
     <string name="dl_primary_only">Μόνο πρωτεύων καλλιτέχνης</string>
+    <string name="dl_primary_only_sub">Strip feat. &amp; collaborators from folder names</string>
     <string name="dl_change_folder">Αλλαγή φακέλου</string>
     <string name="dl_location">Τοποθεσία λήψης</string>
     <string name="dl_location_desc">Οι νέες λήψεις αποθηκεύονται κατευθείαν σε αυτόν το φάκελο - συμπεριλαμβανομένων των φακέλων στην κάρτα SD. Τα υπάρχοντα αρχεία παραμένουν εκεί που βρίσκονται και συνεχίζουν να παίζουν.</string>
+    <string name="dl_location_default">Music/%1$s • internal storage</string>
+    <string name="dl_location_choose">Choose folder…</string>
     <string name="dl_location_reset">Επαναφορά προεπιλογών</string>
     <string name="dl_location_unavailable">Ο προηγούμενος επιλεγμένος φάκελος δεν είναι διαθέσιμος (SD card removed or permission revoked). Downloads pause until you choose a folder again.</string>
     <string name="dl_location_unavailable_short">Μη διαθέσιμο - πατήστε για επανεπιλογή</string>
@@ -367,6 +375,7 @@
     <string name="dl_saved_structured">Μουσική/%1$s/ • %2$s • %3$d song(s)</string>
     <string name="dl_clear_history">Αυτό θα καθαρίσει τη λίστα ιστορικού στην εφαρμογή. Τα αρχεία ήχου σας στο Music/%1$s θα παραμείνουν με ασφάλεια στη συσκευή σας.</string>
     <string name="dl_delete_all">Αυτό θα διαγράψει μόνιμα όλα τα %1$d αρχεία ήχου από το Music/%2$s και θα ελευθερώσει το %3$s του χώρου αποθήκευσης.</string>
+    <string name="dl_empty_hint">Tap the 3-dot menu on any song and select \"Download\". Tracks are saved at your chosen Settings → Audio &amp; Streaming → Download Quality directly to your device\'s Music folder (see Download folder in the ⋮ menu) with embedded metadata &amp; synchronized LRCLIB lyrics.</string>
     <string name="dl_open_folder">Άνοιγμα Μουσικής/%1$s</string>
     <string name="dl_open_manager">Άνοιγμα στη Διαχείριση αρχείων</string>
     <string name="dl_clear_history_only">Εκκαθάριση Ιστορικού Λήψεων Μόνο</string>
@@ -383,8 +392,12 @@
     <string name="dl_struct_flat_short">Επίπεδο</string>
     <string name="dl_struct_artist_album_title">Καλλιτέχνης / Άλμπουμ</string>
     <string name="dl_struct_artist_album_short">Καλλιτέχνης/Άλμπουμ</string>
+    <string name="dl_struct_artist_year_album_title">Artist / [Year] Album</string>
+    <string name="dl_struct_artist_year_album_short">Artist/[Year] Album</string>
     <string name="dl_struct_album_only_title">Μόνο Άλμπουμ</string>
     <string name="dl_struct_album_only_short">Άλμπουμ</string>
+    <string name="dl_struct_year_album_title">[Year] Album</string>
+    <string name="dl_struct_year_album_short">[2025] Album</string>
     <string name="dl_struct_artist_album_singles_title">Καλλιτέχνης / Άλμπουμ + Singles</string>
     <string name="dl_struct_artist_album_singles_short">Καλλιτέχνης/Άλμπουμ+Singles</string>
     <string name="dl_struct_artist_album_singles_flat_title">Καλλιτέχνης / Άλμπουμ (Singles flat)</string>
@@ -478,6 +491,7 @@
     <string name="dialog_logout_title">Αποσυνδεθείτε από το Last.fm?</string>
     <string name="dialog_logout_text">Οι λίστες αναπαραγωγής και τα προσωρινά αποθηκευμένα δεδομένα σας θα διατηρηθούν.</string>
     <!-- Settings Search -->
+    <string name="settings_search_hint">Search settings…</string>
     <string name="settings_search_no_results">Δεν βρέθηκαν ρυθμίσεις για το “%1$s”</string>
     <string name="settings_search_no_results_sub">Δοκιμάστε να ελέγξετε για typos ή να ψάξετε με διαφορετικές λέξεις-κλειδιά</string>
     <string name="settings_search_clear">Εκκαθάριση αναζήτησης</string>
@@ -512,11 +526,13 @@
     <string name="local_sort_track_number">Κομμάτι #</string>
     <string name="local_sort_added">Προστέθηκε παραγγελία</string>
     <string name="local_sort_format">Μορφή</string>
+    <string name="local_search_hint">Search songs, albums, artists, folders…</string>
     <string name="local_view_grid_cd">Προβολή πλέγματος</string>
     <string name="local_view_list_cd">Προβολή λίστας</string>
     <string name="local_autoscan_title">Αυτόματη σάρωση ήχου συσκευής</string>
     <string name="local_autoscan_sub">Δείκτης MediaStore μουσικούς φακέλους παράλληλα με επιλεγμένους φακέλους</string>
     <string name="local_filter_non_music_title">Παράλειψη σύντομων κλιπ συστήματος &amp;</string>
+    <string name="local_filter_non_music_sub">Hide ringtones, alarms, voice notes &amp; clips under 30s</string>
     <string name="local_grant_permission">Επιτρέπεται η πρόσβαση ήχου</string>
     <string name="local_permission_title">Απαιτείται άδεια συσκευής ήχου</string>
     <string name="local_permission_sub">Παραχώρηση πρόσβασης ήχου στη αυτόματη ευρετήριο μουσικής που αποθηκεύονται στο τηλέφωνό σας, ή επιλογή φακέλων με μη αυτόματο τρόπο.</string>
@@ -616,10 +632,12 @@
     <string name="details_not_downloaded">Δεν έχει ληφθεί</string>
     <string name="details_listening_stats">Στατιστικά Ακρόασης</string>
     <string name="details_your_scrobbles">Τα Scrobbles Σας</string>
+    <string name="details_plays_count">%1$s plays</string>
     <string name="details_zero_plays">0 παιχνίδια</string>
     <string name="details_last_played">Τελευταία Αναπαραγωγή</string>
     <string name="details_in_library">Στη βιβλιοθήκη</string>
     <string name="details_never">Ποτέ</string>
+    <string name="details_checking">Checking…</string>
     <string name="details_global_plays">Καθολικά Παιχνίδια</string>
     <string name="details_listeners">Ακροατές</string>
     <string name="details_track_info">Πληροφορίες Κομματιού</string>
@@ -694,6 +712,7 @@
     <string name="menu_quality_standard">Τυπικό</string>
     <string name="menu_quality_saver">Εξοικονόμηση Δεδομένων</string>
     <string name="menu_quality_youtube">YouTube</string>
+    <string name="menu_resolving_genre">Resolving genre…</string>
     <string name="menu_genre_value">Είδος Ταινίας: %1$s</string>
     <string name="menu_genre_unknown">Άγνωστο</string>
     <string name="menu_start_mix">Έναρξη ανάμειξης με αυτό το τραγούδι</string>
@@ -712,6 +731,7 @@
     <string name="pl_sort_name">Όνομα</string>
     <string name="pl_sort_track_count">Αριθμός κομματιών</string>
     <string name="pl_delete_multi_title">Διαγραφή λιστών αναπαραγωγής?</string>
+    <string name="pl_delete_multi_text">Are you sure you want to permanently delete %1$d selected playlists?</string>
     <string name="pl_delete_single_title">Διαγραφή λίστας αναπαραγωγής?</string>
     <string name="pl_delete_undone">Αυτό δεν μπορεί να αναιρεθεί.</string>
     <string name="pl_create_title">Δημιουργία προσαρμοσμένης λίστας αναπαραγωγής</string>
@@ -771,10 +791,12 @@
     <string name="pd_subtitle_local">%1$d τραγούδια • %2$s</string>
     <string name="pd_track_count">%1$d κομμάτια</string>
     <string name="pd_tracks_label">Κομμάτια</string>
+    <string name="pd_loading">Loading tracks…</string>
     <string name="pd_empty">Δεν υπάρχουν κομμάτια σε αυτήν τη λίστα αναπαραγωγής ακόμα.</string>
     <string name="pd_reorder_hint">Εναλλαγή στην προσαρμοσμένη σειρά για την αναδιάταξη</string>
     <string name="playlist_rearrange_songs">Αναδιάταξη τραγουδιών</string>
     <string name="playlist_rearrange_clear_search">Εκκαθάριση αναζήτησης για αναδιάταξη τραγουδιών</string>
+    <string name="pd_building">Building a fresh playlist…</string>
     <string name="pd_sort_custom">Προσαρμοσμένη παραγγελία</string>
     <string name="pd_sort_date">Ημερομηνία προσθήκης</string>
     <string name="pd_sort_name">Όνομα</string>
@@ -899,8 +921,10 @@
     <string name="gen_tag_hint">π.χ. rock, lofi, jazz…</string>
     <string name="gen_seed_track">Κομμάτι Σπόρου</string>
     <string name="gen_seed_track_desc">Διαλέξτε οποιοδήποτε τραγούδι; το αμέτρητο ραδιόφωνο του YouTube αναμειγνύεται με την ομοιότητα Last.fm.</string>
+    <string name="gen_track_name_hint">Track name…</string>
     <string name="gen_search">Αναζήτηση</string>
     <string name="gen_seed_artist">Καλλιτέχνης Σπόρων</string>
+    <string name="gen_artist_name_hint">Artist name…</string>
     <string name="gen_load_top_tracks">Φόρτωση Των Κορυφαίων Κομματιών Μου</string>
     <string name="gen_load_top_artists">Φόρτωση Των Κορυφαίων Καλλιτεχνών Μου</string>
     <!-- Search -->
@@ -910,6 +934,7 @@
     <string name="search_voice_prompt">Μιλήστε ένα τραγούδι, καλλιτέχνη ή άλμπουμ για αναζήτηση</string>
     <string name="search_voice_unavailable">Η φωνητική αναζήτηση δεν είναι διαθέσιμη σε αυτήν τη συσκευή.</string>
     <string name="search_hint_yt">Αναζήτηση Μουσικής Youtube…</string>
+    <string name="search_hint_local">Search local songs, albums, artists…</string>
     <string name="search_tab_tracks">Κομμάτια</string>
     <string name="search_tab_local">Τοπικό</string>
     <string name="search_tab_podcasts">Podcasts</string>
@@ -918,13 +943,16 @@
     <string name="search_tab_playlists">Λίστες</string>
     <string name="search_recent">Πρόσφατες αναζητήσεις</string>
     <string name="search_clear_all">Εκκαθάριση όλων</string>
+    <string name="search_explore">Explore genres &amp; moods</string>
     <string name="search_no_results">Δεν βρέθηκαν αποτελέσματα για “%1$s”</string>
     <string name="search_insert_cd">Εισαγωγή στη γραμμή αναζήτησης</string>
     <string name="search_remove_cd">Αφαίρεση από το ιστορικό</string>
     <string name="search_open_playlist_cd">Άνοιγμα λίστας αναπαραγωγής</string>
     <string name="search_play_top_cd">Αναπαραγωγή κορυφαίου αποτελέσματος</string>
     <!-- Feed playlist detail -->
+    <string name="fpd_opening">Opening playlist…</string>
     <string name="fpd_retry">Προσπαθήστε ξανά</string>
+    <string name="fpd_loading_more">Loading remaining tracks…</string>
     <string name="fpd_incomplete">Μη πλήρης λίστα αναπαραγωγής • Επανάληψη</string>
     <string name="fpd_track_options_cd">Επιλογές ίχνους</string>
     <!-- Add-to-playlist duplicate dialogs -->
@@ -992,6 +1020,7 @@
     <!-- External playlist import -->
     <string name="imp_clear_cd">Εκκαθάριση</string>
     <string name="imp_paste_cd">Επικόλληση</string>
+    <string name="imp_reading">Reading Playlist…</string>
     <string name="imp_preview">Προεπισκόπηση</string>
     <string name="dl_albums_count">Άλμπουμ (%1$d)</string>
     <!-- Settings dialogs -->
@@ -1025,6 +1054,7 @@
     <string name="set_eq_custom">Προσαρμοσμένο</string>
     <string name="set_yt_channel">Κανάλι Youtube</string>
     <string name="set_yt_channel_sub">Επιλέξτε ποια βιβλιοθήκη του καναλιού, αρέσει το &amp; history LastWave χρησιμοποιεί</string>
+    <string name="set_yt_loading">Loading channels…</string>
     <string name="set_yt_empty_title">Δεν βρέθηκαν κανάλια</string>
     <string name="set_yt_empty_sub">Ελέγξτε τη σύνδεσή σας και προσπαθήστε ξανά.</string>
     <string name="set_yt_retry">Επανάληψη</string>
@@ -1061,6 +1091,7 @@
     <string name="set_usb_old">Απαιτείται Android 10 ή νεότερη έκδοση</string>
     <string name="set_usb_on">Απευθείας usbdevfs στο DAC • Το Bit- Perfect συνδέει αυτόματα αυτό</string>
     <string name="set_usb_off">Απενεργοποίηση • Χρειάζεται ένα DAC USB και Bit-Perfect (ή αυτό το toggle)</string>
+    <string name="set_yt_hist_on">On • songs you listen to in LastWave, including lossless &amp; downloads, appear in your YouTube Music history</string>
     <string name="set_yt_hist_off">Απενεργοποιημένη • ακούγοντας στο LastWave μένει έξω από το ιστορικό μουσικής στο YouTube</string>
     <string name="set_discord_title">Discord Πλούσια Παρουσία</string>
     <string name="set_discord_on">On • το κομμάτι, η ποιότητα και το εξώφυλλο σας δείχνουν στο προφίλ σας Discord</string>
@@ -1091,6 +1122,8 @@
     <string name="toast_lfm_off">Το Last.fm αποσυνδέθηκε - χρησιμοποιώντας τοπικά στατιστικά</string>
     <string name="toast_scrobble_on">Scrobbling ενεργοποιημένο</string>
     <string name="toast_sync_fail">Ο συγχρονισμός λίστας απέτυχε: %1$s</string>
+    <string name="toast_synced">Synced %1$d playlist(s) from local JSON</string>
+    <string name="toast_restored">Restored %1$d playlist(s)%2$s</string>
     <string name="toast_newer_backup">Αυτό το αντίγραφο ασφαλείας δημιουργήθηκε με μια νεότερη έκδοση του LastWave</string>
     <string name="toast_not_backup">Αυτό το αρχείο δεν μοιάζει με αντίγραφο ασφαλείας LastWave</string>
     <string name="toast_not_json">Αυτό δεν είναι αντίγραφο ασφαλείας του LastWave ή λίστα αναπαραγωγής JSON</string>
@@ -1112,6 +1145,7 @@
     <string name="toast_excl_cleared">Το ιστορικό αποκλεισμού εκκαθαρίστηκε</string>
     <string name="set_cat_audio">Αναπαραγωγή Ήχου &amp;</string>
     <string name="set_cat_audio_sub">Ποιότητα ροής, Ηχητική μηχανή, Έξοδος &amp; Loudness</string>
+    <string name="set_cat_appear">Appearance &amp; Visuals</string>
     <string name="set_cat_appear_sub">Θέματα, Χρώματα, Έργο, Στίχοι</string>
     <string name="set_cat_yt">Συγχρονισμός YouTube &amp;</string>
     <string name="set_cat_yt_sub">Σύνδεση λογαριασμού, συγχρονισμός 24/7 Βιβλιοθήκης, τηλεόραση, Ιστορικό</string>
@@ -1142,6 +1176,7 @@
     <string name="set_cat_data_sub">Αντίγραφο ασφαλείας &amp; Επαναφορά, εκκαθάριση προσωρινής μνήμης, ιστορικό CSV, στοιχεία επαναφοράς</string>
     <string name="set_cat_about">Σχετικά Με Το Σύστημα &amp;</string>
     <string name="set_cat_about_sub">Γλώσσα εφαρμογής, Ενημερώσεις, Κοινότητα, Διαγνωστικά, Πηγαίος κώδικας</string>
+    <string name="set_dlq_suffix">Lossless &amp; YouTube</string>
     <string name="set_battery_restricted">Περιορισμένος • Πατήστε για να εξαιρέσετε από τις εφαρμογές φροντίδας συσκευών Samsung / σε κατάσταση ύπνου</string>
     <string name="set_clarity_bypass">Χωρική Παράκαμψη Σαφής</string>
     <string name="set_lyrics_offset_title">Μετατόπιση συγχρονισμού στίχων</string>
@@ -1173,6 +1208,7 @@
     <string name="set_lyrics_off">Ανενεργό</string>
     <string name="set_offset_off">Απενεργοποίηση • επισήμανση ακολουθεί τον ήχο ακριβώς</string>
     <string name="set_offset_value">%1$s%2$d ms • + δείχνει τους στίχους νωρίς, − τους καθυστερεί</string>
+    <string name="set_size_value">%1$d%% • %2$s</string>
     <string name="set_size_small">Μικρό</string>
     <string name="set_size_standard">Τυπικό</string>
     <string name="set_size_large">Μεγάλο</string>
@@ -1180,6 +1216,7 @@
     <string name="set_channel_default">Προεπιλεγμένο κανάλι</string>
     <string name="set_channel_generic">Κανάλι</string>
     <string name="set_sync_all">Όλες (%1$d) λίστες αναπαραγωγής συγχρονισμού</string>
+    <string name="set_sync_partial">%1$d of %2$d playlists selected</string>
     <string name="set_yt_shown_all">Όλες (%1$d) λίστες αναπαραγωγής του λογαριασμού που εμφανίζονται</string>
     <string name="set_yt_shown_partial">%1$d των λιστών αναπαραγωγής %2$d που εμφανίζονται</string>
     <string name="set_selected_cd">Επιλεγμένο</string>
@@ -1204,8 +1241,10 @@
     <string name="ytimp_no_library_sub">Δημιουργία λίστας αναπαραγωγής στο YouTube Music (ή ανανέωση) και θα εμφανιστεί εδώ.</string>
     <string name="ytimp_search_hint">Αναζήτηση λιστών αναπαραγωγής ή επικόλληση YouTube URL…</string>
     <string name="ytimp_searching">Αναζήτηση λίστας αναπαραγωγής YouTube…</string>
+    <string name="ytimp_resolving">Resolving Playlist…</string>
     <string name="ytimp_preview_import">Προεπισκόπηση &amp; Εισαγωγή Συνδέσμου</string>
     <string name="ytimp_select_file">Επιλέξτε αρχείο λίστας αναπαραγωγής</string>
+    <string name="ytimp_importing">Importing Playlist…</string>
     <string name="ytimp_import_btn">Εισαγωγή “%1$s”</string>
     <string name="ytimp_preview_cd">Προεπισκόπηση κομματιών</string>
     <string name="ytimp_load_fail">Δεν ήταν δυνατή η φόρτωση των λιστών αναπαραγωγής μουσικής YouTube: %1$s</string>
@@ -1287,6 +1326,7 @@
     <string name="ge_leading_genre">Κορυφαίο είδος</string>
     <string name="ge_relative_strength">Δύναμη σε σχέση με το κορυφαίο είδος σας</string>
     <string name="ge_beyond_top">Πέρα από το κορυφαίο είδος σας</string>
+    <string name="ge_strength_percent">%1$d%%</string>
     <string name="ge_updating">Ενημέρωση ειδών</string>
     <string name="ge_tracks">Τα Κομμάτια Σας</string>
     <string name="ge_discover">Ανακαλύψτε Περισσότερα</string>
@@ -1344,11 +1384,14 @@
     <string name="excluded_restore">Επαναφορά</string>
     <string name="cast_title">Chromecast</string>
     <string name="cast_unavailable">Το Chromecast απαιτεί υπηρεσίες Google Play</string>
+    <string name="ytimport_fetching">Fetching Playlist…</string>
     <string name="ytimport_fetch">Ανάκτηση Λίστας Αναπαραγωγής</string>
+    <string name="ytimport_importing">Importing Playlist…</string>
     <string name="ytimport_import_n">Εισαγωγή %1$d Τραγουδιών</string>
     <string name="ytimport_clear_cd">Εκκαθάριση</string>
     <string name="ytimport_paste_cd">Επικόλληση από το πρόχειρο</string>
     <string name="ytlogin_continue">Συνέχεια</string>
+    <string name="ytlogin_verifying">Verifying…</string>
     <string name="ytlogin_signed_in">Έχω συνδεθεί</string>
     <!-- Signal path dialog -->
     <string name="sig_node_source">Πηγή</string>
@@ -1378,6 +1421,7 @@
     <string name="podcasts_subtitle">Εμφάνιση και επεισόδια από το YouTube Music</string>
     <string name="podcasts_search_hint">Αναζήτηση επεισοδίων</string>
     <string name="podcasts_search_empty">Δεν βρέθηκαν επεισόδια</string>
+    <string name="podcasts_searching">Searching episodes…</string>
     <string name="podcasts_loading">Φόρτωση podcast…</string>
     <string name="podcasts_load_fail">Αδυναμία φόρτωσης podcast</string>
     <string name="podcasts_empty">Δεν υπάρχουν διαθέσιμα podcast</string>
@@ -1391,6 +1435,7 @@
     <!-- AutoEQ -->
     <string name="autoeq_title">AutoEQ</string>
     <string name="autoeq_row_off">Off \u2022 Διορθώστε τα ακουστικά σας με τη βάση δεδομένων AutoEQ</string>
+    <string name="autoeq_row_on">On \u2022 %1$s</string>
     <string name="autoeq_row_custom">Σε \u2022 %1$s (προσαρμοσμένο)</string>
     <string name="autoeq_manual">Χειροκίνητο EQ</string>
     <string name="autoeq_no_profile">Δεν επιλέχθηκαν ακουστικά</string>
@@ -1464,11 +1509,14 @@
     <string name="toast_spotify_connect_first">Συνδέστε πρώτα το Spotify</string>
     <string name="toast_spotify_disconnected">Ο λογαριασμός Spotify αποσυνδέθηκε</string>
     <string name="settings_spotify_live_playlists_title">Ζωντανές λίστες συγχρονισμού</string>
+    <string name="settings_spotify_live_playlists_sub">Show Spotify playlists &amp; Liked Songs in your Playlists library</string>
     <string name="spotify_playlists_section_title">Spotify</string>
     <string name="spotify_liked_songs_title">Αγαπημένα Τραγούδια</string>
     <string name="spotify_liked_songs_sub">Το Spotify σου αρέσει</string>
     <string name="recognize_music">Προσδιορισμός μουσικής</string>
+    <string name="recognize_listening">Listening…</string>
     <string name="recognize_listening_hint">Κρατήστε το τηλέφωνό σας κοντά στη μουσική</string>
+    <string name="recognize_identifying">Identifying…</string>
     <string name="recognize_cancel">Ακύρωση</string>
     <string name="recognize_close">Κλείσιμο</string>
     <string name="recognize_search">Αναζήτηση στο LastWave</string>
