@@ -293,6 +293,7 @@ internal fun MusicPlaybackService.startDetector() {
 
 internal fun MusicPlaybackService.publishSystemState(state: MusicPlayerState) {
         val track = state.current
+        prepareColorOsLyrics(state)
         // Transport-control target is cheap and must stay fresh every emission.
         val active = ActiveMediaSessionHolder.controller
         val otherAppIsPlaying = active?.packageName != packageName &&
@@ -353,6 +354,7 @@ internal fun MusicPlaybackService.publishSystemState(state: MusicPlayerState) {
             append(inCar).append('|')
             append(carLyricsOn).append('|')
             append(carSubtitle)
+            if (ColorOsLyrics.isSupportedDevice()) append("|speed=").append(state.speed)
             if (!state.isPlaying) append("|pos=").append(state.positionMs)
         }
         if (signature == systemStateSignature) return
@@ -378,6 +380,11 @@ internal fun MusicPlaybackService.publishSystemState(state: MusicPlayerState) {
                             putString(MediaMetadataCompat.METADATA_KEY_DISPLAY_ICON_URI, artUri)
                             putString(MediaMetadataCompat.METADATA_KEY_ALBUM_ART_URI, artUri)
                             putString(MediaMetadataCompat.METADATA_KEY_ART_URI, artUri)
+                        }
+                    }
+                    .apply {
+                        if (ColorOsLyrics.isSupportedDevice()) {
+                            putString(ColorOsLyrics.KEY, colorLyrics.payload(track, packageName))
                         }
                     }
                     .putLong(MediaMetadataCompat.METADATA_KEY_DURATION, state.durationMs)
@@ -594,6 +601,10 @@ internal fun MusicPlaybackService.detectWaveSeek(state: MusicPlayerState) {
             val expectedAdvanceMs = (elapsedMs * previous.speed.coerceAtLeast(0f)).toLong()
             val actualAdvanceMs = state.positionMs - previous.positionMs
             if (abs(actualAdvanceMs - expectedAdvanceMs) >= WAVE_SEEK_DISCONTINUITY_MS) {
+                if (ColorOsLyrics.isSupportedDevice()) {
+                    systemStateSignature = ""
+                    publishSystemState(state)
+                }
                 publishWaveWidget(state, force = true)
             }
         }
