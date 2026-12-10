@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="release_notifications_channel">Nye musikkutgivelser</string>
+    <string name="release_notifications_description">Fersk musikk fra YouTube Music nye utgivelsesfeed</string>
+    <string name="release_notifications_title">Ny musikk er ute</string>
+</resources>
