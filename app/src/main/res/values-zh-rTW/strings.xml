@@ -588,7 +588,7 @@
     <string name="signal_internal_endpoint_value">%1$d Hz • %2$s</string>
     <string name="signal_internal_not_checked">未檢查</string>
     <string name="signal_internal_underruns">欠載</string>
-    <string name="signal_internal_off">關閉 — 在「設定」>「輸出」中啟用它</string>
+    <string name="signal_internal_off">關閉 — 在「設定」&gt;「輸出」中啟用它</string>
     <string name="route_speaker">揚聲器</string>
     <string name="route_wired">有線</string>
     <string name="route_bluetooth">藍牙</string>
