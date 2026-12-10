@@ -200,6 +200,8 @@
     <string name="settings_canvas_full_bleed_sub">Εργασίες πλήρους οθόνης για στατικές και κινούμενες τροχιές</string>
     <string name="settings_canvas_gradient_blur">Θόλωμα κλίσης σε καμβά</string>
     <string name="settings_canvas_gradient_blur_sub">Συνδυάστε το κάτω μέρος του καμβά σε κλίσεις περιβάλλοντος φόντου</string>
+    <string name="settings_now_playing_media_glass">Liquid Glass for videos &amp; Canvas</string>
+    <string name="settings_now_playing_media_glass_sub">Use Liquid Glass in Now Playing when a music video or animated Canvas is visible, even when app-wide Liquid Glass is off</string>
     <string name="settings_canvas_cellular">Καμβά Πάνω Από Την Κυτταρική</string>
     <string name="settings_canvas_cellular_sub">Κατεβάστε το εξώφυλλο κίνησης μέσω δεδομένων κινητής τηλεφωνίας (αποθηκευμένο μετά τον πρώτο βρόχο)</string>
     <string name="settings_section_audio">Audio &amp; Streaming</string>
