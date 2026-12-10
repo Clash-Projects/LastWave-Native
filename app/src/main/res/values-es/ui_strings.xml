@@ -25,7 +25,7 @@
     <string name="dl_quality_ask_sub" formatted="false">"Elige una calidad antes de cada descarga"</string>
     <string name="dsd_mode_hint" formatted="false">"Escoge como se transmite el audio 1-bit DSD a tu dispositivo de salida:"</string>
     <string name="usb_volume_hint" formatted="false">"Escoge como se controla el volumen durante la reproducción de USB Exclusivo:"</string>
-    <string name="set_classic_bottom_player_card" formatted="false">"La parte inferior clásica está jugando a la carta"</string>
+    <string name="set_classic_bottom_player_card" formatted="false">"Tarjeta de \"En reproducción\" clásica en la zona inferior"</string>
     <string name="set_collaboration_and_social" formatted="false">"Colaboración y social"</string>
     <string name="set_collapse_app_icons" formatted="false">"Colapsar iconos de apps"</string>
     <string name="set_collapse_transition_duration" formatted="false">"Colapsar duración de la transición"</string>
@@ -78,7 +78,7 @@
     <string name="pl_artist_album_track_count">"Álbumes %1$s • %2$s"</string>
     <string name="player_value_best_for_smooth_sync">"%1$s • Mejor para sincronización suave"</string>
     <string name="set_value_lossless_and_youtube">"%1$s • Sin pérdida &amp; YouTube"</string>
-    <string name="pl_value_queued_next">"%1$s queued next"</string>
+    <string name="pl_value_queued_next">"%1$s Siguiente en la cola"</string>
     <string name="common_value_songs">"%1$s canciones"</string>
     <string name="common_value_tracks">"Rutas %1$s"</string>
     <string name="common_1_song" formatted="false">"1 canción"</string>
@@ -362,7 +362,7 @@
     <string name="stats_rotation">Enfoque de rotación</string>
     <string name="stats_on_repeat">En repetición</string>
     <string name="stats_provider">Elegir proveedor de estadísticas</string>
-    <string name="stats_top_share">Top 3 parte</string>
+    <string name="stats_top_share">Top 3 compartidos</string>
     <string name="stats_records">Registros personales</string>
     <string name="stats_best_week">Mejor semana</string>
     <string name="stats_best_month">Mejor mes</string>
@@ -379,10 +379,10 @@
     <string name="stats_heatmap_hint">Actividad diaria de escucha a lo largo de los últimos 3 meses.</string>
     <string name="stats_less">Menos</string>
     <string name="stats_more">Más</string>
-    <string name="stats_consistency">Ritmo &amp; Consistencia</string>
+    <string name="stats_consistency">Ritmo y Consistencia</string>
     <string name="stats_consistency_hint">Análisis de flujo inspirado en el rastreador del sueño</string>
     <string name="stats_score">Puntaje</string>
-    <string name="stats_avg_session_title">Media sesión</string>
+    <string name="stats_avg_session_title">Sesión promedio</string>
     <string name="stats_streak">Racha</string>
     <string name="stats_active_days_title">Días activos</string>
     <string name="stats_stages">Etapas de escucha</string>
@@ -390,10 +390,10 @@
     <string name="stats_session_rate">%1$d (%2$s/día)</string>
     <string name="stats_rotation_count">%1$d pistas · %2$s reproducción media</string>
     <string name="stats_top_track">Mejor canción (%1$d%%)</string>
-    <string name="stats_no_songs">No hay rangos de canciones disponibles para este rango.</string>
+    <string name="stats_no_songs">No hay clasificación de canciones disponibles para este rango.</string>
     <string name="stats_no_artists">No hay rangos de artistas disponibles para este rango.</string>
     <string name="stats_no_albums">No hay rangos de álbumes disponibles para este rango.</string>
-    <string name="stats_no_genres">No hay rangos de género disponibles para este rango.</string>
+    <string name="stats_no_genres">No hay clasificaciones de género disponibles para este rango.</string>
     <!-- Keep mood resources in a source file collected by Crowdin. -->
     <string name="moods_title">Estados de ánimo y géneros</string>
     <string name="moods_open_all">Ver todos los estados de ánimo y géneros</string>
