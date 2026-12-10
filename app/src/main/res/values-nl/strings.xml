@@ -38,6 +38,7 @@
     <string name="wave_widget_playlist_most_played">Meest afgespeeld</string>
     <string name="wave_widget_preview_title">Middernacht stroom</string>
     <string name="wave_widget_preview_artist">LastWave radio</string>
+    <string name="wave_widget_preview_next_one">Afterglow &#183; Lumen</string>
     <string name="wave_widget_preview_next_two">Lage Gide &#183; Nocturne</string>
     <string name="wave_widget_preview_next_three">Signaal Bloem &#183; boog</string>
     <string name="wave_widget_preview_playlist_four">Focus mix</string>
@@ -71,6 +72,7 @@
     <string name="cookie_login_placeholder">SID=...; __Secure-3PAPISID=...; SAPISID=...</string>
     <string name="cookie_login_paste_clipboard">Plakken vanaf klembord</string>
     <string name="cookie_login_connect">Verbinden</string>
+    <string name="cookie_login_connecting">Connecting…</string>
     <string name="settings_yt_sync">Twee-weg afspeellijst Sync</string>
     <string name="settings_select_playlists">Selecteer afspeellijsten om te synchroniseren</string>
     <string name="settings_yt_shown">YouTube afspeellijsten weergegeven</string>
@@ -354,7 +356,7 @@
     <string name="dl_folder_will_save">Zal muzieks/%1$s opslaan</string>
     <string name="dl_menu_flat">Vlak • Muziek/%1$s</string>
     <string name="dl_org">Map organisatie</string>
-    <string name="dl_org_desc">Nieuwe downloads worden gerangschikt onder Music/%1$s/ . Bestaande bestanden blijven waar ze zijn.</string>
+    <string name="dl_org_desc">Nieuwe downloads worden gerangschikt onder Music/%1$s/. Bestaande bestanden blijven waar ze zijn.</string>
     <string name="dl_use_album_artist">Album artiest gebruiken voor mappen</string>
     <string name="dl_use_album_artist_sub">Map vernoemd naar album-artiest tag indien beschikbaar</string>
     <string name="dl_primary_only">Alleen primaire artiest</string>
@@ -363,6 +365,7 @@
     <string name="dl_location">Locatie downloaden</string>
     <string name="dl_location_desc">Nieuwe downloads worden direct in deze map opgeslagen - inclusief mappen op je SD kaart. Bestaande bestanden blijven waar ze zijn en blijven spelen.</string>
     <string name="dl_location_default">Music/%1$s • interne opslag</string>
+    <string name="dl_location_choose">Choose folder…</string>
     <string name="dl_location_reset">Standaardinstellingen herstellen</string>
     <string name="dl_location_unavailable">Eerder geselecteerde map is niet beschikbaar (SD-kaart verwijderd of ingetrokken). Downloads pauzeren totdat u weer een map kiest.</string>
     <string name="dl_location_unavailable_short">Niet beschikbaar - tik om opnieuw te selecteren</string>
@@ -478,7 +481,7 @@
     <string name="desc_shuffle">Shuffle</string>
     <string name="desc_repeat">Herhalen</string>
     <string name="desc_play_pause">Afspelen of pauzeren</string>
-    <string name="desc_previous">named@@0</string>
+    <string name="desc_previous">Vorige</string>
     <string name="desc_next">Volgende</string>
     <string name="dialog_clear_all_title">Alle gegevens wissen?</string>
     <string name="dialog_clear_all_text">Hiermee worden uw inloggegevens, afspeellijsten, gedownloade nummers en gegevens uit de cache verwijderd. Dit kan niet ongedaan worden gemaakt.</string>
@@ -488,6 +491,7 @@
     <string name="dialog_logout_title">Log uit bij Last.fm?</string>
     <string name="dialog_logout_text">Jouw afspeellijsten en opgeslagen gegevens in de cache.</string>
     <!-- Settings Search -->
+    <string name="settings_search_hint">Search settings…</string>
     <string name="settings_search_no_results">Geen instellingen gevonden voor \"%1$s\"</string>
     <string name="settings_search_no_results_sub">Controleer op typos of zoek met verschillende trefwoorden</string>
     <string name="settings_search_clear">Zoekopdracht wissen</string>
@@ -586,7 +590,7 @@
     <string name="signal_internal_endpoint_value">%1$d Hz • %2$s</string>
     <string name="signal_internal_not_checked">Niet gecontroleerd</string>
     <string name="signal_internal_underruns">Onderlopen</string>
-    <string name="signal_internal_off">Schakel het uit — schakel het in in bij Instellingen number@@4Output</string>
+    <string name="signal_internal_off">Uit — schakel dit in bij Instellingen › Uitvoer</string>
     <string name="route_speaker">Spreker</string>
     <string name="route_wired">Bedrag</string>
     <string name="route_bluetooth">Bluetooth</string>
@@ -623,6 +627,7 @@
     <!-- Track details sheet -->
     <string name="details_play_track">Speel track</string>
     <string name="details_download">downloaden</string>
+    <string name="details_downloading">Downloading…</string>
     <string name="details_downloaded">Gedownload</string>
     <string name="details_not_downloaded">Niet gedownload</string>
     <string name="details_listening_stats">Luistert statistieken</string>
@@ -632,6 +637,7 @@
     <string name="details_last_played">Laatst Gespeeld</string>
     <string name="details_in_library">In bibliotheek</string>
     <string name="details_never">Nooit</string>
+    <string name="details_checking">Checking…</string>
     <string name="details_global_plays">Globale Speys</string>
     <string name="details_listeners">luisteraars</string>
     <string name="details_track_info">Track informatie</string>
@@ -696,6 +702,7 @@
     <string name="menu_go_artist">Ga naar Artiest (%1$s)</string>
     <string name="menu_go_album">Ga naar Album (%1$s)</string>
     <string name="menu_downloaded">Gedownload</string>
+    <string name="menu_downloading">Downloading…</string>
     <string name="menu_already_downloaded">Track is al gedownload</string>
     <string name="menu_download_progress">Bezig met downloaden</string>
     <string name="menu_download_tier">Download (%1$s)</string>
@@ -763,6 +770,7 @@
     <string name="pl_pin">Vastzetten</string>
     <string name="pl_unpin">Unpin</string>
     <string name="pl_regenerate">Hergenereren</string>
+    <string name="pl_regenerating">Regenerating…</string>
     <string name="pl_format_csv_desc">Spreadsheet-compatibel</string>
     <string name="pl_format_m3u_desc">Media-speler playlist bestand</string>
     <!-- Playlist detail -->
@@ -783,10 +791,12 @@
     <string name="pd_subtitle_local">%1$d nummers • %2$s</string>
     <string name="pd_track_count">%1$d nummers</string>
     <string name="pd_tracks_label">Nummers</string>
+    <string name="pd_loading">Loading tracks…</string>
     <string name="pd_empty">Nog geen nummers in deze afspeellijst.</string>
     <string name="pd_reorder_hint">Schakel over naar aangepaste volgorde om te sorteren</string>
     <string name="playlist_rearrange_songs">Nummers herschikken</string>
     <string name="playlist_rearrange_clear_search">Wis de zoekopdracht om nummers opnieuw te rangschikken</string>
+    <string name="pd_building">Building a fresh playlist…</string>
     <string name="pd_sort_custom">Aangepaste volgorde</string>
     <string name="pd_sort_date">Datum toegevoegd</string>
     <string name="pd_sort_name">naam</string>
@@ -851,6 +861,7 @@
     <string name="feed_footer_updated">%1$s • Gemaakt met je smaak</string>
     <string name="feed_ago_min">%1$dm geleden</string>
     <string name="feed_ago_hour">%1$duur geleden</string>
+    <string name="feed_ago_day">%1$dd ago</string>
     <string name="feed_ago_week">%1$dw geleden</string>
     <string name="feed_ago_month">%1$dmaand geleden</string>
     <string name="feed_play_cd">Afspelen</string>
@@ -910,6 +921,7 @@
     <string name="gen_tag_hint">bijv. rock, lofi, jazz…</string>
     <string name="gen_seed_track">Seed track</string>
     <string name="gen_seed_track_desc">Kies een nummer; de accountless YouTube radio wordt gemengd met Last.fm vergelijkbaarheid.</string>
+    <string name="gen_track_name_hint">Track name…</string>
     <string name="gen_search">Zoeken</string>
     <string name="gen_seed_artist">Seed Artiest</string>
     <string name="gen_artist_name_hint">Artiest naam…</string>
@@ -938,7 +950,9 @@
     <string name="search_open_playlist_cd">Afspeellijst openen</string>
     <string name="search_play_top_cd">Speel top resultaat af</string>
     <!-- Feed playlist detail -->
+    <string name="fpd_opening">Opening playlist…</string>
     <string name="fpd_retry">Opnieuw proberen</string>
+    <string name="fpd_loading_more">Loading remaining tracks…</string>
     <string name="fpd_incomplete">Afspeellijst onvolledig • Opnieuw proberen</string>
     <string name="fpd_track_options_cd">Track opties</string>
     <!-- Add-to-playlist duplicate dialogs -->
@@ -950,6 +964,7 @@
     <string name="add_dup_multi_text">Bestaande kopieën blijven ongewijzigd. Selecteer alleen de afspeellijsten waar u een andere kopie wilt.</string>
     <string name="add_dup_add_missing">Ontbrekende toevoegen</string>
     <string name="add_create_title">Afspeellijst maken</string>
+    <string name="add_create_and_add">Create &amp; Add</string>
     <string name="player_play_pause_cd">Afspelen of pauzeren</string>
     <string name="player_create_cd">Afspeellijst maken</string>
     <string name="player_lyrics_offset_cd">Songtekst sync offset</string>
@@ -1005,6 +1020,7 @@
     <!-- External playlist import -->
     <string name="imp_clear_cd">Verwijderen</string>
     <string name="imp_paste_cd">Plakken</string>
+    <string name="imp_reading">Reading Playlist…</string>
     <string name="imp_preview">Voorvertoning</string>
     <string name="dl_albums_count">Albums (%1$d)</string>
     <!-- Settings dialogs -->
@@ -1038,6 +1054,7 @@
     <string name="set_eq_custom">Aangepaste</string>
     <string name="set_yt_channel">YouTube kanaal</string>
     <string name="set_yt_channel_sub">Kies welk kanaal de bibliotheek gebruikt, vind &amp; geschiedenis LastWave gebruikt</string>
+    <string name="set_yt_loading">Loading channels…</string>
     <string name="set_yt_empty_title">Geen kanalen gevonden</string>
     <string name="set_yt_empty_sub">Controleer je verbinding en probeer het opnieuw.</string>
     <string name="set_yt_retry">Opnieuw</string>
@@ -1128,6 +1145,7 @@
     <string name="toast_excl_cleared">Uitsluitingsgeschiedenis gewist</string>
     <string name="set_cat_audio">Audio &amp; Afspelen</string>
     <string name="set_cat_audio_sub">Streaming kwaliteit, Audio engine, Output &amp; Luid</string>
+    <string name="set_cat_appear">Appearance &amp; Visuals</string>
     <string name="set_cat_appear_sub">Thema\'s, Kleuren, Artwork, Songteksten</string>
     <string name="set_cat_yt">YouTube &amp; Synchronisatie</string>
     <string name="set_cat_yt_sub">Account verbinding, 24/7 Bibliotheek sync, Kanalen, Geschiedenis</string>
@@ -1223,8 +1241,10 @@
     <string name="ytimp_no_library_sub">Maak een afspeellijst aan in YouTube Muziek (of vernieuwen) en deze zal hier verschijnen.</string>
     <string name="ytimp_search_hint">Zoek in afspeellijsten of plak een YouTube URL…</string>
     <string name="ytimp_searching">Afspeellijsten voor YouTube zoeken…</string>
+    <string name="ytimp_resolving">Resolving Playlist…</string>
     <string name="ytimp_preview_import">Voorbeeld &amp; Import Link</string>
     <string name="ytimp_select_file">Selecteer afspeellijst bestand</string>
+    <string name="ytimp_importing">Importing Playlist…</string>
     <string name="ytimp_import_btn">Importeer \"%1$s\"</string>
     <string name="ytimp_preview_cd">Nummers bekijken</string>
     <string name="ytimp_load_fail">Kon je afspeellijsten van YouTube muziek niet laden: %1$s</string>
@@ -1364,11 +1384,14 @@
     <string name="excluded_restore">Herstellen</string>
     <string name="cast_title">Chromecast</string>
     <string name="cast_unavailable">Chromecast vereist Google Play services</string>
+    <string name="ytimport_fetching">Fetching Playlist…</string>
     <string name="ytimport_fetch">Afspeellijst ophalen</string>
+    <string name="ytimport_importing">Importing Playlist…</string>
     <string name="ytimport_import_n">Importeer %1$d nummers</string>
     <string name="ytimport_clear_cd">Verwijderen</string>
     <string name="ytimport_paste_cd">Plakken vanaf klembord</string>
     <string name="ytlogin_continue">Doorgaan</string>
+    <string name="ytlogin_verifying">Verifying…</string>
     <string name="ytlogin_signed_in">Ik ben ingelogd</string>
     <!-- Signal path dialog -->
     <string name="sig_node_source">Bron</string>
@@ -1398,6 +1421,8 @@
     <string name="podcasts_subtitle">Toont en afleveringen van YouTube muziek</string>
     <string name="podcasts_search_hint">Afleveringen zoeken</string>
     <string name="podcasts_search_empty">Geen afleveringen gevonden</string>
+    <string name="podcasts_searching">Searching episodes…</string>
+    <string name="podcasts_loading">Loading podcasts…</string>
     <string name="podcasts_load_fail">Kan podcasts niet laden</string>
     <string name="podcasts_empty">Geen podcasts beschikbaar</string>
     <string name="podcasts_empty_hint">Podcast browsen is mogelijk niet beschikbaar in deze regio.</string>
@@ -1447,6 +1472,7 @@
     <string name="autoeq_legend_result">Gecorrigeerd</string>
     <string name="autoeq_search_title">Kies je hoofdtelefoon</string>
     <string name="autoeq_search_hint">Model, merk of reviewer</string>
+    <string name="autoeq_search_loading">Downloading the AutoEQ list\u2026</string>
     <string name="autoeq_search_error">Kan de AutoEQ lijst niet downloaden.</string>
     <string name="autoeq_retry">Opnieuw</string>
     <string name="autoeq_search_empty">Geen profiel gevonden. Probeer minder woorden.</string>
@@ -1488,7 +1514,9 @@
     <string name="spotify_liked_songs_title">Liedjes leuk vinden</string>
     <string name="spotify_liked_songs_sub">Jouw Spotify vindt je leuk</string>
     <string name="recognize_music">Muziek identificeren</string>
+    <string name="recognize_listening">Listening…</string>
     <string name="recognize_listening_hint">Houd je telefoon dichtbij de muziek</string>
+    <string name="recognize_identifying">Identifying…</string>
     <string name="recognize_cancel">annuleren</string>
     <string name="recognize_close">Afsluiten</string>
     <string name="recognize_search">Zoeken in LastWave</string>
