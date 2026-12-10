@@ -375,6 +375,7 @@
     <string name="dl_saved_structured">Musik/%1$s/ • %2$s • %3$d låtar</string>
     <string name="dl_clear_history">Detta kommer att rensa historiklistan i appen. Dina ljudfiler i Music/%1$s kommer att vara säkra på din enhet.</string>
     <string name="dl_delete_all">Detta kommer att permanent ta bort alla %1$d nedladdade ljudfiler från Music/%2$s och frigöra %3$s lagringsutrymme.</string>
+    <string name="dl_empty_hint">Tap the 3-dot menu on any song and select \"Download\". Tracks are saved at your chosen Settings → Audio &amp; Streaming → Download Quality directly to your device\'s Music folder (see Download folder in the ⋮ menu) with embedded metadata &amp; synchronized LRCLIB lyrics.</string>
     <string name="dl_open_folder">Öppna musik/%1$s</string>
     <string name="dl_open_manager">Öppna i filhanteraren</string>
     <string name="dl_clear_history_only">Rensa endast nedladdningshistorik</string>
@@ -473,7 +474,7 @@
     <string name="signal_detail_usb_ok_accepts">USB DAC — %1$s • DAC accepterar %2$d Hz</string>
     <string name="signal_detail_usb_ok_rejects">USB DAC — %1$s • %2$d Hz inte i DAC deskriptor</string>
     <!-- Queue + notification accessibility -->
-    <string name="queue_rearrange_hint">Långtryck &lt;unk&gt; &lt;unk&gt; för att ordna om</string>
+    <string name="queue_rearrange_hint">Tryck länge på ⋮⋮ för att ändra ordning</string>
     <string name="queue_drag_hint">Dra för att ordna om</string>
     <string name="queue_clear_title">Rensa kö?</string>
     <string name="queue_clear_message">Ta bort alla låtar förutom den som just nu spelar?</string>
