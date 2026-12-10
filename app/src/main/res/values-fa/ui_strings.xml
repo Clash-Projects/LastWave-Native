@@ -1,0 +1,404 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- UI text only. Keep brand names and symbolic controls such as +10s unchanged. -->
+    <string name="set_stats_source_sub" formatted="false">"انتخاب کنید کدام منبع به برگه آمار نیرو می دهد."</string>
+    <string name="set_video_crop_sub" formatted="false">"نماهنگ‌ها را برش دهید تا پخش‌کننده را با تاری ملایم زیر اثر هنری پر کنید"</string>
+    <string name="ui_follows_player_1_s">"در حال پخش دنبال می کند • %1$s"</string>
+    <string name="set_music_video_full_bleed" formatted="false">"موزیک ویدیو تمام صفحه"</string>
+    <string name="ui_importing_listening_history" formatted="false">"وارد کردن سابقه شنیداری"</string>
+    <string name="listenbrainz_local_history" formatted="false">"سابقه ListenBrainz در این دستگاه"</string>
+    <string name="set_lyrics_rotating_bg" formatted="false">"متن ترانه پس زمینه"</string>
+    <string name="ui_resume_import" formatted="false">"از سرگیری واردات"</string>
+    <string name="stats_history_sub" formatted="false">"سابقه کامل گوش دادن خود را برای آمار محلی آفلاین ذخیره کنید. تاریخ های اصلی حفظ می شوند. همگام سازی مجدد از موارد تکراری پرش می شود."</string>
+    <string name="set_stats_provider" formatted="false">"ارائه دهنده آمار"</string>
+    <string name="ui_sync_history_to_local" formatted="false">"تاریخچه را با محلی همگام کنید"</string>
+    <string name="ui_unable_to_read_this_image" formatted="false">"قادر به خواندن این تصویر نیست"</string>
+    <string name="set_display_and_offline">"نمایش &amp; آفلاین"</string>
+    <string name="set_bg_and_colors">"رنگ های پس زمینه &amp;"</string>
+    <string name="player_value_selected">"%1$s انتخاب شد"</string>
+    <string name="set_library_sub">"آهنگ‌های %1$s دانلود شده • واردات، طرح‌بندی صفحه اصلی"</string>
+    <string name="player_value_already_added">"%1$s • قبلاً اضافه شده است"</string>
+    <string name="player_value_checking_contents">"%1$s • بررسی محتویات..."</string>
+    <string name="set_aligned_by_singer_side" formatted="false">"تراز توسط خواننده"</string>
+    <string name="set_lyrics_center_alignment_label" formatted="false">"اشعار تراز وسط"</string>
+    <string name="set_centered_on_screen" formatted="false">"وسط صفحه نمایش"</string>
+    <string name="dl_quality_ask_sub" formatted="false">"قبل از هر بار دانلود، کیفیتی را انتخاب کنید"</string>
+    <string name="dsd_mode_hint" formatted="false">"نحوه پخش جریانی صدای DSD 1 بیتی به دستگاه پخش خود را انتخاب کنید:"</string>
+    <string name="usb_volume_hint" formatted="false">"نحوه کنترل صدا در حین پخش انحصاری USB را انتخاب کنید:"</string>
+    <string name="set_classic_bottom_player_card" formatted="false">"پایین کلاسیک در حال حاضر کارت بازی"</string>
+    <string name="set_collaboration_and_social" formatted="false">"همکاری &amp; Social"</string>
+    <string name="set_collapse_app_icons" formatted="false">"کوچک کردن نمادهای برنامه"</string>
+    <string name="set_collapse_transition_duration" formatted="false">"کوچک کردن مدت زمان انتقال"</string>
+    <string name="set_controls_and_layout" formatted="false">"طرح بندی &amp; را کنترل می کند"</string>
+    <string name="set_dsd_output_mode" formatted="false">"حالت خروجی DSD"</string>
+    <string name="set_decimate_to_32_bit_float_pcm" formatted="false">"تقسیم به 32 بیتی Float PCM"</string>
+    <string name="usb_direct_sub" formatted="false">"پخش مستقیم بیت کامل به USB DAC"</string>
+    <string name="player_exit_fullscreen_lyrics" formatted="false">"از متن تمام صفحه خارج شوید"</string>
+    <string name="set_expand_app_icons" formatted="false">"نمادهای برنامه را بزرگ کنید"</string>
+    <string name="set_expand_transition_duration" formatted="false">"افزایش مدت زمان انتقال"</string>
+    <string name="set_lyrics_button_mode" formatted="false">"حالت دکمه شناور فعال • کارت پنهان است"</string>
+    <string name="set_home_and_organization" formatted="false">"صفحه اصلی سازمان &amp;"</string>
+    <string name="search_local_match" formatted="false">"مسابقه محلی"</string>
+    <string name="player_lyrics" formatted="false">"متن ترانه"</string>
+    <string name="set_line_by_line_synced_lyrics" formatted="false">"اشعار همگام سازی شده خط به خط"</string>
+    <string name="set_lyrics_and_sync" formatted="false">"متن ترانه &amp; Sync"</string>
+    <string name="player_lyrics_size_value_percent">"اندازه متن ترانه: %1$s%%"</string>
+    <string name="player_minimize_player" formatted="false">"پخش کننده را به حداقل برسانید"</string>
+    <string name="set_monet_color_presets" formatted="false">"تنظیمات رنگ مونه"</string>
+    <string name="set_monet_color" formatted="false">"رنگ پویا مونه"</string>
+    <string name="set_mono" formatted="false">"مونو"</string>
+    <string name="common_player_heading" formatted="false">"در حال حاضر بازی"</string>
+    <string name="set_bg_style" formatted="false">"در حال پخش پس‌زمینه"</string>
+    <string name="set_output_and_loudness" formatted="false">"صدای خروجی &amp;"</string>
+    <string name="player_playing_queue" formatted="false">"صف بازی"</string>
+    <string name="set_sync_status">"فهرست‌های پخش به حساب شما منعکس می‌شوند • %1$s همگام‌سازی شده است"</string>
+    <string name="set_karaoke_sub" formatted="false">"برجسته کارائوکه &amp; همگام سازی هجای بیدرنگ"</string>
+    <string name="player_repeat_all" formatted="false">"همه را تکرار کنید"</string>
+    <string name="player_repeat_off" formatted="false">"تکرار خاموش"</string>
+    <string name="player_repeat_one" formatted="false">"یکی را تکرار کن"</string>
+    <string name="player_shuffle_off" formatted="false">"مخلوط کردن"</string>
+    <string name="player_shuffle_on" formatted="false">"مخلوط کردن در"</string>
+    <string name="search_top_album" formatted="false">"آلبوم برتر"</string>
+    <string name="search_top_artist" formatted="false">"هنرمند برتر"</string>
+    <string name="search_top_playlist" formatted="false">"فهرست پخش برتر"</string>
+    <string name="search_top_podcast" formatted="false">"پادکست برتر"</string>
+    <string name="search_top_song" formatted="false">"آهنگ برتر"</string>
+    <string name="set_usb_dac_volume_mode" formatted="false">"حالت صدا USB DAC"</string>
+    <string name="search_user" formatted="false">"کاربر"</string>
+    <string name="set_about_sub">"v%1$s • زبان، انجمن، کد منبع"</string>
+    <string name="set_player_design">سبک دکمه پخش</string>
+    <string name="profile_picture_change">تغییر عکس پروفایل</string>
+    <string name="player_minimize_video_to_16_9">ویدیو را به 16:9 به حداقل برسانید</string>
+    <string name="set_accent_color_label">رنگ تاکیدی</string>
+    <string name="set_color_sub">%1$s · از پیش تنظیم ها و رنگ های سفارشی</string>
+    <string name="set_value_with_detail">%1$s (%2$s)</string>
+    <string name="set_import_lastfm_sub">Scrobbles Last.fm را به ListenBrainz وارد کنید</string>
+    <string name="local_duration_hours_min">%1$sh %2$sm</string>
+    <string name="local_duration_min">%1$s دقیقه</string>
+    <string name="pl_artist_album_track_count">"آلبوم های %1$s • %2$s"</string>
+    <string name="player_value_best_for_smooth_sync">"%1$s • بهترین برای همگام سازی صاف"</string>
+    <string name="set_value_lossless_and_youtube">"%1$s • Lossless &amp; YouTube"</string>
+    <string name="pl_value_queued_next">"%1$s در صف بعدی قرار گرفت"</string>
+    <string name="common_value_songs">"آهنگ های %1$s"</string>
+    <string name="common_value_tracks">"آهنگ های %1$s"</string>
+    <string name="common_1_song" formatted="false">"1 آهنگ"</string>
+    <string name="common_1_track" formatted="false">"1 آهنگ"</string>
+    <string name="set_active_custom_dj_blend_value_s">"فعال • ترکیب DJ سفارشی (%1$ss)"</string>
+    <string name="set_automix_auto" formatted="false">"فعال • انتقال مطابق عبارت (خودکار)"</string>
+    <string name="set_auto_quality_sub" formatted="false">"با اتصال شما سازگار می شود • تا کیفیت Wi-Fi شما"</string>
+    <string name="player_add" formatted="false">"اضافه کنید"</string>
+    <string name="mod_add_server_sub" formatted="false">"یک سرور افزونه جریان همزمان دیگر اضافه کنید"</string>
+    <string name="player_add_another_copy" formatted="false">"یک کپی دیگر اضافه کنید"</string>
+    <string name="set_add_key" formatted="false">"کلید اضافه کنید"</string>
+    <string name="set_add_streaming_addon" formatted="false">"افزودن Streaming Addon"</string>
+    <string name="player_add_to_value">"به %1$s اضافه کنید"</string>
+    <string name="player_add_to_youtube_liked" formatted="false">"به YouTube لایک شده اضافه کنید"</string>
+    <string name="auth_api_key_hint" formatted="false">"ابتدا کلید API خود را در زیر اضافه کنید، سپس متصل شوید."</string>
+    <string name="pl_added_value_tracks">"آهنگ های %1$s اضافه شد"</string>
+    <string name="player_alignment" formatted="false">"تراز"</string>
+    <string name="player_already_liked" formatted="false">"قبلاً دوست داشته شده است"</string>
+    <string name="haptics_native_sub" formatted="false">"HapticGenerator سخت افزار Android 12+ همراه با HAL صوتی"</string>
+    <string name="player_android_native_haptics" formatted="false">"لمسی بومی اندروید"</string>
+    <string name="profile_settings_sub" formatted="false">"تنظیمات برگزیده برنامه و گزینه های صوتی"</string>
+    <string name="set_scrobbler_browser_approval_sub" formatted="false">"در مرورگر خود تأیید کنید. می‌توانید در هر زمان ارتباط را قطع کنید - آمار به صورت محلی کار می‌کند."</string>
+    <string name="set_prefer_canvas_sub" formatted="false">"قبل از Apple Music، Tidal و آثار هنری جامعه، ابتدا از Spotify بپرسید"</string>
+    <string name="player_audio_controls" formatted="false">"کنترل های صوتی"</string>
+    <string name="set_automix" formatted="false">"خودکار میکس"</string>
+    <string name="set_autoplay_similar_songs" formatted="false">"پخش خودکار آهنگ های مشابه"</string>
+    <string name="player_back_to_player" formatted="false">"بازگشت به بازیکن"</string>
+    <string name="haptics_medium_sub" formatted="false">"65% pulse متعادل که برای ریتم استاندارد تنظیم شده است"</string>
+    <string name="haptics_balanced_sub" formatted="false">"نبض های متعادل برای گوش دادن روزمره."</string>
+    <string name="player_bass_0db_punch" formatted="false">"باس: 0dB پانچ!"</string>
+    <string name="player_bass_0db_unity" formatted="false">"باس: 0dB Unity"</string>
+    <string name="player_bass_18db_cut" formatted="false">"باس: -18dB برش"</string>
+    <string name="player_bass_18db_duck" formatted="false">"باس: -18dB Duck"</string>
+    <string name="set_haptics_mode_bass_and_beats" formatted="false">"بیس &amp; بیت"</string>
+    <string name="player_bass_ducked" formatted="false">"باس: اردک"</string>
+    <string name="set_automix_sub" formatted="false">"زمانی که آهنگ‌ها اجازه می‌دهند، میکس‌های با ضرب و شتم، زمانی که آهنگ‌ها اجازه نمی‌دهند، محو می‌شوند"</string>
+    <string name="set_button_player" formatted="false">"دکمه در حال پخش است"</string>
+    <string name="dl_cd_quality" formatted="false">"CD Lossless (16 بیت / 44.1 کیلوهرتز FLAC)"</string>
+    <string name="set_mobile_quality" formatted="false">"کیفیت پخش سلولی"</string>
+    <string name="player_center" formatted="false">"مرکز"</string>
+    <string name="set_change" formatted="false">"تغییر دهید"</string>
+    <string name="player_checking" formatted="false">"چک کردن"</string>
+    <string name="set_checking_github_releases" formatted="false">"در حال بررسی نسخه های GitHub..."</string>
+    <string name="player_choose_a_different_video" formatted="false">"یک ویدیوی متفاوت انتخاب کنید"</string>
+    <string name="player_choose_a_video" formatted="false">"یک ویدیو را انتخاب کنید"</string>
+    <string name="pl_choose" formatted="false">"یک یا چند لیست پخش را انتخاب کنید"</string>
+    <string name="set_quality_hint" formatted="false">"کیفیت مورد نظر را برای این اتصال انتخاب کنید"</string>
+    <string name="player_choose_video" formatted="false">"ویدیو را انتخاب کنید"</string>
+    <string name="profile_clashprojects_on_telegram" formatted="false">"\@clashprojects در تلگرام"</string>
+    <string name="profile_clashprojects_support" formatted="false">"پشتیبانی از ClashProjects"</string>
+    <string name="player_close_video" formatted="false">"بستن ویدیو"</string>
+    <string name="player_close_video_show_album_art" formatted="false">"بستن ویدیو، نمایش هنر آلبوم"</string>
+    <string name="profile_community_and_discussions" formatted="false">"بحث های انجمن &amp;"</string>
+    <string name="set_connect_an_account_first" formatted="false">"ابتدا یک حساب کاربری وصل کنید"</string>
+    <string name="set_account" formatted="false">"حساب Spotify را وصل کنید"</string>
+    <string name="mod_connect_sub" formatted="false">"به URL سرور افزونه شخصی یا سفارشی خود متصل شوید"</string>
+    <string name="profile_connect_with_us" formatted="false">"با ما ارتباط برقرار کنید"</string>
+    <string name="set_connected" formatted="false">"متصل شد"</string>
+    <string name="set_connected_sp_dc" formatted="false">"متصل (sp_dc)"</string>
+    <string name="set_connecting_to_last_fm" formatted="false">"در حال اتصال به Last.fm…"</string>
+    <string name="player_no_related" formatted="false">"آهنگ های مرتبط پیدا نشد"</string>
+    <string name="player_cue_value_ms">"نشانه: +%1$sms"</string>
+    <string name="player_cue_beat_1" formatted="false">"نشانه: ضرب 1"</string>
+    <string name="set_current_version_value">"نسخه فعلی: %1$s"</string>
+    <string name="set_data_saver_96_kbps_he_aac" formatted="false">"صرفه جویی در داده (96 کیلوبیت بر ثانیه HE-AAC)"</string>
+    <string name="haptics_bass_sub" formatted="false">"ضربات درام باس عمیق &amp; · 40–130 هرتز"</string>
+    <string name="pl_device_audio" formatted="false">"صدای دستگاه"</string>
+    <string name="set_disabled" formatted="false">"از کار افتاده است"</string>
+    <string name="set_disconnect_spotify" formatted="false">"Spotify را قطع کنید؟"</string>
+    <string name="player_dismiss_error" formatted="false">"رد کردن خطا"</string>
+    <string name="set_atmos_sub" formatted="false">"Dolby Atmos (صوتی فراگیر فضایی)"</string>
+    <string name="profile_do_not_show_again" formatted="false">"دیگر نشان نده"</string>
+    <string name="common_downloads" formatted="false">"دانلودها"</string>
+    <string name="player_echo_freeze_tail" formatted="false">"ECHO FREEZE TAIL"</string>
+    <string name="set_edit_streaming_addon" formatted="false">"افزونه جریانی را ویرایش کنید"</string>
+    <string name="set_enabled" formatted="false">"فعال شد"</string>
+    <string name="player_engine_routing" formatted="false">"مسیریابی موتور"</string>
+    <string name="set_engine_routing" formatted="false">"مسیریابی موتور"</string>
+    <string name="mod_service_url_hint" formatted="false">"URL سرویس Addon شخصی خود را وارد کنید (به عنوان مثال http://10.0.2.2:8787/a/&lt;token&gt;/ یا میزبان سفارشی):"</string>
+    <string name="player_exit_fullscreen" formatted="false">"از تمام صفحه خارج شوید"</string>
+    <string name="set_canvas_sub" formatted="false">"ویدیوهای تصویری حلقه‌دار Spotify را در پس‌زمینه واکشی و پخش کنید"</string>
+    <string name="player_find_the_right_video" formatted="false">"ویدیوی مناسب را پیدا کنید"</string>
+    <string name="player_finding_related">"یافتن آهنگ های مشابه برای %1$s…"</string>
+    <string name="player_focus_mode" formatted="false">"حالت فوکوس"</string>
+    <string name="player_free" formatted="false">"رایگان"</string>
+    <string name="haptics_strong_sub" formatted="false">"100% kick کامل برای افت باس سنگین &amp; گذرا"</string>
+    <string name="player_full_hd" formatted="false">"فول اچ دی"</string>
+    <string name="haptics_full_range_sub" formatted="false">"شیرهای پر دامنه و بافت های ریتمیک"</string>
+    <string name="haptics_strong_pulses" formatted="false">"پالس های با قدرت کامل برای افت باس."</string>
+    <string name="player_fullscreen_lyrics" formatted="false">"متن ترانه تمام صفحه"</string>
+    <string name="profile_get_better_recommendations" formatted="false">"توصیه های بهتری دریافت کنید"</string>
+    <string name="set_community_support_sub" formatted="false">"کمک هم‌زمان دریافت کنید، اشکالات را گزارش کنید، نسخه‌های جدید را کشف کنید و مستقیماً با جامعه توسعه‌دهندگان ارتباط برقرار کنید."</string>
+    <string name="set_haptic_mode" formatted="false">"حالت لمسی"</string>
+    <string name="haptics_usb_paused" formatted="false">"وقتی بای پس Bit-Perfect USB DAC فعال است، هاپتیک به حالت تعلیق درآمد"</string>
+    <string name="set_hardware" formatted="false">"سخت افزار"</string>
+    <string name="haptics_auto_sub" formatted="false">"Hardware Haptic Generator for Whole Song. DSP برای حالت های فیلتر شده"</string>
+    <string name="haptics_dsp_fallback" formatted="false">"سخت افزار در دسترس نیست · با استفاده از DSP"</string>
+    <string name="set_hi_res_24_bit_192_khz_flac" formatted="false">"Hi-Res (24 بیت / 192 کیلوهرتز FLAC)"</string>
+    <string name="set_hi_res_24_bit_96_khz_flac" formatted="false">"Hi-Res (24 بیت / 96 کیلوهرتز FLAC)"</string>
+    <string name="set_hi_res_audio" formatted="false">"صوتی Hi-Res"</string>
+    <string name="set_hi_res_audio_max" formatted="false">"صوتی Hi-Res (حداکثر)"</string>
+    <string name="set_hi_res_lossless" formatted="false">"Hi-Res Lossless"</string>
+    <string name="set_hide" formatted="false">"پنهان کردن"</string>
+    <string name="player_high_definition" formatted="false">"کیفیت بالا"</string>
+    <string name="player_hpf_value_hz_q_1_35">"HPF: %1$sHz (Q=1.35)"</string>
+    <string name="set_http_addon" formatted="false">"افزونه HTTP"</string>
+    <string name="set_token" formatted="false">"توکن sp_dc را وارد کنید"</string>
+    <string name="set_import_sub" formatted="false">"لیست های پخش Spotify و آهنگ های پسندیده خود را به کتابخانه این برنامه وارد کنید"</string>
+    <string name="player_in_app_volume" formatted="false">"حجم درون برنامه"</string>
+    <string name="set_jam_session_info">"در جلسه: #%1$s • %2$s با هم گوش می دهیم"</string>
+    <string name="player_pitch_sub" formatted="false">"تمپو و کشش زمین مستقل"</string>
+    <string name="set_india" formatted="false">"هندوستان"</string>
+    <string name="player_intensity" formatted="false">"شدت"</string>
+    <string name="profile_join_support" formatted="false">"به پشتیبانی بپیوندید"</string>
+    <string name="set_sync_library_sub" formatted="false">"کتابخانه YT Music خود را با LastWave همگام نگه دارید"</string>
+    <string name="player_kick_cue_value_ms">"KICK CUE +%1$sms"</string>
+    <string name="auth_lastfm_password_privacy_sub" formatted="false">"Last.fm فقط اجازه می دهد تا از طریق یک جلسه امضا شده اسکروب کنید، و تنها راه برای دریافت آن بدون مرورگر، رمز عبور است. یک بار، مستقیماً از طریق HTTPS به Last.fm ارسال می‌شود و هرگز ذخیره نمی‌شود."</string>
+    <string name="set_sync_retry" formatted="false">"آخرین پاس ناموفق - به طور خودکار دوباره امتحان می شود"</string>
+    <string name="profile_lastwave_discord" formatted="false">"LastWave Discord"</string>
+    <string name="haptics_vocals_sub" formatted="false">"عبارت آوازی اصلی · 300–3200 هرتز"</string>
+    <string name="player_likely_match" formatted="false">" • تطابق احتمالی"</string>
+    <string name="player_linked" formatted="false">"پیوند داده شده است"</string>
+    <string name="jam_listen_together" formatted="false">"با هم گوش کنید"</string>
+    <string name="common_listening_stats" formatted="false">"آمار گوش دادن"</string>
+    <string name="youtube_login_personalization_sub" formatted="false">"برای دریافت آهنگ‌ها و صف‌های شخصی‌شده، به YouTube Music وارد شوید یا یک حساب کاربری رایگان ایجاد کنید."</string>
+    <string name="set_data_saver_sub" formatted="false">"صدای کم بیت برای کاهش استفاده از داده تلفن همراه"</string>
+    <string name="player_lpf_value_hz">"LPF: %1$sHz"</string>
+    <string name="player_lpf_20khz_open" formatted="false">"LPF: 20 کیلوهرتز باز"</string>
+    <string name="player_lyrics_options" formatted="false">"گزینه های متن ترانه"</string>
+    <string name="common_lyrics_style" formatted="false">"سبک شعر"</string>
+    <string name="profile_material_you_apps" formatted="false">"برنامه های Material You"</string>
+    <string name="profile_material_you_channel" formatted="false">"کانال متریال شما"</string>
+    <string name="player_minimize_to_player" formatted="false">"به حداقل رساندن به Now Playing"</string>
+    <string name="set_more_from_us" formatted="false">"بیشتر از ما"</string>
+    <string name="common_music_haptics" formatted="false">"موسیقی هپتیک"</string>
+    <string name="haptics_native_filters" formatted="false">"بومی برای کل آهنگ. DSP برای فیلترها"</string>
+    <string name="profile_browser_hint" formatted="false">"هیچ مرورگری برای باز کردن پیوند موجود نیست"</string>
+    <string name="profile_no_browser" formatted="false">"مرورگر یا برنامه تلگرام موجود نیست"</string>
+    <string name="video_no_match_hint" formatted="false">"هیچ منطبق احتمالی یافت نشد. لینک دقیق یوتیوب را در بالا قرار دهید."</string>
+    <string name="pl_create_hint" formatted="false">"هنوز لیست پخشی وجود ندارد. اولین لیست پخش خود را در زیر ایجاد کنید."</string>
+    <string name="profile_ok_thanks" formatted="false">"باشه، ممنون"</string>
+    <string name="set_local_stats_sub" formatted="false">"اختیاری • در صورت قطع ارتباط، آمار از گوش دادن محلی استفاده می کند"</string>
+    <string name="player_origin" formatted="false">"مبدا"</string>
+    <string name="set_token_sub" formatted="false">"به جای ورود به اینجا، یک کوکی جلسه را از مرورگر خود جایگذاری کنید"</string>
+    <string name="video_link_hint" formatted="false">"پیوند YouTube یا شناسه ویدیوی ۱۱ نویسه‌ای را جای‌گذاری کنید"</string>
+    <string name="player_pause_on_battery_saver" formatted="false">"توقف در صرفه جویی در باتری"</string>
+    <string name="set_pause_on_battery_saver" formatted="false">"توقف موقت در «بهینه‌سازی باتری»."</string>
+    <string name="haptics_usb_paused_label" formatted="false">"موقتاً متوقف شد (انحصاری USB DAC فعال)"</string>
+    <string name="set_bit_perfect_paused" formatted="false">"وقتی Bit-Perfect فعال است، متوقف شد"</string>
+    <string name="haptics_paused" formatted="false">"زمانی که بای پس Bit-Perfect USB DAC فعال است، متوقف شد"</string>
+    <string name="haptics_sub" formatted="false">"همگام سازی ریتم فیزیکی از طریق موتور لمسی"</string>
+    <string name="set_haptics_sub" formatted="false">"همگام سازی ریتم فیزیکی از طریق موتور لمسی گوشی"</string>
+    <string name="set_haptics_active" formatted="false">"همگام سازی ریتم فیزیکی از طریق موتور لمسی گوشی (فعال)"</string>
+    <string name="video_pick_hint">"آپلود صحیح را برای %1$s انتخاب کنید. انتخاب شما برای این آهنگ ذخیره شده است."</string>
+    <string name="player_pitch" formatted="false">"زمین"</string>
+    <string name="player_play_music" formatted="false">"پخش موسیقی"</string>
+    <string name="player_playback_speed" formatted="false">"سرعت پخش"</string>
+    <string name="set_auto_upgrade_hi_res" formatted="false">"شروع پخش"</string>
+    <string name="set_playback_and_ui" formatted="false">"پخش &amp; UI"</string>
+    <string name="pl_playlist_saved" formatted="false">"لیست پخش ذخیره شد!"</string>
+    <string name="player_precision_dsp_active" formatted="false">"DSP دقیق فعال است"</string>
+    <string name="set_haptics_dsp" formatted="false">"موتور Precision Media3 DSP فعال است"</string>
+    <string name="haptics_dsp_sub" formatted="false">"آنالایزر گذرا Precision Media3 (سازگار در همه دستگاه ها)"</string>
+    <string name="set_prefer_canvas" formatted="false">"Spotify Canvas را ترجیح دهید"</string>
+    <string name="haptics_battery_sub" formatted="false">"وقتی Android Power Saver فعال است باتری را حفظ می کند"</string>
+    <string name="player_quad_hd_2k" formatted="false">"چهار اچ دی 2K"</string>
+    <string name="player_queue_mix_count">"صف به ترکیبی از آهنگ های %1$s تغییر یافت"</string>
+    <string name="common_quick_actions" formatted="false">"اقدامات سریع"</string>
+    <string name="set_rejected_value">"رد شده: %1$s"</string>
+    <string name="player_remove_from_youtube_liked" formatted="false">"حذف از YouTube لایک شده"</string>
+    <string name="player_reset_speed_and_pitch" formatted="false">"سرعت و زیر و بم را بازنشانی کنید"</string>
+    <string name="set_restore_backup" formatted="false">"نسخه پشتیبان بازیابی شود؟"</string>
+    <string name="set_search_downloaded_albums" formatted="false">"جستجوی آلبوم های دانلود شده..."</string>
+    <string name="set_search_downloaded_artists" formatted="false">"جستجوی هنرمندان دانلود شده..."</string>
+    <string name="search_search_for_value">"جستجوی \"%1$s\""</string>
+    <string name="pl_search_playlists" formatted="false">"جستجو در لیست پخش..."</string>
+    <string name="set_search_songs_artists_albums" formatted="false">"جستجوی آهنگ ها، هنرمندان، آلبوم ها..."</string>
+    <string name="player_searching_youtube_for_value">"در حال جستجوی YouTube برای %1$s…"</string>
+    <string name="set_download_format_sub" formatted="false">"عمق بیت با وضوح صوتی آفلاین &amp; را انتخاب کنید"</string>
+    <string name="set_sync_playlists_sub" formatted="false">"لیست‌های پخش انتخابی 24/7 به حساب شما منعکس می‌شود"</string>
+    <string name="set_services_and_add_ons" formatted="false">"خدمات افزونه های &amp;"</string>
+    <string name="set_session_token" formatted="false">"نشانه جلسه"</string>
+    <string name="set_account_sub" formatted="false">"برای فعال کردن حلقه‌های ویدیویی رسمی Spotify Canvas همگام‌سازی کتابخانه &amp; وارد شوید"</string>
+    <string name="set_crossfade_time">"انتقال صاف بین آهنگ ها • %1$s ثانیه"</string>
+    <string name="set_spatial_audio_sub" formatted="false">"صوتی فراگیر فضایی • صوتی اصلی"</string>
+    <string name="player_speed_and_pitch" formatted="false">"سرعت &amp; Pitch"</string>
+    <string name="set_spotify_account" formatted="false">"حساب Spotify"</string>
+    <string name="set_canvas" formatted="false">"Spotify Canvas (ویدئوهای پس زمینه حلقه زدن)"</string>
+    <string name="set_standard_320_kbps_mp3" formatted="false">"استاندارد (320 کیلوبیت بر ثانیه MP3)"</string>
+    <string name="player_standard_definition" formatted="false">"تعریف استاندارد"</string>
+    <string name="set_standard_quality" formatted="false">"کیفیت استاندارد"</string>
+    <string name="player_standby_deck_empty" formatted="false">"عرشه آماده به کار خالی است"</string>
+    <string name="common_statistics" formatted="false">"آمار"</string>
+    <string name="set_radio_off_sub" formatted="false">"هنگامی که صف به پایان می رسد، توقف کنید. هیچ چیز به طور خودکار اضافه نمی شود"</string>
+    <string name="profile_stream_to_tv_or_speaker" formatted="false">"پخش جریانی به تلویزیون یا بلندگو"</string>
+    <string name="set_streaming_addons" formatted="false">"افزودنی های جریانی"</string>
+    <string name="set_haptics_light_sub" formatted="false">"35% pulse ظریف برای گوش دادن آرام"</string>
+    <string name="haptics_light_pulses" formatted="false">"نبض های ظریف برای گوش دادن آرام."</string>
+    <string name="haptics_battery_hint" formatted="false">"برای صرفه جویی در مصرف انرژی، هاپتیک ها را تعلیق کنید"</string>
+    <string name="player_sync_offset" formatted="false">"همگام سازی افست"</string>
+    <string name="set_sync_playlist_json" formatted="false">"فهرست پخش JSON همگام‌سازی شود؟"</string>
+    <string name="set_sync_playlist_progress">"همگام سازی %1$s/%2$s • %3$s"</string>
+    <string name="set_system_and_about" formatted="false">"درباره سیستم &amp;"</string>
+    <string name="player_tail_55_freeze" formatted="false">"دم: 55% Freeze"</string>
+    <string name="player_tail_dry" formatted="false">"دم: خشک"</string>
+    <string name="profile_take_me_to_yt_music_login" formatted="false">"مرا به ورود به سیستم YT Music ببرید"</string>
+    <string name="mod_parallel_sources_sub" formatted="false">"درخواست‌ها را مستقیماً از خدمات Addon شخصی یا اجتماعی دریافت کنید. چندین افزونه فعال به طور همزمان برای بهترین جریان صوتی پرس و جو کنید."</string>
+    <string name="set_tap_to_download_value">"برای دانلود %1$s ضربه بزنید"</string>
+    <string name="set_tap_to_download_new_version" formatted="false">"برای دانلود نسخه جدید ضربه بزنید"</string>
+    <string name="set_tap_to_manage_session" formatted="false">"برای مدیریت جلسه ضربه بزنید"</string>
+    <string name="player_tap_to_retry" formatted="false">"برای امتحان مجدد ضربه بزنید"</string>
+    <string name="profile_telegram_support" formatted="false">"پشتیبانی تلگرام"</string>
+    <string name="player_tempo_and_pitch_linked" formatted="false">"آهنگ Tempo &amp; پیوند داده شد"</string>
+    <string name="player_text_size" formatted="false">"اندازه متن"</string>
+    <string name="pl_merge_confirm">"با این کار لیست(های) پخش %1$s از فایل JSON محلی ادغام می شود و همگام سازی خودکار دوباره وصل می شود."</string>
+    <string name="spotify_disconnect_confirm" formatted="false">"این جلسه Spotify شما را حذف می کند و شما را از سیستم خارج می کند. حلقه‌های بوم Spotify و لیست‌های پخش همگام‌سازی شده تا زمانی که دوباره وصل نشوید غیرفعال می‌شوند."</string>
+    <string name="set_backup_replace_confirmation">"با این کار لیست(های) پخش %1$s و تمام تنظیمات فایل پشتیبان جایگزین داده های فعلی شما می شود."</string>
+    <string name="player_track_count_unavailable" formatted="false">"تعداد آهنگ در دسترس نیست"</string>
+    <string name="set_transition_duration" formatted="false">"مدت زمان انتقال"</string>
+    <string name="player_ultra_hd_4k" formatted="false">"Ultra HD 4K"</string>
+    <string name="haptics_fallback" formatted="false">"در این سخت افزار در دسترس نیست (برگشت به DSP)"</string>
+    <string name="pl_unknown_album" formatted="false">"آلبوم ناشناس"</string>
+    <string name="pl_unknown_artist" formatted="false">"هنرمند ناشناس"</string>
+    <string name="set_unreachable_value">"غیرقابل دسترس: %1$s"</string>
+    <string name="dl_hires_quality_sub" formatted="false">"تا 24 بیت / 192 کیلوهرتز • FLAC بدون اتلاف"</string>
+    <string name="dl_studio_quality_sub" formatted="false">"حداکثر 24 بیت / 192 کیلوهرتز • Studio Master FLAC"</string>
+    <string name="set_up_to_320_kbps_mp3_aac" formatted="false">"حداکثر 320 کیلوبیت در ثانیه • MP3 / AAC"</string>
+    <string name="set_update_available" formatted="false">"به روز رسانی موجود است!"</string>
+    <string name="set_update_available_value_v_value">"به‌روزرسانی موجود (%1$s) • v%2$s"</string>
+    <string name="set_update_ready_value">"به‌روزرسانی آماده (%1$s)"</string>
+    <string name="player_use_this_link" formatted="false">"از این لینک استفاده کنید"</string>
+    <string name="set_version_value">"نسخه %1$s"</string>
+    <string name="update_install_ready">"نسخه %1$s آماده نصب است"</string>
+    <string name="set_vibration_intensity" formatted="false">"شدت ارتعاش"</string>
+    <string name="player_video" formatted="false">"ویدئو"</string>
+    <string name="player_video_id_value">"شناسه ویدیو: %1$s"</string>
+    <string name="player_video_search_failed" formatted="false">"جستجوی ویدیو انجام نشد"</string>
+    <string name="player_vocals_only" formatted="false">"فقط آواز"</string>
+    <string name="player_audio_sub" formatted="false">"حجم، انتقال بدون درز سرعت &amp;"</string>
+    <string name="auth_browser_wait" formatted="false">"در حال انتظار برای تایید در مرورگر…"</string>
+    <string name="set_radio_on_sub" formatted="false">"وقتی صف به پایان رسید، به پخش آهنگ های مشابه ادامه دهید"</string>
+    <string name="player_whole_song" formatted="false">"آهنگ کامل"</string>
+    <string name="set_wifi_streaming_quality_label" formatted="false">"کیفیت پخش وای فای"</string>
+    <string name="set_import" formatted="false">"لیست های پخش Spotify شما"</string>
+    <string name="profile_top_artists_tracks_recaps" formatted="false">"هنرمندان برتر شما، خلاصه‌های &amp; را دنبال می‌کنند"</string>
+    <string name="set_youtube_music_account" formatted="false">"حساب YouTube Music"</string>
+    <string name="set_download_quality_fallback_sub" formatted="false">"YouTube Music کاملاً همانطور که هست دانلود می شود (هرگز ارتقا نمی یابد). Dolby Atmos فقط در صورت انتخاب دانلود می شود — در غیر این صورت هرگز دانلود نمی شود. Atmos به Hi-Res → CD → 320 kbps → YouTube برمی گردد. Hi-Res به سطوح پایین تر می رسد، سپس YouTube آخرین."</string>
+    <string name="set_streaming_quality_fallback_sub" formatted="false">"YouTube Music دقیقاً همانطور که هست بازی می کند (هرگز ارتقا نمی یابد). Dolby Atmos فقط در صورت انتخاب پخش می شود - در غیر این صورت هرگز پخش نمی شود. Atmos به Hi-Res → CD → 320 kbps → YouTube برمی گردد. Hi-Res پایین می آید تا سطوح بدون ضرر را پایین بیاورد، سپس YouTube آخرین."</string>
+    <string name="player_youtube_video_link_or_id" formatted="false">"پیوند ویدیوی یوتیوب یا شناسه"</string>
+    <string name="pl_value_folders">"پوشه های %1$s"</string>
+    <string name="dl_song_artist_storage_summary">"آهنگ های %1$s • هنرمندان %2$s • %3$s"</string>
+    <string name="set_20s">"دهه 20"</string>
+    <string name="set_30s">"دهه 30"</string>
+    <string name="addon_active_connected">فعال و متصل</string>
+    <string name="addon_active_connected_info">فعال و متصل • %1$s</string>
+    <string name="lyrics_contribute">مشارکت در اشعار</string>
+    <string name="lyrics_contribute_on">اشعار و کد آهنگ های همگام سازی شده را که برنامه پیدا می کند با متن ترانه LastWave به اشتراک بگذارید</string>
+    <string name="lyrics_contribute_off">هیچ چیز مشترک نیست</string>
+    <string name="jiosaavn_enabled_sub">فعال • بازگشتی اصلی JioSaavn</string>
+    <string name="jiosaavn_disabled_sub">غیر فعال • JioSaavn استفاده نخواهد شد</string>
+    <!-- Listening statistics. Translations are managed through Crowdin. -->
+    <string name="stats_refresh">تازه کردن آمار</string>
+    <string name="stats_loading">خواندن تاریخچه شنیداری شما</string>
+    <string name="stats_retry">دوباره امتحان کنید</string>
+    <string name="stats_plays">پخش می کند</string>
+    <string name="stats_recorded_time">زمان ثبت شده</string>
+    <string name="stats_active_days">روزهای فعال</string>
+    <string name="stats_syncing">همگام سازی تاریخچه ListenBrainz</string>
+    <string name="stats_import_title">داده های محلی ListenBrainz -&gt;</string>
+    <string name="stats_import_hint">گوش های ListenBrainz خود را مستقیماً به آمار محلی وارد کنید.</string>
+    <string name="stats_empty">گوش دادن بعدی شما داستان را شروع می کند</string>
+    <string name="stats_empty_local">موسیقی را با LastWave پخش کنید یا تاریخچه ListenBrainz خود را از تنظیمات -&gt; Scrobblers -&gt; ListenBrainz ذخیره کنید.</string>
+    <string name="stats_empty_remote">در این محدوده هیچ گوشه‌ای با تاریخ وجود ندارد. همه زمان ها را امتحان کنید یا منبع دیگری را انتخاب کنید.</string>
+    <string name="stats_timeline">جدول زمانی گوش دادن</string>
+    <string name="stats_bar_hint">روی یک نوار ضربه بزنید تا ارزش آن را ببینید</string>
+    <string name="stats_sessions_title">بینش جلسه</string>
+    <string name="stats_sessions">جلسات</string>
+    <string name="stats_avg_session">میانگین جلسه</string>
+    <string name="stats_longest">طولانی ترین</string>
+    <string name="stats_best_day">بهترین روز</string>
+    <string name="stats_rotation">فوکوس چرخشی</string>
+    <string name="stats_on_repeat">در تکرار</string>
+    <string name="stats_provider">ارائه دهنده آمار را انتخاب کنید</string>
+    <string name="stats_top_share">3 سهم برتر</string>
+    <string name="stats_records">سوابق شخصی</string>
+    <string name="stats_best_week">بهترین هفته</string>
+    <string name="stats_best_month">بهترین ماه</string>
+    <string name="stats_longest_streak">طولانی ترین دوره</string>
+    <string name="stats_weekly_rhythm">ریتم هفتگی</string>
+    <string name="stats_weekday_avg">میانگین روز هفته</string>
+    <string name="stats_weekend_avg">میانگین آخر هفته</string>
+    <string name="stats_month_compare">این ماه در مقابل ماه گذشته</string>
+    <string name="stats_this_month">این ماه</string>
+    <string name="stats_last_month">ماه گذشته</string>
+    <string name="stats_hourly_rhythm">ریتم ساعتی</string>
+    <string name="stats_hourly_hint">فرکانس گوش دادن به ساعت در تمام جلسات ضبط شده.</string>
+    <string name="stats_heatmap">12 هفته گذشته</string>
+    <string name="stats_heatmap_hint">فعالیت شنیداری روزانه در طول 3 ماه گذشته.</string>
+    <string name="stats_less">کمتر</string>
+    <string name="stats_more">بیشتر</string>
+    <string name="stats_consistency">ثبات ریتم &amp;</string>
+    <string name="stats_consistency_hint">تجزیه و تحلیل جریان الهام گرفته از ردیاب خواب</string>
+    <string name="stats_score">امتیاز</string>
+    <string name="stats_avg_session_title">میانگین جلسه</string>
+    <string name="stats_streak">رگه</string>
+    <string name="stats_active_days_title">روزهای فعال</string>
+    <string name="stats_stages">مراحل گوش دادن</string>
+    <string name="stats_stages_hint">تمرکز عمیق در مقابل جریان روزانه در مقابل کشف</string>
+    <string name="stats_session_rate">%1$d (%2$s/روز)</string>
+    <string name="stats_rotation_count">آهنگ های %1$d · میانگین پخش %2$s</string>
+    <string name="stats_top_track">آهنگ برتر (%1$d%%)</string>
+    <string name="stats_no_songs">هیچ رتبه بندی آهنگی برای این محدوده موجود نیست.</string>
+    <string name="stats_no_artists">هیچ رتبه‌بندی هنرمندی برای این محدوده موجود نیست.</string>
+    <string name="stats_no_albums">هیچ رتبه بندی آلبومی برای این محدوده موجود نیست.</string>
+    <string name="stats_no_genres">هیچ رتبه بندی ژانری برای این محدوده موجود نیست.</string>
+    <!-- Keep mood resources in a source file collected by Crowdin. -->
+    <string name="moods_title">Moods ژانرهای &amp;</string>
+    <string name="moods_open_all">همه حالات و ژانرها را مرور کنید</string>
+    <string name="moods_load_failed">این صفحه بارگیری نشد. دوباره امتحان کنید.</string>
+    <string name="moods_empty">فعلا اینجا چیزی نیست بعداً دوباره امتحان کنید.</string>
+    <string name="moods_retry">دوباره امتحان کنید</string>
+    <string name="moods_loading">در حال بارگیری حالات و ژانرها</string>
+</resources>

@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="release_notifications_channel">Bản phát hành nhạc mới</string>
+    <string name="release_notifications_description">Nhạc mới từ bảng tin phát hành mới trên YouTube Music của bạn</string>
+    <string name="release_notifications_title">Đã có nhạc mới</string>
+</resources>

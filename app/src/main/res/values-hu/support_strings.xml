@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="support_title">Az LastWave támogatása</string>
+    <string name="support_eyebrow">Tetszik az LastWave?</string>
+    <string name="support_headline">Támogassa az LastWave fejlesztését!</string>
+    <string name="support_body">Az LastWave örökre ingyenes marad. Egy csillag vagy bármilyen adomány segít fenntartani a zene áramlását. Köszönöm, hogy itt vagy.</string>
+    <string name="support_donate">Adományozni</string>
+    <string name="support_star">Csillagozza meg a repót</string>
+    <string name="support_opt_out">Ne mutasd újra</string>
+    <string name="support_close">Zárja be a támogatási kártyát</string>
+    <plurals name="support_close_countdown">
+        <item quantity="one">Close available in %1$d second</item>
+        <item quantity="other">Close available in %1$d seconds</item>
+    </plurals>
+    <string name="support_expand_short">Vessen egy pillantást</string>
+    <string name="support_donate_title">Jöjjenek a hullámok</string>
+    <string name="support_donate_body">Válassza ki az LastWave támogatásának módját. Minden apróság sokat jelent.</string>
+    <string name="support_back">Vissza a támogatási lehetőségekhez</string>
+    <string name="support_coffee">Vegyél nekem egy kávét</string>
+    <string name="support_crypto">Crypto</string>
+    <string name="support_crypto_network_hint">csak USDT. Küldés előtt válassza ki a megfelelő hálózatot.</string>
+    <string name="support_usdt_network">USDT · %1$s</string>
+    <string name="support_copy_address">Másolja az %1$s címet</string>
+    <string name="support_copied">Másolva</string>
+</resources>

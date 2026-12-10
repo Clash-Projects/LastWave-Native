@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="companion_library_description">Sloučit playlisty, oblíbené skladby a historii poslouchání s Vaším PC. Skladby, které existují na jednom ze zařízení, mohou být přidány zpět během synchronizace.</string>
+    <string name="companion_library_sync">Synchronizovat knihovnu</string>
+    <string name="companion_library_syncing">Synchronizace knihovny…</string>
+    <string name="companion_library_done">Synchronizovány knihovny.</string>
+    <string name="companion_library_disabled">Povolit synchronizaci knihovny v nastavení plochy na vašem PC.</string>
+    <string name="companion_library_too_large">Knihovna je pro tuto synchronizaci příliš velká.</string>
+    <string name="companion_library_failed">Knihovnu nelze synchronizovat. Zkuste to znovu po připojení obou aplikací.</string>
+    <string name="companion_title">Dálkový ovladač</string>
+    <string name="companion_settings_subtitle">Ovládání plochy LastWave ve vaší místní síti</string>
+    <string name="companion_back">Zpět</string>
+    <string name="companion_connected">Připojeno k %1$s</string>
+    <string name="companion_connecting">Připojuji se k %1$s</string>
+    <string name="companion_forget">Zapomenout plochu</string>
+    <string name="companion_pair_instructions">Na vašem počítači otevřete nastavení LastWave → Integrace → Desktop remote a zobrazí párování QR kódu. Připojte obě zařízení ke stejné síti.</string>
+    <string name="companion_scan">Scan QR code</string>
+    <string name="companion_scan_prompt">Naskenovat QR kód zobrazený na ploše LastWave</string>
+    <string name="companion_manual_pair">Zadejte kód ručně</string>
+    <string name="companion_code">Pairing code</string>
+    <string name="companion_pair">Pár</string>
+    <string name="companion_pairing">Pairing…</string>
+    <string name="companion_invalid_code">Zadejte celý párovací kód zobrazený na vaší ploše.</string>
+    <string name="companion_expired_code">Tento kód je neplatný nebo vypršel. Vytvořte nový kód na vaší ploše.</string>
+    <string name="companion_pairing_revoked">Plošina odvolala toto párování. Pro opětovné připojení vytvořte nový párovací kód.</string>
+    <string name="companion_desktop_unreachable">Nelze dosáhnout plochy LastWave. Ujistěte se, že je otevřená a obě zařízení jsou na stejné síti.</string>
+    <string name="companion_certificate_changed">Identita plochy se neshoduje se spárováním. Zkontrolujte adresu a znovu spárujte z vlastní plochy.</string>
+    <string name="companion_selection_changed">Tento výběr byl změněn na ploše. Zkuste to znovu z aktualizované fronty nebo hledání.</string>
+    <string name="companion_up_next">Další</string>
+    <string name="companion_queue_empty">Fronta pro stolní počítače je prázdná.</string>
+    <string name="companion_add_tracks">Přidat skladby</string>
+    <string name="companion_search_label">Hledat skladby na ploše</string>
+    <string name="companion_search">Hledat</string>
+    <string name="companion_search_empty">Nenalezeny žádné skladby.</string>
+    <string name="companion_queue_add">Přidat</string>
+    <string name="companion_seek">Pozice přehrávání</string>
+    <string name="companion_volume">Hlasitost plochy</string>
+    <string name="companion_no_track">Nic nehraje na ploše</string>
+    <string name="companion_buffering">Ukládání do vyrovnávací paměti…</string>
+    <string name="companion_previous">Předchozí skladba</string>
+    <string name="companion_next">Další skladba</string>
+    <string name="companion_play">Hrát</string>
+    <string name="companion_pause">Pozastavit</string>
+</resources>

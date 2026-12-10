@@ -1,0 +1,404 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- UI text only. Keep brand names and symbolic controls such as +10s unchanged. -->
+    <string name="set_stats_source_sub" formatted="false">"Válassza ki, hogy melyik forrás működteti a Statisztika lapot."</string>
+    <string name="set_video_crop_sub" formatted="false">"Vágja le a zenei videókat, hogy megtöltse a lejátszót, lágy elmosódással a műalkotás alatt"</string>
+    <string name="ui_follows_player_1_s">"Most lejátszott követések • %1$s"</string>
+    <string name="set_music_video_full_bleed" formatted="false">"Teljes képernyős zenei videó"</string>
+    <string name="ui_importing_listening_history" formatted="false">"Hallgatási előzmények importálása"</string>
+    <string name="listenbrainz_local_history" formatted="false">"ListenBrainz előzmények ezen az eszközön"</string>
+    <string name="set_lyrics_rotating_bg" formatted="false">"Dalszöveg háttér"</string>
+    <string name="ui_resume_import" formatted="false">"Importálás folytatása"</string>
+    <string name="stats_history_sub" formatted="false">"Mentse el teljes hallgatási előzményeit offline helyi statisztikákhoz. Az eredeti dátumok megmaradnak; az újbóli szinkronizálás kihagyja a duplikációkat."</string>
+    <string name="set_stats_provider" formatted="false">"Statisztikai szolgáltató"</string>
+    <string name="ui_sync_history_to_local" formatted="false">"Az előzmények szinkronizálása a Helyi szolgáltatással"</string>
+    <string name="ui_unable_to_read_this_image" formatted="false">"A kép nem olvasható"</string>
+    <string name="set_display_and_offline">"&amp; offline megjelenítése"</string>
+    <string name="set_bg_and_colors">"Háttér &amp; színek"</string>
+    <string name="player_value_selected">"%1$s kiválasztva"</string>
+    <string name="set_library_sub">"%1$s dalok letöltve • Importálás, Otthoni elrendezés"</string>
+    <string name="player_value_already_added">"%1$s • Már hozzáadva"</string>
+    <string name="player_value_checking_contents">"%1$s • Tartalom ellenőrzése..."</string>
+    <string name="set_aligned_by_singer_side" formatted="false">"Énekes oldalra igazítva"</string>
+    <string name="set_lyrics_center_alignment_label" formatted="false">"Középre igazított dalszöveg"</string>
+    <string name="set_centered_on_screen" formatted="false">"A képernyő közepén"</string>
+    <string name="dl_quality_ask_sub" formatted="false">"Minden letöltés előtt válasszon minőséget"</string>
+    <string name="dsd_mode_hint" formatted="false">"Válassza ki, hogyan továbbítsa az 1 bites DSD hangot a lejátszóeszközre:"</string>
+    <string name="usb_volume_hint" formatted="false">"Válassza ki, hogyan szabályozza a hangerőt az exkluzív USB-lejátszás során:"</string>
+    <string name="set_classic_bottom_player_card" formatted="false">"Klasszikus alsó most játékkártya"</string>
+    <string name="set_collaboration_and_social" formatted="false">"Együttműködés &amp; Social"</string>
+    <string name="set_collapse_app_icons" formatted="false">"Alkalmazásikonok összecsukása"</string>
+    <string name="set_collapse_transition_duration" formatted="false">"Az átmenet időtartamának összecsukása"</string>
+    <string name="set_controls_and_layout" formatted="false">"Vezérli az &amp; elrendezést"</string>
+    <string name="set_dsd_output_mode" formatted="false">"DSD kimeneti mód"</string>
+    <string name="set_decimate_to_32_bit_float_pcm" formatted="false">"Tizedelés 32 bites Float PCM-re"</string>
+    <string name="usb_direct_sub" formatted="false">"Közvetlen bit-tökéletes adatfolyam az USB DAC-okhoz"</string>
+    <string name="player_exit_fullscreen_lyrics" formatted="false">"Lépjen ki a teljes képernyős dalszövegekből"</string>
+    <string name="set_expand_app_icons" formatted="false">"Bontsa ki az alkalmazásikonokat"</string>
+    <string name="set_expand_transition_duration" formatted="false">"Az átmenet időtartamának bővítése"</string>
+    <string name="set_lyrics_button_mode" formatted="false">"Lebegő gomb mód aktív • A kártya elrejtve"</string>
+    <string name="set_home_and_organization" formatted="false">"Kezdőlap &amp; Szervezet"</string>
+    <string name="search_local_match" formatted="false">"HELYI MÉRKŐZÉS"</string>
+    <string name="player_lyrics" formatted="false">"SZÖVEG"</string>
+    <string name="set_line_by_line_synced_lyrics" formatted="false">"Soronként szinkronizált dalszöveg"</string>
+    <string name="set_lyrics_and_sync" formatted="false">"Dalszöveg &amp; Sync"</string>
+    <string name="player_lyrics_size_value_percent">"Dalszöveg mérete: %1$s%%"</string>
+    <string name="player_minimize_player" formatted="false">"Minimalizálja a játékost"</string>
+    <string name="set_monet_color_presets" formatted="false">"Monet színbeállítások"</string>
+    <string name="set_monet_color" formatted="false">"Monet dinamikus szín"</string>
+    <string name="set_mono" formatted="false">"Mono"</string>
+    <string name="common_player_heading" formatted="false">"MOST JÁTSZIK"</string>
+    <string name="set_bg_style" formatted="false">"Most lejátszás a háttérben"</string>
+    <string name="set_output_and_loudness" formatted="false">"&amp; hangerő kimenet"</string>
+    <string name="player_playing_queue" formatted="false">"JÁTÉKSOR"</string>
+    <string name="set_sync_status">"A lejátszási listák tükrözik az Ön fiókját • szinkronizált %1$s"</string>
+    <string name="set_karaoke_sub" formatted="false">"Valós idejű szótagszinkron &amp; karaoke kiemelés"</string>
+    <string name="player_repeat_all" formatted="false">"Ismételje meg az összeset"</string>
+    <string name="player_repeat_off" formatted="false">"Ismételje meg"</string>
+    <string name="player_repeat_one" formatted="false">"Ismételje meg az egyiket"</string>
+    <string name="player_shuffle_off" formatted="false">"Keverés kikapcsolva"</string>
+    <string name="player_shuffle_on" formatted="false">"Keverés bekapcsolva"</string>
+    <string name="search_top_album" formatted="false">"TOP ALBUM"</string>
+    <string name="search_top_artist" formatted="false">"LEGJOBB MŰVÉSZ"</string>
+    <string name="search_top_playlist" formatted="false">"LEGJOBB LEJÁTSZÁSI LISTA"</string>
+    <string name="search_top_podcast" formatted="false">"LEGJOBB PODCAST"</string>
+    <string name="search_top_song" formatted="false">"TOP DAL"</string>
+    <string name="set_usb_dac_volume_mode" formatted="false">"USB DAC Hangerő mód"</string>
+    <string name="search_user" formatted="false">"FELHASZNÁLÓ"</string>
+    <string name="set_about_sub">"v%1$s • Nyelv, közösség, forráskód"</string>
+    <string name="set_player_design">Lejátszás gombstílus</string>
+    <string name="profile_picture_change">Profilkép módosítása</string>
+    <string name="player_minimize_video_to_16_9">Minimalizálja a videót 16:9-re</string>
+    <string name="set_accent_color_label">Kiemelt szín</string>
+    <string name="set_color_sub">%1$s · előre beállított értékek és egyedi színek</string>
+    <string name="set_value_with_detail">%1$s (%2$s)</string>
+    <string name="set_import_lastfm_sub">Importálja az Last.fm scrollokat az ListenBrainz-be</string>
+    <string name="local_duration_hours_min">%1$sh %2$sm</string>
+    <string name="local_duration_min">%1$s min</string>
+    <string name="pl_artist_album_track_count">"%1$s albumok • %2$s"</string>
+    <string name="player_value_best_for_smooth_sync">"%1$s • A legjobb a sima szinkronizáláshoz"</string>
+    <string name="set_value_lossless_and_youtube">"%1$s • Veszteségmentes &amp; YouTube"</string>
+    <string name="pl_value_queued_next">"%1$s a következő a sorban"</string>
+    <string name="common_value_songs">"%1$s dalok"</string>
+    <string name="common_value_tracks">"%1$s sávok"</string>
+    <string name="common_1_song" formatted="false">"1 dal"</string>
+    <string name="common_1_track" formatted="false">"1 pálya"</string>
+    <string name="set_active_custom_dj_blend_value_s">"Aktív • Egyedi DJ keverék (%1$ss)"</string>
+    <string name="set_automix_auto" formatted="false">"Aktív • Kifejezéspáros átmenet (automatikus)"</string>
+    <string name="set_auto_quality_sub" formatted="false">"Alkalmazkodik a kapcsolathoz • A Wi-Fi minőségig"</string>
+    <string name="player_add" formatted="false">"Hozzáadás"</string>
+    <string name="mod_add_server_sub" formatted="false">"Adjon hozzá egy másik párhuzamos adatfolyam-kiegészítőszervert"</string>
+    <string name="player_add_another_copy" formatted="false">"Adjon hozzá egy másik példányt"</string>
+    <string name="set_add_key" formatted="false">"Kulcs hozzáadása"</string>
+    <string name="set_add_streaming_addon" formatted="false">"Streaming Addon hozzáadása"</string>
+    <string name="player_add_to_value">"Hozzáadás az %1$s-hez"</string>
+    <string name="player_add_to_youtube_liked" formatted="false">"Hozzáadás a YouTube-hoz"</string>
+    <string name="auth_api_key_hint" formatted="false">"Először adja hozzá az API-kulcsot alább, majd csatlakozzon."</string>
+    <string name="pl_added_value_tracks">"%1$s sávok hozzáadva"</string>
+    <string name="player_alignment" formatted="false">"Igazítás"</string>
+    <string name="player_already_liked" formatted="false">"Már tetszett"</string>
+    <string name="haptics_native_sub" formatted="false">"Android 12+ hardver HapticGenerator audio HAL-hoz csatlakoztatva"</string>
+    <string name="player_android_native_haptics" formatted="false">"Android natív haptics"</string>
+    <string name="profile_settings_sub" formatted="false">"Alkalmazásbeállítások és hangbeállítások"</string>
+    <string name="set_scrobbler_browser_approval_sub" formatted="false">"Jóváhagyása a böngészőben. Bármikor bonthatja a kapcsolatot – a statisztikák továbbra is helyi szinten működnek."</string>
+    <string name="set_prefer_canvas_sub" formatted="false">"Először kérdezze meg az Spotify-et, mielőtt az Apple Music, Tidal és közösségi alkotások előtt"</string>
+    <string name="player_audio_controls" formatted="false">"Hangvezérlők"</string>
+    <string name="set_automix" formatted="false">"AutoMix"</string>
+    <string name="set_autoplay_similar_songs" formatted="false">"Hasonló dalok automatikus lejátszása"</string>
+    <string name="player_back_to_player" formatted="false">"Vissza a lejátszóhoz"</string>
+    <string name="haptics_medium_sub" formatted="false">"Kiegyensúlyozott 65% pulse standard ritmusra hangolva"</string>
+    <string name="haptics_balanced_sub" formatted="false">"Kiegyensúlyozott pulzusok a mindennapi hallgatáshoz."</string>
+    <string name="player_bass_0db_punch" formatted="false">"Basszus: 0dB ütés!"</string>
+    <string name="player_bass_0db_unity" formatted="false">"Basszus: 0dB Unity"</string>
+    <string name="player_bass_18db_cut" formatted="false">"Basszus: -18dB Vágás"</string>
+    <string name="player_bass_18db_duck" formatted="false">"Basszus: -18dB Duck"</string>
+    <string name="set_haptics_mode_bass_and_beats" formatted="false">"Basszus &amp; Beats"</string>
+    <string name="player_bass_ducked" formatted="false">"Basszus: kacsázva"</string>
+    <string name="set_automix_sub" formatted="false">"Ütembe illő egyvelegek, amikor a dalok engedik, tiszta elhalványul, ha nem"</string>
+    <string name="set_button_player" formatted="false">"Gomb Most játszik"</string>
+    <string name="dl_cd_quality" formatted="false">"CD veszteségmentes (16 bites / 44,1 kHz FLAC)"</string>
+    <string name="set_mobile_quality" formatted="false">"Mobil streaming minőség"</string>
+    <string name="player_center" formatted="false">"Központ"</string>
+    <string name="set_change" formatted="false">"Változás"</string>
+    <string name="player_checking" formatted="false">"Ellenőrzés"</string>
+    <string name="set_checking_github_releases" formatted="false">"A GitHub-kiadások ellenőrzése..."</string>
+    <string name="player_choose_a_different_video" formatted="false">"Válassz másik videót"</string>
+    <string name="player_choose_a_video" formatted="false">"Válassz egy videót"</string>
+    <string name="pl_choose" formatted="false">"Válasszon ki egy vagy több lejátszási listát"</string>
+    <string name="set_quality_hint" formatted="false">"Válassza ki a kívánt minőséget ehhez a kapcsolathoz"</string>
+    <string name="player_choose_video" formatted="false">"Válassz videót"</string>
+    <string name="profile_clashprojects_on_telegram" formatted="false">"\@clashprojects a Telegramon"</string>
+    <string name="profile_clashprojects_support" formatted="false">"ClashProjects támogatás"</string>
+    <string name="player_close_video" formatted="false">"Videó bezárása"</string>
+    <string name="player_close_video_show_album_art" formatted="false">"Videó bezárása, albumborító megjelenítése"</string>
+    <string name="profile_community_and_discussions" formatted="false">"Közösségi &amp; beszélgetések"</string>
+    <string name="set_connect_an_account_first" formatted="false">"Először csatlakoztasson egy fiókot"</string>
+    <string name="set_account" formatted="false">"Csatlakoztassa az Spotify fiókot"</string>
+    <string name="mod_connect_sub" formatted="false">"Csatlakozzon személyes vagy egyéni Addon-kiszolgáló URL-címéhez"</string>
+    <string name="profile_connect_with_us" formatted="false">"Kapcsolatba lép velünk"</string>
+    <string name="set_connected" formatted="false">"Csatlakozva"</string>
+    <string name="set_connected_sp_dc" formatted="false">"Csatlakoztatva (sp_dc)"</string>
+    <string name="set_connecting_to_last_fm" formatted="false">"Csatlakozás az Last.fm-hez…"</string>
+    <string name="player_no_related" formatted="false">"Nem találhatók kapcsolódó számok"</string>
+    <string name="player_cue_value_ms">"Cue: +%1$sms"</string>
+    <string name="player_cue_beat_1" formatted="false">"Cue: Beat 1"</string>
+    <string name="set_current_version_value">"Jelenlegi verzió: %1$s"</string>
+    <string name="set_data_saver_96_kbps_he_aac" formatted="false">"Data Saver (96 kbps HE-AAC)"</string>
+    <string name="haptics_bass_sub" formatted="false">"Mély basszus &amp; dobslágerek · 40–130 Hz"</string>
+    <string name="pl_device_audio" formatted="false">"Készülék hangja"</string>
+    <string name="set_disabled" formatted="false">"Letiltva"</string>
+    <string name="set_disconnect_spotify" formatted="false">"Az Spotify leválasztása?"</string>
+    <string name="player_dismiss_error" formatted="false">"Elvetési hiba"</string>
+    <string name="set_atmos_sub" formatted="false">"Dolby Atmos (Spatial Immersive Audio)"</string>
+    <string name="profile_do_not_show_again" formatted="false">"Ne mutasd újra"</string>
+    <string name="common_downloads" formatted="false">"Letöltések"</string>
+    <string name="player_echo_freeze_tail" formatted="false">"ECHO FREEZE TAIL"</string>
+    <string name="set_edit_streaming_addon" formatted="false">"Streaming Addon szerkesztése"</string>
+    <string name="set_enabled" formatted="false">"Engedélyezve"</string>
+    <string name="player_engine_routing" formatted="false">"Motor útválasztás"</string>
+    <string name="set_engine_routing" formatted="false">"Motor Routing"</string>
+    <string name="mod_service_url_hint" formatted="false">"Adja meg személyes Addon szolgáltatásának URL-jét (pl. http://10.0.2.2:8787/a/&lt;token&gt;/ vagy egyéni gazdagép):"</string>
+    <string name="player_exit_fullscreen" formatted="false">"Kilépés a teljes képernyőről"</string>
+    <string name="set_canvas_sub" formatted="false">"Töltse le és játssza le az Spotify hurkolt vizuális videóit a háttérben"</string>
+    <string name="player_find_the_right_video" formatted="false">"Keresse meg a megfelelő videót"</string>
+    <string name="player_finding_related">"Hasonló dalok keresése %1$s-hez…"</string>
+    <string name="player_focus_mode" formatted="false">"Fókusz mód"</string>
+    <string name="player_free" formatted="false">"Ingyenes"</string>
+    <string name="haptics_strong_sub" formatted="false">"Teljes 100% kick erős basszuscseppek &amp; tranziensekhez"</string>
+    <string name="player_full_hd" formatted="false">"Full HD"</string>
+    <string name="haptics_full_range_sub" formatted="false">"Teljes körű csapok és ritmikus textúrák"</string>
+    <string name="haptics_strong_pulses" formatted="false">"Teljes erősségű impulzusok a basszuscseppekhez."</string>
+    <string name="player_fullscreen_lyrics" formatted="false">"Teljes képernyős dalszöveg"</string>
+    <string name="profile_get_better_recommendations" formatted="false">"Szerezzen jobb ajánlásokat"</string>
+    <string name="set_community_support_sub" formatted="false">"Szerezzen valós idejű segítséget, jelentse a hibákat, fedezze fel az új kiadásokat, és lépjen kapcsolatba közvetlenül a fejlesztői közösséggel."</string>
+    <string name="set_haptic_mode" formatted="false">"Haptikus mód"</string>
+    <string name="haptics_usb_paused" formatted="false">"Haptics felfüggesztve, amíg a Bit-Perfect USB DAC bypass aktív"</string>
+    <string name="set_hardware" formatted="false">"Hardver"</string>
+    <string name="haptics_auto_sub" formatted="false">"Hardveres HapticGenerator az egész dalhoz; DSP a szűrt módokhoz"</string>
+    <string name="haptics_dsp_fallback" formatted="false">"A hardver nem elérhető · DSP-t használ"</string>
+    <string name="set_hi_res_24_bit_192_khz_flac" formatted="false">"Hi-Res (24 bites / 192 kHz FLAC)"</string>
+    <string name="set_hi_res_24_bit_96_khz_flac" formatted="false">"Hi-Res (24 bites / 96 kHz FLAC)"</string>
+    <string name="set_hi_res_audio" formatted="false">"Hi-Res hang"</string>
+    <string name="set_hi_res_audio_max" formatted="false">"Hi-Res audio (max.)"</string>
+    <string name="set_hi_res_lossless" formatted="false">"Hi-Res veszteségmentes"</string>
+    <string name="set_hide" formatted="false">"Elrejtés"</string>
+    <string name="player_high_definition" formatted="false">"High Definition"</string>
+    <string name="player_hpf_value_hz_q_1_35">"HPF: %1$sHz (Q=1,35)"</string>
+    <string name="set_http_addon" formatted="false">"HTTP-kiegészítés"</string>
+    <string name="set_token" formatted="false">"Sp_dc token importálása"</string>
+    <string name="set_import_sub" formatted="false">"Importálja Spotify lejátszási listáit és kedvelt dalait az alkalmazás könyvtárába"</string>
+    <string name="player_in_app_volume" formatted="false">"Alkalmazáson belüli hangerő"</string>
+    <string name="set_jam_session_info">"Munkamenetben: #%1$s • %2$s együtthallgatás"</string>
+    <string name="player_pitch_sub" formatted="false">"Független tempó és hangmagasság nyújtás"</string>
+    <string name="set_india" formatted="false">"India"</string>
+    <string name="player_intensity" formatted="false">"Intenzitás"</string>
+    <string name="profile_join_support" formatted="false">"Csatlakozzon a támogatáshoz"</string>
+    <string name="set_sync_library_sub" formatted="false">"Tartsa szinkronban YT Music könyvtárát az LastWave-szel"</string>
+    <string name="player_kick_cue_value_ms">"KICK CUE +%1$sms"</string>
+    <string name="auth_lastfm_password_privacy_sub" formatted="false">"Az Last.fm csak aláírt munkameneten való scrollozást tesz lehetővé, és az egyetlen módja annak, hogy böngésző nélkül szerezzen be egyet, a jelszó megadása. Egyszer küldi el, közvetlenül az Last.fm címre HTTPS-en keresztül, és soha nem tárolja."</string>
+    <string name="set_sync_retry" formatted="false">"Az utolsó továbbítás sikertelen – automatikusan újra próbálkozik"</string>
+    <string name="profile_lastwave_discord" formatted="false">"LastWave Discord"</string>
+    <string name="haptics_vocals_sub" formatted="false">"Vezető vokális fogalmazás · 300–3200 Hz"</string>
+    <string name="player_likely_match" formatted="false">" • valószínű egyezés"</string>
+    <string name="player_linked" formatted="false">"Összekapcsolva"</string>
+    <string name="jam_listen_together" formatted="false">"HALLGASSUK EGYÜTT"</string>
+    <string name="common_listening_stats" formatted="false">"Hallgatási statisztika"</string>
+    <string name="youtube_login_personalization_sub" formatted="false">"Jelentkezzen be az YouTube Music-be, vagy hozzon létre egy ingyenes fiókot, hogy személyre szabott dalokat és sorokat kaphasson."</string>
+    <string name="set_data_saver_sub" formatted="false">"Alacsony bitsebességű hang a mobil adathasználat csökkentése érdekében"</string>
+    <string name="player_lpf_value_hz">"LPF: %1$sHz"</string>
+    <string name="player_lpf_20khz_open" formatted="false">"LPF: 20 kHz nyitott"</string>
+    <string name="player_lyrics_options" formatted="false">"Dalszöveg opciók"</string>
+    <string name="common_lyrics_style" formatted="false">"Dalszöveg stílusa"</string>
+    <string name="profile_material_you_apps" formatted="false">"Anyag You Apps"</string>
+    <string name="profile_material_you_channel" formatted="false">"Anyag You Channel"</string>
+    <string name="player_minimize_to_player" formatted="false">"Csökkentse kicsinyíteni a Most játszott állapotba"</string>
+    <string name="set_more_from_us" formatted="false">"Többet tőlünk"</string>
+    <string name="common_music_haptics" formatted="false">"Zenei Haptics"</string>
+    <string name="haptics_native_filters" formatted="false">"Natív az egész dalhoz; DSP szűrőkhöz"</string>
+    <string name="profile_browser_hint" formatted="false">"Nincs elérhető böngésző a link megnyitásához"</string>
+    <string name="profile_no_browser" formatted="false">"Nem érhető el böngésző vagy Telegram alkalmazás"</string>
+    <string name="video_no_match_hint" formatted="false">"Nem található valószínű egyezés. Illessze be a fenti YouTube linket."</string>
+    <string name="pl_create_hint" formatted="false">"Még nincsenek lejátszási listák. Hozd létre az első lejátszási listádat alább."</string>
+    <string name="profile_ok_thanks" formatted="false">"OK, köszönöm"</string>
+    <string name="set_local_stats_sub" formatted="false">"Opcionális • A statisztika helyi figyelést használ, ha nincs kapcsolat"</string>
+    <string name="player_origin" formatted="false">"Eredet"</string>
+    <string name="set_token_sub" formatted="false">"Illesszen be egy munkamenet-cookie-t böngészőjéből ahelyett, hogy ide jelentkezne be"</string>
+    <string name="video_link_hint" formatted="false">"Illesszen be egy YouTube-linket vagy 11 karakteres videóazonosítót"</string>
+    <string name="player_pause_on_battery_saver" formatted="false">"Szünet az akkumulátorkímélő módban"</string>
+    <string name="set_pause_on_battery_saver" formatted="false">"Szünet az Akkumulátorkímélő módban"</string>
+    <string name="haptics_usb_paused_label" formatted="false">"Szüneteltetve (USB DAC exkluzív aktív)"</string>
+    <string name="set_bit_perfect_paused" formatted="false">"Szüneteltetve, amíg a Bit-Perfect engedélyezve van"</string>
+    <string name="haptics_paused" formatted="false">"Szüneteltetve, amíg a Bit-Perfect USB DAC bypass aktív"</string>
+    <string name="haptics_sub" formatted="false">"Fizikai ritmus szinkronizálás haptikus motoron keresztül"</string>
+    <string name="set_haptics_sub" formatted="false">"Fizikai ritmus szinkronizálás a telefon haptikus motorján keresztül"</string>
+    <string name="set_haptics_active" formatted="false">"Fizikai ritmus szinkronizálás a telefon haptikus motorjával (aktív)"</string>
+    <string name="video_pick_hint">"Válassza ki a megfelelő feltöltést az %1$s számára. A választásod mentve van ehhez a dalhoz."</string>
+    <string name="player_pitch" formatted="false">"Pitch"</string>
+    <string name="player_play_music" formatted="false">"Zene lejátszása"</string>
+    <string name="player_playback_speed" formatted="false">"Lejátszási sebesség"</string>
+    <string name="set_auto_upgrade_hi_res" formatted="false">"Lejátszás indítása"</string>
+    <string name="set_playback_and_ui" formatted="false">"Lejátszás &amp; UI"</string>
+    <string name="pl_playlist_saved" formatted="false">"Lejátszási lista mentve!"</string>
+    <string name="player_precision_dsp_active" formatted="false">"Precíziós DSP aktív"</string>
+    <string name="set_haptics_dsp" formatted="false">"Precision Media3 DSP motor aktív"</string>
+    <string name="haptics_dsp_sub" formatted="false">"Precision Media3 tranziens analizátor (konzisztens minden eszközön)"</string>
+    <string name="set_prefer_canvas" formatted="false">"Inkább Spotify Canvast"</string>
+    <string name="haptics_battery_sub" formatted="false">"Kíméli az akkumulátort, ha az Android Power Saver aktív"</string>
+    <string name="player_quad_hd_2k" formatted="false">"Quad HD 2K"</string>
+    <string name="player_queue_mix_count">"A várólista átváltott %1$s dalok egyvelegére"</string>
+    <string name="common_quick_actions" formatted="false">"Gyors műveletek"</string>
+    <string name="set_rejected_value">"Elutasítva: %1$s"</string>
+    <string name="player_remove_from_youtube_liked" formatted="false">"Eltávolítás a YouTube kedvelt oldaláról"</string>
+    <string name="player_reset_speed_and_pitch" formatted="false">"Állítsa vissza a sebességet és a hangmagasságot"</string>
+    <string name="set_restore_backup" formatted="false">"Visszaállítja a biztonsági másolatot?"</string>
+    <string name="set_search_downloaded_albums" formatted="false">"Keresés a letöltött albumok között..."</string>
+    <string name="set_search_downloaded_artists" formatted="false">"Letöltött előadók keresése..."</string>
+    <string name="search_search_for_value">"\"%1$s\" keresése"</string>
+    <string name="pl_search_playlists" formatted="false">"Lejátszási listák keresése..."</string>
+    <string name="set_search_songs_artists_albums" formatted="false">"Dalok, előadók, albumok keresése..."</string>
+    <string name="player_searching_youtube_for_value">"%1$s keresése a YouTube-on…"</string>
+    <string name="set_download_format_sub" formatted="false">"Válassza ki az offline hangfelbontás &amp; bitmélységét"</string>
+    <string name="set_sync_playlists_sub" formatted="false">"A kiválasztott lejátszási listák tükröződnek a fiókodban, a hét minden napján, 24 órában"</string>
+    <string name="set_services_and_add_ons" formatted="false">"Szolgáltatások &amp; bővítmények"</string>
+    <string name="set_session_token" formatted="false">"Session Token"</string>
+    <string name="set_account_sub" formatted="false">"Jelentkezzen be, hogy engedélyezze a hivatalos Spotify Canvas videohurkok &amp; könyvtár szinkronizálását"</string>
+    <string name="set_crossfade_time">"Sima átmenet a műsorszámok között • %1$s sec"</string>
+    <string name="set_spatial_audio_sub" formatted="false">"Térbeli magával ragadó hang • Master Audio"</string>
+    <string name="player_speed_and_pitch" formatted="false">"Sebesség &amp; Pitch"</string>
+    <string name="set_spotify_account" formatted="false">"Spotify fiók"</string>
+    <string name="set_canvas" formatted="false">"Spotify Canvas (Háttérvideók hurkolása)"</string>
+    <string name="set_standard_320_kbps_mp3" formatted="false">"Normál (320 kbps MP3)"</string>
+    <string name="player_standard_definition" formatted="false">"Szabványos felbontás"</string>
+    <string name="set_standard_quality" formatted="false">"Szabványos minőség"</string>
+    <string name="player_standby_deck_empty" formatted="false">"Készenléti fedélzet üres"</string>
+    <string name="common_statistics" formatted="false">"Statisztika"</string>
+    <string name="set_radio_off_sub" formatted="false">"Állj le, amikor a sor véget ér; semmi sem kerül hozzáadásra automatikusan"</string>
+    <string name="profile_stream_to_tv_or_speaker" formatted="false">"Streamelés TV-n vagy hangszórón"</string>
+    <string name="set_streaming_addons" formatted="false">"Streaming kiegészítők"</string>
+    <string name="set_haptics_light_sub" formatted="false">"Finom 35% pulse a nyugodt zenehallgatáshoz"</string>
+    <string name="haptics_light_pulses" formatted="false">"Finom pulzusok a nyugodt hallgatáshoz."</string>
+    <string name="haptics_battery_hint" formatted="false">"Az energiatakarékosság érdekében függessze fel a haptikát"</string>
+    <string name="player_sync_offset" formatted="false">"Szinkron eltolás"</string>
+    <string name="set_sync_playlist_json" formatted="false">"Szinkronizálja a lejátszási lista JSON-ját?"</string>
+    <string name="set_sync_playlist_progress">"%1$s/%2$s • %3$s szinkronizálása"</string>
+    <string name="set_system_and_about" formatted="false">"Rendszer &amp; Névjegy"</string>
+    <string name="player_tail_55_freeze" formatted="false">"Farok: 55% Freeze"</string>
+    <string name="player_tail_dry" formatted="false">"Farok: Száraz"</string>
+    <string name="profile_take_me_to_yt_music_login" formatted="false">"Vigyen a YT Music bejelentkezéshez"</string>
+    <string name="mod_parallel_sources_sub" formatted="false">"Fogadjon kéréseket közvetlenül a személyes vagy közösségi Addon szolgáltatásoktól. Több engedélyezett bővítmény egyidejűleg lekérdezi a legjobb hangfolyamot."</string>
+    <string name="set_tap_to_download_value">"Érintse meg az %1$s letöltéséhez"</string>
+    <string name="set_tap_to_download_new_version" formatted="false">"Érintse meg az új verzió letöltéséhez"</string>
+    <string name="set_tap_to_manage_session" formatted="false">"Érintse meg a munkamenet kezeléséhez"</string>
+    <string name="player_tap_to_retry" formatted="false">"Koppintson az újrapróbálkozáshoz"</string>
+    <string name="profile_telegram_support" formatted="false">"Telegram támogatás"</string>
+    <string name="player_tempo_and_pitch_linked" formatted="false">"Tempo &amp; pitch linked"</string>
+    <string name="player_text_size" formatted="false">"Szöveg mérete"</string>
+    <string name="pl_merge_confirm">"Ez egyesíti az %1$s lejátszási listákat a helyi JSON-fájlból, és újracsatlakoztatja az automatikus szinkronizálást."</string>
+    <string name="spotify_disconnect_confirm" formatted="false">"Ezzel eltávolítja az Spotify munkamenetet, és kijelentkezik. Spotify A Canvas hurkok és a szinkronizált lejátszási listák le lesznek tiltva, amíg újra nem csatlakozik."</string>
+    <string name="set_backup_replace_confirmation">"Ez lecseréli a jelenlegi adatait %1$s lejátszási listákkal és minden beállítással a biztonsági másolatból."</string>
+    <string name="player_track_count_unavailable" formatted="false">"A számok száma nem érhető el"</string>
+    <string name="set_transition_duration" formatted="false">"Átmenet időtartama"</string>
+    <string name="player_ultra_hd_4k" formatted="false">"Ultra HD 4K"</string>
+    <string name="haptics_fallback" formatted="false">"Nem érhető el ezen a hardveren (visszatér a DSP-re)"</string>
+    <string name="pl_unknown_album" formatted="false">"Ismeretlen album"</string>
+    <string name="pl_unknown_artist" formatted="false">"Ismeretlen előadó"</string>
+    <string name="set_unreachable_value">"Elérhetetlen: %1$s"</string>
+    <string name="dl_hires_quality_sub" formatted="false">"Akár 24 bites / 192 kHz • Veszteségmentes FLAC"</string>
+    <string name="dl_studio_quality_sub" formatted="false">"Akár 24 bites / 192 kHz • Studio Master FLAC"</string>
+    <string name="set_up_to_320_kbps_mp3_aac" formatted="false">"Akár 320 kbps • MP3 / AAC"</string>
+    <string name="set_update_available" formatted="false">"Frissítés elérhető!"</string>
+    <string name="set_update_available_value_v_value">"Frissítés elérhető (%1$s) • v%2$s"</string>
+    <string name="set_update_ready_value">"Frissítés kész (%1$s)"</string>
+    <string name="player_use_this_link" formatted="false">"Használja ezt a linket"</string>
+    <string name="set_version_value">"%1$s verzió"</string>
+    <string name="update_install_ready">"Az %1$s verzió készen áll a telepítésre"</string>
+    <string name="set_vibration_intensity" formatted="false">"Rezgés intenzitása"</string>
+    <string name="player_video" formatted="false">"Videó"</string>
+    <string name="player_video_id_value">"Videóazonosító: %1$s"</string>
+    <string name="player_video_search_failed" formatted="false">"A videókeresés nem sikerült"</string>
+    <string name="player_vocals_only" formatted="false">"Csak ének"</string>
+    <string name="player_audio_sub" formatted="false">"Hangerő, zökkenőmentes átmenetek &amp; sebesség"</string>
+    <string name="auth_browser_wait" formatted="false">"Jóváhagyásra vár a böngészőben…"</string>
+    <string name="set_radio_on_sub" formatted="false">"Amikor a sor véget ér, folytassa a hasonló dalok lejátszását"</string>
+    <string name="player_whole_song" formatted="false">"Egész dal"</string>
+    <string name="set_wifi_streaming_quality_label" formatted="false">"Wi-Fi streaming minőség"</string>
+    <string name="set_import" formatted="false">"Az Spotify lejátszási listáid"</string>
+    <string name="profile_top_artists_tracks_recaps" formatted="false">"Legjobb előadóid &amp; számok összefoglalói"</string>
+    <string name="set_youtube_music_account" formatted="false">"YouTube Music fiók"</string>
+    <string name="set_download_quality_fallback_sub" formatted="false">"Az YouTube Music szigorúan úgy tölt le, ahogy van (soha nem frissít). A Dolby Atmos csak akkor tölt le, ha kiválasztja, ellenkező esetben soha nem tölt le. Az Atmos visszavált a következőre: Hi-Res → CD → 320 kbps → YouTube. Az Hi-Res alacsonyabb szintre lép, majd a YouTube utoljára."</string>
+    <string name="set_streaming_quality_fallback_sub" formatted="false">"Az YouTube Music szigorúan úgy játszik, ahogy van (soha nem frissít). A Dolby Atmos csak akkor játszik le, ha ki van választva – egyébként soha nem. Az Atmos visszavált a következőre: Hi-Res → CD → 320 kbps → YouTube. Az Hi-Res csökkenti a veszteségmentes szintet, majd a YouTube utoljára."</string>
+    <string name="player_youtube_video_link_or_id" formatted="false">"YouTube-videó linkje vagy azonosítója"</string>
+    <string name="pl_value_folders">"%1$s mappák"</string>
+    <string name="dl_song_artist_storage_summary">"%1$s dalok • %2$s előadók • %3$s"</string>
+    <string name="set_20s">"20-as évek"</string>
+    <string name="set_30s">"30-as évek"</string>
+    <string name="addon_active_connected">Aktív és csatlakoztatott</string>
+    <string name="addon_active_connected_info">Aktív és csatlakoztatva • %1$s</string>
+    <string name="lyrics_contribute">Közreműködj szöveggel</string>
+    <string name="lyrics_contribute_on">Ossza meg szinkronizált dalszövegeket és dalkódokat, amelyeket az alkalmazás megtalál az LastWave Lyrics segítségével</string>
+    <string name="lyrics_contribute_off">Semmi sincs megosztva</string>
+    <string name="jiosaavn_enabled_sub">Engedélyezve • natív JioSaavn tartalék</string>
+    <string name="jiosaavn_disabled_sub">Letiltva • A JioSaavn nem használható</string>
+    <!-- Listening statistics. Translations are managed through Crowdin. -->
+    <string name="stats_refresh">Statisztikák frissítése</string>
+    <string name="stats_loading">A hallgatási előzmények olvasása</string>
+    <string name="stats_retry">Próbáld újra</string>
+    <string name="stats_plays">Játszik</string>
+    <string name="stats_recorded_time">Felvett idő</string>
+    <string name="stats_active_days">Aktív napok</string>
+    <string name="stats_syncing">ListenBrainz előzmények szinkronizálása</string>
+    <string name="stats_import_title">ListenBrainz -&gt; Helyi adatok</string>
+    <string name="stats_import_hint">Importálja ListenBrainz hallgatásait közvetlenül a Helyi statisztikákba.</string>
+    <string name="stats_empty">Your next listen starts the story</string>
+    <string name="stats_empty_local">Játsszon zenét az LastWave alkalmazásban, vagy mentse el ListenBrainz előzményeit a Beállítások -&gt; Scrobblers -&gt; ListenBrainz menüpontban.</string>
+    <string name="stats_empty_remote">There are no dated listens in this range. Try All Time or choose another source.</string>
+    <string name="stats_timeline">Hallgatás idővonala</string>
+    <string name="stats_bar_hint">Tap a bar to see its value</string>
+    <string name="stats_sessions_title">Session insights</string>
+    <string name="stats_sessions">Munkamenetek</string>
+    <string name="stats_avg_session">Átl. munkamenet</string>
+    <string name="stats_longest">Leghosszabb</string>
+    <string name="stats_best_day">Legjobb nap</string>
+    <string name="stats_rotation">Forgatás fókusz</string>
+    <string name="stats_on_repeat">Ismétléskor</string>
+    <string name="stats_provider">Choose statistics provider</string>
+    <string name="stats_top_share">Top 3 megosztás</string>
+    <string name="stats_records">Személyi rekordok</string>
+    <string name="stats_best_week">A legjobb hét</string>
+    <string name="stats_best_month">Legjobb hónap</string>
+    <string name="stats_longest_streak">Leghosszabb sorozat</string>
+    <string name="stats_weekly_rhythm">Heti ritmus</string>
+    <string name="stats_weekday_avg">Hétköznapi átlag</string>
+    <string name="stats_weekend_avg">Hétvégi átlag</string>
+    <string name="stats_month_compare">Ez a hónap vs</string>
+    <string name="stats_this_month">Ebben a hónapban</string>
+    <string name="stats_last_month">Múlt hónapban</string>
+    <string name="stats_hourly_rhythm">Óránkénti ritmus</string>
+    <string name="stats_hourly_hint">Hallgatás gyakorisága óránként az összes rögzített munkamenetben.</string>
+    <string name="stats_heatmap">Az elmúlt 12 hét</string>
+    <string name="stats_heatmap_hint">Napi hallgatási tevékenység az elmúlt 3 hónapban.</string>
+    <string name="stats_less">Kevesebbet</string>
+    <string name="stats_more">Többet</string>
+    <string name="stats_consistency">Ritmus &amp; Konzisztencia</string>
+    <string name="stats_consistency_hint">Az alváskövető által ihletett áramláselemzés</string>
+    <string name="stats_score">Pontszám</string>
+    <string name="stats_avg_session_title">Átl. Munkamenet</string>
+    <string name="stats_streak">Csík</string>
+    <string name="stats_active_days_title">Aktív napok</string>
+    <string name="stats_stages">Hallgatás szakaszai</string>
+    <string name="stats_stages_hint">Mélyfókusz vs. napi áramlás vs. felfedezés</string>
+    <string name="stats_session_rate">%1$d (%2$s/nap)</string>
+    <string name="stats_rotation_count">%1$d műsorszámok · %2$s átlagos lejátszás</string>
+    <string name="stats_top_track">Top track (%1$d%%)</string>
+    <string name="stats_no_songs">Ebben a tartományban nem állnak rendelkezésre dalok rangsorai.</string>
+    <string name="stats_no_artists">Ebben a tartományban nem áll rendelkezésre előadói rangsor.</string>
+    <string name="stats_no_albums">Ebben a tartományban nem áll rendelkezésre albumrangsor.</string>
+    <string name="stats_no_genres">Ehhez a tartományhoz nem áll rendelkezésre műfaji rangsor.</string>
+    <!-- Keep mood resources in a source file collected by Crowdin. -->
+    <string name="moods_title">Hangulatok &amp; műfajok</string>
+    <string name="moods_open_all">Böngésszen az összes hangulatban és műfajban</string>
+    <string name="moods_load_failed">Nem sikerült betölteni ezt az oldalt. Próbáld újra.</string>
+    <string name="moods_empty">Itt most semmi. Próbálja újra később.</string>
+    <string name="moods_retry">Próbálja újra</string>
+    <string name="moods_loading">Hangulatok és műfajok betöltése</string>
+</resources>

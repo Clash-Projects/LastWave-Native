@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="release_notifications_channel">Lansări noi de muzică</string>
+    <string name="release_notifications_description">Noile versiuni de muzică din noul feed de pe YouTube Music</string>
+    <string name="release_notifications_title">Muzica nouă a ieșit</string>
+</resources>

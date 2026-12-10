@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="companion_library_description">لیست‌های پخش، آهنگ‌های دوست‌داشتنی و سابقه گوش دادن را با رایانه شخصی خود ادغام کنید. آهنگ‌هایی که در هر دو دستگاه وجود دارد را می‌توان در طول همگام‌سازی دوباره اضافه کرد.</string>
+    <string name="companion_library_sync">همگام سازی کتابخانه</string>
+    <string name="companion_library_syncing">در حال همگام سازی کتابخانه…</string>
+    <string name="companion_library_done">کتابخانه ها همگام شدند.</string>
+    <string name="companion_library_disabled">همگام سازی کتابخانه را در تنظیمات دسکتاپ از راه دور در رایانه شخصی خود فعال کنید.</string>
+    <string name="companion_library_too_large">کتابخانه برای این همگام سازی خیلی بزرگ است.</string>
+    <string name="companion_library_failed">نمی‌توان کتابخانه را همگام‌سازی کرد. وقتی هر دو برنامه متصل هستند دوباره امتحان کنید.</string>
+    <string name="companion_title">ریموت دسکتاپ</string>
+    <string name="companion_settings_subtitle">دسکتاپ LastWave را در شبکه محلی خود کنترل کنید</string>
+    <string name="companion_back">برگشت</string>
+    <string name="companion_connected">به %1$s متصل شد</string>
+    <string name="companion_connecting">اتصال به %1$s</string>
+    <string name="companion_forget">دسکتاپ را فراموش کنید</string>
+    <string name="companion_pair_instructions">در رایانه خود، LastWave Settings → Integrations → Desktop Remote را باز کنید و کد QR جفت شدن را نشان دهید. هر دو دستگاه را به یک شبکه متصل کنید.</string>
+    <string name="companion_scan">کد QR را اسکن کنید</string>
+    <string name="companion_scan_prompt">کد QR نشان داده شده در دسکتاپ LastWave را اسکن کنید</string>
+    <string name="companion_manual_pair">کد را به صورت دستی وارد کنید</string>
+    <string name="companion_code">کد جفت شدن</string>
+    <string name="companion_pair">جفت کردن</string>
+    <string name="companion_pairing">جفت شدن…</string>
+    <string name="companion_invalid_code">کل کد جفت شدن نشان داده شده در دسکتاپ را وارد کنید.</string>
+    <string name="companion_expired_code">این کد نامعتبر است یا منقضی شده است. یک مورد جدید روی دسکتاپ خود ایجاد کنید.</string>
+    <string name="companion_pairing_revoked">دسکتاپ این جفت شدن را لغو کرد. یک کد جفت سازی جدید برای اتصال مجدد ایجاد کنید.</string>
+    <string name="companion_desktop_unreachable">دسترسی به دسکتاپ LastWave ممکن نیست. مطمئن شوید که باز است و هر دو دستگاه در یک شبکه هستند.</string>
+    <string name="companion_certificate_changed">هویت دسکتاپ با جفت شدن مطابقت ندارد. آدرس را بررسی کرده و دوباره از دسکتاپ خود جفت کنید.</string>
+    <string name="companion_selection_changed">این انتخاب در دسکتاپ تغییر کرد. دوباره از صف به روز شده یا جستجو امتحان کنید.</string>
+    <string name="companion_up_next">بعدی</string>
+    <string name="companion_queue_empty">صف دسکتاپ خالی است.</string>
+    <string name="companion_add_tracks">آهنگ ها را اضافه کنید</string>
+    <string name="companion_search_label">جستجوی آهنگ ها در دسکتاپ</string>
+    <string name="companion_search">جستجو کنید</string>
+    <string name="companion_search_empty">هیچ آهنگی پیدا نشد</string>
+    <string name="companion_queue_add">اضافه کنید</string>
+    <string name="companion_seek">موقعیت پخش</string>
+    <string name="companion_volume">حجم دسکتاپ</string>
+    <string name="companion_no_track">هیچ چیز روی دسکتاپ پخش نمی شود</string>
+    <string name="companion_buffering">بافر کردن…</string>
+    <string name="companion_previous">آهنگ قبلی</string>
+    <string name="companion_next">آهنگ بعدی</string>
+    <string name="companion_play">بازی کنید</string>
+    <string name="companion_pause">مکث کنید</string>
+</resources>

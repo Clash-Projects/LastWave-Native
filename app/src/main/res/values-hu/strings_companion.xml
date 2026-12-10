@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="companion_library_description">Egyesítse a lejátszási listákat, a kedvelt dalokat és a hallgatási előzményeket számítógépével. A szinkronizálás során bármelyik eszközön létező számok visszaadhatók.</string>
+    <string name="companion_library_sync">Könyvtár szinkronizálása</string>
+    <string name="companion_library_syncing">Könyvtár szinkronizálása…</string>
+    <string name="companion_library_done">A könyvtárak szinkronizálva.</string>
+    <string name="companion_library_disabled">Engedélyezze a könyvtár szinkronizálását a számítógép asztali távoli beállításaiban.</string>
+    <string name="companion_library_too_large">A könyvtár túl nagy ehhez a szinkronizáláshoz.</string>
+    <string name="companion_library_failed">Nem sikerült szinkronizálni a könyvtárat. Próbálja újra, ha mindkét alkalmazás csatlakoztatva van.</string>
+    <string name="companion_title">Asztali távirányító</string>
+    <string name="companion_settings_subtitle">Az LastWave Desktop vezérlése a helyi hálózaton</string>
+    <string name="companion_back">Vissza</string>
+    <string name="companion_connected">Csatlakoztatva az %1$s-hez</string>
+    <string name="companion_connecting">Csatlakozás az %1$s-hez</string>
+    <string name="companion_forget">Felejtsd el az asztalt</string>
+    <string name="companion_pair_instructions">Számítógépén nyissa meg az LastWave Beállítások → Integrációk → Asztali távirányítót, és jelenítse meg a párosító QR-kódot. Csatlakoztassa mindkét eszközt ugyanahhoz a hálózathoz.</string>
+    <string name="companion_scan">QR-kód beolvasása</string>
+    <string name="companion_scan_prompt">Olvassa be az LastWave Desktopon látható QR-kódot</string>
+    <string name="companion_manual_pair">Írja be a kódot kézzel</string>
+    <string name="companion_code">Párosítási kód</string>
+    <string name="companion_pair">Pár</string>
+    <string name="companion_pairing">Párosítás…</string>
+    <string name="companion_invalid_code">Írja be az asztalon látható teljes párosítási kódot.</string>
+    <string name="companion_expired_code">Ez a kód érvénytelen vagy lejárt. Hozzon létre egy újat az asztalon.</string>
+    <string name="companion_pairing_revoked">Az asztal visszavonta ezt a párosítást. Hozzon létre egy új párosítási kódot az újracsatlakozáshoz.</string>
+    <string name="companion_desktop_unreachable">Nem sikerült elérni az LastWave Desktopot. Győződjön meg arról, hogy nyitva van, és mindkét eszköz ugyanazon a hálózaton van.</string>
+    <string name="companion_certificate_changed">Az asztali identitás nem egyezik a párosítással. Ellenőrizze a címet, és párosítsa újra a saját asztaláról.</string>
+    <string name="companion_selection_changed">Ez a kijelölés megváltozott az asztalon. Próbálja újra a frissített sorból vagy keressen.</string>
+    <string name="companion_up_next">Legközelebb</string>
+    <string name="companion_queue_empty">Az asztali sor üres.</string>
+    <string name="companion_add_tracks">Számok hozzáadása</string>
+    <string name="companion_search_label">Zeneszámok keresése az asztalon</string>
+    <string name="companion_search">Keresés</string>
+    <string name="companion_search_empty">Nem találhatók számok.</string>
+    <string name="companion_queue_add">Hozzáadás</string>
+    <string name="companion_seek">Lejátszási pozíció</string>
+    <string name="companion_volume">Asztali hangerő</string>
+    <string name="companion_no_track">Semmi sem játszik le asztali gépen</string>
+    <string name="companion_buffering">Pufferelés…</string>
+    <string name="companion_previous">Előző szám</string>
+    <string name="companion_next">Következő szám</string>
+    <string name="companion_play">Játssz</string>
+    <string name="companion_pause">Szünet</string>
+</resources>

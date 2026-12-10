@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="support_title">LastWave をサポート</string>
+    <string name="support_eyebrow">LastWaveを楽しんでいますか？</string>
+    <string name="support_headline">LastWaveの開発をサポート！</string>
+    <string name="support_body">LastWave は永遠に無料です。スターや寄付によって音楽が流れ続けることができます。ありがとうございます。</string>
+    <string name="support_donate">寄付</string>
+    <string name="support_star">リポジトリにスターを付ける</string>
+    <string name="support_opt_out">今後表示しない</string>
+    <string name="support_close">サポートカードを閉じる</string>
+    <plurals name="support_close_countdown">
+        <item quantity="other">%1$d 秒で利用可能を閉じる</item>
+    </plurals>
+    <string name="support_expand_short">見てみましょう</string>
+    <string name="support_donate_title">波が来るまで待ってください</string>
+    <string name="support_donate_body">LastWaveをサポートする方法を選択してください。すべてのビットは多くを意味します。</string>
+    <string name="support_back">サポートオプションに戻る</string>
+    <string name="support_coffee">私にコーヒーを買う</string>
+    <string name="support_crypto">Crypto</string>
+    <string name="support_crypto_network_hint">USDTのみ。送信する前に一致するネットワークを選択してください。</string>
+    <string name="support_usdt_network">USDT・ %1$s</string>
+    <string name="support_copy_address">%1$s アドレスをコピー</string>
+    <string name="support_copied">コピーしました</string>
+</resources>

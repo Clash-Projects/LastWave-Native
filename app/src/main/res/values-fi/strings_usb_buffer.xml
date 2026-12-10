@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="set_usb_buffer_title">Usb Puskuri</string>
+    <string name="set_usb_buffer_ms">%1$d ms</string>
+    <string name="set_usb_buffer_reset">Palauta oletukset</string>
+    <string name="set_usb_buffer_description">Määrittää kuinka paljon audio LastWave jonoja USB Exclusive Output. Suurempi puskuri voi auttaa estämään pudotuksia, mutta tauko ja etsiminen voivat reagoida hitaammin. Oletus on %1$d ms.</string>
+</resources>

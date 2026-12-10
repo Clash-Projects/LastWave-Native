@@ -1,0 +1,404 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- UI text only. Keep brand names and symbolic controls such as +10s unchanged. -->
+    <string name="set_stats_source_sub" formatted="false">"اختر المصدر الذي يُشغّل تبويب الإحصائيات."</string>
+    <string name="set_video_crop_sub" formatted="false">"اقتصاص الفيديوهات الغنائية لملء المشغل، مع تمويه خفيف أسفل صورة الغلاف"</string>
+    <string name="ui_follows_player_1_s">"يتبع قيد التشغيل الآن • %1$s"</string>
+    <string name="set_music_video_full_bleed" formatted="false">"الفيديو الغنائي بملء الشاشة"</string>
+    <string name="ui_importing_listening_history" formatted="false">"جارٍ استيراد سجل الاستماع"</string>
+    <string name="listenbrainz_local_history" formatted="false">"سجل ListenBrainz على هذا الجهاز"</string>
+    <string name="set_lyrics_rotating_bg" formatted="false">"خلفية كلمات الأغاني"</string>
+    <string name="ui_resume_import" formatted="false">"استئناف الاستيراد"</string>
+    <string name="stats_history_sub" formatted="false">"احفظ سجل الاستماع الكامل لإحصائيات محلية دون اتصال. يتم الاحتفاظ بالتواريخ الأصلية; وتتخطى المزامنة مرة أخرى العناصر المكررة."</string>
+    <string name="set_stats_provider" formatted="false">"مزوّد الإحصائيات"</string>
+    <string name="ui_sync_history_to_local" formatted="false">"مزامنة السجل إلى الإحصائيات المحلية"</string>
+    <string name="ui_unable_to_read_this_image" formatted="false">"تعذرت قراءة هذه الصورة"</string>
+    <string name="set_display_and_offline">"العرض &amp; دون اتصال"</string>
+    <string name="set_bg_and_colors">"الخلفية &amp; الألوان"</string>
+    <string name="player_value_selected">"تم تحديد %1$s"</string>
+    <string name="set_library_sub">"تم تنزيل %1$s أغنية • عمليات الاستيراد، تخطيط الصفحة الرئيسية"</string>
+    <string name="player_value_already_added">"%1$s • مضاف بالفعل"</string>
+    <string name="player_value_checking_contents">"%1$s • جارٍ التحقق من المحتويات..."</string>
+    <string name="set_aligned_by_singer_side" formatted="false">"محاذاة حسب جهة المغني"</string>
+    <string name="set_lyrics_center_alignment_label" formatted="false">"كلمات الأغاني بمحاذاة وسطية"</string>
+    <string name="set_centered_on_screen" formatted="false">"في منتصف الشاشة"</string>
+    <string name="dl_quality_ask_sub" formatted="false">"اختر الجودة قبل كل تنزيل"</string>
+    <string name="dsd_mode_hint" formatted="false">"اختر كيفية بث صوت DSD بدقة 1 بت إلى جهاز التشغيل:"</string>
+    <string name="usb_volume_hint" formatted="false">"اختر كيفية التحكم في مستوى الصوت أثناء تشغيل USB الحصري:"</string>
+    <string name="set_classic_bottom_player_card" formatted="false">"بطاقة قيد التشغيل الكلاسيكية في الأسفل"</string>
+    <string name="set_collaboration_and_social" formatted="false">"التعاون &amp; التواصل الاجتماعي"</string>
+    <string name="set_collapse_app_icons" formatted="false">"طي أيقونات التطبيقات"</string>
+    <string name="set_collapse_transition_duration" formatted="false">"مدة انتقال الطي"</string>
+    <string name="set_controls_and_layout" formatted="false">"عناصر التحكم &amp; التخطيط"</string>
+    <string name="set_dsd_output_mode" formatted="false">"وضع إخراج DSD"</string>
+    <string name="set_decimate_to_32_bit_float_pcm" formatted="false">"خفض المعدل إلى PCM عائم بدقة 32 بت"</string>
+    <string name="usb_direct_sub" formatted="false">"بث مباشر بدقة Bit-Perfect إلى محولات USB DAC"</string>
+    <string name="player_exit_fullscreen_lyrics" formatted="false">"الخروج من كلمات الأغاني بملء الشاشة"</string>
+    <string name="set_expand_app_icons" formatted="false">"توسيع أيقونات التطبيقات"</string>
+    <string name="set_expand_transition_duration" formatted="false">"مدة انتقال التوسيع"</string>
+    <string name="set_lyrics_button_mode" formatted="false">"وضع الزر العائم نشط • البطاقة مخفية"</string>
+    <string name="set_home_and_organization" formatted="false">"الصفحة الرئيسية &amp; التنظيم"</string>
+    <string name="search_local_match" formatted="false">"تطابق محلي"</string>
+    <string name="player_lyrics" formatted="false">"كلمات الأغنية"</string>
+    <string name="set_line_by_line_synced_lyrics" formatted="false">"كلمات متزامنة سطرًا بسطر"</string>
+    <string name="set_lyrics_and_sync" formatted="false">"كلمات الأغاني &amp; المزامنة"</string>
+    <string name="player_lyrics_size_value_percent">"حجم الكلمات: %1$s%%"</string>
+    <string name="player_minimize_player" formatted="false">"تصغير المشغل"</string>
+    <string name="set_monet_color_presets" formatted="false">"إعدادات ألوان Monet المسبقة"</string>
+    <string name="set_monet_color" formatted="false">"ألوان Monet الديناميكية"</string>
+    <string name="set_mono" formatted="false">"أحادي"</string>
+    <string name="common_player_heading" formatted="false">"قيد التشغيل الآن"</string>
+    <string name="set_bg_style" formatted="false">"خلفية قيد التشغيل الآن"</string>
+    <string name="set_output_and_loudness" formatted="false">"الإخراج &amp; علو الصوت"</string>
+    <string name="player_playing_queue" formatted="false">"قائمة الانتظار الحالية"</string>
+    <string name="set_sync_status">"تتم مزامنة قوائم التشغيل مع حسابك • آخر مزامنة %1$s"</string>
+    <string name="set_karaoke_sub" formatted="false">"مزامنة المقاطع اللفظية في الوقت الفعلي &amp; تمييز الكاريوكي"</string>
+    <string name="player_repeat_all" formatted="false">"تكرار الكل"</string>
+    <string name="player_repeat_off" formatted="false">"إيقاف التكرار"</string>
+    <string name="player_repeat_one" formatted="false">"تكرار أغنية واحدة"</string>
+    <string name="player_shuffle_off" formatted="false">"إيقاف التشغيل العشوائي"</string>
+    <string name="player_shuffle_on" formatted="false">"التشغيل العشوائي مفعّل"</string>
+    <string name="search_top_album" formatted="false">"الألبوم الأبرز"</string>
+    <string name="search_top_artist" formatted="false">"الفنان الأبرز"</string>
+    <string name="search_top_playlist" formatted="false">"قائمة التشغيل الأبرز"</string>
+    <string name="search_top_podcast" formatted="false">"البودكاست الأبرز"</string>
+    <string name="search_top_song" formatted="false">"الأغنية الأبرز"</string>
+    <string name="set_usb_dac_volume_mode" formatted="false">"وضع مستوى صوت USB DAC"</string>
+    <string name="search_user" formatted="false">"مستخدم"</string>
+    <string name="set_about_sub">"v%1$s • اللغة، المجتمع، الشيفرة المصدرية"</string>
+    <string name="set_player_design">نمط زر التشغيل</string>
+    <string name="profile_picture_change">تغيير صورة الملف الشخصي</string>
+    <string name="player_minimize_video_to_16_9">تصغير الفيديو إلى 16:9</string>
+    <string name="set_accent_color_label">لون التمييز</string>
+    <string name="set_color_sub">%1$s · إعدادات مسبقة وألوان مخصصة</string>
+    <string name="set_value_with_detail">%1$s (%2$s)</string>
+    <string name="set_import_lastfm_sub">استيراد سجلات استماع Last.fm إلى ListenBrainz</string>
+    <string name="local_duration_hours_min">%1$s س %2$s د</string>
+    <string name="local_duration_min">%1$s د</string>
+    <string name="pl_artist_album_track_count">"%1$s ألبوم • %2$s"</string>
+    <string name="player_value_best_for_smooth_sync">"%1$s • الأفضل لمزامنة سلسة"</string>
+    <string name="set_value_lossless_and_youtube">"%1$s • بلا فقدان &amp; يوتيوب"</string>
+    <string name="pl_value_queued_next">"%1$s في قائمة الانتظار تاليًا"</string>
+    <string name="common_value_songs">"%1$s أغنية"</string>
+    <string name="common_value_tracks">"%1$s مقطع"</string>
+    <string name="common_1_song" formatted="false">"1 أغنية"</string>
+    <string name="common_1_track" formatted="false">"1 مقطع"</string>
+    <string name="set_active_custom_dj_blend_value_s">"نشط • مزيج DJ مخصص (%1$s ث)"</string>
+    <string name="set_automix_auto" formatted="false">"نشط • انتقال مطابق للعبارات (تلقائي)"</string>
+    <string name="set_auto_quality_sub" formatted="false">"يتكيف مع اتصالك • حتى جودة Wi-Fi لديك"</string>
+    <string name="player_add" formatted="false">"إضافة"</string>
+    <string name="mod_add_server_sub" formatted="false">"إضافة خادم ملحقات بث متزامن آخر"</string>
+    <string name="player_add_another_copy" formatted="false">"إضافة نسخة أخرى"</string>
+    <string name="set_add_key" formatted="false">"إضافة مفتاح"</string>
+    <string name="set_add_streaming_addon" formatted="false">"إضافة ملحق بث"</string>
+    <string name="player_add_to_value">"إضافة إلى %1$s"</string>
+    <string name="player_add_to_youtube_liked" formatted="false">"إضافة إلى الإعجابات في يوتيوب"</string>
+    <string name="auth_api_key_hint" formatted="false">"أضف مفتاح API أدناه أولًا، ثم اربط الحساب."</string>
+    <string name="pl_added_value_tracks">"تمت إضافة %1$s مقطع"</string>
+    <string name="player_alignment" formatted="false">"المحاذاة"</string>
+    <string name="player_already_liked" formatted="false">"تم الإعجاب بالفعل"</string>
+    <string name="haptics_native_sub" formatted="false">"HapticGenerator المادي في اندرويد 12+ مرتبط بـ audio HAL"</string>
+    <string name="player_android_native_haptics" formatted="false">"الاهتزاز الأصلي في اندرويد"</string>
+    <string name="profile_settings_sub" formatted="false">"تفضيلات التطبيق وخيارات الصوت"</string>
+    <string name="set_scrobbler_browser_approval_sub" formatted="false">"وافق في متصفحك. يمكنك قطع الاتصال في أي وقت — تستمر الإحصائيات بالعمل محليًا."</string>
+    <string name="set_prefer_canvas_sub" formatted="false">"اسأل سبوتيفاي أولًا، قبل Apple Music و Tidal وصور الأغلفة المجتمعية"</string>
+    <string name="player_audio_controls" formatted="false">"عناصر التحكم في الصوت"</string>
+    <string name="set_automix" formatted="false">"AutoMix"</string>
+    <string name="set_autoplay_similar_songs" formatted="false">"تشغيل أغانٍ مشابهة تلقائيًا"</string>
+    <string name="player_back_to_player" formatted="false">"العودة إلى المشغل"</string>
+    <string name="haptics_medium_sub" formatted="false">"نبضة متوازنة بنسبة 65% مضبوطة للإيقاع القياسي"</string>
+    <string name="haptics_balanced_sub" formatted="false">"نبضات متوازنة للاستماع اليومي."</string>
+    <string name="player_bass_0db_punch" formatted="false">"الجهير: 0dB اندفاع!"</string>
+    <string name="player_bass_0db_unity" formatted="false">"الجهير: 0dB بلا تغيير"</string>
+    <string name="player_bass_18db_cut" formatted="false">"الجهير: -18dB خفض"</string>
+    <string name="player_bass_18db_duck" formatted="false">"الجهير: -18dB خفض مؤقت"</string>
+    <string name="set_haptics_mode_bass_and_beats" formatted="false">"الجهير &amp; الإيقاعات"</string>
+    <string name="player_bass_ducked" formatted="false">"الجهير: مخفوض مؤقتًا"</string>
+    <string name="set_automix_sub" formatted="false">"مزج متطابق الإيقاع عندما تسمح الأغاني، وتلاشٍ نظيف عندما لا تسمح"</string>
+    <string name="set_button_player" formatted="false">"قيد التشغيل بنمط الزر"</string>
+    <string name="dl_cd_quality" formatted="false">"CD بلا فقدان (16 بت / 44.1 kHz FLAC)"</string>
+    <string name="set_mobile_quality" formatted="false">"جودة البث عبر بيانات الجوال"</string>
+    <string name="player_center" formatted="false">"المنتصف"</string>
+    <string name="set_change" formatted="false">"تغيير"</string>
+    <string name="player_checking" formatted="false">"جارٍ التحقق"</string>
+    <string name="set_checking_github_releases" formatted="false">"جارٍ التحقق من إصدارات GitHub..."</string>
+    <string name="player_choose_a_different_video" formatted="false">"اختيار فيديو مختلف"</string>
+    <string name="player_choose_a_video" formatted="false">"اختيار فيديو"</string>
+    <string name="pl_choose" formatted="false">"اختر قائمة تشغيل واحدة أو أكثر"</string>
+    <string name="set_quality_hint" formatted="false">"اختر الجودة المفضلة لهذا الاتصال"</string>
+    <string name="player_choose_video" formatted="false">"اختيار الفيديو"</string>
+    <string name="profile_clashprojects_on_telegram" formatted="false">"\@clashprojects على Telegram"</string>
+    <string name="profile_clashprojects_support" formatted="false">"دعم ClashProjects"</string>
+    <string name="player_close_video" formatted="false">"إغلاق الفيديو"</string>
+    <string name="player_close_video_show_album_art" formatted="false">"إغلاق الفيديو وعرض صورة الألبوم"</string>
+    <string name="profile_community_and_discussions" formatted="false">"المجتمع &amp; النقاشات"</string>
+    <string name="set_connect_an_account_first" formatted="false">"اربط حسابًا أولًا"</string>
+    <string name="set_account" formatted="false">"ربط حساب سبوتيفاي"</string>
+    <string name="mod_connect_sub" formatted="false">"الاتصال بعنوان URL لخادم الملحقات الشخصي أو المخصص"</string>
+    <string name="profile_connect_with_us" formatted="false">"تواصل معنا"</string>
+    <string name="set_connected" formatted="false">"متصل"</string>
+    <string name="set_connected_sp_dc" formatted="false">"متصل (sp_dc)"</string>
+    <string name="set_connecting_to_last_fm" formatted="false">"جارٍ الاتصال بـ Last.fm…"</string>
+    <string name="player_no_related" formatted="false">"تعذر العثور على مقاطع ذات صلة"</string>
+    <string name="player_cue_value_ms">"نقطة البدء: +%1$sms"</string>
+    <string name="player_cue_beat_1" formatted="false">"نقطة البدء: الإيقاع 1"</string>
+    <string name="set_current_version_value">"الإصدار الحالي: %1$s"</string>
+    <string name="set_data_saver_96_kbps_he_aac" formatted="false">"موفر البيانات (96 kbps HE-AAC)"</string>
+    <string name="haptics_bass_sub" formatted="false">"جهير عميق &amp; ضربات الطبول · 40–130 Hz"</string>
+    <string name="pl_device_audio" formatted="false">"صوت الجهاز"</string>
+    <string name="set_disabled" formatted="false">"معطّل"</string>
+    <string name="set_disconnect_spotify" formatted="false">"هل تريد قطع الاتصال بسبوتيفاي؟"</string>
+    <string name="player_dismiss_error" formatted="false">"إغلاق رسالة الخطأ"</string>
+    <string name="set_atmos_sub" formatted="false">"Dolby Atmos (صوت مكاني غامر)"</string>
+    <string name="profile_do_not_show_again" formatted="false">"عدم العرض مرة أخرى"</string>
+    <string name="common_downloads" formatted="false">"التنزيلات"</string>
+    <string name="player_echo_freeze_tail" formatted="false">"ذيل تجميد الصدى"</string>
+    <string name="set_edit_streaming_addon" formatted="false">"تعديل ملحق البث"</string>
+    <string name="set_enabled" formatted="false">"مفعّل"</string>
+    <string name="player_engine_routing" formatted="false">"توجيه المحرك"</string>
+    <string name="set_engine_routing" formatted="false">"توجيه المحرك"</string>
+    <string name="mod_service_url_hint" formatted="false">"أدخل عنوان URL لخدمة الملحقات الشخصية (مثل http://10.0.2.2:8787/a/&lt;token&gt;/ أو مضيف مخصص):"</string>
+    <string name="player_exit_fullscreen" formatted="false">"الخروج من ملء الشاشة"</string>
+    <string name="set_canvas_sub" formatted="false">"جلب فيديوهات سبوتيفاي المرئية المتكررة وتشغيلها في الخلفية"</string>
+    <string name="player_find_the_right_video" formatted="false">"ابحث عن الفيديو الصحيح"</string>
+    <string name="player_finding_related">"جارٍ البحث عن أغانٍ مشابهة لـ %1$s…"</string>
+    <string name="player_focus_mode" formatted="false">"وضع التركيز"</string>
+    <string name="player_free" formatted="false">"حر"</string>
+    <string name="haptics_strong_sub" formatted="false">"نبضة كاملة بنسبة 100% لانخفاضات الجهير الثقيلة &amp; النغمات العابرة"</string>
+    <string name="player_full_hd" formatted="false">"Full HD"</string>
+    <string name="haptics_full_range_sub" formatted="false">"نقرات كاملة النطاق وأنسجة إيقاعية"</string>
+    <string name="haptics_strong_pulses" formatted="false">"نبضات بكامل القوة لانخفاضات الجهير."</string>
+    <string name="player_fullscreen_lyrics" formatted="false">"كلمات الأغاني بملء الشاشة"</string>
+    <string name="profile_get_better_recommendations" formatted="false">"احصل على توصيات أفضل"</string>
+    <string name="set_community_support_sub" formatted="false">"احصل على مساعدة فورية، وأبلغ عن الأخطاء، واكتشف الإصدارات الجديدة، وتواصل مباشرة مع مجتمع المطورين."</string>
+    <string name="set_haptic_mode" formatted="false">"وضع الاهتزاز"</string>
+    <string name="haptics_usb_paused" formatted="false">"الاهتزاز معلّق أثناء تفعيل تجاوز Bit-Perfect لـ USB DAC"</string>
+    <string name="set_hardware" formatted="false">"العتاد"</string>
+    <string name="haptics_auto_sub" formatted="false">"HapticGenerator المادي للأغنية كاملة; وDSP للأوضاع المفلترة"</string>
+    <string name="haptics_dsp_fallback" formatted="false">"العتاد غير متاح · يتم استخدام DSP"</string>
+    <string name="set_hi_res_24_bit_192_khz_flac" formatted="false">"دقة عالية (24 بت / 192 kHz FLAC)"</string>
+    <string name="set_hi_res_24_bit_96_khz_flac" formatted="false">"دقة عالية (24 بت / 96 kHz FLAC)"</string>
+    <string name="set_hi_res_audio" formatted="false">"صوت عالي الدقة"</string>
+    <string name="set_hi_res_audio_max" formatted="false">"صوت عالي الدقة (الأقصى)"</string>
+    <string name="set_hi_res_lossless" formatted="false">"عالي الدقة بلا فقدان"</string>
+    <string name="set_hide" formatted="false">"إخفاء"</string>
+    <string name="player_high_definition" formatted="false">"دقة عالية"</string>
+    <string name="player_hpf_value_hz_q_1_35">"HPF: %1$sHz (Q=1.35)"</string>
+    <string name="set_http_addon" formatted="false">"ملحق HTTP"</string>
+    <string name="set_token" formatted="false">"استيراد رمز sp_dc"</string>
+    <string name="set_import_sub" formatted="false">"استيراد قوائم تشغيل سبوتيفاي والأغاني المعجب بها إلى مكتبة هذا التطبيق"</string>
+    <string name="player_in_app_volume" formatted="false">"مستوى الصوت داخل التطبيق"</string>
+    <string name="set_jam_session_info">"في الجلسة: #%1$s • %2$s يستمعون معًا"</string>
+    <string name="player_pitch_sub" formatted="false">"تعديل مستقل للإيقاع وطبقة الصوت"</string>
+    <string name="set_india" formatted="false">"الهند"</string>
+    <string name="player_intensity" formatted="false">"الشدة"</string>
+    <string name="profile_join_support" formatted="false">"انضم إلى مجموعة الدعم"</string>
+    <string name="set_sync_library_sub" formatted="false">"أبقِ مكتبة يوتيوب ميوزك متزامنة مع لاست ويڤ"</string>
+    <string name="player_kick_cue_value_ms">"نقطة بدء الكيك +%1$sms"</string>
+    <string name="auth_lastfm_password_privacy_sub" formatted="false">"لا يسمح Last.fm بتسجيل الاستماع إلا عبر جلسة موقّعة، والطريقة الوحيدة للحصول عليها دون متصفح هي باستخدام كلمة المرور. تُرسل مرة واحدة مباشرة إلى Last.fm عبر HTTPS ولا يتم حفظها أبدًا."</string>
+    <string name="set_sync_retry" formatted="false">"فشلت المحاولة الأخيرة — ستتم إعادة المحاولة تلقائيًا"</string>
+    <string name="profile_lastwave_discord" formatted="false">"Discord لاست ويڤ"</string>
+    <string name="haptics_vocals_sub" formatted="false">"عبارات الغناء الرئيسي · 300–3,200 Hz"</string>
+    <string name="player_likely_match" formatted="false">" • تطابق محتمل"</string>
+    <string name="player_linked" formatted="false">"مرتبط"</string>
+    <string name="jam_listen_together" formatted="false">"استمعوا معًا"</string>
+    <string name="common_listening_stats" formatted="false">"إحصائيات الاستماع"</string>
+    <string name="youtube_login_personalization_sub" formatted="false">"سجّل الدخول إلى يوتيوب ميوزك، أو أنشئ حسابًا مجانيًا، للحصول على أغانٍ وقوائم انتظار مخصصة."</string>
+    <string name="set_data_saver_sub" formatted="false">"صوت بمعدل بت منخفض لتقليل استخدام بيانات الجوال"</string>
+    <string name="player_lpf_value_hz">"LPF: %1$sHz"</string>
+    <string name="player_lpf_20khz_open" formatted="false">"LPF: 20kHz مفتوح"</string>
+    <string name="player_lyrics_options" formatted="false">"خيارات كلمات الأغاني"</string>
+    <string name="common_lyrics_style" formatted="false">"نمط كلمات الأغاني"</string>
+    <string name="profile_material_you_apps" formatted="false">"تطبيقات Material You"</string>
+    <string name="profile_material_you_channel" formatted="false">"قناة Material You"</string>
+    <string name="player_minimize_to_player" formatted="false">"تصغير إلى قيد التشغيل الآن"</string>
+    <string name="set_more_from_us" formatted="false">"المزيد منا"</string>
+    <string name="common_music_haptics" formatted="false">"اهتزاز الموسيقى"</string>
+    <string name="haptics_native_filters" formatted="false">"أصلي للأغنية كاملة; وDSP للمرشحات"</string>
+    <string name="profile_browser_hint" formatted="false">"لا يتوفر متصفح لفتح الرابط"</string>
+    <string name="profile_no_browser" formatted="false">"لا يتوفر متصفح أو تطبيق Telegram"</string>
+    <string name="video_no_match_hint" formatted="false">"لم يتم العثور على تطابقات محتملة. الصق رابط يوتيوب الصحيح أعلاه."</string>
+    <string name="pl_create_hint" formatted="false">"لا توجد قوائم تشغيل بعد. أنشئ قائمة التشغيل الأولى أدناه."</string>
+    <string name="profile_ok_thanks" formatted="false">"حسنًا، شكرًا"</string>
+    <string name="set_local_stats_sub" formatted="false">"اختياري • تستخدم الإحصائيات الاستماع المحلي عند قطع الاتصال"</string>
+    <string name="player_origin" formatted="false">"الأصل"</string>
+    <string name="set_token_sub" formatted="false">"الصق ملف تعريف ارتباط الجلسة من متصفحك بدلًا من تسجيل الدخول هنا"</string>
+    <string name="video_link_hint" formatted="false">"الصق رابط يوتيوب أو معرّف فيديو من 11 حرفًا"</string>
+    <string name="player_pause_on_battery_saver" formatted="false">"الإيقاف المؤقت عند تفعيل موفر البطارية"</string>
+    <string name="set_pause_on_battery_saver" formatted="false">"الإيقاف المؤقت عند تفعيل موفر البطارية"</string>
+    <string name="haptics_usb_paused_label" formatted="false">"متوقف مؤقتًا (USB DAC الحصري نشط)"</string>
+    <string name="set_bit_perfect_paused" formatted="false">"متوقف مؤقتًا أثناء تفعيل Bit-Perfect"</string>
+    <string name="haptics_paused" formatted="false">"متوقف مؤقتًا أثناء تفعيل تجاوز Bit-Perfect لـ USB DAC"</string>
+    <string name="haptics_sub" formatted="false">"مزامنة الإيقاع جسديًا عبر محرك الاهتزاز"</string>
+    <string name="set_haptics_sub" formatted="false">"مزامنة الإيقاع جسديًا عبر محرك الاهتزاز في الهاتف"</string>
+    <string name="set_haptics_active" formatted="false">"مزامنة الإيقاع جسديًا عبر محرك الاهتزاز في الهاتف (نشط)"</string>
+    <string name="video_pick_hint">"اختر الفيديو المرفوع الصحيح لـ %1$s. يتم حفظ اختيارك لهذه الأغنية."</string>
+    <string name="player_pitch" formatted="false">"طبقة الصوت"</string>
+    <string name="player_play_music" formatted="false">"تشغيل الموسيقى"</string>
+    <string name="player_playback_speed" formatted="false">"سرعة التشغيل"</string>
+    <string name="set_auto_upgrade_hi_res" formatted="false">"عند بدء التشغيل"</string>
+    <string name="set_playback_and_ui" formatted="false">"التشغيل &amp; الواجهة"</string>
+    <string name="pl_playlist_saved" formatted="false">"تم حفظ قائمة التشغيل!"</string>
+    <string name="player_precision_dsp_active" formatted="false">"DSP الدقيق نشط"</string>
+    <string name="set_haptics_dsp" formatted="false">"محرك Media3 DSP الدقيق نشط"</string>
+    <string name="haptics_dsp_sub" formatted="false">"محلل Media3 الدقيق للنغمات العابرة (متسق على جميع الأجهزة)"</string>
+    <string name="set_prefer_canvas" formatted="false">"تفضيل Canvas من سبوتيفاي"</string>
+    <string name="haptics_battery_sub" formatted="false">"يحافظ على البطارية عند تفعيل موفر الطاقة في اندرويد"</string>
+    <string name="player_quad_hd_2k" formatted="false">"Quad HD 2K"</string>
+    <string name="player_queue_mix_count">"تم تحويل قائمة الانتظار إلى مزيج من %1$s أغنية"</string>
+    <string name="common_quick_actions" formatted="false">"إجراءات سريعة"</string>
+    <string name="set_rejected_value">"مرفوض: %1$s"</string>
+    <string name="player_remove_from_youtube_liked" formatted="false">"إزالة من الإعجابات في يوتيوب"</string>
+    <string name="player_reset_speed_and_pitch" formatted="false">"إعادة ضبط السرعة وطبقة الصوت"</string>
+    <string name="set_restore_backup" formatted="false">"هل تريد استعادة النسخة الاحتياطية؟"</string>
+    <string name="set_search_downloaded_albums" formatted="false">"ابحث في الألبومات التي تم تنزيلها..."</string>
+    <string name="set_search_downloaded_artists" formatted="false">"ابحث في الفنانين الذين تم تنزيلهم..."</string>
+    <string name="search_search_for_value">"البحث عن \"%1$s\""</string>
+    <string name="pl_search_playlists" formatted="false">"ابحث في قوائم التشغيل..."</string>
+    <string name="set_search_songs_artists_albums" formatted="false">"ابحث عن الأغاني والفنانين والألبومات..."</string>
+    <string name="player_searching_youtube_for_value">"جارٍ البحث في يوتيوب عن %1$s…"</string>
+    <string name="set_download_format_sub" formatted="false">"اختر دقة الصوت دون اتصال &amp; عمق البت"</string>
+    <string name="set_sync_playlists_sub" formatted="false">"تتم مزامنة قوائم التشغيل المحددة مع حسابك على مدار الساعة، 24/7"</string>
+    <string name="set_services_and_add_ons" formatted="false">"الخدمات &amp; الملحقات"</string>
+    <string name="set_session_token" formatted="false">"رمز الجلسة"</string>
+    <string name="set_account_sub" formatted="false">"سجّل الدخول لتفعيل حلقات فيديو Canvas الرسمية من سبوتيفاي &amp; مزامنة المكتبة"</string>
+    <string name="set_crossfade_time">"انتقال سلس بين المقاطع • %1$s ث"</string>
+    <string name="set_spatial_audio_sub" formatted="false">"صوت مكاني غامر • Master Audio"</string>
+    <string name="player_speed_and_pitch" formatted="false">"السرعة &amp; طبقة الصوت"</string>
+    <string name="set_spotify_account" formatted="false">"حساب سبوتيفاي"</string>
+    <string name="set_canvas" formatted="false">"Canvas من سبوتيفاي (فيديوهات خلفية متكررة)"</string>
+    <string name="set_standard_320_kbps_mp3" formatted="false">"قياسي (320 kbps MP3)"</string>
+    <string name="player_standard_definition" formatted="false">"دقة قياسية"</string>
+    <string name="set_standard_quality" formatted="false">"جودة قياسية"</string>
+    <string name="player_standby_deck_empty" formatted="false">"مشغّل الاحتياط فارغ"</string>
+    <string name="common_statistics" formatted="false">"الإحصائيات"</string>
+    <string name="set_radio_off_sub" formatted="false">"التوقف عند انتهاء قائمة الانتظار; لا تتم إضافة أي شيء تلقائيًا"</string>
+    <string name="profile_stream_to_tv_or_speaker" formatted="false">"البث إلى التلفاز أو مكبر الصوت"</string>
+    <string name="set_streaming_addons" formatted="false">"ملحقات البث"</string>
+    <string name="set_haptics_light_sub" formatted="false">"نبضة خفيفة بنسبة 35% للاستماع المريح"</string>
+    <string name="haptics_light_pulses" formatted="false">"نبضات خفيفة للاستماع المريح."</string>
+    <string name="haptics_battery_hint" formatted="false">"تعليق الاهتزاز لتوفير الطاقة"</string>
+    <string name="player_sync_offset" formatted="false">"إزاحة المزامنة"</string>
+    <string name="set_sync_playlist_json" formatted="false">"هل تريد مزامنة ملف JSON لقائمة التشغيل؟"</string>
+    <string name="set_sync_playlist_progress">"جارٍ المزامنة %1$s/%2$s • %3$s"</string>
+    <string name="set_system_and_about" formatted="false">"النظام &amp; حول التطبيق"</string>
+    <string name="player_tail_55_freeze" formatted="false">"الذيل: تجميد 55%"</string>
+    <string name="player_tail_dry" formatted="false">"الذيل: جاف"</string>
+    <string name="profile_take_me_to_yt_music_login" formatted="false">"انتقل إلى تسجيل الدخول في يوتيوب ميوزك"</string>
+    <string name="mod_parallel_sources_sub" formatted="false">"استقبل الطلبات مباشرة من خدمات الملحقات الشخصية أو المجتمعية. تُستعلم الملحقات المفعّلة المتعددة في الوقت نفسه للحصول على أفضل بث صوتي."</string>
+    <string name="set_tap_to_download_value">"انقر لتنزيل %1$s"</string>
+    <string name="set_tap_to_download_new_version" formatted="false">"انقر لتنزيل الإصدار الجديد"</string>
+    <string name="set_tap_to_manage_session" formatted="false">"انقر لإدارة الجلسة"</string>
+    <string name="player_tap_to_retry" formatted="false">"انقر لإعادة المحاولة"</string>
+    <string name="profile_telegram_support" formatted="false">"دعم Telegram"</string>
+    <string name="player_tempo_and_pitch_linked" formatted="false">"الإيقاع &amp; طبقة الصوت مرتبطان"</string>
+    <string name="player_text_size" formatted="false">"حجم النص"</string>
+    <string name="pl_merge_confirm">"سيؤدي هذا إلى دمج %1$s قائمة (قوائم) تشغيل من ملف JSON المحلي وإعادة ربط المزامنة التلقائية."</string>
+    <string name="spotify_disconnect_confirm" formatted="false">"سيؤدي هذا إلى إزالة جلسة سبوتيفاي وتسجيل خروجك. سيتم تعطيل حلقات Canvas من سبوتيفاي وقوائم التشغيل المتزامنة حتى تعيد الاتصال."</string>
+    <string name="set_backup_replace_confirmation">"سيؤدي هذا إلى استبدال بياناتك الحالية بـ %1$s قائمة (قوائم) تشغيل وكل الإعدادات من ملف النسخة الاحتياطية."</string>
+    <string name="player_track_count_unavailable" formatted="false">"عدد المقاطع غير متاح"</string>
+    <string name="set_transition_duration" formatted="false">"مدة الانتقال"</string>
+    <string name="player_ultra_hd_4k" formatted="false">"Ultra HD 4K"</string>
+    <string name="haptics_fallback" formatted="false">"غير متاح على هذا العتاد (يتم الرجوع إلى DSP)"</string>
+    <string name="pl_unknown_album" formatted="false">"ألبوم غير معروف"</string>
+    <string name="pl_unknown_artist" formatted="false">"فنان غير معروف"</string>
+    <string name="set_unreachable_value">"تعذر الوصول: %1$s"</string>
+    <string name="dl_hires_quality_sub" formatted="false">"حتى 24 بت / 192 kHz • FLAC بلا فقدان"</string>
+    <string name="dl_studio_quality_sub" formatted="false">"حتى 24 بت / 192 kHz • Studio Master FLAC"</string>
+    <string name="set_up_to_320_kbps_mp3_aac" formatted="false">"حتى 320 kbps • MP3 / AAC"</string>
+    <string name="set_update_available" formatted="false">"يتوفر تحديث!"</string>
+    <string name="set_update_available_value_v_value">"يتوفر تحديث (%1$s) • v%2$s"</string>
+    <string name="set_update_ready_value">"التحديث جاهز (%1$s)"</string>
+    <string name="player_use_this_link" formatted="false">"استخدام هذا الرابط"</string>
+    <string name="set_version_value">"الإصدار %1$s"</string>
+    <string name="update_install_ready">"الإصدار %1$s جاهز للتثبيت"</string>
+    <string name="set_vibration_intensity" formatted="false">"شدة الاهتزاز"</string>
+    <string name="player_video" formatted="false">"الفيديو"</string>
+    <string name="player_video_id_value">"معرّف الفيديو: %1$s"</string>
+    <string name="player_video_search_failed" formatted="false">"فشل البحث عن الفيديو"</string>
+    <string name="player_vocals_only" formatted="false">"الغناء فقط"</string>
+    <string name="player_audio_sub" formatted="false">"مستوى الصوت والانتقالات السلسة &amp; السرعة"</string>
+    <string name="auth_browser_wait" formatted="false">"بانتظار الموافقة في المتصفح…"</string>
+    <string name="set_radio_on_sub" formatted="false">"عند انتهاء قائمة الانتظار، استمر في تشغيل أغانٍ مشابهة"</string>
+    <string name="player_whole_song" formatted="false">"الأغنية كاملة"</string>
+    <string name="set_wifi_streaming_quality_label" formatted="false">"جودة البث عبر Wi-Fi"</string>
+    <string name="set_import" formatted="false">"قوائم تشغيل سبوتيفاي الخاصة بك"</string>
+    <string name="profile_top_artists_tracks_recaps" formatted="false">"أبرز فنانيك ومقاطعك &amp; الملخصات"</string>
+    <string name="set_youtube_music_account" formatted="false">"حساب يوتيوب ميوزك"</string>
+    <string name="set_download_quality_fallback_sub" formatted="false">"تُنزَّل أغاني يوتيوب ميوزك كما هي تمامًا (دون ترقية أبدًا). يُنزَّل Dolby Atmos فقط عند اختياره — وإلا فلن يُنزَّل أبدًا. يرجع Atmos إلى الدقة العالية → CD → 320 kbps → يوتيوب. تنخفض الدقة العالية إلى المستويات الأدنى، ثم يوتيوب أخيرًا."</string>
+    <string name="set_streaming_quality_fallback_sub" formatted="false">"تُشغَّل أغاني يوتيوب ميوزك كما هي تمامًا (دون ترقية أبدًا). يُشغَّل Dolby Atmos فقط عند اختياره — وإلا فلن يُشغَّل أبدًا. يرجع Atmos إلى الدقة العالية → CD → 320 kbps → يوتيوب. تنخفض الدقة العالية إلى مستويات أدنى بلا فقدان، ثم يوتيوب أخيرًا."</string>
+    <string name="player_youtube_video_link_or_id" formatted="false">"رابط فيديو يوتيوب أو معرّفه"</string>
+    <string name="pl_value_folders">"%1$s مجلد"</string>
+    <string name="dl_song_artist_storage_summary">"%1$s أغنية • %2$s فنان • %3$s"</string>
+    <string name="set_20s">"20 ث"</string>
+    <string name="set_30s">"30 ث"</string>
+    <string name="addon_active_connected">نشط ومتصل</string>
+    <string name="addon_active_connected_info">نشط ومتصل • %1$s</string>
+    <string name="lyrics_contribute">المساهمة بكلمات الأغاني</string>
+    <string name="lyrics_contribute_on">مشاركة كلمات الأغاني المتزامنة ورموز الأغاني التي يعثر عليها التطبيق مع خدمة كلمات لاست ويڤ</string>
+    <string name="lyrics_contribute_off">لا تتم مشاركة أي شيء</string>
+    <string name="jiosaavn_enabled_sub">مفعّل • استخدام JioSaavn كبديل أصلي</string>
+    <string name="jiosaavn_disabled_sub">معطّل • لن يتم استخدام JioSaavn</string>
+    <!-- Listening statistics. Translations are managed through Crowdin. -->
+    <string name="stats_refresh">تحديث الإحصائيات</string>
+    <string name="stats_loading">جارٍ قراءة سجل الاستماع الخاص بك</string>
+    <string name="stats_retry">حاول مرة أخرى</string>
+    <string name="stats_plays">مرات التشغيل</string>
+    <string name="stats_recorded_time">الوقت المسجّل</string>
+    <string name="stats_active_days">الأيام النشطة</string>
+    <string name="stats_syncing">جارٍ مزامنة سجل ListenBrainz</string>
+    <string name="stats_import_title">ListenBrainz -&gt; البيانات المحلية</string>
+    <string name="stats_import_hint">استورد عمليات الاستماع من ListenBrainz مباشرة إلى الإحصائيات المحلية.</string>
+    <string name="stats_empty">استماعك القادم يبدأ الحكاية</string>
+    <string name="stats_empty_local">شغّل الموسيقى في لاست ويڤ، أو احفظ سجل ListenBrainz من الإعدادات -&gt; خدمات Scrobbling -&gt; ListenBrainz.</string>
+    <string name="stats_empty_remote">لا توجد عمليات استماع مؤرخة في هذا النطاق. جرّب كل الأوقات أو اختر مصدرًا آخر.</string>
+    <string name="stats_timeline">الخط الزمني للاستماع</string>
+    <string name="stats_bar_hint">انقر على عمود لعرض قيمته</string>
+    <string name="stats_sessions_title">رؤى الجلسات</string>
+    <string name="stats_sessions">الجلسات</string>
+    <string name="stats_avg_session">متوسط الجلسة</string>
+    <string name="stats_longest">الأطول</string>
+    <string name="stats_best_day">أفضل يوم</string>
+    <string name="stats_rotation">تركيز التشكيلة</string>
+    <string name="stats_on_repeat">على التكرار</string>
+    <string name="stats_provider">اختر مزوّد الإحصائيات</string>
+    <string name="stats_top_share">حصة أفضل 3</string>
+    <string name="stats_records">الأرقام القياسية الشخصية</string>
+    <string name="stats_best_week">أفضل أسبوع</string>
+    <string name="stats_best_month">أفضل شهر</string>
+    <string name="stats_longest_streak">أطول سلسلة متتالية</string>
+    <string name="stats_weekly_rhythm">الإيقاع الأسبوعي</string>
+    <string name="stats_weekday_avg">متوسط أيام الأسبوع</string>
+    <string name="stats_weekend_avg">متوسط عطلة نهاية الأسبوع</string>
+    <string name="stats_month_compare">هذا الشهر مقابل الشهر الماضي</string>
+    <string name="stats_this_month">هذا الشهر</string>
+    <string name="stats_last_month">الشهر الماضي</string>
+    <string name="stats_hourly_rhythm">الإيقاع بالساعة</string>
+    <string name="stats_hourly_hint">تكرار الاستماع حسب الساعة عبر كل الجلسات المسجلة.</string>
+    <string name="stats_heatmap">آخر 12 أسبوعًا</string>
+    <string name="stats_heatmap_hint">نشاط الاستماع اليومي خلال آخر 3 أشهر.</string>
+    <string name="stats_less">أقل</string>
+    <string name="stats_more">أكثر</string>
+    <string name="stats_consistency">الإيقاع &amp; الانتظام</string>
+    <string name="stats_consistency_hint">تحليل للتدفق مستوحى من متتبعات النوم</string>
+    <string name="stats_score">النتيجة</string>
+    <string name="stats_avg_session_title">متوسط الجلسة</string>
+    <string name="stats_streak">السلسلة</string>
+    <string name="stats_active_days_title">الأيام النشطة</string>
+    <string name="stats_stages">مراحل الاستماع</string>
+    <string name="stats_stages_hint">تركيز عميق مقابل تدفق يومي مقابل اكتشاف</string>
+    <string name="stats_session_rate">%1$d (%2$s/يوم)</string>
+    <string name="stats_rotation_count">%1$d مقطع · %2$s متوسط التشغيل</string>
+    <string name="stats_top_track">أفضل مقطع (%1$d%%)</string>
+    <string name="stats_no_songs">لا تتوفر تصنيفات للأغاني في هذا النطاق.</string>
+    <string name="stats_no_artists">لا تتوفر تصنيفات للفنانين في هذا النطاق.</string>
+    <string name="stats_no_albums">لا تتوفر تصنيفات للألبومات في هذا النطاق.</string>
+    <string name="stats_no_genres">لا تتوفر تصنيفات للأنواع في هذا النطاق.</string>
+    <!-- Keep mood resources in a source file collected by Crowdin. -->
+    <string name="moods_title">الحالات المزاجية &amp; الأنواع</string>
+    <string name="moods_open_all">تصفح كل الحالات المزاجية والأنواع</string>
+    <string name="moods_load_failed">تعذر تحميل هذه الصفحة. حاول مرة أخرى.</string>
+    <string name="moods_empty">لا يوجد شيء هنا الآن. حاول مرة أخرى لاحقًا.</string>
+    <string name="moods_retry">إعادة المحاولة</string>
+    <string name="moods_loading">جارٍ تحميل الحالات المزاجية والأنواع</string>
+</resources>

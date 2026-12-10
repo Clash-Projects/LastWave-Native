@@ -12,6 +12,7 @@ files:
         de: de
         el: el
         es-ES: es
+        fa: fa
         fi: fi
         fr: fr
         he: iw
@@ -24,6 +25,7 @@ files:
         nl: nl
         no: nb
         pl: pl
+        pt-BR: pt-rBR
         pt-PT: pt
         ro: ro
         ru: ru
@@ -31,4 +33,7 @@ files:
         sv-SE: sv
         tr: tr
         uk: uk
+        uz: uz
         vi: vi
+        zh-CN: zh-rCN
+        zh-TW: zh-rTW

@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="support_title">Υποστήριξη LastWave</string>
+    <string name="support_eyebrow">Απολαμβάνοντας LastWave?</string>
+    <string name="support_headline">Υποστηρίξτε την ανάπτυξη του LastWave!</string>
+    <string name="support_body">Το LastWave παραμένει δωρεάν για πάντα. Ένα αστέρι ή οποιαδήποτε δωρεά βοηθά στη διατήρηση της μουσικής που ρέει.</string>
+    <string name="support_donate">Δωρεά</string>
+    <string name="support_star">Αστέρι το repo</string>
+    <string name="support_opt_out">Να μην εμφανιστεί ξανά</string>
+    <string name="support_close">Κλείσιμο κάρτας υποστήριξης</string>
+    <plurals name="support_close_countdown">
+        <item quantity="one">Κλείσιμο διαθέσιμο σε %1$d δευτερόλεπτο</item>
+        <item quantity="other">Κλείσιμο διαθέσιμο σε %1$d δευτερόλεπτα</item>
+    </plurals>
+    <string name="support_expand_short">Ρίξτε μια ματιά</string>
+    <string name="support_donate_title">Κρατήστε τα κύματα που έρχονται</string>
+    <string name="support_donate_body">Επιλέξτε έναν τρόπο για να υποστηρίξετε το LastWave. Κάθε λίγο σημαίνει πολλά.</string>
+    <string name="support_back">Πίσω στις επιλογές υποστήριξης</string>
+    <string name="support_coffee">Αγοράστε μου έναν καφέ</string>
+    <string name="support_crypto">Crypto</string>
+    <string name="support_crypto_network_hint">USDT μόνο. Επιλέξτε το αντίστοιχο δίκτυο πριν την αποστολή.</string>
+    <string name="support_usdt_network">USDT · %1$s</string>
+    <string name="support_copy_address">Αντιγραφή διεύθυνσης %1$s</string>
+    <string name="support_copied">Αντιγράφηκε</string>
+</resources>

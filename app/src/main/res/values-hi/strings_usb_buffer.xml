@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="set_usb_buffer_title">USB बफ़र</string>
+    <string name="set_usb_buffer_ms">%1$d ms</string>
+    <string name="set_usb_buffer_reset">डिफ़ॉल्ट पर रीसेट करें</string>
+    <string name="set_usb_buffer_description">यूएसबी एक्सक्लूसिव आउटपुट के लिए ऑडियो LastWave कतारों की संख्या को नियंत्रित करता है। एक बड़ा बफ़र ड्रॉपआउट को रोकने में मदद कर सकता है, लेकिन रुकें और खोजें अधिक धीरे-धीरे प्रतिक्रिया दे सकता है। डिफ़ॉल्ट %1$d एमएस है।</string>
+</resources>

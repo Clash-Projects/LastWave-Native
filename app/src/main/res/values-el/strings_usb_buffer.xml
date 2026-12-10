@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="set_usb_buffer_title">Μνήμη Usb</string>
+    <string name="set_usb_buffer_ms">%1$d ms</string>
+    <string name="set_usb_buffer_reset">Επαναφορά προεπιλογών</string>
+    <string name="set_usb_buffer_description">Ελέγχει πόσο ήχου είναι οι ουρές LastWave για Αποκλειστική Έξοδος USB. Ένα μεγαλύτερο buffer μπορεί να βοηθήσει στην πρόληψη dropouts, αλλά η παύση και η αναζήτηση μπορεί να ανταποκριθεί πιο αργά. Η προεπιλογή είναι %1$d ms.</string>
+</resources>

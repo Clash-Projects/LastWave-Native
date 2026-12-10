@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="set_usb_buffer_title">Buffer USB</string>
+    <string name="set_usb_buffer_ms">%1$d ms</string>
+    <string name="set_usb_buffer_reset">Atur ulang ke default</string>
+    <string name="set_usb_buffer_description">Mengatur jumlah audio yang diantrekan LastWave untuk Output Eksklusif USB. Buffer yang lebih besar membantu mencegah audio putus-putus, tetapi jeda dan lompat waktu mungkin merespons lebih lambat. Bawaannya adalah %1$d ms.</string>
+</resources>
