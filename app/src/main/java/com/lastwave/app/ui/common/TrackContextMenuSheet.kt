@@ -66,6 +66,7 @@ import androidx.compose.material.icons.rounded.QueuePlayNext
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Sell
 import androidx.compose.material.icons.rounded.Shuffle
+import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material.icons.rounded.SmartDisplay
 import androidx.compose.material.icons.rounded.ThumbDown
 import androidx.compose.material.icons.rounded.Timer
@@ -981,6 +982,21 @@ private fun ColumnScope.RedesignedTrackMenuContent(
                             }
                         }
                     }
+                    add {
+                        MenuActionRow(
+                            icon = Icons.Rounded.Share,
+                            label = stringResource(R.string.common_share),
+                            enabled = !dismissing,
+                        ) {
+                            trackLinkViewModel.shareYouTubeLink(
+                                title = t.name,
+                                artist = t.artist,
+                                existingVideoId = t.videoId,
+                                url = t.url,
+                            )
+                            dismissMenu()
+                        }
+                    }
                 }
                 MenuActionGrid(actions)
                 MenuActionGrid(maxColumns = 1, actions = buildList<@Composable () -> Unit> {
@@ -1145,6 +1161,22 @@ private fun ColumnScope.ClassicTrackMenuContent(
                         ) {
                             openSyncedVideo()
                         }
+                    }
+                }
+                add { pos ->
+                    ClassicMenuActionRow(
+                        icon = Icons.Rounded.Share,
+                        label = stringResource(R.string.common_share),
+                        position = pos,
+                        enabled = !dismissing,
+                    ) {
+                        trackLinkViewModel.shareYouTubeLink(
+                            title = t.name,
+                            artist = t.artist,
+                            existingVideoId = t.videoId,
+                            url = t.url,
+                        )
+                        dismissMenu()
                     }
                 }
                 if (isLocalFile) {
