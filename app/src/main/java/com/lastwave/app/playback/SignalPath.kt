@@ -50,6 +50,8 @@ data class UsbDacInfo(
 /** Raw inputs for [evaluateSignalPath]; snapshot on the main thread. */
 data class SignalPathInput(
     val sourceLabel: String,
+    /** Where the stream came from: "YouTube Music", "JioSaavn" or the addon's name. */
+    val streamSource: String? = null,
     val sourceRateHz: Int?,
     val sourceBitDepth: Int?,
     val isLossless: Boolean,
@@ -114,6 +116,7 @@ data class SignalPathReport(
     val checks: List<PathCheck>,
     val bitPerfect: Boolean,
     val sourceLabel: String,
+    val streamSource: String? = null,
     val sourceRateHz: Int?,
     val sourceBitDepth: Int? = null,
     val appRateHz: Int,
@@ -650,6 +653,7 @@ private fun finishReport(
         checks = checks,
         bitPerfect = isBp,
         sourceLabel = i.sourceLabel,
+        streamSource = i.streamSource,
         sourceRateHz = src,
         sourceBitDepth = i.sourceBitDepth,
         appRateHz = app ?: 0,
