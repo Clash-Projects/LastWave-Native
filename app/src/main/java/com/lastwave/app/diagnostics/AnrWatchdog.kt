@@ -81,6 +81,15 @@ class AnrWatchdog(
                         Looper.getMainLooper().thread.stackTrace,
                     )
                 }
+                // One stall, one report: the canary posted above is still queued,
+                // so wait for the main thread to run it before arming a new check.
+                while (running && !responded) {
+                    try {
+                        Thread.sleep(CHECK_GRANULARITY_MILLIS)
+                    } catch (_: InterruptedException) {
+                        return
+                    }
+                }
             }
 
             try {
