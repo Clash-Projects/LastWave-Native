@@ -1,15 +1,23 @@
 package com.lastwave.app.ui.playlist
 
 import android.app.Application
+import androidx.lifecycle.viewModelScope
 import com.lastwave.app.data.generate.GeneratedTrack
+import com.lastwave.app.data.generate.GenerationStatus
 import com.lastwave.app.data.playlist.LIKED_SONGS_MODE
 import com.lastwave.app.data.playlist.LikedSongsManager
+import com.lastwave.app.data.playlist.PlaylistExportEvents
 import com.lastwave.app.data.playlist.PlaylistRepository
 import com.lastwave.app.data.playlist.SavedPlaylist
+import com.lastwave.app.data.ytmusic.YtMusicLibraryManager
 import io.mockk.coEvery
 import io.mockk.coVerify
+import io.mockk.every
 import io.mockk.mockk
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.cancel
+import kotlinx.coroutines.flow.MutableSharedFlow
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
@@ -36,17 +44,27 @@ class PlaylistMoveTracksTest {
 
     private val playlistRepository = mockk<PlaylistRepository>(relaxed = true)
     private val likedSongsManager = mockk<LikedSongsManager>(relaxed = true)
+    private val ytMusicLibraryManager = mockk<YtMusicLibraryManager>(relaxed = true)
+    private val created = mutableListOf<PlaylistViewModel>()
 
     @Before
     fun setUp() {
         Dispatchers.setMain(UnconfinedTestDispatcher())
+        // Hot flows the ViewModel collects in init must be real: a relaxed mock's
+        // StateFlow/SharedFlow.collect returns instead of suspending forever, which
+        // Kotlin turns into KotlinNothingValueException.
+        every { playlistRepository.changes } returns MutableSharedFlow()
+        every { ytMusicLibraryManager.playlists } returns MutableStateFlow(emptyList())
         coEvery { playlistRepository.getById(1L) } returns import
         coEvery { playlistRepository.getById(2L) } returns liked
         coEvery { playlistRepository.getById(3L) } returns mix
     }
 
     @After
-    fun tearDown() = Dispatchers.resetMain()
+    fun tearDown() {
+        created.forEach { it.viewModelScope.cancel() }
+        Dispatchers.resetMain()
+    }
 
     private fun viewModel() = PlaylistViewModel(
         playlistRepository = playlistRepository,
@@ -54,11 +72,11 @@ class PlaylistMoveTracksTest {
         artworkRepository = mockk(relaxed = true),
         authRepository = mockk(relaxed = true),
         fileExportHelper = mockk(relaxed = true),
-        generationStatus = mockk(relaxed = true),
-        exportEvents = mockk(relaxed = true),
+        generationStatus = GenerationStatus(),
+        exportEvents = PlaylistExportEvents(),
         ytMusicPreferences = mockk(relaxed = true),
         ytMusicSyncManager = mockk(relaxed = true),
-        ytMusicLibraryManager = mockk(relaxed = true),
+        ytMusicLibraryManager = ytMusicLibraryManager,
         trackDownloadManager = mockk(relaxed = true),
         routeNavigator = mockk(relaxed = true),
         localMusicLibrary = mockk(relaxed = true),
@@ -66,7 +84,7 @@ class PlaylistMoveTracksTest {
         spotifyPreferences = mockk(relaxed = true),
         settingsPreferences = mockk(relaxed = true),
         likedSongsManager = likedSongsManager,
-    )
+    ).also { created += it }
 
     @Test
     fun movingToLikedSongsGoesThroughTheHeartsThenEmptiesTheSource() {
