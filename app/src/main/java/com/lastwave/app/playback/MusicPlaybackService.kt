@@ -200,6 +200,9 @@ class MusicPlaybackService : MediaBrowserServiceCompat() {
     internal var cleanedMetadata = CleanTrackMetadata("", "")
     internal var artworkJob: Job? = null
     /** Feeds synced lyrics to the OriginOS music card / Origin Island (vivo only). */
+    internal val colorLyrics = ColorOsLyrics()
+    internal var colorLyricsJob: Job? = null
+    internal var colorLyricsToken: ColorOsLyrics.Token? = null
     internal var originLyricsJob: Job? = null
     internal var originLyricsMediaId: String? = null
     internal var artworkUrl: String? = null
