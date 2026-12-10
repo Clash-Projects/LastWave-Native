@@ -54,6 +54,8 @@ fun PlaylistDetailScreen(
     onRetry: () -> Unit = {},
     contentVersion: Int = 0,
     standalone: Boolean = false,
+    isLoading: Boolean = false,
+    syncError: String? = null,
 ) {
     val context = LocalContext.current
     val listState = rememberTransformingLazyColumnState()
@@ -100,6 +102,8 @@ fun PlaylistDetailScreen(
 
             when {
                 !connected && !standalone -> item { WatchAction("Phone not connected", "Retry connection", onRetry) }
+                tracks == null && isLoading -> item { WatchMessage("Loading tracks...") }
+                tracks == null && syncError != null -> item { WatchAction(syncError, "Tap to retry", onLoadTracks) }
                 tracks == null && standalone -> item { WatchMessage("Tracks are not synced to this watch yet") }
                 tracks == null -> {
                     item {

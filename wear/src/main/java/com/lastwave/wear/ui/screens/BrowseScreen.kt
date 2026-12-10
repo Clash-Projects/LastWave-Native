@@ -11,6 +11,7 @@ import androidx.compose.ui.platform.LocalContext
 import coil.compose.AsyncImage
 import coil.request.ImageRequest
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -46,11 +47,27 @@ fun HomeScreen(connected: Boolean, outputOnWatch: Boolean, onRetry: () -> Unit, 
 }
 
 @Composable
-fun BrowseScreen(playlists: List<WearPlaylistItem>, connected: Boolean,
-    onRetry: () -> Unit, onOpenPlaylist: (WearPlaylistItem) -> Unit, standalone: Boolean = false) {
+fun BrowseScreen(
+    playlists: List<WearPlaylistItem>,
+    connected: Boolean,
+    onRetry: () -> Unit,
+    onOpenPlaylist: (WearPlaylistItem) -> Unit,
+    standalone: Boolean = false,
+    isSyncing: Boolean = false,
+    syncError: String? = null,
+    onRefresh: () -> Unit = onRetry,
+) {
+    LaunchedEffect(connected, playlists.isEmpty()) {
+        if (connected && playlists.isEmpty()) onRefresh()
+    }
     WatchList("Playlists") {
         if (!connected && !standalone) item { WatchAction("Phone not connected", "Retry connection", onRetry) }
-        if (playlists.isEmpty()) item { WatchMessage("Choose playlists in LastWave phone settings > Wear OS") }
+        if (syncError != null) item { WatchAction("Sync issue", syncError, onRefresh) }
+        when {
+            playlists.isEmpty() && isSyncing -> item { WatchMessage("Loading playlists from phone...") }
+            playlists.isEmpty() && syncError == null ->
+                item { WatchMessage("No playlists synced yet. Choose playlists in LastWave phone settings > Wear OS") }
+        }
         items(playlists, key = { it.id }) { playlist ->
             FilledTonalButton(onClick = { onOpenPlaylist(playlist) }, modifier = Modifier.fillMaxWidth(),
                 icon = if (playlist.artworkUrl == null) null else { {
