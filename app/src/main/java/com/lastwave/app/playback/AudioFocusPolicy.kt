@@ -39,8 +39,10 @@ object AudioFocusPolicy {
     fun actionFor(focusChange: Int): AudioFocusAction = when (focusChange) {
         AudioManager.AUDIOFOCUS_GAIN -> AudioFocusAction.Restore
         AudioManager.AUDIOFOCUS_LOSS -> AudioFocusAction.PausePermanently
-        AudioManager.AUDIOFOCUS_LOSS_TRANSIENT,
-        AudioManager.AUDIOFOCUS_LOSS_TRANSIENT_CAN_DUCK -> AudioFocusAction.PauseTransiently
+        AudioManager.AUDIOFOCUS_LOSS_TRANSIENT -> AudioFocusAction.PauseTransiently
+        // Notifications / navigation: the platform ducks USAGE_MEDIA itself (API 26+,
+        // willPauseWhenDucked=false), so keep playing.
+        AudioManager.AUDIOFOCUS_LOSS_TRANSIENT_CAN_DUCK -> AudioFocusAction.KeepPlaying
         else -> AudioFocusAction.KeepPlaying
     }
 }
