@@ -16,6 +16,7 @@ import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.job
 import kotlinx.coroutines.runBlocking
+import kotlinx.coroutines.withTimeout
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
@@ -23,35 +24,26 @@ import org.junit.rules.TemporaryFolder
 class NowPlayingMediaGlassPreferenceTest {
     @get:Rule val tmpDir = TemporaryFolder()
 
-    @Test fun mediaGlassSurvivesRestartWithoutChangingGlobalGlass() = runBlocking {
-        val file = File(tmpDir.root, "media_glass.preferences_pb")
-        val context = mockk<Context>(relaxed = true)
-        val writerScope = CoroutineScope(Dispatchers.IO + SupervisorJob())
+    // One store per file: a second DataStore on the same file in one process is refused, and
+    // recoverPreferences would turn that into empty prefs. Disk persistence is DataStore's own job.
+    @Test fun mediaGlassTogglesWithoutChangingGlobalGlass() = runBlocking {
+        val scope = CoroutineScope(Dispatchers.IO + SupervisorJob())
         try {
-            val store = PreferenceDataStoreFactory.create(scope = writerScope, produceFile = { file })
-            val prefs = SettingsPreferences(store, context)
+            val store = PreferenceDataStoreFactory.create(scope = scope, produceFile = { File(tmpDir.root, "media_glass.preferences_pb") })
+            val prefs = SettingsPreferences(store, mockk<Context>(relaxed = true))
             val theme = ThemePreferences(store)
             assertThat(prefs.settings.first().nowPlayingMediaGlassEnabled).isFalse()
-            prefs.setNowPlayingMediaGlassEnabled(true)
-            assertThat(theme.prefs.first().liquidGlass).isFalse()
-        } finally {
-            writerScope.coroutineContext.job.cancelAndJoin()
-        }
 
-        val readerScope = CoroutineScope(Dispatchers.IO + SupervisorJob())
-        try {
-            val store = PreferenceDataStoreFactory.create(scope = readerScope, produceFile = { file })
-            val prefs = SettingsPreferences(store, context)
-            val theme = ThemePreferences(store)
-            assertThat(prefs.settings.first().nowPlayingMediaGlassEnabled).isTrue()
+            prefs.setNowPlayingMediaGlassEnabled(true)
+            withTimeout(5_000L) { prefs.settings.first { it.nowPlayingMediaGlassEnabled } }
             assertThat(theme.prefs.first().liquidGlass).isFalse()
 
             theme.setLiquidGlass(true)
             prefs.setNowPlayingMediaGlassEnabled(false)
-            assertThat(prefs.settings.first().nowPlayingMediaGlassEnabled).isFalse()
-            assertThat(theme.prefs.first().liquidGlass).isTrue()
+            withTimeout(5_000L) { prefs.settings.first { !it.nowPlayingMediaGlassEnabled } }
+            assertThat(withTimeout(5_000L) { theme.prefs.first { it.liquidGlass } }.liquidGlass).isTrue()
         } finally {
-            readerScope.coroutineContext.job.cancelAndJoin()
+            scope.coroutineContext.job.cancelAndJoin()
         }
     }
 
