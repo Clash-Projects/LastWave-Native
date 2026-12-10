@@ -108,6 +108,13 @@ class WrappedSoundtrack @Inject constructor(
     }
 
     @MainThread
+    fun onAudioBecomingNoisy() {
+        update(current, next, audible = false)
+        // The old queue was using the disconnected route too. Keep its position until the user presses play.
+        resumeQueue = null
+    }
+
+    @MainThread
     fun close() {
         if (closed) return
         closed = true
