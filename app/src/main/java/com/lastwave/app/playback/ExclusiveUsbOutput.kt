@@ -62,6 +62,9 @@ class ExclusiveUsbOutput @Inject constructor(
     private val appContext = context.applicationContext
     private val configLock = Any()
     private val stateLock = Any()
+    private val lifecycleGen = java.util.concurrent.atomic.AtomicLong(0L)
+    private val teardownPendingCount = java.util.concurrent.atomic.AtomicInteger(0)
+    @Volatile private var teardownQueuedAtMs = 0L
     private val lifecycleExecutor = java.util.concurrent.Executors.newSingleThreadExecutor { runnable ->
         Thread(runnable, "ExclusiveUsbLifecycle").apply { isDaemon = true }
     }
@@ -154,6 +157,7 @@ class ExclusiveUsbOutput @Inject constructor(
             return
         }
         val wasWanted = wanted
+        lifecycleGen.incrementAndGet()
         wanted = true
         if (!wasWanted) clearBlockedDevices()
         lifecycleExecutor.execute {
@@ -166,16 +170,34 @@ class ExclusiveUsbOutput @Inject constructor(
     }
 
     private fun scheduleTeardown(onClosed: (() -> Unit)? = null) {
+        enqueueTeardown(shouldTeardown = { !wanted }, onComplete = { if (!wanted) onClosed?.invoke() })
+    }
+
+    private fun enqueueTeardown(
+        shouldTeardown: () -> Boolean,
+        onComplete: (() -> Unit)? = null,
+    ) {
+        teardownQueuedAtMs = SystemClock.elapsedRealtime()
+        teardownPendingCount.incrementAndGet()
         lifecycleExecutor.execute {
-            synchronized(configLock) {
-                if (!wanted) {
-                    teardownLocked(closeDevice = true)
+            try {
+                synchronized(configLock) {
+                    if (shouldTeardown()) {
+                        teardownLocked(closeDevice = true)
+                    }
                 }
-            }
-            if (!wanted) {
-                onClosed?.let { runCatching { it() } }
+                onComplete?.let { runCatching { it() } }
+            } finally {
+                teardownPendingCount.decrementAndGet()
             }
         }
+    }
+
+    /** True while an off-thread USB teardown is actively draining/closing within [maxWaitMs]. */
+    fun isAwaitingTeardown(maxWaitMs: Long = 500L): Boolean {
+        if (teardownPendingCount.get() <= 0) return false
+        val elapsed = SystemClock.elapsedRealtime() - teardownQueuedAtMs
+        return elapsed in 0L until maxWaitMs
     }
 
     fun setBufferDuration(durationMs: Int) {
@@ -256,8 +278,10 @@ class ExclusiveUsbOutput @Inject constructor(
     /**
      * PCM software gain for exclusive output: the Media3 volume, times the
      * curved STREAM_MUSIC level when no Feature Unit carries it.
+     * Keyed on [active] (not [isActive]) so queued audio keeps its attenuation
+     * until [stopStreamLocked] finishes halting the writer.
      */
-    fun softwareGain(): Float = if (isDsdStream || fixedBitPerfectVolume || !isActive()) 1f else softwareGainValue
+    fun softwareGain(): Float = if (isDsdStream || fixedBitPerfectVolume || !active) 1f else softwareGainValue
 
     fun currentRateHz(): Int = if (isActive()) configuredRateHz else 0
 
@@ -542,6 +566,16 @@ class ExclusiveUsbOutput @Inject constructor(
         synchronized(configLock) {
             teardownLocked(closeDevice = true)
         }
+    }
+
+    /**
+     * Schedules a non-blocking teardown on [lifecycleExecutor] for main-thread callers.
+     * Skipped if a newer [setWanted] (`true`) occurred before execution unless [wanted] is false.
+     */
+    fun resetAsync() {
+        if (!active && teardownPendingCount.get() <= 0) return
+        val gen = lifecycleGen.incrementAndGet()
+        enqueueTeardown(shouldTeardown = { !wanted || lifecycleGen.get() == gen })
     }
 
     fun release() {
@@ -1177,7 +1211,7 @@ class ExclusiveUsbOutput @Inject constructor(
                 runCatching { target.pump() }
                 continue
             }
-            if (!target.isAlive) break
+            if (!wanted || !target.isAlive) break
             if (!verifyClockWatchdog(force = false)) break
             writingInProgress = true
             lastWriteElapsedMs = SystemClock.elapsedRealtime()

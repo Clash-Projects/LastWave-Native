@@ -716,6 +716,9 @@ class NativeProcessingAudioSink(
         playbackLooper = Looper.myLooper()
         maybeAdoptExclusiveUsb()
         maybeAdoptInternalDirect()
+        if (pendingAndroidReconfigure && !usbExclusive && !internalActive && exclusiveUsb?.isAwaitingTeardown() == true) {
+            return false
+        }
         maybeReconfigureAndroidOutput()
         var presentationTimeUs = bufferPresentationTimeUs
         if (skipCheckedBuffer !== buffer) {
@@ -1655,10 +1658,17 @@ class NativeProcessingAudioSink(
         usbExclusive = false
         exclusiveEnded = false
         clearExclusiveConverter()
-        runCatching { exclusiveUsb?.reset() }
+        val expectedLooper = playbackLooper
+        val onPlaybackThread = expectedLooper != null &&
+            Looper.myLooper() == expectedLooper &&
+            Looper.myLooper() != Looper.getMainLooper()
+        if (onPlaybackThread) {
+            runCatching { exclusiveUsb?.reset() }
+        } else {
+            runCatching { exclusiveUsb?.resetAsync() }
+        }
         if (!configureAndroid) return
         // DefaultAudioSink.configure() throws if called off ExoPlayer's playback looper.
-        val expectedLooper = playbackLooper
         if (expectedLooper != null && Looper.myLooper() != expectedLooper) {
             pendingAndroidReconfigure = true
             return
