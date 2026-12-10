@@ -1,21 +1,15 @@
 package com.lastwave.app.ui.wrapped.slides
 
-import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.lastwave.app.ui.wrapped.components.*
 import com.lastwave.app.ui.wrapped.data.*
 import com.lastwave.app.ui.wrapped.theme.LocalWrappedPalette
+import kotlin.math.roundToInt
 
 @Composable
 fun ListeningTimeSlide(
@@ -28,7 +22,7 @@ fun ListeningTimeSlide(
 ) {
     val p = LocalWrappedPalette.current
     val clock = elapsedMsProvider
-    SlideColumn(modifier) {
+    ScrollableSlideColumn(modifier) {
         Text(stats.listeningTimeHeadline, style = Xp.soft(26.sp), color = p.fg, modifier = Modifier.pop(clock, animated))
         Spacer(Modifier.weight(1f))
         Text("You listened for", style = Xp.title, color = p.fgMuted, modifier = Modifier.pop(clock, animated, delayMs = 160L))
@@ -49,6 +43,19 @@ fun ListeningTimeSlide(
             color = p.fgMuted,
             modifier = Modifier.pop(clock, animated, delayMs = 1_050L),
         )
+        val durationMs = stats.audit?.totalListeningDurationMs ?: 0L
+        if (stats.activeDays > 1 && durationMs > 0) {
+            val minutesPerDay = durationMs / (60_000.0 * stats.activeDays)
+            val rounded = minutesPerDay.roundToInt()
+            val average = if (minutesPerDay < 1) "Less than a minute" else {
+                "About ${WrappedMockData.formatCount(rounded)} ${plural(rounded, "minute", "minutes")}"
+            }
+            Spacer(Modifier.height(12.dp))
+            Text(
+                "$average on days you listened.", style = Xp.soft(22.sp), color = p.fg,
+                modifier = Modifier.pop(clock, animated, delayMs = 1_120L),
+            )
+        }
         Spacer(Modifier.weight(1f))
         Row(
             horizontalArrangement = Arrangement.spacedBy(8.dp),

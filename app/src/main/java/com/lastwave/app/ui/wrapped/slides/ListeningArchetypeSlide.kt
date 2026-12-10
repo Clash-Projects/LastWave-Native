@@ -2,15 +2,10 @@ package com.lastwave.app.ui.wrapped.slides
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.lastwave.app.ui.wrapped.components.*
@@ -34,7 +29,7 @@ fun ListeningArchetypeSlide(
     val p = LocalWrappedPalette.current
     val clock = elapsedMsProvider
     val v = stats.archetypes[archetype] ?: stats.archetypes.getValue(ArchetypeId.NIGHT_RIDER)
-    SlideColumn(modifier) {
+    ScrollableSlideColumn(modifier) {
         Pill(v.archetypeNumber, Modifier.pop(clock, animated))
         Spacer(Modifier.weight(0.5f))
         ShapeBadge(
@@ -58,6 +53,17 @@ fun ListeningArchetypeSlide(
             color = p.fg,
             modifier = Modifier.pop(clock, animated, delayMs = 420L, rise = 40.dp),
         )
+        val counts = stats.habits.hourlyCounts
+        if (counts.size == 24 && counts.any { it > 0 }) {
+            val daytime = archetype == ArchetypeId.SUN_BRINGER
+            val selected = counts.indices.filter { (it in 5..17) == daytime }.sumOf { counts[it] }
+            val hours = if (daytime) "5 AM and 6 PM" else "6 PM and 5 AM"
+            Spacer(Modifier.height(12.dp))
+            Text(
+                "${WrappedMockData.formatCount(selected)} of ${WrappedMockData.formatCount(counts.sum())} plays between $hours.",
+                style = Xp.body, color = p.fgMuted, modifier = Modifier.pop(clock, animated, delayMs = 560L),
+            )
+        }
         Spacer(Modifier.weight(1f))
         Text(
             v.quote,
