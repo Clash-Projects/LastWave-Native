@@ -19,8 +19,11 @@ import io.mockk.every
 import io.mockk.mockk
 import java.io.File
 import java.nio.file.Files
+import java.util.concurrent.Executors
 import kotlin.coroutines.cancellation.CancellationException
+import kotlinx.coroutines.asCoroutineDispatcher
 import kotlinx.coroutines.delay
+import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.runTest
 import org.junit.Test
 
@@ -96,7 +99,7 @@ class WrappedReleaseYearResolverTest {
         )
 
         val yt = noOpInnerTube()
-        val resolver1 = WrappedReleaseYearResolver(testContext(dir), lbClient, extraPrefs, itunes, yt)
+        val resolver1 = WrappedReleaseYearResolver(testContext(dir), lbClient, extraPrefs, itunes, yt).apply { workDispatcher = StandardTestDispatcher(testScheduler) }
         val res1 = resolver1.resolveAll(2026, tracks, enrichmentBudgetMs = 5_000L, nowMs = 1_780_000_000_000L)
 
         val origMeta = res1.metadataByTrackKey.getValue("running up that hill|kate bush")
@@ -115,7 +118,7 @@ class WrappedReleaseYearResolverTest {
         assertThat(compMeta.isEligibleForMusicAge).isFalse()
 
         // Cold resolver instance hits persistent JSON cache without repeating remote requests
-        val resolver2 = WrappedReleaseYearResolver(testContext(dir), lbClient, extraPrefs, itunes, yt)
+        val resolver2 = WrappedReleaseYearResolver(testContext(dir), lbClient, extraPrefs, itunes, yt).apply { workDispatcher = StandardTestDispatcher(testScheduler) }
         val res2 = resolver2.resolveAll(2026, tracks, enrichmentBudgetMs = 5_000L, nowMs = 1_780_000_060_000L)
         assertThat(res2.cacheHits).isEqualTo(3)
         assertThat(res2.remoteResolutions).isEqualTo(0)
@@ -143,7 +146,7 @@ class WrappedReleaseYearResolverTest {
             MusicAgeTrackInput("fast song|artist a", "Fast Song", "Artist A", playCount = 10, totalDurationMs = 2_000_000L),
             MusicAgeTrackInput("slow song|artist b", "Slow Song", "Artist B", playCount = 1, totalDurationMs = 100_000L),
         )
-        val resolver = WrappedReleaseYearResolver(testContext(dir), lbClient, extraPrefs, itunes, noOpInnerTube())
+        val resolver = WrappedReleaseYearResolver(testContext(dir), lbClient, extraPrefs, itunes, noOpInnerTube()).apply { workDispatcher = StandardTestDispatcher(testScheduler) }
         val partial = resolver.resolveAll(2026, tracks, enrichmentBudgetMs = 150L, nowMs = 1_780_000_000_000L)
         assertThat(partial.metadataByTrackKey["fast song|artist a"]?.releaseYear).isEqualTo(2019)
         assertThat(partial.metadataByTrackKey["slow song|artist b"]).isNull()
@@ -234,7 +237,7 @@ class WrappedReleaseYearResolverTest {
             MusicAgeTrackInput("espresso|sabrina carpenter", "Espresso", "Sabrina Carpenter", "", playCount = 8, totalDurationMs = 1_500_000L),
         )
 
-        val resolver1 = WrappedReleaseYearResolver(testContext(dir), lbClient, extraPrefs, itunes, yt)
+        val resolver1 = WrappedReleaseYearResolver(testContext(dir), lbClient, extraPrefs, itunes, yt).apply { workDispatcher = StandardTestDispatcher(testScheduler) }
         val res1 = resolver1.resolveAll(2026, tracks, enrichmentBudgetMs = 5_000L, nowMs = 1_780_000_000_000L)
 
         assertThat(res1.metadataByTrackKey["blinding lights|the weeknd"]?.releaseYear).isEqualTo(2020)
@@ -254,7 +257,7 @@ class WrappedReleaseYearResolverTest {
         coVerify(exactly = 1) { yt.fetchAlbumPage("MPRE_AH_WEEKND", any(), any()) }
 
         // Cold instance reuses persistent cache with zero extra album fetches
-        val resolver2 = WrappedReleaseYearResolver(testContext(dir), lbClient, extraPrefs, itunes, yt)
+        val resolver2 = WrappedReleaseYearResolver(testContext(dir), lbClient, extraPrefs, itunes, yt).apply { workDispatcher = StandardTestDispatcher(testScheduler) }
         val res2 = resolver2.resolveAll(2026, tracks, enrichmentBudgetMs = 5_000L, nowMs = 1_780_000_060_000L)
         assertThat(res2.cacheHits).isEqualTo(4)
         coVerify(exactly = 1) { yt.fetchAlbumPage("MPRE_AH_WEEKND", any(), any()) }
@@ -299,7 +302,7 @@ class WrappedReleaseYearResolverTest {
             MusicAgeTrackInput("silver springs|fleetwood mac", "Silver Springs", "Fleetwood Mac", "Greatest Hits 2018 Remaster", playCount = 8, totalDurationMs = 1_600_000L),
         )
 
-        val resolver = WrappedReleaseYearResolver(testContext(dir), lbClient, extraPrefs, itunes, yt)
+        val resolver = WrappedReleaseYearResolver(testContext(dir), lbClient, extraPrefs, itunes, yt).apply { workDispatcher = StandardTestDispatcher(testScheduler) }
         val res = resolver.resolveAll(2026, tracks, enrichmentBudgetMs = 5_000L, nowMs = 1_780_000_000_000L)
 
         // Track verified by MusicBrainz keeps true original recording year 1977, never 2018 remaster year
@@ -358,7 +361,7 @@ class WrappedReleaseYearResolverTest {
             MusicAgeTrackInput("clocks|coldplay", "Clocks", "Coldplay", playCount = 5, totalDurationMs = 1_000_000L, videoId = "vid-clocks"),
         )
 
-        val resolver = WrappedReleaseYearResolver(testContext(dir), lbClient, extraPrefs, itunes, yt)
+        val resolver = WrappedReleaseYearResolver(testContext(dir), lbClient, extraPrefs, itunes, yt).apply { workDispatcher = StandardTestDispatcher(testScheduler) }
         val res = resolver.resolveAll(2026, tracks, enrichmentBudgetMs = 200L, nowMs = 1_780_000_000_000L)
 
         assertThat(res.metadataByTrackKey["clocks|coldplay"]?.releaseYear).isEqualTo(2002)
@@ -399,9 +402,42 @@ class WrappedReleaseYearResolverTest {
             MusicAgeTrackInput("blinding lights|the weeknd", "Blinding Lights", "The Weeknd", "After Hours", playCount = 12, totalDurationMs = 2_400_000L),
             MusicAgeTrackInput("slow song|slow artist", "Slow Song", "Slow Artist", "", playCount = 6, totalDurationMs = 1_200_000L),
         )
-        val resolver = WrappedReleaseYearResolver(testContext(dir), lbClient, extraPrefs, itunes, yt)
+        val resolver = WrappedReleaseYearResolver(testContext(dir), lbClient, extraPrefs, itunes, yt).apply { workDispatcher = StandardTestDispatcher(testScheduler) }
         val res = resolver.resolveAll(2026, tracks, enrichmentBudgetMs = 2_000L, nowMs = 1_780_000_000_000L)
 
         assertThat(res.metadataByTrackKey["blinding lights|the weeknd"]?.releaseYear).isEqualTo(2020)
+    }
+    @Test
+    fun resolveAllRunsMatchingOnWorkDispatcherNotCallerThread() = runTest {
+        // Regression for LASTWAVE-ANDROID-3: matching must never run on the caller's (main) thread.
+        val dir = Files.createTempDirectory("ry_dispatcher_test").toFile()
+        val extraPrefs = mockk<ExtraScrobblerPreferences>(relaxed = true)
+        coEvery { extraPrefs.current(any()) } returns ScrobblerAccount()
+        val lbClient = mockk<ListenBrainzClient>(relaxed = true)
+        val itunes = mockk<ITunesSearchClient>(relaxed = true)
+        val workerThreadName = "wrapped-release-year-worker"
+        val callingThreads = mutableListOf<String>()
+        coEvery { lbClient.searchMusicBrainzRecordingRelease(any(), any()) } coAnswers {
+            synchronized(callingThreads) { callingThreads += Thread.currentThread().name }
+            ListenBrainzClient.MusicBrainzRecordingRelease("mb-1", "Song", "2015", null)
+        }
+        val worker = Executors.newSingleThreadExecutor { r -> Thread(r, workerThreadName) }.asCoroutineDispatcher()
+        try {
+            val resolver = WrappedReleaseYearResolver(testContext(dir), lbClient, extraPrefs, itunes, noOpInnerTube())
+                .apply { workDispatcher = worker }
+            val callerThread = Thread.currentThread().name
+            val result = resolver.resolveAll(
+                2026,
+                listOf(MusicAgeTrackInput("song|artist", "Song", "Artist", playCount = 5, totalDurationMs = 1_000_000L)),
+                enrichmentBudgetMs = 5_000L,
+                nowMs = 1_780_000_000_000L,
+            )
+            assertThat(result.metadataByTrackKey["song|artist"]?.releaseYear).isEqualTo(2015)
+            assertThat(callingThreads).isNotEmpty()
+            assertThat(callingThreads.toSet()).containsExactly(workerThreadName)
+            assertThat(callerThread).isNotEqualTo(workerThreadName)
+        } finally {
+            worker.close()
+        }
     }
 }
