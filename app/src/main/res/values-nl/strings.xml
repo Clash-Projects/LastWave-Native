@@ -200,6 +200,8 @@
     <string name="settings_canvas_full_bleed_sub">Volledig scherm van rand-rand bestanden voor statische en geanimeerde tracks</string>
     <string name="settings_canvas_gradient_blur">Kleurovergang vervaging op canvas</string>
     <string name="settings_canvas_gradient_blur_sub">Meng canvas op de onderkant van de omgeving met verlopen op de achtergrond</string>
+    <string name="settings_now_playing_media_glass">Liquid Glass for videos &amp; Canvas</string>
+    <string name="settings_now_playing_media_glass_sub">Use Liquid Glass in Now Playing when a music video or animated Canvas is visible, even when app-wide Liquid Glass is off</string>
     <string name="settings_canvas_cellular">Canvas op celblad</string>
     <string name="settings_canvas_cellular_sub">Download motion artwork via mobiele data (gecached na de eerste loop)</string>
     <string name="settings_section_audio">Audio &amp; Streaming</string>
