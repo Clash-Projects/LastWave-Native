@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Letzte Welle</string>
+    <string name="app_name">LastWave</string>
     <string name="widget_name">Lastwave-Spieler</string>
     <string name="widget_description">Cover, Trackdetails und Wiedergabesteuerung für alle Medien-Apps</string>
     <string name="widget_obsidian_name">LastWave Obsidianglas</string>
@@ -264,6 +264,7 @@
     <string name="storage_download_usage">%1$d Songs • %2$s</string>
     <string name="storage_delete_downloads">Heruntergeladene Musik löschen</string>
     <string name="storage_delete_downloads_title">Alle heruntergeladenen Musik löschen?</string>
+    <string name="storage_delete_downloads_message">Permanently delete all %1$d downloaded songs (%2$s)? This cannot be undone.</string>
     <string name="storage_manage_downloads">Downloads verwalten</string>
     <string name="storage_limit_warning_title">Cache-Limit senden?</string>
     <string name="storage_limit_warning">Einige ältere zwischengespeicherte Artworks und Audio werden entfernt, um das neue Limit zu erreichen. Heruntergeladene Musik wird nicht beeinträchtigt.</string>
@@ -396,7 +397,7 @@
     <string name="dl_struct_album_only_title">Nur Album</string>
     <string name="dl_struct_album_only_short">Album</string>
     <string name="dl_struct_year_album_title">[Jahr] Album</string>
-    <string name="dl_struct_year_album_short">[Jahr] Album</string>
+    <string name="dl_struct_year_album_short">[2025] Album</string>
     <string name="dl_struct_artist_album_singles_title">Interpret / Album + Singles</string>
     <string name="dl_struct_artist_album_singles_short">Interpret/Album+Singles</string>
     <string name="dl_struct_artist_album_singles_flat_title">Artist / Album (Singles flach)</string>
@@ -418,7 +419,7 @@
     <string name="signal_mode_direct_bt">DIREKT → BLUETOOTH</string>
     <string name="signal_mode_mixer">MIXER</string>
     <string name="signal_mode_mixer_eq">MIXER + AUTOEQ</string>
-    <string name="signal_resampled_dac">DAC RESAMPLE</string>
+    <string name="signal_resampled_dac">DAC RESAMPLED (48-kHz-HW-Limit)</string>
     <string name="signal_shared_track">Geteilter AudioTrack</string>
     <string name="signal_direct_track">Direkter USB-Ausgang</string>
     <string name="signal_verdict_ok">Bit-perfect Pfad verifiziert — PCM unberührt bis zum DAC</string>
@@ -498,7 +499,7 @@
     <!-- Local songs -->
     <string name="local_add_to_playlist">Zu einer Playlist hinzufügen</string>
     <string name="local_panel_title">Songs von diesem Gerät</string>
-    <string name="local_panel_hint">Wählen Sie einen Ordner: Alle darin enthaltenen MP3-, FLAC-, WAV-, OGG/Opus-, M4A/ALAC- oder AAC-Dateien (einschließlich Unterordner) werden mit ihren Tags, Cover und .lrc-Texten in die App kopiert.</string>
+    <string name="local_panel_hint">Wählen Sie einen Ordner: Alle darin enthaltenen MP3-, FLAC-, WAV-, OGG/Opus-, M4A/ALAC- oder AAC-Dateien (einschließlich Unterordner) werden mit ihren Tags, Cover und.lrc-Texten in die App kopiert.</string>
     <string name="local_no_folder">Noch kein Ordner ausgewählt.</string>
     <string name="local_forget_folder">Vergessen Sie diesen Ordner (kopierte Songs bleiben)</string>
     <string name="local_choose_folder">Wählen Sie einen Ordner</string>
