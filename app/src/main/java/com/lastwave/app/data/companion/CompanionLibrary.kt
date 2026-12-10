@@ -27,6 +27,7 @@ internal data class CompanionLibrarySnapshot(
     val playlists: List<CompanionPlaylist>,
     val likes: List<CompanionLibraryTrack>,
     val history: List<CompanionListen>,
+    val nextCursor: String? = null,
 )
 
 @Serializable
