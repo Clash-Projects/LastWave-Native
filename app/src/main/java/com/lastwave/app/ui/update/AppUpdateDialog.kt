@@ -1,19 +1,21 @@
 package com.lastwave.app.ui.update
 
-import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.selection.toggleable
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -21,6 +23,7 @@ import androidx.compose.material.icons.rounded.SystemUpdate
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Checkbox
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.LinearWavyProgressIndicator
 import androidx.compose.material3.MaterialTheme
@@ -36,7 +39,11 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
@@ -83,7 +90,11 @@ fun AppUpdateDialogHost(viewModel: AppUpdateDialogViewModel = hiltViewModel()) {
     )
 }
 
-@OptIn(ExperimentalLayoutApi::class)
+/**
+ * Header and actions stay pinned; only the changelog scrolls between them, so on
+ * any screen the buttons are reachable and every control spans the full width
+ * (nothing wraps into an offset row).
+ */
 @Composable
 private fun AppUpdateDialog(
     info: UpdateInfo,
@@ -97,121 +108,205 @@ private fun AppUpdateDialog(
         onDismissRequest = { onClose(skipThisVersion) },
         properties = DialogProperties(usePlatformDefaultWidth = false),
     ) {
-        BoxWithConstraints(Modifier.fillMaxWidth()) {
-            val dialogMaxHeight = maxHeight * 0.92f
-            val releaseNotesMaxHeight = (maxHeight * 0.42f).coerceAtMost(340.dp)
+        BoxWithConstraints(Modifier.padding(horizontal = 16.dp, vertical = 24.dp), contentAlignment = Alignment.Center) {
+            // Landscape phones or large text: pinned header and actions may not fit, so drop the
+            // icon and scroll the whole dialog instead of only the changelog.
+            val compact = maxHeight < 520.dp * LocalDensity.current.fontScale.coerceAtLeast(1f)
+            val dialogScroll = rememberScrollState()
+            val notesScroll = rememberScrollState()
             Surface(
                 shape = RoundedCornerShape(28.dp),
                 color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(horizontal = 20.dp)
-                    .widthIn(max = 560.dp)
-                    .heightIn(max = dialogMaxHeight),
+                modifier = Modifier.widthIn(max = 560.dp).fillMaxWidth(),
             ) {
                 Column(
                     Modifier
-                        .fillMaxWidth()
-                        .heightIn(max = dialogMaxHeight)
-                        .padding(20.dp),
-                    verticalArrangement = Arrangement.spacedBy(12.dp),
+                        .then(if (compact) Modifier.verticalScroll(dialogScroll) else Modifier)
+                        .padding(vertical = 24.dp),
                 ) {
+                    UpdateHeader(info, compact, Modifier.padding(horizontal = 24.dp))
+
+                    val linkColor = MaterialTheme.colorScheme.primary
+                    val blocks = remember(info.releaseNotes, linkColor) { releaseNotesBlocks(info.releaseNotes, linkColor) }
                     Column(
                         Modifier
-                            .weight(1f, fill = false)
-                            .verticalScroll(rememberScrollState()),
-                        verticalArrangement = Arrangement.spacedBy(12.dp),
+                            .then(if (compact) Modifier else Modifier.weight(1f, fill = false))
+                            .padding(top = 20.dp)
+                            .then(if (compact) Modifier else Modifier.verticalScroll(notesScroll))
+                            .padding(horizontal = 24.dp),
+                        verticalArrangement = Arrangement.spacedBy(6.dp),
                     ) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Icon(Icons.Rounded.SystemUpdate, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
-                            Spacer(Modifier.width(12.dp))
-                            Column {
-                                Text("Update arrived", style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
-                                Text(
-                                    buildString {
-                                        append("v${info.latestVersion}")
-                                        if (info.currentVersion.isNotBlank()) append("  •  you have v${info.currentVersion}")
-                                        formatReleaseDate(info.publishedAt)?.let { append("  •  $it") }
-                                    },
-                                    style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                )
-                            }
-                        }
                         if (info.releaseTitle.isNotBlank() && !info.releaseTitle.contains(info.latestVersion)) {
-                            Text(info.releaseTitle, style = MaterialTheme.typography.titleSmall)
+                            Text(info.releaseTitle, style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
                         }
-
-                        val linkColor = MaterialTheme.colorScheme.primary
-                        val notes = remember(info.releaseNotes, linkColor) {
-                            releaseNotesText(info.releaseNotes.ifBlank { "No release notes were published for this version." }, linkColor)
-                        }
-                        Surface(
-                            shape = RoundedCornerShape(16.dp),
-                            color = MaterialTheme.colorScheme.surfaceContainer,
-                            modifier = Modifier.fillMaxWidth(),
-                        ) {
+                        if (blocks.isEmpty()) {
                             Text(
-                                notes,
+                                "No release notes were published for this version.",
                                 style = MaterialTheme.typography.bodyMedium,
-                                modifier = Modifier
-                                    .heightIn(max = releaseNotesMaxHeight)
-                                    .verticalScroll(rememberScrollState())
-                                    .padding(16.dp),
-                            )
-                        }
-
-                        info.downloadFileName?.let { name ->
-                            Text(
-                                if (info.downloadSizeBytes > 0) "$name  •  ${formatBytes(info.downloadSizeBytes)}" else name,
-                                style = MaterialTheme.typography.labelMedium,
                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                             )
                         }
-                        info.downloadProgress?.let { progress ->
-                            LinearWavyProgressIndicator(progress = { progress / 100f }, modifier = Modifier.fillMaxWidth())
-                        }
-                        info.installError?.let { error ->
-                            Text(error, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.error)
-                        }
+                        blocks.forEachIndexed { index, block -> ReleaseNoteBlock(block, first = index == 0) }
                     }
 
-                    Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                        Row(verticalAlignment = Alignment.CenterVertically) {
-                            Checkbox(checked = skipThisVersion, onCheckedChange = { skipThisVersion = it })
-                            Text("Don't show again for this version", style = MaterialTheme.typography.bodySmall)
-                        }
-                        FlowRow(
-                            modifier = Modifier.fillMaxWidth(),
-                            horizontalArrangement = Arrangement.End,
-                            verticalArrangement = Arrangement.spacedBy(4.dp),
-                        ) {
-                            TextButton(onClick = onOpenGitHub) {
-                                Text("GitHub", style = MaterialTheme.typography.labelMedium)
-                            }
-                            TextButton(onClick = { onClose(skipThisVersion) }) {
-                                Text("Remind me later", style = MaterialTheme.typography.labelMedium)
-                            }
-                            val downloading = info.downloadProgress != null
-                            Button(
-                                onClick = if (downloading) onCancelDownload else onUpdate,
-                                enabled = !info.isInstalling,
-                                shapes = ButtonDefaults.shapes(),
-                            ) {
-                                Text(
-                                    when {
-                                        downloading -> "Cancel ${info.downloadProgress}%"
-                                        info.isInstalling -> "Installing…"
-                                        info.readyToInstall -> "Install"
-                                        else -> "Update now"
-                                    },
-                                )
-                            }
-                        }
-                    }
+                    UpdateActions(
+                        info = info,
+                        skipThisVersion = skipThisVersion,
+                        onSkipChange = { skipThisVersion = it },
+                        onUpdate = onUpdate,
+                        onCancelDownload = onCancelDownload,
+                        onOpenGitHub = onOpenGitHub,
+                        onLater = { onClose(skipThisVersion) },
+                        modifier = Modifier.padding(horizontal = 24.dp).padding(top = 20.dp),
+                    )
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun UpdateHeader(info: UpdateInfo, compact: Boolean, modifier: Modifier = Modifier) {
+    Column(modifier.fillMaxWidth(), horizontalAlignment = Alignment.CenterHorizontally) {
+        if (!compact) {
+            Surface(shape = CircleShape, color = MaterialTheme.colorScheme.primaryContainer, modifier = Modifier.size(56.dp)) {
+                Box(contentAlignment = Alignment.Center) {
+                    Icon(
+                        Icons.Rounded.SystemUpdate,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                        modifier = Modifier.size(28.dp),
+                    )
+                }
+            }
+            Spacer(Modifier.height(16.dp))
+        }
+        Text(
+            "Update available",
+            style = MaterialTheme.typography.headlineSmall,
+            textAlign = TextAlign.Center,
+        )
+        Text(
+            "v${info.latestVersion}",
+            style = MaterialTheme.typography.titleMedium,
+            color = MaterialTheme.colorScheme.primary,
+            fontWeight = FontWeight.SemiBold,
+            textAlign = TextAlign.Center,
+            modifier = Modifier.padding(top = 4.dp),
+        )
+        val details = listOfNotNull(
+            info.currentVersion.takeIf { it.isNotBlank() }?.let { "You have v$it" },
+            formatReleaseDate(info.publishedAt),
+        ).joinToString("  •  ")
+        if (details.isNotEmpty()) {
+            Text(
+                details,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.padding(top = 2.dp),
+            )
+        }
+    }
+}
+
+@Composable
+private fun ReleaseNoteBlock(block: NoteBlock, first: Boolean) {
+    val body = MaterialTheme.typography.bodyMedium
+    when (block) {
+        is NoteBlock.Heading -> Text(
+            block.text,
+            style = if (block.level <= 2) MaterialTheme.typography.titleMedium else MaterialTheme.typography.titleSmall,
+            fontWeight = FontWeight.SemiBold,
+            modifier = Modifier.padding(top = if (first) 0.dp else 10.dp),
+        )
+        is NoteBlock.Bullet -> Row(Modifier.padding(start = (block.depth * 16).dp)) {
+            Text("•", style = body, color = MaterialTheme.colorScheme.primary, modifier = Modifier.width(16.dp))
+            Text(block.text, style = body, modifier = Modifier.weight(1f))
+        }
+        is NoteBlock.Paragraph -> Text(block.text, style = body)
+        NoteBlock.Rule -> HorizontalDivider(Modifier.padding(vertical = 6.dp), color = MaterialTheme.colorScheme.outlineVariant)
+        NoteBlock.Gap -> Spacer(Modifier.height(4.dp))
+    }
+}
+
+@Composable
+private fun UpdateActions(
+    info: UpdateInfo,
+    skipThisVersion: Boolean,
+    onSkipChange: (Boolean) -> Unit,
+    onUpdate: () -> Unit,
+    onCancelDownload: () -> Unit,
+    onOpenGitHub: () -> Unit,
+    onLater: () -> Unit,
+    modifier: Modifier = Modifier,
+) {
+    Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        info.downloadFileName?.let { name ->
+            Text(
+                if (info.downloadSizeBytes > 0) "$name  •  ${formatBytes(info.downloadSizeBytes)}" else name,
+                style = MaterialTheme.typography.labelMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                textAlign = TextAlign.Center,
+                modifier = Modifier.fillMaxWidth(),
+            )
+        }
+        info.downloadProgress?.let { progress ->
+            LinearWavyProgressIndicator(progress = { progress / 100f }, modifier = Modifier.fillMaxWidth())
+        }
+        info.installError?.let { error ->
+            Text(
+                error,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.error,
+                textAlign = TextAlign.Center,
+                maxLines = 3,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.fillMaxWidth(),
+            )
+        }
+        val downloading = info.downloadProgress != null
+        Button(
+            onClick = if (downloading) onCancelDownload else onUpdate,
+            enabled = !info.isInstalling,
+            shapes = ButtonDefaults.shapes(),
+            modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+        ) {
+            Text(
+                when {
+                    downloading -> "Cancel  •  ${info.downloadProgress}%"
+                    info.isInstalling -> "Installing…"
+                    info.readyToInstall -> "Install"
+                    else -> "Update now"
+                },
+                maxLines = 1,
+            )
+        }
+        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(8.dp)) {
+            TextButton(onClick = onLater, modifier = Modifier.weight(1f)) {
+                Text("Later", maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+            TextButton(onClick = onOpenGitHub, modifier = Modifier.weight(1f)) {
+                Text("View on GitHub", maxLines = 1, overflow = TextOverflow.Ellipsis)
+            }
+        }
+        Row(
+            Modifier
+                .fillMaxWidth()
+                .heightIn(min = 48.dp)
+                .toggleable(value = skipThisVersion, role = Role.Checkbox, onValueChange = onSkipChange),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.Center,
+        ) {
+            Checkbox(checked = skipThisVersion, onCheckedChange = null)
+            Text(
+                "Skip this version",
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(start = 8.dp),
+            )
         }
     }
 }
