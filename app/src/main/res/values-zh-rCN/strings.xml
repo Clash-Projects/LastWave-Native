@@ -1,6 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">LastWave</string>
     <string name="widget_name">LastWave 播放器</string>
     <string name="widget_description">所有媒体应用的封面、曲目信息和播放控制</string>
     <string name="widget_obsidian_name">LastWave 黑曜石玻璃</string>
