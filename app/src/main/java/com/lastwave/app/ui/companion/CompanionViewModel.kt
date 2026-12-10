@@ -8,6 +8,7 @@ import com.lastwave.app.data.companion.CompanionClient
 import com.lastwave.app.data.companion.CompanionCredentials
 import com.lastwave.app.data.companion.CompanionCredentialsStore
 import com.lastwave.app.data.companion.CompanionInvite
+import com.lastwave.app.data.companion.CompanionLibrary
 import com.lastwave.app.data.companion.CompanionRequestException
 import com.lastwave.app.data.companion.CompanionSnapshot
 import com.lastwave.app.data.companion.CompanionSuggestion
@@ -42,6 +43,8 @@ internal data class CompanionUiState(
     val pairing: Boolean = false,
     val searching: Boolean = false,
     val commanding: Boolean = false,
+    val syncingLibrary: Boolean = false,
+    val librarySyncComplete: Boolean = false,
     val connectionError: Int? = null,
     val actionError: Int? = null,
 )
@@ -49,6 +52,7 @@ internal data class CompanionUiState(
 @HiltViewModel
 internal class CompanionViewModel @Inject constructor(
     @ApplicationContext context: Context,
+    private val library: CompanionLibrary,
 ) : ViewModel() {
     private val store = CompanionCredentialsStore(context)
     private var client: CompanionClient? = null
@@ -193,6 +197,35 @@ internal class CompanionViewModel @Inject constructor(
                 fail(active, error)
             } finally {
                 if (client === active) _ui.update { it.copy(commanding = false) }
+            }
+        }
+    }
+
+    fun syncLibrary() {
+        val active = client ?: return
+        if (!_ui.value.online || _ui.value.snapshot?.librarySyncEnabled != true || _ui.value.syncingLibrary) return
+        _ui.update { it.copy(syncingLibrary = true, librarySyncComplete = false, actionError = null) }
+        viewModelScope.launch {
+            try {
+                val remote = withContext(Dispatchers.IO) { active.syncLibrary(library.snapshot()) }
+                if (client === active) {
+                    library.merge(remote)
+                    if (client === active) _ui.update { it.copy(librarySyncComplete = true) }
+                }
+            } catch (error: CancellationException) {
+                throw error
+            } catch (error: Exception) {
+                if (client === active) {
+                    val status = (error as? CompanionRequestException)?.status
+                    if (status == 401) fail(active, error)
+                    else _ui.update { it.copy(actionError = when (status) {
+                        403 -> R.string.companion_library_disabled
+                        413 -> R.string.companion_library_too_large
+                        else -> R.string.companion_library_failed
+                    }) }
+                }
+            } finally {
+                if (client === active) _ui.update { it.copy(syncingLibrary = false) }
             }
         }
     }

@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.room.Room
 import androidx.room.migration.Migration
 import com.lastwave.app.data.local.db.AppDatabase
+import com.lastwave.app.data.local.db.COMPANION_PLAYLIST_MIGRATION
 import com.lastwave.app.data.local.db.ArtworkCacheDao
 import com.lastwave.app.data.local.db.SavedPlaylistDao
 import com.lastwave.app.data.local.db.RecommendationExclusionDao
@@ -336,6 +337,7 @@ object DatabaseModule {
                 migration13To14,
                 migration14To15,
                 com.lastwave.app.data.local.db.LISTENING_HISTORY_MIGRATION,
+                COMPANION_PLAYLIST_MIGRATION,
             )
             .build()
 

@@ -95,6 +95,7 @@ internal data class CompanionSnapshot(
     val session: String,
     val current: CompanionTrack?,
     val queue: List<CompanionTrack>?,
+    val librarySyncEnabled: Boolean = false,
     val queueVersion: Long,
     val currentIndex: Int,
     val isPlaying: Boolean,
@@ -182,6 +183,14 @@ internal class CompanionClient(
         post("command", body)
     }
 
+    suspend fun syncLibrary(snapshot: CompanionLibrarySnapshot): CompanionLibrarySnapshot {
+        val content = json.encodeToString(snapshot).encodeToByteArray()
+        if (content.size > LIBRARY_BODY_LIMIT) throw CompanionRequestException(413)
+        val request = Request.Builder().url(url("library").build())
+            .post(content.toRequestBody("application/json".toMediaType()))
+        return json.decodeFromString(send(request, LIBRARY_BODY_LIMIT.toLong()))
+    }
+
     private fun url(route: String) = base.newBuilder().addPathSegment("v1").addPathSegment(route)
 
     private suspend fun post(route: String, body: JsonObject): String = send(
@@ -189,7 +198,7 @@ internal class CompanionClient(
             .post(body.toString().toRequestBody("application/json".toMediaType())),
     )
 
-    private suspend fun send(request: Request.Builder): String = suspendCancellableCoroutine { continuation ->
+    private suspend fun send(request: Request.Builder, bodyLimit: Long = 4L * 1024 * 1024): String = suspendCancellableCoroutine { continuation ->
         if (token != null) request.header("Authorization", "Bearer $token")
         val call = http.newCall(request.build())
         continuation.invokeOnCancellation { call.cancel() }
@@ -201,7 +210,7 @@ internal class CompanionClient(
                     response.use {
                         if (!it.isSuccessful) throw CompanionRequestException(it.code)
                         val source = it.body?.source() ?: return@use ""
-                        if (source.request(4L * 1024 * 1024 + 1)) throw IOException("Desktop response too large")
+                        if (source.request(bodyLimit + 1)) throw CompanionRequestException(413)
                         source.readUtf8()
                     }
                 }
