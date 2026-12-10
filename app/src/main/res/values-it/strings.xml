@@ -419,7 +419,7 @@
     <string name="signal_mode_direct_bt">DIRETTA → BLUETOOTH</string>
     <string name="signal_mode_mixer">MIXER</string>
     <string name="signal_mode_mixer_eq">MIXER + AUTOEQ</string>
-    <string name="signal_resampled_dac">DAC RICAMPIONATO</string>
+    <string name="signal_resampled_dac">DAC RICAMPIONATO (LIMITE HW 48kHz)</string>
     <string name="signal_shared_track">AudioTrack condiviso</string>
     <string name="signal_direct_track">Uscita USB diretta</string>
     <string name="signal_verdict_ok">Percorso bit-perfect verificato — PCM intatto fino al DAC</string>
@@ -499,7 +499,7 @@
     <!-- Local songs -->
     <string name="local_add_to_playlist">Aggiungi a una playlist</string>
     <string name="local_panel_title">Brani di questo dispositivo</string>
-    <string name="local_panel_hint">Scegli una cartella: ogni file MP3, FLAC, WAV, OGG/Opus, M4A/ALAC o AAC al suo interno (sottocartelle incluse) viene copiato nell\'app con tag, copertina e testi .lrc.</string>
+    <string name="local_panel_hint">Scegli una cartella: ogni file MP3, FLAC, WAV, OGG/Opus, M4A/ALAC o AAC al suo interno (sottocartelle incluse) viene copiato nell\'app con tag, copertina e testi.lrc.</string>
     <string name="local_no_folder">Nessuna cartella scelta.</string>
     <string name="local_forget_folder">Dimentica questa cartella (i brani copiati restano)</string>
     <string name="local_choose_folder">Scegli una cartella</string>
@@ -872,6 +872,7 @@
     <string name="feed_artist_radio">Radio artista</string>
     <string name="feed_shuffle_title_cd">Casuale %1$s</string>
     <string name="feed_add_queue_title_cd">Aggiungi %1$s alla coda</string>
+    <string name="feed_added_to_queue_toast">Added %1$d song(s) to queue</string>
     <string name="feed_search_music">Cerca musica</string>
     <!-- Home -->
     <string name="home_no_tracks">Ancora nessun brano</string>
