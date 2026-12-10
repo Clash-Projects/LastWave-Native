@@ -2,6 +2,7 @@
 <resources>
     <string name="companion_library_description">プレイリスト、いいね曲、リスニング履歴を PC でマージします。いずれかのデバイスに存在するトラックは、同期中に元に戻すことができます。</string>
     <string name="companion_library_sync">ライブラリを同期</string>
+    <string name="companion_library_syncing">Syncing library…</string>
     <string name="companion_library_done">ライブラリが同期されました。</string>
     <string name="companion_library_disabled">PC の Desktop リモート設定でライブラリの同期を有効にします。</string>
     <string name="companion_library_too_large">ライブラリが大きすぎて同期できません。</string>
@@ -35,6 +36,7 @@
     <string name="companion_seek">再生位置</string>
     <string name="companion_volume">デスクトップの音量</string>
     <string name="companion_no_track">デスクトップ上で再生されているものはありません</string>
+    <string name="companion_buffering">Buffering…</string>
     <string name="companion_previous">前のトラック</string>
     <string name="companion_next">次のトラック</string>
     <string name="companion_play">再生</string>
