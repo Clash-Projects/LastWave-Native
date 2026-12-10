@@ -1332,8 +1332,18 @@ class SettingsViewModel @Inject constructor(
         sb.appendLine(
             com.lastwave.app.playback.PlaybackDiagnostics.snapshot().joinToString("\n").ifBlank { "(no playback events)" },
         )
-        sb.appendLine("---- logcat (this process) ----")
-        sb.append(readOwnLogcat())
+        val recorded = com.lastwave.app.diagnostics.LogcatRecorder.files(context)
+        if (recorded.isEmpty()) {
+            sb.appendLine("---- logcat (this process) ----")
+            sb.append(readOwnLogcat())
+        } else {
+            // Recorded continuously, so nothing has rotated out of the phone's small buffer.
+            sb.appendLine("---- logcat (recorded continuously, oldest first, earlier launches included) ----")
+            recorded.forEach { file ->
+                sb.appendLine("=== ${file.name} ===")
+                sb.appendLine(runCatching { file.readText(Charsets.UTF_8) }.getOrElse { "(unreadable: ${it.message})" })
+            }
+        }
         sb.appendLine("---- end ----")
         sb.toString()
     }

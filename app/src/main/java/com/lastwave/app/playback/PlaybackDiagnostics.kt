@@ -21,7 +21,7 @@ import java.util.concurrent.atomic.AtomicLong
  */
 object PlaybackDiagnostics {
     private const val TAG = "LastWaveAudio"
-    private const val MAX_EVENTS = 96
+    private const val MAX_EVENTS = 400
     private const val MAX_MESSAGE_LENGTH = 220
 
     val streamOpens = AtomicLong()
