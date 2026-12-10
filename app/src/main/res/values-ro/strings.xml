@@ -200,6 +200,8 @@
     <string name="settings_canvas_full_bleed_sub">Edge-to-edge pe tot ecranul pentru melodii statice și animate</string>
     <string name="settings_canvas_gradient_blur">Blurare Gradient pe pânză</string>
     <string name="settings_canvas_gradient_blur_sub">Amestecă pânza de fund în gradientele de fundal ambientale</string>
+    <string name="settings_now_playing_media_glass">Liquid Glass for videos &amp; Canvas</string>
+    <string name="settings_now_playing_media_glass_sub">Use Liquid Glass in Now Playing when a music video or animated Canvas is visible, even when app-wide Liquid Glass is off</string>
     <string name="settings_canvas_cellular">Canvas peste celular</string>
     <string name="settings_canvas_cellular_sub">Descărcați aplicația de artă pe baza datelor mobile (cached după prima buclă)</string>
     <string name="settings_section_audio">Audio &amp; Streaming</string>
