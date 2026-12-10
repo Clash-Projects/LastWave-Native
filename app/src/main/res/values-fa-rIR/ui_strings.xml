@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- UI text only. Keep brand names and symbolic controls such as +10s unchanged. -->
+    <!-- Listening statistics. Translations are managed through Crowdin. -->
+    <!-- Keep mood resources in a source file collected by Crowdin. -->
+</resources>
