@@ -659,99 +659,20 @@ class TrackDownloadManager internal constructor(
 
             try {
                 ensureDownloadStillAllowed()
-                // Never let counter strings ("15 ml listens", "Track 16", "10K views")
-                // leak into filenames, tags or the DB. Callers on fixed code paths
-                // already pass clean values (AlbumDetailScreen safeArtist + hardened
-                // InnerTube parsing), this is the safety net for stale callers and
-                // for the already-queued stat-artist downloads.
-                val rawTitle = title.trim()
-                val rawArtistIsStat = ArtistHelper.isPlayCountOrStat(artist)
-                var safeArtist = artist.trim().takeUnless { ArtistHelper.isPlayCountOrStat(it) }?.ifBlank { null }
-                var safeAlbumInput = album?.trim()?.takeUnless { ArtistHelper.isPlayCountOrStat(it) }?.takeIf { it.isNotBlank() }
-                // If the artist was a counter but the album title is known (album
-                // download case), recover the real artist via search before any
-                // network/stream work so tagging, filenames and DB stay correct.
-                if (safeArtist.isNullOrBlank() && rawTitle.isNotBlank()) {
-                    val recoveryQueryArtist = safeAlbumInput.orEmpty()
-                    val recovered = runCatching {
-                        if (recoveryQueryArtist.isNotBlank()) {
-                            innerTube.findBestMatch(rawTitle, recoveryQueryArtist, prefetchStreams = false)
-                        } else {
-                            innerTube.findBestMatch(rawTitle, "", prefetchStreams = false)
-                        }
-                    }.getOrNull()
-                    val recoveredArtist = recovered?.artist?.trim()
-                        ?.takeUnless { ArtistHelper.isPlayCountOrStat(it) }
-                        ?.takeIf { it.isNotBlank() }
-                    if (recoveredArtist != null) {
-                        safeArtist = recoveredArtist
-                        if (safeAlbumInput.isNullOrBlank()) {
-                            safeAlbumInput = recovered.album?.trim()
-                                ?.takeUnless { ArtistHelper.isPlayCountOrStat(it) }
-                                ?.takeIf { it.isNotBlank() }
-                        }
-                    }
-                }
-                val effTitle = rawTitle.ifBlank { title.trim() }
-                // Fall back to "Unknown Artist" only for display/filename; the DB
-                // repair pass below will re-resolve it when network allows.
-                val effArtist = safeArtist?.takeIf { it.isNotBlank() } ?: "Unknown Artist"
-                val effArtistForLookup = safeArtist?.takeIf { it.isNotBlank() } ?: ""
-                val artistWasStat = rawArtistIsStat || safeArtist.isNullOrBlank()
-
-                // Resolve missing metadata & cover art proactively
-                var resolvedArtworkUrl = artworkUrl?.takeIf { ArtworkNormalizer.isRealImage(it) }
-                var resolvedAlbum = safeAlbumInput?.takeIf { it.isNotBlank() }
-                var preloadedBestMatch: YouTubeMusicTrack? = null
-
-                if (!videoId.isNullOrBlank()) {
-                    preloadedBestMatch = runCatching {
-                        innerTube.fetchSongDetails(videoId)
-                    }.getOrNull()
-                }
-
-                if (preloadedBestMatch == null && (resolvedArtworkUrl == null || resolvedAlbum == null)) {
-                    preloadedBestMatch = runCatching {
-                        innerTube.findBestMatch(effTitle, effArtistForLookup, prefetchStreams = false)
-                    }.getOrNull()
-                }
-
-                if (preloadedBestMatch != null) {
-                    val isPlausible = !videoId.isNullOrBlank() ||
-                        TextMatch.isSafeTitleMatch(preloadedBestMatch.title, effTitle, effArtistForLookup)
-                    if (!isPlausible) {
-                        preloadedBestMatch = null
-                    }
-                }
-
-                if (preloadedBestMatch != null) {
-                    val cleanMatchArtist = preloadedBestMatch.artist
-                        .takeUnless { ArtistHelper.isPlayCountOrStat(it) }
-                    if (artistWasStat && cleanMatchArtist != null && cleanMatchArtist.isNotBlank()) {
-                        safeArtist = cleanMatchArtist.trim()
-                    }
-                    if (resolvedArtworkUrl == null) {
-                        resolvedArtworkUrl = preloadedBestMatch.artworkUrl?.takeIf { ArtworkNormalizer.isRealImage(it) }
-                    }
-                    if (resolvedAlbum == null) {
-                        resolvedAlbum = preloadedBestMatch.album?.trim()
-                            ?.takeUnless { ArtistHelper.isPlayCountOrStat(it) }
-                            ?.takeIf { it.isNotBlank() }
-                    }
-                }
-                if (resolvedAlbum != null) {
-                    resolvedAlbum = resolvedAlbum?.trim()
-                        ?.takeUnless { ArtistHelper.isPlayCountOrStat(it) }
-                        ?.takeIf { it.isNotBlank() }
-                }
-                // Final sanitized values for tagging, filenames, folders and DB.
-                // safeArtist may have been recovered above; effArtist was snapshotted
-                // before, so recompute here.
-                val finalTitle = effTitle
-                val finalArtist = safeArtist?.trim()?.takeIf { it.isNotBlank() } ?: effArtist
-                // DB key must never embed a counter string, otherwise one album
-                // fans out into N artists/albums ("15 ml listens", "Track 3"...).
-                val finalKey = makeDownloadKey(finalTitle, finalArtist)
+                val meta = resolveInitialMetadata(
+                    title = title,
+                    artist = artist,
+                    album = album,
+                    artworkUrl = artworkUrl,
+                    videoId = videoId,
+                )
+                val finalTitle = meta.finalTitle
+                val finalArtist = meta.finalArtist
+                val finalKey = meta.finalKey
+                val lookupArtist = meta.lookupArtist
+                val preloadedBestMatch = meta.preloadedBestMatch
+                var resolvedArtworkUrl = meta.artworkUrl
+                var resolvedAlbum = meta.album
 
                 val artworkFallback = if (resolvedArtworkUrl == null) {
                     async(Dispatchers.IO) {
@@ -1250,79 +1171,18 @@ class TrackDownloadManager internal constructor(
                                         )
                                     }
                                 } else {
-                                    var lastProgress = 0
-                                    var lastNotifTime = 0L
-                                    var lastUnknownProgressBytes = 0L
-                                    val progressLock = Any()
-                                    val transfer = downloadToTempFile(
+                                    val transfer = downloadStreamWithProgress(
                                         downloadKey = key,
+                                        notificationId = notifId,
+                                        title = title,
+                                        artist = artist,
+                                        formatBadge = formatBadge,
                                         url = checkNotNull(resolvedUrl),
                                         target = rawFile,
                                         requestHeaders = downloadHeaders,
                                         expectedContentLength = expectedContentLength,
                                         useParallelRanges = useParallelDownload,
-                                        onConnectionStateChanged = { isWaiting ->
-                                            _downloads.value[key]?.let { current ->
-                                                val updated = current.copy(isWaitingForConnection = isWaiting)
-                                                updateProgress(updated)
-                                                runCatching {
-                                                    showDownloadNotification(
-                                                        notificationId = notifId,
-                                                        downloadKey = key,
-                                                        title = title,
-                                                        artist = artist,
-                                                        progress = updated.progressPercent,
-                                                        isIndeterminate = updated.totalBytes <= 0L,
-                                                        badgeText = updated.formatBadge,
-                                                        isWaitingForConnection = isWaiting,
-                                                    )
-                                                }
-                                            }
-                                        },
-                                    ) { downloadedBytes, totalBytes ->
-                                        synchronized(progressLock) {
-                                            val now = android.os.SystemClock.uptimeMillis()
-                                            if (totalBytes > 0) {
-                                                val progress = ((downloadedBytes * 100) / totalBytes).toInt().coerceIn(0, 100)
-                                                if (progress > lastProgress) {
-                                                    lastProgress = progress
-                                                    updateProgress(
-                                                        DownloadProgress(
-                                                            key = key, title = title, artist = artist,
-                                                            progressPercent = progress,
-                                                            bytesDownloaded = downloadedBytes,
-                                                            totalBytes = totalBytes,
-                                                            formatBadge = formatBadge,
-                                                        ),
-                                                    )
-                                                    if (progress == 100 || now - lastNotifTime >= 250L) {
-                                                        lastNotifTime = now
-                                                        runCatching {
-                                                            showDownloadNotification(notifId, key, title, artist, progress, false, formatBadge)
-                                                        }
-                                                    }
-                                                }
-                                            } else if (downloadedBytes - lastUnknownProgressBytes >= 1024 * 1024) {
-                                                lastUnknownProgressBytes = downloadedBytes
-                                                val mbDown = String.format("%.1f MB", downloadedBytes / (1024.0 * 1024.0))
-                                                updateProgress(
-                                                    DownloadProgress(
-                                                        key = key, title = title, artist = artist,
-                                                        progressPercent = 0,
-                                                        bytesDownloaded = downloadedBytes,
-                                                        totalBytes = -1L,
-                                                        formatBadge = "$formatBadge • $mbDown",
-                                                    ),
-                                                )
-                                                if (now - lastNotifTime >= 500L) {
-                                                    lastNotifTime = now
-                                                    runCatching {
-                                                        showDownloadNotification(notifId, key, title, artist, 0, true, formatBadge)
-                                                    }
-                                                }
-                                            }
-                                        }
-                                    }
+                                    )
                                     val contentType = transfer.contentType.lowercase()
                                     if (contentType.contains("webm")) {
                                         extension = "webm"
@@ -1414,7 +1274,6 @@ class TrackDownloadManager internal constructor(
                     failedYtStream = null
                     try {
                         updateStage("Finding YouTube stream…", notify = true)
-                        val lookupArtist = safeArtist?.trim()?.takeIf { it.isNotBlank() } ?: ""
                         // Same path as playback (SimpMusic/Metrolist/ArchiveTune style):
                         // explicit videoId first, then cached/broad search candidates.
                         // Never single-shot strict match — search more, try each.
@@ -1548,79 +1407,18 @@ class TrackDownloadManager internal constructor(
                         val rawFile = File.createTempFile("dl_raw_", ".$extension", context.cacheDir)
                         tempDownloadFile = rawFile
 
-                        var lastProgress = 0
-                        var lastNotifTime = 0L
-                        var lastUnknownProgressBytes = 0L
-                        val progressLock = Any()
-                        val transfer = downloadToTempFile(
+                        val transfer = downloadStreamWithProgress(
                             downloadKey = key,
+                            notificationId = notifId,
+                            title = title,
+                            artist = artist,
+                            formatBadge = formatBadge,
                             url = checkNotNull(resolvedUrl),
                             target = rawFile,
                             requestHeaders = downloadHeaders,
                             expectedContentLength = expectedContentLength,
                             useParallelRanges = useParallelDownload,
-                            onConnectionStateChanged = { isWaiting ->
-                                _downloads.value[key]?.let { current ->
-                                    val updated = current.copy(isWaitingForConnection = isWaiting)
-                                    updateProgress(updated)
-                                    runCatching {
-                                        showDownloadNotification(
-                                            notificationId = notifId,
-                                            downloadKey = key,
-                                            title = title,
-                                            artist = artist,
-                                            progress = updated.progressPercent,
-                                            isIndeterminate = updated.totalBytes <= 0L,
-                                            badgeText = updated.formatBadge,
-                                            isWaitingForConnection = isWaiting,
-                                        )
-                                    }
-                                }
-                            },
-                        ) { downloadedBytes, totalBytes ->
-                            synchronized(progressLock) {
-                                val now = android.os.SystemClock.uptimeMillis()
-                                if (totalBytes > 0) {
-                                    val progress = ((downloadedBytes * 100) / totalBytes).toInt().coerceIn(0, 100)
-                                    if (progress > lastProgress) {
-                                        lastProgress = progress
-                                        updateProgress(
-                                            DownloadProgress(
-                                                key = key, title = title, artist = artist,
-                                                progressPercent = progress,
-                                                bytesDownloaded = downloadedBytes,
-                                                totalBytes = totalBytes,
-                                                formatBadge = formatBadge,
-                                            ),
-                                        )
-                                        if (progress == 100 || now - lastNotifTime >= 250L) {
-                                            lastNotifTime = now
-                                            runCatching {
-                                                showDownloadNotification(notifId, key, title, artist, progress, false, formatBadge)
-                                            }
-                                        }
-                                    }
-                                } else if (downloadedBytes - lastUnknownProgressBytes >= 1024 * 1024) {
-                                    lastUnknownProgressBytes = downloadedBytes
-                                    val mbDown = String.format("%.1f MB", downloadedBytes / (1024.0 * 1024.0))
-                                    updateProgress(
-                                        DownloadProgress(
-                                            key = key, title = title, artist = artist,
-                                            progressPercent = 0,
-                                            bytesDownloaded = downloadedBytes,
-                                            totalBytes = -1L,
-                                            formatBadge = "$formatBadge • $mbDown",
-                                        ),
-                                    )
-                                    if (now - lastNotifTime >= 500L) {
-                                        lastNotifTime = now
-                                        runCatching {
-                                            showDownloadNotification(notifId, key, title, artist, 0, true, formatBadge)
-                                        }
-                                    }
-                                }
-                            }
-                        }
+                        )
                         val contentType = transfer.contentType.lowercase()
                         if (contentType.contains("webm")) {
                             extension = "webm"
@@ -1701,13 +1499,14 @@ class TrackDownloadManager internal constructor(
                     settingsPreferences.settings.first().downloadLyrics
                 }.getOrDefault(true)
 
+                val albumForLyrics = resolvedAlbum
                 val lyricsDeferred = if (shouldDownloadLyrics) {
                     async(Dispatchers.IO) {
                         runCatching {
                             lyricsRepository.getLyrics(
                                 title = finalTitle,
                                 artist = finalArtist,
-                                album = resolvedAlbum,
+                                album = albumForLyrics,
                                 durationSeconds = null,
                             )
                         }.getOrNull()
@@ -2127,6 +1926,200 @@ class TrackDownloadManager internal constructor(
                 reconnectGenerations.remove(key)
                 tempDownloadFile?.let { runCatching { if (it.exists()) it.delete() } }
             }
+    }
+
+    private data class ResolvedDownloadMeta(
+        val finalTitle: String,
+        val finalArtist: String,
+        val finalKey: String,
+        val lookupArtist: String,
+        val artworkUrl: String?,
+        val album: String?,
+        val preloadedBestMatch: YouTubeMusicTrack?,
+    )
+
+    private suspend fun resolveInitialMetadata(
+        title: String,
+        artist: String,
+        album: String?,
+        artworkUrl: String?,
+        videoId: String?,
+    ): ResolvedDownloadMeta {
+        // Never let counter strings ("15 ml listens", "Track 16", "10K views")
+        // leak into filenames, tags or the DB.
+        val rawTitle = title.trim()
+        val rawArtistIsStat = ArtistHelper.isPlayCountOrStat(artist)
+        var safeArtist = artist.trim().takeUnless { ArtistHelper.isPlayCountOrStat(it) }?.ifBlank { null }
+        var safeAlbumInput = album?.trim()?.takeUnless { ArtistHelper.isPlayCountOrStat(it) }?.takeIf { it.isNotBlank() }
+        if (safeArtist.isNullOrBlank() && rawTitle.isNotBlank()) {
+            val recoveryQueryArtist = safeAlbumInput.orEmpty()
+            val recovered = runCatching {
+                if (recoveryQueryArtist.isNotBlank()) {
+                    innerTube.findBestMatch(rawTitle, recoveryQueryArtist, prefetchStreams = false)
+                } else {
+                    innerTube.findBestMatch(rawTitle, "", prefetchStreams = false)
+                }
+            }.getOrNull()
+            val recoveredArtist = recovered?.artist?.trim()
+                ?.takeUnless { ArtistHelper.isPlayCountOrStat(it) }
+                ?.takeIf { it.isNotBlank() }
+            if (recoveredArtist != null) {
+                safeArtist = recoveredArtist
+                if (safeAlbumInput.isNullOrBlank()) {
+                    safeAlbumInput = recovered.album?.trim()
+                        ?.takeUnless { ArtistHelper.isPlayCountOrStat(it) }
+                        ?.takeIf { it.isNotBlank() }
+                }
+            }
+        }
+        val effTitle = rawTitle.ifBlank { title.trim() }
+        val effArtist = safeArtist?.takeIf { it.isNotBlank() } ?: "Unknown Artist"
+        val effArtistForLookup = safeArtist?.takeIf { it.isNotBlank() } ?: ""
+        val artistWasStat = rawArtistIsStat || safeArtist.isNullOrBlank()
+
+        var resolvedArtworkUrl = artworkUrl?.takeIf { ArtworkNormalizer.isRealImage(it) }
+        var resolvedAlbum = safeAlbumInput?.takeIf { it.isNotBlank() }
+        var preloadedBestMatch: YouTubeMusicTrack? = null
+
+        if (!videoId.isNullOrBlank()) {
+            preloadedBestMatch = runCatching {
+                innerTube.fetchSongDetails(videoId)
+            }.getOrNull()
+        }
+        if (preloadedBestMatch == null && (resolvedArtworkUrl == null || resolvedAlbum == null)) {
+            preloadedBestMatch = runCatching {
+                innerTube.findBestMatch(effTitle, effArtistForLookup, prefetchStreams = false)
+            }.getOrNull()
+        }
+        if (preloadedBestMatch != null) {
+            val isPlausible = !videoId.isNullOrBlank() ||
+                TextMatch.isSafeTitleMatch(preloadedBestMatch.title, effTitle, effArtistForLookup)
+            if (!isPlausible) {
+                preloadedBestMatch = null
+            }
+        }
+        if (preloadedBestMatch != null) {
+            val cleanMatchArtist = preloadedBestMatch.artist
+                .takeUnless { ArtistHelper.isPlayCountOrStat(it) }
+            if (artistWasStat && cleanMatchArtist != null && cleanMatchArtist.isNotBlank()) {
+                safeArtist = cleanMatchArtist.trim()
+            }
+            if (resolvedArtworkUrl == null) {
+                resolvedArtworkUrl = preloadedBestMatch.artworkUrl?.takeIf { ArtworkNormalizer.isRealImage(it) }
+            }
+            if (resolvedAlbum == null) {
+                resolvedAlbum = preloadedBestMatch.album?.trim()
+                    ?.takeUnless { ArtistHelper.isPlayCountOrStat(it) }
+                    ?.takeIf { it.isNotBlank() }
+            }
+        }
+        if (resolvedAlbum != null) {
+            resolvedAlbum = resolvedAlbum.trim()
+                .takeUnless { ArtistHelper.isPlayCountOrStat(it) }
+                ?.takeIf { it.isNotBlank() }
+        }
+        val finalArtist = safeArtist?.trim()?.takeIf { it.isNotBlank() } ?: effArtist
+        return ResolvedDownloadMeta(
+            finalTitle = effTitle,
+            finalArtist = finalArtist,
+            finalKey = makeDownloadKey(effTitle, finalArtist),
+            lookupArtist = safeArtist?.trim()?.takeIf { it.isNotBlank() } ?: "",
+            artworkUrl = resolvedArtworkUrl,
+            album = resolvedAlbum,
+            preloadedBestMatch = preloadedBestMatch,
+        )
+    }
+
+    /**
+     * Transfers [url] to [target] while updating UI progress and notification state.
+     * Takes [formatBadge] by value so the caller does not box a mutable string across
+     * coroutine suspension points.
+     */
+    private suspend fun downloadStreamWithProgress(
+        downloadKey: String,
+        notificationId: Int,
+        title: String,
+        artist: String,
+        formatBadge: String,
+        url: String,
+        target: File,
+        requestHeaders: Map<String, String>,
+        expectedContentLength: Long?,
+        useParallelRanges: Boolean,
+    ): DownloadTransfer {
+        var lastProgress = 0
+        var lastNotifTime = 0L
+        var lastUnknownProgressBytes = 0L
+        val progressLock = Any()
+        return downloadToTempFile(
+            downloadKey = downloadKey,
+            url = url,
+            target = target,
+            requestHeaders = requestHeaders,
+            expectedContentLength = expectedContentLength,
+            useParallelRanges = useParallelRanges,
+            onConnectionStateChanged = { isWaiting ->
+                _downloads.value[downloadKey]?.let { current ->
+                    val updated = current.copy(isWaitingForConnection = isWaiting)
+                    updateProgress(updated)
+                    runCatching {
+                        showDownloadNotification(
+                            notificationId = notificationId,
+                            downloadKey = downloadKey,
+                            title = title,
+                            artist = artist,
+                            progress = updated.progressPercent,
+                            isIndeterminate = updated.totalBytes <= 0L,
+                            badgeText = updated.formatBadge,
+                            isWaitingForConnection = isWaiting,
+                        )
+                    }
+                }
+            },
+        ) { downloadedBytes, totalBytes ->
+            synchronized(progressLock) {
+                val now = android.os.SystemClock.uptimeMillis()
+                if (totalBytes > 0) {
+                    val progress = ((downloadedBytes * 100) / totalBytes).toInt().coerceIn(0, 100)
+                    if (progress > lastProgress) {
+                        lastProgress = progress
+                        updateProgress(
+                            DownloadProgress(
+                                key = downloadKey, title = title, artist = artist,
+                                progressPercent = progress,
+                                bytesDownloaded = downloadedBytes,
+                                totalBytes = totalBytes,
+                                formatBadge = formatBadge,
+                            ),
+                        )
+                        if (progress == 100 || now - lastNotifTime >= 250L) {
+                            lastNotifTime = now
+                            runCatching {
+                                showDownloadNotification(notificationId, downloadKey, title, artist, progress, false, formatBadge)
+                            }
+                        }
+                    }
+                } else if (downloadedBytes - lastUnknownProgressBytes >= 1024 * 1024) {
+                    lastUnknownProgressBytes = downloadedBytes
+                    val mbDown = String.format("%.1f MB", downloadedBytes / (1024.0 * 1024.0))
+                    updateProgress(
+                        DownloadProgress(
+                            key = downloadKey, title = title, artist = artist,
+                            progressPercent = 0,
+                            bytesDownloaded = downloadedBytes,
+                            totalBytes = -1L,
+                            formatBadge = "$formatBadge • $mbDown",
+                        ),
+                    )
+                    if (now - lastNotifTime >= 500L) {
+                        lastNotifTime = now
+                        runCatching {
+                            showDownloadNotification(notificationId, downloadKey, title, artist, 0, true, formatBadge)
+                        }
+                    }
+                }
+            }
+        }
     }
 
     internal fun updateProgress(progress: DownloadProgress) {

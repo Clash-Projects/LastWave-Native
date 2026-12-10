@@ -362,12 +362,16 @@ internal fun MusicPlayer.applyDacRoutingFor(sourceRateHz: Int?, streamCodec: Str
         val dac = usbDacMonitor.state.value.dac
         val exclusiveWanted = exclusiveUsbWanted(streamCodec)
         val wasExclusive = exclusiveUsbOutput.isActive()
-        exclusiveUsbOutput.setWanted(exclusiveWanted)
+        exclusiveUsbOutput.setWanted(
+            exclusiveWanted,
+            onClosed = if (wasExclusive && !exclusiveWanted) {
+                { usbDacMonitor.refresh() }
+            } else {
+                null
+            },
+        )
         val internalWanted = !isSpatial && internalDirectWanted()
         internalDirectOutput.setWanted(internalWanted)
-        if (wasExclusive && !exclusiveWanted) {
-            usbDacMonitor.refresh()
-        }
         // Both decks share the endpoint; only the playing one may hold it.
         val liveSink = activePlayer?.let { playerToSink[it] }
         audioSinks.forEach { sink ->
@@ -389,7 +393,11 @@ internal fun MusicPlayer.applyDacRoutingFor(sourceRateHz: Int?, streamCodec: Str
         // native rate (or no DAC / not exclusive): today's behavior.
         // The signal path stays honest automatically â€” the resampler check
         // fails, so a converted track can never report gold.
-        val usbRates = exclusiveUsbOutput.supportedHardwareRatesHz()
+        val usbRates = if (exclusiveWanted && dac != null) {
+            exclusiveUsbOutput.supportedHardwareRatesHz()
+        } else {
+            emptyList()
+        }
         val platformRates = dac?.sampleRatesHz.orEmpty()
         exclusiveUsbOutput.setPlatformSupportedRatesHz(platformRates)
         // Android AudioDeviceInfo rates describe the mixer route and may be

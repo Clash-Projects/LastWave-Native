@@ -62,6 +62,12 @@ class ExclusiveUsbOutput @Inject constructor(
     private val appContext = context.applicationContext
     private val configLock = Any()
     private val stateLock = Any()
+    private val lifecycleGen = java.util.concurrent.atomic.AtomicLong(0L)
+    private val teardownPendingCount = java.util.concurrent.atomic.AtomicInteger(0)
+    @Volatile private var teardownQueuedAtMs = 0L
+    private val lifecycleExecutor = java.util.concurrent.Executors.newSingleThreadExecutor { runnable ->
+        Thread(runnable, "ExclusiveUsbLifecycle").apply { isDaemon = true }
+    }
 
     @Volatile private var wanted = false
     @Volatile private var active = false
@@ -142,29 +148,56 @@ class ExclusiveUsbOutput @Inject constructor(
         }
     }
 
-    fun setWanted(enabled: Boolean) {
-        if (wanted == enabled) {
-            if (enabled) {
-                synchronized(stateLock) {
-                    ensureVolumeObserverLocked()
-                    syncListeningGainLocked()
-                }
-            }
+    fun setWanted(enabled: Boolean, onClosed: (() -> Unit)? = null) {
+        if (!enabled) {
+            val wasWanted = wanted
+            wanted = false
+            if (!wasWanted && !active && onClosed == null) return
+            scheduleTeardown(onClosed)
             return
         }
-        synchronized(configLock) {
-            if (wanted == enabled) return
-            wanted = enabled
-            if (!enabled) {
-                teardownLocked(closeDevice = true)
-            } else {
-                clearBlockedDevices()
-                synchronized(stateLock) {
-                    ensureVolumeObserverLocked()
-                    syncListeningGainLocked()
-                }
+        val wasWanted = wanted
+        lifecycleGen.incrementAndGet()
+        wanted = true
+        if (!wasWanted) clearBlockedDevices()
+        lifecycleExecutor.execute {
+            if (!wanted) return@execute
+            synchronized(stateLock) {
+                ensureVolumeObserverLocked()
+                syncListeningGainLocked()
             }
         }
+    }
+
+    private fun scheduleTeardown(onClosed: (() -> Unit)? = null) {
+        enqueueTeardown(shouldTeardown = { !wanted }, onComplete = { if (!wanted) onClosed?.invoke() })
+    }
+
+    private fun enqueueTeardown(
+        shouldTeardown: () -> Boolean,
+        onComplete: (() -> Unit)? = null,
+    ) {
+        teardownQueuedAtMs = SystemClock.elapsedRealtime()
+        teardownPendingCount.incrementAndGet()
+        lifecycleExecutor.execute {
+            try {
+                synchronized(configLock) {
+                    if (shouldTeardown()) {
+                        teardownLocked(closeDevice = true)
+                    }
+                }
+                onComplete?.let { runCatching { it() } }
+            } finally {
+                teardownPendingCount.decrementAndGet()
+            }
+        }
+    }
+
+    /** True while an off-thread USB teardown is actively draining/closing within [maxWaitMs]. */
+    fun isAwaitingTeardown(maxWaitMs: Long = 500L): Boolean {
+        if (teardownPendingCount.get() <= 0) return false
+        val elapsed = SystemClock.elapsedRealtime() - teardownQueuedAtMs
+        return elapsed in 0L until maxWaitMs
     }
 
     fun setBufferDuration(durationMs: Int) {
@@ -230,27 +263,29 @@ class ExclusiveUsbOutput @Inject constructor(
     fun isFixedBitPerfectVolume(): Boolean = fixedBitPerfectVolume
 
     /** True when the attached DAC exposes a usable hardware volume (even if not used). */
-    fun hasHardwareVolumeControl(): Boolean = active && featureVolume != null && (hardwareVolume || featureVolumeAttached)
+    fun hasHardwareVolumeControl(): Boolean = isActive() && featureVolume != null && (hardwareVolume || featureVolumeAttached)
 
     @Volatile private var featureVolumeAttached = false
 
-    fun isActive(): Boolean = active
+    fun isActive(): Boolean = wanted && active
 
-    fun isClockMatched(): Boolean = active && clockMatched
+    fun isClockMatched(): Boolean = isActive() && clockMatched
 
-    fun isClockFallbackActive(): Boolean = active && currentFallbackNegotiated
+    fun isClockFallbackActive(): Boolean = isActive() && currentFallbackNegotiated
 
-    fun usesHardwareVolume(): Boolean = active && hardwareVolume
+    fun usesHardwareVolume(): Boolean = isActive() && hardwareVolume
 
     /**
      * PCM software gain for exclusive output: the Media3 volume, times the
      * curved STREAM_MUSIC level when no Feature Unit carries it.
+     * Keyed on [active] (not [isActive]) so queued audio keeps its attenuation
+     * until [stopStreamLocked] finishes halting the writer.
      */
-    fun softwareGain(): Float = if (isDsdStream || fixedBitPerfectVolume) 1f else if (!active) 1f else softwareGainValue
+    fun softwareGain(): Float = if (isDsdStream || fixedBitPerfectVolume || !active) 1f else softwareGainValue
 
-    fun currentRateHz(): Int = if (active) configuredRateHz else 0
+    fun currentRateHz(): Int = if (isActive()) configuredRateHz else 0
 
-    fun activeWireBits(): Int = if (active) activeWireBits else 0
+    fun activeWireBits(): Int = if (isActive()) activeWireBits else 0
 
     fun lastHardwareRateHz(): Int = lastHardwareRate
 
@@ -286,7 +321,7 @@ class ExclusiveUsbOutput @Inject constructor(
     }
 
     /** True while the isochronous stream is still accepting PCM. */
-    fun isStreamAlive(): Boolean = active && stream?.isAlive == true
+    fun isStreamAlive(): Boolean = isActive() && stream?.isAlive == true
 
     /**
      * True while PCM is actively queued/writing to the DAC or a USB write
@@ -294,7 +329,7 @@ class ExclusiveUsbOutput @Inject constructor(
      * on wall-clock time when the USB pipeline is starved.
      */
     fun isStreamingAudio(): Boolean {
-        if (!active || paused || stream?.isAlive != true) return false
+        if (!isActive() || paused || stream?.isAlive != true) return false
         if (writingInProgress || queuedBytes > 0) return true
         val last = lastWriteElapsedMs
         return last > 0L && (SystemClock.elapsedRealtime() - last) in 0L..750L
@@ -533,11 +568,19 @@ class ExclusiveUsbOutput @Inject constructor(
         }
     }
 
+    /**
+     * Schedules a non-blocking teardown on [lifecycleExecutor] for main-thread callers.
+     * Skipped if a newer [setWanted] (`true`) occurred before execution unless [wanted] is false.
+     */
+    fun resetAsync() {
+        if (!active && teardownPendingCount.get() <= 0) return
+        val gen = lifecycleGen.incrementAndGet()
+        enqueueTeardown(shouldTeardown = { !wanted || lifecycleGen.get() == gen })
+    }
+
     fun release() {
-        synchronized(configLock) {
-            wanted = false
-            teardownLocked(closeDevice = true)
-        }
+        wanted = false
+        scheduleTeardown()
     }
 
     fun setVolume(volume: Float) {
@@ -576,6 +619,7 @@ class ExclusiveUsbOutput @Inject constructor(
         val reuse = stream
         if (reuse != null &&
             reuse.isAlive &&
+            writer?.isAlive == true &&
             currentDeviceKey == deviceKey &&
             configuredRateHz == sampleRate &&
             activeChannels == channelCount &&
@@ -1098,7 +1142,7 @@ class ExclusiveUsbOutput @Inject constructor(
         val listening = listeningGain.coerceIn(0f, 1f)
         val unchanged = lastAppliedListening.isFinite() && kotlin.math.abs(listening - lastAppliedListening) < 1e-4f
         lastAppliedListening = listening
-        if (hardwareVolume && !unchanged && featureVolume?.setNormalized(listening) != true) {
+        if (hardwareVolume && wanted && !unchanged && featureVolume?.setNormalized(listening) != true) {
             hardwareVolume = false
             Log.w(TAG, "Feature Unit SET_CUR failed; falling back to perceptual software gain")
         }
