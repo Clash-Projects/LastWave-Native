@@ -235,8 +235,6 @@ fun HomeScreen(
                 },
                 viewModel = viewModel,
             )
-            Spacer(Modifier.height(2.dp))
-
             val stats = uiState.stats
             if (stats != null) {
                 // Honest label: local Room aggregates are plays, not global scrobbles.

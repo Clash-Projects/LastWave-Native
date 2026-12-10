@@ -867,6 +867,12 @@ internal fun FullPlayer(
             val bgWidth = constraints.maxWidth.toFloat()
             val bgHeight = constraints.maxHeight.toFloat()
             val bgMaxDimension = maxOf(bgWidth, bgHeight, 1f)
+            val density = LocalDensity.current
+            val canvasGradientEffect = remember(liveCanvasGradientBlur, bgHeight, density) {
+                if (liveCanvasGradientBlur && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                    canvasGradientBlur(radius = with(density) { 28.dp.toPx() }, height = bgHeight)
+                } else null
+            }
             var heroBottomPx by remember { mutableFloatStateOf(0f) }
             var heroTopPx by remember { mutableFloatStateOf(0f) }
 
@@ -1193,22 +1199,20 @@ internal fun FullPlayer(
                             isPlaying = state.isPlaying,
                             contentMode = CanvasContentMode.CROP,
                             alignPortraitTop = true,
-                            bottomFade = 0.42f,
+                            bottomFade = if (liveCanvasGradientBlur) 0f else 0.42f,
                             presentationAlpha = { heroAlpha },
                             onCoverChanged = { canvasCover = it },
                             onAspectRatioChanged = { canvasAspect = it },
                             pausedForTransition = shownDismissY > 1f || currentTab != FullPlayerTab.NOW_PLAYING,
                             modifier = Modifier.fillMaxSize().graphicsLayer {
-                                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                                if (liveCanvasGradientBlur) {
+                                    renderEffect = canvasGradientEffect
+                                } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
                                     val baseRadius = 28.dp.toPx()
                                     val extraRadius = 6.dp.toPx() * lyricsArtBlur.value
                                     renderEffect = lyricsAreaBlur(
                                         radius = baseRadius + extraRadius,
-                                        top = when {
-                                            extraRadius > 0.5f && heroBottomPx > heroTopPx -> heroTopPx
-                                            liveCanvasGradientBlur -> heroHeight.toPx() * 0.55f
-                                            else -> size.height * 0.48f
-                                        },
+                                        top = if (extraRadius > 0.5f && heroBottomPx > heroTopPx) heroTopPx else size.height * 0.48f,
                                         bottom = size.height * 1.5f,
                                         feather = size.height * 0.20f,
                                     )
@@ -2393,7 +2397,8 @@ internal fun FullPlayer(
 @androidx.annotation.RequiresApi(Build.VERSION_CODES.S)
 internal fun lyricsAreaBlur(radius: Float, top: Float, bottom: Float, feather: Float): androidx.compose.ui.graphics.RenderEffect {
     val edge = (feather / (bottom - top)).coerceAtMost(0.5f)
-    val band = android.graphics.RenderEffect.createShaderEffect(
+    return maskedArtworkBlur(
+        radius,
         android.graphics.LinearGradient(
             0f, top, 0f, bottom,
             intArrayOf(0, android.graphics.Color.BLACK, android.graphics.Color.BLACK, 0),
@@ -2401,6 +2406,24 @@ internal fun lyricsAreaBlur(radius: Float, top: Float, bottom: Float, feather: F
             android.graphics.Shader.TileMode.CLAMP,
         ),
     )
+}
+
+@androidx.annotation.RequiresApi(Build.VERSION_CODES.S)
+private fun canvasGradientBlur(radius: Float, height: Float): androidx.compose.ui.graphics.RenderEffect =
+    maskedArtworkBlur(
+        radius,
+        // Keep the top clear and blend across the lower canvas, including behind
+        // the controls. A lyrics band plus bottom fade hid most of this blur.
+        android.graphics.LinearGradient(
+            0f, height * 0.20f, 0f, height * 0.65f,
+            android.graphics.Color.TRANSPARENT, android.graphics.Color.BLACK,
+            android.graphics.Shader.TileMode.CLAMP,
+        ),
+    )
+
+@androidx.annotation.RequiresApi(Build.VERSION_CODES.S)
+private fun maskedArtworkBlur(radius: Float, mask: android.graphics.Shader): androidx.compose.ui.graphics.RenderEffect {
+    val band = android.graphics.RenderEffect.createShaderEffect(mask)
     val blur = android.graphics.RenderEffect.createBlurEffect(radius, radius, android.graphics.Shader.TileMode.CLAMP)
     val blurredBand = android.graphics.RenderEffect.createBlendModeEffect(blur, band, android.graphics.BlendMode.DST_IN)
     // A zero offset is the untouched source: the sharp art around the band.

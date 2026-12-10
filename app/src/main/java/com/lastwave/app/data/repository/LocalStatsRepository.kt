@@ -53,6 +53,7 @@ class LocalStatsRepository @Inject constructor(
         val listensSize: Int,
         val listensPlays: Long,
         val listensDuration: Long,
+        val listeningTimeMs: Long,
         val albumsSize: Int,
         val historySize: Int,
         val newestHistoryMs: Long,
@@ -88,13 +89,15 @@ class LocalStatsRepository @Inject constructor(
 
     suspend fun loadFast(historyLimit: Int = 240): LocalStats = withContext(Dispatchers.Default) {
         val clampedLimit = historyLimit.coerceAtLeast(1)
-        val (legacy, listens, albumSummaries, rawRecent) = coroutineScope {
+        val (snapshot, listeningTimeMs) = coroutineScope {
             val legacyDef = async { songPlayStatsDao.getSummaries() }
             val listensDef = async { historyDao.getTrackSummaries() }
             val albumsDef = async { historyDao.getAlbumSummaries() }
             val recentDef = async { historyDao.getRecent(clampedLimit) }
-            Quad4(legacyDef.await(), listensDef.await(), albumsDef.await(), recentDef.await())
+            val timeDef = async { historyDao.getListeningTimeMs() }
+            Quad4(legacyDef.await(), listensDef.await(), albumsDef.await(), recentDef.await()) to timeDef.await()
         }
+        val (legacy, listens, albumSummaries, rawRecent) = snapshot
         val key = FastSnapshotKey(
             historyLimit = clampedLimit,
             legacySize = legacy.size,
@@ -103,6 +106,7 @@ class LocalStatsRepository @Inject constructor(
             listensSize = listens.size,
             listensPlays = listens.sumOf { it.playCount },
             listensDuration = listens.sumOf { it.totalPlayTimeMs },
+            listeningTimeMs = listeningTimeMs,
             albumsSize = albumSummaries.size,
             historySize = rawRecent.size,
             newestHistoryMs = rawRecent.firstOrNull()?.listenedAtMillis ?: 0L,
@@ -111,7 +115,7 @@ class LocalStatsRepository @Inject constructor(
             if (prevKey == key) return@withContext stats
         }
         val history = distinctListeningHistory(rawRecent)
-        buildStatsFromSummaries(legacy, listens, albumSummaries, history)
+        buildStatsFromSummaries(legacy, listens, albumSummaries, history, listeningTimeMs = listeningTimeMs)
             .also { cachedFastSnapshot = key to it }
     }
 
@@ -183,6 +187,7 @@ class LocalStatsRepository @Inject constructor(
         albumSummaries: List<ListeningAlbumSummary>,
         history: List<ListeningHistoryEntity>,
         maxRankings: Int = 20,
+        listeningTimeMs: Long? = null,
     ): LocalStats {
         val legacyByKey = HashMap<String, SongPlayStatsSummary>(legacy.size)
         legacy.forEach { row ->
@@ -249,7 +254,9 @@ class LocalStatsRepository @Inject constructor(
                 trackCount = tracks.size.toLong(),
                 artistCount = artists.size.toLong(),
                 albumCount = albums.size.toLong(),
-                knownListeningSeconds = knownMs / 1_000L,
+                // Legacy per-track counters also include partial plays and old imports.
+                // The timer must use the same dated events as Listening Stats.
+                knownListeningSeconds = (listeningTimeMs ?: knownMs) / 1_000L,
                 countsAreLowerBounds = lowerBound,
             ),
             topTracks = tracks.take(maxRankings),

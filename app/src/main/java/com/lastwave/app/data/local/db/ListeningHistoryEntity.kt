@@ -75,6 +75,26 @@ interface ListeningHistoryDao {
     @Query("SELECT trackKey || '|' || (listenedAtMillis / 1000) AS eventId, trackKey, MAX(title) AS title, MAX(artist) AS artist, MAX(album) AS album, MAX(listenedAtMillis) AS listenedAtMillis, MAX(durationMs) AS durationMs, MAX(source) AS source, MAX(sourceAccount) AS sourceAccount FROM listening_history WHERE listenedAtMillis >= :sinceMillis AND (:source IS NULL OR source = :source) GROUP BY trackKey, listenedAtMillis / 1000 ORDER BY listenedAtMillis DESC")
     suspend fun getTimelineEvents(sinceMillis: Long = 0L, source: String? = null): List<ListeningHistoryEntity>
 
+    /** Same dated listens and missing-duration rules as Listening Stats, without loading the timeline. */
+    @Query("""
+        WITH timeline AS (
+            SELECT trackKey, MAX(durationMs) AS durationMs
+            FROM listening_history GROUP BY trackKey, listenedAtMillis / 1000
+        ), latestKnown AS (
+            SELECT trackKey, MAX(listenedAtMillis) AS atMillis
+            FROM listening_history WHERE durationMs > 0 GROUP BY trackKey
+        ), known AS (
+            SELECT history.trackKey, MAX(history.durationMs) AS durationMs
+            FROM listening_history AS history JOIN latestKnown
+            ON history.trackKey = latestKnown.trackKey AND history.listenedAtMillis = latestKnown.atMillis
+            GROUP BY history.trackKey
+        )
+        SELECT COALESCE(SUM(CASE WHEN timeline.durationMs > 0 THEN timeline.durationMs
+            ELSE COALESCE(known.durationMs, 210000) END), 0)
+        FROM timeline LEFT JOIN known ON timeline.trackKey = known.trackKey
+    """)
+    suspend fun getListeningTimeMs(): Long
+
     @Query("SELECT * FROM listening_history ORDER BY listenedAtMillis DESC LIMIT :limit")
     suspend fun getRecent(limit: Int): List<ListeningHistoryEntity>
 

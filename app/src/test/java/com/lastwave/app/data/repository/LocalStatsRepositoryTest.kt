@@ -128,6 +128,7 @@ class LocalStatsRepositoryTest {
         val historyDao = mockk<ListeningHistoryDao>()
         coEvery { songDao.getSummaries() } returns legacy
         coEvery { historyDao.getTrackSummaries() } returns listens
+        coEvery { historyDao.getListeningTimeMs() } returns 700_000L
         coEvery { historyDao.getRecent(any()) } returns listOf(history)
         coEvery { historyDao.getAlbumSummaries() } returns listOf(
             ListeningAlbumSummary("Album", "Artist", 1),
@@ -140,6 +141,7 @@ class LocalStatsRepositoryTest {
         assertThat(result.stats.trackCount).isEqualTo(26L)
         assertThat(result.stats.artistCount).isEqualTo(25L)
         assertThat(result.knownListeningMs).isEqualTo(1_140_000L)
+        assertThat(result.stats.knownListeningSeconds).isEqualTo(700L)
         assertThat(result.topTracks).hasSize(20)
         assertThat(result.history).containsExactly(history)
     }
