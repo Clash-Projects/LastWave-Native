@@ -114,6 +114,7 @@ import com.lastwave.app.ui.wrapped.data.WrappedMockData
 import com.lastwave.app.ui.wrapped.data.WrappedPalettes
 import com.lastwave.app.ui.wrapped.data.WrappedStats
 import com.lastwave.app.ui.wrapped.slides.FinalVerdictSlide
+import com.lastwave.app.ui.wrapped.slides.INTRO_REVEAL_MS
 import com.lastwave.app.ui.wrapped.slides.ListeningArchetypeSlide
 import com.lastwave.app.ui.wrapped.slides.ListeningHabitsSlide
 import com.lastwave.app.ui.wrapped.slides.ListeningTimeSlide
@@ -123,6 +124,7 @@ import com.lastwave.app.ui.wrapped.slides.TopArtistSlide
 import com.lastwave.app.ui.wrapped.slides.TopArtistsSlide
 import com.lastwave.app.ui.wrapped.slides.TopSongsSlide
 import com.lastwave.app.ui.wrapped.slides.YearSummarySlide
+import com.lastwave.app.ui.wrapped.slides.WrappedIntroSlide
 import com.lastwave.app.ui.wrapped.state.PauseReason
 import com.lastwave.app.ui.wrapped.state.WrappedStoryStateMachine
 import com.lastwave.app.ui.wrapped.state.WrappedStoryTiming
@@ -483,13 +485,13 @@ fun WrappedScreen(
     modifier: Modifier = Modifier,
     stats: WrappedStats = WrappedMockData.stats,
     legacyBlurBitmap: ImageBitmap? = null,
-    initialSlide: Int = 0,
+    initialSlide: Int = WrappedStoryTiming.INTRO_INDEX,
     initialArchetype: ArchetypeId = ArchetypeId.NIGHT_RIDER,
     motionOverride: Boolean? = null,
     autoPlayEnabled: Boolean = true,
     durationsMs: List<Long> = WrappedStoryTiming.defaultDurationsMs,
 ) {
-    var savedSlideIndex by rememberSaveable { mutableIntStateOf(initialSlide.coerceIn(0, TOTAL_SLIDES - 1)) }
+    var savedSlideIndex by rememberSaveable { mutableIntStateOf(initialSlide.coerceIn(WrappedStoryTiming.INTRO_INDEX, TOTAL_SLIDES - 1)) }
     var archetype by rememberSaveable { mutableStateOf(initialArchetype) }
     var shareNote by remember { mutableStateOf<String?>(null) }
 
@@ -530,11 +532,13 @@ fun WrappedScreen(
     // Single authoritative monotonic frame ticker advancing both story timer and visual clock cleanly
     val isPaused = storyMeta.isPaused
     val currentGen = storyMeta.generationId
-    LaunchedEffect(controller, isPaused, currentGen) {
+    val isIntro = storyMeta.slideIndex == WrappedStoryTiming.INTRO_INDEX
+    LaunchedEffect(controller, isPaused, currentGen, motionActive) {
         if (isPaused) return@LaunchedEffect
         var lastNanos = 0L
         var carryNanos = 0L
         while (!controller.state.isPaused && controller.state.generationId == currentGen) {
+            if (isIntro && (!motionActive || controller.state.ambientElapsedMs >= INTRO_REVEAL_MS)) break
             withFrameNanos { frameNanos ->
                 if (lastNanos == 0L) {
                     lastNanos = frameNanos
@@ -623,16 +627,16 @@ fun WrappedScreen(
             // Layer 0: mesh gradient in the slide's own tonal family
             MeshBackdrop(
                 palette = palette,
-                animated = motionActive,
+                animated = motionActive && !isIntro,
                 elapsedMsProvider = { ambientElapsedMsState.longValue },
-                decorIndex = slideIndex,
+                decorIndex = slideIndex.takeUnless { isIntro },
             )
 
             // Layer 1: Unified Story Viewport (left/right tap, hold-to-pause, release-to-resume, swipe)
             Box(
                 modifier = Modifier
                     .fillMaxSize()
-                    .pointerInput(controller, dragThresholdPx) {
+                    .pointerInput(controller, dragThresholdPx, isIntro) {
                         val touchSlop = viewConfiguration.touchSlop
                         awaitEachGesture {
                             val down = awaitFirstDown(requireUnconsumed = true)
@@ -653,6 +657,7 @@ fun WrappedScreen(
                                         cancelled = true
                                         break
                                     }
+                                    if (change.isConsumed) cancelled = true
                                     if (!change.pressed) {
                                         upTime = change.uptimeMillis
                                         latestPos = change.position
@@ -664,7 +669,7 @@ fun WrappedScreen(
                                     if (!isDrag && hypot(dx, dy) > touchSlop) {
                                         isDrag = true
                                     }
-                                    if (isDrag) {
+                                    if (!cancelled && !isIntro && isDrag && abs(dx) > abs(dy) * 1.25f) {
                                         change.consume()
                                     }
                                 }
@@ -675,7 +680,7 @@ fun WrappedScreen(
                                 syncFromController()
                             }
 
-                            if (cancelled) return@awaitEachGesture
+                            if (cancelled || isIntro) return@awaitEachGesture
 
                             val dx = latestPos.x - downPos.x
                             val dy = latestPos.y - downPos.y
@@ -759,6 +764,15 @@ fun WrappedScreen(
                         }
                     }
                     when (state.index) {
+                        WrappedStoryTiming.INTRO_INDEX -> WrappedIntroSlide(
+                            year = stats.year,
+                            animated = motionActive,
+                            clock = activeAmbientProvider,
+                            onStart = {
+                                controller.selectSegment(0)
+                                syncFromController()
+                            },
+                        )
                         0 -> OpeningSlide(
                             stats = stats,
                             totalSlides = TOTAL_SLIDES,
