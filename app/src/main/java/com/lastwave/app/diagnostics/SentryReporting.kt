@@ -2,8 +2,14 @@ package com.lastwave.app.diagnostics
 
 import android.content.Context
 import com.lastwave.app.BuildConfig
+import android.os.Looper
+import io.sentry.Breadcrumb
 import io.sentry.Sentry
+import io.sentry.SentryEvent
+import io.sentry.SentryLevel
 import io.sentry.android.core.SentryAndroid
+import io.sentry.exception.ExceptionMechanismException
+import io.sentry.protocol.Mechanism
 
 /**
  * Crash and error reporting to Sentry. On by default; Settings > About turns it off.
@@ -34,6 +40,39 @@ object SentryReporting {
             options.isSendDefaultPii = false
             com.lastwave.core.diagnostics.SentryPrivacy.install(options)
         }
+    }
+
+    /**
+     * Reports a main-thread stall caught by [AnrWatchdog] with the main thread's
+     * stack captured *during* the stall. Android's AppExitInfo ANR is often
+     * dumped after the thread recovered and shows only an idle looper, which
+     * leaves the blocking call unidentifiable.
+     */
+    fun reportMainThreadStall(stalledMillis: Long, mainThreadStack: Array<StackTraceElement>) {
+        if (!Sentry.isEnabled()) return
+        val mechanism = Mechanism().apply {
+            type = MainThreadStallReport.MECHANISM
+            isHandled = true
+        }
+        val error = ExceptionMechanismException(
+            mechanism,
+            MainThreadStallException(stalledMillis, mainThreadStack),
+            Looper.getMainLooper().thread,
+        )
+        Sentry.addBreadcrumb(
+            Breadcrumb().apply {
+                category = "anr.watchdog"
+                message = "Main thread stalled for ${stalledMillis}ms"
+                level = SentryLevel.ERROR
+            },
+        )
+        val event = SentryEvent(error).apply {
+            level = SentryLevel.ERROR
+            fingerprints = MainThreadStallReport.fingerprint(mainThreadStack)
+            setTag("anr.source", "watchdog")
+            setExtra("stalled_ms", stalledMillis)
+        }
+        Sentry.captureEvent(event)
     }
 
     fun setEnabled(context: Context, enabled: Boolean) {
