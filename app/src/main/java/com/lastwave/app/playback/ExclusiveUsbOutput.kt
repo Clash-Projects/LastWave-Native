@@ -619,6 +619,7 @@ class ExclusiveUsbOutput @Inject constructor(
         val reuse = stream
         if (reuse != null &&
             reuse.isAlive &&
+            writer?.isAlive == true &&
             currentDeviceKey == deviceKey &&
             configuredRateHz == sampleRate &&
             activeChannels == channelCount &&
@@ -1211,7 +1212,7 @@ class ExclusiveUsbOutput @Inject constructor(
                 runCatching { target.pump() }
                 continue
             }
-            if (!wanted || !target.isAlive) break
+            if (!target.isAlive) break
             if (!verifyClockWatchdog(force = false)) break
             writingInProgress = true
             lastWriteElapsedMs = SystemClock.elapsedRealtime()
