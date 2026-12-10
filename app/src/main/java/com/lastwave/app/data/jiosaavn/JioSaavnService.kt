@@ -100,11 +100,23 @@ internal fun scoreJioSaavnMatch(
     val candidateIdentity = norm("$candidateTitle $candidateAlbum")
     if (versionTerms.any { hasVersionTerm(candidateIdentity, it) && norm(it) !in requestedVariants }) return null
 
-    // Saavn metadata is inconsistent (artist credits, album labels and
-    // durations frequently differ from the YouTube identity). Keep title
-    // relevance as the primary signal, but don't fail playback on a strict
-    // combined-title/artist coverage threshold.
-    if (coverage < 0.40 || titleCoverage < 0.25 || artistCoverage < 0.05) return null
+    // Correct song or nothing: a miss only means YouTube plays instead, while the
+    // old word-coverage gate let "Tum Ho" stand in for "Tum Hi Ho" by the same artist.
+    // Same title (ignoring bracketed/" - From" context and feat. credits) ...
+    fun core(raw: String): String = norm(
+        raw.replace(Regex("""\([^)]*\)|\[[^\]]*]"""), " ")
+            .substringBefore(" - ")
+            .replace(Regex("""\s(?:feat|ft)\.?\s.*$""", RegexOption.IGNORE_CASE), ""),
+    )
+    val wantedCore = core(wantedTitle)
+    val sameTitle = (wantedCore.isNotBlank() && wantedCore == core(candidateTitle)) ||
+        words(candidateTitle).toSet() == words(wantedTitle).toSet()
+    // ... and every word of at least one requested artist name is credited.
+    val sameArtist = wantedArtist
+        .split(Regex("""\s*(?:,|&|/|\bx\b|\band\b|\bfeat\.?|\bft\.?|\bwith\b)\s*""", RegexOption.IGNORE_CASE))
+        .map(::words)
+        .any { name -> name.isNotEmpty() && artistWords.containsAll(name) }
+    if (!sameTitle || !sameArtist) return null
 
     if (!expectedAlbum.isNullOrBlank() && album.isNotBlank()) {
         val expected = norm(expectedAlbum)
@@ -125,8 +137,7 @@ internal fun scoreJioSaavnMatch(
         when {
             delta <= 5 -> score += 10.0
             delta <= 12 -> score += 4.0
-            delta > 60 -> return null
-            delta > 25 -> score -= 12.0
+            delta > 15 -> return null // a different edit or recording, not this song
             else -> score -= 5.0
         }
     }
