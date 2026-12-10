@@ -9,8 +9,8 @@
     <string name="wave_widget_strip_name">Lastwave Strip • 3×1–4×1</string>
     <string name="wave_widget_strip_description">Volledige musiekspeler met laaik, vorige, speel, volgende en skuifel, verander grootte tussen 3×1 en 4×1</string>
     <string name="wave_widget_glass_name">Lastwave Glas 2×2</string>
-    <string name="wave_widget_glass_description">\'n Vaste grootte glas musiekspeler met omgslagkleure,  vordering en terugspeel kontrole</string>
-    <string name="wave_widget_circular_name">Lastwave Golf Sirkelvormig</string>
+    <string name="wave_widget_glass_description">\'n Vaste grootte glas musiekspeler met omslagkleure, vordering en terugspeel kontrole</string>
+    <string name="wave_widget_circular_name">LastWave Golf Sirkelvormig · 2×2</string>
     <string name="wave_widget_circular_description">-
 \'n Sirkelvormige omslaag met a golfring en vorige, speel en volgende kontrole</string>
     <string name="wave_widget_library_name">Lastwave Biblioteek Rooster</string>
@@ -104,7 +104,7 @@
     <string name="settings_section_app_icon">programikoon</string>
     <string name="settings_app_icon_sub">Kies jou tuisskerm &amp; in- logo</string>
     <string name="app_icon_default">Standaard</string>
-    <string name="app_icon_default_sub">Oorspronklike Elektriese Lemmetjie &amp; Obsidiaan Blougroen </string>
+    <string name="app_icon_default_sub">Oorspronklike Elektriese Lemmetjie &amp; Obsidiaan Blougroen</string>
     <string name="app_icon_desktop">Rekenaar</string>
     <string name="app_icon_desktop_sub">Lastwave Rekenaar Speler Uitgawe</string>
     <string name="app_icon_white">Suiwer Wit</string>
@@ -201,6 +201,8 @@
     <string name="settings_canvas_full_bleed_sub">Full screen edge-to-edge artwork for static and animated tracks</string>
     <string name="settings_canvas_gradient_blur">Gradient blur on canvas</string>
     <string name="settings_canvas_gradient_blur_sub">Blend canvas bottom into ambient background gradients</string>
+    <string name="settings_now_playing_media_glass">Liquid Glass for videos &amp; Canvas</string>
+    <string name="settings_now_playing_media_glass_sub">Use Liquid Glass in Now Playing when a music video or animated Canvas is visible, even when app-wide Liquid Glass is off</string>
     <string name="settings_canvas_cellular">Canvas Over Cellular</string>
     <string name="settings_canvas_cellular_sub">Download motion artwork over mobile data (cached after first loop)</string>
     <string name="settings_section_audio">Audio &amp; Streaming</string>
