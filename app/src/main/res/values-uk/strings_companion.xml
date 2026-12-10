@@ -36,6 +36,7 @@
     <string name="companion_seek">Позиція відтворення</string>
     <string name="companion_volume">Гучність стільниці</string>
     <string name="companion_no_track">Немає жодної гри на робочому столі</string>
+    <string name="companion_buffering">Buffering…</string>
     <string name="companion_previous">Попередня композиція</string>
     <string name="companion_next">Наступна пісня</string>
     <string name="companion_play">Відтворити</string>
