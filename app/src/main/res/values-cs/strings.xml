@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Poslední vlna</string>
+    <string name="app_name">LastWave</string>
     <string name="widget_name">Přehrávač s trvalou vlnou</string>
     <string name="widget_description">Umělecká práce, detaily trasy a ovládací prvky přehrávání pro každou aplikaci pro média</string>
     <string name="widget_obsidian_name">LastWave Obsidian Glass</string>
@@ -375,7 +375,7 @@
     <string name="dl_saved_structured">Hudba /%1$s/ • %2$s • %3$d skladeb</string>
     <string name="dl_clear_history">Tímto vymažete seznam historie v aplikaci. Vaše zvukové soubory v Musice/%1$s zůstanou na vašem zařízení bezpečně.</string>
     <string name="dl_delete_all">Toto trvale odstraní všechny stažené %1$d audio soubory z Musice/%2$s a uvolní %3$s úložiště.</string>
-    <string name="dl_empty_hint">Klepněte na 3bodové menu na libovolné skladbě a vyberte \"Stáhnout\". Skladby jsou uloženy v Nastavení → Audio &amp; Streaming → Stáhnout kvalitu přímo do složky Hudba zařízení (viz složka Stáhnout v nabídce &lt;unk&gt; ) s vloženými metadaty &amp; synchronizovanými texty LRCLIB.</string>
+    <string name="dl_empty_hint">Klepněte na nabídku 3 teček u libovolné skladby a vyberte „Stáhnout“. Skladby se uloží v kvalitě zvolené v Nastavení → Zvuk a streamování → Kvalita stahování přímo do složky Hudba v zařízení (viz složka Stažené v nabídce ⋮) s vloženými metadaty a synchronizovanými texty LRCLIB.</string>
     <string name="dl_open_folder">Otevřít hudbu/%1$s</string>
     <string name="dl_open_manager">Otevřít ve správci souborů</string>
     <string name="dl_clear_history_only">Vymazat pouze historii stahování</string>
@@ -474,7 +474,7 @@
     <string name="signal_detail_usb_ok_accepts">USB DAC – %1$s • DAC přijímá %2$d Hz</string>
     <string name="signal_detail_usb_ok_rejects">USB DAC – %1$s • %2$d Hz není v DAC deskriptoru</string>
     <!-- Queue + notification accessibility -->
-    <string name="queue_rearrange_hint">Dlouhým stiskem &lt;unk&gt; &lt;unk&gt; pro uspořádání</string>
+    <string name="queue_rearrange_hint">Dlouhým stiskem ⋮⋮ změníte pořadí</string>
     <string name="queue_drag_hint">Přetažením změnit pořadí</string>
     <string name="queue_clear_title">Smazat frontu?</string>
     <string name="queue_clear_message">Odstranit všechny skladby kromě těch, které právě hraje?</string>
@@ -522,7 +522,7 @@
     <string name="local_tab_artists">Umělci</string>
     <string name="local_tab_folders">Složky</string>
     <string name="local_tab_playlists">Seznamy stop</string>
-    <string name="local_sort_title">Hlava 1 – Celkem</string>
+    <string name="local_sort_title">Název</string>
     <string name="local_sort_artist">Umělec</string>
     <string name="local_sort_album">Album</string>
     <string name="local_sort_track_number">Skladba #</string>
@@ -1112,6 +1112,7 @@
     <string name="toast_no_browser_open_lfm">Žádný prohlížeč není k dispozici k otevření Last.fm</string>
     <string name="toast_no_picker">Není k dispozici žádný výběr souborů</string>
     <string name="toast_imported">Importováno „%1$s“ (%2$d stop)</string>
+    <string name="toast_action_fail">Couldn\'t %1$s. Please try again.</string>
     <string name="toast_unsupported">Tato akce není na tomto zařízení podporována.</string>
     <string name="toast_eq_fail">Nastavení ekvalizéru nelze použít.</string>
     <string name="toast_eq_missing">Ekvalizér není na tomto zařízení k dispozici.</string>
@@ -1208,7 +1209,7 @@
     <string name="set_lyrics_wbw_sub">Vypněte pro použití textů po řádku LRCLIB</string>
     <string name="set_lyrics_off">Vypnuto</string>
     <string name="set_offset_off">Vypnuto • zvýraznění sleduje přesně zvuk</string>
-    <string name="set_offset_value">%1$s%2$d ms • + zobrazí texty brzy, &lt;unk&gt; je zpozdí</string>
+    <string name="set_offset_value">%1$s%2$d ms • + zobrazí texty dříve, − je zpozdí</string>
     <string name="set_size_value">%1$d%% • %2$s</string>
     <string name="set_size_small">Malá</string>
     <string name="set_size_standard">Standardní</string>
