@@ -46,6 +46,8 @@ internal fun RankedRow(
     subtitle: String,
     trailing: String,
     trailingCaption: String,
+    animated: Boolean,
+    clock: () -> Long,
     modifier: Modifier = Modifier,
     art: @Composable (Modifier) -> Unit,
 ) {
@@ -76,7 +78,8 @@ internal fun RankedRow(
         }
         Spacer(Modifier.width(8.dp))
         Column(horizontalAlignment = Alignment.End) {
-            Text(trailing, style = Xp.number(if (hero) 26.sp else 21.sp), color = fg)
+            RollingNumber(trailing, Xp.number(if (hero) 26.sp else 21.sp), fg, animated,
+                delayMs = 260 + (rank - 1) * 90, hapticOnLand = hero, elapsedMsProvider = clock)
             Text(trailingCaption, style = Xp.label.copy(fontSize = 12.sp), color = fg.copy(alpha = 0.7f))
         }
     }

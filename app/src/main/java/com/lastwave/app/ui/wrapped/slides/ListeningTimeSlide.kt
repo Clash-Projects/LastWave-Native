@@ -38,10 +38,7 @@ fun ListeningTimeSlide(
             textStyle = Xp.hero(if (stats.minutes >= 100_000) 80.sp else 96.sp, width = 78f),
             color = p.fg,
             animated = animated,
-            durationMs = 1400,
             delayMs = 260,
-            staggerMs = 60,
-            cellHeightFactor = 1.0f,
             elapsedMsProvider = clock,
         )
         Text(plural(stats.minutes, "minute", "minutes"), style = Xp.soft(44.sp, weight = 640), color = p.accent, modifier = Modifier.pop(clock, animated, delayMs = 900L))
@@ -55,7 +52,7 @@ fun ListeningTimeSlide(
         Spacer(Modifier.weight(1f))
         Row(
             horizontalArrangement = Arrangement.spacedBy(8.dp),
-            modifier = Modifier.height(IntrinsicSize.Min).pop(clock, animated, delayMs = 1_200L),
+            modifier = Modifier.height(IntrinsicSize.Min).pop(clock, animated, delayMs = 860L),
         ) {
             listOf(
                 Triple(stats.uniqueTracks, plural(stats.uniqueTracks, "track", "tracks"), false),
@@ -68,8 +65,8 @@ fun ListeningTimeSlide(
                         textStyle = Xp.number(26.sp),
                         color = color,
                         animated = animated,
-                        durationMs = 900,
-                        delayMs = 1_250 + i * 120,
+                        delayMs = 860,
+                        hapticOnLand = false,
                         elapsedMsProvider = clock,
                     )
                 }

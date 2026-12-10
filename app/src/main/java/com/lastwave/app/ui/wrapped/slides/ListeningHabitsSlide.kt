@@ -46,7 +46,8 @@ fun ListeningHabitsSlide(
             modifier = Modifier.weight(1f, fill = false).fillMaxWidth(0.86f).widthIn(max = 380.dp).aspectRatio(1f, matchHeightConstraintsFirst = true).pop(clock, animated, delayMs = 240L, fromScale = 0.5f),
             shapeModifier = Modifier.spin(ambientElapsedMsProvider, ambientAnimated, periodMs = 36_000L),
         ) {
-            Text(h.peakHourLabel, style = Xp.hero(80.sp, width = 76f), color = p.base, maxLines = 1)
+            RollingNumber(h.peakHourLabel, Xp.hero(80.sp, width = 76f), p.base, animated,
+                modifier = Modifier.padding(horizontal = 16.dp), delayMs = 240, elapsedMsProvider = clock)
         }
         Spacer(Modifier.weight(1f))
         Row(
@@ -57,7 +58,8 @@ fun ListeningHabitsSlide(
                 Text(h.activeMonth, style = Xp.hero(26.sp, weight = 720), color = it, maxLines = 1, overflow = TextOverflow.Ellipsis)
             }
             StatTile("longest streak", Modifier.weight(1f).fillMaxHeight(), emphasis = true) {
-                Text(h.longestStreak, style = Xp.hero(26.sp, weight = 720), color = it, maxLines = 1, overflow = TextOverflow.Ellipsis)
+                RollingNumber(h.longestStreak, Xp.hero(26.sp, weight = 720), it, animated,
+                    delayMs = 620, hapticOnLand = false, elapsedMsProvider = clock)
             }
         }
     }

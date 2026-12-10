@@ -78,13 +78,12 @@ fun TopArtistSlide(
                     textStyle = Xp.number(30.sp),
                     color = color,
                     animated = animated,
-                    durationMs = 1000,
                     delayMs = 800,
                     elapsedMsProvider = clock,
                 )
             }
-            StatTile("of everything you played", Modifier.weight(1f).fillMaxHeight(), emphasis = true) { color ->
-                Text(WrappedMockData.formatPercent(artist?.sharePercent ?: 0.0), style = Xp.number(30.sp), color = color)
+            StatTile("of listening time", Modifier.weight(1f).fillMaxHeight(), emphasis = true) { color ->
+                RollingNumber(WrappedMockData.formatPercent(artist?.sharePercent ?: 0.0), Xp.number(30.sp), color, animated, delayMs = 800, hapticOnLand = false, elapsedMsProvider = clock)
             }
         }
     }

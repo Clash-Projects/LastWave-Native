@@ -71,10 +71,7 @@ fun FinalVerdictSlide(
                         textStyle = Xp.hero(if (displayAge >= 100) 92.sp else 116.sp, width = 78f),
                         color = p.fg,
                         animated = animated,
-                        durationMs = 1400,
                         delayMs = 400,
-                        staggerMs = 80,
-                        cellHeightFactor = 1.0f,
                         elapsedMsProvider = clock,
                     )
                     Text("YEARS", style = Xp.overline, color = p.accent)

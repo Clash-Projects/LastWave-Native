@@ -42,7 +42,9 @@ fun TopArtistsSlide(
                     title = artist.name,
                     subtitle = "${WrappedMockData.formatCount(artist.minutes)} ${plural(artist.minutes, "minute", "minutes")}",
                     trailing = WrappedMockData.formatPercent(artist.sharePercent),
-                    trailingCaption = "of plays",
+                    trailingCaption = "of time",
+                    animated = animated,
+                    clock = clock,
                     modifier = Modifier.pop(clock, animated, delayMs = 260L + i * 90L),
                 ) { m ->
                     WrappedArtistPortrait(artist, contentDescription = artist.name, accentColor = p.accent, modifier = m.clip(CircleShape))

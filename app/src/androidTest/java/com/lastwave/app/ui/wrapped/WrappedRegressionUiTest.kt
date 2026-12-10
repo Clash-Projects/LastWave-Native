@@ -71,8 +71,6 @@ class WrappedRegressionUiTest {
                             animated = true,
                             durationMs = 400,
                             delayMs = 0,
-                            staggerMs = 10,
-                            turns = 1,
                         )
                     }
                 }

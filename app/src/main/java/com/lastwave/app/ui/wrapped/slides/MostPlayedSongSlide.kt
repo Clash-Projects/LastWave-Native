@@ -50,7 +50,7 @@ fun MostPlayedSongSlide(
                 shapeModifier = Modifier.spin(ambientElapsedMsProvider, ambientAnimated, periodMs = 20_000L, reverse = true),
             ) {
                 Column(horizontalAlignment = Alignment.CenterHorizontally) {
-                    Text(WrappedMockData.formatCount(song?.plays ?: 0), style = Xp.number(30.sp), color = p.base)
+                    RollingNumber(song?.plays ?: 0, Xp.number(30.sp), p.base, animated, delayMs = 640, elapsedMsProvider = clock)
                     Text(plural(song?.plays ?: 0, "play", "plays"), style = Xp.label, color = p.base)
                 }
             }

@@ -50,7 +50,7 @@ fun YearSummarySlide(
         Column(Modifier.weight(1f).fillMaxWidth(), verticalArrangement = Arrangement.SpaceEvenly) {
             Row(horizontalArrangement = Arrangement.spacedBy(gap), modifier = Modifier.height(IntrinsicSize.Min).pop(clock, animated, delayMs = 160L)) {
                 StatTile("minutes listened", Modifier.weight(1.3f).fillMaxHeight(), emphasis = true) {
-                    Text(WrappedMockData.formatCount(stats.minutes), style = Xp.number(42.sp), color = it, maxLines = 1)
+                    RollingNumber(stats.minutes, Xp.number(42.sp), it, animated, delayMs = 160, elapsedMsProvider = clock)
                 }
                 StatTile(genreCaption, Modifier.weight(1f).fillMaxHeight(), tone = 1) {
                     Text(
@@ -76,10 +76,10 @@ fun YearSummarySlide(
             }
             Row(horizontalArrangement = Arrangement.spacedBy(gap), modifier = Modifier.height(IntrinsicSize.Min).pop(clock, animated, delayMs = 420L)) {
                 StatTile(plural(stats.uniqueTracks, "track", "tracks"), Modifier.weight(1f).fillMaxHeight()) {
-                    Text(WrappedMockData.formatCount(stats.uniqueTracks), style = Xp.number(24.sp), color = it)
+                    RollingNumber(stats.uniqueTracks, Xp.number(24.sp), it, animated, delayMs = 420, hapticOnLand = false, elapsedMsProvider = clock)
                 }
                 StatTile(plural(stats.uniqueArtists, "artist", "artists"), Modifier.weight(1f).fillMaxHeight(), tone = 2) {
-                    Text(WrappedMockData.formatCount(stats.uniqueArtists), style = Xp.number(24.sp), color = it)
+                    RollingNumber(stats.uniqueArtists, Xp.number(24.sp), it, animated, delayMs = 420, hapticOnLand = false, elapsedMsProvider = clock)
                 }
                 StatTile("listener type", Modifier.weight(1.4f).fillMaxHeight(), tone = 1) {
                     Text(variant.title, style = Xp.hero(20.sp, weight = 720), color = it, maxLines = 2, overflow = TextOverflow.Ellipsis)
