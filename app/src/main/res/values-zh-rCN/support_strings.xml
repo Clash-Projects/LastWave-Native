@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="support_title">支持 LastWave</string>
+    <string name="support_eyebrow">喜欢 LastWave 吗？</string>
+    <string name="support_headline">支持 LastWave 的开发！</string>
+    <string name="support_body">LastWave 将永久免费。给项目点个星标或捐助任何金额，都能帮助我们继续做下去。谢谢你的支持。</string>
+    <string name="support_donate">捐助</string>
+    <string name="support_star">给仓库点星标</string>
+    <string name="support_opt_out">不再显示</string>
+    <string name="support_close">关闭支持卡片</string>
+    <plurals name="support_close_countdown">
+        <item quantity="other">%1$d 秒后可关闭</item>
+    </plurals>
+    <string name="support_expand_short">看一看</string>
+    <string name="support_donate_title">支持 LastWave 继续开发</string>
+    <string name="support_donate_body">选择一种方式支持 LastWave。每一份支持都很重要。</string>
+    <string name="support_back">返回支持选项</string>
+    <string name="support_coffee">Buy Me a Coffee</string>
+    <string name="support_crypto">加密货币</string>
+    <string name="support_crypto_network_hint">仅支持 USDT。转账前请选择对应的网络。</string>
+    <string name="support_usdt_network">USDT · %1$s</string>
+    <string name="support_copy_address">复制 %1$s 地址</string>
+    <string name="support_copied">已复制</string>
+</resources>
