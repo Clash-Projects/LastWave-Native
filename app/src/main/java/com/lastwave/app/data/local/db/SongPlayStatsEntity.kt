@@ -29,6 +29,10 @@ data class SongPlayStatsEntity(
     val playCount: Int = 0,
     val skipCount: Int = 0,
     val lastPlayedAtMillis: Long = 0L,
+    val earlySkipCount: Int = 0,
+    val lastEarlySkippedAtMillis: Long = 0L,
+    val completionCount: Int = 0,
+    val replayCount: Int = 0,
 )
 
 data class SongPlayStatsSummary(

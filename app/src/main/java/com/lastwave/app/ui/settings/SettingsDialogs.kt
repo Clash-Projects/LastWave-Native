@@ -373,7 +373,11 @@ internal fun RecommendationSourceDialog(
                     } else {
                         stringResource(source.subtitleRes)
                     },
-                    icon = if (source == RecommendationSource.SPOTIFY) Icons.Rounded.GraphicEq else Icons.Rounded.PlayCircle,
+                    icon = when (source) {
+                        RecommendationSource.SPOTIFY -> Icons.Rounded.GraphicEq
+                        RecommendationSource.HYBRID -> Icons.Rounded.AutoAwesome
+                        RecommendationSource.YOUTUBE_MUSIC -> Icons.Rounded.PlayCircle
+                    },
                     enabled = !needsSpotify,
                     onClick = { if (!needsSpotify) onSelect(source) },
                 )

@@ -315,6 +315,15 @@ object DatabaseModule {
         }
     }
 
+    private val migration17To18 = object : Migration(17, 18) {
+        override fun migrate(database: androidx.sqlite.db.SupportSQLiteDatabase) {
+            database.execSQL("ALTER TABLE `song_play_stats` ADD COLUMN `earlySkipCount` INTEGER NOT NULL DEFAULT 0")
+            database.execSQL("ALTER TABLE `song_play_stats` ADD COLUMN `lastEarlySkippedAtMillis` INTEGER NOT NULL DEFAULT 0")
+            database.execSQL("ALTER TABLE `song_play_stats` ADD COLUMN `completionCount` INTEGER NOT NULL DEFAULT 0")
+            database.execSQL("ALTER TABLE `song_play_stats` ADD COLUMN `replayCount` INTEGER NOT NULL DEFAULT 0")
+        }
+    }
+
     @Provides
     @Singleton
     fun provideAppDatabase(@ApplicationContext context: Context): AppDatabase =
@@ -338,6 +347,7 @@ object DatabaseModule {
                 migration14To15,
                 com.lastwave.app.data.local.db.LISTENING_HISTORY_MIGRATION,
                 COMPANION_PLAYLIST_MIGRATION,
+                migration17To18,
             )
             .build()
 

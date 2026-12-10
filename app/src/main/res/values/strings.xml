@@ -1555,6 +1555,8 @@
     <string name="recommendation_source_yt_music_sub">Seeded by YouTube Music</string>
     <string name="recommendation_source_spotify">Spotify</string>
     <string name="recommendation_source_spotify_sub">Seeded by Spotify, played from YouTube Music</string>
+    <string name="recommendation_source_hybrid">Hybrid</string>
+    <string name="recommendation_source_hybrid_sub">Blends Spotify, YouTube Music, Last.fm, and your listening signals</string>
     <string name="toast_spotify_connect_first">Connect Spotify first</string>
     <string name="toast_spotify_disconnected">Spotify account disconnected</string>
     <string name="settings_spotify_live_playlists_title">Live sync playlists</string>

@@ -3,9 +3,14 @@ package com.lastwave.app.data.recommend
 import com.google.common.truth.Truth.assertThat
 import com.lastwave.app.data.local.MiscSettings
 import com.lastwave.app.data.local.RecommendationSource
+import com.lastwave.app.data.local.SessionData
+import com.lastwave.app.data.local.SessionPreferences
 import com.lastwave.app.data.local.SettingsPreferences
+import com.lastwave.app.data.local.db.RecommendationExclusionDao
+import com.lastwave.app.data.local.db.SongPlayStatsDao
 import com.lastwave.app.data.music.InnerTubeMusicApi
 import com.lastwave.app.data.music.YouTubeMusicTrack
+import com.lastwave.app.data.network.LastFmApiService
 import com.lastwave.app.data.repository.RelatedGraphRepository
 import com.lastwave.app.data.spotify.SpotifyPreferences
 import com.lastwave.app.data.spotify.SpotifyRecommendationApi
@@ -14,6 +19,7 @@ import io.mockk.coEvery
 import io.mockk.coVerify
 import io.mockk.every
 import io.mockk.mockk
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.test.runTest
 import org.junit.Test
@@ -25,6 +31,10 @@ class RecommendationRepositoryTest {
     private val spotify = mockk<SpotifyRecommendationApi>(relaxed = true)
     private val settings = mockk<SettingsPreferences>(relaxed = true)
     private val spotifyPreferences = mockk<SpotifyPreferences>(relaxed = true)
+    private val lastFmApi = mockk<LastFmApiService>(relaxed = true)
+    private val sessionPreferences = mockk<SessionPreferences>(relaxed = true)
+    private val exclusionDao = mockk<RecommendationExclusionDao>(relaxed = true)
+    private val songPlayStatsDao = mockk<SongPlayStatsDao>(relaxed = true)
 
     private val youtubeTrack1 = YouTubeMusicTrack(videoId = "yt1", title = "Song 1", artist = "Artist 1")
     private val youtubeTrack2 = YouTubeMusicTrack(videoId = "yt2", title = "Song 2", artist = "Artist 2")
@@ -37,9 +47,16 @@ class RecommendationRepositoryTest {
         spotifyRecommendations = spotify,
         settingsPreferences = settings,
         spotifyPreferences = spotifyPreferences,
+        lastFmApi = lastFmApi,
+        sessionPreferences = sessionPreferences,
+        exclusionDao = exclusionDao,
+        songPlayStatsDao = songPlayStatsDao,
     ).also {
         every { settings.settings } returns flowOf(MiscSettings(recommendationSource = source))
         every { spotifyPreferences.isConnected } returns flowOf(connected)
+        every { sessionPreferences.session } returns MutableStateFlow(SessionData(isLoaded = true))
+        coEvery { exclusionDao.getAll() } returns emptyList()
+        coEvery { songPlayStatsDao.getAll() } returns emptyList()
         coEvery { relatedGraph.relatedFor(any(), any(), any(), any()) } returns listOf(youtubeTrackFallback)
     }
 

@@ -16,7 +16,7 @@ import com.lastwave.app.data.podcast.PodcastProgressEntity
         RelatedGraphEdgeEntity::class,
         PodcastProgressEntity::class,
     ],
-    version = 17,
+    version = 18,
     exportSchema = false,
 )
 abstract class AppDatabase : RoomDatabase() {

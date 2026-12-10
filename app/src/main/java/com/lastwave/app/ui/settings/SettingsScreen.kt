@@ -2345,8 +2345,13 @@ fun SettingsScreen(
                                         iconContainer = MaterialTheme.colorScheme.tertiaryContainer,
                                         iconTint = MaterialTheme.colorScheme.onTertiaryContainer,
                                         title = stringResource(R.string.settings_recommendations_title),
-                                        subtitle = if (spotifyConnected) {
-                                            textContext.getString(R.string.set_clarity_row, (stringResource(misc.recommendationSource.titleRes)).toString(), (stringResource(misc.recommendationSource.subtitleRes)).toString())
+                                        subtitle = if (spotifyConnected || misc.recommendationSource == RecommendationSource.HYBRID) {
+                                            val displaySource = if (misc.recommendationSource == RecommendationSource.SPOTIFY && !spotifyConnected) {
+                                                RecommendationSource.YOUTUBE_MUSIC
+                                            } else {
+                                                misc.recommendationSource
+                                            }
+                                            textContext.getString(R.string.set_clarity_row, (stringResource(displaySource.titleRes)).toString(), (stringResource(displaySource.subtitleRes)).toString())
                                         } else {
                                             stringResource(R.string.settings_recommendations_sub_disconnected)
                                         },
@@ -2971,7 +2976,11 @@ fun SettingsScreen(
 
     if (showRecommendationSourceDialog) {
         RecommendationSourceDialog(
-            current = if (spotifyConnected) misc.recommendationSource else RecommendationSource.YOUTUBE_MUSIC,
+            current = if (misc.recommendationSource == RecommendationSource.SPOTIFY && !spotifyConnected) {
+                RecommendationSource.YOUTUBE_MUSIC
+            } else {
+                misc.recommendationSource
+            },
             spotifyConnected = spotifyConnected,
             onSelect = {
                 viewModel.setRecommendationSource(it)

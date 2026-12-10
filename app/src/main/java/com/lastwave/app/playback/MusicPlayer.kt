@@ -1163,7 +1163,10 @@ class MusicPlayer @Inject constructor(
             (previousPositionMs.toDouble() / previousDurationMs.toDouble()).coerceIn(0.0, 1.0)
         } else 1.0
         val completedNaturally = reason == Player.MEDIA_ITEM_TRANSITION_REASON_AUTO || playedRatio >= 0.85
+        val fullCompletion = reason == Player.MEDIA_ITEM_TRANSITION_REASON_AUTO || playedRatio > 0.80
+        val isReplay = reason == Player.MEDIA_ITEM_TRANSITION_REASON_REPEAT
         val wasSkip = !completedNaturally
+        val isEarlySkip = wasSkip && listenedMs < 30_000L
         applicationScope.launch(Dispatchers.IO) {
             val repo = songPlayStatsRepository.get()
             repo.recordListenedMs(
@@ -1173,9 +1176,16 @@ class MusicPlayer @Inject constructor(
                 artworkUrl = previousTrack.artworkUrl,
                 listenedMs = listenedMs,
                 completed = completedNaturally,
+                fullCompletion = fullCompletion,
+                isReplay = isReplay,
             )
             if (wasSkip) {
-                repo.recordSkip(previousTrack.title, previousTrack.artist, previousTrack.videoId)
+                repo.recordSkip(
+                    title = previousTrack.title,
+                    artist = previousTrack.artist,
+                    videoId = previousTrack.videoId,
+                    isEarlySkip = isEarlySkip,
+                )
             }
         }
     }
@@ -5386,8 +5396,8 @@ class MusicPlayer @Inject constructor(
             return emptyList()
         }
         radioUsedSeeds.add(seedVideoId)
-        if (recommendationRepository.isSpotifyActive()) {
-            android.util.Log.i("MusicPlayer", "Re-seeding Spotify recommendations from queue track: $seedVideoId")
+        if (recommendationRepository.usesCustomRecommendationPipeline()) {
+            android.util.Log.i("MusicPlayer", "Re-seeding custom recommendations from queue track: $seedVideoId")
             val seeded = recommendationRepository.relatedFor(
                 seedVideoId = seedVideoId,
                 title = candidateTrack.title,
@@ -5479,7 +5489,7 @@ class MusicPlayer @Inject constructor(
                     val existingSongKeys = existingTracks.mapTo(mutableSetOf()) { PureRadioQueue.normalizedSongKey(it.title, it.artist) }
                     val recentHistoryKeys = playHistory.takeLast(50).toSet()
 
-                    val toAdd: List<PlayableTrack> = if (seedVideoId != null && recommendationRepository.isSpotifyActive()) {
+                    val toAdd: List<PlayableTrack> = if (seedVideoId != null && recommendationRepository.usesCustomRecommendationPipeline()) {
                         val seeded = recommendationRepository.relatedFor(
                             seedVideoId = seedVideoId,
                             title = seed.title,

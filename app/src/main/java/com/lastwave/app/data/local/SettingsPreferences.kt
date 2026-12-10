@@ -98,6 +98,11 @@ enum class RecommendationSource(val id: String, val titleRes: Int, val subtitleR
         "spotify",
         com.lastwave.app.R.string.recommendation_source_spotify,
         com.lastwave.app.R.string.recommendation_source_spotify_sub,
+    ),
+    HYBRID(
+        "hybrid",
+        com.lastwave.app.R.string.recommendation_source_hybrid,
+        com.lastwave.app.R.string.recommendation_source_hybrid_sub,
     );
 
     companion object {

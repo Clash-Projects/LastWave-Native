@@ -25,6 +25,8 @@ class SongPlayStatsRepository @Inject constructor(
         artworkUrl: String?,
         listenedMs: Long,
         completed: Boolean,
+        fullCompletion: Boolean = completed,
+        isReplay: Boolean = false,
     ) {
         if (title.isBlank() || artist.isBlank() || listenedMs <= 0L) return
         if (artist.equals("Podcast", ignoreCase = true)) return
@@ -39,19 +41,29 @@ class SongPlayStatsRepository @Inject constructor(
                 lastPlayedAtMillis = if (listenedMs >= com.lastwave.app.playback.QUALIFIED_LISTEN_MS) {
                     System.currentTimeMillis()
                 } else existing?.lastPlayedAtMillis ?: 0L,
+                completionCount = (existing?.completionCount ?: 0) + if (fullCompletion) 1 else 0,
+                replayCount = (existing?.replayCount ?: 0) + if (isReplay) 1 else 0,
             ),
         )
     }
 
-    suspend fun recordSkip(title: String, artist: String, videoId: String?) {
+    suspend fun recordSkip(
+        title: String,
+        artist: String,
+        videoId: String?,
+        isEarlySkip: Boolean = false,
+    ) {
         if (title.isBlank() || artist.isBlank()) return
         if (artist.equals("Podcast", ignoreCase = true)) return
         val key = trackKeyOf(title, artist)
         val existing = dao.find(key)
+        val now = System.currentTimeMillis()
         dao.upsert(
             (existing ?: SongPlayStatsEntity(trackKey = key, title = title, artist = artist)).copy(
                 videoId = videoId ?: existing?.videoId,
                 skipCount = (existing?.skipCount ?: 0) + 1,
+                earlySkipCount = (existing?.earlySkipCount ?: 0) + if (isEarlySkip) 1 else 0,
+                lastEarlySkippedAtMillis = if (isEarlySkip) now else existing?.lastEarlySkippedAtMillis ?: 0L,
             ),
         )
     }

@@ -366,7 +366,7 @@ class FeedRepository @Inject constructor(
             YouTubeMusicTrack(it.youtubeVideoIdOrNull().orEmpty(), it.name, it.artist, it.album, it.artworkUrl)
         }
 
-        val spotifySeeds = recommendationRepository.isSpotifyActive()
+        val spotifySeeds = recommendationRepository.usesCustomRecommendationPipeline()
         val discoverySeeds = (ytLikedSongs + ytRecentSongs + regularPicks + localQuickPicks)
             .filter { it.videoId.isNotBlank() }
             .shuffled(random)
