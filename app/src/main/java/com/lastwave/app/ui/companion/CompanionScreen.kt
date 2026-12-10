@@ -247,7 +247,7 @@ internal fun CompanionScreen(
                         },
                     )
                 }
-                items(if (query.trim() == submitted) ui.results else emptyList(), key = { it.id.orEmpty() }) { track ->
+                items(if (query.trim() == submitted) ui.results else emptyList()) { track ->
                     ListItem(
                         headlineContent = { Text(track.title, maxLines = 1, overflow = TextOverflow.Ellipsis) },
                         supportingContent = { Text(track.artist, maxLines = 1, overflow = TextOverflow.Ellipsis) },
