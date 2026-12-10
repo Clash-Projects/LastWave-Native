@@ -4,6 +4,7 @@ import android.content.Context
 import android.util.AtomicFile
 import android.util.Base64
 import kotlinx.coroutines.suspendCancellableCoroutine
+import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
@@ -18,6 +19,7 @@ import okhttp3.OkHttpClient
 import okhttp3.Request
 import okhttp3.RequestBody.Companion.toRequestBody
 import okhttp3.Response
+import okio.ByteString
 import java.io.File
 import java.io.IOException
 import java.net.Proxy
@@ -128,6 +130,12 @@ internal class CompanionCredentialsStore(context: Context) {
 
 internal class CompanionRequestException(val status: Int) : IOException("Desktop remote HTTP $status")
 
+private const val RESPONSE_BODY_LIMIT = 4L * 1024 * 1024
+internal const val LIBRARY_DOWNLOAD_LIMIT = 32L * 1024 * 1024
+internal const val LIBRARY_PAGE_LIMIT = 256
+private const val LIBRARY_CURSOR_LIMIT = 1024
+private const val LIBRARY_SYNC_TIMEOUT_MS = 120_000L
+
 internal class CompanionClient(
     private val endpoint: CompanionEndpoint,
     private val token: String? = null,
@@ -169,36 +177,56 @@ internal class CompanionClient(
         post("command", body)
     }
 
-    suspend fun syncLibrary(snapshot: CompanionLibrarySnapshot): CompanionLibrarySnapshot {
-        val content = json.encodeToString(snapshot).encodeToByteArray()
-        if (content.size > LIBRARY_BODY_LIMIT) throw CompanionRequestException(413)
-        val request = Request.Builder().url(url("library").build())
-            .post(content.toRequestBody("application/json".toMediaType()))
-        var page = json.decodeFromString<CompanionLibrarySnapshot>(send(request, LIBRARY_BODY_LIMIT.toLong()))
-        if (page.nextCursor == null) return page
+    suspend fun syncLibrary(snapshot: CompanionLibrarySnapshot): CompanionLibrarySnapshot =
+        withTimeoutOrNull(LIBRARY_SYNC_TIMEOUT_MS) {
+            val batches = snapshot.uploadBatches(json).iterator()
+            var batch = batches.next()
+            while (batches.hasNext()) {
+                // The final POST exports a snapshot after Desktop has applied all earlier batches.
+                send(libraryUpload(batch, export = false))
+                batch = batches.next()
+            }
+            downloadLibrary(libraryUpload(batch, export = true))
+        } ?: throw IOException("Desktop library sync timed out")
 
+    private fun libraryUpload(batch: ByteString, export: Boolean): Request.Builder {
+        val target = url("library").apply { if (!export) addQueryParameter("export", "false") }
+        return Request.Builder().url(target.build()).post(batch.toRequestBody("application/json".toMediaType()))
+    }
+
+    private suspend fun downloadLibrary(firstRequest: Request.Builder): CompanionLibrarySnapshot {
         // Complete the download before Room merges it, including playlists split across pages.
         val playlists = linkedMapOf<String, Pair<String, MutableList<CompanionLibraryTrack>>>()
         val likes = mutableListOf<CompanionLibraryTrack>()
         val history = mutableListOf<CompanionListen>()
         val seenCursors = hashSetOf<String>()
-        while (true) {
+        var remaining = LIBRARY_DOWNLOAD_LIMIT
+        var request = firstRequest
+        repeat(LIBRARY_PAGE_LIMIT) { pageIndex ->
+            // Older Desktop builds used one response with the same size limit as the upload.
+            val pageLimit = if (pageIndex == 0) LIBRARY_BODY_LIMIT.toLong() else RESPONSE_BODY_LIMIT
+            val response = receive(request, minOf(pageLimit, remaining))
+            remaining -= response.byteCount
+            val page = json.decodeFromString<CompanionLibrarySnapshot>(response.text)
+            if (pageIndex == 0 && page.nextCursor == null) return page
             for (playlist in page.playlists) {
                 playlists.getOrPut(playlist.id) { playlist.title to mutableListOf() }.second += playlist.tracks
             }
             likes += page.likes
             history += page.history
 
-            val cursor = page.nextCursor ?: break
-            if (cursor.isBlank() || !seenCursors.add(cursor)) throw IOException("Invalid Desktop library cursor")
-            val next = Request.Builder().url(url("library").addQueryParameter("cursor", cursor).build())
-            page = json.decodeFromString(send(next, LIBRARY_BODY_LIMIT.toLong()))
+            val cursor = page.nextCursor ?: return CompanionLibrarySnapshot(
+                playlists.map { (id, playlist) -> CompanionPlaylist(id, playlist.first, playlist.second) },
+                likes,
+                history,
+            )
+            if (remaining == 0L) throw CompanionRequestException(413)
+            if (cursor.length > LIBRARY_CURSOR_LIMIT || cursor.isBlank() || !seenCursors.add(cursor)) {
+                throw IOException("Invalid Desktop library cursor")
+            }
+            request = Request.Builder().url(url("library").addQueryParameter("cursor", cursor).build())
         }
-        return CompanionLibrarySnapshot(
-            playlists.map { (id, playlist) -> CompanionPlaylist(id, playlist.first, playlist.second) },
-            likes,
-            history,
-        )
+        throw CompanionRequestException(413)
     }
 
     private fun url(route: String) = base.newBuilder().addPathSegment("v1").addPathSegment(route)
@@ -208,7 +236,11 @@ internal class CompanionClient(
             .post(body.toString().toRequestBody("application/json".toMediaType())),
     )
 
-    private suspend fun send(request: Request.Builder, bodyLimit: Long = 4L * 1024 * 1024): String = suspendCancellableCoroutine { continuation ->
+    private data class ReceivedBody(val text: String, val byteCount: Long)
+
+    private suspend fun send(request: Request.Builder): String = receive(request, RESPONSE_BODY_LIMIT).text
+
+    private suspend fun receive(request: Request.Builder, bodyLimit: Long): ReceivedBody = suspendCancellableCoroutine { continuation ->
         if (token != null) request.header("Authorization", "Bearer $token")
         val call = http.newCall(request.build())
         continuation.invokeOnCancellation { call.cancel() }
@@ -219,9 +251,10 @@ internal class CompanionClient(
                 val result = runCatching {
                     response.use {
                         if (!it.isSuccessful) throw CompanionRequestException(it.code)
-                        val source = it.body?.source() ?: return@use ""
+                        val source = it.body?.source() ?: return@use ReceivedBody("", 0)
                         if (source.request(bodyLimit + 1)) throw CompanionRequestException(413)
-                        source.readUtf8()
+                        val byteCount = source.buffer.size
+                        ReceivedBody(source.readUtf8(), byteCount)
                     }
                 }
                 continuation.resumeWith(result)

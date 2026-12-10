@@ -18,6 +18,7 @@ import okhttp3.ResponseBody.Companion.toResponseBody
 import okio.Buffer
 import org.junit.Assert.assertEquals
 import org.junit.Assert.assertFalse
+import org.junit.Assert.assertTrue
 import org.junit.Assert.fail
 import org.junit.Test
 import org.junit.runner.RunWith
@@ -105,6 +106,117 @@ class CompanionLibraryTest {
             assertEquals("Invalid Desktop library cursor", error.message)
         }
         assertEquals(listOf(null, "repeated"), requests)
+    }
+
+    @Test
+    fun downloadRejectsPagesThatExceedTheCumulativeByteBudget() = runBlocking {
+        val initial = CompanionLibrarySnapshot(emptyList(), emptyList(), emptyList())
+        val pageBytes = 7 * 1024 * 1024 / 2
+        var requests = 0
+        val client = desktopClient {
+            Json.encodeToString(initial.copy(nextCursor = "page-${++requests}")).padEnd(pageBytes, ' ')
+        }
+
+        val failure = runCatching { client.syncLibrary(initial) }.exceptionOrNull()
+
+        assertEquals(413, (failure as? CompanionRequestException)?.status)
+        assertEquals((LIBRARY_DOWNLOAD_LIMIT / pageBytes).toInt() + 1, requests)
+    }
+
+    @Test
+    fun downloadRejectsTooManyPagesEvenWhenTheyHaveUniqueCursors() = runBlocking {
+        val initial = CompanionLibrarySnapshot(emptyList(), emptyList(), emptyList())
+        var requests = 0
+        val client = desktopClient {
+            Json.encodeToString(initial.copy(nextCursor = "page-${++requests}"))
+        }
+
+        val failure = runCatching { client.syncLibrary(initial) }.exceptionOrNull()
+
+        assertEquals(413, (failure as? CompanionRequestException)?.status)
+        assertEquals(LIBRARY_PAGE_LIMIT, requests)
+    }
+
+    @Test
+    fun downloadRejectsOversizedCursorBeforeRequestingAnotherPage() = runBlocking {
+        val initial = CompanionLibrarySnapshot(emptyList(), emptyList(), emptyList())
+        var requests = 0
+        val client = desktopClient {
+            requests++
+            Json.encodeToString(initial.copy(nextCursor = "a".repeat(2048)))
+        }
+
+        val failure = runCatching { client.syncLibrary(initial) }.exceptionOrNull()
+
+        assertEquals("Invalid Desktop library cursor", failure?.message)
+        assertEquals(1, requests)
+    }
+
+    @Test
+    fun syncCanUploadAPlaylistLargerThanOneRequestAfterImportingIt() = runBlocking {
+        val db = Room.inMemoryDatabaseBuilder(RuntimeEnvironment.getApplication(), AppDatabase::class.java)
+            .allowMainThreadQueries().build()
+        try {
+            val library = CompanionLibrary(db, mockk<PlaylistRepository>(relaxed = true))
+            val id = UUID.randomUUID().toString()
+            val artist = "é".repeat(2_000)
+            val tracks = List(4_500) { index ->
+                CompanionLibraryTrack(index.toString().padStart(11, '0'), "Track $index", artist, "Album", 180)
+            }
+            val pages = tracks.chunked(900)
+            val empty = CompanionLibrarySnapshot(emptyList(), emptyList(), emptyList())
+            val liked = tracks.first().copy(artist = "Artist")
+            val listen = CompanionListen(liked.name, liked.artist, liked.album, 180_000, 10_000)
+            fun exportPage(request: Request): String {
+                val page = request.url.queryParameter("cursor")?.toInt() ?: 0
+                assertEquals(null, request.url.queryParameter("export"))
+                val nextCursor = (page + 1).takeIf { it < pages.size }?.toString()
+                return Json.encodeToString(CompanionLibrarySnapshot(
+                    listOf(CompanionPlaylist(id, "Desktop mix", pages[page])),
+                    if (page == 0) listOf(liked) else emptyList(),
+                    if (nextCursor == null) listOf(listen) else emptyList(),
+                    nextCursor,
+                ))
+            }
+            library.merge(desktopClient(::exportPage).syncLibrary(library.snapshot()))
+
+            val imported = library.snapshot()
+            assertEquals(tracks, imported.playlists.single().tracks)
+            assertTrue(Json.encodeToString(imported).encodeToByteArray().size > LIBRARY_BODY_LIMIT)
+            val uploadedIds = mutableListOf<String>()
+            val uploadedLikes = mutableListOf<CompanionLibraryTrack>()
+            val uploadedHistory = mutableListOf<CompanionListen>()
+            val exportFlags = mutableListOf<String?>()
+            val retryClient = desktopClient { request ->
+                if (request.method == "GET") return@desktopClient exportPage(request)
+                assertEquals("POST", request.method)
+                val export = request.url.queryParameter("export")
+                exportFlags += export
+                val body = checkNotNull(request.body)
+                assertTrue(body.contentLength() <= LIBRARY_BODY_LIMIT)
+                val buffer = Buffer()
+                body.writeTo(buffer)
+                val upload = Json.decodeFromString<CompanionLibrarySnapshot>(buffer.readUtf8())
+                for (playlist in upload.playlists) {
+                    assertEquals(id, playlist.id)
+                    assertEquals("Desktop mix", playlist.title)
+                    uploadedIds += playlist.tracks.map { it.videoId }
+                }
+                uploadedLikes += upload.likes
+                uploadedHistory += upload.history
+                if (export == "false") Json.encodeToString(empty) else exportPage(request)
+            }
+
+            library.merge(retryClient.syncLibrary(imported))
+
+            assertEquals(listOf("false", "false", null), exportFlags)
+            assertEquals(tracks.map { it.videoId }, uploadedIds)
+            assertEquals(listOf(liked), uploadedLikes)
+            assertEquals(listOf(listen), uploadedHistory)
+            assertEquals(imported, library.snapshot())
+        } finally {
+            db.close()
+        }
     }
 
     @Test
