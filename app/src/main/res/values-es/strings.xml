@@ -397,7 +397,7 @@
     <string name="dl_struct_album_only_title">Solo Álbum</string>
     <string name="dl_struct_album_only_short">Álbum</string>
     <string name="dl_struct_year_album_title">[Año] Álbum</string>
-    <string name="dl_struct_year_album_short">[Año] Álbum</string>
+    <string name="dl_struct_year_album_short">[2025] Álbum</string>
     <string name="dl_struct_artist_album_singles_title">Artista / Álbum + Singles</string>
     <string name="dl_struct_artist_album_singles_short">Artista/Álbum+Singles</string>
     <string name="dl_struct_artist_album_singles_flat_title">Artista / Álbum (singles planos)</string>
@@ -419,7 +419,7 @@
     <string name="signal_mode_direct_bt">DIRECTO → BLUETOOTH</string>
     <string name="signal_mode_mixer">MEZCLADOR</string>
     <string name="signal_mode_mixer_eq">MEZCLADOR + AUTOEQ</string>
-    <string name="signal_resampled_dac">DAC REMUESTREADO</string>
+    <string name="signal_resampled_dac">DAC REMUESTREADO (LÍMITE HW 48kHz)</string>
     <string name="signal_shared_track">AudioTrack compartido</string>
     <string name="signal_direct_track">Salida USB directa</string>
     <string name="signal_verdict_ok">Ruta bit-perfect verificada — PCM intacto hasta el DAC</string>
