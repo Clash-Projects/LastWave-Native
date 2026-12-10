@@ -1,4 +1,11 @@
 <resources>
+    <string name="companion_library_description">Merge playlists, liked songs, and listening history with your PC. Tracks that exist on either device can be added back during a sync.</string>
+    <string name="companion_library_sync">Sync library</string>
+    <string name="companion_library_syncing">Syncing library…</string>
+    <string name="companion_library_done">Libraries synced.</string>
+    <string name="companion_library_disabled">Enable library sync in Desktop remote settings on your PC.</string>
+    <string name="companion_library_too_large">The library is too large for this sync.</string>
+    <string name="companion_library_failed">Could not sync the library. Try again when both apps are connected.</string>
     <string name="companion_title">Desktop remote</string>
     <string name="companion_settings_subtitle">Control LastWave Desktop on your local network</string>
     <string name="companion_back">Back</string>

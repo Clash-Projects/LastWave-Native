@@ -142,6 +142,13 @@ internal fun CompanionScreen(
                                 Text(stringResource(R.string.companion_forget))
                             }
                         }
+                        if (snapshot?.librarySyncEnabled == true) {
+                            Text(stringResource(R.string.companion_library_description))
+                            Button(enabled = ui.online && !ui.syncingLibrary, onClick = viewModel::syncLibrary) {
+                                Text(stringResource(if (ui.syncingLibrary) R.string.companion_library_syncing else R.string.companion_library_sync))
+                            }
+                            if (ui.librarySyncComplete) Text(stringResource(R.string.companion_library_done))
+                        }
                     } else if (!ui.loading) {
                         Text(stringResource(R.string.companion_pair_instructions))
                         if (ui.pairing) {

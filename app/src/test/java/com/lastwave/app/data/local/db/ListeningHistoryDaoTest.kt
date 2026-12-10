@@ -62,15 +62,25 @@ class ListeningHistoryDaoTest {
         val old = SongPlayStatsEntity("song|artist", "Song", "Artist", totalPlayTimeMs = 456_000L, playCount = 4)
         before.songPlayStatsDao().upsert(old)
         before.close()
-        // This is the complete current schema with only the v16 addition removed.
+        // Recreate the two tables that differ from the v15 schema.
         SQLiteDatabase.openDatabase(context.getDatabasePath(databaseName).path, null, SQLiteDatabase.OPEN_READWRITE).use {
             it.execSQL("DROP TABLE listening_history")
+            it.execSQL("DROP TABLE saved_playlists")
+            it.execSQL("""
+                CREATE TABLE saved_playlists (
+                    id INTEGER NOT NULL PRIMARY KEY, title TEXT NOT NULL, subtitle TEXT NOT NULL,
+                    mode TEXT NOT NULL, tracksJson TEXT NOT NULL, createdAtMillis INTEGER NOT NULL,
+                    discoverSignature TEXT, customCoverUri TEXT, isPinned INTEGER NOT NULL
+                )
+            """.trimIndent())
+            it.execSQL("INSERT INTO saved_playlists VALUES (1, 'Saved mix', '', 'custom', '[]', 10, NULL, NULL, 0)")
             it.version = 15
         }
         val after = Room.databaseBuilder(context, AppDatabase::class.java, databaseName)
-            .addMigrations(LISTENING_HISTORY_MIGRATION).allowMainThreadQueries().build()
+            .addMigrations(LISTENING_HISTORY_MIGRATION, COMPANION_PLAYLIST_MIGRATION).allowMainThreadQueries().build()
         database = after
         assertThat(after.songPlayStatsDao().find("song|artist")).isEqualTo(old)
+        assertThat(after.savedPlaylistDao().getById(1)?.title).isEqualTo("Saved mix")
         after.listeningHistoryDao().insert(listOf(event()))
         assertThat(after.listeningHistoryDao().getAll()).containsExactly(event())
     }
