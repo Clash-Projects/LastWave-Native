@@ -652,7 +652,6 @@ internal fun FullPlayer(
     val isMonetColorsBg = nowPlayingBackgroundStyle == NowPlayingBackgroundStyle.MONET_COLORS
     val hasTonalControls = isSolidBg || isMonetColorsBg
     val isMonetBg = nowPlayingBackgroundStyle == NowPlayingBackgroundStyle.MONET_DYNAMIC
-    val isStaticBlurBg = nowPlayingBackgroundStyle == NowPlayingBackgroundStyle.STATIC_BLUR
 
     val solidSeed = ambientPrimary ?: MaterialTheme.colorScheme.primary
     val solidScheme = remember(solidSeed) {
@@ -880,7 +879,9 @@ internal fun FullPlayer(
             var heroTopPx by remember { mutableFloatStateOf(0f) }
 
             val isLyricsTab = currentTab == FullPlayerTab.LYRICS
-            val showLyricsFluid = !isMonetBg && !isMonetColorsBg && !isSolidBg && !isStaticBlurBg && rotatingBackgroundEnabled
+            val showLyricsFluid = nowPlayingBackgroundStyle == NowPlayingBackgroundStyle.FLUID && rotatingBackgroundEnabled
+            val beatSyncActive = showLyricsFluid && fluidBeatSyncEnabled &&
+                Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU && isFluidSupported()
             val mediaContrast = remember {
                 Brush.verticalGradient(
                     0f to Color.Black.copy(alpha = 0.32f),
@@ -916,18 +917,17 @@ internal fun FullPlayer(
                 } else null
             }
 
-            // Capture static/song-tinted backdrops cleanly; keep live TextureViews outside to avoid 60fps glass re-blurs.
-            Box(Modifier.matchParentSize().liquidGlassSource(if (fullGlass) playerBackdrop else null)) {
+            // Keep the moving fluid outside glass capture so beats do not re-blur every control.
             if (!mediaBackgroundVisible && !isMonetBg && !isMonetColorsBg && !isSolidBg) {
                 FluidArtworkBackground(
                     track = track,
-                    // The queue list covers it, and live video/full-bleed cover shouldn't re-blur glass every frame.
-                    isPlaying = state.isPlaying && currentTab != FullPlayerTab.QUEUE && !showSyncedVideo && !showFullBleed,
+                    // Full-screen artwork fades into this background; only the queue hides it.
+                    isPlaying = state.isPlaying && currentTab != FullPlayerTab.QUEUE,
                     modifier = Modifier.fillMaxSize(),
                     extraBlur = false,
-                    rotatingBackgroundEnabled = if (isStaticBlurBg || showSyncedVideo || showFullBleed) false else if (isLyricsTab) showLyricsFluid else rotatingBackgroundEnabled,
+                    rotatingBackgroundEnabled = showLyricsFluid,
                     lyricsRotatingBackgroundEnabled = showLyricsFluid,
-                    fluidBeatSyncEnabled = if (isStaticBlurBg || showSyncedVideo || showFullBleed) false else fluidBeatSyncEnabled,
+                    fluidBeatSyncEnabled = beatSyncActive,
                     fallback = {
                         val staticBlurTransform = remember(currentTab) {
                             if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) {
@@ -1008,6 +1008,8 @@ internal fun FullPlayer(
                     }
                 )
             }
+            // Capture static/song-tinted backdrops; live video stays outside this layer.
+            Box(Modifier.matchParentSize().liquidGlassSource(if (fullGlass) playerBackdrop else null)) {
             if (mediaBackgroundVisible) {
                 PlayerArtwork(
                     track = track,
@@ -1090,7 +1092,7 @@ internal fun FullPlayer(
                         )
                     }
                     // Beat sync skips both, as Lyra does: its shader already dims the flow.
-                    if (!fluidBeatSyncEnabled) {
+                    if (!beatSyncActive) {
                         // Contrast scrim gradient (ensures text & controls are clear while preserving vibrant colors).
                         Box(
                             Modifier

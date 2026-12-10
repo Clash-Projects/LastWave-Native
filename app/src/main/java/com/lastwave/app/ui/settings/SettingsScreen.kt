@@ -1939,6 +1939,7 @@ fun SettingsScreen(
                                 },
                                 checked = misc.fluidBeatSyncEnabled,
                                 onCheckedChange = viewModel::setFluidBeatSyncEnabled,
+                                enabled = misc.nowPlayingBackgroundStyle == com.lastwave.app.data.local.NowPlayingBackgroundStyle.FLUID,
                                 position = position,
                                 isHighlighted = (highlightedSettingId == "appearance.fluid_beat_sync"),
                             )
