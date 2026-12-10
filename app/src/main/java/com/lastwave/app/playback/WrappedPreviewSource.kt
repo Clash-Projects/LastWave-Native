@@ -2,6 +2,7 @@
 
 package com.lastwave.app.playback
 
+import androidx.media3.common.AudioAttributes
 import androidx.media3.common.C
 import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
@@ -11,8 +12,6 @@ import com.lastwave.app.data.wrapped.WrappedPreviewCue
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-
-private const val SECTION_MS = 18_000L
 
 /** Both decks enter READY on the chosen section, with their playheads parked and their volume at zero. */
 internal suspend fun MusicPlayer.prepareWrappedPreview(track: PlayableTrack, cue: WrappedPreviewCue): ExoPlayer {
@@ -24,6 +23,7 @@ internal suspend fun MusicPlayer.prepareWrappedPreview(track: PlayableTrack, cue
     val source = sources.createMediaSource(item)
     val deck = buildSilentPlayer(sources = sources)
     try {
+        deck.setAudioAttributes(AudioAttributes.DEFAULT, false)
         deck.trackSelectionParameters = deck.trackSelectionParameters.buildUpon()
             .setTrackTypeDisabled(C.TRACK_TYPE_VIDEO, true)
             .build()
@@ -38,7 +38,7 @@ internal suspend fun MusicPlayer.prepareWrappedPreview(track: PlayableTrack, cue
             }
         val resolvedTrack = track.copy(videoId = stream.youtubeCandidate?.videoId ?: track.videoId)
         val start = cue.startMs(resolvedTrack, stream.cacheKey, duration).coerceIn(0L, duration - 1)
-        val end = (start + SECTION_MS).coerceAtMost(duration)
+        val end = (start + WrappedPreviewCue.SECTION_MS).coerceAtMost(duration)
         deck.setMediaSource(ClippingMediaSource(source, start * 1_000L, end * 1_000L))
         deck.repeatMode = Player.REPEAT_MODE_ONE
         deck.prepare()

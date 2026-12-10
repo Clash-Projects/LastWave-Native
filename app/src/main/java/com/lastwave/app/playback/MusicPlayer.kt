@@ -3621,8 +3621,33 @@ class MusicPlayer @Inject constructor(
         runCatching { autoMixCoordinator.get().setTransportPaused(!player.playWhenReady) }
     }
 
-    fun pause() = onMain {
-        if (pauseFadeAnimator != null) return@onMain
+    fun pause() = onMain { pauseTransport(animate = true) }
+
+    /** Keep the queue installed. A later transport command or Cast handoff owns its own resume decision. */
+    @MainThread
+    internal fun holdQueueForWrapped(): (() -> Unit)? {
+        val before = _state.value
+        val mediaId = before.current?.mediaIdKey() ?: return null
+        val casting = isCasting
+        pauseFadeAnimator?.let { it.end(); return null }
+        val resolving = resolvingMediaIds[mediaId] == playRequestGeneration.get()
+        val wantedPlayback = before.isPlaying || resolving || (!casting && before.isBuffering &&
+            (playbackRecoveryJob?.isActive == true || (playerDelegate.isInitialized() && player.playWhenReady &&
+                player.playbackSuppressionReason == Player.PLAYBACK_SUPPRESSION_REASON_NONE)))
+        if (!wantedPlayback) return null
+        pauseTransport(animate = false)
+        val generation = playRequestGeneration.get()
+        return {
+            val now = _state.value
+            if (!now.isPlaying && isCasting == casting && playRequestGeneration.get() == generation &&
+                now.current?.mediaIdKey() == mediaId
+            ) resume()
+        }
+    }
+
+    @MainThread
+    private fun pauseTransport(animate: Boolean) {
+        if (pauseFadeAnimator != null) return
         cancelPauseFade()
         val selectedMediaId = _state.value.current?.mediaIdKey()
         pausedResolutionMediaId = selectedMediaId?.takeIf { mediaId ->
@@ -3641,7 +3666,7 @@ class MusicPlayer @Inject constructor(
             checkpointPodcastProgress()
             persistPlaybackSession()
         }
-        if (!isCasting && playerDelegate.isInitialized() && player.isPlaying) {
+        if (animate && !isCasting && playerDelegate.isInitialized() && player.isPlaying) {
             val volumes = listOfNotNull(player, outgoingPlayer, currentStandby())
                 .distinct().associateWith { it.volume }
             val animator = ValueAnimator.ofFloat(1f, 0f).apply {
