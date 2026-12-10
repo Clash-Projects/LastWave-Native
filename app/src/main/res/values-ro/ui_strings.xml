@@ -198,7 +198,7 @@
     <string name="auth_lastfm_password_privacy_sub" formatted="false">"Last.fm permite doar scrobbling printr-o sesiune semnată, iar singura modalitate de a obține unul fără browser este parola ta. Este trimis o singură dată, direct la Last.fm peste HTTPS, și nu a fost niciodată stocat."</string>
     <string name="set_sync_retry" formatted="false">"Ultima trecere a eșuat — se va reîncerca automat"</string>
     <string name="profile_lastwave_discord" formatted="false">"LastWave Discord"</string>
-    <string name="haptics_vocals_sub" formatted="false">"Fraza vocală de plumb · 300–3,200 Hz"</string>
+    <string name="haptics_vocals_sub" formatted="false">"Frazare vocală principală · 300–3.200 Hz"</string>
     <string name="player_likely_match" formatted="false">" • potrivire probabilă"</string>
     <string name="player_linked" formatted="false">"Legat"</string>
     <string name="jam_listen_together" formatted="false">"LISTEȘTE SUPLIMENTARE"</string>
@@ -261,6 +261,7 @@
     <string name="set_sync_playlists_sub" formatted="false">"Listele de redare selectate reflectă contul tău, 24/7"</string>
     <string name="set_services_and_add_ons" formatted="false">"Servicii &amp; Suplimente"</string>
     <string name="set_session_token" formatted="false">"Token sesiune"</string>
+    <string name="set_account_sub" formatted="false">"Sign in to enable official Spotify Canvas video loops &amp; library sync"</string>
     <string name="set_crossfade_time">"Tranziție lină între piese • %1$s sec"</string>
     <string name="set_spatial_audio_sub" formatted="false">"Audio spaţial imersiv • Maestru audio"</string>
     <string name="player_speed_and_pitch" formatted="false">"Viteza &amp; Pitch"</string>
