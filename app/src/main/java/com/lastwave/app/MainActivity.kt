@@ -257,9 +257,17 @@ open class MainShellActivity : androidx.fragment.app.FragmentActivity() {
         }
     }
 
+    /** Display mode id already applied to this window; avoids re-applying on every resume. */
+    private var appliedDisplayModeId: Int = -1
+
     override fun onResume() {
         super.onResume()
-        requestHighestSupportedRefreshRate()
+        // Defer until after the window's first post-resume traversal so the display-mode
+        // change does not race HWUI's RenderThread while it recreates the surface (seen as
+        // a native SIGTRAP in libhwui on resume, LASTWAVE-ANDROID-1).
+        window.decorView.post {
+            if (!isFinishing && !isDestroyed) requestHighestSupportedRefreshRate()
+        }
     }
 
     /**
@@ -305,6 +313,7 @@ open class MainShellActivity : androidx.fragment.app.FragmentActivity() {
                     it.physicalHeight == currentMode.physicalHeight
             }
             val highestMode = matchingModes.maxByOrNull { it.refreshRate } ?: currentMode
+            if (highestMode.modeId == appliedDisplayModeId) return@runCatching
             val attributes = window.attributes
             var changed = false
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.M && attributes.preferredDisplayModeId != highestMode.modeId) {
@@ -316,8 +325,19 @@ open class MainShellActivity : androidx.fragment.app.FragmentActivity() {
                 changed = true
             }
             if (changed) {
+                io.sentry.Sentry.addBreadcrumb(
+                    io.sentry.Breadcrumb().apply {
+                        category = "ui.display"
+                        message = "preferred display mode change"
+                        level = io.sentry.SentryLevel.INFO
+                        setData("from_mode_id", currentMode.modeId)
+                        setData("to_mode_id", highestMode.modeId)
+                        setData("refresh_rate", highestMode.refreshRate)
+                    },
+                )
                 window.attributes = attributes
             }
+            appliedDisplayModeId = highestMode.modeId
         }
     }
 
