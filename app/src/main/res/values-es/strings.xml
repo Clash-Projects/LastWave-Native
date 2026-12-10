@@ -200,6 +200,8 @@
     <string name="settings_canvas_full_bleed_sub">Ilustraciones de borde a borde en pantalla completa para pistas estáticas y animadas</string>
     <string name="settings_canvas_gradient_blur">Desenfoque degradado en el lienzo</string>
     <string name="settings_canvas_gradient_blur_sub">Funde la parte inferior del lienzo con el degradado del fondo</string>
+    <string name="settings_now_playing_media_glass">Liquid Glass for videos &amp; Canvas</string>
+    <string name="settings_now_playing_media_glass_sub">Use Liquid Glass in Now Playing when a music video or animated Canvas is visible, even when app-wide Liquid Glass is off</string>
     <string name="settings_canvas_cellular">Lienzo sobre celular</string>
     <string name="settings_canvas_cellular_sub">Descargar ilustraciones en movimiento a través de datos móviles (almacenadas en caché después del primer bucle)</string>
     <string name="settings_section_audio">Audio y streaming</string>
