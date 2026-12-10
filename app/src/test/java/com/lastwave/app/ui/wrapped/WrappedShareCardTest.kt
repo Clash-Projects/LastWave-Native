@@ -18,7 +18,10 @@ import org.robolectric.annotation.Config
 @Config(sdk = [29], manifest = Config.NONE, application = Application::class)
 class WrappedShareCardTest {
     private fun filled(color: Int) = Bitmap.createBitmap(64, 64, Bitmap.Config.ARGB_8888).apply { eraseColor(color) }
-    private val slide = Color.rgb(40, 20, 90)
+    /** A dark slide base with one coloured glow, like a real card. */
+    private fun slide() = filled(Color.rgb(7, 20, 43)).apply {
+        for (x in 0 until 32) for (y in 0 until 32) setPixel(x, y, Color.rgb(103, 232, 249))
+    }
 
     @Test
     fun blackOrClearExportsAreBlank() {
@@ -27,19 +30,25 @@ class WrappedShareCardTest {
     }
 
     @Test
-    fun aColouredSlideIsNotBlank() {
-        assertFalse(isBlank(filled(slide)))
+    fun onlyTheBaseFillIsBlank() {
+        // The near-black slide base alone still reads as a black card.
+        assertTrue(isBlank(filled(Color.rgb(7, 20, 43))))
+    }
+
+    @Test
+    fun aSlideWithGlowsIsNotBlank() {
+        assertFalse(isBlank(slide()))
     }
 
     @Test
     fun aBlankExportUsesTheScreenCopy() = runTest {
-        val screen = filled(slide)
+        val screen = slide()
         assertSame(screen, chooseCard(exported = { filled(Color.BLACK) }, fromScreen = { screen }))
     }
 
     @Test
     fun aGoodExportSkipsTheScreenCopy() = runTest {
-        val export = filled(slide)
+        val export = slide()
         var screenCopied = false
         val card = chooseCard(exported = { export }, fromScreen = { screenCopied = true; null })
         assertSame(export, card)
@@ -51,5 +60,7 @@ class WrappedShareCardTest {
         // shareWrappedCard returns false on null, before the chooser opens.
         assertNull(chooseCard(exported = { null }, fromScreen = { null }))
         assertNull(chooseCard(exported = { filled(Color.TRANSPARENT) }, fromScreen = { null }))
+        // Never share a blank screen copy either.
+        assertNull(chooseCard(exported = { filled(Color.BLACK) }, fromScreen = { filled(Color.BLACK) }))
     }
 }
