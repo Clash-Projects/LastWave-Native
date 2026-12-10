@@ -557,10 +557,9 @@ internal suspend fun InnerTubeMusicApi.resolveAudioStreamInternal(
         kotlinx.coroutines.coroutineScope {
         val now = System.currentTimeMillis()
 
-        // Premium accounts try the 256 kbps Premium path first (null otherwise); then direct
-        // InnerTube clients (VISIONOS -> VISIONOS_1_02 -> WEB_REMIX -> ...); fall back to
-        // InnerTubeX, and if the track is unavailable, check Metrolist's
-        // navigation/resolve_url for re-released catalog replacements.
+        // Premium accounts try the 256 kbps Premium path first (null otherwise); then
+        // visionOS direct (VISIONOS -> VISIONOS_1_02); then InnerTubeX; and if the track
+        // is unavailable, Metrolist's navigation/resolve_url for re-released replacements.
         val resolved = try {
             resolvePremiumFirst(videoId, authScope, maxBitrateBps)
                 ?: resolveDirectUrlFastPath(videoId, authScope, maxBitrateBps)

@@ -60,23 +60,7 @@ class InnerTubeXStreamExtractor @Inject constructor(
             setProperty(stack.innerTube, "Cookie", ytAuth.cookieHeaderValue())
             setProperty(stack.innerTube, "UseLoginForBrowse", connection.isConnected)
 
-            val hints = newInstance("com.metrolist.innertubex.extraction.ContentHints")
-            val withCapabilities = hints.javaClass.methods.firstOrNull {
-                it.name == "withStreamCapabilities" && it.parameterCount == 3
-            } ?: return@withContext null
-            // (allowHls, allowSabr, allowBoundedRange). The Media3 graph consumes
-            // HTTP/HLS URLs, so SABR stays off. Bounded ranges are ON, as in
-            // Metrolist: ChunkedRangeDataSource fetches every googlevideo URL in
-            // <=512 KB ranges, which is exactly what the token-free ANDROID_VR
-            // clients need to play a whole song. With it off, InnerTubeX
-            // skipped those clients entirely.
-            val capabilityHints = withCapabilities.invoke(hints, true, false, true)
-            // Premium hint routes InnerTubeX to its authenticated clients that list itag 141/774.
-            val constrainedHints = if (premium) {
-                capabilityHints.javaClass.methods.firstOrNull {
-                    it.name == "withPremium" && it.parameterCount == 1
-                }?.invoke(capabilityHints, true) ?: return@withContext null
-            } else capabilityHints
+            val constrainedHints = innerTubeXContentHints(premium) ?: return@withContext null
             // AUTO ranks Opus (webm) first, then the best of it; HIGH is a plain
             // max-by-listed-bitrate that kept landing on AAC 128 (itag 140) when
             // YouTube listed it a few kbps above Opus. HIGH only matters for
@@ -680,7 +664,30 @@ class InnerTubeXStreamExtractor @Inject constructor(
         val cipher: Any,
     )
 
-    private companion object {
+    internal companion object {
+        /**
+         * InnerTubeX's ContentHints for audio playback, built by reflection.
+         * withStreamCapabilities(allowHls, allowSabr, allowBoundedRange, allowProgressive,
+         * allowWebmVideo) as of 0.14.0; a changed arity returns null, which disables InnerTubeX.
+         * The Media3 graph consumes HTTP/HLS URLs, so SABR stays off. Bounded ranges are ON, as in
+         * Metrolist: ChunkedRangeDataSource fetches every googlevideo URL in <=512 KB ranges, which
+         * is exactly what the token-free ANDROID_VR clients need to play a whole song. Progressive
+         * is InnerTubeX's muxed last resort (IOS_PRODUCER); Apple clients are excluded anyway.
+         * The premium hint routes InnerTubeX to its authenticated clients that list itag 141/774.
+         */
+        internal fun innerTubeXContentHints(premium: Boolean): Any? {
+            val hints = Class.forName("com.metrolist.innertubex.extraction.ContentHints")
+                .getDeclaredConstructor().newInstance()
+            val withCapabilities = hints.javaClass.methods.firstOrNull {
+                it.name == "withStreamCapabilities" && it.parameterCount == 5
+            } ?: return null
+            val capabilityHints = withCapabilities.invoke(hints, true, false, true, false, true)
+            if (!premium) return capabilityHints
+            return capabilityHints.javaClass.methods.firstOrNull {
+                it.name == "withPremium" && it.parameterCount == 1
+            }?.invoke(capabilityHints, true)
+        }
+
         const val TAG = "InnerTubeXStreamExtractor"
         const val UNKNOWN_STREAM_EXPIRY_TTL_MS = 5 * 60 * 1_000L
         /** Long enough to outlast the song it failed on: at 60 s a client that
