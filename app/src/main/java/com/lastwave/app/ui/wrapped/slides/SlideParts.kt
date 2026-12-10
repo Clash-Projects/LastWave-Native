@@ -12,6 +12,7 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.lastwave.app.ui.wrapped.components.*
@@ -53,30 +54,33 @@ internal fun RankedRow(
     val p = LocalWrappedPalette.current
     val hero = rank == 1
     val fg = p.onContainer(hero)
+    val compact = LocalConfiguration.current.screenWidthDp < 400
+    val gap = if (compact) 8.dp else 12.dp
     Row(
         modifier = modifier
             .fillMaxWidth()
             .clip(Xp.Tile)
             .background(if (hero) p.accent else Color.Transparent)
-            .padding(horizontal = 12.dp, vertical = if (hero) 14.dp else 8.dp),
+            .padding(horizontal = gap, vertical = if (hero) 14.dp else 8.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
         ShapeBadge(
             shape = Xp.rank(rank - 1),
             color = if (hero) p.base else p.container(tone = rank),
-            modifier = Modifier.size(44.dp),
+            modifier = Modifier.size(if (compact) 32.dp else 44.dp),
         ) {
             Text("$rank", style = Xp.number(19.sp), color = if (hero) p.accent else p.fg)
         }
-        Spacer(Modifier.width(12.dp))
-        art(Modifier.size(if (hero) 72.dp else 60.dp))
-        Spacer(Modifier.width(12.dp))
+        Spacer(Modifier.width(gap))
+        val artSize = if (hero) 72.dp else 60.dp
+        art(Modifier.size(if (compact) artSize - 12.dp else artSize))
+        Spacer(Modifier.width(gap))
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(title, style = Xp.title.copy(fontSize = if (hero) 22.sp else 19.sp, lineHeight = 24.sp), color = fg, maxLines = 1, modifier = Modifier.basicMarquee())
             Text(subtitle, style = Xp.label, color = fg.copy(alpha = 0.7f), maxLines = 1, modifier = Modifier.basicMarquee())
         }
         Spacer(Modifier.width(8.dp))
-        Column(horizontalAlignment = Alignment.End) {
+        Column(Modifier.widthIn(max = if (compact) 72.dp else 120.dp), horizontalAlignment = Alignment.End) {
             RollingNumber(trailing, Xp.number(if (hero) 26.sp else 21.sp), fg, animated,
                 delayMs = 260 + (rank - 1) * 90, hapticOnLand = hero, elapsedMsProvider = clock)
             Text(trailingCaption, style = Xp.label.copy(fontSize = 12.sp), color = fg.copy(alpha = 0.7f))
@@ -88,6 +92,7 @@ internal fun RankedRow(
 internal fun ScrollableSlideColumn(
     modifier: Modifier = Modifier,
     clearFooter: Boolean = true,
+    verticalArrangement: Arrangement.Vertical = Arrangement.Top,
     content: @Composable ColumnScope.() -> Unit,
 ) {
     SlideColumn(modifier, clearFooter = clearFooter, horizontalAlignment = Alignment.CenterHorizontally) {
@@ -95,9 +100,29 @@ internal fun ScrollableSlideColumn(
             Column(
                 Modifier.widthIn(max = 720.dp).fillMaxWidth().verticalScroll(rememberScrollState())
                     .heightIn(min = maxHeight),
+                verticalArrangement = verticalArrangement,
                 content = content,
             )
         }
+    }
+}
+
+@Composable
+internal fun RankedSlide(
+    title: String,
+    subtitle: String,
+    animated: Boolean,
+    clock: () -> Long,
+    modifier: Modifier,
+    rows: @Composable () -> Unit,
+) {
+    val p = LocalWrappedPalette.current
+    ScrollableSlideColumn(modifier, verticalArrangement = Arrangement.SpaceEvenly) {
+        Column(Modifier.padding(bottom = 12.dp)) {
+            Text(title, style = Xp.hero(56.sp), color = p.fg, modifier = Modifier.pop(clock, animated))
+            Text(subtitle, style = Xp.soft(22.sp), color = p.accent, modifier = Modifier.pop(clock, animated, delayMs = 100L))
+        }
+        rows()
     }
 }
 
@@ -160,6 +185,3 @@ fun CaptionCard(text: String, modifier: Modifier = Modifier) {
 
 /** "1 play" / "2 plays": labels always agree with their number. */
 internal fun plural(n: Int, one: String, many: String): String = if (n == 1) one else many
-
-/** Smallest height a ranked row needs before a short window drops later rows. */
-internal val ROW_MIN_HEIGHT = 84.dp
