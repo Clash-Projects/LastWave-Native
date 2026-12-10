@@ -69,6 +69,33 @@ class WearSmokeTest {
         }
     }
 
+    @Test fun standaloneInvalidTrackSurfacesPlaybackErrorAndPlaylistsPersist() {
+        val app = compose.activity.application as WearApp
+        val context = compose.activity
+        app.repository.updateSyncedPlaylists(
+            listOf(WearPlaylistItem("persisted-1", "Offline Mix", trackCount = 1)),
+        )
+        app.repository.updatePlaylistTracks(
+            "persisted-1",
+            listOf(WearTrackItem("local:test-only", "Local Song", "Phone Artist")),
+        )
+        val reloaded = com.lastwave.wear.data.WearRepository(context)
+        check(reloaded.syncedPlaylists.value.any { it.id == "persisted-1" && it.title == "Offline Mix" })
+        check(reloaded.playlistTracks.value["persisted-1"]?.firstOrNull()?.id == "local:test-only")
+
+        app.playbackController.playTracks(
+            listOf(WearTrackItem("local:test-only", "Local Song", "Phone Artist")),
+        )
+        compose.waitUntil(10_000) {
+            app.repository.playbackError.value?.contains("Local phone tracks", ignoreCase = true) == true
+        }
+        compose.runOnUiThread {
+            app.playbackController.pause()
+            app.repository.setPlaybackError(null)
+            app.repository.setOutputOnWatch(false)
+        }
+    }
+
     private fun writeSilentWav(file: File) {
         val sampleRate = 22_050
         val dataSize = sampleRate * 2 * 8
