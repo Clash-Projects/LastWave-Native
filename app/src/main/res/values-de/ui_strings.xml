@@ -198,7 +198,7 @@
     <string name="auth_lastfm_password_privacy_sub" formatted="false">"Last.fm erlaubt nur das Scrobbeln durch eine signierte Sitzung, und der einzige Weg, eine ohne Browser zu bekommen, ist mit Ihrem Passwort. Es wird einmal direkt über HTTPS an Last.fm gesendet und nie gespeichert."</string>
     <string name="set_sync_retry" formatted="false">"Letzter Pass fehlgeschlagen — wird automatisch erneut versuchen"</string>
     <string name="profile_lastwave_discord" formatted="false">"Lastwellen-Discord"</string>
-    <string name="haptics_vocals_sub" formatted="false">"Lead vocal phrasing · 300–3,200 Hz"</string>
+    <string name="haptics_vocals_sub" formatted="false">"Lead-Gesangsphrasierung · 300–3.200 Hz"</string>
     <string name="player_likely_match" formatted="false">" • Wahrscheinlicher Treffer"</string>
     <string name="player_linked" formatted="false">"Verknüpft"</string>
     <string name="jam_listen_together" formatted="false">"LISTEN TOGETHER"</string>
