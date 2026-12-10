@@ -21,6 +21,7 @@ import java.util.concurrent.atomic.AtomicInteger
 import javax.inject.Inject
 import javax.inject.Singleton
 import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineDispatcher
 import kotlinx.coroutines.Deferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
@@ -109,6 +110,9 @@ class WrappedReleaseYearResolver @Inject constructor(
     private val cacheMutex = Mutex()
     private var memoryState: MutableCacheState? = null
 
+    /** Dispatcher for CPU-heavy matching; tests swap in a TestDispatcher to keep virtual time. */
+    internal var workDispatcher: CoroutineDispatcher = Dispatchers.Default
+
     private class MutableCacheState(
         val entries: MutableMap<String, CachedReleaseYearEntry> = mutableMapOf(),
         val albums: MutableMap<String, CachedYtAlbumEntry> = mutableMapOf(),
@@ -119,11 +123,26 @@ class WrappedReleaseYearResolver @Inject constructor(
         loadCacheStateLocked().revision
     }
 
+    /**
+     * Main-safe: per-track matching (Unicode normalization, regex replace, album grouping) is CPU-heavy
+     * over a large history, so it always runs on [workDispatcher] (Dispatchers.Default), whatever the
+     * caller's thread.
+     * Running it on the main thread caused a Background ANR in normalizeMatchToken.
+     */
     suspend fun resolveAll(
         wrappedYear: Int,
         tracks: List<MusicAgeTrackInput>,
         enrichmentBudgetMs: Long = WrappedMusicAgeConfig.ENRICHMENT_BUDGET_MS,
         nowMs: Long = System.currentTimeMillis(),
+    ): WrappedReleaseResolutionSummary = withContext(workDispatcher) {
+        resolveAllOffMain(wrappedYear, tracks, enrichmentBudgetMs, nowMs)
+    }
+
+    private suspend fun resolveAllOffMain(
+        wrappedYear: Int,
+        tracks: List<MusicAgeTrackInput>,
+        enrichmentBudgetMs: Long,
+        nowMs: Long,
     ): WrappedReleaseResolutionSummary {
         if (tracks.isEmpty()) {
             return WrappedReleaseResolutionSummary(
