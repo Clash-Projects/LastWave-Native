@@ -3743,7 +3743,8 @@ class MusicPlayer @Inject constructor(
                     ?: AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN)
                         .setAudioAttributes(attributes)
                         .setOnAudioFocusChangeListener(audioFocusChangeListener, Handler(Looper.getMainLooper()))
-                        .setWillPauseWhenDucked(true)
+                        // System ducks us for notifications instead of sending CAN_DUCK.
+                        .setWillPauseWhenDucked(false)
                         .build()
                         .also { audioFocusRequest = it }
                 runCatching { manager.requestAudioFocus(request) }
@@ -3781,7 +3782,11 @@ class MusicPlayer @Inject constructor(
         onMain {
             when (action) {
                 AudioFocusAction.Restore -> restoreAfterAudioFocus()
-                AudioFocusAction.PausePermanently -> pauseForAudioFocus(autoRestore = false)
+                AudioFocusAction.PausePermanently -> {
+                    pauseForAudioFocus(autoRestore = false)
+                    // Permanent loss never sends GAIN back: drop the request.
+                    abandonMediaAudioFocus()
+                }
                 AudioFocusAction.PauseTransiently -> pauseForAudioFocus(autoRestore = true)
                 AudioFocusAction.KeepPlaying -> Unit
             }

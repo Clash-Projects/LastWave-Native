@@ -28,9 +28,9 @@ class AudioFocusPolicyTest {
     }
 
     @Test
-    fun `a may-duck request pauses until focus returns`() {
+    fun `a notification or navigation prompt never pauses playback`() {
         assertThat(AudioFocusPolicy.actionFor(AudioManager.AUDIOFOCUS_LOSS_TRANSIENT_CAN_DUCK))
-            .isEqualTo(AudioFocusAction.PauseTransiently)
+            .isEqualTo(AudioFocusAction.KeepPlaying)
     }
 
     @Test
