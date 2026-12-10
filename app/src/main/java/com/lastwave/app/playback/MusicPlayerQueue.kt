@@ -223,6 +223,12 @@ internal fun MusicPlayer.placeInsertedIndexInShuffleOrder(index: Int, last: Bool
     @MainThread
 internal fun MusicPlayer.replaceMediaItemPreservingShuffle(index: Int, mediaItem: MediaItem) {
         if (index !in 0 until player.mediaItemCount) return
+        // Replacing an item the renderers already read into resets the playing song; name the caller.
+        PlaybackDiagnostics.event(
+            "Queue",
+            "replace index=$index playing=${player.currentMediaItemIndex}@${player.currentPosition}ms " +
+                "buffered=${player.bufferedPosition}ms by=${Throwable().stackTrace.getOrNull(1)?.let { "${it.className.substringAfterLast('.')}.${it.methodName}" }}",
+        )
         if (!player.shuffleModeEnabled || player.currentTimeline.isEmpty) {
             player.replaceMediaItem(index, mediaItem)
         } else {
