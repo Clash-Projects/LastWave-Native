@@ -2,9 +2,11 @@ package com.lastwave.app.playback
 
 import android.content.Context
 import android.content.pm.ApplicationInfo
-import android.os.SystemClock
 import android.util.Log
+import java.text.SimpleDateFormat
 import java.util.ArrayDeque
+import java.util.Date
+import java.util.Locale
 import java.util.concurrent.atomic.AtomicLong
 
 /**
@@ -29,14 +31,14 @@ object PlaybackDiagnostics {
     val underrunFallbacks = AtomicLong()
     val gaplessReuses = AtomicLong()
 
-    private class Event(val atRealtimeMs: Long, val source: String, val message: String) {
+    // Wall-clock time, so a diagnostics export lines up with its logcat section.
+    private class Event(val atWallMs: Long, val source: String, val message: String) {
         override fun toString(): String =
-            "+${(atRealtimeMs - bootAnchorMs) / 1000.0}s [$source] $message"
+            "${SimpleDateFormat("MM-dd HH:mm:ss.SSS", Locale.US).format(Date(atWallMs))} [$source] $message"
     }
 
     private val lock = Any()
     private val events = ArrayDeque<Event>(MAX_EVENTS)
-    private val bootAnchorMs = SystemClock.elapsedRealtime()
 
     @Volatile
     private var debuggable: Boolean? = null
@@ -58,7 +60,7 @@ object PlaybackDiagnostics {
         }
         synchronized(lock) {
             if (events.size >= MAX_EVENTS) events.pollFirst()
-            events.addLast(Event(SystemClock.elapsedRealtime(), source, truncated))
+            events.addLast(Event(System.currentTimeMillis(), source, truncated))
         }
         if (debuggable == true) Log.d(TAG, "[$source] $truncated")
     }

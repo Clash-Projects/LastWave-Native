@@ -1238,6 +1238,9 @@ class MusicPlayer @Inject constructor(
             if (playbackState == Player.STATE_BUFFERING) {
                 // BUFFERING begins preparation; only READY ends the startup interval.
                 android.util.Log.w("MusicPlayer", "Track BUFFERING / STALLED: '${_state.value.current?.title}' at ${live.currentPosition}ms (buffered=${live.bufferedPosition}ms)")
+                if (live.currentPosition > 0L) {
+                    PlaybackDiagnostics.event("Player", "stalled '${_state.value.current?.title}' at ${live.currentPosition}ms buffered=${live.bufferedPosition}ms")
+                }
             }
             if (playbackState == Player.STATE_READY) {
                 PlaybackStartupLog.prepareEnd()
@@ -1476,6 +1479,7 @@ class MusicPlayer @Inject constructor(
             val currentTrack = _state.value.current
             val currentPos = player.currentPosition.coerceAtLeast(0)
             android.util.Log.e("MusicPlayer", "Playback ERROR on track '${currentTrack?.title}': code=${error.errorCodeName} (${error.errorCode}), msg=${error.message}, pos=${currentPos}ms", error)
+            PlaybackDiagnostics.event("Player", "error '${currentTrack?.title}' at ${currentPos}ms: ${error.errorCodeName} ${error.cause?.javaClass?.simpleName.orEmpty()}")
             // A track that demonstrably played must never be auto-skipped as
             // "unavailable": mid-stream failures (throttled/rotated URLs,
             // network blips) are transient, while genuinely dead tracks fail
@@ -6054,6 +6058,11 @@ class MusicPlayer @Inject constructor(
                 "pos=${positionMs}ms buf=${player.bufferedPosition}ms " +
                 "codec=${prepared?.audioCodec ?: "unknown"} " +
                 "resolved=$windowResolved -> ${if (windowResolved && attempt == 1) "renderer reset" else "provider fallback"}",
+        )
+        PlaybackDiagnostics.event(
+            "Player",
+            "silent output '${_state.value.current?.title}' at ${positionMs}ms attempt=$attempt " +
+                "-> ${if (windowResolved && attempt == 1) "renderer reset" else "provider fallback"}",
         )
         if (windowResolved && attempt == 1) {
             resetRenderWatchdog()
