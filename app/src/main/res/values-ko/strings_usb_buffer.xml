@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="set_usb_buffer_title">USB 버퍼</string>
+    <string name="set_usb_buffer_ms">%1$d ms</string>
+    <string name="set_usb_buffer_reset">기본값으로 재설정</string>
+    <string name="set_usb_buffer_description">LastWave가 USB 단독 출력을 위해 대기열에 저장할 오디오 크기를 조절합니다. 버퍼가 클수록 음 끊김을 방지하는 데 도움이 되지만, 일시정지 및 탐색 반응이 느려질 수 있습니다. 기본값은 %1$d ms입니다.</string>
+</resources>

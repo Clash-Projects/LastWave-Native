@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="companion_library_description">Voeg afspeellijsten, leuk gehouden nummers en luister geschiedenis samen met uw PC. Tracks die op elk apparaat aanwezig zijn, kunnen worden toegevoegd tijdens een synchronisatie.</string>
+    <string name="companion_library_sync">Synchroniseer bibliotheek</string>
+    <string name="companion_library_syncing">Syncing library…</string>
+    <string name="companion_library_done">Bibliotheken gesynchroniseerd.</string>
+    <string name="companion_library_disabled">Bibliotheeksynchronisatie inschakelen in instellingen op afstand op uw PC.</string>
+    <string name="companion_library_too_large">De bibliotheek is te groot voor deze synchronisatie.</string>
+    <string name="companion_library_failed">Kan de bibliotheek niet synchroniseren. Probeer het opnieuw wanneer beide apps zijn verbonden.</string>
+    <string name="companion_title">Bureaublad afstandsbediening</string>
+    <string name="companion_settings_subtitle">Control LastWave Desktop op uw lokale netwerk</string>
+    <string name="companion_back">Achterzijde</string>
+    <string name="companion_connected">Verbonden met %1$s</string>
+    <string name="companion_connecting">Verbinden met %1$s</string>
+    <string name="companion_forget">Bureaublad vergeten</string>
+    <string name="companion_pair_instructions">Open LastWave Instellingen → Integraties → Desktop en toon de koppeling van de QR-code. Verbind beide apparaten met hetzelfde netwerk.</string>
+    <string name="companion_scan">Scan QR code</string>
+    <string name="companion_scan_prompt">Scan de QR-code die wordt weergegeven op LastWave Desktop</string>
+    <string name="companion_manual_pair">Voer de code handmatig in</string>
+    <string name="companion_code">Pairing code</string>
+    <string name="companion_pair">Koppelen</string>
+    <string name="companion_pairing">Pairing…</string>
+    <string name="companion_invalid_code">Voer de hele koppelingscode in die op uw bureaublad wordt weergegeven.</string>
+    <string name="companion_expired_code">Deze code is ongeldig of verlopen. Maak een nieuwe aan op uw bureaublad.</string>
+    <string name="companion_pairing_revoked">Het bureaublad heeft deze koppeling ingetrokken. Maak een nieuwe koppelingscode aan om opnieuw te verbinden.</string>
+    <string name="companion_desktop_unreachable">Kan LastWave Desktop niet bereiken. Zorg ervoor dat deze open is en dat beide apparaten op hetzelfde netwerk zitten.</string>
+    <string name="companion_certificate_changed">De desktopidentiteit komt niet overeen met de koppeling. Controleer het adres en koppel opnieuw vanaf uw eigen bureaublad.</string>
+    <string name="companion_selection_changed">Deze selectie is op de desktop veranderd. Probeer het opnieuw van de bijgewerkte wachtrij of zoekopdracht.</string>
+    <string name="companion_up_next">Volgende</string>
+    <string name="companion_queue_empty">De desktopwachtrij is leeg.</string>
+    <string name="companion_add_tracks">Tracks toevoegen</string>
+    <string name="companion_search_label">Zoek naar tracks op het bureaublad</string>
+    <string name="companion_search">Zoeken</string>
+    <string name="companion_search_empty">Geen nummers gevonden.</string>
+    <string name="companion_queue_add">Toevoegen</string>
+    <string name="companion_seek">Positie van afspelen</string>
+    <string name="companion_volume">Desktop volume</string>
+    <string name="companion_no_track">Niets op het bureaublad afgespeeld</string>
+    <string name="companion_buffering">Buffering…</string>
+    <string name="companion_previous">Vorig nummer</string>
+    <string name="companion_next">Volgende nummer</string>
+    <string name="companion_play">Afspelen</string>
+    <string name="companion_pause">Onderbreken</string>
+</resources>

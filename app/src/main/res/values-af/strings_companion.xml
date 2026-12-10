@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="companion_library_description">Voeg snitlyste, gelaaide liedjies en luistergeskiedenis saam met jou rekenaar. Snitte wat op enige van die toestelle bestaan, kan tydens \'n sinkronisering teruggevoeg word.</string>
+    <string name="companion_library_sync">Sinkroniseer biblioteek</string>
+    <string name="companion_library_syncing">Sinkroniseer tans biblioteek…</string>
+    <string name="companion_library_done">Biblioteke gesinkroniseer.</string>
+    <string name="companion_library_disabled">Aktiveer biblioteeksinkronisering in rekenaarafgeleë instellings op jou rekenaar.</string>
+    <string name="companion_library_too_large">Die biblioteek is te groot vir hierdie sinkronisering.</string>
+    <string name="companion_library_failed">Kon nie die biblioteek sinkroniseer nie. Probeer weer wanneer albei programme gekoppel is.</string>
+    <string name="companion_title">Desktop-afstandsbediening</string>
+    <string name="companion_settings_subtitle">Beheer LastWave Desktop op jou plaaslike netwerk</string>
+    <string name="companion_back">Terug</string>
+    <string name="companion_connected">Gekoppel aan %1$s</string>
+    <string name="companion_connecting">Koppel aan %1$s</string>
+    <string name="companion_forget">Vergeet lessenaar</string>
+    <string name="companion_pair_instructions">Op jou rekenaar, maak LastWave-instellings → Integrasies → Desktop-afstandsbediening oop en wys die saambind-QR-kode. Koppel albei toestelle aan dieselfde netwerk.</string>
+    <string name="companion_scan">Skandeer QR-kode</string>
+    <string name="companion_scan_prompt">Skandeer die QR-kode wat op LastWave Desktop gewys word</string>
+    <string name="companion_manual_pair">Voer die kode handmatig in</string>
+    <string name="companion_code">Koppel kode</string>
+    <string name="companion_pair">Paar</string>
+    <string name="companion_pairing">Bind tans saam…</string>
+    <string name="companion_invalid_code">Voer die hele saambindkode in wat op jou lessenaar gewys word.</string>
+    <string name="companion_expired_code">Hierdie kode is ongeldig of het verval. Skep \'n nuwe een op jou lessenaar.</string>
+    <string name="companion_pairing_revoked">Die rekenaar het hierdie paring herroep. Skep \'n nuwe saambindkode om weer te koppel.</string>
+    <string name="companion_desktop_unreachable">Kon nie LastWave Desktop bereik nie. Maak seker dit is oop en albei toestelle is op dieselfde netwerk.</string>
+    <string name="companion_certificate_changed">Die rekenaar-identiteit stem nie ooreen met die saambinding nie. Gaan die adres na en koppel weer vanaf jou eie lessenaar.</string>
+    <string name="companion_selection_changed">Hierdie keuse het op die lessenaar verander. Probeer weer vanaf die opgedateerde tou of soek.</string>
+    <string name="companion_up_next">Volgende</string>
+    <string name="companion_queue_empty">Die lessenaar-waglys is leeg.</string>
+    <string name="companion_add_tracks">Voeg snitte by</string>
+    <string name="companion_search_label">Soek snitte op lessenaar</string>
+    <string name="companion_search">Soek</string>
+    <string name="companion_search_empty">Geen snitte gevind nie.</string>
+    <string name="companion_queue_add">Voeg by</string>
+    <string name="companion_seek">Afspeel posisie</string>
+    <string name="companion_volume">Desktop volume</string>
+    <string name="companion_no_track">Niks speel op die lessenaar nie</string>
+    <string name="companion_buffering">Buffer tans…</string>
+    <string name="companion_previous">Vorige snit</string>
+    <string name="companion_next">Volgende snit</string>
+    <string name="companion_play">Speel</string>
+    <string name="companion_pause">Pouse</string>
+</resources>

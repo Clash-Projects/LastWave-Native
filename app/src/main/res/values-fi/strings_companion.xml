@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="companion_library_description">Yhdistä soittolistoja, tykkäitä kappaleita ja kuuntele historiaa tietokoneeseesi. Jokaisella laitteella olevat kappaleet voidaan lisätä takaisin synkronoinnin aikana.</string>
+    <string name="companion_library_sync">Synkronoi kirjasto</string>
+    <string name="companion_library_syncing">Syncing library…</string>
+    <string name="companion_library_done">Kirjastot synkronoitu.</string>
+    <string name="companion_library_disabled">Ota kirjaston synkronointi käyttöön työpöydän etäasetuksissa tietokoneessasi.</string>
+    <string name="companion_library_too_large">Kirjasto on liian suuri tähän synkronointiin.</string>
+    <string name="companion_library_failed">Kirjastoa ei voitu synkronoida. Yritä uudelleen, kun molemmat sovellukset on yhdistetty.</string>
+    <string name="companion_title">Työpöydän etäisyys</string>
+    <string name="companion_settings_subtitle">Hallitse LastWave-työpöytää paikallisessa verkossa</string>
+    <string name="companion_back">Takaisin</string>
+    <string name="companion_connected">Yhdistetty kohteeseen %1$s</string>
+    <string name="companion_connecting">Yhdistetään %1$s</string>
+    <string name="companion_forget">Unohda työpöytä</string>
+    <string name="companion_pair_instructions">Avaa tietokoneessa LastWave Asetukset → Integraatiot → Työpöytäkaukosäädin ja näytä QR-koodi. Yhdistä molemmat laitteet samaan verkkoon.</string>
+    <string name="companion_scan">Scan QR code</string>
+    <string name="companion_scan_prompt">Skannaa LastWaven työpöydälle näytettävä QR-koodi</string>
+    <string name="companion_manual_pair">Syötä koodi käsin</string>
+    <string name="companion_code">Pairing code</string>
+    <string name="companion_pair">Pari</string>
+    <string name="companion_pairing">Pairing…</string>
+    <string name="companion_invalid_code">Syötä työpöydälle näytettävä koko pariutumiskoodi.</string>
+    <string name="companion_expired_code">Tämä koodi on virheellinen tai vanhentunut. Luo uusi koodi työpöydälle.</string>
+    <string name="companion_pairing_revoked">Työpöytä kumosi tämän parin. Luo uusi pariutumiskoodi yhdistääksesi uudelleen.</string>
+    <string name="companion_desktop_unreachable">LastWave-työpöydälle ei päästy. Varmista, että se on auki ja molemmat laitteet ovat samassa verkossa.</string>
+    <string name="companion_certificate_changed">Työpöydän identiteetti ei vastaa paria. Tarkista osoite ja pari uudelleen omasta työpöydästä.</string>
+    <string name="companion_selection_changed">Tämä valinta on muutettu työpöydällä. Yritä uudelleen päivitetystä jonosta tai hausta.</string>
+    <string name="companion_up_next">Ylös seuraava</string>
+    <string name="companion_queue_empty">Työpöydän jono on tyhjä.</string>
+    <string name="companion_add_tracks">Lisää kappaleita</string>
+    <string name="companion_search_label">Hae kappaleita työpöydällä</string>
+    <string name="companion_search">Etsi</string>
+    <string name="companion_search_empty">Kappaleita ei löytynyt.</string>
+    <string name="companion_queue_add">Lisää</string>
+    <string name="companion_seek">Toiston sijainti</string>
+    <string name="companion_volume">Työpöydän äänenvoimakkuus</string>
+    <string name="companion_no_track">Työpöydällä ei soita mitään</string>
+    <string name="companion_buffering">Puskuroidaan…</string>
+    <string name="companion_previous">Edellinen raita</string>
+    <string name="companion_next">Seuraava raita</string>
+    <string name="companion_play">Toista</string>
+    <string name="companion_pause">Tauko</string>
+</resources>

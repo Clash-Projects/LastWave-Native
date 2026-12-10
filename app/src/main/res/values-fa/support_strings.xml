@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="support_title">پشتیبانی از LastWave</string>
+    <string name="support_eyebrow">از LastWave لذت می برید؟</string>
+    <string name="support_headline">از توسعه LastWave پشتیبانی کنید!</string>
+    <string name="support_body">LastWave برای همیشه رایگان می ماند. یک ستاره یا هر کمکی به جریان موسیقی کمک می کند. ممنون که اینجا هستید</string>
+    <string name="support_donate">اهدا کنید</string>
+    <string name="support_star">مخزن را ستاره دار کنید</string>
+    <string name="support_opt_out">دیگر نشان نده</string>
+    <string name="support_close">کارت پشتیبانی را ببندید</string>
+    <plurals name="support_close_countdown">
+        <item quantity="one">Close available in %1$d second</item>
+        <item quantity="other">Close available in %1$d seconds</item>
+    </plurals>
+    <string name="support_expand_short">نگاهی بیندازید</string>
+    <string name="support_donate_title">امواج را نگه دارید</string>
+    <string name="support_donate_body">راهی برای پشتیبانی از LastWave انتخاب کنید. هر ذره ای معنای زیادی دارد.</string>
+    <string name="support_back">بازگشت به گزینه های پشتیبانی</string>
+    <string name="support_coffee">برای من یک قهوه بخر</string>
+    <string name="support_crypto">رمزنگاری</string>
+    <string name="support_crypto_network_hint">فقط USDT. قبل از ارسال، شبکه منطبق را انتخاب کنید.</string>
+    <string name="support_usdt_network">USDT · %1$s</string>
+    <string name="support_copy_address">آدرس %1$s را کپی کنید</string>
+    <string name="support_copied">کپی شده است</string>
+</resources>

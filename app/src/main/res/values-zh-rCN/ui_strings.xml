@@ -1,5 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
+    <!-- UI text only. Keep brand names and symbolic controls such as +10s unchanged. -->
     <string name="set_stats_source_sub" formatted="false">"选择统计页面的数据来源。"</string>
     <string name="set_video_crop_sub" formatted="false">"裁剪音乐视频以填满播放器，并在封面下方添加柔和模糊效果"</string>
     <string name="ui_follows_player_1_s">"跟随播放页面 • %1$s"</string>
@@ -12,27 +13,6 @@
     <string name="set_stats_provider" formatted="false">"统计数据来源"</string>
     <string name="ui_sync_history_to_local" formatted="false">"将历史记录同步到本地"</string>
     <string name="ui_unable_to_read_this_image" formatted="false">"无法读取此图片"</string>
-    <string name="settings_connectors">"服务连接"</string>
-    <string name="settings_connectors_sub">"YouTube Music、Spotify 与听歌记录同步"</string>
-    <string name="settings_section_navigation_menus">"导航与菜单"</string>
-    <string name="signal_mode_direct">"直接输出"</string>
-    <string name="signal_mode_direct_eq">"直接输出 + AutoEQ"</string>
-    <string name="signal_mode_direct_bt">"直接输出 → 蓝牙"</string>
-    <string name="signal_mode_mixer">"混音器"</string>
-    <string name="signal_mode_mixer_eq">"混音器 + AutoEQ"</string>
-    <string name="settings_qualcomm_direct">"高通直接输出（实验性）"</string>
-    <string name="settings_qualcomm_direct_on">"使用 Android 私有 C++ AudioTrack 接口（DIRECT 标志，以源采样率输出 24 位音频），并支持自动回退"</string>
-    <string name="settings_qualcomm_direct_off">"关闭 • 面向高通 direct_pcm_out 的实验性私有通路（Android 10 及以上）"</string>
-    <string name="settings_qualcomm_direct_needs_internal">"已开启，需先启用上方的内部直接输出才能生效"</string>
-    <string name="settings_qualcomm_direct_old">"需要 Android 10 或更新版本"</string>
-    <string name="signal_detail_internal_mixer_qualcomm_direct">"已绕过 — 使用 AUDIO_OUTPUT_FLAG_DIRECT 打开高通 direct_pcm_out（不混音、不重采样）"</string>
-    <string name="internal_reason_android_auto">"检测到 Android Auto — 使用标准混音器（48 kHz / 16 位）"</string>
-    <string name="signal_internal_backend_qualcomm_direct">"高通直接输出"</string>
-    <string name="pd_select_songs">"选择歌曲"</string>
-    <string name="pd_move_songs">"移动"</string>
-    <string name="pd_move_to">"移动到"</string>
-    <string name="feed_music_no_songs">"暂无新歌曲。"</string>
-    <string name="set_cat_wear">"Wear OS"</string>
     <string name="set_display_and_offline">"显示与离线"</string>
     <string name="set_bg_and_colors">"背景与配色"</string>
     <string name="player_value_selected">"已选 %1$s 项"</string>
@@ -86,18 +66,6 @@
     <string name="set_usb_dac_volume_mode" formatted="false">"USB DAC 音量模式"</string>
     <string name="search_user" formatted="false">"用户"</string>
     <string name="set_about_sub">"v%1$s • 语言、社区、源代码"</string>
-    <string name="moods_title">"心情与流派"</string>
-    <string name="moods_load_failed">"无法加载此页面，请重试。"</string>
-    <string name="moods_empty">"暂无内容，请稍后再试。"</string>
-    <string name="moods_retry">"重试"</string>
-    <string name="moods_loading">"正在加载心情与流派"</string>
-    <string name="settings_now_playing_title">"正在播放"</string>
-    <string name="settings_now_playing_player_sub">"背景、Monet 配色、进度条与动态封面"</string>
-    <string name="settings_download_quality_select">"下载时选择"</string>
-    <string name="set_usb_buffer_title">"USB 缓冲区"</string>
-    <string name="set_usb_buffer_ms">"%1$d 毫秒"</string>
-    <string name="set_usb_buffer_reset">"恢复默认值"</string>
-    <string name="set_usb_buffer_description">"设置 LastWave 为 USB 独占输出预先缓冲的音频量。增大缓冲区可减少断音，但暂停和跳转的响应可能变慢。默认值为 %1$d 毫秒。"</string>
     <string name="set_player_design">播放按钮样式</string>
     <string name="profile_picture_change">更换头像</string>
     <string name="player_minimize_video_to_16_9">将视频缩小为16:9</string>
@@ -371,4 +339,66 @@
     <string name="lyrics_contribute_off">不分享任何内容</string>
     <string name="jiosaavn_enabled_sub">已启用 · 使用内置 JioSaavn 备用音源</string>
     <string name="jiosaavn_disabled_sub">已关闭 · 不使用 JioSaavn</string>
+    <!-- Listening statistics. Translations are managed through Crowdin. -->
+    <string name="stats_refresh">刷新统计</string>
+    <string name="stats_loading">正在读取播放记录</string>
+    <string name="stats_retry">重试</string>
+    <string name="stats_plays">播放次数</string>
+    <string name="stats_recorded_time">累计播放时长</string>
+    <string name="stats_active_days">活跃天数</string>
+    <string name="stats_syncing">正在同步 ListenBrainz 播放记录</string>
+    <string name="stats_import_title">ListenBrainz -&gt; 本地数据</string>
+    <string name="stats_import_hint">将 ListenBrainz 的播放记录直接导入本地统计。</string>
+    <string name="stats_empty">播放一首歌，开启你的听歌记录</string>
+    <string name="stats_empty_local">在 LastWave 播放音乐，或前往「设置 -&gt; 播放记录服务 -&gt; ListenBrainz」保存播放记录。</string>
+    <string name="stats_empty_remote">这段时间内没有带日期的播放记录。请选择「全部时间」或切换数据来源。</string>
+    <string name="stats_timeline">播放时间线</string>
+    <string name="stats_bar_hint">点按柱形查看数值</string>
+    <string name="stats_sessions_title">听歌时段分析</string>
+    <string name="stats_sessions">听歌时段数</string>
+    <string name="stats_avg_session">平均时段时长</string>
+    <string name="stats_longest">最长时段</string>
+    <string name="stats_best_day">播放最多的一天</string>
+    <string name="stats_rotation">常听歌曲</string>
+    <string name="stats_on_repeat">反复听的歌</string>
+    <string name="stats_provider">选择统计数据来源</string>
+    <string name="stats_top_share">前三首歌曲播放占比</string>
+    <string name="stats_records">个人纪录</string>
+    <string name="stats_best_week">播放最多的一周</string>
+    <string name="stats_best_month">播放最多的一个月</string>
+    <string name="stats_longest_streak">最长连续听歌天数</string>
+    <string name="stats_weekly_rhythm">每周听歌规律</string>
+    <string name="stats_weekday_avg">工作日平均</string>
+    <string name="stats_weekend_avg">周末平均</string>
+    <string name="stats_month_compare">本月与上月对比</string>
+    <string name="stats_this_month">本月</string>
+    <string name="stats_last_month">上月</string>
+    <string name="stats_hourly_rhythm">各时段听歌规律</string>
+    <string name="stats_hourly_hint">统计所有已记录的听歌时段，按小时显示播放频率。</string>
+    <string name="stats_heatmap">最近 12 周</string>
+    <string name="stats_heatmap_hint">过去 3 个月每天的听歌情况。</string>
+    <string name="stats_less">少</string>
+    <string name="stats_more">多</string>
+    <string name="stats_consistency">听歌规律 &amp; 稳定性</string>
+    <string name="stats_consistency_hint">借鉴睡眠追踪方式分析听歌习惯</string>
+    <string name="stats_score">评分</string>
+    <string name="stats_avg_session_title">平均时段时长</string>
+    <string name="stats_streak">连续听歌天数</string>
+    <string name="stats_active_days_title">活跃天数</string>
+    <string name="stats_stages">听歌阶段</string>
+    <string name="stats_stages_hint">深度专注、日常听歌和探索新音乐</string>
+    <string name="stats_session_rate">%1$d (%2$s/天)</string>
+    <string name="stats_rotation_count">%1$d 首歌曲 · 平均播放 %2$s 次</string>
+    <string name="stats_top_track">播放最多的歌曲（%1$d%%）</string>
+    <string name="stats_no_songs">这段时间内暂无歌曲排行。</string>
+    <string name="stats_no_artists">这段时间内暂无艺人排行。</string>
+    <string name="stats_no_albums">这段时间内暂无专辑排行。</string>
+    <string name="stats_no_genres">这段时间内暂无曲风排行。</string>
+    <!-- Keep mood resources in a source file collected by Crowdin. -->
+    <string name="moods_title">心情与流派</string>
+    <string name="moods_open_all">浏览全部心情和曲风</string>
+    <string name="moods_load_failed">无法加载此页面，请重试。</string>
+    <string name="moods_empty">暂无内容，请稍后再试。</string>
+    <string name="moods_retry">重试</string>
+    <string name="moods_loading">正在加载心情与流派</string>
 </resources>

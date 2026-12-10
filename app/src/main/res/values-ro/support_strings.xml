@@ -1,0 +1,26 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="support_title">Suport LastWave</string>
+    <string name="support_eyebrow">Îți place LastWave?</string>
+    <string name="support_headline">Sprijină dezvoltarea LastWave!</string>
+    <string name="support_body">LastWave rămâne gratuit pentru totdeauna. O stea sau orice donație ajută la menținerea fluxului de muzică. Mulțumim că ești aici.</string>
+    <string name="support_donate">Donează</string>
+    <string name="support_star">Marchează repo-ul</string>
+    <string name="support_opt_out">Nu afişa din nou</string>
+    <string name="support_close">Închideți cardul de asistență</string>
+    <plurals name="support_close_countdown">
+        <item quantity="one">Închidere disponibilă în %1$d secundă</item>
+        <item quantity="few">Închidere disponibilă în %1$d secunde</item>
+        <item quantity="other">Închidere disponibilă în %1$d secunde</item>
+    </plurals>
+    <string name="support_expand_short">Aruncă o privire</string>
+    <string name="support_donate_title">Continuați să veniți valurile</string>
+    <string name="support_donate_body">Alegeți un mod de a sprijini LastWave. Fiecare bit înseamnă mult.</string>
+    <string name="support_back">Înapoi la opțiunile de asistență</string>
+    <string name="support_coffee">Cumpără-mi o cafea</string>
+    <string name="support_crypto">Crypto</string>
+    <string name="support_crypto_network_hint">Doar prin USDT. Alegeți rețeaua de potrivire înainte de trimitere.</string>
+    <string name="support_usdt_network">USDT · %1$s</string>
+    <string name="support_copy_address">Copiază adresa %1$s</string>
+    <string name="support_copied">Copiat</string>
+</resources>

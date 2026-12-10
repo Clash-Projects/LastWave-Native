@@ -1,0 +1,404 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- UI text only. Keep brand names and symbolic controls such as +10s unchanged. -->
+    <string name="set_stats_source_sub" formatted="false">"Επιλέξτε την πηγή που τροφοδοτεί την καρτέλα Στατιστικά."</string>
+    <string name="set_video_crop_sub" formatted="false">"Περικοπή μουσικών βίντεο για να γεμίσει τον παίκτη, με ένα μαλακό θόλωμα κάτω από το εξώφυλλο"</string>
+    <string name="ui_follows_player_1_s">"Παίζει Τώρα • %1$s"</string>
+    <string name="set_music_video_full_bleed" formatted="false">"Βίντεο Μουσικής Πλήρους Οθόνης"</string>
+    <string name="ui_importing_listening_history" formatted="false">"Εισαγωγή ιστορικού ακρόασης"</string>
+    <string name="listenbrainz_local_history" formatted="false">"Ακούστε το ιστορικό Brainz σε αυτή τη συσκευή"</string>
+    <string name="set_lyrics_rotating_bg" formatted="false">"Φόντο Στίχων"</string>
+    <string name="ui_resume_import" formatted="false">"Συνέχιση εισαγωγής"</string>
+    <string name="stats_history_sub" formatted="false">"Αποθηκεύστε το πλήρες ιστορικό ακρόασης σας για offline Τοπικά στατιστικά στοιχεία. Διατηρούνται αρχικές ημερομηνίες. Συγχρονισμός και πάλι παραλείπονται διπλότυπα."</string>
+    <string name="set_stats_provider" formatted="false">"Πάροχος στατιστικών"</string>
+    <string name="ui_sync_history_to_local" formatted="false">"Συγχρονισμός ιστορικού με τοπικά"</string>
+    <string name="ui_unable_to_read_this_image" formatted="false">"Αδυναμία ανάγνωσης αυτής της εικόνας"</string>
+    <string name="set_display_and_offline">"Εμφάνιση &amp; Offline"</string>
+    <string name="set_bg_and_colors">"Background &amp; Colors"</string>
+    <string name="player_value_selected">"%1$s επιλέχθηκε"</string>
+    <string name="set_library_sub">"Τα τραγούδια %1$s κατεβασμένα • Εισαγωγές, διάταξη αρχικής οθόνης"</string>
+    <string name="player_value_already_added">"%1$s • Προστέθηκε ήδη"</string>
+    <string name="player_value_checking_contents">"%1$s • Έλεγχος περιεχομένων..."</string>
+    <string name="set_aligned_by_singer_side" formatted="false">"Ευθυγραμμισμένη από την πλευρά του τραγουδιστή"</string>
+    <string name="set_lyrics_center_alignment_label" formatted="false">"Κεντρο-ευθυγραμμισμένοι στίχοι"</string>
+    <string name="set_centered_on_screen" formatted="false">"Κεντραρισμένη στην οθόνη"</string>
+    <string name="dl_quality_ask_sub" formatted="false">"Επιλέξτε μια ποιότητα πριν από κάθε λήψη"</string>
+    <string name="dsd_mode_hint" formatted="false">"Επιλέξτε τον τρόπο ροής ήχου 1-bit DSD στη συσκευή αναπαραγωγής σας:"</string>
+    <string name="usb_volume_hint" formatted="false">"Επιλέξτε τον τρόπο ελέγχου της έντασης κατά την αποκλειστική αναπαραγωγή USB:"</string>
+    <string name="set_classic_bottom_player_card" formatted="false">"Κλασικό κάτω μέρος παίζει τώρα κάρτα"</string>
+    <string name="set_collaboration_and_social" formatted="false">"Συνεργασία &amp; Κοινωνική"</string>
+    <string name="set_collapse_app_icons" formatted="false">"Σύμπτυξη εικονιδίων εφαρμογών"</string>
+    <string name="set_collapse_transition_duration" formatted="false">"Σύμπτυξη διάρκειας μετάβασης"</string>
+    <string name="set_controls_and_layout" formatted="false">"Controls &amp; Layout"</string>
+    <string name="set_dsd_output_mode" formatted="false">"Λειτουργία Εξόδου Dsd"</string>
+    <string name="set_decimate_to_32_bit_float_pcm" formatted="false">"Δεκαδικός σε 32-bit επιπλεόντων PCM"</string>
+    <string name="usb_direct_sub" formatted="false">"Άμεση bit-τέλεια ροή σε DAC USB"</string>
+    <string name="player_exit_fullscreen_lyrics" formatted="false">"Έξοδος στίχων πλήρους οθόνης"</string>
+    <string name="set_expand_app_icons" formatted="false">"Ανάπτυξη εικονιδίων εφαρμογών"</string>
+    <string name="set_expand_transition_duration" formatted="false">"Επέκταση της διάρκειας μετάβασης"</string>
+    <string name="set_lyrics_button_mode" formatted="false">"Ενεργή λειτουργία αιωρούμενου κουμπιού • Κρυφή κάρτα"</string>
+    <string name="set_home_and_organization" formatted="false">"Home &amp; Οργανισμός"</string>
+    <string name="search_local_match" formatted="false">"ΤΟΠΙΚΟ ΜΗΤΡΩΟ"</string>
+    <string name="player_lyrics" formatted="false">"ΣΤΙΧΟΙ"</string>
+    <string name="set_line_by_line_synced_lyrics" formatted="false">"Γραμμή-από-γραμμή συγχρονισμένοι στίχοι"</string>
+    <string name="set_lyrics_and_sync" formatted="false">"Lyrics &amp; Sync"</string>
+    <string name="player_lyrics_size_value_percent">"Lyrics size: %1$s%%"</string>
+    <string name="player_minimize_player" formatted="false">"Ελαχιστοποίηση παίκτη"</string>
+    <string name="set_monet_color_presets" formatted="false">"Προεπιλογές Χρωμάτων Monet"</string>
+    <string name="set_monet_color" formatted="false">"Δυναμικό Χρώμα Monet"</string>
+    <string name="set_mono" formatted="false">"Μονόχρωμο"</string>
+    <string name="common_player_heading" formatted="false">"ΤΩΡΑ ΠΑΙΧΝΙΔΙΑ"</string>
+    <string name="set_bg_style" formatted="false">"Παίζοντας Φόντο"</string>
+    <string name="set_output_and_loudness" formatted="false">"Output &amp; Loudness"</string>
+    <string name="player_playing_queue" formatted="false">"ΧΡΟΝΟΣ ΠΑΙΧΝΙΔΙΟΥ"</string>
+    <string name="set_sync_status">"Κάτοπτρο λιστών αναπαραγωγής στο λογαριασμό σας • συγχρονισμένος με %1$s"</string>
+    <string name="set_karaoke_sub" formatted="false">"Συγχρονισμός &amp; karaoke σε πραγματικό χρόνο"</string>
+    <string name="player_repeat_all" formatted="false">"Επανάληψη όλων"</string>
+    <string name="player_repeat_off" formatted="false">"Επανάληψη ανενεργή"</string>
+    <string name="player_repeat_one" formatted="false">"Επανάληψη ενός"</string>
+    <string name="player_shuffle_off" formatted="false">"Τυχαία αναπαραγωγή ανενεργή"</string>
+    <string name="player_shuffle_on" formatted="false">"Τυχαία αναπαραγωγή ενεργή"</string>
+    <string name="search_top_album" formatted="false">"TOP ALBUM"</string>
+    <string name="search_top_artist" formatted="false">"TOP ARTIST"</string>
+    <string name="search_top_playlist" formatted="false">"TOP PLAYLIST"</string>
+    <string name="search_top_podcast" formatted="false">"TOP PODCAST"</string>
+    <string name="search_top_song" formatted="false">"TOP SONG"</string>
+    <string name="set_usb_dac_volume_mode" formatted="false">"Λειτουργία Έντασης Dac Usb"</string>
+    <string name="search_user" formatted="false">"ΧΡΗΣΤΗΣ"</string>
+    <string name="set_about_sub">"v%1$s • Γλώσσα, Κοινότητα, πηγαίος κώδικας"</string>
+    <string name="set_player_design">Στυλ Κουμπιού Αναπαραγωγής</string>
+    <string name="profile_picture_change">Αλλαγή εικόνας προφίλ</string>
+    <string name="player_minimize_video_to_16_9">Ελαχιστοποίηση βίντεο σε 16:9</string>
+    <string name="set_accent_color_label">Χρώμα έμφασης</string>
+    <string name="set_color_sub">%1$s · προκαθορισμένα και προσαρμοσμένα χρώματα</string>
+    <string name="set_value_with_detail">%1$s (%2$s)</string>
+    <string name="set_import_lastfm_sub">Εισαγωγή Last.fm scrobbles στο ListenBrainz</string>
+    <string name="local_duration_hours_min">%1$sh %2$sm</string>
+    <string name="local_duration_min">%1$s min</string>
+    <string name="pl_artist_album_track_count">"%1$s άλμπουμ • %2$s"</string>
+    <string name="player_value_best_for_smooth_sync">"%1$s • Καλύτερο για ομαλό συγχρονισμό"</string>
+    <string name="set_value_lossless_and_youtube">"%1$s • Απώλεια &amp; Youtube"</string>
+    <string name="pl_value_queued_next">"%1$s queued next"</string>
+    <string name="common_value_songs">"Τραγούδια %1$s"</string>
+    <string name="common_value_tracks">"%1$s tracks"</string>
+    <string name="common_1_song" formatted="false">"1 τραγούδι"</string>
+    <string name="common_1_track" formatted="false">"1 κομμάτι"</string>
+    <string name="set_active_custom_dj_blend_value_s">"Ενεργό • Προσαρμοσμένο μείγμα DJ (%1$ss)"</string>
+    <string name="set_automix_auto" formatted="false">"Ενεργή • Φράση-ταιριασμένη μετάβαση (αυτόματο)"</string>
+    <string name="set_auto_quality_sub" formatted="false">"Προσαρμόζεται στη σύνδεσή σας • Μέχρι την ποιότητα του Wi-Fi σας"</string>
+    <string name="player_add" formatted="false">"Προσθήκη"</string>
+    <string name="mod_add_server_sub" formatted="false">"Προσθήκη ενός άλλου διακομιστή συνεχούς ροής"</string>
+    <string name="player_add_another_copy" formatted="false">"Προσθήκη άλλου αντιγράφου"</string>
+    <string name="set_add_key" formatted="false">"Προσθήκη κλειδιού"</string>
+    <string name="set_add_streaming_addon" formatted="false">"Προσθήκη Πρόσθετου Ροής"</string>
+    <string name="player_add_to_value">"Προσθήκη στο %1$s"</string>
+    <string name="player_add_to_youtube_liked" formatted="false">"Προσθήκη στο YouTube Liked"</string>
+    <string name="auth_api_key_hint" formatted="false">"Προσθέστε πρώτα το κλειδί API σας και μετά συνδεθείτε."</string>
+    <string name="pl_added_value_tracks">"Προστέθηκαν κομμάτια %1$s"</string>
+    <string name="player_alignment" formatted="false">"Ευθυγράμμιση"</string>
+    <string name="player_already_liked" formatted="false">"Ήδη άρεσε"</string>
+    <string name="haptics_native_sub" formatted="false">"Android 12 + υλικό HapticGenerator σε συνδυασμό με τον ήχο HAL"</string>
+    <string name="player_android_native_haptics" formatted="false">"Αρρενωπή ιθαγενική απτική"</string>
+    <string name="profile_settings_sub" formatted="false">"Προτιμήσεις εφαρμογών και επιλογές ήχου"</string>
+    <string name="set_scrobbler_browser_approval_sub" formatted="false">"Εγκρίνετε στον περιηγητή σας. Μπορείτε να αποσυνδεθείτε οποιαδήποτε στιγμή - Τα στατιστικά συνεχίζουν να λειτουργούν τοπικά."</string>
+    <string name="set_prefer_canvas_sub" formatted="false">"Ρωτήστε το Spotify πρώτα, πριν από το Apple Music, Tidal και κοινότητα έργα τέχνης"</string>
+    <string name="player_audio_controls" formatted="false">"Στοιχεία ελέγχου ήχου"</string>
+    <string name="set_automix" formatted="false">"AutoMix"</string>
+    <string name="set_autoplay_similar_songs" formatted="false">"Αυτόματη αναπαραγωγή παρόμοιων τραγουδιών"</string>
+    <string name="player_back_to_player" formatted="false">"Επιστροφή στον παίκτη"</string>
+    <string name="haptics_medium_sub" formatted="false">"Ισορροπημένο παλμό 65% συντονισμένο για τυπικό ρυθμό"</string>
+    <string name="haptics_balanced_sub" formatted="false">"Ισορροπημένοι παλμοί για καθημερινή ακρόαση."</string>
+    <string name="player_bass_0db_punch" formatted="false">"Μπάσο: 0DB Punch!"</string>
+    <string name="player_bass_0db_unity" formatted="false">"Bass: 0dB Unity"</string>
+    <string name="player_bass_18db_cut" formatted="false">"Bass: -18dB Cut"</string>
+    <string name="player_bass_18db_duck" formatted="false">"Μπάσο: -18dB Πάπια"</string>
+    <string name="set_haptics_mode_bass_and_beats" formatted="false">"Μπάσο &amp; Beats"</string>
+    <string name="player_bass_ducked" formatted="false">"Μπάσο: Παμμένα"</string>
+    <string name="set_automix_sub" formatted="false">"Beat-matched αναμιγνύει όταν τα τραγούδια επιτρέπονται, καθαρίζει σβήνει όταν δεν"</string>
+    <string name="set_button_player" formatted="false">"Κουμπί που αναπαράγεται"</string>
+    <string name="dl_cd_quality" formatted="false">"CD χωρίς απώλειες (16- bit / 44.1 kHz FLAC)"</string>
+    <string name="set_mobile_quality" formatted="false">"Ποιότητα ροής κινητής τηλεφωνίας"</string>
+    <string name="player_center" formatted="false">"Κέντρο"</string>
+    <string name="set_change" formatted="false">"Αλλαγή"</string>
+    <string name="player_checking" formatted="false">"Έλεγχος"</string>
+    <string name="set_checking_github_releases" formatted="false">"Checking GitHub releases..."</string>
+    <string name="player_choose_a_different_video" formatted="false">"Επιλέξτε ένα διαφορετικό βίντεο"</string>
+    <string name="player_choose_a_video" formatted="false">"Επιλέξτε ένα βίντεο"</string>
+    <string name="pl_choose" formatted="false">"Επιλέξτε μία ή περισσότερες λίστες αναπαραγωγής"</string>
+    <string name="set_quality_hint" formatted="false">"Επιλέξτε την προτιμώμενη ποιότητα για αυτή τη σύνδεση"</string>
+    <string name="player_choose_video" formatted="false">"Επιλογή βίντεο"</string>
+    <string name="profile_clashprojects_on_telegram" formatted="false">"\@clashprojects στο Telegram"</string>
+    <string name="profile_clashprojects_support" formatted="false">"Υποστήριξη ClashProjects"</string>
+    <string name="player_close_video" formatted="false">"Κλείσιμο βίντεο"</string>
+    <string name="player_close_video_show_album_art" formatted="false">"Κλείσιμο βίντεο, εμφάνιση εξώφυλλου άλμπουμ"</string>
+    <string name="profile_community_and_discussions" formatted="false">"Community &amp; discussions"</string>
+    <string name="set_connect_an_account_first" formatted="false">"Συνδέστε πρώτα έναν λογαριασμό"</string>
+    <string name="set_account" formatted="false">"Σύνδεση Λογαριασμού Spotify"</string>
+    <string name="mod_connect_sub" formatted="false">"Συνδεθείτε με την προσωπική ή προσαρμοσμένη διεύθυνση URL του Addon server σας"</string>
+    <string name="profile_connect_with_us" formatted="false">"Συνδεθείτε μαζί μας"</string>
+    <string name="set_connected" formatted="false">"Συνδεδεμένο"</string>
+    <string name="set_connected_sp_dc" formatted="false">"Συνδεδεμένο (sp_dc)"</string>
+    <string name="set_connecting_to_last_fm" formatted="false">"Σύνδεση στο Last.fm…"</string>
+    <string name="player_no_related" formatted="false">"Αδύνατη η εύρεση των σχετικών κομματιών"</string>
+    <string name="player_cue_value_ms">"Cue: +%1$sms"</string>
+    <string name="player_cue_beat_1" formatted="false">"Κύβος: Χτύπημα 1"</string>
+    <string name="set_current_version_value">"Τρέχουσα έκδοση: %1$s"</string>
+    <string name="set_data_saver_96_kbps_he_aac" formatted="false">"Εξοικονόμηση δεδομένων (96 kbps HE-AAC)"</string>
+    <string name="haptics_bass_sub" formatted="false">"Βαθύ μπάσο &amp; drum επιτυχίες · 40–130 Hz"</string>
+    <string name="pl_device_audio" formatted="false">"Ήχος Συσκευής"</string>
+    <string name="set_disabled" formatted="false">"Απενεργοποιημένο"</string>
+    <string name="set_disconnect_spotify" formatted="false">"Αποσύνδεση Spotify?"</string>
+    <string name="player_dismiss_error" formatted="false">"Σφάλμα παράκαμψης"</string>
+    <string name="set_atmos_sub" formatted="false">"Dolby Atmos (Spatial Immersive Audio)"</string>
+    <string name="profile_do_not_show_again" formatted="false">"Να μην εμφανιστεί ξανά"</string>
+    <string name="common_downloads" formatted="false">"Λήψεις"</string>
+    <string name="player_echo_freeze_tail" formatted="false">"ECHO FREEZE TAIL"</string>
+    <string name="set_edit_streaming_addon" formatted="false">"Επεξεργασία Πρόσθετου Ροής"</string>
+    <string name="set_enabled" formatted="false">"Ενεργοποιημένο"</string>
+    <string name="player_engine_routing" formatted="false">"Δρομολόγηση κινητήρα"</string>
+    <string name="set_engine_routing" formatted="false">"Δρομολόγηση Κινητήρα"</string>
+    <string name="mod_service_url_hint" formatted="false">"Εισάγετε τη διεύθυνση URL της προσωπικής υπηρεσίας πρόσθετου (π.χ. http://10.0.2.2:8787/a/&lt;token&gt;/ ή προσαρμοσμένος υπολογιστής):"</string>
+    <string name="player_exit_fullscreen" formatted="false">"Έξοδος Πλήρους Οθόνης"</string>
+    <string name="set_canvas_sub" formatted="false">"Λήψη και αναπαραγωγή οπτικών βίντεο βρόχου του Spotify στο παρασκήνιο"</string>
+    <string name="player_find_the_right_video" formatted="false">"Βρείτε το σωστό βίντεο"</string>
+    <string name="player_finding_related">"Εύρεση παρόμοιων τραγουδιών για %1$s…"</string>
+    <string name="player_focus_mode" formatted="false">"Λειτουργία εστίασης"</string>
+    <string name="player_free" formatted="false">"Δωρεάν"</string>
+    <string name="haptics_strong_sub" formatted="false">"Πλήρης 100% κλωτσιά για βαριά μπάσο σταγόνες &amp; παροδικά"</string>
+    <string name="player_full_hd" formatted="false">"Πλήρης HD"</string>
+    <string name="haptics_full_range_sub" formatted="false">"Πλήρες εύρος βρύσες και ρυθμικές υφές"</string>
+    <string name="haptics_strong_pulses" formatted="false">"Πλήρης αντοχή παλμούς για μπάσο σταγόνες."</string>
+    <string name="player_fullscreen_lyrics" formatted="false">"Στίχοι πλήρους οθόνης"</string>
+    <string name="profile_get_better_recommendations" formatted="false">"Βελτιωμένες συστάσεις"</string>
+    <string name="set_community_support_sub" formatted="false">"Αποκτήστε βοήθεια σε πραγματικό χρόνο, αναφέρετε σφάλματα, ανακαλύψτε νέες κυκλοφορίες και συνδεθείτε απευθείας με την κοινότητα των προγραμματιστών."</string>
+    <string name="set_haptic_mode" formatted="false">"Απτική Λειτουργία"</string>
+    <string name="haptics_usb_paused" formatted="false">"Haptics αναστέλλεται ενώ η παράκαμψη Bit-Perfect USB DAC είναι ενεργή"</string>
+    <string name="set_hardware" formatted="false">"Υλικό"</string>
+    <string name="haptics_auto_sub" formatted="false">"Υλικό HapticGenerator για ολόκληρο τραγούδι. DSP για φιλτραρισμένες λειτουργίες"</string>
+    <string name="haptics_dsp_fallback" formatted="false">"Μη διαθέσιμο υλικό · χρησιμοποιώντας το DSP"</string>
+    <string name="set_hi_res_24_bit_192_khz_flac" formatted="false">"Hi-Res (24-bit / 192 kHz FLAC)"</string>
+    <string name="set_hi_res_24_bit_96_khz_flac" formatted="false">"Hi-Res (24-bit / 96 kHz FLAC)"</string>
+    <string name="set_hi_res_audio" formatted="false">"Ήχος Hi-Res"</string>
+    <string name="set_hi_res_audio_max" formatted="false">"Hi-Res Ήχος (Μέγιστο)"</string>
+    <string name="set_hi_res_lossless" formatted="false">"Απώλεια Hi-Res"</string>
+    <string name="set_hide" formatted="false">"Απόκρυψη"</string>
+    <string name="player_high_definition" formatted="false">"Υψηλή Ορισμός"</string>
+    <string name="player_hpf_value_hz_q_1_35">"HPF: %1$sHz (Q=1.35)"</string>
+    <string name="set_http_addon" formatted="false">"HTTP Addon"</string>
+    <string name="set_token" formatted="false">"Εισαγωγή διακριτικού sp_dc"</string>
+    <string name="set_import_sub" formatted="false">"Εισαγάγετε τις λίστες αναπαραγωγής του Spotify και τα αγαπά τραγούδια στη βιβλιοθήκη αυτής της εφαρμογής"</string>
+    <string name="player_in_app_volume" formatted="false">"Ένταση Έντασης Εφαρμογών"</string>
+    <string name="set_jam_session_info">"Σε Συνεδρία: #%1$s • %2$s ακούγοντας μαζί"</string>
+    <string name="player_pitch_sub" formatted="false">"Ανεξάρτητος ρυθμός και τέντωμα βήματος"</string>
+    <string name="set_india" formatted="false">"Ινδία"</string>
+    <string name="player_intensity" formatted="false">"Ένταση"</string>
+    <string name="profile_join_support" formatted="false">"Υποστήριξη Συμμετοχής"</string>
+    <string name="set_sync_library_sub" formatted="false">"Κρατήστε τη βιβλιοθήκη YT Music συγχρονισμένη με το LastWave"</string>
+    <string name="player_kick_cue_value_ms">"KICK CUE +%1$sms"</string>
+    <string name="auth_lastfm_password_privacy_sub" formatted="false">"Το Last.fm επιτρέπει μόνο scrobbling μέσω υπογεγραμμένης συνεδρίας και ο μόνος τρόπος για να αποκτήσετε ένα χωρίς πρόγραμμα περιήγησης είναι με τον κωδικό πρόσβασής σας. Αποστέλλεται μία φορά, απευθείας στο Last.fm μέσω HTTPS, και δεν αποθηκεύτηκε ποτέ."</string>
+    <string name="set_sync_retry" formatted="false">"Το τελευταίο πέρασμα απέτυχε - θα ξαναπροσπαθήσει αυτόματα"</string>
+    <string name="profile_lastwave_discord" formatted="false">"LastWave Discord"</string>
+    <string name="haptics_vocals_sub" formatted="false">"Φράση κύριων φωνητικών · 300–3.200 Hz"</string>
+    <string name="player_likely_match" formatted="false">" • πιθανό ταίριασμα"</string>
+    <string name="player_linked" formatted="false">"Συνδεδεμένο"</string>
+    <string name="jam_listen_together" formatted="false">"ΑΚΟΥΣΤΕ ΤΟΥΓΑΛΟ"</string>
+    <string name="common_listening_stats" formatted="false">"Στατιστικά ακρόασης"</string>
+    <string name="youtube_login_personalization_sub" formatted="false">"Συνδεθείτε στο YouTube Music, ή δημιουργήστε έναν δωρεάν λογαριασμό, για να αποκτήσετε εξατομικευμένα τραγούδια και ουρές."</string>
+    <string name="set_data_saver_sub" formatted="false">"Χαμηλός ρυθμός ήχου για μείωση χρήσης δεδομένων κινητής τηλεφωνίας"</string>
+    <string name="player_lpf_value_hz">"LPF: %1$sHz"</string>
+    <string name="player_lpf_20khz_open" formatted="false">"LPF: 20kHz Open"</string>
+    <string name="player_lyrics_options" formatted="false">"Επιλογές στίχων"</string>
+    <string name="common_lyrics_style" formatted="false">"Στυλ στίχων"</string>
+    <string name="profile_material_you_apps" formatted="false">"Υλικό Που Εφαρμογές"</string>
+    <string name="profile_material_you_channel" formatted="false">"Υλικό Κανάλι Σας"</string>
+    <string name="player_minimize_to_player" formatted="false">"Ελαχιστοποίηση στην αναπαραγωγή τώρα"</string>
+    <string name="set_more_from_us" formatted="false">"Περισσότερα από εμάς"</string>
+    <string name="common_music_haptics" formatted="false">"Απτική Μουσική"</string>
+    <string name="haptics_native_filters" formatted="false">"Εγγενής για ολόκληρο το τραγούδι; DSP για φίλτρα"</string>
+    <string name="profile_browser_hint" formatted="false">"Δεν υπάρχει διαθέσιμο πρόγραμμα περιήγησης για άνοιγμα συνδέσμου"</string>
+    <string name="profile_no_browser" formatted="false">"Δεν υπάρχει διαθέσιμη εφαρμογή προγράμματος περιήγησης ή Telegram"</string>
+    <string name="video_no_match_hint" formatted="false">"Δεν βρέθηκαν πιθανά αποτελέσματα. Επικολλήστε τον ακριβή σύνδεσμο YouTube παραπάνω."</string>
+    <string name="pl_create_hint" formatted="false">"Δεν υπάρχουν λίστες αναπαραγωγής ακόμα. Δημιουργήστε την πρώτη σας λίστα παρακάτω."</string>
+    <string name="profile_ok_thanks" formatted="false">"Εντάξει, ευχαριστώ"</string>
+    <string name="set_local_stats_sub" formatted="false">"Προαιρετικά • Τα στατιστικά χρησιμοποιούν τοπική ακρόαση όταν αποσυνδέονται"</string>
+    <string name="player_origin" formatted="false">"Καταγωγή"</string>
+    <string name="set_token_sub" formatted="false">"Επικολλήστε ένα cookie συνεδρίας από το πρόγραμμα περιήγησής σας αντί να συνδεθείτε εδώ"</string>
+    <string name="video_link_hint" formatted="false">"Επικόλληση συνδέσμου YouTube ή αναγνωριστικού βίντεο 11 χαρακτήρων"</string>
+    <string name="player_pause_on_battery_saver" formatted="false">"Παύση στην εξοικονόμηση μπαταρίας"</string>
+    <string name="set_pause_on_battery_saver" formatted="false">"Παύση στην Εξοικονόμηση μπαταρίας"</string>
+    <string name="haptics_usb_paused_label" formatted="false">"Παύση (Αποκλειστικό ενεργό USB DAC)"</string>
+    <string name="set_bit_perfect_paused" formatted="false">"Παύση ενώ το Bit-Perfect είναι ενεργοποιημένο"</string>
+    <string name="haptics_paused" formatted="false">"Παύση ενώ η παράκαμψη DAC Bit-Perfect USB είναι ενεργή"</string>
+    <string name="haptics_sub" formatted="false">"Φυσικός συγχρονισμός ρυθμού μέσω απτικής μηχανής"</string>
+    <string name="set_haptics_sub" formatted="false">"Συγχρονισμός φυσικού ρυθμού μέσω απτικού κινητήρα του τηλεφώνου"</string>
+    <string name="set_haptics_active" formatted="false">"Συγχρονισμός φυσικού ρυθμού μέσω απτικού κινητήρα του τηλεφώνου (Active)"</string>
+    <string name="video_pick_hint">"Επιλέξτε το σωστό ανέβασμα για %1$s. Η επιλογή σας είναι αποθηκευμένη για αυτό το τραγούδι."</string>
+    <string name="player_pitch" formatted="false">"Τόνος"</string>
+    <string name="player_play_music" formatted="false">"Αναπαραγωγή μουσικής"</string>
+    <string name="player_playback_speed" formatted="false">"Ταχύτητα Αναπαραγωγής"</string>
+    <string name="set_auto_upgrade_hi_res" formatted="false">"Έναρξη αναπαραγωγής"</string>
+    <string name="set_playback_and_ui" formatted="false">"Αναπαραγωγή &amp; UI"</string>
+    <string name="pl_playlist_saved" formatted="false">"Η λίστα αποθηκεύτηκε!"</string>
+    <string name="player_precision_dsp_active" formatted="false">"DSP ακριβείας ενεργή"</string>
+    <string name="set_haptics_dsp" formatted="false">"Ακρίβεια Media3 DSP κινητήρα ενεργό"</string>
+    <string name="haptics_dsp_sub" formatted="false">"Ακρίβεια Media3 παροδικός αναλυτής (συνεπής σε όλες τις συσκευές)"</string>
+    <string name="set_prefer_canvas" formatted="false">"Προτίμηση Του Spotify Καμβά"</string>
+    <string name="haptics_battery_sub" formatted="false">"Διατηρεί την μπαταρία όταν το Android Power Saver είναι ενεργό"</string>
+    <string name="player_quad_hd_2k" formatted="false">"Quad HD 2K"</string>
+    <string name="player_queue_mix_count">"Η ουρά άλλαξε σε ένα μείγμα από τραγούδια %1$s"</string>
+    <string name="common_quick_actions" formatted="false">"Γρήγορες Ενέργειες"</string>
+    <string name="set_rejected_value">"Απορρίφθηκε: %1$s"</string>
+    <string name="player_remove_from_youtube_liked" formatted="false">"Αφαίρεση από το YouTube Liked"</string>
+    <string name="player_reset_speed_and_pitch" formatted="false">"Επαναφορά ταχύτητας και βήματος"</string>
+    <string name="set_restore_backup" formatted="false">"Επαναφορά αντιγράφου ασφαλείας?"</string>
+    <string name="set_search_downloaded_albums" formatted="false">"Αναζήτηση ληφθέντων άλμπουμ..."</string>
+    <string name="set_search_downloaded_artists" formatted="false">"Αναζήτηση κατεβασμένων καλλιτεχνών..."</string>
+    <string name="search_search_for_value">"Αναζήτηση για \"%1$s\""</string>
+    <string name="pl_search_playlists" formatted="false">"Αναζήτηση λιστών αναπαραγωγής..."</string>
+    <string name="set_search_songs_artists_albums" formatted="false">"Αναζήτηση τραγουδιών, καλλιτεχνών, άλμπουμ..."</string>
+    <string name="player_searching_youtube_for_value">"Αναζήτηση στο YouTube για %1$s…"</string>
+    <string name="set_download_format_sub" formatted="false">"Select offline audio resolution &amp; bit depth"</string>
+    <string name="set_sync_playlists_sub" formatted="false">"Επιλεγμένες λίστες αναπαραγωγής καθρέφτη στο λογαριασμό σας, 24/7"</string>
+    <string name="set_services_and_add_ons" formatted="false">"Υπηρεσίες &amp; Πρόσθετα"</string>
+    <string name="set_session_token" formatted="false">"Διακριτικό Συνεδρίας"</string>
+    <string name="set_account_sub" formatted="false">"Συνδεθείτε για να ενεργοποιήσετε την επίσημη Spotify Canvas βίντεο βρόχους &amp; βιβλιοθήκη συγχρονισμού"</string>
+    <string name="set_crossfade_time">"Smooth transition between tracks • %1$s sec"</string>
+    <string name="set_spatial_audio_sub" formatted="false">"Χωρικό Immersive Audio • Master Audio"</string>
+    <string name="player_speed_and_pitch" formatted="false">"Ταχύτητα &amp; Πίσσα"</string>
+    <string name="set_spotify_account" formatted="false">"Λογαριασμός Spotify"</string>
+    <string name="set_canvas" formatted="false">"Spotify Canvas (βίντεο υποβάθρου looping)"</string>
+    <string name="set_standard_320_kbps_mp3" formatted="false">"Πρότυπο (320 kbps MP3)"</string>
+    <string name="player_standard_definition" formatted="false">"Τυπική Ορισμός"</string>
+    <string name="set_standard_quality" formatted="false">"Τυπική Ποιότητα"</string>
+    <string name="player_standby_deck_empty" formatted="false">"Κενή Τράπουλα Σε Αναμονή"</string>
+    <string name="common_statistics" formatted="false">"Στατιστικά"</string>
+    <string name="set_radio_off_sub" formatted="false">"Σταμάτημα όταν τελειώνει η ουρά αναμονής: τίποτα δεν προστίθεται αυτόματα"</string>
+    <string name="profile_stream_to_tv_or_speaker" formatted="false">"Μεταδώστε στην τηλεόραση ή στο ηχείο"</string>
+    <string name="set_streaming_addons" formatted="false">"Πρόσθετα Ροής"</string>
+    <string name="set_haptics_light_sub" formatted="false">"Λεπτός παλμός 35% για χαλαρή ακρόαση"</string>
+    <string name="haptics_light_pulses" formatted="false">"Λεπτοί παλμοί για χαλαρή ακρόαση."</string>
+    <string name="haptics_battery_hint" formatted="false">"Αναστολή απτικών για εξοικονόμηση ενέργειας"</string>
+    <string name="player_sync_offset" formatted="false">"Μετατόπιση συγχρονισμού"</string>
+    <string name="set_sync_playlist_json" formatted="false">"Συγχρονισμός λίστας αναπαραγωγής JSON?"</string>
+    <string name="set_sync_playlist_progress">"Συγχρονισμός %1$s/%2$s • %3$s"</string>
+    <string name="set_system_and_about" formatted="false">"Σύστημα &amp; Σχετικά"</string>
+    <string name="player_tail_55_freeze" formatted="false">"Ουρά: 55% Πάγωμα"</string>
+    <string name="player_tail_dry" formatted="false">"Ουρά: Ξηρό"</string>
+    <string name="profile_take_me_to_yt_music_login" formatted="false">"Πηγαίνετε μου στο YT Music login"</string>
+    <string name="mod_parallel_sources_sub" formatted="false">"Λήψη αιτημάτων απευθείας από προσωπικές ή κοινοτικές υπηρεσίες Addon. Πολλαπλά ενεργοποιημένα ερωτήματα πρόσθετων ταυτόχρονα για την καλύτερη ροή ήχου."</string>
+    <string name="set_tap_to_download_value">"Πατήστε για λήψη %1$s"</string>
+    <string name="set_tap_to_download_new_version" formatted="false">"Πατήστε για λήψη νέας έκδοσης"</string>
+    <string name="set_tap_to_manage_session" formatted="false">"Πατήστε για να διαχειριστείτε τη συνεδρία"</string>
+    <string name="player_tap_to_retry" formatted="false">"Πατήστε για επανάληψη"</string>
+    <string name="profile_telegram_support" formatted="false">"Υποστήριξη Telegram"</string>
+    <string name="player_tempo_and_pitch_linked" formatted="false">"Συνδεδεμένο Tempo &amp; pitch"</string>
+    <string name="player_text_size" formatted="false">"Μέγεθος κειμένου"</string>
+    <string name="pl_merge_confirm">"Αυτό θα συγχωνεύσει %1$s λίστα αναπαραγωγής από το τοπικό αρχείο JSON και θα επανασυνδέσει τον αυτόματο συγχρονισμό."</string>
+    <string name="spotify_disconnect_confirm" formatted="false">"Αυτό θα αφαιρέσει τη συνεδρία σας στο Spotify και θα σας αποσυνδεθεί. Το Spotify Canvas βρόχους και οι συγχρονισμένες λίστες αναπαραγωγής θα απενεργοποιηθούν μέχρι να επανασυνδεθείτε."</string>
+    <string name="set_backup_replace_confirmation">"Αυτό θα αντικαταστήσει τα τρέχοντα δεδομένα σας με %1$s λίστα αναπαραγωγής και όλες τις ρυθμίσεις από το αρχείο αντιγράφου ασφαλείας."</string>
+    <string name="player_track_count_unavailable" formatted="false">"Αριθμός κομματιών μη διαθέσιμος"</string>
+    <string name="set_transition_duration" formatted="false">"Διάρκεια Μετάβασης"</string>
+    <string name="player_ultra_hd_4k" formatted="false">"Ultra HD 4K"</string>
+    <string name="haptics_fallback" formatted="false">"Μη διαθέσιμο σε αυτό το υλικό (επαναφορά στο DSP)"</string>
+    <string name="pl_unknown_album" formatted="false">"Άγνωστο Άλμπουμ"</string>
+    <string name="pl_unknown_artist" formatted="false">"Άγνωστος Καλλιτέχνης"</string>
+    <string name="set_unreachable_value">"Απρόσιτο: %1$s"</string>
+    <string name="dl_hires_quality_sub" formatted="false">"Έως 24-bit / 192 kHz • Lossless FLAC"</string>
+    <string name="dl_studio_quality_sub" formatted="false">"Έως 24-bit / 192 kHz • Studio Master FLAC"</string>
+    <string name="set_up_to_320_kbps_mp3_aac" formatted="false">"Έως 320 kbps • MP3 / AAC"</string>
+    <string name="set_update_available" formatted="false">"Διαθέσιμη Ενημέρωση!"</string>
+    <string name="set_update_available_value_v_value">"Διαθέσιμη ενημέρωση (%1$s) • v%2$s"</string>
+    <string name="set_update_ready_value">"Ενημέρωση Έτοιμη (%1$s)"</string>
+    <string name="player_use_this_link" formatted="false">"Χρησιμοποιήστε αυτόν τον σύνδεσμο"</string>
+    <string name="set_version_value">"Έκδοση %1$s"</string>
+    <string name="update_install_ready">"Η έκδοση %1$s είναι έτοιμη για εγκατάσταση"</string>
+    <string name="set_vibration_intensity" formatted="false">"Ένταση Δόνησης"</string>
+    <string name="player_video" formatted="false">"Βίντεο"</string>
+    <string name="player_video_id_value">"Αναγνωριστικό Βίντεο: %1$s"</string>
+    <string name="player_video_search_failed" formatted="false">"Η αναζήτηση βίντεο απέτυχε"</string>
+    <string name="player_vocals_only" formatted="false">"Μόνο φωνητικά"</string>
+    <string name="player_audio_sub" formatted="false">"Όγκος, άνευ ραφής μεταβάσεις &amp; ταχύτητα"</string>
+    <string name="auth_browser_wait" formatted="false">"Waiting for approval in the browser…"</string>
+    <string name="set_radio_on_sub" formatted="false">"Όταν τελειώσει η ουρά, συνεχίστε να παίζετε παρόμοια τραγούδια"</string>
+    <string name="player_whole_song" formatted="false">"Όλο το τραγούδι"</string>
+    <string name="set_wifi_streaming_quality_label" formatted="false">"Ποιότητα ροής Wi-Fi"</string>
+    <string name="set_import" formatted="false">"Οι Λίστες Spotify"</string>
+    <string name="profile_top_artists_tracks_recaps" formatted="false">"Οι κορυφαίοι καλλιτέχνες, κομμάτια &amp; recaps"</string>
+    <string name="set_youtube_music_account" formatted="false">"Λογαριασμός Μουσικής Youtube"</string>
+    <string name="set_download_quality_fallback_sub" formatted="false">"Οι λήψεις YouTube Music είναι αυστηρά όπως (ποτέ αναβαθμίσεις). Οι λήψεις Dolby Atmos μόνο όταν είναι επιλεγμένες — αλλιώς δεν γίνεται ποτέ λήψη. Ο Atmos επιστρέφει στο Hi-Res → CD → 320 kbps → YouTube."</string>
+    <string name="set_streaming_quality_fallback_sub" formatted="false">"Το YouTube Music παίζει αυστηρά όπως είναι (ποτέ αναβαθμίσεις). Dolby Atmos παίζει μόνο όταν είναι επιλεγμένο — αλλιώς δεν παίζει ποτέ. Ο Atmos πέφτει πίσω στο Hi-Res → CD → 320 kbps → YouTube."</string>
+    <string name="player_youtube_video_link_or_id" formatted="false">"Σύνδεσμος βίντεο YouTube ή ID"</string>
+    <string name="pl_value_folders">"Φάκελοι %1$s"</string>
+    <string name="dl_song_artist_storage_summary">"τραγούδια %1$s • καλλιτέχνες %2$s • %3$s"</string>
+    <string name="set_20s">"20δ"</string>
+    <string name="set_30s">"30δ"</string>
+    <string name="addon_active_connected">Ενεργός και συνδεδεμένος</string>
+    <string name="addon_active_connected_info">Ενεργό και συνδεδεμένο • %1$s</string>
+    <string name="lyrics_contribute">Συνεισφέρετε στίχους</string>
+    <string name="lyrics_contribute_on">Μοιραστείτε συγχρονισμένους στίχους και κώδικες τραγουδιών που βρίσκει η εφαρμογή στο LastWave Lyrics</string>
+    <string name="lyrics_contribute_off">Τίποτα δεν έχει κοινοποιηθεί</string>
+    <string name="jiosaavn_enabled_sub">Ενεργοποιημένο • εγγενής εναλλακτική JioSaavn</string>
+    <string name="jiosaavn_disabled_sub">Απενεργοποιημένο • Το JioSaavn δεν θα χρησιμοποιηθεί</string>
+    <!-- Listening statistics. Translations are managed through Crowdin. -->
+    <string name="stats_refresh">Ανανέωση στατιστικών</string>
+    <string name="stats_loading">Ανάγνωση του ιστορικού ακρόασης</string>
+    <string name="stats_retry">Προσπαθήστε ξανά</string>
+    <string name="stats_plays">Παίζει</string>
+    <string name="stats_recorded_time">Χρόνος εγγραφής</string>
+    <string name="stats_active_days">Ενεργές ημέρες</string>
+    <string name="stats_syncing">Syncing ListenBrainz history</string>
+    <string name="stats_import_title">ListenBrainz -&gt; Τοπικά δεδομένα</string>
+    <string name="stats_import_hint">Εισαγάγετε ListenBrainz σας ακούει απευθείας στα τοπικά στατιστικά.</string>
+    <string name="stats_empty">Η επόμενη ακρόασή σας ξεκινά την ιστορία</string>
+    <string name="stats_empty_local">Αναπαραγωγή μουσικής στο LastWave, ή αποθήκευση του ιστορικού σας ListenBrainz από τις Ρυθμίσεις -&gt; Scrobblers -&gt; ListenBrainz.</string>
+    <string name="stats_empty_remote">Δεν υπάρχει καμία ημερομηνία ακρόασης σε αυτό το εύρος. Δοκιμάστε όλη την ώρα ή επιλέξτε μια άλλη πηγή.</string>
+    <string name="stats_timeline">Χρονολόγιο ακρόασης</string>
+    <string name="stats_bar_hint">Πατήστε μια μπάρα για να δείτε την τιμή της</string>
+    <string name="stats_sessions_title">Πληροφορίες συνεδρίας</string>
+    <string name="stats_sessions">Συνεδρίες</string>
+    <string name="stats_avg_session">Μέση συνεδρία</string>
+    <string name="stats_longest">Μεγαλύτερο</string>
+    <string name="stats_best_day">Καλύτερη μέρα</string>
+    <string name="stats_rotation">Περιστροφή εστίασης</string>
+    <string name="stats_on_repeat">Κατά την επανάληψη</string>
+    <string name="stats_provider">Επιλογή παρόχου στατιστικών</string>
+    <string name="stats_top_share">Κορυφαίο 3 μερίδιο</string>
+    <string name="stats_records">Προσωπικά αρχεία</string>
+    <string name="stats_best_week">Καλύτερη εβδομάδα</string>
+    <string name="stats_best_month">Καλύτερος μήνας</string>
+    <string name="stats_longest_streak">Μακρύτερο σερί</string>
+    <string name="stats_weekly_rhythm">Εβδομαδιαίος ρυθμός</string>
+    <string name="stats_weekday_avg">Μέσος όρος εβδομάδας</string>
+    <string name="stats_weekend_avg">Μέσος όρος Σαββατοκύριακου</string>
+    <string name="stats_month_compare">Αυτός ο μήνας έναντι τελευταίου</string>
+    <string name="stats_this_month">Αυτό το μήνα</string>
+    <string name="stats_last_month">Προηγούμενος μήνας</string>
+    <string name="stats_hourly_rhythm">Ωριαίος ρυθμός</string>
+    <string name="stats_hourly_hint">Συχνότητα ακρόασης ανά ώρα σε όλες τις ηχογραφημένες συνεδρίες.</string>
+    <string name="stats_heatmap">Τελευταίες 12 εβδομάδες</string>
+    <string name="stats_heatmap_hint">Ημερήσια δραστηριότητα ακρόασης κατά τη διάρκεια των τελευταίων 3 μηνών.</string>
+    <string name="stats_less">Λιγότερα</string>
+    <string name="stats_more">Περισσότερα</string>
+    <string name="stats_consistency">Rhythm &amp; Consistency</string>
+    <string name="stats_consistency_hint">Ανάλυση εμπνευσμένης ροής Sleep tracker</string>
+    <string name="stats_score">Βαθμολογία</string>
+    <string name="stats_avg_session_title">Μέσος Όρος Συνεδρίας</string>
+    <string name="stats_streak">Σερί</string>
+    <string name="stats_active_days_title">Ενεργές Ημέρες</string>
+    <string name="stats_stages">Στάδια Ακρόασης</string>
+    <string name="stats_stages_hint">Βαθιά εστίαση εναντίον καθημερινής ροής εναντίον ανακάλυψης</string>
+    <string name="stats_session_rate">%1$d (%2$s/ημέρα)</string>
+    <string name="stats_rotation_count">%1$d tracks · %2$s avg plays</string>
+    <string name="stats_top_track">Κορυφαίο κομμάτι (%1$d%%)</string>
+    <string name="stats_no_songs">Δεν υπάρχουν διαθέσιμες κατατάξεις τραγουδιού για αυτό το εύρος.</string>
+    <string name="stats_no_artists">Δεν υπάρχουν διαθέσιμες κατατάξεις καλλιτέχνη για αυτό το εύρος.</string>
+    <string name="stats_no_albums">Δεν υπάρχουν διαθέσιμες κατατάξεις άλμπουμ για αυτό το εύρος.</string>
+    <string name="stats_no_genres">Δεν υπάρχουν διαθέσιμες ταξινομήσεις είδους για αυτό το εύρος.</string>
+    <!-- Keep mood resources in a source file collected by Crowdin. -->
+    <string name="moods_title">Διαθέσεις &amp; είδη</string>
+    <string name="moods_open_all">Περιήγηση σε όλες τις διαθέσεις και τα είδη</string>
+    <string name="moods_load_failed">Δεν ήταν δυνατή η φόρτωση αυτής της σελίδας. Δοκιμάστε ξανά.</string>
+    <string name="moods_empty">Τίποτα εδώ τώρα. Προσπαθήστε ξανά αργότερα.</string>
+    <string name="moods_retry">Επανάληψη</string>
+    <string name="moods_loading">Φόρτωση διαθέσεων και ειδών</string>
+</resources>

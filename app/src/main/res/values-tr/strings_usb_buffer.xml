@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="set_usb_buffer_title">USB Arabelleği</string>
+    <string name="set_usb_buffer_ms">%1$d ms</string>
+    <string name="set_usb_buffer_reset">Varsayılana sıfırla</string>
+    <string name="set_usb_buffer_description">LastWave\'in USB Özel Çıkışı için ne kadar ses kuyruklayacağını kontrol eder. Daha büyük bir arabellek ses kesintilerini önlemeye yardımcı olabilir, ancak duraklatma ve sarma daha yavaş yanıt verebilir. Varsayılan değer %1$d ms\'dir.</string>
+</resources>

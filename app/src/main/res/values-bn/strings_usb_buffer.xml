@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="set_usb_buffer_title">USB বাফার</string>
+    <string name="set_usb_buffer_ms">%1$d ms</string>
+    <string name="set_usb_buffer_reset">ডিফল্ট সেটিংসে ফিরিয়ে নিন</string>
+    <string name="set_usb_buffer_description">USB এক্সক্লুসিভ আউটপুটের জন্য LastWave কতটুকু অডিও বাফারে জমা রাখবে তা নিয়ন্ত্রণ করে। বড় বাফার অডিও কেটে যাওয়া রোধ করতে সাহায্য করে, তবে পজ এবং সিক করতে কিছুটা ধীরগতি হতে পারে। ডিফল্ট মান হলো %1$d ms।</string>
+</resources>

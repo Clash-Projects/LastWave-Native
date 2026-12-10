@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="set_usb_buffer_title">USB 缓冲区</string>
+    <string name="set_usb_buffer_ms">%1$d 毫秒</string>
+    <string name="set_usb_buffer_reset">恢复默认值</string>
+    <string name="set_usb_buffer_description">设置 LastWave 为 USB 独占输出预先缓冲的音频时长。增大缓冲区有助于减少声音中断，但暂停和调整进度的响应可能变慢。默认值为 %1$d 毫秒。</string>
+</resources>

@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="companion_library_description">將播放清單、喜歡的歌曲和收聽歷史記錄與您的電腦合併。任一裝置上存在的曲目都可以在同步期間添加回來。</string>
+    <string name="companion_library_sync">同步庫</string>
+    <string name="companion_library_syncing">正在同步庫...</string>
+    <string name="companion_library_done">庫已同步。</string>
+    <string name="companion_library_disabled">在 PC 上的桌面遠端設定中啟用庫同步。</string>
+    <string name="companion_library_too_large">對於此同步，庫太大。</string>
+    <string name="companion_library_failed">無法同步庫。當兩個應用程式都連接時重試。</string>
+    <string name="companion_title">桌面遙控器</string>
+    <string name="companion_settings_subtitle">控製本地網路上的 LastWave 桌面</string>
+    <string name="companion_back">返回</string>
+    <string name="companion_connected">連接到 %1$s</string>
+    <string name="companion_connecting">連接到 %1$s</string>
+    <string name="companion_forget">忘記桌面</string>
+    <string name="companion_pair_instructions">在您的電腦上，開啟 LastWave 設定 → 整合 → 桌面遠端並顯示配對二維碼。將兩個裝置連接到同一網路。</string>
+    <string name="companion_scan">掃描二維碼</string>
+    <string name="companion_scan_prompt">掃描LastWave桌面上顯示的二維碼</string>
+    <string name="companion_manual_pair">手動輸入代碼</string>
+    <string name="companion_code">配對碼</string>
+    <string name="companion_pair">配對</string>
+    <string name="companion_pairing">配對…</string>
+    <string name="companion_invalid_code">輸入桌面上顯示的完整配對代碼。</string>
+    <string name="companion_expired_code">該代碼無效或已過期。在桌面上建立一個新的。</string>
+    <string name="companion_pairing_revoked">桌面撤銷了此配對。建立新的配對代碼以重新連線。</string>
+    <string name="companion_desktop_unreachable">無法存取 LastWave 桌面。確保它已開啟並且兩個裝置位於同一網路上。</string>
+    <string name="companion_certificate_changed">桌面識別與配對不符。檢查地址並從您自己的桌面再次配對。</string>
+    <string name="companion_selection_changed">此選擇在桌面上發生了變化。從更新的隊列或搜尋中重試。</string>
+    <string name="companion_up_next">接下來</string>
+    <string name="companion_queue_empty">桌面隊列為空。</string>
+    <string name="companion_add_tracks">新增曲目</string>
+    <string name="companion_search_label">在桌面上搜尋曲目</string>
+    <string name="companion_search">搜尋</string>
+    <string name="companion_search_empty">未找到任何踪跡。</string>
+    <string name="companion_queue_add">添加</string>
+    <string name="companion_seek">播放位置</string>
+    <string name="companion_volume">桌面捲</string>
+    <string name="companion_no_track">桌面上沒有播放任何內容</string>
+    <string name="companion_buffering">緩衝中…</string>
+    <string name="companion_previous">上一曲目</string>
+    <string name="companion_next">下一曲目</string>
+    <string name="companion_play">玩</string>
+    <string name="companion_pause">暫停</string>
+</resources>

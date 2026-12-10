@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="set_usb_buffer_title">מאגר USB</string>
+    <string name="set_usb_buffer_ms">%1$d ms</string>
+    <string name="set_usb_buffer_reset">אפס לברירת המחדל</string>
+    <string name="set_usb_buffer_description">שולט בכמה תורים של אודיו LastWave עבור פלט USB בלעדי. מאגר גדול יותר יכול לסייע במניעת נשירה, אך הפסקה וחיפוש עשויים להגיב לאט יותר. ברירת המחדל היא %1$d ms.</string>
+</resources>

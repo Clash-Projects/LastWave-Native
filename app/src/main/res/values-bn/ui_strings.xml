@@ -1,0 +1,404 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- UI text only. Keep brand names and symbolic controls such as +10s unchanged. -->
+    <string name="set_stats_source_sub" formatted="false">"পরিসংখ্যান ট্যাবের ডেটা কোন উৎস থেকে আসবে তা বেছে নিন।"</string>
+    <string name="set_video_crop_sub" formatted="false">"প্লেয়ারের পুরো স্ক্রিন জুড়ে দেখাতে মিউজিক ভিডিও ক্রপ করুন, আর্টওয়ার্কের নিচে হালকা ব্লারসহ"</string>
+    <string name="ui_follows_player_1_s">"বর্তমানে চলা গান অনুসরণ করে • %1$s"</string>
+    <string name="set_music_video_full_bleed" formatted="false">"ফুল স্ক্রিন মিউজিক ভিডিও"</string>
+    <string name="ui_importing_listening_history" formatted="false">"গান শোনার ইতিহাস ইম্পোর্ট করা হচ্ছে"</string>
+    <string name="listenbrainz_local_history" formatted="false">"এই ডিভাইসে ListenBrainz এর ইতিহাস"</string>
+    <string name="set_lyrics_rotating_bg" formatted="false">"লিরিক্সের ব্যাকগ্রাউন্ড"</string>
+    <string name="ui_resume_import" formatted="false">"ইম্পোর্ট পুনরায় শুরু করুন"</string>
+    <string name="stats_history_sub" formatted="false">"অফলাইন লোকাল পরিসংখ্যানের জন্য আপনার সম্পূর্ণ গান শোনার ইতিহাস সেভ করুন। মূল তারিখগুলো সংরক্ষিত থাকে; পুনরায় সিঙ্ক করলে ডুপ্লিকেটগুলো বাদ দেওয়া হয়।"</string>
+    <string name="set_stats_provider" formatted="false">"পরিসংখ্যান প্রদানকারী"</string>
+    <string name="ui_sync_history_to_local" formatted="false">"ইতিহাস লোকালে সিঙ্ক করুন"</string>
+    <string name="ui_unable_to_read_this_image" formatted="false">"এই ছবিটি পড়া সম্ভব হচ্ছে না"</string>
+    <string name="set_display_and_offline">"ডিসপ্লে ও অফলাইন"</string>
+    <string name="set_bg_and_colors">"ব্যাকগ্রাউন্ড ও রঙ"</string>
+    <string name="player_value_selected">"%1$s নির্বাচিত"</string>
+    <string name="set_library_sub">"%1$sটি গান ডাউনলোড করা হয়েছে • ইম্পোর্ট, হোম লেআউট"</string>
+    <string name="player_value_already_added">"%1$s • ইতিমধ্যেই যোগ করা হয়েছে"</string>
+    <string name="player_value_checking_contents">"%1$s • কন্টেন্ট পরীক্ষা করা হচ্ছে..."</string>
+    <string name="set_aligned_by_singer_side" formatted="false">"গায়কের দিক অনুযায়ী সারিবদ্ধ"</string>
+    <string name="set_lyrics_center_alignment_label" formatted="false">"মাঝখানে সারিবদ্ধ লিরিক্স"</string>
+    <string name="set_centered_on_screen" formatted="false">"স্ক্রিনের মাঝখানে"</string>
+    <string name="dl_quality_ask_sub" formatted="false">"প্রতিটি ডাউনলোডের আগে একটি কোয়ালিটি বেছে নিন"</string>
+    <string name="dsd_mode_hint" formatted="false">"আপনার প্লেব্যাক ডিভাইসে 1-bit DSD অডিও কীভাবে স্ট্রিম হবে তা বেছে নিন:"</string>
+    <string name="usb_volume_hint" formatted="false">"Exclusive USB প্লেব্যাকের সময় ভলিউম কীভাবে নিয়ন্ত্রিত হবে তা বেছে নিন:"</string>
+    <string name="set_classic_bottom_player_card" formatted="false">"ক্লাসিক নিচের নাউ প্লেয়িং কার্ড"</string>
+    <string name="set_collaboration_and_social" formatted="false">"কোলাবরেশন ও সোশ্যাল"</string>
+    <string name="set_collapse_app_icons" formatted="false">"অ্যাপ আইকন সংকুচিত করুন"</string>
+    <string name="set_collapse_transition_duration" formatted="false">"সংকুচিত হওয়ার ট্রানজিশন সময়কাল"</string>
+    <string name="set_controls_and_layout" formatted="false">"কন্ট্রোল ও লেআউট"</string>
+    <string name="set_dsd_output_mode" formatted="false">"DSD আউটপুট মোড"</string>
+    <string name="set_decimate_to_32_bit_float_pcm" formatted="false">"32-bit Float PCM-এ রূপান্তর করুন"</string>
+    <string name="usb_direct_sub" formatted="false">"USB DAC-এ সরাসরি বিট-পারফেক্ট স্ট্রিম"</string>
+    <string name="player_exit_fullscreen_lyrics" formatted="false">"ফুলস্ক্রিন লিরিক্স থেকে বের হন"</string>
+    <string name="set_expand_app_icons" formatted="false">"অ্যাপ আইকন প্রসারিত করুন"</string>
+    <string name="set_expand_transition_duration" formatted="false">"প্রসারিত হওয়ার ট্রানজিশন সময়কাল"</string>
+    <string name="set_lyrics_button_mode" formatted="false">"ফ্লোটিং বাটন মোড চালু • কার্ড লুকানো আছে"</string>
+    <string name="set_home_and_organization" formatted="false">"হোম ও অর্গানাইজেশন"</string>
+    <string name="search_local_match" formatted="false">"লোকাল ম্যাচ"</string>
+    <string name="player_lyrics" formatted="false">"লিরিক্স"</string>
+    <string name="set_line_by_line_synced_lyrics" formatted="false">"লাইন-বাই-লাইন সিঙ্ক করা লিরিক্স"</string>
+    <string name="set_lyrics_and_sync" formatted="false">"লিরিক্স ও সিঙ্ক"</string>
+    <string name="player_lyrics_size_value_percent">"লিরিক্সের আকার: %1$s%%"</string>
+    <string name="player_minimize_player" formatted="false">"প্লেয়ার মিনিমাইজ করুন"</string>
+    <string name="set_monet_color_presets" formatted="false">"মনেট কালার প্রিসেট"</string>
+    <string name="set_monet_color" formatted="false">"মনেট ডাইনামিক কালার"</string>
+    <string name="set_mono" formatted="false">"মনো"</string>
+    <string name="common_player_heading" formatted="false">"এখন চলছে"</string>
+    <string name="set_bg_style" formatted="false">"নাউ প্লেয়িং ব্যাকগ্রাউন্ড"</string>
+    <string name="set_output_and_loudness" formatted="false">"আউটপুট ও লাউডনেস"</string>
+    <string name="player_playing_queue" formatted="false">"সারিটি প্লে করা হচ্ছে"</string>
+    <string name="set_sync_status">"প্লেলিস্টগুলো আপনার অ্যাকাউন্টের সাথে মিরর করা থাকে • সিঙ্ক করা হয়েছে %1$s"</string>
+    <string name="set_karaoke_sub" formatted="false">"রিয়েল-টাইম সিলেবল সিঙ্ক ও কারাওকে হাইলাইট"</string>
+    <string name="player_repeat_all" formatted="false">"সব পুনরাবৃত্তি করুন"</string>
+    <string name="player_repeat_off" formatted="false">"পুনরাবৃত্তি বন্ধ"</string>
+    <string name="player_repeat_one" formatted="false">"একটি পুনরাবৃত্তি করুন"</string>
+    <string name="player_shuffle_off" formatted="false">"শাফেল বন্ধ"</string>
+    <string name="player_shuffle_on" formatted="false">"শাফেল চালু"</string>
+    <string name="search_top_album" formatted="false">"শীর্ষ অ্যালবাম"</string>
+    <string name="search_top_artist" formatted="false">"শীর্ষ শিল্পী"</string>
+    <string name="search_top_playlist" formatted="false">"শীর্ষ প্লেলিস্ট"</string>
+    <string name="search_top_podcast" formatted="false">"শীর্ষ পডকাস্ট"</string>
+    <string name="search_top_song" formatted="false">"শীর্ষ গান"</string>
+    <string name="set_usb_dac_volume_mode" formatted="false">"USB DAC ভলিউম মোড"</string>
+    <string name="search_user" formatted="false">"ব্যবহারকারী"</string>
+    <string name="set_about_sub">"v%1$s • ভাষা, কমিউনিটি, সোর্স কোড"</string>
+    <string name="set_player_design">প্লেব্যাক বাটনের স্টাইল</string>
+    <string name="profile_picture_change">প্রোফাইল ছবি পরিবর্তন করুন</string>
+    <string name="player_minimize_video_to_16_9">ভিডিও ১৬:৯ অনুপাতে ছোট করুন</string>
+    <string name="set_accent_color_label">অ্যাকসেন্ট কালার</string>
+    <string name="set_color_sub">%1$s • প্রিসেট ও কাস্টম কালার</string>
+    <string name="set_value_with_detail">%1$s (%2$s)</string>
+    <string name="set_import_lastfm_sub">Last.fm স্ক্রবলগুলো ListenBrainz-এ ইম্পোর্ট করুন</string>
+    <string name="local_duration_hours_min">%1$s ঘণ্টা %2$s মিনিট</string>
+    <string name="local_duration_min">%1$s মিনিট</string>
+    <string name="pl_artist_album_track_count">"%1$sটি অ্যালবাম • %2$s"</string>
+    <string name="player_value_best_for_smooth_sync">"%1$s • মসৃণ সিঙ্কের জন্য সেরা"</string>
+    <string name="set_value_lossless_and_youtube">"%1$s • লসলেস ও YouTube"</string>
+    <string name="pl_value_queued_next">"%1$s পরবর্তীতে চালানোর জন্য কিউতে যোগ করা হয়েছে"</string>
+    <string name="common_value_songs">"%1$sটি গান"</string>
+    <string name="common_value_tracks">"%1$sটি ট্র্যাক"</string>
+    <string name="common_1_song" formatted="false">"১টি গান"</string>
+    <string name="common_1_track" formatted="false">"১টি ট্র্যাক"</string>
+    <string name="set_active_custom_dj_blend_value_s">"চালু • কাস্টম ডিজে ব্লেন্ড (%1$s সেকেন্ড)"</string>
+    <string name="set_automix_auto" formatted="false">"চালু • ফ্রেজ-ম্যাচড ট্রানজিশন (অটো)"</string>
+    <string name="set_auto_quality_sub" formatted="false">"আপনার ইন্টারনেট সংযোগের সাথে মানিয়ে নেয় • সর্বোচ্চ ওয়াই-ফাই কোয়ালিটি পর্যন্ত"</string>
+    <string name="player_add" formatted="false">"যোগ করুন"</string>
+    <string name="mod_add_server_sub" formatted="false">"আরও একটি সমান্তরাল স্ট্রিমিং অ্যাডঅন সার্ভার যোগ করুন"</string>
+    <string name="player_add_another_copy" formatted="false">"আরও একটি কপি যোগ করুন"</string>
+    <string name="set_add_key" formatted="false">"কী যোগ করুন"</string>
+    <string name="set_add_streaming_addon" formatted="false">"স্ট্রিমিং অ্যাডঅন যোগ করুন"</string>
+    <string name="player_add_to_value">"%1$s-এ যোগ করুন"</string>
+    <string name="player_add_to_youtube_liked" formatted="false">"YouTube লাইকড-এ যোগ করুন"</string>
+    <string name="auth_api_key_hint" formatted="false">"প্রথমে নিচে আপনার API কী যোগ করুন, তারপর সংযোগ করুন।"</string>
+    <string name="pl_added_value_tracks">"%1$sটি ট্র্যাক যোগ করা হয়েছে"</string>
+    <string name="player_alignment" formatted="false">"সারিবদ্ধকরণ"</string>
+    <string name="player_already_liked" formatted="false">"ইতিমধ্যেই লাইক করা হয়েছে"</string>
+    <string name="haptics_native_sub" formatted="false">"অডিও HAL-এর সাথে যুক্ত Android 12+ হার্ডওয়্যার HapticGenerator"</string>
+    <string name="player_android_native_haptics" formatted="false">"অ্যান্ড্রয়েড নেটিভ হ্যাপটিক্স"</string>
+    <string name="profile_settings_sub" formatted="false">"অ্যাপের পছন্দসমূহ ও অডিও অপশন"</string>
+    <string name="set_scrobbler_browser_approval_sub" formatted="false">"আপনার ব্রাউজারে অনুমোদন দিন। আপনি যেকোনো সময় সংযোগ বিচ্ছিন্ন করতে পারেন — পরিসংখ্যান লোকালি কাজ করতে থাকবে।"</string>
+    <string name="set_prefer_canvas_sub" formatted="false">"Apple Music, Tidal এবং কমিউনিটি আর্টওয়ার্কের আগে প্রথমে Spotify-এ খুঁজুন"</string>
+    <string name="player_audio_controls" formatted="false">"অডিও কন্ট্রোল"</string>
+    <string name="set_automix" formatted="false">"AutoMix"</string>
+    <string name="set_autoplay_similar_songs" formatted="false">"অনুরূপ গান অটোপ্লে করুন"</string>
+    <string name="player_back_to_player" formatted="false">"প্লেয়ারে ফিরে যান"</string>
+    <string name="haptics_medium_sub" formatted="false">"সাধারণ ছন্দের জন্য টিউন করা ব্যালেন্সড ৬৫% পালস"</string>
+    <string name="haptics_balanced_sub" formatted="false">"দৈনন্দিন গান শোনার জন্য ব্যালেন্সড পালস।"</string>
+    <string name="player_bass_0db_punch" formatted="false">"বেস: 0dB পাঞ্চ!"</string>
+    <string name="player_bass_0db_unity" formatted="false">"বেস: 0dB ইউনিটি"</string>
+    <string name="player_bass_18db_cut" formatted="false">"বেস: -18dB কাট"</string>
+    <string name="player_bass_18db_duck" formatted="false">"বেস: -18dB ডাক"</string>
+    <string name="set_haptics_mode_bass_and_beats" formatted="false">"বেস ও বিটস"</string>
+    <string name="player_bass_ducked" formatted="false">"বেস: ডাকড"</string>
+    <string name="set_automix_sub" formatted="false">"গানগুলোর সাথে মানানসই হলে বিট-ম্যাচড মিক্স, আর না হলে মসৃণ ফেড"</string>
+    <string name="set_button_player" formatted="false">"বাটন নাউ প্লেয়িং"</string>
+    <string name="dl_cd_quality" formatted="false">"সিডি লসলেস (16-bit / 44.1 kHz FLAC)"</string>
+    <string name="set_mobile_quality" formatted="false">"মোবাইল ডেটা স্ট্রিমিং কোয়ালিটি"</string>
+    <string name="player_center" formatted="false">"মাঝখানে"</string>
+    <string name="set_change" formatted="false">"পরিবর্তন করুন"</string>
+    <string name="player_checking" formatted="false">"পরীক্ষা করা হচ্ছে"</string>
+    <string name="set_checking_github_releases" formatted="false">"GitHub রিলিজ পরীক্ষা করা হচ্ছে..."</string>
+    <string name="player_choose_a_different_video" formatted="false">"ভিন্ন একটি ভিডিও বেছে নিন"</string>
+    <string name="player_choose_a_video" formatted="false">"একটি ভিডিও বেছে নিন"</string>
+    <string name="pl_choose" formatted="false">"এক বা একাধিক প্লেলিস্ট বেছে নিন"</string>
+    <string name="set_quality_hint" formatted="false">"এই সংযোগের জন্য পছন্দের কোয়ালিটি বেছে নিন"</string>
+    <string name="player_choose_video" formatted="false">"ভিডিও বেছে নিন"</string>
+    <string name="profile_clashprojects_on_telegram" formatted="false">"Telegram-এ @clashprojects"</string>
+    <string name="profile_clashprojects_support" formatted="false">"ClashProjects সাপোর্ট"</string>
+    <string name="player_close_video" formatted="false">"ভিডিও বন্ধ করুন"</string>
+    <string name="player_close_video_show_album_art" formatted="false">"ভিডিও বন্ধ করুন, অ্যালবাম আর্ট দেখান"</string>
+    <string name="profile_community_and_discussions" formatted="false">"কমিউনিটি ও আলোচনা"</string>
+    <string name="set_connect_an_account_first" formatted="false">"প্রথমে একটি অ্যাকাউন্ট সংযুক্ত করুন"</string>
+    <string name="set_account" formatted="false">"Spotify অ্যাকাউন্ট সংযুক্ত করুন"</string>
+    <string name="mod_connect_sub" formatted="false">"আপনার ব্যক্তিগত বা কাস্টম অ্যাডঅন সার্ভার URL-এর সাথে সংযুক্ত হন"</string>
+    <string name="profile_connect_with_us" formatted="false">"আমাদের সাথে যুক্ত হোন"</string>
+    <string name="set_connected" formatted="false">"সংযুক্ত"</string>
+    <string name="set_connected_sp_dc" formatted="false">"সংযুক্ত (sp_dc)"</string>
+    <string name="set_connecting_to_last_fm" formatted="false">"Last.fm-এর সাথে সংযুক্ত হচ্ছে..."</string>
+    <string name="player_no_related" formatted="false">"সম্পর্কিত ট্র্যাক খুঁজে পাওয়া যায়নি"</string>
+    <string name="player_cue_value_ms">"কিউ: +%1$s মিলিসেকেন্ড"</string>
+    <string name="player_cue_beat_1" formatted="false">"কিউ: বিট ১"</string>
+    <string name="set_current_version_value">"বর্তমান সংস্করণ: %1$s"</string>
+    <string name="set_data_saver_96_kbps_he_aac" formatted="false">"ডেটা সেভার (96 kbps HE-AAC)"</string>
+    <string name="haptics_bass_sub" formatted="false">"গভীর বেস ও ড্রাম হিট · 40–130 Hz"</string>
+    <string name="pl_device_audio" formatted="false">"ডিভাইস অডিও"</string>
+    <string name="set_disabled" formatted="false">"নিষ্ক্রিয়"</string>
+    <string name="set_disconnect_spotify" formatted="false">"Spotify সংযোগ বিচ্ছিন্ন করবেন?"</string>
+    <string name="player_dismiss_error" formatted="false">"ত্রুটি বাতিল করুন"</string>
+    <string name="set_atmos_sub" formatted="false">"Dolby Atmos (স্পেশাল ইমারসিভ অডিও)"</string>
+    <string name="profile_do_not_show_again" formatted="false">"আর দেখাবেন না"</string>
+    <string name="common_downloads" formatted="false">"ডাউনলোডসমূহ"</string>
+    <string name="player_echo_freeze_tail" formatted="false">"ইকো ফ্রিজ টেইল"</string>
+    <string name="set_edit_streaming_addon" formatted="false">"স্ট্রিমিং অ্যাডঅন এডিট করুন"</string>
+    <string name="set_enabled" formatted="false">"সক্রিয়"</string>
+    <string name="player_engine_routing" formatted="false">"ইঞ্জিন রাউটিং"</string>
+    <string name="set_engine_routing" formatted="false">"ইঞ্জিন রাউটিং"</string>
+    <string name="mod_service_url_hint" formatted="false">"আপনার ব্যক্তিগত অ্যাডঅন সার্ভিসের URL লিখুন (যেমন: http://10.0.2.2:8787/a/&lt;token&gt;/ অথবা কাস্টম হোস্ট):"</string>
+    <string name="player_exit_fullscreen" formatted="false">"সম্পূর্ণ স্ক্রিন থেকে বেরিয়ে যান"</string>
+    <string name="set_canvas_sub" formatted="false">"ব্যাকগ্রাউন্ডে Spotify-এর লুপিং ভিজ্যুয়াল ভিডিও লোড করে চালান"</string>
+    <string name="player_find_the_right_video" formatted="false">"সঠিক ভিডিওটি খুঁজুন"</string>
+    <string name="player_finding_related">"%1$s-এর মতো একই ধরনের গান খোঁজা হচ্ছে..."</string>
+    <string name="player_focus_mode" formatted="false">"ফোকাস মোড"</string>
+    <string name="player_free" formatted="false">"ফ্রি"</string>
+    <string name="haptics_strong_sub" formatted="false">"ভারী বেস ড্রপ ও ট্রানজিয়েন্টের জন্য পূর্ণ ১০০% কিক"</string>
+    <string name="player_full_hd" formatted="false">"ফুল এইচডি"</string>
+    <string name="haptics_full_range_sub" formatted="false">"পূর্ণ-পরিসরের ট্যাপ এবং ছন্দময় টেক্সচার"</string>
+    <string name="haptics_strong_pulses" formatted="false">"বেস ড্রপের জন্য পূর্ণ-শক্তির পালস।"</string>
+    <string name="player_fullscreen_lyrics" formatted="false">"ফুলস্ক্রিন লিরিক্স"</string>
+    <string name="profile_get_better_recommendations" formatted="false">"আরও ভালো সাজেশন পান"</string>
+    <string name="set_community_support_sub" formatted="false">"রিয়েল-টাইম সহায়তা পান, বাগ রিপোর্ট করুন, নতুন রিলিজ সম্পর্কে জানুন এবং সরাসরি ডেভেলপার কমিউনিটির সাথে যুক্ত হন।"</string>
+    <string name="set_haptic_mode" formatted="false">"হ্যাপটিক মোড"</string>
+    <string name="haptics_usb_paused" formatted="false">"বিট-পারফেক্ট USB DAC বাইপাস চালু থাকাকালীন হ্যাপটিক্স সাময়িকভাবে বন্ধ আছে"</string>
+    <string name="set_hardware" formatted="false">"হার্ডওয়্যার"</string>
+    <string name="haptics_auto_sub" formatted="false">"সম্পূর্ণ গানের জন্য হার্ডওয়্যার HapticGenerator; ফিল্টার করা মোডের জন্য DSP"</string>
+    <string name="haptics_dsp_fallback" formatted="false">"হার্ডওয়্যার অনুপলব্ধ · DSP ব্যবহৃত হচ্ছে"</string>
+    <string name="set_hi_res_24_bit_192_khz_flac" formatted="false">"হাই-রেজ (24-bit / 192 kHz FLAC)"</string>
+    <string name="set_hi_res_24_bit_96_khz_flac" formatted="false">"হাই-রেজ (24-bit / 96 kHz FLAC)"</string>
+    <string name="set_hi_res_audio" formatted="false">"হাই-রেজ অডিও"</string>
+    <string name="set_hi_res_audio_max" formatted="false">"হাই-রেজ অডিও (ম্যাক্স)"</string>
+    <string name="set_hi_res_lossless" formatted="false">"হাই-রেজ লসলেস"</string>
+    <string name="set_hide" formatted="false">"লুকান"</string>
+    <string name="player_high_definition" formatted="false">"হাই ডেফিনিশন"</string>
+    <string name="player_hpf_value_hz_q_1_35">"HPF: %1$sHz (Q=1.35)"</string>
+    <string name="set_http_addon" formatted="false">"HTTP অ্যাডঅন"</string>
+    <string name="set_token" formatted="false">"sp_dc টোকেন ইম্পোর্ট করুন"</string>
+    <string name="set_import_sub" formatted="false">"আপনার Spotify প্লেলিস্ট এবং লাইক করা গানগুলো এই অ্যাপের লাইব্রেরিতে ইম্পোর্ট করুন"</string>
+    <string name="player_in_app_volume" formatted="false">"ইন-অ্যাপ ভলিউম"</string>
+    <string name="set_jam_session_info">"সেশনে আছেন: #%1$s • %2$s একসাথে শুনছেন"</string>
+    <string name="player_pitch_sub" formatted="false">"স্বতন্ত্র টেম্পো এবং পিচ স্ট্রেচ"</string>
+    <string name="set_india" formatted="false">"ভারত"</string>
+    <string name="player_intensity" formatted="false">"তীব্রতা"</string>
+    <string name="profile_join_support" formatted="false">"সাপোর্টে যোগ দিন"</string>
+    <string name="set_sync_library_sub" formatted="false">"আপনার YT Music লাইব্রেরি LastWave-এর সাথে সিঙ্ক রাখুন"</string>
+    <string name="player_kick_cue_value_ms">"কিক কিউ +%1$s মিলিসেকেন্ড"</string>
+    <string name="auth_lastfm_password_privacy_sub" formatted="false">"Last.fm শুধুমাত্র সাইন-ইন করা সেশনের মাধ্যমে স্ক্রবলিং অনুমোদন করে, এবং ব্রাউজার ছাড়া এটি পাওয়ার একমাত্র উপায় হলো আপনার পাসওয়ার্ড ব্যবহার করা। এটি HTTPS-এর মাধ্যমে সরাসরি Last.fm-এ একবারই পাঠানো হয় এবং কোথাও সংরক্ষণ করা হয় না।"</string>
+    <string name="set_sync_retry" formatted="false">"সর্বশেষ প্রচেষ্টা ব্যর্থ হয়েছে — স্বয়ংক্রিয়ভাবে পুনরায় চেষ্টা করা হবে"</string>
+    <string name="profile_lastwave_discord" formatted="false">"LastWave Discord"</string>
+    <string name="haptics_vocals_sub" formatted="false">"মূল কণ্ঠের ফ্রেজিং · 300–3,200 Hz"</string>
+    <string name="player_likely_match" formatted="false">" • সম্ভাব্য মিল"</string>
+    <string name="player_linked" formatted="false">"সংযুক্ত"</string>
+    <string name="jam_listen_together" formatted="false">"একসাথে শুনুন"</string>
+    <string name="common_listening_stats" formatted="false">"গান শোনার পরিসংখ্যান"</string>
+    <string name="youtube_login_personalization_sub" formatted="false">"পছন্দসই গান এবং কিউ পেতে YouTube Music-এ লগ ইন করুন অথবা একটি ফ্রি অ্যাকাউন্ট তৈরি করুন।"</string>
+    <string name="set_data_saver_sub" formatted="false">"মোবাইল ডেটা খরচ কমাতে কম বিটরেটের অডিও"</string>
+    <string name="player_lpf_value_hz">"LPF: %1$sHz"</string>
+    <string name="player_lpf_20khz_open" formatted="false">"LPF: 20kHz ওপেন"</string>
+    <string name="player_lyrics_options" formatted="false">"লিরিক্স অপশন"</string>
+    <string name="common_lyrics_style" formatted="false">"লিরিক্সের স্টাইল"</string>
+    <string name="profile_material_you_apps" formatted="false">"Material You অ্যাপস"</string>
+    <string name="profile_material_you_channel" formatted="false">"Material You চ্যানেল"</string>
+    <string name="player_minimize_to_player" formatted="false">"নাউ প্লেয়িং-এ মিনিমাইজ করুন"</string>
+    <string name="set_more_from_us" formatted="false">"আমাদের কাছ থেকে আরও"</string>
+    <string name="common_music_haptics" formatted="false">"মিউজিক হ্যাপটিক্স"</string>
+    <string name="haptics_native_filters" formatted="false">"সম্পূর্ণ গানের জন্য নেটিভ; ফিল্টারের জন্য DSP"</string>
+    <string name="profile_browser_hint" formatted="false">"লিংক খোলার জন্য কোনো ব্রাউজার পাওয়া যায়নি"</string>
+    <string name="profile_no_browser" formatted="false">"কোনো ব্রাউজার বা Telegram অ্যাপ পাওয়া যায়নি"</string>
+    <string name="video_no_match_hint" formatted="false">"কোনো সম্ভাব্য মিল খুঁজে পাওয়া যায়নি। উপরে সঠিক YouTube লিংকটি পেস্ট করুন।"</string>
+    <string name="pl_create_hint" formatted="false">"এখনো কোনো প্লেলিস্ট নেই। নিচে আপনার প্রথম প্লেলিস্ট তৈরি করুন।"</string>
+    <string name="profile_ok_thanks" formatted="false">"ঠিক আছে, ধন্যবাদ"</string>
+    <string name="set_local_stats_sub" formatted="false">"ঐচ্ছিক • সংযোগ বিচ্ছিন্ন থাকলে পরিসংখ্যানে লোকাল প্লেব্যাকের তথ্য ব্যবহৃত হয়"</string>
+    <string name="player_origin" formatted="false">"উৎস"</string>
+    <string name="set_token_sub" formatted="false">"এখানে সাইন ইন করার পরিবর্তে আপনার ব্রাউজার থেকে একটি সেশন কুকি পেস্ট করুন"</string>
+    <string name="video_link_hint" formatted="false">"একটি YouTube লিংক বা ১১-অক্ষরের ভিডিও ID পেস্ট করুন"</string>
+    <string name="player_pause_on_battery_saver" formatted="false">"ব্যাটারি সেভার চালু থাকলে পজ করুন"</string>
+    <string name="set_pause_on_battery_saver" formatted="false">"ব্যাটারি সেভার চালু থাকলে পজ করুন"</string>
+    <string name="haptics_usb_paused_label" formatted="false">"বিরতিতে আছে (USB DAC এক্সক্লুসিভ চালু)"</string>
+    <string name="set_bit_perfect_paused" formatted="false">"বিরতিতে আছে (USB DAC এক্সক্লুসিভ চালু)"</string>
+    <string name="haptics_paused" formatted="false">"বিট-পারফেক্ট USB DAC বাইপাস চালু থাকাকালীন সাময়িকভাবে বন্ধ আছে"</string>
+    <string name="haptics_sub" formatted="false">"হ্যাপটিক মোটরের মাধ্যমে বাস্তব ছন্দের সমন্বয়"</string>
+    <string name="set_haptics_sub" formatted="false">"ফোনের হ্যাপটিক মোটরের মাধ্যমে বাস্তব ছন্দের সমন্বয়"</string>
+    <string name="set_haptics_active" formatted="false">"ফোনের হ্যাপটিক মোটরের মাধ্যমে বাস্তব ছন্দের সমন্বয় (সক্রিয়)"</string>
+    <string name="video_pick_hint">"%1$s-এর জন্য সঠিক আপলোডটি বেছে নিন। এই গানটির জন্য আপনার পছন্দ সংরক্ষিত থাকবে।"</string>
+    <string name="player_pitch" formatted="false">"পিচ"</string>
+    <string name="player_play_music" formatted="false">"গান চালান"</string>
+    <string name="player_playback_speed" formatted="false">"প্লেব্যাকের গতি"</string>
+    <string name="set_auto_upgrade_hi_res" formatted="false">"গান চালান"</string>
+    <string name="set_playback_and_ui" formatted="false">"প্লেব্যাক ও UI"</string>
+    <string name="pl_playlist_saved" formatted="false">"প্লেলিস্ট সংরক্ষিত হয়েছে!"</string>
+    <string name="player_precision_dsp_active" formatted="false">"প্রিসিশন DSP সক্রিয়"</string>
+    <string name="set_haptics_dsp" formatted="false">"প্রিসিশন Media3 DSP ইঞ্জিন সক্রিয়"</string>
+    <string name="haptics_dsp_sub" formatted="false">"প্রিসিশন Media3 ট্রানজিয়েন্ট অ্যানালাইজার (সব ডিভাইসে একই রকম কার্যকর)"</string>
+    <string name="set_prefer_canvas" formatted="false">"Spotify Canvas-কে প্রাধান্য দিন"</string>
+    <string name="haptics_battery_sub" formatted="false">"Android পাওয়ার সেভার চালু থাকলে ব্যাটারি সাশ্রয় করে"</string>
+    <string name="player_quad_hd_2k" formatted="false">"কোয়াড HD 2K"</string>
+    <string name="player_queue_mix_count">"কিউটি %1$sটি গানের একটি মিক্সে পরিবর্তন করা হয়েছে"</string>
+    <string name="common_quick_actions" formatted="false">"কুইক অ্যাকশন"</string>
+    <string name="set_rejected_value">"প্রত্যাখ্যাত: %1$s"</string>
+    <string name="player_remove_from_youtube_liked" formatted="false">"YouTube লাইকড থেকে সরান"</string>
+    <string name="player_reset_speed_and_pitch" formatted="false">"গতি এবং পিচ রিসেট করুন"</string>
+    <string name="set_restore_backup" formatted="false">"ব্যাকআপ পুনরুদ্ধার করবেন?"</string>
+    <string name="set_search_downloaded_albums" formatted="false">"ডাউনলোড করা অ্যালবাম খুঁজুন..."</string>
+    <string name="set_search_downloaded_artists" formatted="false">"ডাউনলোড করা শিল্পী খুঁজুন..."</string>
+    <string name="search_search_for_value">"\"%1$s\" খুঁজুন"</string>
+    <string name="pl_search_playlists" formatted="false">"প্লেলিস্ট অনুসন্ধান..."</string>
+    <string name="set_search_songs_artists_albums" formatted="false">"গান, শিল্পী, অ্যালবাম খুঁজুন..."</string>
+    <string name="player_searching_youtube_for_value">"YouTube-এ %1$s খোঁজা হচ্ছে..."</string>
+    <string name="set_download_format_sub" formatted="false">"অফলাইন অডিও রেজোলিউশন ও বিট ডেপথ নির্বাচন করুন"</string>
+    <string name="set_sync_playlists_sub" formatted="false">"নির্বাচিত প্লেলিস্টগুলো আপনার অ্যাকাউন্টের সাথে ২৪/৭ মিরর করা থাকে"</string>
+    <string name="set_services_and_add_ons" formatted="false">"সার্ভিস ও অ্যাড-অনসমূহ"</string>
+    <string name="set_session_token" formatted="false">"সেশন টোকেন"</string>
+    <string name="set_account_sub" formatted="false">"অফিসিয়াল Spotify Canvas ভিডিও লুপ ও লাইব্রেরি সিঙ্ক চালু করতে সাইন ইন করুন"</string>
+    <string name="set_crossfade_time">"ট্র্যাকগুলোর মধ্যে মসৃণ ট্রানজিশন · %1$s সেকেন্ড"</string>
+    <string name="set_spatial_audio_sub" formatted="false">"স্পেশাল ইমারসিভ অডিও • মাস্টার অডিও"</string>
+    <string name="player_speed_and_pitch" formatted="false">"গতি ও পিচ"</string>
+    <string name="set_spotify_account" formatted="false">"Spotify অ্যাকাউন্ট"</string>
+    <string name="set_canvas" formatted="false">"Spotify Canvas (লুপিং ব্যাকগ্রাউন্ড ভিডিও)"</string>
+    <string name="set_standard_320_kbps_mp3" formatted="false">"স্ট্যান্ডার্ড (320 kbps MP3)"</string>
+    <string name="player_standard_definition" formatted="false">"স্ট্যান্ডার্ড ডেফিনিশন"</string>
+    <string name="set_standard_quality" formatted="false">"স্ট্যান্ডার্ড কোয়ালিটি"</string>
+    <string name="player_standby_deck_empty" formatted="false">"স্ট্যান্ডবাই ডেক খালি"</string>
+    <string name="common_statistics" formatted="false">"পরিসংখ্যান"</string>
+    <string name="set_radio_off_sub" formatted="false">"কিউ শেষ হলে বন্ধ হয়ে যাবে; স্বয়ংক্রিয়ভাবে কিছু যোগ হবে না"</string>
+    <string name="profile_stream_to_tv_or_speaker" formatted="false">"টিভি বা স্পিকারে স্ট্রিম করুন"</string>
+    <string name="set_streaming_addons" formatted="false">"স্ট্রিমিং অ্যাডঅনসমূহ"</string>
+    <string name="set_haptics_light_sub" formatted="false">"আরামদায়ক শোনার জন্য হালকা ৩৫% পালস"</string>
+    <string name="haptics_light_pulses" formatted="false">"আরামদায়ক শোনার জন্য হালকা পালস।"</string>
+    <string name="haptics_battery_hint" formatted="false">"ব্যাটারি সাশ্রয় করতে হ্যাপটিক্স সাময়িকভাবে বন্ধ রাখুন"</string>
+    <string name="player_sync_offset" formatted="false">"সিঙ্ক অফসেট"</string>
+    <string name="set_sync_playlist_json" formatted="false">"প্লেলিস্ট JSON সিঙ্ক করবেন?"</string>
+    <string name="set_sync_playlist_progress">"সিঙ্ক হচ্ছে %1$s/%2$s • %3$s"</string>
+    <string name="set_system_and_about" formatted="false">"সিস্টেম ও পরিচিতি"</string>
+    <string name="player_tail_55_freeze" formatted="false">"টেইল: ৫৫% ফ্রিজ"</string>
+    <string name="player_tail_dry" formatted="false">"টেইল: ড্রাই"</string>
+    <string name="profile_take_me_to_yt_music_login" formatted="false">"আমাকে YT Music লগইনে নিয়ে যান"</string>
+    <string name="mod_parallel_sources_sub" formatted="false">"সরাসরি ব্যক্তিগত বা কমিউনিটি অ্যাডঅন সার্ভিস থেকে রিকোয়েস্ট নিন। সেরা অডিও স্ট্রিমের জন্য সক্রিয় থাকা একাধিক অ্যাডঅন একসাথে কাজ করে।"</string>
+    <string name="set_tap_to_download_value">"%1$s ডাউনলোড করতে ট্যাপ করুন"</string>
+    <string name="set_tap_to_download_new_version" formatted="false">"নতুন সংস্করণ ডাউনলোড করতে ট্যাপ করুন"</string>
+    <string name="set_tap_to_manage_session" formatted="false">"সেশন পরিচালনা করতে ট্যাপ করুন"</string>
+    <string name="player_tap_to_retry" formatted="false">"পুনরায় চেষ্টা করতে ট্যাপ করুন"</string>
+    <string name="profile_telegram_support" formatted="false">"Telegram সাপোর্ট"</string>
+    <string name="player_tempo_and_pitch_linked" formatted="false">"টেম্পো ও পিচ সংযুক্ত"</string>
+    <string name="player_text_size" formatted="false">"লেখার আকার"</string>
+    <string name="pl_merge_confirm">"এটি লোকাল JSON ফাইল থেকে %1$sটি প্লেলিস্ট একত্রিত করবে এবং স্বয়ংক্রিয় সিঙ্কিং পুনরায় চালু করবে।"</string>
+    <string name="spotify_disconnect_confirm" formatted="false">"এটি আপনার Spotify সেশন সরিয়ে দেবে এবং আপনাকে লগ আউট করবে। পুনরায় সংযুক্ত না করা পর্যন্ত Spotify Canvas লুপ এবং সিঙ্ক করা প্লেলিস্টগুলো বন্ধ থাকবে।"</string>
+    <string name="set_backup_replace_confirmation">"এটি আপনার বর্তমান ডেটাকে ব্যাকআপ ফাইল থেকে আসা %1$sটি প্লেলিস্ট এবং সব সেটিংস দিয়ে প্রতিস্থাপন করবে।"</string>
+    <string name="player_track_count_unavailable" formatted="false">"ট্র্যাকের সংখ্যা পাওয়া যাচ্ছে না"</string>
+    <string name="set_transition_duration" formatted="false">"ট্রানজিশনের স্থায়িত্বকাল"</string>
+    <string name="player_ultra_hd_4k" formatted="false">"আল্ট্রা HD 4K"</string>
+    <string name="haptics_fallback" formatted="false">"এই হার্ডওয়্যারে অনুপলব্ধ (DSP ব্যবহার করা হচ্ছে)"</string>
+    <string name="pl_unknown_album" formatted="false">"অজানা অ্যালবাম"</string>
+    <string name="pl_unknown_artist" formatted="false">"অজানা শিল্পী"</string>
+    <string name="set_unreachable_value">"পৌঁছানো সম্ভব নয়: %1$s"</string>
+    <string name="dl_hires_quality_sub" formatted="false">"সর্বোচ্চ 24-bit / 192 kHz • লসলেস FLAC"</string>
+    <string name="dl_studio_quality_sub" formatted="false">"সর্বোচ্চ 24-bit / 192 kHz • স্টুডিও মাস্টার FLAC"</string>
+    <string name="set_up_to_320_kbps_mp3_aac" formatted="false">"সর্বোচ্চ 320 kbps • MP3 / AAC"</string>
+    <string name="set_update_available" formatted="false">"নতুন আপডেট এসেছে!"</string>
+    <string name="set_update_available_value_v_value">"আপডেট উপলব্ধ (%1$s) • v%2$s"</string>
+    <string name="set_update_ready_value">"আপডেট প্রস্তুত (%1$s)"</string>
+    <string name="player_use_this_link" formatted="false">"এই লিংকটি ব্যবহার করুন"</string>
+    <string name="set_version_value">"সংস্করণ %1$s"</string>
+    <string name="update_install_ready">"সংস্করণ %1$s ইনস্টল করার জন্য প্রস্তুত"</string>
+    <string name="set_vibration_intensity" formatted="false">"ভাইব্রেশনের তীব্রতা"</string>
+    <string name="player_video" formatted="false">"ভিডিও"</string>
+    <string name="player_video_id_value">"ভিডিও ID: %1$s"</string>
+    <string name="player_video_search_failed" formatted="false">"ভিডিও অনুসন্ধান ব্যর্থ হয়েছে"</string>
+    <string name="player_vocals_only" formatted="false">"শুধুমাত্র কণ্ঠস্বর"</string>
+    <string name="player_audio_sub" formatted="false">"ভলিউম, মসৃণ ট্রানজিশন ও গতি"</string>
+    <string name="auth_browser_wait" formatted="false">"ব্রাউজারে অনুমোদনের জন্য অপেক্ষা করা হচ্ছে..."</string>
+    <string name="set_radio_on_sub" formatted="false">"কিউ শেষ হয়ে গেলে, একই ধরনের গান বাজানো চালিয়ে যান"</string>
+    <string name="player_whole_song" formatted="false">"সম্পূর্ণ গান"</string>
+    <string name="set_wifi_streaming_quality_label" formatted="false">"Wi-Fi স্ট্রিমিং কোয়ালিটি"</string>
+    <string name="set_import" formatted="false">"আপনার Spotify প্লেলিস্টসমূহ"</string>
+    <string name="profile_top_artists_tracks_recaps" formatted="false">"আপনার শীর্ষ শিল্পী, গান ও রিক্যাপ"</string>
+    <string name="set_youtube_music_account" formatted="false">"YouTube Music অ্যাকাউন্ট"</string>
+    <string name="set_download_quality_fallback_sub" formatted="false">"YouTube Music যেভাবে আছে ঠিক সেভাবেই ডাউনলোড করে (কখনো আপগ্রেড করে না)। শুধুমাত্র নির্বাচিত থাকলেই Dolby Atmos ডাউনলোড হয় — অন্যথায় কখনো ডাউনলোড হয় না। Atmos না পাওয়া গেলে পর্যায়ক্রমে Hi-Res → CD → 320 kbps → YouTube ব্যবহৃত হয়। Hi-Res না থাকলে নিচের ধাপগুলোতে নামে, এবং সবশেষে YouTube ব্যবহৃত হয়।"</string>
+    <string name="set_streaming_quality_fallback_sub" formatted="false">"YouTube Music যেভাবে আছে ঠিক সেভাবেই প্লে করে (কখনো আপগ্রেড করে না)। শুধুমাত্র নির্বাচিত থাকলেই Dolby Atmos প্লে হয় — অন্যথায় কখনো প্লে হয় না। Atmos না পাওয়া গেলে পর্যায়ক্রমে Hi-Res → CD → 320 kbps → YouTube ব্যবহৃত হয়। Hi-Res না থাকলে নিচের লসলেস ধাপগুলোতে নামে, এবং সবশেষে YouTube ব্যবহৃত হয়।"</string>
+    <string name="player_youtube_video_link_or_id" formatted="false">"YouTube ভিডিও লিংক বা ID"</string>
+    <string name="pl_value_folders">"%1$sটি ফোল্ডার"</string>
+    <string name="dl_song_artist_storage_summary">"%1$sটি গান • %2$sজন শিল্পী • %3$s"</string>
+    <string name="set_20s">"২০ সেকেন্ড"</string>
+    <string name="set_30s">"৩০ সেকেন্ড"</string>
+    <string name="addon_active_connected">সক্রিয় এবং সংযুক্ত</string>
+    <string name="addon_active_connected_info">সক্রিয় এবং সংযুক্ত • %1$s</string>
+    <string name="lyrics_contribute">লিরিক্স যুক্ত করুন</string>
+    <string name="lyrics_contribute_on">অ্যাপটি যে সিঙ্ক করা লিরিক্স এবং গানের কোড খুঁজে পায় তা LastWave Lyrics-এর সাথে শেয়ার করুন</string>
+    <string name="lyrics_contribute_off">কিছুই শেয়ার করা হয় না</string>
+    <string name="jiosaavn_enabled_sub">সক্রিয় • নেটিভ JioSaavn ফলব্যাক</string>
+    <string name="jiosaavn_disabled_sub">নিষ্ক্রিয় • JioSaavn ব্যবহার করা হবে না</string>
+    <!-- Listening statistics. Translations are managed through Crowdin. -->
+    <string name="stats_refresh">পরিসংখ্যান রিফ্রেশ করুন</string>
+    <string name="stats_loading">আপনার গান শোনার ইতিহাস পড়া হচ্ছে</string>
+    <string name="stats_retry">আবার চেষ্টা করুন</string>
+    <string name="stats_plays">প্লে সংখ্যা</string>
+    <string name="stats_recorded_time">রেকর্ডকৃত সময়</string>
+    <string name="stats_active_days">সক্রিয় দিন</string>
+    <string name="stats_syncing">ListenBrainz ইতিহাস সিঙ্ক হচ্ছে</string>
+    <string name="stats_import_title">ListenBrainz -&gt; লোকাল ডেটা</string>
+    <string name="stats_import_hint">আপনার ListenBrainz-এর শোনার ইতিহাস সরাসরি লোকাল পরিসংখ্যানে ইম্পোর্ট করুন।</string>
+    <string name="stats_empty">আপনার পরবর্তী শোনা গান থেকেই গল্পের শুরু</string>
+    <string name="stats_empty_local">LastWave-এ গান চালান, অথবা সেটিংস -&gt; স্ক্রবলার্স -&gt; ListenBrainz থেকে আপনার ListenBrainz ইতিহাস সংরক্ষণ করুন।</string>
+    <string name="stats_empty_remote">এই সময়সীমার মধ্যে কোনো তারিখযুক্ত শোনার তথ্য নেই। সব সময় (All Time) নির্বাচন করে দেখুন অথবা অন্য কোনো উৎস বেছে নিন।</string>
+    <string name="stats_timeline">শোনার টাইমলাইন</string>
+    <string name="stats_bar_hint">মান দেখতে যেকোনো বারে ট্যাপ করুন</string>
+    <string name="stats_sessions_title">সেশন ইনসাইটস</string>
+    <string name="stats_sessions">সেশনসমূহ</string>
+    <string name="stats_avg_session">গড় সেশন</string>
+    <string name="stats_longest">দীর্ঘতম</string>
+    <string name="stats_best_day">সেরা দিন</string>
+    <string name="stats_rotation">রোটেশন ফোকাস</string>
+    <string name="stats_on_repeat">বারবার শোনা</string>
+    <string name="stats_provider">পরিসংখ্যান প্রদানকারী নির্বাচন করুন</string>
+    <string name="stats_top_share">শীর্ষ ৩টির অংশ</string>
+    <string name="stats_records">ব্যক্তিগত রেকর্ডসমূহ</string>
+    <string name="stats_best_week">সেরা সপ্তাহ</string>
+    <string name="stats_best_month">সেরা মাস</string>
+    <string name="stats_longest_streak">দীর্ঘতম ধারাবাহিকতা</string>
+    <string name="stats_weekly_rhythm">সাপ্তাহিক ছন্দ</string>
+    <string name="stats_weekday_avg">কর্মদিবসের গড়</string>
+    <string name="stats_weekend_avg">সাপ্তাহিক ছুটির দিনের গড়</string>
+    <string name="stats_month_compare">এই মাস বনাম গত মাস</string>
+    <string name="stats_this_month">এই মাস</string>
+    <string name="stats_last_month">গত মাস</string>
+    <string name="stats_hourly_rhythm">ঘণ্টাভিত্তিক ছন্দ</string>
+    <string name="stats_hourly_hint">রেকর্ড করা সব সেশন জুড়ে ঘণ্টা অনুযায়ী গান শোনার হার।</string>
+    <string name="stats_heatmap">গত ১২ সপ্তাহ</string>
+    <string name="stats_heatmap_hint">গত ৩ মাসের দৈনিক গান শোনার কার্যক্রম।</string>
+    <string name="stats_less">কম</string>
+    <string name="stats_more">আরো</string>
+    <string name="stats_consistency">ছন্দ ও ধারাবাহিকতা</string>
+    <string name="stats_consistency_hint">স্লিপ ট্র্যাকার থেকে অনুপ্রাণিত ফ্লো বিশ্লেষণ</string>
+    <string name="stats_score">নম্বর</string>
+    <string name="stats_avg_session_title">গড় সেশন</string>
+    <string name="stats_streak">ধারাবাহিকতা</string>
+    <string name="stats_active_days_title">সক্রিয় দিন</string>
+    <string name="stats_stages">গান শোনার পরিসংখ্যান</string>
+    <string name="stats_stages_hint">গভীর মনোযোগ বনাম দৈনিক প্রবাহ বনাম নতুন আবিষ্কার</string>
+    <string name="stats_session_rate">%1$d (%2$s/দিন)</string>
+    <string name="stats_rotation_count">%1$dটি ট্র্যাক · গড় প্লে %2$s</string>
+    <string name="stats_top_track">শীর্ষ ট্র্যাক (%1$d%%)</string>
+    <string name="stats_no_songs">এই সময়সীমার জন্য কোনো গানের র‍্যাঙ্কিং পাওয়া যায়নি।</string>
+    <string name="stats_no_artists">এই সময়সীমার জন্য কোনো শিল্পীর র‍্যাঙ্কিং পাওয়া যায়নি।</string>
+    <string name="stats_no_albums">এই সময়সীমার জন্য কোনো অ্যালবামের র‍্যাঙ্কিং পাওয়া যায়নি।</string>
+    <string name="stats_no_genres">এই সময়সীমার জন্য কোনো ঘরানার র‍্যাঙ্কিং পাওয়া যায়নি।</string>
+    <!-- Keep mood resources in a source file collected by Crowdin. -->
+    <string name="moods_title">মুড ও ঘরানা</string>
+    <string name="moods_open_all">সব মুড এবং ঘরানা দেখুন</string>
+    <string name="moods_load_failed">এই পেজটি লোড করা যায়নি। আবার চেষ্টা করুন।</string>
+    <string name="moods_empty">এই মুহূর্তে এখানে কিছু নেই। পরে আবার চেষ্টা করুন।</string>
+    <string name="moods_retry">আবার চেষ্টা করুন</string>
+    <string name="moods_loading">মুড এবং ঘরানা লোড হচ্ছে</string>
+</resources>

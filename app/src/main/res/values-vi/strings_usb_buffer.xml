@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="set_usb_buffer_title">Bộ đệm USB</string>
+    <string name="set_usb_buffer_ms">%1$d ms</string>
+    <string name="set_usb_buffer_reset">Khôi phục mặc định</string>
+    <string name="set_usb_buffer_description">Điều chỉnh lượng âm thanh LastWave đưa vào hàng đợi cho Đầu ra USB Độc quyền. Bộ đệm lớn hơn giúp hạn chế giật, ngắt quãng nhưng thao tác tạm dừng và tua có thể phản hồi chậm hơn. Mặc định là %1$d ms.</string>
+</resources>

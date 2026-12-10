@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="set_usb_buffer_title">مخزن USB المؤقت</string>
+    <string name="set_usb_buffer_ms">%1$d مللي ثانية</string>
+    <string name="set_usb_buffer_reset">إعادة التعيين إلى الافتراضي</string>
+    <string name="set_usb_buffer_description">يتحكم في كمية قوائم انتظار الصوت لاست ويڤ لمخرج USB الحصري. المخزن المؤقت الأكبر يمكن أن يساعد في منع التسرب، ولكن الإيقاف المؤقت والبحث قد يستجيبان بشكل أبطأ. الافتراضي هو %1$d ms.</string>
+</resources>

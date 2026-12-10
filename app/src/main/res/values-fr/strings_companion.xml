@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="companion_library_description">Fusionner les listes de lecture, les chansons préférées et l\'historique d\'écoute avec votre PC. Les pistes qui existent sur chaque appareil peuvent être rajoutées lors d\'une synchronisation.</string>
+    <string name="companion_library_sync">Synchroniser la bibliothèque</string>
+    <string name="companion_library_syncing">Synchronisation de la bibliothèque…</string>
+    <string name="companion_library_done">Bibliothèques synchronisées.</string>
+    <string name="companion_library_disabled">Activez la synchronisation de la bibliothèque dans les paramètres distants du bureau sur votre PC.</string>
+    <string name="companion_library_too_large">La bibliothèque est trop grande pour cette synchronisation.</string>
+    <string name="companion_library_failed">Impossible de synchroniser la bibliothèque. Réessayez lorsque les deux applications sont connectées.</string>
+    <string name="companion_title">Télécommande du bureau</string>
+    <string name="companion_settings_subtitle">Contrôlez LastWave Desktop sur votre réseau local</string>
+    <string name="companion_back">Précédent</string>
+    <string name="companion_connected">Connecté à %1$s</string>
+    <string name="companion_connecting">Connexion à %1$s</string>
+    <string name="companion_forget">Oublier le bureau</string>
+    <string name="companion_pair_instructions">Sur votre ordinateur, ouvrez les Paramètres LastWave → Intégrations → Télécommande de bureau et montrez le code QR de l\'appairage. Connectez les deux appareils au même réseau.</string>
+    <string name="companion_scan">Scan QR code</string>
+    <string name="companion_scan_prompt">Scannez le code QR affiché sur LastWave Desktop</string>
+    <string name="companion_manual_pair">Entrez le code manuellement</string>
+    <string name="companion_code">Pairing code</string>
+    <string name="companion_pair">Paire</string>
+    <string name="companion_pairing">Pairing…</string>
+    <string name="companion_invalid_code">Entrez tout le code d\'appairage affiché sur votre bureau.</string>
+    <string name="companion_expired_code">Ce code est invalide ou expiré. Créez un nouveau sur votre bureau.</string>
+    <string name="companion_pairing_revoked">Le bureau a révoqué cette association. Créez un nouveau code d\'appairage pour vous reconnecter.</string>
+    <string name="companion_desktop_unreachable">Impossible d\'atteindre LastWave Desktop. Assurez-vous qu\'il est ouvert et que les deux appareils sont sur le même réseau.</string>
+    <string name="companion_certificate_changed">L\'identité du bureau ne correspond pas à l\'appairage. Vérifiez l\'adresse et associez à nouveau depuis votre bureau.</string>
+    <string name="companion_selection_changed">Cette sélection a changé sur le bureau. Réessayez à partir de la file d\'attente mise à jour ou de la recherche.</string>
+    <string name="companion_up_next">Suivant</string>
+    <string name="companion_queue_empty">La file d\'attente du bureau est vide.</string>
+    <string name="companion_add_tracks">Ajouter des pistes</string>
+    <string name="companion_search_label">Rechercher des pistes sur le bureau</string>
+    <string name="companion_search">Chercher</string>
+    <string name="companion_search_empty">Aucune piste trouvée.</string>
+    <string name="companion_queue_add">Ajouter</string>
+    <string name="companion_seek">Position de lecture</string>
+    <string name="companion_volume">Volume du bureau</string>
+    <string name="companion_no_track">Rien ne joue sur le bureau</string>
+    <string name="companion_buffering">Mise en mémoire tampon de…</string>
+    <string name="companion_previous">Piste précédente</string>
+    <string name="companion_next">Piste suivante</string>
+    <string name="companion_play">Jouer</string>
+    <string name="companion_pause">Mettre en pause</string>
+</resources>

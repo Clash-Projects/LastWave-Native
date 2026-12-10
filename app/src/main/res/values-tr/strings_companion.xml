@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="companion_library_description">Çalma listelerini, beğenilen şarkıları ve dinleme geçmişini bilgisayarınızla birleştirin. Her iki cihazda da bulunan parçalar senkronizasyon sırasında tekrar eklenebilir.</string>
+    <string name="companion_library_sync">Kitaplığı senkronize et</string>
+    <string name="companion_library_syncing">Kitaplık senkronize ediliyor…</string>
+    <string name="companion_library_done">Kitaplıklar senkronize edildi.</string>
+    <string name="companion_library_disabled">Bilgisayarınızdaki Masaüstü uzak ayarlarında kitaplık senkronizasyonunu etkinleştirin.</string>
+    <string name="companion_library_too_large">Kitaplık bu senkronizasyon için çok büyük.</string>
+    <string name="companion_library_failed">Kitaplık senkronize edilemedi. Her iki uygulama da bağlandığında tekrar deneyin.</string>
+    <string name="companion_title">Masaüstü uzaktan kumandası</string>
+    <string name="companion_settings_subtitle">Yerel ağınızdaki LastWave Masaüstünü kontrol edin</string>
+    <string name="companion_back">Geri</string>
+    <string name="companion_connected">%1$s\'e bağlanıldı</string>
+    <string name="companion_connecting">%1$s\'e bağlanma</string>
+    <string name="companion_forget">Masaüstünü unut</string>
+    <string name="companion_pair_instructions">Bilgisayarınızda LastWave Ayarlar → Entegrasyonlar → Masaüstü uzaktan kumandasını açın ve eşleştirme QR kodunu gösterin. Her iki cihazı da aynı ağa bağlayın.</string>
+    <string name="companion_scan">QR kodunu tarayın</string>
+    <string name="companion_scan_prompt">LastWave Masaüstünde gösterilen QR kodunu tarayın</string>
+    <string name="companion_manual_pair">Kodu manuel olarak girin</string>
+    <string name="companion_code">Eşleştirme kodu</string>
+    <string name="companion_pair">Çift</string>
+    <string name="companion_pairing">Eşleştiriliyor…</string>
+    <string name="companion_invalid_code">Masaüstünüzde gösterilen eşleştirme kodunun tamamını girin.</string>
+    <string name="companion_expired_code">Bu kod geçersiz veya süresi dolmuş. Masaüstünüzde yeni bir tane oluşturun.</string>
+    <string name="companion_pairing_revoked">Masaüstü bu eşleştirmeyi iptal etti. Yeniden bağlanmak için yeni bir eşleştirme kodu oluşturun.</string>
+    <string name="companion_desktop_unreachable">LastWave Masaüstüne ulaşılamadı. Açık olduğundan ve her iki cihazın da aynı ağda olduğundan emin olun.</string>
+    <string name="companion_certificate_changed">Masaüstü kimliği eşleştirmeyle eşleşmiyor. Adresi kontrol edin ve kendi masaüstünüzden tekrar eşleştirin.</string>
+    <string name="companion_selection_changed">Bu seçim masaüstünde değişti. Güncellenen kuyruktan veya aramadan tekrar deneyin.</string>
+    <string name="companion_up_next">Sıradaki</string>
+    <string name="companion_queue_empty">Masaüstü kuyruğu boş.</string>
+    <string name="companion_add_tracks">Parça ekle</string>
+    <string name="companion_search_label">Parçaları masaüstünde arayın</string>
+    <string name="companion_search">Ara</string>
+    <string name="companion_search_empty">Hiçbir parça bulunamadı.</string>
+    <string name="companion_queue_add">Ekle</string>
+    <string name="companion_seek">Oynatma konumu</string>
+    <string name="companion_volume">Masaüstü hacmi</string>
+    <string name="companion_no_track">Masaüstünde hiçbir şey oynatılmıyor</string>
+    <string name="companion_buffering">Ara belleğe alınıyor…</string>
+    <string name="companion_previous">Önceki parça</string>
+    <string name="companion_next">Sonraki parça</string>
+    <string name="companion_play">Oyna</string>
+    <string name="companion_pause">Duraklat</string>
+</resources>

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="set_usb_buffer_title">Bufor USB</string>
+    <string name="set_usb_buffer_ms">%1$d ms</string>
+    <string name="set_usb_buffer_reset">Przywróć domyślne</string>
+    <string name="set_usb_buffer_description">Kontroluje ile dźwięku kolejki LastWave dla wyłącznego wyjścia USB. Większy bufor może pomóc w zapobieganiu przerywaniu, ale zatrzymanie i wyszukiwanie może reagować wolniej. Wartością domyślną jest %1$d ms.</string>
+</resources>
