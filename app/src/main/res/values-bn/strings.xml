@@ -227,8 +227,6 @@
     <string name="settings_stop_on_recents">সোয়াইপ করলে প্লেব্যাক বন্ধ করুন</string>
     <string name="settings_stop_on_recents_on">সাম্প্রতিক থেকে LastWave সরানো প্লেব্যাক বন্ধ করে</string>
     <string name="settings_stop_on_recents_off">সাম্প্রতিকগুলি ছেড়ে যাওয়ার পরে পটভূমিতে প্লেব্যাক চলতে থাকে৷</string>
-    <string name="settings_pause_on_zero_volume">ভলিউম 0 এ প্লেব্যাক পজ করুন</string>
-    <string name="settings_pause_on_zero_volume_desc">মিডিয়া ভলিউম 0 এ পৌঁছালে স্বয়ংক্রিয়ভাবে প্লেব্যাক পজ করুন</string>
     <string name="settings_persistent_shuffle">নিরবচ্ছিন্ন শাফেল</string>
     <string name="settings_persistent_shuffle_desc">একটানা শাফেল চালু রাখুন (গান পুনরাবৃত্তি হতে পারে); কিউ একবার শাফেল করে শেষ ট্র্যাকের পর থামাতে এটি বন্ধ করুন</string>
     <string name="settings_download_lyrics">সিঙ্ক করা গান ডাউনলোড করুন</string>
