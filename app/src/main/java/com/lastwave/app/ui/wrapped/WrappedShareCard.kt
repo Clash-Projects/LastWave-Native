@@ -32,9 +32,10 @@ internal suspend fun shareWrappedCard(
     window: Window?,
     bounds: Rect?,
 ): Boolean {
-    val card = runCatching { layer.toImageBitmap().asAndroidBitmap().toSoftware() }.getOrNull()?.takeUnless(::isBlank)
-        ?: copyFromScreen(window, bounds)
-        ?: return false
+    val card = chooseCard(
+        exported = { runCatching { layer.toImageBitmap().asAndroidBitmap() }.getOrNull() },
+        fromScreen = { copyFromScreen(window, bounds) },
+    ) ?: return false
     val uri = withContext(Dispatchers.IO) {
         runCatching {
             val dir = File(context.cacheDir, "shared").apply { mkdirs() }
@@ -54,6 +55,20 @@ internal suspend fun shareWrappedCard(
     return runCatching {
         context.startActivity(Intent.createChooser(send, "Share your Wrapped").addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
     }.isSuccess
+}
+
+/**
+ * The layer export unless it is blank, else the on-screen copy; null when neither worked.
+ * The GPU read-back and pixel check run off the main thread so the story keeps animating.
+ */
+internal suspend fun chooseCard(
+    exported: suspend () -> Bitmap?,
+    fromScreen: suspend () -> Bitmap?,
+): Bitmap? {
+    val export = exported()?.let { bitmap ->
+        withContext(Dispatchers.Default) { runCatching { bitmap.toSoftware() }.getOrNull()?.takeUnless(::isBlank) }
+    }
+    return export ?: fromScreen()
 }
 
 /** Hardware bitmaps can be neither read nor compressed; copy to a software one first. */
