@@ -32,10 +32,7 @@ object PlaybackDiagnostics {
     val gaplessReuses = AtomicLong()
 
     // Wall-clock time, so a diagnostics export lines up with its logcat section.
-    private class Event(val atWallMs: Long, val source: String, val message: String) {
-        override fun toString(): String =
-            "${SimpleDateFormat("MM-dd HH:mm:ss.SSS", Locale.US).format(Date(atWallMs))} [$source] $message"
-    }
+    private class Event(val atWallMs: Long, val source: String, val message: String)
 
     private val lock = Any()
     private val events = ArrayDeque<Event>(MAX_EVENTS)
@@ -70,9 +67,14 @@ object PlaybackDiagnostics {
         event(source, message)
     }
 
-    /** Newest-last human-readable journal for developer diagnostics screens. */
-    fun snapshot(): List<String> = synchronized(lock) {
-        events.map(Event::toString)
+    /**
+     * Newest-last human-readable journal for developer diagnostics screens. Formats outside
+     * the lock: the audio sink records write failures under it and must not wait on an export.
+     */
+    fun snapshot(): List<String> {
+        val copy = synchronized(lock) { events.toList() }
+        val time = SimpleDateFormat("MM-dd HH:mm:ss.SSS", Locale.US)
+        return copy.map { "${time.format(Date(it.atWallMs))} [${it.source}] ${it.message}" }
     }
 
     fun clear() = synchronized(lock) { events.clear() }
