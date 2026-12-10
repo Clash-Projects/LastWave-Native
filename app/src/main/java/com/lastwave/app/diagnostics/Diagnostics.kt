@@ -33,6 +33,7 @@ object Diagnostics {
 
             AppLog.install(context)
             CrashHandler.install(context)
+            LogcatRecorder.start(context)
 
             AppLog.i(TAG, "Diagnostics starting (pid=${android.os.Process.myPid()})")
 
