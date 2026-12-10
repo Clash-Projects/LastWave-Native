@@ -200,6 +200,8 @@
     <string name="settings_canvas_full_bleed_sub">Koko näytön reunasta reunaan ulottuva taideteos staattisia ja animoituja kappaleita varten</string>
     <string name="settings_canvas_gradient_blur">Liukuva sumennus kankaalle</string>
     <string name="settings_canvas_gradient_blur_sub">Sekoita kangas pohjaan ympäröivän taustan kaltevuuksiin</string>
+    <string name="settings_now_playing_media_glass">Liquid Glass for videos &amp; Canvas</string>
+    <string name="settings_now_playing_media_glass_sub">Use Liquid Glass in Now Playing when a music video or animated Canvas is visible, even when app-wide Liquid Glass is off</string>
     <string name="settings_canvas_cellular">Kanava Matkapuhelimen Päälle</string>
     <string name="settings_canvas_cellular_sub">Lataa mobiilidatan liikesarja (välimuistissa ensimmäisen silmukan jälkeen)</string>
     <string name="settings_section_audio">Ääni &amp; Lähetys</string>
