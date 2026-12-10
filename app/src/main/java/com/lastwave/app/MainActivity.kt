@@ -294,7 +294,7 @@ open class MainShellActivity : androidx.fragment.app.FragmentActivity() {
      */
     override fun onStop() {
         super.onStop()
-        com.lastwave.app.diagnostics.AppLog.flush()
+        com.lastwave.app.diagnostics.AppLog.flushAsync()
     }
 
     /**

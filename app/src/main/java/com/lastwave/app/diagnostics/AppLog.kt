@@ -62,7 +62,6 @@ object AppLog {
             sink = Sink(queue, writer, tail)
             writer.start()
 
-            writer.flush()
             AppLog.i(TAG, "Diagnostics ready; disk logging from ${LogConfig.diskMinimum().name}")
         }
     }
@@ -83,11 +82,19 @@ object AppLog {
         record(LogLevel.ERROR, tag, message, throwable)
 
     /**
-     * Writes everything queued right now. Called on process shutdown and
-     * immediately before a crash is recorded, so nothing queued is lost.
+     * Writes everything queued right now on the calling thread. Reserved for
+     * the crash path immediately before process termination.
      */
     fun flush() {
         runCatching { sink?.writer?.flush() }
+    }
+
+    /**
+     * Wakes the background log-writer thread to flush queued records without
+     * blocking the caller. Safe to call from main-thread lifecycle callbacks.
+     */
+    fun flushAsync() {
+        runCatching { sink?.writer?.requestFlush() }
     }
 
     private fun record(level: LogLevel, tag: String, message: String, throwable: Throwable?) {

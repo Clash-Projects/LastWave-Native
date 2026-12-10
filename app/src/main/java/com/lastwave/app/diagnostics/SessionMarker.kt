@@ -3,6 +3,7 @@ package com.lastwave.app.diagnostics
 import android.content.Context
 import android.os.Process
 import java.io.File
+import java.util.concurrent.Executors
 
 /**
  * Tracks whether the current session ended on its own terms.
@@ -34,22 +35,50 @@ object SessionMarker {
     @Volatile private var uiVisible = false
     @Volatile private var lastState = RUNNING
 
-    private fun write(context: Context, state: String) {
-        lastState = state
+    private val stateLock = Any()
+    private val ioExecutor = Executors.newSingleThreadExecutor { runnable ->
+        Thread(runnable, "lastwave-session-marker").apply { isDaemon = true }
+    }
+
+    private fun formatPayload(state: String): String {
+        val activity = if (state == RUNNING) {
+            " playing=$playing trackLoaded=$trackLoaded uiVisible=$uiVisible"
+        } else ""
+        return "$state pid=${Process.myPid()} at=${System.currentTimeMillis()}$activity"
+    }
+
+    private fun writeSync(context: Context, state: String) {
+        val payload = synchronized(stateLock) {
+            lastState = state
+            formatPayload(state)
+        }
+        runCatching { file(context).writeText(payload) }
+    }
+
+    /** Enqueues a serialized disk write. Caller must hold [stateLock]. */
+    private fun enqueueWriteLocked(context: Context, state: String) {
+        val appContext = context.applicationContext ?: context
+        val payload = formatPayload(state)
         runCatching {
-            val activity = if (state == RUNNING) {
-                " playing=$playing trackLoaded=$trackLoaded uiVisible=$uiVisible"
-            } else ""
-            file(context).writeText("$state pid=${Process.myPid()} at=${System.currentTimeMillis()}$activity")
+            ioExecutor.execute {
+                runCatching { file(appContext).writeText(payload) }
+            }
+        }
+    }
+
+    private fun writeAsync(context: Context, state: String) {
+        synchronized(stateLock) {
+            lastState = state
+            enqueueWriteLocked(context, state)
         }
     }
 
     /** Marks the current session as in progress. Called during `attachBaseContext`. */
-    fun markRunning(context: Context) = write(context, RUNNING)
+    fun markRunning(context: Context) = writeSync(context, RUNNING)
 
     /**
-     * Records the session's current activity in the running marker. Cheap
-     * (one tiny file write) and only called when one of the flags changes.
+     * Records the session's current activity in the running marker without
+     * blocking the caller (frequently the main thread) on storage I/O.
      */
     fun noteActivity(
         context: Context,
@@ -57,15 +86,18 @@ object SessionMarker {
         trackLoaded: Boolean = this.trackLoaded,
         uiVisible: Boolean = this.uiVisible,
     ) {
-        if (playing == this.playing && trackLoaded == this.trackLoaded && uiVisible == this.uiVisible) return
-        this.playing = playing
-        this.trackLoaded = trackLoaded
-        this.uiVisible = uiVisible
-        if (lastState == RUNNING) write(context, RUNNING)
+        synchronized(stateLock) {
+            if (playing == this.playing && trackLoaded == this.trackLoaded && uiVisible == this.uiVisible) return
+            this.playing = playing
+            this.trackLoaded = trackLoaded
+            this.uiVisible = uiVisible
+            if (lastState != RUNNING) return
+            enqueueWriteLocked(context, RUNNING)
+        }
     }
 
-    /** Marks the current session as shut down deliberately. */
-    fun markClean(context: Context) = write(context, CLEAN)
+    /** Marks the current session as shut down deliberately, off the main thread. */
+    fun markClean(context: Context) = writeAsync(context, CLEAN)
 
     /**
      * Consumes any marker left by a previous session.

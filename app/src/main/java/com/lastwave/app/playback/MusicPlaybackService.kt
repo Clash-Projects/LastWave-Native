@@ -845,8 +845,8 @@ class MusicPlaybackService : MediaBrowserServiceCompat() {
         wakeLockReleaseJob = null
         runCatching { if (playbackWakeLock?.isHeld == true) playbackWakeLock?.release() }
         // The service is the last thing standing in a playback-only session, so
-        // this is the last chance to get buffered log records onto disk.
-        com.lastwave.app.diagnostics.AppLog.flush()
+        // wake the log writer before teardown without blocking the main thread.
+        com.lastwave.app.diagnostics.AppLog.flushAsync()
         autoPlaybackJob?.cancel()
         if (autoBrowserDelegate.isInitialized()) autoBrowser.disconnect()
         detectorJob?.cancel()
