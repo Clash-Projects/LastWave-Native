@@ -1,6 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">LastWave</string>
     <string name="widget_name">Přehrávač s trvalou vlnou</string>
     <string name="widget_description">Umělecká práce, detaily trasy a ovládací prvky přehrávání pro každou aplikaci pro média</string>
     <string name="widget_obsidian_name">LastWave Obsidian Glass</string>
