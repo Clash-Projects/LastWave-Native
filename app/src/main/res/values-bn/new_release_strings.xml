@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="release_notifications_channel">নতুন প্রকাশিত গান</string>
+    <string name="release_notifications_description">আপনার YouTube Music-এর নতুন রিলিজ ফিড থেকে নতুন সব গান</string>
+    <string name="release_notifications_title">নতুন গান প্রকাশিত হয়েছে</string>
+</resources>
