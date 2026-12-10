@@ -3042,6 +3042,48 @@ class MusicPlayer @Inject constructor(
     }
 
     /**
+     * Applies an incoming LAN companion handoff payload to local playback:
+     * loads the queue, seeks to [positionMs], restores shuffle and repeat mode,
+     * and starts playback only if [isPlaying] is true.
+     */
+    fun applyHandoff(
+        tracks: List<PlayableTrack>,
+        startIndex: Int,
+        positionMs: Long,
+        isPlaying: Boolean,
+        shuffle: Boolean,
+        repeatMode: Int,
+        sourceLabel: String = "LAN handoff",
+    ) {
+        if (tracks.isEmpty()) return
+        disableRadioQueue()
+        disableDiscoverQueue()
+        pendingRestoredSession = null
+        playRequest?.cancel()
+        queueEnrichmentJob?.cancel()
+        unavailableSkipJob?.cancel()
+        unavailableMediaIds.clear()
+        unavailableAttemptCounts.clear()
+        playHistory.clear()
+        latePreloadKey = null
+        lastPreloadRetryMs = 0L
+        originalUnshuffledQueue = null
+        oneTimeShuffleActive = false
+        setRepeatMode(repeatMode)
+        setShuffleEnabled(shuffle)
+        startResolvedQueuePlayback(
+            tracks = tracks,
+            selectedIndex = startIndex.coerceIn(tracks.indices),
+            startPositionMs = positionMs.coerceAtLeast(0L),
+            sourceLabel = sourceLabel,
+            endlessDiscover = false,
+            startShuffled = shuffle,
+            playWhenReady = isPlaying,
+            preserveExistingQueueOrder = true,
+        )
+    }
+
+    /**
      * Starts a podcast episode queue. Unlike [playQueue] this never grows the
      * queue with radio continuations and never marks the queue endless, so the
      * episode list the user picked is exactly what plays.

@@ -568,6 +568,12 @@ internal fun FullPlayer(
         }
     }
     var showAudioControls by remember { mutableStateOf(false) }
+    var showSwitchDevice by remember { mutableStateOf(false) }
+    val companionCredentials by androidx.compose.runtime.produceState<com.lastwave.app.data.companion.CompanionCredentials?>(initialValue = null, textContext) {
+        value = kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.IO) {
+            com.lastwave.app.data.companion.CompanionCredentialsStore(textContext).load()
+        }
+    }
     var showAutoEq by remember { mutableStateOf(false) }
     var showEqualizer by remember { mutableStateOf(false) }
     val signalPath by player.signalPath.collectAsStateWithLifecycle()
@@ -2243,6 +2249,7 @@ internal fun FullPlayer(
                                         player = player,
                                         isTranslucent = isControlsTranslucent,
                                         onOpenAudioControls = { showAudioControls = true },
+                                    onOpenSwitchDevice = companionCredentials?.let { { showSwitchDevice = true } },
                                         modifier = Modifier.padding(top = 4.dp),
                                     )
                                 }
@@ -2380,6 +2387,15 @@ internal fun FullPlayer(
             onOpenEqualizer = { showEqualizer = true },
             onOpenAutoEq = { showAutoEq = true },
         )
+    }
+    if (showSwitchDevice) {
+        companionCredentials?.let { creds ->
+            CompanionHandoffSheet(
+                credentials = creds,
+                player = player,
+                onDismiss = { showSwitchDevice = false },
+            )
+        }
     }
     if (showEqualizer) {
         com.lastwave.app.ui.settings.EqualizerDialog(

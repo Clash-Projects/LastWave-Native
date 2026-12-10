@@ -66,7 +66,7 @@ private fun String.isSecret() = length == 43 && all {
     it in 'A'..'Z' || it in 'a'..'z' || it in '0'..'9' || it == '-' || it == '_'
 }
 
-private fun isPrivateIpv4(value: String): Boolean {
+internal fun isPrivateIpv4(value: String): Boolean {
     val parts = value.split('.')
     if (parts.size != 4) return false
     val octets = parts.map { part ->
@@ -140,8 +140,11 @@ internal class CompanionClient(
     private val endpoint: CompanionEndpoint,
     private val token: String? = null,
     private val http: Call.Factory = companionHttpClient(endpoint),
-) {
-    private val json = Json { ignoreUnknownKeys = true }
+) : HandoffTransport {
+    private val json = Json {
+        ignoreUnknownKeys = true
+        encodeDefaults = true
+    }
     private val base = HttpUrl.Builder().scheme("https").host(endpoint.host).port(endpoint.port).build()
 
     @Serializable
@@ -175,6 +178,26 @@ internal class CompanionClient(
 
     suspend fun command(body: JsonObject) {
         post("command", body)
+    }
+
+    override suspend fun pushHandoff(payload: HandoffPayload): HandoffImportResponse {
+        val target = base.newBuilder()
+            .addPathSegment("v1")
+            .addPathSegment("handoff")
+            .addPathSegment("import")
+            .build()
+        val body = json.encodeToString(payload).toRequestBody("application/json".toMediaType())
+        return json.decodeFromString(send(Request.Builder().url(target).post(body)))
+    }
+
+    override suspend fun pullHandoff(pauseSource: Boolean): HandoffPayload {
+        val target = base.newBuilder()
+            .addPathSegment("v1")
+            .addPathSegment("handoff")
+            .addPathSegment("export")
+            .apply { if (pauseSource) addQueryParameter("pauseSource", "true") }
+            .build()
+        return json.decodeFromString(send(Request.Builder().url(target)))
     }
 
     suspend fun syncLibrary(snapshot: CompanionLibrarySnapshot): CompanionLibrarySnapshot =
