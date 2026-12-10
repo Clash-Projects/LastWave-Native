@@ -99,6 +99,7 @@ data class WrappedRankedTrack(
     val recordingMbid: String? = null,
     val videoId: String? = null,
     val earliestListenedYear: Int? = null,
+    val trackDurationMs: Long = 0L,
 )
 
 @Serializable
@@ -111,6 +112,7 @@ data class WrappedRankedArtist(
     val sharePercent: Double,
     val portraitUrl: String? = null,
     val mbid: String? = null,
+    val topTrackRank: Int? = null,
 )
 
 @Serializable
@@ -155,6 +157,7 @@ data class WrappedGenreResult(
     val scrobblerContributionCount: Int = 0,
     val statisticsGenresAvailable: Boolean = false,
     val unavailableReason: String? = null,
+    val topTrackRank: Int? = null,
 )
 
 @Serializable
@@ -232,7 +235,7 @@ data class WrappedSnapshot(
     val hasEstimatedDuration: Boolean get() = estimatedDurationMs > 0L
 
     companion object {
-        const val CURRENT_SCHEMA_VERSION = 6
+        const val CURRENT_SCHEMA_VERSION = 7
         const val CURRENT_ALGORITHM_VERSION = 6
     }
 }

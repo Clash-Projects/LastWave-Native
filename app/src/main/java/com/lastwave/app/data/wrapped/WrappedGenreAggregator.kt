@@ -310,6 +310,10 @@ class WrappedGenreAggregator @Inject constructor(
 
         val resolvedArtistsCount = artistTags.size
         val denominatorPlays = candidates.sumOf { it.playCount }.coerceAtLeast(1)
+        fun topTrackRank(genre: String): Int? = topTracks.firstOrNull { track ->
+            val tags = mergedTrackTags[track.canonicalTrackKey] ?: artistTags[primaryArtistKey(track.artist)]
+            genre in tags.orEmpty()
+        }?.rank
 
         // Tier 1: Unified track-level weighted genre (>= 15% top-25 play coverage).
         val strictResult = computeWeightedGenre(
@@ -321,6 +325,7 @@ class WrappedGenreAggregator @Inject constructor(
         )
         if (strictResult.topGenre != null) {
             return strictResult.copy(
+                topTrackRank = topTrackRank(strictResult.topGenre),
                 method = WrappedGenreMethod.UNIFIED_TRACKS,
                 scope = WrappedGenreScope.ANNUAL,
                 isApproximate = false,
@@ -343,6 +348,7 @@ class WrappedGenreAggregator @Inject constructor(
         )
         if (approxResult != null) {
             return approxResult.copy(
+                topTrackRank = approxResult.topGenre?.let(::topTrackRank),
                 resolvedArtistCount = resolvedArtistsCount,
                 sourcesUsed = sourcesUsed.sorted(),
                 localContributionCount = localContributionCount,
@@ -362,6 +368,7 @@ class WrappedGenreAggregator @Inject constructor(
             sourcesUsed.add("STATISTICS_ANNUAL")
             return WrappedGenreResult(
                 topGenre = annualPick,
+                topTrackRank = topTrackRank(annualPick),
                 genresResolvedTrackCount = strictResult.genresResolvedTrackCount,
                 totalTrackCount = topTracks.size,
                 weightedEventCoverage = strictResult.weightedEventCoverage,
@@ -387,6 +394,7 @@ class WrappedGenreAggregator @Inject constructor(
             sourcesUsed.add("STATISTICS_OVERALL")
             return WrappedGenreResult(
                 topGenre = overallPick,
+                topTrackRank = topTrackRank(overallPick),
                 genresResolvedTrackCount = strictResult.genresResolvedTrackCount,
                 totalTrackCount = topTracks.size,
                 weightedEventCoverage = strictResult.weightedEventCoverage,
