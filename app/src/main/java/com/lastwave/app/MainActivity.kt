@@ -262,28 +262,30 @@ open class MainShellActivity : androidx.fragment.app.FragmentActivity() {
 
     override fun onResume() {
         super.onResume()
-        // Apply the display-mode preference only after the first post-resume frame has been
-        // committed to HWUI's RenderThread, so changing window attributes does not race the
-        // surface being recreated (seen as a native SIGTRAP in libhwui on resume,
-        // LASTWAVE-ANDROID-1).
-        runAfterNextFrameCommit {
-            if (!isFinishing && !isDestroyed) requestHighestSupportedRefreshRate()
-        }
-    }
-
-    /**
-     * Runs [action] once, on the UI thread, after the next frame has been committed to the
-     * RenderThread (one-shot ViewTreeObserver frame-commit callback, API 29 = default minSdk).
-     * Builds with a lower `-PminSdk` override fall back to a plain UI-thread post.
-     */
-    private fun runAfterNextFrameCommit(action: () -> Unit) {
+        // Apply the display-mode preference only after the first post-resume frame, so changing
+        // window attributes does not race HWUI's RenderThread while it recreates the surface
+        // (seen as a native SIGTRAP in libhwui on resume, LASTWAVE-ANDROID-1).
         val decorView = window.decorView
-        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-            decorView.viewTreeObserver.registerFrameCommitCallback { action() }
-            // Make sure a frame is actually scheduled so the callback is not left waiting.
-            decorView.invalidate()
+        val applyMode = Runnable {
+            if (!isFinishing && !isDestroyed &&
+                lifecycle.currentState.isAtLeast(androidx.lifecycle.Lifecycle.State.RESUMED)
+            ) {
+                requestHighestSupportedRefreshRate()
+            }
+        }
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q && decorView.isHardwareAccelerated) {
+            decorView.viewTreeObserver.registerFrameCommitCallback {
+                decorView.post(applyMode)
+            }
         } else {
-            decorView.post { action() }
+            val observer = decorView.viewTreeObserver
+            observer.addOnPreDrawListener(object : android.view.ViewTreeObserver.OnPreDrawListener {
+                override fun onPreDraw(): Boolean {
+                    if (observer.isAlive) observer.removeOnPreDrawListener(this)
+                    decorView.post(applyMode)
+                    return true
+                }
+            })
         }
     }
 
