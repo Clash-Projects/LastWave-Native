@@ -522,6 +522,9 @@ class MusicPlayer @Inject constructor(
         set(value) {
             field = value
             com.lastwave.app.playback.rhythm.FluidRhythmEngine.liveSink = value?.let { playerToSink[it] }
+            // External EQ apps attach to one session: follow the deck that actually plays
+            // (AutoMix and crossfade swap decks, each with its own session).
+            value?.let { runCatching { systemEffectsBridge.onSessionChanged(it.audioSessionId) } }
         }
     internal var secondaryPlayer: ExoPlayer? = null
     internal var secondaryNativeEngine: NativeAudioEngine? = null
@@ -2219,7 +2222,10 @@ class MusicPlayer @Inject constructor(
                 addListener(object : Player.Listener {
                     override fun onAudioSessionIdChanged(audioSessionId: Int) {
                         effects.attach(audioSessionId)
-                        runCatching { systemEffectsBridge.onSessionChanged(audioSessionId) }
+                        // A standby deck's session must not replace the playing one's.
+                        if (handleAudioFocus && (activePlayer == null || this@apply === activePlayer)) {
+                            runCatching { systemEffectsBridge.onSessionChanged(audioSessionId) }
+                        }
                         musicHapticsController.onAudioSessionIdChanged(audioSessionId)
                     }
                 })
