@@ -1599,6 +1599,42 @@ fun SettingsScreen(
 
                         item {
                             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                                SectionLabel(stringResource(R.string.settings_performance_mode))
+                                Surface(
+                                    shape = RoundedCornerShape(22.dp),
+                                    color = MaterialTheme.colorScheme.surfaceContainer,
+                                    modifier = Modifier.fillMaxWidth(),
+                                ) {
+                                    Column(
+                                        modifier = Modifier.padding(16.dp),
+                                        verticalArrangement = Arrangement.spacedBy(10.dp),
+                                    ) {
+                                        Text(
+                                            text = stringResource(R.string.settings_performance_mode_sub),
+                                            style = MaterialTheme.typography.bodySmall,
+                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        )
+                                        val performanceModes = com.lastwave.app.performance.PerformanceMode.entries
+                                        val selectedIndex = performanceModes.indexOf(misc.performanceMode).coerceAtLeast(0)
+                                        ConnectedButtonGroup(
+                                            items = listOf(
+                                                ConnectedButtonItem(label = stringResource(R.string.settings_performance_mode_auto)),
+                                                ConnectedButtonItem(label = stringResource(R.string.settings_performance_mode_full)),
+                                                ConnectedButtonItem(label = stringResource(R.string.settings_performance_mode_lite)),
+                                            ),
+                                            selectedIndex = selectedIndex,
+                                            onSelect = { idx ->
+                                                performanceModes.getOrNull(idx)?.let(viewModel::setPerformanceMode)
+                                            },
+                                            modifier = Modifier.fillMaxWidth(),
+                                        )
+                                    }
+                                }
+                            }
+                        }
+
+                        item {
+                            Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                                 SectionLabel(stringResource(R.string.settings_section_accent))
                                 SettingsGroup(rowCount = 1) { _, position ->
                                     SettingsActionCard(

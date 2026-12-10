@@ -16,6 +16,8 @@ import com.lastwave.app.data.local.SettingsPreferences
 import com.lastwave.app.data.local.ThemePreferences
 import com.lastwave.app.data.local.ThemePrefs
 import com.lastwave.app.data.local.SavedAccentPreset
+import com.lastwave.app.performance.PerformanceModeResolver
+import com.lastwave.app.performance.PerformancePolicy
 import com.lastwave.app.ui.theme.Md3SchemeBuilder
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CancellationException
@@ -69,6 +71,7 @@ data class ThemeUiState(
     val isLastWaveTheme: Boolean = false,
     val useLegacyColors: Boolean = true,
     val appIcon: AppIcon = AppIcon.DEFAULT,
+    val performancePolicy: PerformancePolicy = PerformancePolicy.FULL,
 )
 
 @Singleton
@@ -244,11 +247,12 @@ class ThemeRepository @Inject constructor(
         dynamicHex,
         nowPlayingAccent,
         settingsPreferences.settings.distinctUntilChangedBy {
-            Triple(it.dynamicNowPlayingEnabled, it.useCustomFont, it.useBoldFont)
+            listOf(it.dynamicNowPlayingEnabled, it.useCustomFont, it.useBoldFont, it.performanceMode)
         },
     ) { prefs: ThemePrefs, dynamic: String?, nowPlaying: ArtworkAccent?, misc: MiscSettings ->
         val isAmoled = prefs.amoled
-        val isGlass = prefs.liquidGlass
+        val performancePolicy = PerformanceModeResolver.policyFor(misc.performanceMode, context)
+        val isGlass = prefs.liquidGlass && performancePolicy.allowLiquidGlass
         val isLastWave = prefs.lastWaveTheme
         val useLegacy = true
         val nowPlayingActive = misc.dynamicNowPlayingEnabled && nowPlaying != null && !isLastWave
@@ -309,6 +313,7 @@ class ThemeRepository @Inject constructor(
             isLastWaveTheme = isLastWave,
             useLegacyColors = useLegacy,
             appIcon = prefs.appIcon,
+            performancePolicy = performancePolicy,
         )
     }.stateIn(
         applicationScope,

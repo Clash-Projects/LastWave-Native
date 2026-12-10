@@ -10,6 +10,7 @@ import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.longPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.core.stringSetPreferencesKey
+import com.lastwave.app.performance.PerformanceMode
 import com.lastwave.app.playback.haptics.MusicHapticsConfig
 import com.lastwave.app.playback.haptics.MusicHapticsEngineMode
 import com.lastwave.app.playback.haptics.MusicHapticsIntensity
@@ -403,6 +404,7 @@ data class MiscSettings(
     val useLegacyTrackMenu: Boolean = false,
     /** When true, enables blur effect behind and around song options menus. */
     val useMenuBlur: Boolean = true,
+    val performanceMode: PerformanceMode = PerformanceMode.AUTO,
 ) {
     val enabledHttpAddons: List<HttpAddonConfig>
         get() = httpAddons.filter { it.enabled && it.url.isNotBlank() }
@@ -645,6 +647,7 @@ class SettingsPreferences @Inject constructor(
         val MUSIC_HAPTICS_BATTERY_SAVER = booleanPreferencesKey("lw_music_haptics_battery_saver")
         val USE_LEGACY_TRACK_MENU = booleanPreferencesKey("lw_use_legacy_track_menu")
         val USE_MENU_BLUR = booleanPreferencesKey("lw_use_menu_blur")
+        val PERFORMANCE_MODE = stringPreferencesKey("lw_performance_mode")
     }
 
     val settings: Flow<MiscSettings> = dataStore.data
@@ -789,6 +792,7 @@ class SettingsPreferences @Inject constructor(
                 musicHapticsPauseOnBatterySaver = p.readSafely(Keys.MUSIC_HAPTICS_BATTERY_SAVER) ?: true,
                 useLegacyTrackMenu = p.readSafely(Keys.USE_LEGACY_TRACK_MENU) ?: false,
                 useMenuBlur = p.readSafely(Keys.USE_MENU_BLUR) ?: true,
+                performanceMode = PerformanceMode.fromId(p.readSafely(Keys.PERFORMANCE_MODE)),
             )
         }
         // Cold, every one of ~60 collectors (mostly on Main) re-ran this mapping and
@@ -1540,6 +1544,14 @@ class SettingsPreferences @Inject constructor(
 
     suspend fun setMenuBlur(enabled: Boolean) {
         dataStore.edit { it[Keys.USE_MENU_BLUR] = enabled }
+    }
+
+    val performanceMode: Flow<PerformanceMode> = settings
+        .map { it.performanceMode }
+        .distinctUntilChanged()
+
+    suspend fun setPerformanceMode(mode: PerformanceMode) {
+        dataStore.edit { it[Keys.PERFORMANCE_MODE] = mode.id }
     }
     private companion object {
         val STREAMING_QUALITIES = setOf(-1, 4, 5, 6, 27, 28)

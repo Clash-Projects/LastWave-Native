@@ -25,6 +25,7 @@ import coil.compose.AsyncImage
 import coil.request.ImageRequest
 import coil.transform.Transformation
 import com.lastwave.app.data.artwork.ArtworkNormalizer
+import com.lastwave.app.performance.LocalPerformancePolicy
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.Dispatchers
@@ -57,6 +58,13 @@ fun ArtworkImage(
     artworkViewModel: ArtworkViewModel = LocalArtworkViewModel.current ?: hiltViewModel(),
 ) {
     val context = LocalContext.current
+    val performancePolicy = LocalPerformancePolicy.current
+    val effectiveDecodeSizePx = when {
+        performancePolicy.maxArtworkDecodePx != null && decodeSizePx != null ->
+            minOf(decodeSizePx, performancePolicy.maxArtworkDecodePx)
+        performancePolicy.maxArtworkDecodePx != null -> performancePolicy.maxArtworkDecodePx
+        else -> decodeSizePx
+    }
     val key = remember(name, artist) { ArtworkNormalizer.cacheKey(name, artist) }
     // Collect ONLY this row's slot of the shared resolved-map. Collecting the
     // whole map meant every resolution anywhere recomposed every visible
@@ -130,12 +138,15 @@ fun ArtworkImage(
     val retainedPainter = lastSuccessfulPainter
     Box(modifier = modifier, contentAlignment = alignment) {
         if (!requestUrl.isNullOrBlank()) {
-            val model = remember(requestUrl, decodeSizePx, transformations, context) {
+            val model = remember(requestUrl, effectiveDecodeSizePx, transformations, performancePolicy, context) {
                 val builder = ImageRequest.Builder(context)
                     .data(requestUrl)
                     .diskCacheKey(requestUrl)
-                    .crossfade(300)
-                if (decodeSizePx != null) builder.size(decodeSizePx)
+                    .crossfade(if (performancePolicy.isLiteMode) 0 else 300)
+                if (effectiveDecodeSizePx != null) builder.size(effectiveDecodeSizePx)
+                if (performancePolicy.useRgb565ForOpaqueArtwork && transformations.isEmpty()) {
+                    builder.allowRgb565(true)
+                }
                 if (transformations.isNotEmpty()) builder.transformations(transformations)
                 builder.build()
             }

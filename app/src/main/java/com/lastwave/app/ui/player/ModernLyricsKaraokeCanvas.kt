@@ -30,6 +30,7 @@ import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
+import com.lastwave.app.performance.LocalPerformancePolicy
 
 @Composable
 internal fun KaraokeVocal(
@@ -48,6 +49,7 @@ internal fun KaraokeVocal(
     motionScale: Float = 1f,
 ) {
     val playerForeground = LocalPlayerForeground.current
+    val effectiveGlow = glow && LocalPerformancePolicy.current.allowLyricsGlow
     // The bundled Latin font's fallback does not honour bold in Hindi/CJK/Arabic.
     val resolvedStyle = remember(style, vocal.text, themeSpec) {
         if (themeSpec?.fontFamily == null && vocal.text.hasNonLatinScript()) style.copy(fontFamily = FontFamily.Default) else style
@@ -56,7 +58,7 @@ internal fun KaraokeVocal(
     CompositionLocalProvider(LocalLayoutDirection provides direction) {
         if (vocal.isWordSynced) {
             // Keep the same shaped text before, during and after focus changes.
-            KaraokeFillText(vocal, currentPositionMs, resolvedStyle, textAlign, emphasis, glow, modifier, themeSpec, activation, completionMs, motionScale)
+            KaraokeFillText(vocal, currentPositionMs, resolvedStyle, textAlign, emphasis, effectiveGlow, modifier, themeSpec, activation, completionMs, motionScale)
         } else {
             val drawStyle = remember(resolvedStyle, themeSpec) {
                 resolvedStyle.copy(
@@ -88,7 +90,7 @@ internal fun KaraokeVocal(
                             ((position - vocal.startMs).toDouble() / duration).toFloat().coerceIn(0f, 1f)
                         val height = measured.size.height.toFloat()
                         val edge = (progress * 1.2f - 0.2f) * height
-                        val bloom = if (glow) lineSyncedGlow(progress) else 0f
+                        val bloom = if (effectiveGlow) lineSyncedGlow(progress) else 0f
                         // Repaint the same shaped layout: a second bright layer would hide the descending fill.
                         drawText(
                             textLayoutResult = measured,

@@ -1908,17 +1908,23 @@ class MusicPlayer @Inject constructor(
         }
         // The standby becomes the active player after every crossfade /
         // AutoMix / stream-upgrade swap and stays active for the following
-        // songs, so it needs the same deep buffer: the old 15-30s window ran
-        // dry on any network dip and stalled songs mid-way.
+        // songs, so it needs a deep buffer on flagship devices, while low-end
+        // / Lite mode uses conservative buffer limits to avoid OOM kills.
+        val perfPolicy = com.lastwave.app.performance.PerformanceModeResolver.policyFor(
+            mode = runCatching {
+                kotlinx.coroutines.runBlocking(Dispatchers.IO) { settingsPreferences.performanceMode.first() }
+            }.getOrDefault(com.lastwave.app.performance.PerformanceMode.AUTO),
+            context = appContext,
+        )
         val baseLoadControl = DefaultLoadControl.Builder()
             .setBufferDurationsMs(
-                /* minBufferMs = */ 45_000,
-                /* maxBufferMs = */ 120_000,
-                /* bufferForPlaybackMs = */ 250,
-                /* bufferForPlaybackAfterRebufferMs = */ 1_500,
+                /* minBufferMs = */ perfPolicy.exoMinBufferMs,
+                /* maxBufferMs = */ perfPolicy.exoMaxBufferMs,
+                /* bufferForPlaybackMs = */ perfPolicy.exoBufferForPlaybackMs,
+                /* bufferForPlaybackAfterRebufferMs = */ perfPolicy.exoBufferForPlaybackAfterRebufferMs,
             )
             .setPrioritizeTimeOverSizeThresholds(true)
-            .setBackBuffer(15_000, true)
+            .setBackBuffer(perfPolicy.exoBackBufferMs, true)
             .build()
         var builtSink: NativeProcessingAudioSink? = null
         // One haptics analyser per player sink. It is fed from

@@ -73,6 +73,7 @@ import com.kyant.backdrop.effects.blur
 import com.kyant.backdrop.effects.colorControls
 import com.kyant.backdrop.effects.lens
 import com.kyant.backdrop.highlight.Highlight
+import com.lastwave.app.performance.LocalPerformancePolicy
 import io.github.fletchmckee.liquid.LiquidState
 import io.github.fletchmckee.liquid.liquid
 import kotlinx.coroutines.CoroutineScope
@@ -407,6 +408,7 @@ fun LiquidGlassSurface(
 
 @Composable
 fun isDeviceGlassCapable(): Boolean {
+    if (!LocalPerformancePolicy.current.allowLiquidGlass) return false
     val view = LocalView.current
     if (view.isInEditMode) return false
     if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return false

@@ -29,6 +29,7 @@ import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalView
 import androidx.core.view.WindowCompat
 import com.lastwave.app.data.repository.ThemeUiState
+import com.lastwave.app.performance.LocalPerformancePolicy
 
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.staticCompositionLocalOf
@@ -168,7 +169,8 @@ fun LastWaveTheme(
                 LocalDensity provides rememberFittedDensity(),
                 LocalFontFamilyResolver provides fontResolver,
                 LocalHapticFeedback provides appHaptics,
-                LocalLiquidGlass provides themeState.liquidGlass,
+                LocalLiquidGlass provides (themeState.liquidGlass && themeState.performancePolicy.allowLiquidGlass),
+                LocalPerformancePolicy provides themeState.performancePolicy,
                 LocalMd3NavBar provides themeState.md3NavBar,
                 LocalHideNavTabs provides themeState.hideNavTabs,
                 LocalUseBoldFont provides themeState.useBoldFont,

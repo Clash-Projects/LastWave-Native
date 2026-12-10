@@ -15,6 +15,7 @@ import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
+import com.lastwave.app.performance.LocalPerformancePolicy
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive
@@ -36,6 +37,7 @@ internal fun CanvasMotionBackdrop(
     clearVideo: Boolean = false,
     captureGlass: Boolean = false,
 ) {
+    if (!LocalPerformancePolicy.current.allowCanvasMotionBackdrop) return
     val surface = source.surface
     var frame by remember(source, surface) { mutableStateOf<ImageBitmap?>(null) }
     LaunchedEffect(surface, isPlaying, clearVideo, captureGlass) {

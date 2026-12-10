@@ -329,6 +329,7 @@ import com.lastwave.app.ui.theme.liquidGlass
 import com.lastwave.app.ui.theme.liquidGlassChrome
 import com.lastwave.app.ui.theme.liquidGlassContainerColor
 import com.lastwave.app.ui.theme.liquidGlassSource
+import com.lastwave.app.performance.LocalPerformancePolicy
 import com.lastwave.app.ui.theme.isDeviceGlassCapable
 import com.lastwave.app.ui.theme.LocalLiquidGlassBackdrop
 import com.lastwave.app.data.repository.pickArtworkAccent
@@ -783,10 +784,12 @@ internal fun FullPlayer(
         }
     }
 
+    val performancePolicy = LocalPerformancePolicy.current
     // Unconditional remember keeps composition stable; usage gated by glass flag.
     // Single backdrop, sibling source below — never nest glass or live TextureView inside its capture.
     val playerBackdrop = rememberLayerBackdrop()
-    val fullGlass = (LocalLiquidGlass.current || (nowPlayingMediaGlassEnabled && mediaBackgroundVisible)) &&
+    val fullGlass = performancePolicy.allowLiquidGlass &&
+        (LocalLiquidGlass.current || (nowPlayingMediaGlassEnabled && mediaBackgroundVisible)) &&
         isDeviceGlassCapable()
 
     if (videoFullscreenActive) {
@@ -922,15 +925,15 @@ internal fun FullPlayer(
                 FluidArtworkBackground(
                     track = track,
                     // Full-screen artwork fades into this background; only the queue hides it.
-                    isPlaying = state.isPlaying && currentTab != FullPlayerTab.QUEUE,
+                    isPlaying = state.isPlaying && currentTab != FullPlayerTab.QUEUE && windowActive && shownDismissY <= 1f && performancePolicy.allowHeavyBlur,
                     modifier = Modifier.fillMaxSize(),
                     extraBlur = false,
-                    rotatingBackgroundEnabled = showLyricsFluid,
-                    lyricsRotatingBackgroundEnabled = showLyricsFluid,
-                    fluidBeatSyncEnabled = beatSyncActive,
+                    rotatingBackgroundEnabled = showLyricsFluid && performancePolicy.allowHeavyBlur,
+                    lyricsRotatingBackgroundEnabled = showLyricsFluid && performancePolicy.allowHeavyBlur,
+                    fluidBeatSyncEnabled = beatSyncActive && performancePolicy.allowHeavyBlur,
                     fallback = {
-                        val staticBlurTransform = remember(currentTab) {
-                            if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) {
+                        val staticBlurTransform = remember(currentTab, performancePolicy.allowHeavyBlur) {
+                            if (performancePolicy.allowHeavyBlur && Build.VERSION.SDK_INT < Build.VERSION_CODES.S) {
                                 listOf(
                                     BlurTransformation(
                                         radius = if (currentTab == FullPlayerTab.LYRICS) 25 else 18,
@@ -951,7 +954,7 @@ internal fun FullPlayer(
                                     alpha = 0.9f
                                 }
                                 .then(
-                                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                                    if (performancePolicy.allowHeavyBlur && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
                                         if (currentTab == FullPlayerTab.LYRICS) {
                                             Modifier.blur(36.dp)
                                         } else {
@@ -1016,7 +1019,13 @@ internal fun FullPlayer(
                     modifier = Modifier.fillMaxSize(),
                     corner = 0.dp,
                     decodeSizePx = 100,
-                    transformations = remember { listOf(BlurTransformation(radius = 18, maxDimension = 100)) },
+                    transformations = remember(performancePolicy.allowHeavyBlur) {
+                        if (performancePolicy.allowHeavyBlur) {
+                            listOf(BlurTransformation(radius = 18, maxDimension = 100))
+                        } else {
+                            emptyList()
+                        }
+                    },
                 )
                 Box(Modifier.fillMaxSize().background(mediaContrast))
             }
@@ -1160,7 +1169,7 @@ internal fun FullPlayer(
             }
             // Gradient mode blurs the live video below; a sampled backdrop trails it by 320 ms
             // and TextureView readbacks can stall playback on the UI thread.
-            if (canvasMotionVisible && !liveCanvasGradientBlur) {
+            if (canvasMotionVisible && !liveCanvasGradientBlur && performancePolicy.allowCanvasMotionBackdrop) {
                 CanvasMotionBackdrop(
                     source = canvasMotionSource,
                     isPlaying = state.isPlaying && windowActive && shownDismissY <= 1f,

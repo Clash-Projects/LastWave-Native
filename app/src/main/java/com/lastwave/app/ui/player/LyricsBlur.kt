@@ -12,9 +12,9 @@ import androidx.compose.ui.graphics.graphicsLayer
  * - API 31+ (Android 12): hardware-accelerated RenderEffect, zero per-frame allocations.
  * - API < 31: graceful alpha-only degradation (no actual blur).
  */
-fun Modifier.lyricsBlurEffect(blurRadius: Float): Modifier {
+fun Modifier.lyricsBlurEffect(blurRadius: Float, allowBlur: Boolean = true): Modifier {
     if (blurRadius < 0.5f) return this
-    return if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+    return if (allowBlur && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
         this.graphicsLayer {
             val effect = android.graphics.RenderEffect.createBlurEffect(
                 blurRadius, blurRadius,

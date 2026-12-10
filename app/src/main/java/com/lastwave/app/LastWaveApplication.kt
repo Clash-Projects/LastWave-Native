@@ -15,6 +15,8 @@ import coil.request.ImageRequest
 import coil.request.SuccessResult
 import com.lastwave.app.data.local.CacheStoragePolicy
 import com.lastwave.app.data.local.SettingsPreferences
+import com.lastwave.app.performance.PerformanceMode
+import com.lastwave.app.performance.PerformanceModeResolver
 import com.lastwave.app.data.repository.ThemeRepository
 import com.lastwave.app.widget.WidgetUpdater
 import dagger.hilt.android.HiltAndroidApp
@@ -214,17 +216,23 @@ class LastWaveApplication : Application(), ImageLoaderFactory {
 
     @OptIn(ExperimentalCoilApi::class)
     override fun newImageLoader(): ImageLoader {
-        val lowRamDevice = runCatching {
-            (getSystemService(Context.ACTIVITY_SERVICE) as? ActivityManager)?.isLowRamDevice == true
-        }.getOrDefault(false)
+        val performanceMode = runCatching {
+            if (::settingsPreferences.isInitialized) {
+                runBlocking(Dispatchers.IO) { settingsPreferences.performanceMode.first() }
+            } else {
+                PerformanceMode.AUTO
+            }
+        }.getOrDefault(PerformanceMode.AUTO)
+        val performancePolicy = PerformanceModeResolver.policyFor(performanceMode, this)
+        val lowRamDevice = performancePolicy.isLiteMode
         val imageClient = try {
             okHttpClient.get().newBuilder()
             .dispatcher(okhttp3.Dispatcher().apply {
                 // Bound decode/network bursts: artwork hosts are shared by
                 // many visible rows, and 128 simultaneous responses can turn
                 // into a GC/decode storm on mobile CPUs.
-                maxRequests = if (lowRamDevice) 16 else 48
-                maxRequestsPerHost = if (lowRamDevice) 4 else 8
+                maxRequests = performancePolicy.coilMaxRequests
+                maxRequestsPerHost = performancePolicy.coilMaxRequestsPerHost
             })
             .connectionPool(okhttp3.ConnectionPool(if (lowRamDevice) 8 else 16, 5, java.util.concurrent.TimeUnit.MINUTES))
             .connectTimeout(8, java.util.concurrent.TimeUnit.SECONDS)
@@ -242,7 +250,7 @@ class LastWaveApplication : Application(), ImageLoaderFactory {
             .okHttpClient(imageClient)
             .memoryCache {
                 MemoryCache.Builder(this)
-                    .maxSizePercent(if (lowRamDevice) 0.08 else 0.18)
+                    .maxSizePercent(performancePolicy.coilMemoryCachePercent)
                     .build()
             }
             .diskCache {
@@ -281,7 +289,8 @@ class LastWaveApplication : Application(), ImageLoaderFactory {
             }
             .respectCacheHeaders(false)
             .allowHardware(true)
-            .crossfade(150)
+            .allowRgb565(performancePolicy.useRgb565ForOpaqueArtwork)
+            .crossfade(if (lowRamDevice) 0 else 150)
             .build()
         cacheTrackingImageLoader = imageLoader
         applicationScope.launch(Dispatchers.IO) { refreshArtworkCacheUsage() }
