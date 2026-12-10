@@ -2,6 +2,7 @@
 <resources>
     <string name="companion_library_description">Συγχώνευση λιστών αναπαραγωγής, άρεσε τα τραγούδια και το ιστορικό ακρόασης με τον υπολογιστή σας. Κομμάτια που υπάρχουν σε οποιαδήποτε συσκευή μπορούν να προστεθούν ξανά κατά τη διάρκεια ενός συγχρονισμού.</string>
     <string name="companion_library_sync">Συγχρονισμός βιβλιοθήκης</string>
+    <string name="companion_library_syncing">Syncing library…</string>
     <string name="companion_library_done">Οι βιβλιοθήκες συγχρονίστηκαν.</string>
     <string name="companion_library_disabled">Ενεργοποίηση συγχρονισμού βιβλιοθήκης στις απομακρυσμένες ρυθμίσεις επιφάνειας εργασίας στον υπολογιστή σας.</string>
     <string name="companion_library_too_large">Η βιβλιοθήκη είναι πολύ μεγάλη για αυτόν τον συγχρονισμό.</string>
@@ -35,6 +36,7 @@
     <string name="companion_seek">Θέση αναπαραγωγής</string>
     <string name="companion_volume">Ένταση ήχου επιφάνειας εργασίας</string>
     <string name="companion_no_track">Τίποτα δεν παίζει στην επιφάνεια εργασίας</string>
+    <string name="companion_buffering">Buffering…</string>
     <string name="companion_previous">Προηγούμενο κομμάτι</string>
     <string name="companion_next">Επόμενο κομμάτι</string>
     <string name="companion_play">Αναπαραγωγή</string>
