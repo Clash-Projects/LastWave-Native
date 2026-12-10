@@ -200,6 +200,8 @@
     <string name="settings_canvas_full_bleed_sub">عمل فني بملء الشاشة من الحافة إلى الحافة للمسارات الثابتة والمتحركة</string>
     <string name="settings_canvas_gradient_blur">تمويه متدرج على اللوحة</string>
     <string name="settings_canvas_gradient_blur_sub">دمج أسفل اللوحة مع تدرجات الخلفية المحيطة</string>
+    <string name="settings_now_playing_media_glass">Liquid Glass for videos &amp; Canvas</string>
+    <string name="settings_now_playing_media_glass_sub">Use Liquid Glass in Now Playing when a music video or animated Canvas is visible, even when app-wide Liquid Glass is off</string>
     <string name="settings_canvas_cellular">قماش فوق الخلوية</string>
     <string name="settings_canvas_cellular_sub">تنزيل العمل الفني المتحرك عبر بيانات الهاتف المحمول (تم تخزينه مؤقتًا بعد الحلقة الأولى)</string>
     <string name="settings_section_audio">الصوت والبث</string>
