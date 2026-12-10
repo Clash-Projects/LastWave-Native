@@ -200,6 +200,8 @@
     <string name="settings_canvas_full_bleed_sub">Statik ve hareketli parçalar için uçtan uca tam ekran kapak</string>
     <string name="settings_canvas_gradient_blur">Gradient blur on canvas</string>
     <string name="settings_canvas_gradient_blur_sub">Blend canvas bottom into ambient background gradients</string>
+    <string name="settings_now_playing_media_glass">Liquid Glass for videos &amp; Canvas</string>
+    <string name="settings_now_playing_media_glass_sub">Use Liquid Glass in Now Playing when a music video or animated Canvas is visible, even when app-wide Liquid Glass is off</string>
     <string name="settings_canvas_cellular">Hücresel Veride Canvas</string>
     <string name="settings_canvas_cellular_sub">Hareketli kapakları mobil veriyle indir (ilk döngüden sonra önbelleğe alınır)</string>
     <string name="settings_section_audio">Ses ve Akış</string>
