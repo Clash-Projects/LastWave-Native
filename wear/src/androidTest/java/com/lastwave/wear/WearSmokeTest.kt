@@ -61,10 +61,10 @@ class WearSmokeTest {
         } finally {
             InstrumentationRegistry.getInstrumentation().runOnMainSync {
                 controller.pause()
-                controller.release()
                 app.repository.setOutputOnWatch(false)
+                // Media3 only lets the controller's own (main) thread release it.
+                MediaController.releaseFuture(future)
             }
-            MediaController.releaseFuture(future)
             audio.delete()
         }
     }
@@ -138,6 +138,9 @@ class WearSmokeTest {
                 positionMs = 1000, durationMs = 30000, updatedAtEpochMs = timestamp)))
             phone.send(WearableProtocol.PATH_SYNCED_PLAYLISTS, Json.encodeToString(WearPlaylistsPayload(
                 playlists = listOf(WearPlaylistItem("smoke-list", "Smoke playlist", trackCount = 1)))))
+            // Tracks already present stop the playlist prefetch, whose send finds no phone on the
+            // emulator and marks it disconnected, hiding the player controls.
+            app.repository.updatePlaylistTracks("smoke-list", listOf(WearTrackItem("smoke-song", "Smoke song", "Test artist")))
             phone.send(WearableProtocol.PATH_QUEUE_STATE, Json.encodeToString(WearQueuePayload(
                 tracks = listOf(WearTrackItem("smoke-song", "Smoke song", "Test artist")), currentIndex = 0)))
             phone.send(WearableProtocol.PATH_LYRICS_RESPONSE, Json.encodeToString(WearLyricsPayload(
