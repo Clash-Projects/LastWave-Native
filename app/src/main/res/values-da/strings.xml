@@ -921,6 +921,7 @@
     <string name="gen_tag_hint">f.eks. rock, lofi, jazz…</string>
     <string name="gen_seed_track">Seed Spor</string>
     <string name="gen_seed_track_desc">Vælg enhver sang; dens uansvarlige YouTube-radio er blandet med Last.fm lighed.</string>
+    <string name="gen_track_name_hint">Track name…</string>
     <string name="gen_search">Søg</string>
     <string name="gen_seed_artist">Frø Kunstner</string>
     <string name="gen_artist_name_hint">Kunstnerens navn…</string>
