@@ -30,6 +30,7 @@ import dagger.Lazy
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.currentCoroutineContext
@@ -38,6 +39,7 @@ import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.debounce
 import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.tasks.await
@@ -96,6 +98,7 @@ class PhoneWearableBridge @Inject constructor(
     }
 
     override suspend fun setVisible(nodeId: String, visible: Boolean) = withContext(Dispatchers.Main.immediate) {
+        Log.i("PhoneWearableBridge", "Watch visibility changed: node=$nodeId visible=$visible")
         if (visible) {
             visibleNodes.add(nodeId)
             if (observers?.isActive != true) startObservers()
@@ -146,9 +149,11 @@ class PhoneWearableBridge @Inject constructor(
                         if (cachedLyrics?.songId != next.songId) cachedLyrics = null
                     }
             }
+            @OptIn(FlowPreview::class)
             launch {
-                combine(settingsPreferences.watchSyncedPlaylistIds, playlistRepository.playlists,
+                combine(settingsPreferences.watchSyncedPlaylistIdsSelection, playlistRepository.playlists,
                     downloadedTrackDao.getAll(), libraryProvider.get().playlists) { _, _, _, _ -> Unit }
+                    .debounce(300L)
                     .collect { pushSyncedPlaylistsToWatch() }
             }
         }
@@ -181,9 +186,11 @@ class PhoneWearableBridge @Inject constructor(
     }
 
     override suspend fun sendSnapshot(nodeId: String): Unit = withContext(Dispatchers.Main.immediate) {
-        send(nodeId, WearableProtocol.PATH_PLAYBACK_MESSAGE, json.encodeToString(playbackState()))
-        send(nodeId, WearableProtocol.PATH_QUEUE_MESSAGE, json.encodeToString(queueState()))
-        send(nodeId, WearableProtocol.PATH_PLAYLISTS_RESPONSE, json.encodeToString(WearPlaylistsPayload(getSyncedWatchPlaylists()).forWearTransport()))
+        val playlists = getSyncedWatchPlaylists()
+        Log.i("PhoneWearableBridge", "Sending watch snapshot to $nodeId (${playlists.size} playlists)")
+        attempt { send(nodeId, WearableProtocol.PATH_PLAYBACK_MESSAGE, json.encodeToString(playbackState())) }
+        attempt { send(nodeId, WearableProtocol.PATH_QUEUE_MESSAGE, json.encodeToString(queueState())) }
+        attempt { send(nodeId, WearableProtocol.PATH_PLAYLISTS_RESPONSE, json.encodeToString(WearPlaylistsPayload(playlists).forWearTransport())) }
     }
 
     suspend fun getAvailableWatchPlaylists(): List<WearPlaylistItem> = withContext(Dispatchers.IO) {
@@ -202,9 +209,12 @@ class PhoneWearableBridge @Inject constructor(
         playlists
     }
 
-    override suspend fun getSyncedWatchPlaylists(): List<WearPlaylistItem> = selectWatchPlaylists(
-        getAvailableWatchPlaylists(), settingsPreferences.watchSyncedPlaylistIds.first(),
-    ).take(100)
+    override suspend fun getSyncedWatchPlaylists(): List<WearPlaylistItem> {
+        val available = getAvailableWatchPlaylists()
+        val selection = settingsPreferences.watchSyncedPlaylistIdsSelection.first()
+        // Before the user customizes Wear settings, sync available playlists by default.
+        return if (selection == null) available.take(100) else selectWatchPlaylists(available, selection).take(100)
+    }
 
     suspend fun pushSyncedPlaylistsToWatch(): Boolean {
         if (withContext(Dispatchers.Main.immediate) { visibleNodes.isEmpty() }) return false
@@ -216,7 +226,8 @@ class PhoneWearableBridge @Inject constructor(
     }
 
     private suspend fun playlistTracks(id: String): Pair<String, List<PlayableTrack>> = withContext(Dispatchers.IO) {
-        if (id !in settingsPreferences.watchSyncedPlaylistIds.first()) return@withContext "Playlist" to emptyList()
+        val selection = settingsPreferences.watchSyncedPlaylistIdsSelection.first()
+        if (selection != null && id !in selection) return@withContext "Playlist" to emptyList()
         if (id == "downloaded_songs") return@withContext "Downloaded" to downloadedTrackDao.getAllList().map { it.toPhoneTrack() }
         val numericId = id.toLongOrNull() ?: return@withContext "Playlist" to emptyList()
         val local = playlistRepository.getById(numericId)
@@ -227,9 +238,20 @@ class PhoneWearableBridge @Inject constructor(
     override suspend fun playlistPage(request: WearPlaylistTracksRequest): WearPlaylistTracksResponse {
         val (title, tracks) = playlistTracks(request.playlistId)
         val offset = request.offset.coerceIn(0, tracks.size)
-        return WearPlaylistTracksResponse(playlistId = request.playlistId, playlistTitle = title.take(500),
-            offset = offset, totalCount = tracks.size, tracks = WearQueuePayload(tracks = tracks.subList(offset, (offset + 40).coerceAtMost(tracks.size))
-                .map { it.toWearTrackItem() }).forWearTransport().tracks)
+        val pageTracks = WearQueuePayload(tracks = tracks.subList(offset, (offset + 40).coerceAtMost(tracks.size))
+            .map { it.toWearTrackItem() }).forWearTransport().tracks
+        val response = WearPlaylistTracksResponse(
+            playlistId = request.playlistId,
+            playlistTitle = title.take(200),
+            offset = offset,
+            totalCount = tracks.size,
+            tracks = pageTracks,
+        )
+        return if (json.encodeToString(response).toByteArray(Charsets.UTF_8).size <= 90_000) {
+            response
+        } else {
+            response.copy(tracks = pageTracks.map { it.copy(artworkUrl = null) })
+        }
     }
 
     override suspend fun cachePlaylistPage(page: WearPlaylistTracksResponse) {

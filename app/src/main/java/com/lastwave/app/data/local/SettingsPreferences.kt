@@ -1503,9 +1503,13 @@ class SettingsPreferences @Inject constructor(
         dataStore.edit { it[Keys.CANVAS_OVER_CELLULAR] = enabled }
     }
 
-    val watchSyncedPlaylistIds: Flow<Set<String>> = dataStore.data
+    val watchSyncedPlaylistIdsSelection: Flow<Set<String>?> = dataStore.data
         .recoverPreferences("SettingsPreferences")
-        .map { it.readSafely(Keys.WATCH_SYNCED_PLAYLIST_IDS) ?: emptySet() }
+        .map { it.readSafely(Keys.WATCH_SYNCED_PLAYLIST_IDS) }
+        .distinctUntilChanged()
+
+    val watchSyncedPlaylistIds: Flow<Set<String>> = watchSyncedPlaylistIdsSelection
+        .map { it ?: emptySet() }
         .distinctUntilChanged()
 
     suspend fun setWatchSyncedPlaylistIds(ids: Set<String>) {

@@ -144,6 +144,9 @@ class SettingsViewModel @Inject constructor(
     val watchSyncedPlaylistIds by lazy {
         settingsPreferences.watchSyncedPlaylistIds.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptySet())
     }
+    val watchSyncedPlaylistIdsSelection by lazy {
+        settingsPreferences.watchSyncedPlaylistIdsSelection.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+    }
     private val _availableWatchPlaylists = MutableStateFlow<List<com.lastwave.core.sync.WearPlaylistItem>>(emptyList())
     val availableWatchPlaylists = _availableWatchPlaylists.asStateFlow()
 
