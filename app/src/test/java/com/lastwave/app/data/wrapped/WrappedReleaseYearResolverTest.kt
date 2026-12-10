@@ -19,7 +19,9 @@ import io.mockk.every
 import io.mockk.mockk
 import java.io.File
 import java.nio.file.Files
+import java.util.concurrent.Executors
 import kotlin.coroutines.cancellation.CancellationException
+import kotlinx.coroutines.asCoroutineDispatcher
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.test.StandardTestDispatcher
 import kotlinx.coroutines.test.runTest
@@ -404,5 +406,38 @@ class WrappedReleaseYearResolverTest {
         val res = resolver.resolveAll(2026, tracks, enrichmentBudgetMs = 2_000L, nowMs = 1_780_000_000_000L)
 
         assertThat(res.metadataByTrackKey["blinding lights|the weeknd"]?.releaseYear).isEqualTo(2020)
+    }
+    @Test
+    fun resolveAllRunsMatchingOnWorkDispatcherNotCallerThread() = runTest {
+        // Regression for LASTWAVE-ANDROID-3: matching must never run on the caller's (main) thread.
+        val dir = Files.createTempDirectory("ry_dispatcher_test").toFile()
+        val extraPrefs = mockk<ExtraScrobblerPreferences>(relaxed = true)
+        coEvery { extraPrefs.current(any()) } returns ScrobblerAccount()
+        val lbClient = mockk<ListenBrainzClient>(relaxed = true)
+        val itunes = mockk<ITunesSearchClient>(relaxed = true)
+        val workerThreadName = "wrapped-release-year-worker"
+        val callingThreads = mutableListOf<String>()
+        coEvery { lbClient.searchMusicBrainzRecordingRelease(any(), any()) } coAnswers {
+            synchronized(callingThreads) { callingThreads += Thread.currentThread().name }
+            ListenBrainzClient.MusicBrainzRecordingRelease("mb-1", "Song", "2015", null)
+        }
+        val worker = Executors.newSingleThreadExecutor { r -> Thread(r, workerThreadName) }.asCoroutineDispatcher()
+        try {
+            val resolver = WrappedReleaseYearResolver(testContext(dir), lbClient, extraPrefs, itunes, noOpInnerTube())
+                .apply { workDispatcher = worker }
+            val callerThread = Thread.currentThread().name
+            val result = resolver.resolveAll(
+                2026,
+                listOf(MusicAgeTrackInput("song|artist", "Song", "Artist", playCount = 5, totalDurationMs = 1_000_000L)),
+                enrichmentBudgetMs = 5_000L,
+                nowMs = 1_780_000_000_000L,
+            )
+            assertThat(result.metadataByTrackKey["song|artist"]?.releaseYear).isEqualTo(2015)
+            assertThat(callingThreads).isNotEmpty()
+            assertThat(callingThreads.toSet()).containsExactly(workerThreadName)
+            assertThat(callerThread).isNotEqualTo(workerThreadName)
+        } finally {
+            worker.close()
+        }
     }
 }
