@@ -39,11 +39,11 @@ fun LyricsScreen(state: WearPlaybackState, lyrics: WearLyricsPayload?, connected
     ScreenScaffold(scrollState = list) { padding ->
         TransformingLazyColumn(state = list, contentPadding = padding, modifier = Modifier.fillMaxSize()) {
             item { ListHeader { Text("Lyrics") } }
+            if (!connected && !outputOnWatch) item { WatchAction("Phone not connected", "Retry connection", onRetry) }
             when {
                 state.songId == null -> item { WatchMessage("Nothing playing") }
                 lyrics == null && !connected -> item {
-                    if (outputOnWatch) WatchMessage("Connect phone to load lyrics")
-                    else WatchAction("Phone not connected", "Retry connection", onRetry)
+                    WatchMessage(if (outputOnWatch) "Connect phone to load lyrics" else "Waiting for phone connection")
                 }
                 lyrics == null -> item {
                     if (timedOut) WatchAction("Lyrics unavailable", "Retry") { onRequestLyrics(position) }
