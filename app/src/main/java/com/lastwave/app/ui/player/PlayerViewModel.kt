@@ -218,6 +218,8 @@ import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
+import kotlinx.coroutines.Deferred
+import kotlinx.coroutines.async
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.Job
@@ -268,6 +270,7 @@ import coil.request.ImageRequest
 import coil.request.SuccessResult
 import androidx.media3.common.Player
 import com.lastwave.app.data.generate.GeneratedTrack
+import com.lastwave.app.data.generate.sameSongAs
 import com.lastwave.app.data.lyrics.LyricsRepository
 import com.lastwave.app.data.lyrics.LyricsResult
 import com.lastwave.app.data.lyrics.LyricsSyncType
@@ -859,35 +862,38 @@ class PlayerViewModel @Inject constructor(
         track: PlayableTrack,
     ) {
         if (playlistIds.isEmpty()) return
+        val move = takeQuickMove(track)
         viewModelScope.launch {
             try {
                 val generatedTrack = track.toGeneratedTrack()
                 var remoteChanged = false
-                var anyAdded = false
+                val addedIds = mutableListOf<Long>()
                 playlistIds.forEach { playlistId ->
                     val allowDuplicate = playlistId in duplicatePlaylistIds
                     try {
                         if (playlistId < 0L) {
                             val added = ytMusicLibraryManager.addTrack(playlistId, generatedTrack, allowDuplicate)
                             remoteChanged = remoteChanged || added
-                            anyAdded = anyAdded || added
+                            if (added) addedIds += playlistId
                         } else {
-                            val res = playlistRepository.addTrack(
+                            val added = playlistRepository.addTrack(
                                 id = playlistId,
                                 track = generatedTrack,
                                 allowDuplicate = allowDuplicate,
                             )
-                            anyAdded = res != null || anyAdded
+                            if (added) addedIds += playlistId
                         }
                     } catch (e: Exception) {
                         android.util.Log.w("PlayerViewModel", "Failed adding track to playlist $playlistId", e)
                     }
                 }
-                if (remoteChanged) {
+                addedIds.forEach { settingsPreferences.recordPlaylistAdd(it) }
+                move?.let { finishQuickMove(it, addedIds.firstOrNull { id -> id != it.playlistId }) }
+                if (remoteChanged || (move?.added == true && move.playlistId < 0L)) {
                     ytMusicLibraryManager.refresh()
                     refreshCustomPlaylists()
                 }
-                _toastMessage.emit(if (anyAdded) "Added to playlist" else "Couldn't add to playlist")
+                _toastMessage.emit(if (addedIds.isNotEmpty()) "Added to playlist" else "Couldn't add to playlist")
             } catch (e: Exception) {
                 android.util.Log.e("PlayerViewModel", "Error adding track to playlists", e)
                 _toastMessage.emit("Couldn't add to playlist")
@@ -919,13 +925,89 @@ class PlayerViewModel @Inject constructor(
 
     fun createPlaylistAndAdd(title: String, track: PlayableTrack) {
         if (title.isBlank()) return
+        val move = takeQuickMove(track)
         viewModelScope.launch {
             runCatching {
                 val playlist = playlistRepository.createCustom(title)
-                playlistRepository.addTrack(playlist.id, track.toGeneratedTrack())
+                if (playlistRepository.addTrack(playlist.id, track.toGeneratedTrack())) {
+                    settingsPreferences.recordPlaylistAdd(playlist.id)
+                }
+                move?.let { finishQuickMove(it, playlist.id) }
                 _toastMessage.emit("Added to playlist")
             }
         }
+    }
+
+    /** One queue swipe: where the song went, and whether it was new there. */
+    data class QuickAdd(val track: PlayableTrack, val playlistId: Long, val title: String, val added: Boolean)
+
+    /** Armed by "Change": the next pick for this song moves it there and makes that the quick playlist. */
+    private var pendingQuickMove: QuickAdd? = null
+
+    /**
+     * Adds [track] to the quick playlist without duplicating it. Resolves to null when
+     * there is no quick playlist yet, it was deleted, or the add failed: the caller
+     * opens the picker. Runs in [viewModelScope] so leaving the queue can't cut the
+     * write off between the insert and its saved count.
+     */
+    fun quickAddToPlaylist(track: PlayableTrack): Deferred<QuickAdd?> = viewModelScope.async {
+        try {
+            // Device files without a videoId only go into offline playlists: let the picker handle them.
+            if (track.videoId.isNullOrBlank() && track.isLocalTrack()) return@async null
+            val id = settingsPreferences.quickPlaylistId() ?: return@async null
+            refreshCustomPlaylists()
+            val playlist = _customPlaylists.value.firstOrNull { it.id == id } ?: return@async null
+            if (findDuplicatePlaylistIds(setOf(id), track).isNotEmpty()) {
+                return@async QuickAdd(track, id, playlist.title, added = false)
+            }
+            val generated = track.toGeneratedTrack()
+            val added = if (id < 0L) ytMusicLibraryManager.addTrack(id, generated) else playlistRepository.addTrack(id, generated)
+            if (!added) {
+                // The repository's videoId check can catch a copy the name check above missed.
+                return@async if (id >= 0L && playlistRepository.getById(id)?.tracks?.any { it.sameSongAs(generated) } == true) {
+                    QuickAdd(track, id, playlist.title, added = false)
+                } else null
+            }
+            settingsPreferences.recordPlaylistAdd(id)
+            QuickAdd(track, id, playlist.title, added = true)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            android.util.Log.w("PlayerViewModel", "Quick add to playlist failed", e)
+            null
+        }
+    }
+
+    fun beginQuickPlaylistChange(from: QuickAdd) {
+        pendingQuickMove = from
+    }
+
+    fun cancelQuickPlaylistChange() {
+        pendingQuickMove = null
+    }
+
+    private fun takeQuickMove(track: PlayableTrack): QuickAdd? =
+        pendingQuickMove?.takeIf { it.track == track }.also { pendingQuickMove = null }
+
+    /** Picking the old playlist again leaves everything as it was. */
+    private suspend fun finishQuickMove(move: QuickAdd, targetId: Long?) {
+        if (targetId == null || targetId == move.playlistId) return
+        settingsPreferences.setQuickPlaylistId(targetId)
+        // Only undo our own add: a song that was already there before the swipe stays.
+        if (!move.added) return
+        val generated = move.track.toGeneratedTrack()
+        val removed = runCatching {
+            val remote = move.playlistId < 0L
+            val before = (if (remote) ytMusicLibraryManager.loadDetail(move.playlistId) else playlistRepository.getById(move.playlistId))
+                ?.tracks.orEmpty()
+            val index = before.indexOfFirst { it.sameSongAs(generated) }
+            if (index < 0) return@runCatching true // already gone
+            // Both return the unchanged playlist when the removal fails, so compare sizes.
+            val after = if (remote) ytMusicLibraryManager.removeTrack(move.playlistId, index) else playlistRepository.removeTrack(move.playlistId, index)
+            after != null && after.tracks.size < before.size
+        }.onFailure { android.util.Log.w("PlayerViewModel", "Couldn't remove moved song from ${move.playlistId}", it) }
+            .getOrDefault(false)
+        if (!removed) _toastMessage.emit("Couldn't remove it from ${move.title}")
     }
 
     fun addToOfflinePlaylists(playlistIds: Set<String>, track: PlayableTrack) {

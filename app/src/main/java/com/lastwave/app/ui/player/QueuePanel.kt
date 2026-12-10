@@ -316,6 +316,9 @@ import kotlin.math.abs
 
 internal var isQueueLockedState by mutableStateOf(false)
 
+/** The bottom popup: "removed / Undo" or "Added to <playlist> / Change". */
+private class QueueNotice(val text: String, val action: String, val onAction: () -> Unit)
+
 @OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
 internal fun QueuePanel(
@@ -406,8 +409,36 @@ internal fun QueuePanel(
         runCatching { listState.animateScrollToItem(target) }
     }
 
-    var recentlyRemoved by remember { mutableStateOf<Pair<PlayableTrack, Int>?>(null) }
-    var undoJob by remember { mutableStateOf<kotlinx.coroutines.Job?>(null) }
+    var notice by remember { mutableStateOf<QueueNotice?>(null) }
+    var noticeJob by remember { mutableStateOf<kotlinx.coroutines.Job?>(null) }
+    fun showNotice(next: QueueNotice) {
+        notice = next
+        noticeJob?.cancel()
+        noticeJob = scope.launch {
+            delay(3000L)
+            notice = null
+        }
+    }
+    val playerViewModel = LocalPlayerViewModel.current
+    val addToPlaylist = LocalAddToPlaylist.current
+    // Swipe right: straight into the quick playlist once there is one, else the picker.
+    fun quickAdd(track: PlayableTrack) {
+        val viewModel = playerViewModel ?: return addToPlaylist(track)
+        scope.launch {
+            // The write runs in the view model; only the popup is tied to this screen.
+            val result = viewModel.quickAddToPlaylist(track).await() ?: return@launch addToPlaylist(track)
+            haptics.performHapticFeedback(HapticFeedbackType.Confirm)
+            showNotice(
+                QueueNotice(
+                    text = if (result.added) "Added to ${result.title}" else "Already in ${result.title}",
+                    action = "Change",
+                ) {
+                    viewModel.beginQuickPlaylistChange(result)
+                    addToPlaylist(track)
+                },
+            )
+        }
+    }
 
     Box(modifier = modifier) {
         Column(Modifier.fillMaxSize()) {
@@ -528,24 +559,24 @@ internal fun QueuePanel(
 
                 val dismissState = androidx.compose.material3.rememberSwipeToDismissBoxState(
                     confirmValueChange = { dismissValue ->
-                        if (dismissValue == androidx.compose.material3.SwipeToDismissBoxValue.EndToStart) {
-                            val resolvedIndex = currentQueueKeys.indexOf(stableKey).takeIf { it >= 0 } ?: currentIndex
-                            if (resolvedIndex in currentQueue.indices) {
-                                val removedTrack = currentQueue[resolvedIndex]
+                        val resolvedIndex = currentQueueKeys.indexOf(stableKey).takeIf { it >= 0 } ?: currentIndex
+                        val swipedTrack = currentQueue.getOrNull(resolvedIndex)
+                        when {
+                            swipedTrack == null -> false
+                            dismissValue == androidx.compose.material3.SwipeToDismissBoxValue.EndToStart -> {
                                 player.removeQueueItem(resolvedIndex)
-                                recentlyRemoved = removedTrack to resolvedIndex
-                                undoJob?.cancel()
-                                undoJob = scope.launch {
-                                    delay(3000L)
-                                    recentlyRemoved = null
-                                }
+                                showNotice(QueueNotice("\"${swipedTrack.title}\" removed", "Undo") {
+                                    player.insertQueueItem(resolvedIndex, swipedTrack)
+                                    haptics.performHapticFeedback(HapticFeedbackType.Confirm)
+                                })
                                 haptics.performHapticFeedback(HapticFeedbackType.ToggleOff)
                                 true
-                            } else {
-                                false
                             }
-                        } else {
-                            false
+                            dismissValue == androidx.compose.material3.SwipeToDismissBoxValue.StartToEnd -> {
+                                quickAdd(swipedTrack)
+                                false // the row springs back: the queue itself is unchanged
+                            }
+                            else -> false
                         }
                     }
                 )
@@ -568,10 +599,26 @@ internal fun QueuePanel(
                 ) {
                     androidx.compose.material3.SwipeToDismissBox(
                         state = dismissState,
-                        enableDismissFromStartToEnd = false,
+                        enableDismissFromStartToEnd = draggingKey == null,
                         enableDismissFromEndToStart = !isQueueLocked && draggingKey == null,
                         modifier = Modifier.fillMaxWidth(),
                         backgroundContent = {
+                            if (dismissState.dismissDirection == androidx.compose.material3.SwipeToDismissBoxValue.StartToEnd) {
+                                Box(
+                                    Modifier
+                                        .fillMaxSize()
+                                        .clip(itemShape)
+                                        .background(MaterialTheme.colorScheme.primaryContainer)
+                                        .padding(horizontal = 24.dp),
+                                    contentAlignment = Alignment.CenterStart
+                                ) {
+                                    Icon(
+                                        Icons.Rounded.PlaylistAdd,
+                                        contentDescription = "Add to playlist",
+                                        tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                                    )
+                                }
+                            }
                             if (dismissState.dismissDirection == androidx.compose.material3.SwipeToDismissBoxValue.EndToStart) {
                                 Box(
                                     Modifier
@@ -718,7 +765,7 @@ internal fun QueuePanel(
     }
 
     AnimatedVisibility(
-        visible = recentlyRemoved != null,
+        visible = notice != null,
         enter = slideInVertically { it } + fadeIn(),
         exit = slideOutVertically { it } + fadeOut(),
         modifier = Modifier
@@ -726,8 +773,8 @@ internal fun QueuePanel(
             .padding(bottom = 16.dp + bottomPadding)
             .padding(horizontal = 20.dp),
     ) {
-        val removed = recentlyRemoved
-        if (removed != null) {
+        val shown = notice
+        if (shown != null) {
             Surface(
                 shape = RoundedCornerShape(20.dp),
                 color = MaterialTheme.colorScheme.inverseSurface.copy(alpha = 0.95f),
@@ -743,7 +790,7 @@ internal fun QueuePanel(
                     horizontalArrangement = Arrangement.SpaceBetween,
                 ) {
                     Text(
-                        text = "\"${removed.first.title}\" removed",
+                        text = shown.text,
                         style = MaterialTheme.typography.bodyMedium,
                         fontWeight = FontWeight.Medium,
                         maxLines = 1,
@@ -752,11 +799,9 @@ internal fun QueuePanel(
                     )
                     TextButton(
                         onClick = {
-                            val (track, index) = removed
-                            player.insertQueueItem(index, track)
-                            recentlyRemoved = null
-                            undoJob?.cancel()
-                            haptics.performHapticFeedback(HapticFeedbackType.Confirm)
+                            notice = null
+                            noticeJob?.cancel()
+                            shown.onAction()
                         },
                         colors = ButtonDefaults.textButtonColors(
                             contentColor = MaterialTheme.colorScheme.inversePrimary
@@ -764,7 +809,7 @@ internal fun QueuePanel(
                         contentPadding = PaddingValues(horizontal = 12.dp, vertical = 4.dp),
                     ) {
                         Text(
-                            text = "Undo",
+                            text = shown.action,
                             style = MaterialTheme.typography.labelLarge,
                             fontWeight = FontWeight.Bold,
                         )
