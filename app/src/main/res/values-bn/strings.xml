@@ -204,6 +204,8 @@
     <string name="settings_canvas_full_bleed_sub">স্ট্যাটিক এবং অ্যানিমেটেড ট্র্যাকের জন্য পূর্ণ স্ক্রীন এজ-টু-এজ আর্টওয়ার্ক</string>
     <string name="settings_canvas_gradient_blur">ক্যানভাসে গ্রেডিয়েন্ট ব্লার</string>
     <string name="settings_canvas_gradient_blur_sub">ক্যানভাসের তলদেশকে পরিবেষ্টিত ব্যাকগ্রাউন্ড গ্রেডিয়েন্টে মিশ্রিত করুন</string>
+    <string name="settings_now_playing_media_glass">Liquid Glass for videos &amp; Canvas</string>
+    <string name="settings_now_playing_media_glass_sub">Use Liquid Glass in Now Playing when a music video or animated Canvas is visible, even when app-wide Liquid Glass is off</string>
     <string name="settings_canvas_cellular">ক্যানভাস ওভার সেলুলার</string>
     <string name="settings_canvas_cellular_sub">মোবাইল ডেটার মাধ্যমে মোশন আর্টওয়ার্ক ডাউনলোড করুন (প্রথম লুপের পরে ক্যাশে)</string>
     <string name="settings_section_audio">অডিও এবং স্ট্রিমিং</string>
