@@ -13,7 +13,7 @@
     <string name="companion_connected">已连接到 %1$s</string>
     <string name="companion_connecting">正在连接到 %1$s</string>
     <string name="companion_forget">忘记桌面</string>
-    <string name="companion_pair_instructions">在您的计算机上，打开 LastWave 设置 -> 整合远程桌面并显示配对的 QR 代码。将两个设备连接到同一个网络。</string>
+    <string name="companion_pair_instructions">在您的计算机上，打开 LastWave 设置 -&gt; 整合远程桌面并显示配对的 QR 代码。将两个设备连接到同一个网络。</string>
     <string name="companion_scan">Scan QR code</string>
     <string name="companion_scan_prompt">扫描 LastWave 桌面上显示的二维码</string>
     <string name="companion_manual_pair">手动输入代码</string>
