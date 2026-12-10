@@ -1434,7 +1434,7 @@ class LosslessMusicApi @Inject constructor(
 
                 val lowerUrlPath = rawUrl.substringBefore('?').lowercase()
                 val isExplicitDash = rawUrl.startsWith("data:application/dash+xml") ||
-                    lowerUrlPath.endsWith(".mpd") || lowerUrlPath.contains("/mpd")
+                    lowerUrlPath.endsWith(".mpd") || lowerUrlPath.contains("/mpd") || (lowerUrlPath.contains("/manifest") && !lowerUrlPath.contains(".m3u8"))
                 val streamMimeType = when {
                     isExplicitDash -> "application/dash+xml"
                     lowerUrlPath.endsWith(".m3u8") || lowerUrlPath.contains(".m3u8") -> "application/x-mpegURL"
