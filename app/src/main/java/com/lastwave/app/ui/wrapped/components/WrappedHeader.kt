@@ -10,6 +10,7 @@ import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
 import androidx.compose.foundation.layout.displayCutout
@@ -22,6 +23,8 @@ import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.VolumeOff
+import androidx.compose.material.icons.automirrored.rounded.VolumeUp
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.IosShare
 import androidx.compose.material3.FilledTonalIconButton
@@ -42,6 +45,7 @@ import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import com.lastwave.app.R
+import com.lastwave.app.ui.wrapped.state.WrappedStoryTiming
 import com.lastwave.app.ui.wrapped.theme.LocalWrappedPalette
 
 /** Reserves status-bar + cutout insets plus persistent WrappedHeader height for slide foregrounds. */
@@ -68,9 +72,12 @@ fun WrappedHeader(
     onShare: () -> Unit,
     onClose: () -> Unit,
     modifier: Modifier = Modifier,
+    muted: Boolean = false,
+    onToggleMute: (() -> Unit)? = null,
 ) {
     val palette = LocalWrappedPalette.current
     val fg by animateColorAsState(palette.fg, tween(600), label = "hdrFg")
+    val showChapter = slideIndex != WrappedStoryTiming.INTRO_INDEX
 
     Column(
         modifier = modifier
@@ -83,7 +90,7 @@ fun WrappedHeader(
             .padding(top = 8.dp, start = 16.dp, end = 16.dp),
         verticalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+        if (showChapter) Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.spacedBy(4.dp)) {
             for (i in 0 until totalSlides) {
                 Box(
                     modifier = Modifier
@@ -119,20 +126,29 @@ fun WrappedHeader(
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            Image(
-                painter = painterResource(R.drawable.wrapped_logo_default),
-                contentDescription = "LastWave",
-                modifier = Modifier.size(26.dp),
+            if (showChapter) {
+                Image(
+                    painter = painterResource(R.drawable.wrapped_logo_default),
+                    contentDescription = "LastWave",
+                    modifier = Modifier.size(26.dp),
+                )
+                Text(
+                    text = label,
+                    style = Xp.title.copy(fontSize = Xp.label.fontSize * 1.15f),
+                    color = fg,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f),
+                )
+            } else {
+                Spacer(Modifier.weight(1f))
+            }
+            if (onToggleMute != null) HeaderButton(
+                if (muted) Icons.AutoMirrored.Rounded.VolumeOff else Icons.AutoMirrored.Rounded.VolumeUp,
+                if (muted) "Unmute Wrapped music" else "Mute Wrapped music",
+                onToggleMute,
             )
-            Text(
-                text = label,
-                style = Xp.title.copy(fontSize = Xp.label.fontSize * 1.15f),
-                color = fg,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f),
-            )
-            HeaderButton(Icons.Rounded.IosShare, "Share slide", onShare)
+            if (showChapter) HeaderButton(Icons.Rounded.IosShare, "Share slide", onShare)
             HeaderButton(Icons.Rounded.Close, "Close recap", onClose)
         }
     }

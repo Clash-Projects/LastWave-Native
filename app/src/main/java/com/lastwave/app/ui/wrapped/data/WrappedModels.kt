@@ -4,6 +4,7 @@ import androidx.annotation.DrawableRes
 import androidx.compose.runtime.Immutable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.graphics.Color
+import com.lastwave.app.playback.PlayableTrack
 
 enum class ArchetypeId {
     NIGHT_RIDER,
@@ -48,6 +49,7 @@ data class HabitsData(
     val peakHourLabel: String,
     val activeMonth: String,
     val longestStreak: String,
+    val hourlyCounts: List<Int> = emptyList(),
 )
 
 @Immutable
@@ -106,6 +108,7 @@ data class WrappedStats(
     val sourceStatusNote: String? = null,
     val audit: com.lastwave.app.data.wrapped.WrappedAuditReport? = null,
     val musicAgeResult: com.lastwave.app.data.wrapped.WrappedMusicAgeResult? = null,
+    val soundtrack: List<PlayableTrack> = emptyList(),
 )
 
 fun com.lastwave.app.data.wrapped.WrappedSnapshot.toWrappedStats(): WrappedStats {
@@ -140,6 +143,7 @@ fun com.lastwave.app.data.wrapped.WrappedSnapshot.toWrappedStats(): WrappedStats
             peakHourLabel = h.peakHourLabel,
             activeMonth = h.activeMonth,
             longestStreak = h.longestStreakLabel,
+            hourlyCounts = h.hourlyCounts,
         )
     } ?: HabitsData(
         tag = "Temporal Signature",
@@ -207,6 +211,7 @@ fun com.lastwave.app.data.wrapped.WrappedSnapshot.toWrappedStats(): WrappedStats
         sourceStatusNote = note,
         audit = audit,
         musicAgeResult = musicAgeResult,
+        soundtrack = storySoundtrack(topTracks, topArtists, genre),
     )
 }
 

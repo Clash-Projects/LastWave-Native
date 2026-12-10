@@ -16,9 +16,6 @@ object WrappedMotionSpec {
     /** Matches cubic-bezier(0.16, 1, 0.3, 1) across Cards 01-10. */
     val EditorialEaseOut: Easing = CubicBezierEasing(0.16f, 1f, 0.3f, 1f)
 
-    /** Matches cubic-bezier(0.16, 0.85, 0.2, 1) for RollingNumber vertical lock reels. */
-    val LockReelEase: Easing = CubicBezierEasing(0.16f, 0.85f, 0.2f, 1f)
-
     /** Matches cubic-bezier(0.22, 1, 0.36, 1) for portrait settles and card entrances. */
     val EditorialSettleEase: Easing = CubicBezierEasing(0.22f, 1f, 0.36f, 1f)
 

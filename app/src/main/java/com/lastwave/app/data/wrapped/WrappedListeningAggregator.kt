@@ -51,6 +51,7 @@ object WrappedListeningAggregator {
 
         data class TrackAccum(
             val canonicalKey: String,
+            val artistKey: String,
             val title: String,
             val artist: String,
             var album: String,
@@ -60,6 +61,7 @@ object WrappedListeningAggregator {
             var recordingMbid: String? = null,
             var videoId: String? = null,
             var earliestListenedYear: Int? = null,
+            var trackDurationMs: Long = 0L,
         )
 
         data class ArtistAccum(
@@ -89,9 +91,11 @@ object WrappedListeningAggregator {
                 DurationProvenance.UNKNOWN -> unknownDurationEventCount++
             }
 
+            val artistKey = ev.canonicalArtistKey.ifBlank { ev.primaryArtist.lowercase(Locale.ROOT) }
             val trackAcc = tracksMap.getOrPut(ev.canonicalTrackKey) {
                 TrackAccum(
                     canonicalKey = ev.canonicalTrackKey,
+                    artistKey = artistKey,
                     title = ev.title,
                     artist = ev.artist,
                     album = ev.album,
@@ -102,12 +106,12 @@ object WrappedListeningAggregator {
             }
             trackAcc.playCount++
             trackAcc.totalDurationMs += durMs
+            trackAcc.trackDurationMs = maxOf(trackAcc.trackDurationMs, ev.trackDurationMs)
             if (trackAcc.album.isBlank() && ev.album.isNotBlank()) trackAcc.album = ev.album
             if (trackAcc.artworkUrl.isNullOrBlank() && !ev.artworkUrl.isNullOrBlank()) trackAcc.artworkUrl = ev.artworkUrl
             if (trackAcc.recordingMbid == null && ev.recordingMbid != null) trackAcc.recordingMbid = ev.recordingMbid
             if (trackAcc.videoId == null && ev.videoId != null) trackAcc.videoId = ev.videoId
 
-            val artistKey = ev.canonicalArtistKey.ifBlank { ev.primaryArtist.lowercase(Locale.ROOT) }
             if (artistKey.isNotBlank()) {
                 val artistAcc = artistsMap.getOrPut(artistKey) {
                     ArtistAccum(
@@ -130,6 +134,7 @@ object WrappedListeningAggregator {
             monthCounts[zdt.monthValue]++
         }
 
+        val topTrackRankByArtist = HashMap<String, Int>(artistsMap.size)
         val rankedTracks = tracksMap.values
             .sortedWith(
                 compareByDescending<TrackAccum> { it.playCount }
@@ -137,6 +142,7 @@ object WrappedListeningAggregator {
                     .thenBy { it.canonicalKey },
             )
             .mapIndexed { idx, acc ->
+                topTrackRankByArtist.putIfAbsent(acc.artistKey, idx + 1)
                 WrappedRankedTrack(
                     rank = idx + 1,
                     canonicalTrackKey = acc.canonicalKey,
@@ -149,6 +155,7 @@ object WrappedListeningAggregator {
                     recordingMbid = acc.recordingMbid,
                     videoId = acc.videoId,
                     earliestListenedYear = acc.earliestListenedYear,
+                    trackDurationMs = acc.trackDurationMs,
                 )
             }
 
@@ -173,6 +180,7 @@ object WrappedListeningAggregator {
                     totalDurationMs = acc.totalDurationMs,
                     sharePercent = share,
                     mbid = acc.mbid,
+                    topTrackRank = topTrackRankByArtist[acc.canonicalKey],
                 )
             }
 

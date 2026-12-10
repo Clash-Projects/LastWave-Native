@@ -52,7 +52,7 @@ class WrappedViewModelTest {
         val artPrep = mockk<WrappedArtworkPreparer>()
         coEvery { artPrep.prepareLegacyBlurBitmap(any()) } returns null
 
-        val vm = WrappedViewModel(repo, artPrep)
+        val vm = WrappedViewModel(repo, artPrep, mockk())
         runCurrent()
 
         val observed = mutableListOf((vm.uiState.value as WrappedUiState.Preparing).message)
@@ -92,7 +92,7 @@ class WrappedViewModelTest {
         val artPrep = mockk<WrappedArtworkPreparer>()
         coEvery { artPrep.prepareLegacyBlurBitmap(any()) } returns null
 
-        val vm = WrappedViewModel(repo, artPrep)
+        val vm = WrappedViewModel(repo, artPrep, mockk())
         runCurrent()
 
         assertThat(vm.uiState.value).isInstanceOf(WrappedUiState.Ready::class.java)
@@ -109,7 +109,7 @@ class WrappedViewModelTest {
         val artPrep = mockk<WrappedArtworkPreparer>()
         coEvery { artPrep.prepareLegacyBlurBitmap(any()) } returns null
 
-        val vm = WrappedViewModel(repo, artPrep)
+        val vm = WrappedViewModel(repo, artPrep, mockk())
         runCurrent()
         assertThat(vm.uiState.value).isInstanceOf(WrappedUiState.Preparing::class.java)
 

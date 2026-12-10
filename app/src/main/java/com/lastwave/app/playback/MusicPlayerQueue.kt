@@ -584,14 +584,16 @@ internal fun MusicPlayer.playPendingQueueItem(index: Int, pendingState: MusicPla
      * The loader thread may have already opened its own resolve of this
      * placeholder and started audible playback while the app-level resolve
      * was still in flight: rewinding to zero then replays the intro seconds
-     * ("plays a moment then jumps"). Only seek when still at the very start.
+     * ("plays a moment then jumps"). A suspended queue can supply its exact seek position.
      */
     @MainThread
-internal fun MusicPlayer.takeOverPlayback(index: Int, expectedMediaId: String) {
+internal fun MusicPlayer.takeOverPlayback(index: Int, expectedMediaId: String, heldPositionMs: Long?) {
         val alreadyAudible = player.currentMediaItemIndex == index &&
             player.currentMediaItem?.mediaId == expectedMediaId &&
             (player.isPlaying || player.currentPosition > 1_500L)
-        if (!alreadyAudible) {
+        if (heldPositionMs != null) {
+            player.seekTo(index, heldPositionMs)
+        } else if (!alreadyAudible) {
             player.seekToDefaultPosition(index)
         }
         resetRenderWatchdog()
@@ -603,7 +605,7 @@ internal fun MusicPlayer.takeOverPlayback(index: Int, expectedMediaId: String) {
     }
 
     @MainThread
-internal fun MusicPlayer.resolveAndPlayQueueItem(index: Int) {
+internal fun MusicPlayer.resolveAndPlayQueueItem(index: Int, heldPositionMs: Long? = null) {
         if (index !in 0 until player.mediaItemCount) {
             playPendingQueueItem(index, _state.value)
             return
@@ -659,7 +661,7 @@ internal fun MusicPlayer.resolveAndPlayQueueItem(index: Int) {
             }
             PlaybackStartupLog.cacheLookupStart()
             PlaybackStartupLog.cacheLookupEnd(hit = true)
-            takeOverPlayback(index, mediaItem.mediaId)
+            takeOverPlayback(index, mediaItem.mediaId, heldPositionMs)
             val playing = prepared
             scheduleStartupFollowUp { preloadNextQueueItem(index) }
             if (playing != null && !playing.isLossless && playing.audioCodec != "DOLBY ATMOS") {
@@ -674,7 +676,7 @@ internal fun MusicPlayer.resolveAndPlayQueueItem(index: Int) {
         }
 
         val expectedMediaId = mediaItem.mediaId
-        resetPlayhead(0L, expectedMediaId)
+        resetPlayhead(heldPositionMs ?: 0L, expectedMediaId)
         resetRenderWatchdog()
         resolvingMediaIds[expectedMediaId] = generation
         // Screen-off continuity: do NOT player.pause() here. Pausing drops
@@ -689,7 +691,7 @@ internal fun MusicPlayer.resolveAndPlayQueueItem(index: Int) {
             it.copy(
                 current = track,
                 currentIndex = index,
-                positionMs = 0L,
+                positionMs = heldPositionMs ?: 0L,
                 bufferedPositionMs = 0L,
                 durationMs = track.durationMs ?: findKnownDuration(track) ?: 0L,
                 isPlaying = true,
@@ -736,7 +738,7 @@ internal fun MusicPlayer.resolveAndPlayQueueItem(index: Int) {
                     cacheCurrentTrackStream(resolved)
                     learnQueueVideoId(index, track, resolved.youtubeCandidate?.videoId, resolved.rematchedFromVideoId)
                     replaceMediaItemPreservingShuffle(index, track.toMediaItem(resolved))
-                    takeOverPlayback(index, expectedMediaId)
+                    takeOverPlayback(index, expectedMediaId, heldPositionMs)
                     enrichUpcomingQueue(index)
                     if (!resolved.isLossless && resolved.audioCodec != "DOLBY ATMOS") {
                         scheduleQualityUpgrade(
@@ -781,7 +783,7 @@ internal fun MusicPlayer.resolveAndPlayQueueItem(index: Int) {
                             logStreamEvent("queue-prepare-yt-fallback", ytFallback, retry = 0)
                             cacheCurrentTrackStream(ytFallback)
                             replaceMediaItemPreservingShuffle(index, track.toMediaItem(ytFallback))
-                            takeOverPlayback(index, expectedMediaId)
+                            takeOverPlayback(index, expectedMediaId, heldPositionMs)
                             enrichUpcomingQueue(index)
                             scheduleDeferredRecommendations()
                             preloadNextQueueItem(index)

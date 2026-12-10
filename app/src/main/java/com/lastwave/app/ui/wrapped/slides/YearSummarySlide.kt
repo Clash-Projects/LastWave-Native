@@ -8,8 +8,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -40,50 +38,49 @@ fun YearSummarySlide(
         else -> "top genre"
     }
     val gap = 8.dp
-    SlideColumn(modifier) {
+    ScrollableSlideColumn(modifier, verticalArrangement = Arrangement.spacedBy(gap, Alignment.CenterVertically)) {
         Row(verticalAlignment = Alignment.Bottom, modifier = Modifier.pop(clock, animated)) {
             Text("${stats.year}", style = Xp.hero(76.sp, width = 76f), color = p.accent)
             Spacer(Modifier.width(10.dp))
             Text("in one frame", style = Xp.soft(26.sp), color = p.fg, modifier = Modifier.padding(bottom = 6.dp))
         }
-        Spacer(Modifier.height(16.dp))
-        Column(Modifier.weight(1f).fillMaxWidth(), verticalArrangement = Arrangement.SpaceEvenly) {
-            Row(horizontalArrangement = Arrangement.spacedBy(gap), modifier = Modifier.height(IntrinsicSize.Min).pop(clock, animated, delayMs = 160L)) {
-                StatTile("minutes listened", Modifier.weight(1.3f).fillMaxHeight(), emphasis = true) {
-                    Text(WrappedMockData.formatCount(stats.minutes), style = Xp.number(42.sp), color = it, maxLines = 1)
-                }
-                StatTile(genreCaption, Modifier.weight(1f).fillMaxHeight(), tone = 1) {
-                    Text(
-                        stats.topGenre,
-                        style = Xp.hero(if (stats.topGenre.length > 12) 20.sp else 26.sp, weight = 720),
-                        color = if (stats.topGenreAvailable) it else it.copy(alpha = 0.5f),
-                        maxLines = 2,
-                        overflow = TextOverflow.Ellipsis,
-                    )
-                }
+        Row(horizontalArrangement = Arrangement.spacedBy(gap), modifier = Modifier.height(IntrinsicSize.Min).pop(clock, animated, delayMs = 160L)) {
+            StatTile("minutes listened", Modifier.weight(1.3f).fillMaxHeight(), emphasis = true) {
+                RollingNumber(stats.minutes, Xp.number(42.sp), it, animated, delayMs = 160, elapsedMsProvider = clock)
             }
-            FeatureTile("Song of the year", song?.title.orEmpty(), song?.artist.orEmpty(), Modifier.pop(clock, animated, delayMs = 260L)) { m ->
-                WrappedTrackArtwork(song, contentDescription = song?.title.orEmpty(), modifier = m.clip(Xp.Art))
+            StatTile(genreCaption, Modifier.weight(1f).fillMaxHeight(), tone = 1) {
+                Text(
+                    stats.topGenre,
+                    style = Xp.hero(if (stats.topGenre.length > 12) 20.sp else 26.sp, weight = 720),
+                    color = if (stats.topGenreAvailable) it else it.copy(alpha = 0.5f),
+                    maxLines = 2,
+                    overflow = TextOverflow.Ellipsis,
+                )
             }
+        }
+        song?.let {
+            FeatureTile("Song of the year", it.title, it.artist, Modifier.pop(clock, animated, delayMs = 260L)) { m ->
+                WrappedTrackArtwork(it, contentDescription = it.title, modifier = m.clip(Xp.Art))
+            }
+        }
+        artist?.let {
             FeatureTile(
-                "Artist of the year",
-                artist?.name.orEmpty(),
-                "${WrappedMockData.formatCount(artist?.minutes ?: 0)} minutes",
-                Modifier.pop(clock, animated, delayMs = 340L),
-                tone = 2,
+                "Artist of the year", it.name,
+                "${WrappedMockData.formatCount(it.minutes)} ${plural(it.minutes, "minute", "minutes")}",
+                Modifier.pop(clock, animated, delayMs = 340L), tone = 2,
             ) { m ->
-                WrappedArtistPortrait(artist, contentDescription = artist?.name.orEmpty(), accentColor = p.accent, modifier = m.clip(CircleShape))
+                WrappedArtistPortrait(it, contentDescription = it.name, accentColor = p.accent, modifier = m.clip(CircleShape))
             }
-            Row(horizontalArrangement = Arrangement.spacedBy(gap), modifier = Modifier.height(IntrinsicSize.Min).pop(clock, animated, delayMs = 420L)) {
-                StatTile(plural(stats.uniqueTracks, "track", "tracks"), Modifier.weight(1f).fillMaxHeight()) {
-                    Text(WrappedMockData.formatCount(stats.uniqueTracks), style = Xp.number(24.sp), color = it)
-                }
-                StatTile(plural(stats.uniqueArtists, "artist", "artists"), Modifier.weight(1f).fillMaxHeight(), tone = 2) {
-                    Text(WrappedMockData.formatCount(stats.uniqueArtists), style = Xp.number(24.sp), color = it)
-                }
-                StatTile("listener type", Modifier.weight(1.4f).fillMaxHeight(), tone = 1) {
-                    Text(variant.title, style = Xp.hero(20.sp, weight = 720), color = it, maxLines = 2, overflow = TextOverflow.Ellipsis)
-                }
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(gap), modifier = Modifier.height(IntrinsicSize.Min).pop(clock, animated, delayMs = 420L)) {
+            StatTile(plural(stats.uniqueTracks, "track", "tracks"), Modifier.weight(1f).fillMaxHeight()) {
+                RollingNumber(stats.uniqueTracks, Xp.number(24.sp), it, animated, delayMs = 420, hapticOnLand = false, elapsedMsProvider = clock)
+            }
+            StatTile(plural(stats.uniqueArtists, "artist", "artists"), Modifier.weight(1f).fillMaxHeight(), tone = 2) {
+                RollingNumber(stats.uniqueArtists, Xp.number(24.sp), it, animated, delayMs = 420, hapticOnLand = false, elapsedMsProvider = clock)
+            }
+            StatTile("listener type", Modifier.weight(1.4f).fillMaxHeight(), tone = 1) {
+                Text(variant.title, style = Xp.hero(20.sp, weight = 720), color = it, maxLines = 2, overflow = TextOverflow.Ellipsis)
             }
         }
     }
@@ -107,11 +104,11 @@ private fun FeatureTile(
             .padding(14.dp),
         verticalAlignment = Alignment.CenterVertically,
     ) {
-        art(Modifier.size(68.dp))
+        art(Modifier.size(80.dp))
         Spacer(Modifier.width(14.dp))
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(2.dp)) {
             Text(caption, style = Xp.label, color = p.fgMuted)
-            Text(title, style = Xp.title, color = p.fg, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(title, style = Xp.title, color = p.fg, maxLines = 2, overflow = TextOverflow.Ellipsis)
             Text(subtitle, style = Xp.label, color = p.fgMuted, maxLines = 1, overflow = TextOverflow.Ellipsis)
         }
     }
