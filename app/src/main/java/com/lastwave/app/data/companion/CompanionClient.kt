@@ -131,24 +131,10 @@ internal class CompanionRequestException(val status: Int) : IOException("Desktop
 internal class CompanionClient(
     private val endpoint: CompanionEndpoint,
     private val token: String? = null,
+    private val http: Call.Factory = companionHttpClient(endpoint),
 ) {
     private val json = Json { ignoreUnknownKeys = true }
     private val base = HttpUrl.Builder().scheme("https").host(endpoint.host).port(endpoint.port).build()
-    private val http = run {
-        val pin = Base64.decode(endpoint.fingerprint, Base64.URL_SAFE or Base64.NO_WRAP)
-        val trust = CompanionTrustManager(pin)
-        val tls = SSLContext.getInstance("TLS").apply { init(null, arrayOf<TrustManager>(trust), null) }
-        OkHttpClient.Builder()
-            .sslSocketFactory(tls.socketFactory, trust)
-            .hostnameVerifier { host, _ -> host == endpoint.host }
-            .proxy(Proxy.NO_PROXY)
-            .followRedirects(false)
-            .followSslRedirects(false)
-            .retryOnConnectionFailure(false)
-            .connectTimeout(3, TimeUnit.SECONDS)
-            .callTimeout(12, TimeUnit.SECONDS)
-            .build()
-    }
 
     @Serializable
     private data class PairReply(val token: String)
@@ -188,7 +174,31 @@ internal class CompanionClient(
         if (content.size > LIBRARY_BODY_LIMIT) throw CompanionRequestException(413)
         val request = Request.Builder().url(url("library").build())
             .post(content.toRequestBody("application/json".toMediaType()))
-        return json.decodeFromString(send(request, LIBRARY_BODY_LIMIT.toLong()))
+        var page = json.decodeFromString<CompanionLibrarySnapshot>(send(request, LIBRARY_BODY_LIMIT.toLong()))
+        if (page.nextCursor == null) return page
+
+        // Complete the download before Room merges it, including playlists split across pages.
+        val playlists = linkedMapOf<String, Pair<String, MutableList<CompanionLibraryTrack>>>()
+        val likes = mutableListOf<CompanionLibraryTrack>()
+        val history = mutableListOf<CompanionListen>()
+        val seenCursors = hashSetOf<String>()
+        while (true) {
+            for (playlist in page.playlists) {
+                playlists.getOrPut(playlist.id) { playlist.title to mutableListOf() }.second += playlist.tracks
+            }
+            likes += page.likes
+            history += page.history
+
+            val cursor = page.nextCursor ?: break
+            if (cursor.isBlank() || !seenCursors.add(cursor)) throw IOException("Invalid Desktop library cursor")
+            val next = Request.Builder().url(url("library").addQueryParameter("cursor", cursor).build())
+            page = json.decodeFromString(send(next, LIBRARY_BODY_LIMIT.toLong()))
+        }
+        return CompanionLibrarySnapshot(
+            playlists.map { (id, playlist) -> CompanionPlaylist(id, playlist.first, playlist.second) },
+            likes,
+            history,
+        )
     }
 
     private fun url(route: String) = base.newBuilder().addPathSegment("v1").addPathSegment(route)
@@ -218,6 +228,22 @@ internal class CompanionClient(
             }
         })
     }
+}
+
+private fun companionHttpClient(endpoint: CompanionEndpoint): OkHttpClient {
+    val pin = Base64.decode(endpoint.fingerprint, Base64.URL_SAFE or Base64.NO_WRAP)
+    val trust = CompanionTrustManager(pin)
+    val tls = SSLContext.getInstance("TLS").apply { init(null, arrayOf<TrustManager>(trust), null) }
+    return OkHttpClient.Builder()
+        .sslSocketFactory(tls.socketFactory, trust)
+        .hostnameVerifier { host, _ -> host == endpoint.host }
+        .proxy(Proxy.NO_PROXY)
+        .followRedirects(false)
+        .followSslRedirects(false)
+        .retryOnConnectionFailure(false)
+        .connectTimeout(3, TimeUnit.SECONDS)
+        .callTimeout(12, TimeUnit.SECONDS)
+        .build()
 }
 
 private class CompanionTrustManager(private val fingerprint: ByteArray) : X509TrustManager {
