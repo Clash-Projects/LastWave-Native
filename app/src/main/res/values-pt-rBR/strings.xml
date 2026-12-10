@@ -200,6 +200,8 @@
     <string name="settings_canvas_full_bleed_sub">Arte de ponta a ponta em tela cheia para faixas estáticas e animadas</string>
     <string name="settings_canvas_gradient_blur">Desfoque no gradiente na tela</string>
     <string name="settings_canvas_gradient_blur_sub">Misturar a tela inferior em gradientes de fundo do ambiente</string>
+    <string name="settings_now_playing_media_glass">Liquid Glass for videos &amp; Canvas</string>
+    <string name="settings_now_playing_media_glass_sub">Use Liquid Glass in Now Playing when a music video or animated Canvas is visible, even when app-wide Liquid Glass is off</string>
     <string name="settings_canvas_cellular">Tela sobre celular</string>
     <string name="settings_canvas_cellular_sub">Baixe arte em movimento por meio de dados móveis (armazenados em cache após o primeiro loop)</string>
     <string name="settings_section_audio">Áudio e streaming</string>
