@@ -259,7 +259,7 @@
     <string name="storage_cache_limit_summary">Limita geocutiei selectate: %1$s • Maximul disponibil: %2$s. Cele mai vechi articole din cache sunt eliminate la nevoie; descărcările sunt excluse.</string>
     <string name="storage_quality_note">Artwork folosește miniaturi mai mici pe datele mobile. Dacă o copertă de înaltă rezoluție este deja geocutie, LastWave o reutilizează fără a o descărca din nou.</string>
     <string name="storage_clear_cache">Golește memoria cache</string>
-    <string name="storage_clear_cache_title">Ștergeți lucrările de artă și audio din cache ?</string>
+    <string name="storage_clear_cache_title">Ștergeți lucrările de artă și audio din cache?</string>
     <string name="storage_clear_cache_message">Acest lucru elimină opera de artă din cache și sunetul din streaming. Muzica descărcată va rămâne pe dispozitivul dvs.</string>
     <string name="storage_download_usage">%1$d melodii • %2$s</string>
     <string name="storage_delete_downloads">Ștergere muzică descărcată</string>
@@ -474,7 +474,7 @@
     <string name="signal_detail_usb_ok_accepts">USB DAC — %1$s • DAC acceptă %2$d Hz</string>
     <string name="signal_detail_usb_ok_rejects">USB DAC — %1$s • %2$d Hz nu este în descriptorul DAC</string>
     <!-- Queue + notification accessibility -->
-    <string name="queue_rearrange_hint">Apăsare lungă (G3/4: pentru a rearanja</string>
+    <string name="queue_rearrange_hint">Apăsați lung pe ⋮⋮ pentru a rearanja</string>
     <string name="queue_drag_hint">Trageți pentru a reordona</string>
     <string name="queue_clear_title">Ștergeți coada?</string>
     <string name="queue_clear_message">Elimină toate melodiile cu excepția celei care rulează în prezent?</string>
@@ -573,6 +573,7 @@
     <string name="internal_reason_no_aaudio">Nicio ieșire AAudio exclusivă pe această rută</string>
     <string name="internal_reason_android_old">Necesită Android 9 sau mai nou</string>
     <string name="internal_reason_native_missing">Biblioteca audio nativă indisponibilă</string>
+    <string name="internal_reason_checking">Checking what this output accepts…</string>
     <string name="internal_reason_available">Disponibil la această ieșire</string>
     <string name="internal_reason_active">Activ</string>
     <string name="signal_direct_hal">DIRECT → HAL</string>
@@ -861,7 +862,9 @@
     <string name="feed_footer_updated">Actualizat %1$s • Făcut pentru tine din gustul tău</string>
     <string name="feed_ago_min">%1$dm în urmă</string>
     <string name="feed_ago_hour">%1$dh în urmă</string>
+    <string name="feed_ago_day">%1$dd ago</string>
     <string name="feed_ago_week">%1$dîn urmă</string>
+    <string name="feed_ago_month">%1$dmo ago</string>
     <string name="feed_play_cd">Redare</string>
     <string name="feed_start_radio_cd">Pornire radio</string>
     <string name="feed_more_cd">Mai multe opțiuni pentru %1$s</string>
