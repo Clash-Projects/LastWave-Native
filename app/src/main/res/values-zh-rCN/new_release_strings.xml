@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="release_notifications_channel">新歌发布</string>
+    <string name="release_notifications_description">来自你在 YouTube Music 上的新发行动态</string>
+    <string name="release_notifications_title">有新歌发布了</string>
+</resources>

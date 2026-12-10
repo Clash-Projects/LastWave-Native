@@ -28,7 +28,7 @@ class UiStringsTest {
 
     @Test fun missingArabicTextFallsBackWithoutChangingDirection() {
         val arabic = context("ar")
-        assertThat(arabic.getString(R.string.common_quick_actions)).isEqualTo("Quick Actions")
+        assertThat(arabic.getString(R.string.companion_title)).isEqualTo("Desktop remote")
         assertThat(arabic.resources.configuration.layoutDirection).isEqualTo(View.LAYOUT_DIRECTION_RTL)
     }
 
