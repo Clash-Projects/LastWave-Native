@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="support_title">Support LastWave</string>
+    <string name="support_eyebrow">Nyder LastWave?</string>
+    <string name="support_headline">Støt udviklingen af LastWave!</string>
+    <string name="support_body">LastWave forbliver gratis for evigt. En stjerne eller enhver donation hjælper med at holde musikken flydende. Tak for at være her.</string>
+    <string name="support_donate">Donér</string>
+    <string name="support_star">Stjerne repo</string>
+    <string name="support_opt_out">Vis ikke igen</string>
+    <string name="support_close">Luk supportkort</string>
+    <plurals name="support_close_countdown">
+        <item quantity="one">Luk tilgængelig i %1$d sekund</item>
+        <item quantity="other">Luk tilgængelig i %1$d sekunder</item>
+    </plurals>
+    <string name="support_expand_short">Tag et kig</string>
+    <string name="support_donate_title">Hold bølgerne på vej</string>
+    <string name="support_donate_body">Vælg en måde at støtte LastWave. Hver lille smule betyder en masse.</string>
+    <string name="support_back">Tilbage til supportindstillinger</string>
+    <string name="support_coffee">Køb mig en kaffe</string>
+    <string name="support_crypto">Crypto</string>
+    <string name="support_crypto_network_hint">Kun USDT. Vælg det matchende netværk, før du sender.</string>
+    <string name="support_usdt_network">USDT · %1$s</string>
+    <string name="support_copy_address">Kopier %1$s adresse</string>
+    <string name="support_copied">Kopieret</string>
+</resources>
