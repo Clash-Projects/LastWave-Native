@@ -200,6 +200,8 @@
     <string name="settings_canvas_full_bleed_sub">Для статичних та анімованих композицій в повноекранному режимі редагування екрану</string>
     <string name="settings_canvas_gradient_blur">Розмиття градієнта на полотні</string>
     <string name="settings_canvas_gradient_blur_sub">Змішати полотно знизу в градієнти навколишнього фону</string>
+    <string name="settings_now_playing_media_glass">Liquid Glass for videos &amp; Canvas</string>
+    <string name="settings_now_playing_media_glass_sub">Use Liquid Glass in Now Playing when a music video or animated Canvas is visible, even when app-wide Liquid Glass is off</string>
     <string name="settings_canvas_cellular">Перехід по стільниці полотно</string>
     <string name="settings_canvas_cellular_sub">Завантажити файли руху через мобільні дані (кешовані після першого циклу)</string>
     <string name="settings_section_audio">Аудіо &amp; трансляція</string>
