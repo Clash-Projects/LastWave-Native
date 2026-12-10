@@ -15,6 +15,7 @@
     <string name="ui_unable_to_read_this_image" formatted="false">"Kan deze afbeelding niet lezen"</string>
     <string name="set_display_and_offline">"Weergave &amp; Offline"</string>
     <string name="set_bg_and_colors">"Achtergrond &amp; Kleuren"</string>
+    <string name="player_value_selected">"%1$s selected"</string>
     <string name="set_library_sub">"%1$s nummers gedownload • Importeren, Home-layout"</string>
     <string name="player_value_already_added">"%1$s • Al toegevoegd"</string>
     <string name="player_value_checking_contents">"%1$s • Inhoud controleren..."</string>
@@ -77,6 +78,7 @@
     <string name="pl_artist_album_track_count">"%1$s albums • %2$s"</string>
     <string name="player_value_best_for_smooth_sync">"%1$s • Het beste voor een soepele synchronisatie"</string>
     <string name="set_value_lossless_and_youtube">"%1$s • Verlies &amp; YouTube"</string>
+    <string name="pl_value_queued_next">"%1$s queued next"</string>
     <string name="common_value_songs">"%1$s nummers"</string>
     <string name="common_value_tracks">"%1$s nummers"</string>
     <string name="common_1_song" formatted="false">"1 nummer"</string>
@@ -162,6 +164,7 @@
     <string name="player_finding_related">"Vind vergelijkbare nummers voor %1$s…"</string>
     <string name="player_focus_mode" formatted="false">"Focus modus"</string>
     <string name="player_free" formatted="false">"Vrij"</string>
+    <string name="haptics_strong_sub" formatted="false">"Full 100% kick for heavy bass drops &amp; transients"</string>
     <string name="player_full_hd" formatted="false">"Full HD"</string>
     <string name="haptics_full_range_sub" formatted="false">"Volledig bereik tikken en ritmische texturen"</string>
     <string name="haptics_strong_pulses" formatted="false">"Full-strength pulseert voor basstromen."</string>
@@ -195,7 +198,7 @@
     <string name="auth_lastfm_password_privacy_sub" formatted="false">"Last.fm kan alleen scrobben door een ondertekende sessie, en de enige manier om er een te krijgen zonder een browser is met uw wachtwoord. Het wordt eenmaal verzonden, rechtstreeks naar Last.fm boven HTTPS, en nooit opgeslagen."</string>
     <string name="set_sync_retry" formatted="false">"Laatste pas mislukt - zal automatisch opnieuw proberen"</string>
     <string name="profile_lastwave_discord" formatted="false">"LastWave Discord"</string>
-    <string name="haptics_vocals_sub" formatted="false">"Lead stem zin · 300–3,200 Hz"</string>
+    <string name="haptics_vocals_sub" formatted="false">"Leadzangfrasering · 300–3.200 Hz"</string>
     <string name="player_likely_match" formatted="false">" • waarschijnlijke wedstrijd"</string>
     <string name="player_linked" formatted="false">"Gekoppeld"</string>
     <string name="jam_listen_together" formatted="false">"LIJKE TOGETHER"</string>
@@ -392,6 +395,7 @@
     <string name="stats_no_albums">Geen albumklassen beschikbaar voor dit bereik.</string>
     <string name="stats_no_genres">Geen genre ranglijsten beschikbaar voor dit bereik.</string>
     <!-- Keep mood resources in a source file collected by Crowdin. -->
+    <string name="moods_title">Moods &amp; genres</string>
     <string name="moods_open_all">Blader door alle stemmingen en genres</string>
     <string name="moods_load_failed">Kon deze pagina niet laden. Probeer het opnieuw.</string>
     <string name="moods_empty">Niets hier op dit moment. Probeer het later opnieuw.</string>
