@@ -74,6 +74,7 @@
     <string name="set_value_with_detail">%1$s (%2$s)</string>
     <string name="set_import_lastfm_sub">Importovat Last.fm scrobbles do ListenBrainz</string>
     <string name="local_duration_hours_min">%1$sh %2$sm</string>
+    <string name="local_duration_min">%1$s min</string>
     <string name="pl_artist_album_track_count">"%1$s alba • %2$s"</string>
     <string name="player_value_best_for_smooth_sync">"%1$s • Nejlepší pro hladkou synchronizaci"</string>
     <string name="set_value_lossless_and_youtube">"%1$s • Bezdrátová &amp; YouTube"</string>
@@ -197,7 +198,7 @@
     <string name="auth_lastfm_password_privacy_sub" formatted="false">"Last.fm umožňuje pouze scrobbling přes podepsanou relaci a jediným způsobem, jak se dostat bez prohlížeče, je vaše heslo. Je odesláno jednou, přímo na Last.fm přes HTTPS a nikdy neuloženo."</string>
     <string name="set_sync_retry" formatted="false">"Poslední chyba - zkusí se znovu automaticky"</string>
     <string name="profile_lastwave_discord" formatted="false">"Discord s trvalou vlnou"</string>
-    <string name="haptics_vocals_sub" formatted="false">"Olověné slovní spojení · 300–3,200 Hz"</string>
+    <string name="haptics_vocals_sub" formatted="false">"Frázování hlavního zpěvu · 300–3 200 Hz"</string>
     <string name="player_likely_match" formatted="false">" • pravděpodobná shoda"</string>
     <string name="player_linked" formatted="false">"Propojeno"</string>
     <string name="jam_listen_together" formatted="false">"ZPŮSOBENÝ TOGEÁT"</string>
