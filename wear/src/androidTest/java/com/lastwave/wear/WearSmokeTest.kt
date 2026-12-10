@@ -70,6 +70,9 @@ class WearSmokeTest {
     }
 
     @Test fun standaloneInvalidTrackSurfacesPlaybackErrorAndPlaylistsPersist() {
+        val dataUri = com.lastwave.wear.sync.wearDataUri(WearableProtocol.PATH_SYNCED_PLAYLISTS)
+        check(dataUri.scheme == "wear" && dataUri.host == null && dataUri.path == WearableProtocol.PATH_SYNCED_PLAYLISTS)
+
         val app = compose.activity.application as WearApp
         val context = compose.activity
         app.repository.updateSyncedPlaylists(

@@ -6,16 +6,15 @@ import com.lastwave.wear.playback.WatchStreamResult
 import kotlinx.coroutines.test.runTest
 import okhttp3.OkHttpClient
 import org.junit.Assert.assertEquals
-import org.junit.Assert.assertNull
+import org.junit.Assert.assertFalse
 import org.junit.Assert.assertTrue
 import org.junit.Test
 
 class WearSyncAuditTest {
-    @Test fun wearDataUriOmitsHostSoDataClientMatchesAllNodes() {
-        val uri = wearDataUri(WearableProtocol.PATH_SYNCED_PLAYLISTS)
-        assertEquals("wear", uri.scheme)
-        assertNull(uri.host)
-        assertEquals(WearableProtocol.PATH_SYNCED_PLAYLISTS, uri.path)
+    @Test fun wearDataUriStringOmitsHostSoDataClientMatchesAllNodes() {
+        val uri = wearDataUriString(WearableProtocol.PATH_SYNCED_PLAYLISTS)
+        assertEquals("wear:/lastwave/data/synced_playlists", uri)
+        assertFalse(uri.startsWith("wear://*"))
     }
 
     @Test fun streamResolverExplainsLocalAndInvalidTracksWithoutNetwork() = runTest {

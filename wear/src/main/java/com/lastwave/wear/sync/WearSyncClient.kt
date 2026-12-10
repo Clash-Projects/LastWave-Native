@@ -30,7 +30,10 @@ import kotlinx.coroutines.tasks.await
 import kotlinx.serialization.encodeToString
 import kotlinx.serialization.json.Json
 
-internal fun wearDataUri(path: String): Uri = Uri.Builder().scheme("wear").path(path).build()
+internal fun wearDataUriString(path: String): String =
+    "wear:${if (path.startsWith("/")) path else "/$path"}"
+
+internal fun wearDataUri(path: String): Uri = Uri.parse(wearDataUriString(path))
 
 class WearSyncClient(context: Context, private val repository: WearRepository) {
     private val messageClient = Wearable.getMessageClient(context)
