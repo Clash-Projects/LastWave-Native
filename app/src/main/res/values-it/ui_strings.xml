@@ -42,6 +42,7 @@
     <string name="player_lyrics" formatted="false">"LIRICS"</string>
     <string name="set_line_by_line_synced_lyrics" formatted="false">"Testo sincronizzato linea per riga"</string>
     <string name="set_lyrics_and_sync" formatted="false">"Testo Di Sincronizzazione &amp;"</string>
+    <string name="player_lyrics_size_value_percent">"Lyrics size: %1$s%%"</string>
     <string name="player_minimize_player" formatted="false">"Minimizza il giocatore"</string>
     <string name="set_monet_color_presets" formatted="false">"Preimpostazioni Colore Monet"</string>
     <string name="set_monet_color" formatted="false">"Colore Dinamico Monet"</string>
@@ -197,7 +198,7 @@
     <string name="auth_lastfm_password_privacy_sub" formatted="false">"Last.fm permette di scrobbling solo attraverso una sessione firmata e l'unico modo per ottenerne uno senza browser è con la password. Viene inviato una volta, direttamente a Last.fm su HTTPS, e non viene mai memorizzato."</string>
     <string name="set_sync_retry" formatted="false">"Ultimo passaggio fallito — riproverà automaticamente"</string>
     <string name="profile_lastwave_discord" formatted="false">"Discord LastWave"</string>
-    <string name="haptics_vocals_sub" formatted="false">"Frasatura vocale piombo · 300–3,200 Hz"</string>
+    <string name="haptics_vocals_sub" formatted="false">"Fraseggio vocale principale · 300–3.200 Hz"</string>
     <string name="player_likely_match" formatted="false">" • probabile corrispondenza"</string>
     <string name="player_linked" formatted="false">"Collegato"</string>
     <string name="jam_listen_together" formatted="false">"OGGETTO LISTEN"</string>
