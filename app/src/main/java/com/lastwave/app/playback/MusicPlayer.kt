@@ -939,7 +939,7 @@ class MusicPlayer @Inject constructor(
     private val httpUpstreamFactory: OkHttpDataSource.Factory by lazy {
         OkHttpDataSource.Factory(mediaHttpClient)
             .setUserAgent(null)
-            .setContentTypePredicate(HttpDataSource.REJECT_PAYWALL_TYPES)
+            .setContentTypePredicate(MEDIA_CONTENT_TYPES)
             .setDefaultRequestProperties(NEUTRAL_MEDIA_HEADERS)
     }
 
@@ -5103,7 +5103,7 @@ class MusicPlayer @Inject constructor(
     private val prefixDataSourceFactory: CacheDataSource.Factory by lazy {
         val upstream = OkHttpDataSource.Factory(
             mediaHttpClient.newBuilder().callTimeout(2, java.util.concurrent.TimeUnit.SECONDS).build(),
-        ).setContentTypePredicate(HttpDataSource.REJECT_PAYWALL_TYPES)
+        ).setContentTypePredicate(MEDIA_CONTENT_TYPES)
             .setUserAgent(null)
             .setDefaultRequestProperties(NEUTRAL_MEDIA_HEADERS)
         // Prefix reads share the byte cache and transport, but have their
@@ -9784,6 +9784,10 @@ class MusicPlayer @Inject constructor(
         const val MEASURED_BANDWIDTH_MAX_AGE_MS = 5 * 60_000L
         /** No quality swap this close to a planned AutoMix splice. */
         const val AUTOMIX_SWAP_GUARD_MS = 15_000L
+        /** Media3's paywall filter rejects every "xml" type, so addon DASH manifests (application/dash+xml) failed with 2003. */
+        val MEDIA_CONTENT_TYPES = com.google.common.base.Predicate<String> { type ->
+            HttpDataSource.REJECT_PAYWALL_TYPES.apply(type) || type?.contains("dash+xml", ignoreCase = true) == true
+        }
         val NEUTRAL_MEDIA_HEADERS = mapOf(
             "Accept" to "audio/*,*/*;q=0.8",
             "Accept-Encoding" to "identity",
