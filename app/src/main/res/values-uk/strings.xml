@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Ластхвив</string>
+    <string name="app_name">LastWave</string>
     <string name="widget_name">Програвач LastWave</string>
     <string name="widget_description">Деталі обкладинки, відстежування та керування відтворенням для кожної програми мультимедіа</string>
     <string name="widget_obsidian_name">Плодове скло</string>
@@ -38,6 +38,9 @@
     <string name="wave_widget_playlist_most_played">Найбільш відтворювані</string>
     <string name="wave_widget_preview_title">Опівнічний струм</string>
     <string name="wave_widget_preview_artist">Радіо LastWave</string>
+    <string name="wave_widget_preview_next_one">Afterglow &#183; Lumen</string>
+    <string name="wave_widget_preview_next_two">Low Tide &#183; Nocturne</string>
+    <string name="wave_widget_preview_next_three">Signal Bloom &#183; Arc</string>
     <string name="wave_widget_preview_playlist_four">Фокус-мікс</string>
     <string name="wave_widget_preview_playlist_five">Нічний диск</string>
     <!-- Bottom navigation -->
@@ -54,6 +57,7 @@
     <string name="settings">Налаштування</string>
     <string name="settings_section_language">Мова:</string>
     <string name="settings_language_title">Мова програми</string>
+    <string name="settings_language_subtitle">%1$s</string>
     <string name="settings_language_dialog_title">Вибрати мову</string>
     <string name="settings_language_system">Системні налаштування</string>
     <string name="settings_language_system_sub">Слідування мови пристрою</string>
@@ -76,6 +80,10 @@
     <string name="settings_make_local_sub">Необов\'язково: перегляньте та збережіть локальні копії</string>
     <string name="settings_yt_history">Синхронізувати відтворення з історії YouTube музики</string>
     <string name="settings_downloads_title">Завантаження &amp; Автономна музика</string>
+    <string name="settings_downloads_sub">%1$d song(s) • %2$s • Music/%3$s</string>
+    <string name="settings_downloads_sub_structured">%1$d song(s) • %2$s • Music/%3$s • %4$s</string>
+    <string name="settings_downloads_sub_custom">%1$d song(s) • %2$s • %3$s</string>
+    <string name="settings_downloads_sub_structured_custom">%1$d song(s) • %2$s • %3$s • %4$s</string>
     <string name="settings_downloads_empty">Не завантажено офлайн пісень</string>
     <string name="settings_connectors">Приєднувачі</string>
     <string name="settings_connectors_sub">YouTube музика, Spotify &amp; Скроблоблери</string>
@@ -95,6 +103,7 @@
     <string name="settings_section_app_icon">Іконка застосунку</string>
     <string name="settings_app_icon_sub">Виберіть логотип &amp; у додатку</string>
     <string name="app_icon_default">Типово</string>
+    <string name="app_icon_default_sub">Original Electric Lime &amp; Obsidian Teal</string>
     <string name="app_icon_desktop">Стільниця</string>
     <string name="app_icon_desktop_sub">Видання програвача LastWave</string>
     <string name="app_icon_white">Чистий білий</string>
@@ -102,6 +111,7 @@
     <string name="app_icon_black">Обсидіан Блек</string>
     <string name="app_icon_black_sub">Логотип з білими смужками</string>
     <string name="settings_lastwave_theme">Тема підпису LastWave</string>
+    <string name="settings_lastwave_theme_sub">Bespoke logo palette • Electric Lime &amp; Obsidian Teal</string>
     <string name="settings_amoled">Режим AMOLED</string>
     <string name="settings_amoled_sub">Чистий чорний фон (тільки темний режим)</string>
     <string name="settings_legacy_colors">Використовувати збережені кольори</string>
@@ -238,19 +248,23 @@
     <string name="settings_excluded_songs">Виключені пісні</string>
     <string name="settings_clear_all">Очистити всі збережені дані</string>
     <string name="settings_clear_all_sub">Витерти всі локальні дані</string>
+    <string name="settings_section_backup">Backup &amp; Restore</string>
     <string name="storage_cached_media">Робота &amp; передає аудіо кеш</string>
     <string name="storage_downloaded_music">Завантажена музика</string>
     <string name="storage_cache_usage">%1$s використовується в %2$s</string>
     <string name="storage_cache_artwork_usage">Артинна робота: %1$s</string>
     <string name="storage_cache_audio_usage">Прошивка аудіо: %1$s</string>
+    <string name="storage_cache_last_cleared">Last cleared %1$s • %2$s freed</string>
     <string name="storage_cache_limit">Обмеження розміру кешу</string>
     <string name="storage_cache_limit_summary">Обраний ліміт кешу: %1$s • Максимально доступно: %2$s. Найстаріші кешовані елементи видаляються за потреби; завантаження виключаються.</string>
     <string name="storage_quality_note">Ілюстрація використовує дрібні мініатюри при мобільних даних. Якщо високороздільне покриття вже кешоване, LastWave повторює їх без завантаження знову.</string>
     <string name="storage_clear_cache">Очистити кеш</string>
     <string name="storage_clear_cache_title">Очистити кешовані файли та аудіо?</string>
     <string name="storage_clear_cache_message">Це видалить кешовані файли та транслює звук. Завантажена музика залишиться на вашому пристрої.</string>
+    <string name="storage_download_usage">%1$d songs • %2$s</string>
     <string name="storage_delete_downloads">Видалити завантажену музику</string>
     <string name="storage_delete_downloads_title">Видалити всю завантажену музику?</string>
+    <string name="storage_delete_downloads_message">Permanently delete all %1$d downloaded songs (%2$s)? This cannot be undone.</string>
     <string name="storage_manage_downloads">Керування завантаженнями</string>
     <string name="storage_limit_warning_title">Зменшити ліміт кешування?</string>
     <string name="storage_limit_warning">Деякі старі кешовані файли і аудіо будуть вилучені до нового ліміту. Завантажена музика не постраждає.</string>
@@ -263,6 +277,7 @@
     <string name="settings_restore">Відновити</string>
     <string name="settings_restore_sub">Завантажити резервну копію або список відтворення JSON</string>
     <string name="settings_section_about">Про програму</string>
+    <string name="settings_updates_support">Updates &amp; Support</string>
     <string name="settings_more_from_us">Детальніше від нас</string>
     <string name="settings_diagnostics">Експортувати діагностику</string>
     <string name="settings_diagnostics_sub">Поділитися журналами для усунення несправностей</string>
@@ -339,6 +354,7 @@
     <string name="dl_folder_desc">Нові завантаження зберігаються у Music/. Наявні файли залишаться там, де вони знаходяться і продовжують грати.</string>
     <string name="dl_folder_name">Ім\'я папки</string>
     <string name="dl_folder_will_save">Буде збережено до Музики/%1$s</string>
+    <string name="dl_menu_flat">Flat • Music/%1$s</string>
     <string name="dl_org">Управління папками</string>
     <string name="dl_org_desc">Нові завантаження розташовані під Music/%1$s/. Наявні файли залишаться там, де вони є.</string>
     <string name="dl_use_album_artist">Використовувати виконавця альбому для тек</string>
@@ -349,11 +365,17 @@
     <string name="dl_location">Тека завантаження</string>
     <string name="dl_location_desc">Нові завантаження зберігаються прямо в цю папку - в тому числі папки на SD-карті. Існуючі файли залишаться там, де вони і продовжують грати.</string>
     <string name="dl_location_default">Музика /%1$s • внутрішня пам’ять</string>
+    <string name="dl_location_choose">Choose folder…</string>
     <string name="dl_location_reset">Відновити типові</string>
     <string name="dl_location_unavailable">Раніше вибрана тека недоступна (SD-карта видалена або скасована). Завантаження призупиняються, доки ви не виберете папку.</string>
     <string name="dl_location_unavailable_short">Недоступно — натисніть для повторного вибору</string>
+    <string name="dl_saved_custom">Saved in %1$s • %2$d song(s)</string>
     <string name="dl_open_location">Відкрити %1$s</string>
+    <string name="dl_saved_flat">Saved in Music/%1$s/ • %2$d song(s)</string>
+    <string name="dl_saved_structured">Music/%1$s/ • %2$s • %3$d song(s)</string>
     <string name="dl_clear_history">Це призведе до очищення списку історії у додатку. Ваші аудіофайли з Music/%1$s залишаться безпечно на вашому пристрої.</string>
+    <string name="dl_delete_all">This will permanently delete all %1$d downloaded audio files from Music/%2$s and free up %3$s of storage.</string>
+    <string name="dl_empty_hint">Tap the 3-dot menu on any song and select \"Download\". Tracks are saved at your chosen Settings → Audio &amp; Streaming → Download Quality directly to your device\'s Music folder (see Download folder in the ⋮ menu) with embedded metadata &amp; synchronized LRCLIB lyrics.</string>
     <string name="dl_open_folder">Відкрити Музику /%1$s</string>
     <string name="dl_open_manager">Відкрити у файловому менеджері</string>
     <string name="dl_clear_history_only">Очистити історію завантажень</string>
@@ -365,12 +387,17 @@
     <string name="dl_storage_used">Сховище: %1$s</string>
     <string name="dl_files">Файли</string>
     <string name="dl_empty_title">Немає завантажених пісень</string>
+    <string name="dl_menu_structured">%1$s • Music/%2$s</string>
     <string name="dl_struct_flat_title">Тільки теку звантаження</string>
     <string name="dl_struct_flat_short">Плоский</string>
     <string name="dl_struct_artist_album_title">Виконавець / Альбом</string>
     <string name="dl_struct_artist_album_short">Виконавці/Альбоми</string>
+    <string name="dl_struct_artist_year_album_title">Artist / [Year] Album</string>
+    <string name="dl_struct_artist_year_album_short">Artist/[Year] Album</string>
     <string name="dl_struct_album_only_title">Лише альбом</string>
     <string name="dl_struct_album_only_short">Альбом</string>
+    <string name="dl_struct_year_album_title">[Year] Album</string>
+    <string name="dl_struct_year_album_short">[2025] Album</string>
     <string name="dl_struct_artist_album_singles_title">Artist / Album + одиночний розряд</string>
     <string name="dl_struct_artist_album_singles_short">Artist/Album+одиночний розряд</string>
     <string name="dl_struct_artist_album_singles_flat_title">Artist / Album (одиночний розряд квартири)</string>
@@ -406,6 +433,7 @@
     <string name="signal_label_output">Вихід</string>
     <string name="signal_detail_no_stream">Немає активного потоку</string>
     <string name="signal_detail_src">%1$s • %2$d-bit / %3$d Hz</string>
+    <string name="signal_detail_src_nobit">%1$s • %2$d Hz</string>
     <string name="signal_detail_src_unknown">Невідома частота дискретизації</string>
     <string name="signal_detail_resample_bypass">Обнулено бiлькою — %1$d Гц в /out</string>
     <string name="signal_detail_resample_active">Активний - %1$d Hz → %2$d Hz</string>
@@ -437,12 +465,14 @@
     <string name="signal_detail_exclusive_failed">Ексклюзивне не вдалося: %1$s — спільний мікшер</string>
     <string name="settings_bit_perfect_on_detail">Під час обходу DSP; USB ЦС використовують ексклюзивні usbdevfs (золотий значок лише при співпаді ЦАП)</string>
     <string name="settings_bit_perfect_off_detail">Обходити DSP і з USB ЦАП потік винятковий usbdevfs на пристрій</string>
+    <string name="signal_detail_mixer_src">Resamples %1$d Hz → %2$d Hz</string>
     <string name="signal_detail_mixer_unreadable">Міксер неможливо розбірити</string>
     <string name="signal_detail_no_dac">USB-ЦАП не під\'єднано</string>
     <string name="signal_detail_usb_perm">Немає дозволу USB - надайте доступ нижче</string>
     <string name="signal_detail_not_routed">Не спрямовано на %1$s</string>
     <string name="signal_detail_usb_ok_plain">USB DAC — %1$s</string>
     <string name="signal_detail_usb_ok_accepts">USB DAC — %1$s • DAC приймає %2$d Hz</string>
+    <string name="signal_detail_usb_ok_rejects">USB DAC — %1$s • %2$d Hz not in DAC descriptor</string>
     <!-- Queue + notification accessibility -->
     <string name="queue_rearrange_hint">Для упорядкування натисніть клавішу</string>
     <string name="queue_drag_hint">Перетягніть для зміни порядку</string>
@@ -462,6 +492,7 @@
     <string name="dialog_logout_text">Ваші плейлисти й кешовані дані збережуться.</string>
     <!-- Settings Search -->
     <string name="settings_search_hint">Пошук налаштувань…</string>
+    <string name="settings_search_no_results">No settings found for “%1$s”</string>
     <string name="settings_search_no_results_sub">Спробуйте перевірити чи помирати або шукати інші ключові слова</string>
     <string name="settings_search_clear">Очистити пошук</string>
     <string name="settings_search_title">Параметри пошуку</string>
@@ -483,6 +514,8 @@
         <item quantity="many">Пропущено файлiв %1$d (непідтримуваний формат: %2$s)</item>
         <item quantity="other">Пропущено файлiв %1$d (непідтримуваний формат: %2$s)</item>
     </plurals>
+    <string name="local_report_failed">%1$d file(s) couldn\'t be indexed</string>
+    <string name="local_report_unreachable">%1$d folder(s) no longer reachable — choose them again</string>
     <string name="local_storage_used">Пробіл, використаний місцевими піснями: %1$s</string>
     <string name="local_tab_songs">Композиції</string>
     <string name="local_tab_albums">Альбоми</string>
@@ -519,6 +552,7 @@
     <string name="local_empty_filtered">За вашим запитом нічого не знайдено</string>
     <string name="local_empty_offline_likes">Натисніть на серце на будь-яку локальну пісню, щоб додати її в Оффлайк.</string>
     <string name="local_empty_offline_playlists">Створіть плейліст лише для музики вашого пристрою.</string>
+    <string name="local_selected_count">%1$d selected</string>
     <string name="local_play_next">Відтворити наступною</string>
     <string name="local_add_queue">Додати до черги</string>
     <string name="local_like_offline">Офлайн</string>
@@ -531,12 +565,16 @@
     <string name="signal_detail_internal_resampled">Вивід фіксовано в %2$d Гц - %1$d Гц перезбилося в додатку (libsoxr)</string>
     <string name="signal_detail_internal_mixer_bypassed">Проходить - виключний AAudio потік (MMAP), AudioFlinger не змішує його</string>
     <string name="signal_detail_internal_mixer_bypassed_nommap">Ексклюзивний AAudio потік надано (MMAP не підтверджений пристроєм)</string>
+    <string name="signal_detail_internal_route">%1$s — %2$d Hz • %3$s, samples enter the HAL unchanged</string>
+    <string name="signal_detail_internal_route_widened">%1$s — %2$d Hz • %3$s carried losslessly as %4$s</string>
+    <string name="signal_detail_internal_route_lossy">%1$s — %2$d Hz • the output only takes %3$s: precision reduced</string>
     <string name="internal_reason_bluetooth">Bluetooth: випробування, але прямий вихід не було надано</string>
     <string name="internal_reason_usb">USB-ЦАП підключено: оброблено ексклюзивним виходом USB</string>
     <string name="internal_reason_exclusive_refused">Цей телефон відмовляється мати ексклюзивний (MMAP) доступ до цього виводу — спільний мікшер зберігається</string>
     <string name="internal_reason_no_aaudio">Немає ексклюзивного AAudio виведення на цей маршрут</string>
     <string name="internal_reason_android_old">Потрібен Android 9 або новіший</string>
     <string name="internal_reason_native_missing">Вбудована аудіо бібліотека недоступна</string>
+    <string name="internal_reason_checking">Checking what this output accepts…</string>
     <string name="internal_reason_available">Доступно на цьому виході</string>
     <string name="internal_reason_active">Активний</string>
     <string name="signal_direct_hal">DIRECT → HAL</string>
@@ -551,6 +589,7 @@
     <string name="signal_internal_route">Рейс</string>
     <string name="signal_internal_status">Прямий вивід</string>
     <string name="signal_internal_endpoint">Ексклюзивна кінцева точка</string>
+    <string name="signal_internal_endpoint_value">%1$d Hz • %2$s</string>
     <string name="signal_internal_not_checked">Не перевірено</string>
     <string name="signal_internal_underruns">Андеркінги</string>
     <string name="signal_internal_off">Вимкніть — увімкніть його в Налаштуваннях › Вивід</string>
@@ -615,6 +654,7 @@
     <string name="details_about">Про програму</string>
     <string name="details_read_more">Читати далі</string>
     <string name="details_show_less">Показати менше</string>
+    <string name="details_stream_specs">Stream &amp; Audio Specs</string>
     <string name="details_codec">Кодек</string>
     <string name="details_resolution">Роздільна здатність</string>
     <string name="details_bitrate">Бітрейт</string>
@@ -675,6 +715,7 @@
     <string name="menu_quality_saver">Заощадження трафіку</string>
     <string name="menu_quality_youtube">Ютуб</string>
     <string name="menu_resolving_genre">Виокремлення жанру…</string>
+    <string name="menu_genre_value">Genre: %1$s</string>
     <string name="menu_genre_unknown">Не вказано</string>
     <string name="menu_start_mix">Почати Mix з цією піснею</string>
     <string name="menu_quick_play">Відтворити</string>
@@ -685,12 +726,14 @@
     <string name="menu_audio_details">Деталі звуку</string>
     <string name="menu_cast_short">Транслювати</string>
     <string name="settings_jam_title">Ластвейв Джам</string>
+    <string name="settings_jam_sub">Listen together in real-time \u2022 Host or join with code</string>
     <!-- Playlists screen -->
     <string name="pl_sort_newest">Спочатку нові</string>
     <string name="pl_sort_oldest">Спочатку старіші</string>
     <string name="pl_sort_name">Ім\'я</string>
     <string name="pl_sort_track_count">Кількість пісень</string>
     <string name="pl_delete_multi_title">Видалити списки відтворення?</string>
+    <string name="pl_delete_multi_text">Are you sure you want to permanently delete %1$d selected playlists?</string>
     <string name="pl_delete_single_title">Видалити список відтворення?</string>
     <string name="pl_delete_undone">Це неможливо скасувати.</string>
     <string name="pl_create_title">Створити свій плейліст</string>
@@ -711,6 +754,7 @@
     <string name="pl_choose_image">Вибрати зображення</string>
     <string name="pl_change_image">Змінити зображення</string>
     <string name="pl_title">Бібліотека</string>
+    <string name="pl_selected_count">%1$d selected</string>
     <string name="pl_select_more_hint">Натисніть і утримуйте для вибору</string>
     <string name="pl_count_tracks">%1$d плейлисти • %2$d треки</string>
     <string name="pl_delete_selected_cd">Видалити вибране</string>
@@ -746,6 +790,7 @@
     <string name="pd_playing">Відтворюється</string>
     <string name="pd_yt_subtitle">%1$s треків • YouTube музика</string>
     <string name="pd_yt_only">YouTube музика</string>
+    <string name="pd_subtitle_local">%1$d songs • %2$s</string>
     <string name="pd_track_count">%1$d доріжки</string>
     <string name="pd_tracks_label">Доріжки</string>
     <string name="pd_loading">Завантаження маршрутів…</string>
@@ -753,6 +798,7 @@
     <string name="pd_reorder_hint">Для зміни порядку їх розташування</string>
     <string name="playlist_rearrange_songs">Упорядкувати пісні</string>
     <string name="playlist_rearrange_clear_search">Очистити пошук, щоб змінити композиції</string>
+    <string name="pd_building">Building a fresh playlist…</string>
     <string name="pd_sort_custom">Власне замовлення</string>
     <string name="pd_sort_date">Дата додавання</string>
     <string name="pd_sort_name">Ім\'я</string>
@@ -762,6 +808,7 @@
     <string name="pd_change_cover">Змінити зображення обкладинки</string>
     <string name="pd_export_share">Експортувати / Поділитися</string>
     <string name="pd_delete_title">Видалити список відтворення?</string>
+    <string name="pd_delete_text">This will permanently remove “%1$s”.</string>
     <string name="pd_clear_search_cd">Очистити пошук</string>
     <string name="pd_reorder_locked_cd">Замовлення заблоковане</string>
     <string name="pd_reorder_unlocked_cd">Замовлення розблоковано</string>
@@ -818,6 +865,7 @@
     <string name="feed_ago_hour">%1$dh тому</string>
     <string name="feed_ago_day">%1$dd тому</string>
     <string name="feed_ago_week">%1$dw тому</string>
+    <string name="feed_ago_month">%1$dmo ago</string>
     <string name="feed_play_cd">Відтворити</string>
     <string name="feed_start_radio_cd">Запуск радіо</string>
     <string name="feed_more_cd">Додаткові параметри для %1$s</string>
@@ -826,6 +874,7 @@
     <string name="feed_artist_radio">Художник</string>
     <string name="feed_shuffle_title_cd">Перемішати %1$s</string>
     <string name="feed_add_queue_title_cd">Додати %1$s до черги</string>
+    <string name="feed_added_to_queue_toast">Added %1$d song(s) to queue</string>
     <string name="feed_search_music">Пошук музики</string>
     <!-- Home -->
     <string name="home_no_tracks">Поки немає жодного треку</string>
@@ -874,8 +923,10 @@
     <string name="gen_tag_hint">напр. rock, lofi, jazz…</string>
     <string name="gen_seed_track">Сівалка</string>
     <string name="gen_seed_track_desc">Оберіть будь-яку пісню; її безбухгалтерське радіо зливається з подібністю Last.fm.</string>
+    <string name="gen_track_name_hint">Track name…</string>
     <string name="gen_search">Пошук</string>
     <string name="gen_seed_artist">Насіння виконавця</string>
+    <string name="gen_artist_name_hint">Artist name…</string>
     <string name="gen_load_top_tracks">Завантажити мої верхні треки</string>
     <string name="gen_load_top_artists">Завантажити моїх найпопулярніших виконавців</string>
     <!-- Search -->
@@ -903,6 +954,7 @@
     <!-- Feed playlist detail -->
     <string name="fpd_opening">Відкриття списку відтворення…</string>
     <string name="fpd_retry">Спробуйте ще раз</string>
+    <string name="fpd_loading_more">Loading remaining tracks…</string>
     <string name="fpd_incomplete">Список відтворення не завершений• Повторити спробу</string>
     <string name="fpd_track_options_cd">Параметри маршруту</string>
     <!-- Add-to-playlist duplicate dialogs -->
@@ -925,10 +977,13 @@
     <string name="player_delete_cd">Видалити</string>
     <string name="player_menu_cd">Меню</string>
     <!-- Downloads screen -->
+    <string name="dl_cancel_all">Cancel All (%1$d)</string>
     <string name="dl_options_cd">Опції</string>
+    <string name="dl_cancel_all_confirm">Cancel all downloads (%1$d)</string>
     <string name="dl_lyrics_row">Завантажити тексти</string>
     <string name="dl_offline_cd">Автономний режим</string>
     <string name="dl_offline_banner">Автономний режим • Відтворення завантажених локальних треків</string>
+    <string name="dl_delete_title">Delete “%1$s”?</string>
     <string name="dl_delete_text">Ви можете видалити локальний аудіофайл у вільний накопичувач або лише з історії.</string>
     <string name="dl_delete_file">Видалити файл</string>
     <string name="dl_delete_failed">Не вдалося видалити файл</string>
@@ -967,6 +1022,7 @@
     <!-- External playlist import -->
     <string name="imp_clear_cd">Очистити</string>
     <string name="imp_paste_cd">Вставити</string>
+    <string name="imp_reading">Reading Playlist…</string>
     <string name="imp_preview">Прев\'ю</string>
     <string name="dl_albums_count">Альбоми (%1$d)</string>
     <!-- Settings dialogs -->
@@ -1032,6 +1088,7 @@
     <string name="set_sys_fx_title">Аудіоефекти системи</string>
     <string name="set_sys_fx_on">Зовнішні ефекти активні • EQ в додатку</string>
     <string name="set_sys_fx_off">Дозволити Dolby / відтворення програм еквалайзера</string>
+    <string name="set_clarity_row">%1$s • %2$s</string>
     <string name="set_usb_title">Ексклюзивний вихід USB</string>
     <string name="set_usb_old">Потрібен Android 10 або новіший</string>
     <string name="set_usb_on">Прямий usbdevfs до ЦАПА • Bit-Perfect включає цю автоматично</string>
@@ -1054,6 +1111,7 @@
     <string name="toast_no_browser_lfm">Немає доступного браузера для підключення до Last.fm</string>
     <string name="toast_no_browser_open_lfm">Немає доступного браузера для відкриття Last.fm</string>
     <string name="toast_no_picker">Немає доступного вибору файлів</string>
+    <string name="toast_imported">Imported “%1$s” (%2$d tracks)</string>
     <string name="toast_action_fail">Не вдалося отримати %1$s. Будь-ласка, спробуйте ще раз.</string>
     <string name="toast_unsupported">Ця дія не підтримується на цьому пристрої.</string>
     <string name="toast_eq_fail">Не вдалося застосувати налаштування еквалайзера.</string>
@@ -1065,6 +1123,7 @@
     <string name="toast_lfm_need_key">Вставте ваш ключ API нижче спочатку - потім підключіться</string>
     <string name="toast_lfm_off">Last.fm відключено - використовуючи локальну статистику</string>
     <string name="toast_scrobble_on">Персоналізація увімкнена</string>
+    <string name="toast_sync_fail">Playlist sync failed: %1$s</string>
     <string name="toast_synced">Синхронізовано списки відтворення %1$d з локального JSON</string>
     <string name="toast_restored">Відновлено плейлисти %1$d%2$s</string>
     <string name="toast_newer_backup">Ця резервна копія була зроблена з новішої версії LastWave</string>
@@ -1079,11 +1138,16 @@
     <string name="toast_yt_switched">Переключено на %1$s - оновлення бібліотеки…</string>
     <string name="toast_usb_on">Виключення USB — Bit-Perfect буде використовувати usbdevfs коли DAC буде надано</string>
     <string name="toast_usb_old">Виключні USB потребують Android 10 або новішу</string>
+    <string name="toast_backup_ok">Backup saved successfully (%1$d KB)</string>
+    <string name="toast_backup_fail">Backup failed: %1$s</string>
     <string name="toast_backup_empty">Створення резервних копій не вдалося: порожні дані</string>
     <string name="toast_import_matching">Відповідність та імпорт %1$s пісень…</string>
+    <string name="toast_import_result">Imported “%1$s”: %2$d tracks, %3$d skipped</string>
     <string name="toast_import_fail">Помилка під час імпортування: %1$s</string>
     <string name="toast_excl_cleared">Історія виключень очищена</string>
+    <string name="set_cat_audio">Audio &amp; Playback</string>
     <string name="set_cat_audio_sub">Якість потоку, звукова система, вихідний &amp; Гучність</string>
+    <string name="set_cat_appear">Appearance &amp; Visuals</string>
     <string name="set_cat_appear_sub">Теми, кольори, артикули, тексти</string>
     <string name="set_cat_yt">YouTube &amp; Синхронізація</string>
     <string name="set_cat_yt_sub">Під\'єднання до облікових записів, 24/7 бібліотека синхронізації, каналів</string>
@@ -1108,7 +1172,9 @@
     <string name="set_scrobbler_browser_error">Немає доступного браузера для відкриття сторінки з токеном</string>
     <string name="set_cat_lfm">Last.fm</string>
     <string name="set_cat_lfm_sub">З’єднання з обліковим записом, синхронізація Scrobbling &amp; облікові дані API</string>
+    <string name="set_cat_lib">Library &amp; Content</string>
     <string name="set_cat_lib_sub">Основний заклад, імпорт плейлистів, завантаження, винятки</string>
+    <string name="set_cat_data">Data &amp; Storage</string>
     <string name="set_cat_data_sub">Резервне копіювання &amp; відновити, кеш очищення, CSV історію скинути дані</string>
     <string name="set_cat_about">Про &amp; Система</string>
     <string name="set_cat_about_sub">Мова додатків, оновлення, спільнота, Діагностика, Вихідний код</string>
@@ -1119,6 +1185,8 @@
     <string name="set_lyrics_size_title">Розмір тексту пісні</string>
     <string name="set_lyrics_autohide_title">Приховати кнопки текстів</string>
     <string name="set_lyrics_autohide_never">Ніколи</string>
+    <string name="set_lyrics_autohide_value">After %1$d s</string>
+    <string name="set_lyrics_autohide_seconds">%1$d seconds</string>
     <string name="set_lyrics_autohide_desc">Розмір плаваючих шрифтів і повноекранних кнопок на екрані текстів після закінчення простою. Натисніть на слова, щоб повернути їх.</string>
     <string name="set_translation_language_title">Мова перекладу</string>
     <string name="set_translation_language_app">Мова додатку</string>
@@ -1133,13 +1201,16 @@
     <string name="ly_toast_translation_unavailable">Переклад недоступний</string>
     <string name="set_yt_channel_row">YouTube канал</string>
     <string name="set_import_yt">Імпорт з YouTube Music</string>
+    <string name="set_import_yt_sub">Search, browse, or paste playlist links &amp; IDs</string>
     <string name="set_import_spotify">Імпортувати з Spotify / Apple Music</string>
     <string name="set_import_spotify_sub">Вставити посилання на публічний список відтворення</string>
+    <string name="set_excl_count">%1$d songs excluded</string>
     <string name="set_lyrics_wbw">Словові тексти</string>
     <string name="set_lyrics_wbw_sub">Вимкніть для використання текстів рядків LRCLIB</string>
     <string name="set_lyrics_off">Вимкнено</string>
     <string name="set_offset_off">Вимкнено • підсвічування слідує за аудіо саме</string>
     <string name="set_offset_value">%1$s%2$d мс • + показує тексти пісень достроково, альбом</string>
+    <string name="set_size_value">%1$d%% • %2$s</string>
     <string name="set_size_small">Маленький</string>
     <string name="set_size_standard">Стандартна</string>
     <string name="set_size_large">Великий</string>
@@ -1147,6 +1218,7 @@
     <string name="set_channel_default">Канал за замовчуванням</string>
     <string name="set_channel_generic">Канал</string>
     <string name="set_sync_all">Всі (%1$d) списки відтворення синхронізуються</string>
+    <string name="set_sync_partial">%1$d of %2$d playlists selected</string>
     <string name="set_yt_shown_all">Все (%1$d) показані списки відтворення</string>
     <string name="set_yt_shown_partial">%1$d %2$d показаних списків відтворення</string>
     <string name="set_selected_cd">Вибрано</string>
@@ -1171,18 +1243,22 @@
     <string name="ytimp_no_library_sub">Створіть плейліст із YouTube (або оновіться) і він з\'явиться тут.</string>
     <string name="ytimp_search_hint">Шукайте в списках відтворення або вставте URL на YouTube…</string>
     <string name="ytimp_searching">Пошук списків відтворення YouTube…</string>
+    <string name="ytimp_resolving">Resolving Playlist…</string>
     <string name="ytimp_preview_import">Попередній перегляд посилання &amp; імпорту</string>
     <string name="ytimp_select_file">Обрати файл плейлиста</string>
+    <string name="ytimp_importing">Importing Playlist…</string>
+    <string name="ytimp_import_btn">Import “%1$s”</string>
     <string name="ytimp_preview_cd">Попередній перегляд маршрутів</string>
     <string name="ytimp_load_fail">Не вдалося завантажити ваші плейлисти із YouTube: %1$s</string>
     <string name="ytimp_fail">Помилка під час імпортування: %1$s</string>
-    <string name="ytimp_type_fail">Помилка імпорту %1$s : %2$s</string>
+    <string name="ytimp_type_fail">Помилка імпорту %1$s: %2$s</string>
     <string name="ytimp_type_rom">Імпорт %1$s не підтримується цією прошивкою</string>
     <string name="fr_start_mix">Початок змішування</string>
     <!-- Lyrics views -->
     <string name="ly_word_sync">СИНДЕНЦІЯ</string>
     <string name="ly_line_sync">ПОСИЛКА</string>
     <string name="ly_provider_fallback">Тексти пісень</string>
+    <string name="ly_sync_badge">%1$s • %2$s</string>
     <string name="ly_not_synced">Тексти пісень не синхронізовано</string>
     <string name="ly_instrumental">Інструментальна</string>
     <string name="ly_none">Немає текстів пісень</string>
@@ -1252,6 +1328,7 @@
     <string name="ge_leading_genre">Провідний жанр</string>
     <string name="ge_relative_strength">Сила по відношенню до верхнього жанру</string>
     <string name="ge_beyond_top">Поза твоїм верхнім жанром</string>
+    <string name="ge_strength_percent">%1$d%%</string>
     <string name="ge_updating">Оновлення жанрів</string>
     <string name="ge_tracks">Ваші композиції</string>
     <string name="ge_discover">Дізнатися більше</string>
@@ -1266,12 +1343,14 @@
     <string name="login_downloads">Відкрити оффлайн завантаження</string>
     <string name="ly_source_cd">Змінити службу пошуку текстів</string>
     <string name="ly_source_title">Постачальник текстів</string>
+    <string name="ly_source_current">Current: %1$s</string>
     <string name="ly_try_another_source">Спробуйте інше джерело</string>
     <string name="ly_try_another_source_sub">Виключає для поточного постачальника та знаходить слова з інших джерел</string>
     <string name="ly_source_all_header">Або вибрати постачальника безпосередньо</string>
     <!-- Lyrics Share -->
     <string name="lyshare_title">Поділитись текстом пісні</string>
     <string name="lyshare_select_lyrics">Виберіть текст пісні</string>
+    <string name="lyshare_lines_selected">%1$d lines selected</string>
     <string name="lyshare_line_selected_single">Вибрано 1 рядок</string>
     <string name="lyshare_max_lines_reached">Ви можете поділитися до 5 рядків</string>
     <string name="lyshare_continue">Продовжити</string>
@@ -1307,7 +1386,10 @@
     <string name="excluded_restore">Відновити</string>
     <string name="cast_title">Хромекаст</string>
     <string name="cast_unavailable">Chromecast вимагає служб Google Play</string>
+    <string name="ytimport_fetching">Fetching Playlist…</string>
     <string name="ytimport_fetch">Отримати список відтворення</string>
+    <string name="ytimport_importing">Importing Playlist…</string>
+    <string name="ytimport_import_n">Import %1$d Songs</string>
     <string name="ytimport_clear_cd">Очистити</string>
     <string name="ytimport_paste_cd">Вставити з буферу</string>
     <string name="ytlogin_continue">Продовжити</string>
@@ -1354,6 +1436,7 @@
     <string name="podcast_progress_fraction">%1$d%% грали</string>
     <!-- AutoEQ -->
     <string name="autoeq_title">АвтоEQ</string>
+    <string name="autoeq_row_off">Off \u2022 Correct your headphones with the AutoEQ database</string>
     <string name="autoeq_row_on">На \u2022 %1$s</string>
     <string name="autoeq_row_custom">На \u2022 %1$s (налаштовано)</string>
     <string name="autoeq_manual">Ручний EQ</string>
