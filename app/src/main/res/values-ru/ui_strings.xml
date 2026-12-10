@@ -73,11 +73,13 @@
     <string name="set_color_sub">%1$s · Пресеты и пользовательские цвета</string>
     <string name="set_value_with_detail">%1$s (%2$s)</string>
     <string name="set_import_lastfm_sub">Импортировать Last.fm в ListenBrainz</string>
+    <string name="local_duration_hours_min">%1$sh %2$sm</string>
     <string name="local_duration_min">%1$s мин</string>
     <string name="pl_artist_album_track_count">"%1$s альбомы • %2$s"</string>
     <string name="player_value_best_for_smooth_sync">"%1$s • Лучше всего для плавной синхронизации"</string>
     <string name="set_value_lossless_and_youtube">"%1$s • Без потерь &amp; YouTube"</string>
     <string name="pl_value_queued_next">"Следующий %1$s поставлен в очередь"</string>
+    <string name="common_value_songs">"%1$s songs"</string>
     <string name="common_value_tracks">"%1$s треков"</string>
     <string name="common_1_song" formatted="false">"1 трек"</string>
     <string name="common_1_track" formatted="false">"1 трек"</string>
@@ -377,6 +379,7 @@
     <string name="stats_heatmap_hint">Ежедневная активность прослушивания на протяжении последних 3 месяцев.</string>
     <string name="stats_less">Меньше</string>
     <string name="stats_more">Ещё</string>
+    <string name="stats_consistency">Rhythm &amp; Consistency</string>
     <string name="stats_consistency_hint">Анализ основанного на потоках трекера</string>
     <string name="stats_score">Счет</string>
     <string name="stats_avg_session_title">Средняя сессия</string>
