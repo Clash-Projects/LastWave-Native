@@ -638,6 +638,9 @@ internal fun MusicPlayer.updateSignalPath() {
                 bypassRequested = bitPerfectEnabled,
                 parametricEqActive = com.lastwave.app.playback.eq.ParametricEqNative.isEngaged(),
                 sourceLabel = srcLabel,
+                streamSource = if (initialized) {
+                    runCatching { player.currentMediaItem?.mediaMetadata?.extras?.getString("sourceName") }.getOrNull()
+                } else null,
                 sourceRateHz = sourceRateHz,
                 // The source row follows the same shared hi-res rule as the pill
                 // (resolveDepthForDisplay), so the dialog can never disagree
