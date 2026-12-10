@@ -252,5 +252,162 @@ class CompanionHandoffTest {
         assertNull(parseDiscoveredDesktop("Public", "8.8.8.8", 47457, attrs))
         // Loopback must be rejected
         assertNull(parseDiscoveredDesktop("Local", "127.0.0.1", 47457, attrs))
+
+        // TXT port must not override the service's announced port
+        val spoofedPortAttrs = attrs + ("port" to "9999".encodeToByteArray())
+        val parsedWithAnnouncedPort = parseDiscoveredDesktop("Arun MacBook", "/192.168.1.42", 47457, spoofedPortAttrs)
+        assertNotNull(parsedWithAnnouncedPort)
+        assertEquals(47457, parsedWithAnnouncedPort!!.port)
+    }
+
+    @Test
+    fun buildHandoffPayloadPreservesDuplicateTrackIndex() {
+        val trackA = sampleTrack("Track A", "vidA", 180_000L)
+        val trackB = sampleTrack("Track B", "vidB", 180_000L)
+        val trackC = sampleTrack("Track C", "vidC", 180_000L)
+        val localOnly = PlayableTrack(
+            title = "Local File",
+            artist = "Unknown",
+            playbackUrl = "/storage/emulated/0/Music/local.mp3",
+            durationMs = 120_000L,
+        )
+        // Queue: [A, localOnly, B, A, C], playing the second A at raw index 3.
+        // After filtering out localOnly, valid queue is [A, B, A, C] and current index must be 2.
+        val state = MusicPlayerState(
+            current = trackA,
+            queue = listOf(trackA, localOnly, trackB, trackA, trackC),
+            currentIndex = 3,
+            positionMs = 15_000L,
+            durationMs = 180_000L,
+            isPlaying = true,
+        )
+
+        val payload = buildHandoffPayload(state, deviceName = "Test Phone")
+        assertNotNull(payload)
+        payload!!
+        assertEquals(4, payload.queue.size)
+        assertEquals(2, payload.currentIndex)
+        assertEquals("vidA", payload.currentTrack?.videoId)
+        assertEquals("vidC", payload.queue[payload.currentIndex + 1].videoId)
+    }
+
+    @Test
+    fun buildHandoffPayloadCentersWindowForLargeQueues() {
+        val total = MAX_HANDOFF_QUEUE_LEN + 1000
+        val tracks = (0 until total).map { i -> sampleTrack("Song $i", "vid_$i", 200_000L) }
+        val activeIndex = MAX_HANDOFF_QUEUE_LEN + 500
+        val state = MusicPlayerState(
+            current = tracks[activeIndex],
+            queue = tracks,
+            currentIndex = activeIndex,
+            positionMs = 45_000L,
+            durationMs = 200_000L,
+            isPlaying = true,
+        )
+
+        val payload = buildHandoffPayload(state, deviceName = "Test Phone")
+        assertNotNull(payload)
+        payload!!
+        assertEquals(MAX_HANDOFF_QUEUE_LEN, payload.queue.size)
+        assertEquals("vid_$activeIndex", payload.currentTrack?.videoId)
+        assertEquals("vid_$activeIndex", payload.queue[payload.currentIndex].videoId)
+    }
+
+    @Test
+    fun deviceLocalPlaybackUrlsAreRejectedOrSanitized() {
+        val localPathTrack = PlayableTrack(
+            title = "Phone Song",
+            artist = "Local",
+            playbackUrl = "/storage/emulated/0/Download/song.mp3",
+            durationMs = 180_000L,
+        )
+        val fileUriTrack = PlayableTrack(
+            title = "File Song",
+            artist = "Local",
+            playbackUrl = "file:///sdcard/Music/song.flac",
+            durationMs = 180_000L,
+        )
+        val contentUriTrack = PlayableTrack(
+            title = "Content Song",
+            artist = "Local",
+            playbackUrl = "content://media/external/audio/media/42",
+            durationMs = 180_000L,
+        )
+        val downloadedWithVideoId = PlayableTrack(
+            title = "Cached Remote",
+            artist = "Artist",
+            videoId = "abc123",
+            playbackUrl = "/storage/emulated/0/Android/data/com.lastwave.app/files/abc123.m4a",
+            durationMs = 180_000L,
+        )
+        val remoteStreamTrack = PlayableTrack(
+            title = "Remote Stream",
+            artist = "Artist",
+            playbackUrl = "https://cdn.example.com/stream.mp3",
+            durationMs = 180_000L,
+        )
+
+        assertFalse(localPathTrack.toHandoffTrack().isValidForHandoff())
+        assertFalse(fileUriTrack.toHandoffTrack().isValidForHandoff())
+        assertFalse(contentUriTrack.toHandoffTrack().isValidForHandoff())
+
+        val sanitized = downloadedWithVideoId.toHandoffTrack()
+        assertTrue(sanitized.isValidForHandoff())
+        assertEquals("abc123", sanitized.videoId)
+        assertEquals("", sanitized.playbackUrl)
+
+        val remote = remoteStreamTrack.toHandoffTrack()
+        assertTrue(remote.isValidForHandoff())
+        assertEquals("https://cdn.example.com/stream.mp3", remote.playbackUrl)
+
+        // Direct HandoffTrack with local path and no videoId must also be rejected
+        assertFalse(HandoffTrack(title = "Direct Local", playbackUrl = "content://media/1").isValidForHandoff())
+    }
+
+    @Test
+    fun staleHandoffRepliesDoNotMutateLocalPlayback() = runBlocking {
+        val t1 = sampleTrack("One", "vid1", 180_000L)
+        var paused = false
+        var applied: ResolvedHandoff? = null
+        val playback = object : HandoffPlaybackAdapter {
+            override fun currentState() = MusicPlayerState(
+                current = t1,
+                queue = listOf(t1),
+                currentIndex = 0,
+                positionMs = 30_000L,
+                isPlaying = true,
+            )
+            override fun pauseLocal() {
+                paused = true
+            }
+            override fun applyHandoff(handoff: ResolvedHandoff) {
+                applied = handoff
+            }
+        }
+        val controller = CompanionHandoffController(playback, deviceNameProvider = { "Test Phone" })
+        val transport = object : HandoffTransport {
+            override suspend fun pushHandoff(payload: HandoffPayload) = HandoffImportResponse(ok = true, appliedPositionMs = payload.positionMs)
+            override suspend fun pullHandoff(pauseSource: Boolean): HandoffPayload {
+                val track = HandoffTrack(title = "Desk Song", artist = "Desk Artist", videoId = "desk1", durationMs = 210_000L)
+                return HandoffPayload(
+                    protocolVersion = 1,
+                    deviceName = "Workstation",
+                    platform = "linux",
+                    currentTrack = track,
+                    queue = listOf(track),
+                    currentIndex = 0,
+                    positionMs = 64_000L,
+                    isPlaying = true,
+                )
+            }
+        }
+
+        val pushResult = controller.pushToDesktop(transport, shouldApply = { false })
+        assertTrue(pushResult.isSuccess)
+        assertFalse(paused)
+
+        val pullResult = controller.pullFromDesktop(transport, pauseSource = true, shouldApply = { false })
+        assertTrue(pullResult.isSuccess)
+        assertNull(applied)
     }
 }

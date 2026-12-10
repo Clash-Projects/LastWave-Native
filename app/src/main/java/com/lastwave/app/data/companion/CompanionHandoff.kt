@@ -84,15 +84,27 @@ internal fun wireToRepeatMode(wire: String): Int = when (wire.trim().lowercase()
     else -> Player.REPEAT_MODE_OFF
 }
 
-internal fun PlayableTrack.toHandoffTrack(): HandoffTrack = HandoffTrack(
-    title = title,
-    artist = artist,
-    album = album.orEmpty(),
-    artworkUrl = artworkUrl.orEmpty(),
-    videoId = videoId.orEmpty(),
-    playbackUrl = playbackUrl.orEmpty(),
-    durationMs = (durationMs ?: 0L).coerceAtLeast(0L),
-)
+internal fun isDeviceLocalPlaybackUrl(url: String): Boolean {
+    val trimmed = url.trim()
+    if (trimmed.isEmpty()) return false
+    val lower = trimmed.lowercase()
+    return trimmed.startsWith("/") ||
+        lower.startsWith("file://") ||
+        lower.startsWith("content://")
+}
+
+internal fun PlayableTrack.toHandoffTrack(): HandoffTrack {
+    val sanitizedPlaybackUrl = playbackUrl.orEmpty().trim().takeUnless(::isDeviceLocalPlaybackUrl).orEmpty()
+    return HandoffTrack(
+        title = title,
+        artist = artist,
+        album = album.orEmpty(),
+        artworkUrl = artworkUrl.orEmpty(),
+        videoId = videoId.orEmpty(),
+        playbackUrl = sanitizedPlaybackUrl,
+        durationMs = (durationMs ?: 0L).coerceAtLeast(0L),
+    )
+}
 
 internal fun HandoffTrack.toPlayableTrack(): PlayableTrack = PlayableTrack(
     title = title,
@@ -104,31 +116,40 @@ internal fun HandoffTrack.toPlayableTrack(): PlayableTrack = PlayableTrack(
     durationMs = durationMs.takeIf { it > 0L },
 )
 
-internal fun HandoffTrack.isValidForHandoff(): Boolean =
-    title.isNotBlank() && (videoId.isNotBlank() || playbackUrl.isNotBlank())
+internal fun HandoffTrack.isValidForHandoff(): Boolean {
+    val hasRemotePlaybackUrl = playbackUrl.isNotBlank() && !isDeviceLocalPlaybackUrl(playbackUrl)
+    return title.isNotBlank() && (videoId.isNotBlank() || hasRemotePlaybackUrl)
+}
 
 internal fun buildHandoffPayload(
     state: MusicPlayerState,
     deviceName: String = localAndroidDeviceName(),
 ): HandoffPayload? {
     val rawQueue = state.queue
-    val validQueue = rawQueue.map(PlayableTrack::toHandoffTrack).filter(HandoffTrack::isValidForHandoff)
+    val validEntries = mutableListOf<HandoffTrack>()
+    var mappedIndex = -1
+    for (i in rawQueue.indices) {
+        val candidate = rawQueue[i].toHandoffTrack()
+        if (candidate.isValidForHandoff()) {
+            if (i == state.currentIndex) {
+                mappedIndex = validEntries.size
+            }
+            validEntries.add(candidate)
+        }
+    }
     val currentTrack = state.current?.toHandoffTrack()?.takeIf(HandoffTrack::isValidForHandoff)
 
     val (queue, index) = when {
-        validQueue.isNotEmpty() -> {
-            val mappedIndex = if (state.currentIndex in rawQueue.indices) {
-                val target = rawQueue[state.currentIndex].toHandoffTrack()
-                val idx = validQueue.indexOfFirst {
-                    (target.videoId.isNotBlank() && it.videoId == target.videoId) ||
-                        (target.playbackUrl.isNotBlank() && it.playbackUrl == target.playbackUrl) ||
-                        (it.title == target.title && it.artist == target.artist)
-                }
-                if (idx >= 0) idx else 0
+        validEntries.isNotEmpty() -> {
+            val targetIdx = if (mappedIndex >= 0) mappedIndex else 0
+            if (validEntries.size <= MAX_HANDOFF_QUEUE_LEN) {
+                validEntries to targetIdx
             } else {
-                0
+                val half = MAX_HANDOFF_QUEUE_LEN / 2
+                val maxStart = validEntries.size - MAX_HANDOFF_QUEUE_LEN
+                val start = (targetIdx - half).coerceIn(0, maxStart)
+                validEntries.subList(start, start + MAX_HANDOFF_QUEUE_LEN) to (targetIdx - start)
             }
-            validQueue.take(MAX_HANDOFF_QUEUE_LEN) to mappedIndex.coerceIn(0, (validQueue.size.coerceAtMost(MAX_HANDOFF_QUEUE_LEN)) - 1)
         }
         currentTrack != null -> listOf(currentTrack) to 0
         else -> return null
@@ -203,7 +224,10 @@ internal class CompanionHandoffController(
      * Pushes local playback state to Desktop.
      * Local playback is paused ONLY after Desktop responds with 200 OK (`ok == true`).
      */
-    suspend fun pushToDesktop(transport: HandoffTransport): Result<HandoffImportResponse> {
+    suspend fun pushToDesktop(
+        transport: HandoffTransport,
+        shouldApply: () -> Boolean = { true },
+    ): Result<HandoffImportResponse> {
         val payload = buildHandoffPayload(playback.currentState(), deviceNameProvider())
             ?: return Result.failure(IllegalStateException("Nothing is playing locally"))
         return runCatching {
@@ -211,7 +235,7 @@ internal class CompanionHandoffController(
             if (!response.ok) {
                 throw IllegalStateException("Desktop rejected handoff")
             }
-            if (payload.isPlaying) {
+            if (payload.isPlaying && shouldApply()) {
                 playback.pauseLocal()
             }
             response
@@ -224,11 +248,14 @@ internal class CompanionHandoffController(
     suspend fun pullFromDesktop(
         transport: HandoffTransport,
         pauseSource: Boolean = true,
+        shouldApply: () -> Boolean = { true },
     ): Result<ResolvedHandoff> = runCatching {
         val payload = transport.pullHandoff(pauseSource = pauseSource)
         val resolved = resolveIncomingHandoff(payload)
             ?: throw IllegalStateException("Desktop has nothing playable to hand off")
-        playback.applyHandoff(resolved)
+        if (shouldApply()) {
+            playback.applyHandoff(resolved)
+        }
         resolved
     }
 }

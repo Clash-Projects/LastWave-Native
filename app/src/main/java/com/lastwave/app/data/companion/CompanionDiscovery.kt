@@ -35,8 +35,8 @@ internal fun parseDiscoveredDesktop(
         ?.trim()
         ?.takeIf { it.isNotEmpty() }
 
-    val resolvedPort = attr("port")?.toIntOrNull()?.takeIf { it in 1..65535 }
-        ?: port.takeIf { it in 1..65535 }
+    val resolvedPort = port.takeIf { it in 1..65535 }
+        ?: attr("port")?.toIntOrNull()?.takeIf { it in 1..65535 }
         ?: return null
     val deviceName = attr("deviceName") ?: serviceName.trim().ifEmpty { "LastWave Desktop" }
     val platform = attr("platform") ?: "desktop"

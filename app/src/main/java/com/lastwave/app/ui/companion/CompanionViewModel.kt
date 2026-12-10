@@ -25,6 +25,7 @@ import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
@@ -88,6 +89,7 @@ internal class CompanionViewModel @Inject constructor(
     )
     private var credentials: CompanionCredentials? = null
     private var client: CompanionClient? = null
+    private var handoffJob: Job? = null
     private val snapshotLock = Mutex()
     private val _ui = MutableStateFlow(CompanionUiState())
     val ui = _ui.asStateFlow()
@@ -101,6 +103,8 @@ internal class CompanionViewModel @Inject constructor(
     }
 
     private fun useCredentials(credentials: CompanionCredentials) {
+        handoffJob?.cancel()
+        handoffJob = null
         this.credentials = credentials
         client = CompanionClient(credentials.endpoint, credentials.token)
         val endpoint = credentials.endpoint
@@ -119,10 +123,36 @@ internal class CompanionViewModel @Inject constructor(
             CompanionEndpoint(desktop.host, desktop.port, current.endpoint.fingerprint)
         }.getOrNull() ?: return
         val updated = CompanionCredentials(updatedEndpoint, current.token)
-        useCredentials(updated)
+        val probeClient = CompanionClient(updatedEndpoint, current.token)
+        _ui.update { it.copy(actionError = null) }
         viewModelScope.launch {
-            withContext(Dispatchers.IO) { store.save(updated) }
-            client?.let { refresh(it) }
+            try {
+                // Verify the discovered host presents the pinned TLS certificate and accepts our token
+                // before overwriting saved credentials.
+                val next = probeClient.snapshot(null)
+                if (credentials != current) return@launch
+                withContext(Dispatchers.IO) { store.save(updated) }
+                if (credentials != current) return@launch
+                handoffJob?.cancel()
+                handoffJob = null
+                credentials = updated
+                client = probeClient
+                _ui.update {
+                    CompanionUiState(
+                        loading = false,
+                        address = "${updatedEndpoint.host}:${updatedEndpoint.port}",
+                        online = true,
+                        snapshot = next,
+                        discoveredDesktops = it.discoveredDesktops,
+                    )
+                }
+            } catch (error: CancellationException) {
+                throw error
+            } catch (error: Exception) {
+                if (credentials == current) {
+                    _ui.update { it.copy(actionError = connectionMessage(error)) }
+                }
+            }
         }
     }
 
@@ -156,6 +186,8 @@ internal class CompanionViewModel @Inject constructor(
     }
 
     fun forget() {
+        handoffJob?.cancel()
+        handoffJob = null
         credentials = null
         client = null
         _ui.update { CompanionUiState(discoveredDesktops = it.discoveredDesktops) }
@@ -292,9 +324,10 @@ internal class CompanionViewModel @Inject constructor(
         val active = client ?: return
         if (!_ui.value.online || _ui.value.handingOff) return
         _ui.update { it.copy(handingOff = true, handoffMessage = null, actionError = null) }
-        viewModelScope.launch {
+        handoffJob?.cancel()
+        handoffJob = viewModelScope.launch {
             try {
-                val result = handoffController.pushToDesktop(active)
+                val result = handoffController.pushToDesktop(active, shouldApply = { client === active })
                 if (client !== active) return@launch
                 result.fold(
                     onSuccess = {
@@ -324,9 +357,14 @@ internal class CompanionViewModel @Inject constructor(
         val active = client ?: return
         if (!_ui.value.online || _ui.value.handingOff) return
         _ui.update { it.copy(handingOff = true, handoffMessage = null, actionError = null) }
-        viewModelScope.launch {
+        handoffJob?.cancel()
+        handoffJob = viewModelScope.launch {
             try {
-                val result = handoffController.pullFromDesktop(active, pauseSource = true)
+                val result = handoffController.pullFromDesktop(
+                    active,
+                    pauseSource = true,
+                    shouldApply = { client === active },
+                )
                 if (client !== active) return@launch
                 result.fold(
                     onSuccess = {
