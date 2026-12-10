@@ -24,6 +24,7 @@ import androidx.media3.datasource.ResolvingDataSource
 import androidx.media3.datasource.cache.CacheKeyFactory
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
+import androidx.media3.session.DefaultMediaNotificationProvider
 import androidx.media3.session.MediaSession
 import androidx.media3.session.MediaSessionService
 import com.lastwave.core.sync.WearPlaybackState
@@ -37,10 +38,16 @@ import java.io.IOException
 class WearPlaybackService : MediaSessionService() {
     private var player: ExoPlayer? = null
     private var mediaSession: MediaSession? = null
+    @Volatile private var lastResolveFailure: Pair<String, String>? = null
 
     override fun onCreate() {
         super.onCreate()
         createNotificationChannel()
+        setMediaNotificationProvider(
+            DefaultMediaNotificationProvider.Builder(this)
+                .setChannelId(CHANNEL_ID)
+                .build(),
+        )
         val app = WearApp.instance
         val defaultSource = DefaultDataSource.Factory(
             this,
@@ -50,13 +57,20 @@ class WearPlaybackService : MediaSessionService() {
         val resolving = ResolvingDataSource.Factory(upstream) { spec ->
             if (spec.uri.scheme != WATCH_SCHEME) return@Factory spec
             val id = spec.uri.getQueryParameter("id").orEmpty()
-            val resolved = runBlockingResolve(app, id)
-                ?: throw IOException("This track is unavailable for standalone watch playback")
-            spec.buildUpon()
-                .setUri(Uri.parse(resolved.url))
-                .setHttpRequestHeaders(resolved.requestHeaders)
-                .setKey(id)
-                .build()
+            when (val result = runBlockingResolve(app, id)) {
+                is WatchStreamResult.Success -> {
+                    lastResolveFailure = null
+                    spec.buildUpon()
+                        .setUri(Uri.parse(result.stream.url))
+                        .setHttpRequestHeaders(result.stream.requestHeaders)
+                        .setKey(id)
+                        .build()
+                }
+                is WatchStreamResult.Failure -> {
+                    lastResolveFailure = id to result.reason
+                    throw IOException(result.reason)
+                }
+            }
         }
         val cached = CacheDataSource.Factory()
             .setCache(app.cacheManager.getCache())
@@ -76,13 +90,25 @@ class WearPlaybackService : MediaSessionService() {
             .setWakeMode(C.WAKE_MODE_NETWORK)
             .build()
         exoPlayer.addListener(object : Player.Listener {
-            override fun onIsPlayingChanged(isPlaying: Boolean) = publishWatchState()
+            override fun onIsPlayingChanged(isPlaying: Boolean) {
+                if (isPlaying) app.repository.setPlaybackError(null)
+                publishWatchState()
+            }
             override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) = publishWatchState()
-            override fun onPlaybackStateChanged(playbackState: Int) = publishWatchState()
+            override fun onPlaybackStateChanged(playbackState: Int) {
+                if (playbackState == Player.STATE_READY) app.repository.setPlaybackError(null)
+                publishWatchState()
+            }
             override fun onShuffleModeEnabledChanged(shuffleModeEnabled: Boolean) = publishWatchState()
             override fun onRepeatModeChanged(repeatMode: Int) = publishWatchState()
             override fun onPlayerError(error: PlaybackException) {
-                Log.w(TAG, "Standalone watch playback failed", error)
+                val currentId = exoPlayer.currentMediaItem?.mediaId
+                if (currentId != null) app.streamResolver.invalidate(currentId)
+                val resolveReason = lastResolveFailure?.takeIf { it.first == currentId }?.second
+                val message = resolveReason ?: error.cause?.message?.takeIf { it.isNotBlank() }
+                    ?: "Watch playback failed (${error.errorCodeName})"
+                Log.w(TAG, "Standalone watch playback failed ($currentId): $message", error)
+                app.repository.setPlaybackError(message)
                 publishWatchState()
             }
         })
@@ -97,8 +123,8 @@ class WearPlaybackService : MediaSessionService() {
             .build()
     }
 
-    private fun runBlockingResolve(app: WearApp, videoId: String): ResolvedWatchStream? =
-        kotlinx.coroutines.runBlocking { app.streamResolver.resolve(videoId) }
+    private fun runBlockingResolve(app: WearApp, videoId: String): WatchStreamResult =
+        kotlinx.coroutines.runBlocking { app.streamResolver.resolveResult(videoId) }
 
     private fun publishWatchState() {
         val current = player ?: return
