@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Последняя волна</string>
+    <string name="app_name">LastWave</string>
     <string name="widget_name">LastWave Плеер</string>
     <string name="widget_description">Обложка, информация о треке и управление воспроизведением для всех медиаприложений</string>
     <string name="widget_obsidian_name">LastWave Обсидиановое стекло</string>
@@ -38,6 +38,7 @@
     <string name="wave_widget_playlist_most_played">Самые популярные</string>
     <string name="wave_widget_preview_title">Полуночный ток</string>
     <string name="wave_widget_preview_artist">Радио LastWave</string>
+    <string name="wave_widget_preview_next_one">Afterglow &#183; Lumen</string>
     <string name="wave_widget_preview_next_two">Низкий уровень привязки &#183; ноктурн</string>
     <string name="wave_widget_preview_next_three">Сигнальный Цветок &#183; дуга</string>
     <string name="wave_widget_preview_playlist_four">Смесь фокуса</string>
@@ -56,6 +57,7 @@
     <string name="settings">Настройки</string>
     <string name="settings_section_language">Язык</string>
     <string name="settings_language_title">Язык приложения</string>
+    <string name="settings_language_subtitle">%1$s</string>
     <string name="settings_language_dialog_title">Выбрать язык</string>
     <string name="settings_language_system">Системный по умолчанию</string>
     <string name="settings_language_system_sub">Использовать язык устройства</string>
@@ -252,6 +254,7 @@
     <string name="storage_cache_usage">%1$s используется для %2$s</string>
     <string name="storage_cache_artwork_usage">Искусство: %1$s</string>
     <string name="storage_cache_audio_usage">Трансляция звука: %1$s</string>
+    <string name="storage_cache_last_cleared">Last cleared %1$s • %2$s freed</string>
     <string name="storage_cache_limit">Лимит размера кэша</string>
     <string name="storage_cache_limit_summary">Выбранный предел кэша: %1$s • Максимальный доступ: %2$s. Самые старые файлы удаляются по необходимости; загрузки исключаются.</string>
     <string name="storage_quality_note">Исполнитель использует меньшие миниатюры для мобильных данных. Если крышка с высоким разрешением уже кэширована, LastWave повторно использует её без повторной загрузки.</string>
@@ -261,6 +264,7 @@
     <string name="storage_download_usage">%1$d песен • %2$s</string>
     <string name="storage_delete_downloads">Удалить скачанную музыку</string>
     <string name="storage_delete_downloads_title">Удалить всю загруженную музыку?</string>
+    <string name="storage_delete_downloads_message">Permanently delete all %1$d downloaded songs (%2$s)? This cannot be undone.</string>
     <string name="storage_manage_downloads">Управление загрузками</string>
     <string name="storage_limit_warning_title">Уменьшить лимит кэша?</string>
     <string name="storage_limit_warning">Некоторые старые кэшированные файлы и звук будут удалены, чтобы соответствовать новому лимиту. Загруженная музыка не будет изменена.</string>
@@ -393,7 +397,7 @@
     <string name="dl_struct_album_only_title">Только альбом</string>
     <string name="dl_struct_album_only_short">Альбом</string>
     <string name="dl_struct_year_album_title">[Год] Альбом</string>
-    <string name="dl_struct_year_album_short">[Год] Альбом</string>
+    <string name="dl_struct_year_album_short">[2025] Альбом</string>
     <string name="dl_struct_artist_album_singles_title">Исполнитель / Альбом + Синглы</string>
     <string name="dl_struct_artist_album_singles_short">Исполнитель/Альбом+Синглы</string>
     <string name="dl_struct_artist_album_singles_flat_title">Исполнитель / Альбом (синглы плоско)</string>
@@ -415,7 +419,7 @@
     <string name="signal_mode_direct_bt">ПРЕКАТЬ → БЛУЕТОТ</string>
     <string name="signal_mode_mixer">СМЕСЬ</string>
     <string name="signal_mode_mixer_eq">MIXER + AUTOEQ</string>
-    <string name="signal_resampled_dac">ЦАП с повторной выборкой</string>
+    <string name="signal_resampled_dac">ПЕРЕДИСКРЕТИЗАЦИЯ ЦАП (ЛИМИТ 48 кГц)</string>
     <string name="signal_shared_track">Общий AudioTrack</string>
     <string name="signal_direct_track">Прямой USB-выход</string>
     <string name="signal_verdict_ok">Бит-перфект тракт подтверждён — PCM доходит до ЦАП нетронутым</string>
@@ -495,7 +499,7 @@
     <!-- Local songs -->
     <string name="local_add_to_playlist">Добавить в плейлист</string>
     <string name="local_panel_title">Песни с этого устройства</string>
-    <string name="local_panel_hint">Выберите папку: каждый файл MP3, FLAC, WAV, OGG/Opus, M4A/ALAC или AAC внутри нее (включая подпапки) копируется в приложение со своими тегами, обложкой и текстами песен .lrc.</string>
+    <string name="local_panel_hint">Выберите папку: каждый файл MP3, FLAC, WAV, OGG/Opus, M4A/ALAC или AAC внутри нее (включая подпапки) копируется в приложение со своими тегами, обложкой и текстами песен.lrc.</string>
     <string name="local_no_folder">Папка еще не выбрана.</string>
     <string name="local_forget_folder">Забудьте эту папку (скопированные песни останутся)</string>
     <string name="local_choose_folder">Выберите папку</string>
