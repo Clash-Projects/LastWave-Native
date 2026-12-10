@@ -262,11 +262,28 @@ open class MainShellActivity : androidx.fragment.app.FragmentActivity() {
 
     override fun onResume() {
         super.onResume()
-        // Defer until after the window's first post-resume traversal so the display-mode
-        // change does not race HWUI's RenderThread while it recreates the surface (seen as
-        // a native SIGTRAP in libhwui on resume, LASTWAVE-ANDROID-1).
-        window.decorView.post {
+        // Apply the display-mode preference only after the first post-resume frame has been
+        // committed to HWUI's RenderThread, so changing window attributes does not race the
+        // surface being recreated (seen as a native SIGTRAP in libhwui on resume,
+        // LASTWAVE-ANDROID-1).
+        runAfterNextFrameCommit {
             if (!isFinishing && !isDestroyed) requestHighestSupportedRefreshRate()
+        }
+    }
+
+    /**
+     * Runs [action] once, on the UI thread, after the next frame has been committed to the
+     * RenderThread (one-shot ViewTreeObserver frame-commit callback, API 29 = default minSdk).
+     * Builds with a lower `-PminSdk` override fall back to a plain UI-thread post.
+     */
+    private fun runAfterNextFrameCommit(action: () -> Unit) {
+        val decorView = window.decorView
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+            decorView.viewTreeObserver.registerFrameCommitCallback { action() }
+            // Make sure a frame is actually scheduled so the callback is not left waiting.
+            decorView.invalidate()
+        } else {
+            decorView.post { action() }
         }
     }
 
