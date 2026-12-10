@@ -4,6 +4,8 @@ import androidx.compose.ui.unit.toIntSize
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.layout.boundsInWindow
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.graphics.layer.drawLayer
 import androidx.compose.ui.graphics.rememberGraphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
@@ -591,11 +593,14 @@ fun WrappedScreen(
     val dragThresholdPx = with(density) { 42.dp.toPx() }
 
     val cardLayer = rememberGraphicsLayer()
+    // Where the card sits on screen: the fallback copies these pixels if the layer export is blank.
+    var cardBounds by remember { mutableStateOf<androidx.compose.ui.geometry.Rect?>(null) }
     val shareScope = rememberCoroutineScope()
     val shareContext = LocalContext.current
     val triggerShare: () -> Unit = {
         shareScope.launch {
-            if (!shareWrappedCard(shareContext, cardLayer, stats.year)) shareNote = "Couldn’t create the share card"
+            val window = (view.context as? Activity)?.window
+            if (!shareWrappedCard(shareContext, cardLayer, stats.year, window, cardBounds)) shareNote = "Couldn’t create the share card"
         }
     }
 
@@ -609,6 +614,7 @@ fun WrappedScreen(
             Box(
                 Modifier
                     .fillMaxSize()
+                    .onGloballyPositioned { cardBounds = it.boundsInWindow() }
                     .drawWithContent {
                         cardLayer.record(this, layoutDirection, size.toIntSize()) { this@drawWithContent.drawContent() }
                         drawLayer(cardLayer)
