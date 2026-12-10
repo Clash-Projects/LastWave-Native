@@ -1195,6 +1195,15 @@ class MusicPlayer @Inject constructor(
         }
         override fun onTracksChanged(tracks: androidx.media3.common.Tracks) {
             if (player !== this@MusicPlayer.player) return
+            // A fresh track set mid-song means the playing item was re-prepared: an audible reload.
+            val resetAt = player.currentPosition
+            if (resetAt > MID_TRACK_RESET_MIN_MS) {
+                PlaybackDiagnostics.event(
+                    "Player",
+                    "tracks re-prepared mid-song '${_state.value.current?.title?.take(48)}' at ${resetAt}ms " +
+                        "buffered=${player.bufferedPosition}ms index=${player.currentMediaItemIndex}",
+                )
+            }
             val audioFormats = tracks.groups
                 .filter { it.type == C.TRACK_TYPE_AUDIO }
                 .flatMap { group ->
@@ -1280,6 +1289,13 @@ class MusicPlayer @Inject constructor(
             newPosition: Player.PositionInfo,
             reason: Int,
         ) {
+            if (reason != Player.DISCONTINUITY_REASON_AUTO_TRANSITION) {
+                PlaybackDiagnostics.event(
+                    "Player",
+                    "jump reason=$reason ${oldPosition.mediaItemIndex}@${oldPosition.positionMs}ms -> " +
+                        "${newPosition.mediaItemIndex}@${newPosition.positionMs}ms",
+                )
+            }
             // A seek flushes the sink; queued haptic pulses belong to audio that
             // will never play and the tap's timeline must re-anchor. Gapless
             // auto-transitions keep the timeline continuous.
@@ -9873,6 +9889,8 @@ class MusicPlayer @Inject constructor(
         /** Tail window where a pinned READY+playWhenReady state counts as a
          *  missed natural advance and triggers the lossless-first watchdog. */
         const val END_OF_TRACK_STALL_THRESHOLD_MS = 750L
+        /** Track changes after this far into a song are a reload, not the song's own start. */
+        const val MID_TRACK_RESET_MIN_MS = 2_000L
         /** Grace before a tail-parked window (pos pinned at the duration
          *  with playWhenReady, no ENDED) is force-advanced. Well above
          *  gapless handoffs (ms) and resolve hiccups, far below "stuck
