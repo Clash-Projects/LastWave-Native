@@ -62,6 +62,40 @@ class DjController @Inject constructor(
     private var lastKey: String? = null
     private var lastStart = 0L
     @Volatile private var planning = false
+    /** Songs since the DJ last spoke, and how many to let pass before the next line (2 or 3, so it keeps coming back). */
+    private var sinceLine = 0
+    private var gap = 2
+    /** One-off remark (a mood move, a switch-up) the next batch's first line carries. */
+    private var pendingNote: String? = null
+    private var batchNo = 0
+    private var lastBatchGenres: List<String> = emptyList()
+
+    /**
+     * Gives the picks of a fresh batch their lines: the ones the engine already wrote (intro, fresh finds, memories) stay,
+     * and every 2nd or 3rd quiet pick gets patter linking what just played to what's on and next. [before] is what came before the batch.
+     */
+    private fun decorate(batch: List<DjPick>, before: com.lastwave.app.playback.PlayableTrack?): List<DjPick> {
+        var prevTag = before?.let { picks[keyOf(it)]?.tag }
+        var prev = before
+        return batch.mapIndexed { i, p ->
+            val next = batch.getOrNull(i + 1)?.track
+            val note = if (i == 0) pendingNote else null
+            var line = p.line
+            if (line != null) {
+                sinceLine = 0
+                if (note != null) { line = note.trim() + " " + line; pendingNote = null }
+            } else {
+                sinceLine++
+                if (note != null || sinceLine >= gap) {
+                    line = DjScript.patter(p.tag, p.why, p.track, prev, next, note, tagChanged = p.tag != prevTag)
+                    if (note != null) pendingNote = null
+                    sinceLine = 0; gap = (2..3).random()
+                }
+            }
+            prev = p.track; prevTag = p.tag
+            if (line === p.line) p else p.copy(line = line)
+        }
+    }
 
     private var duckGen = 0
     private var lastOnline = true
@@ -103,6 +137,8 @@ class DjController @Inject constructor(
         player.setSpeechVolume(curVol)
     }
 
+    private fun pick3(vararg o: String) = o.random()
+
     private val preDucked = HashSet<String>()
 
     private fun keyOf(t: com.lastwave.app.playback.PlayableTrack) = t.internalTrackId ?: (TasteEngine.norm(t.artist) + "|" + TasteEngine.norm(t.title))
@@ -111,6 +147,7 @@ class DjController @Inject constructor(
     fun start(player: MusicPlayer, request: DjRequest) {
         watchJob?.cancel(); progressJob?.cancel(); spokenEarly.clear(); preDucked.clear(); speakJob?.cancel(); voice.stop()
         base = request; avoid.clear(); quickSkips.clear(); picks.clear(); lastKey = null
+        sinceLine = 0; gap = 2; pendingNote = null; batchNo = 0; lastBatchGenres = emptyList()
         com.lastwave.app.data.taste.PlaySource.dj = true; DjDrift.reset()
         _ui.update { it.copy(active = true, request = request.label, planning = true, nowPick = null, thumb = 0, message = null) }
         planning = true
@@ -122,12 +159,14 @@ class DjController @Inject constructor(
                 _ui.update { it.copy(active = false, planning = false, message = "I couldn't find anything to play. Your server may be unreachable and nothing suitable is downloaded yet.") }
                 return@launch
             }
-            set.picks.forEach { picks[keyOf(it.track)] = it }
+            val firstBatch = decorate(set.picks, null)
+            firstBatch.forEach { picks[keyOf(it.track)] = it }
+            lastBatchGenres = firstBatch.map { it.tag }.filter { it.startsWith("genre:") }
             // Have the opening line ready (a natural voice takes a moment to prepare it) before the music starts.
-            set.picks.firstOrNull()?.line?.let { line ->
+            firstBatch.firstOrNull()?.line?.let { line ->
                 if (_ui.value.voiceOn) kotlinx.coroutines.withTimeoutOrNull(25_000L) { runCatching { voice.prepare(line) } }
             }
-            player.playQueue(set.picks.map { it.track }, 0, sourceLabel = "DJ")
+            player.playQueue(firstBatch.map { it.track }, 0, sourceLabel = "DJ")
             _ui.update { it.copy(planning = false) }
             watch(player)
         }
@@ -233,6 +272,7 @@ class DjController @Inject constructor(
                         // Two quick skips in a row from the same category: not the moment for it.
                         taste.feedback("cat", prev.entities)
                         avoid += prev.tag
+                        pendingNote = "Since you've been skipping, let's try something different."
                         _ui.update { it.copy(message = "You've skipped ${prev.why} twice, so I'll ease off.") }
                     }
                 } else quickSkips[prev.tag] = 0
@@ -281,9 +321,19 @@ class DjController @Inject constructor(
         if (left <= 2 && !planning) {
             planning = true
             scope.launch {
-                val next = runCatching { engine.plan(driftedContinuation(), st.queue, avoid, intro = false) }.getOrNull()
+                val req = driftedContinuation()
+                batchNo++
+                // Every other top-up of a "pick for me" set steps away from the genres just played, and says so.
+                val pivot = base == DjRequest.Auto && batchNo % 2 == 0 && lastBatchGenres.isNotEmpty() && pendingNote == null
+                var next = runCatching {
+                    engine.plan(req, st.queue, if (pivot) avoid + lastBatchGenres else avoid, intro = false)
+                }.getOrNull()
+                if (pivot && next != null && next.picks.size >= 3) pendingNote = pick3("Let's switch things up.", "Time to change it up a little.", "Let's go somewhere different.")
+                else if (pivot) next = runCatching { engine.plan(req, st.queue, avoid, intro = false) }.getOrNull()
                 if (next != null) {
-                    next.picks.forEach { picks[keyOf(it.track)] = it; player.addToQueue(it.track) }
+                    val batch = decorate(next.picks, st.queue.lastOrNull())
+                    batch.forEach { picks[keyOf(it.track)] = it; player.addToQueue(it.track) }
+                    lastBatchGenres = batch.map { it.tag }.filter { it.startsWith("genre:") }.ifEmpty { lastBatchGenres }
                     if (next.picks.isEmpty() && avoid.isNotEmpty()) avoid.clear()
                 }
                 planning = false
@@ -296,6 +346,7 @@ class DjController @Inject constructor(
         DjDrift.maybe(context, base)?.let { to ->
             val from = base
             base = to
+            pendingNote = "Let's drift from ${from.label} into ${to.label}."
             _ui.update { it.copy(request = to.label, message = "Moving from ${from.label} to ${to.label}. Thumbs down or skip if you'd rather stay.") }
         }
         return continuation(base)

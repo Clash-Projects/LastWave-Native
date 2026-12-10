@@ -215,10 +215,15 @@ internal fun MusicPlaybackService.playCarSearch(query: String) {
                     // JellyWave: moods, decades, genres, "my tops", "something new" go to the DJ; songs and artists to the normal search.
                     val djReq = if (query.isBlank()) null else runCatching {
                         val dj = com.lastwave.app.data.dj.DjController.get(applicationContext)
-                        dj.engine.parse(query.lowercase().removePrefix("dj ").trim()).takeIf {
+                        val q = query.lowercase().trim()
+                        val asksDj = q == "dj" || q.startsWith("dj ")
+                        dj.engine.parse(q.removePrefix("dj").trim()).takeIf {
                             it is com.lastwave.app.data.dj.DjRequest.Mood || it is com.lastwave.app.data.dj.DjRequest.Era ||
                                 it is com.lastwave.app.data.dj.DjRequest.Genre || it is com.lastwave.app.data.dj.DjRequest.Tops ||
-                                it is com.lastwave.app.data.dj.DjRequest.Discover || it is com.lastwave.app.data.dj.DjRequest.BackInTime
+                                it is com.lastwave.app.data.dj.DjRequest.Discover || it is com.lastwave.app.data.dj.DjRequest.BackInTime ||
+                                // An artist in your library gets a DJ set (their songs plus artists like them), and "DJ" alone is "pick for me".
+                                it is com.lastwave.app.data.dj.DjRequest.Artist ||
+                                (asksDj && (it is com.lastwave.app.data.dj.DjRequest.Auto || it is com.lastwave.app.data.dj.DjRequest.Song))
                         }?.let { dj to it }
                     }.getOrNull()
                     if (djReq != null) {

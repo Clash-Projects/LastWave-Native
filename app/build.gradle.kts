@@ -484,6 +484,9 @@ dependencies {
     // DJ natural voice: unpacks downloaded voice models; the sherpa-onnx AAR is optional (drop it in app/libs/ to enable).
     implementation("org.apache.commons:commons-compress:1.26.2")
     implementation(fileTree(mapOf("dir" to "libs", "include" to listOf("*.aar"))))
+    // "Hey Jelly" wake word: Vosk, an open-source offline recogniser (no account or key). If Gradle can't resolve a version, use the newest on Maven Central.
+    implementation("com.alphacephei:vosk-android:0.3.47")
+    implementation("net.java.dev.jna:jna:5.13.0@aar")
 
     implementation(libs.room.runtime)
     implementation(libs.room.ktx)

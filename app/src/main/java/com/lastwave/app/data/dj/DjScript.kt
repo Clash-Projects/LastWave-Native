@@ -72,4 +72,38 @@ object DjScript {
             else -> null
         }
     }
+
+    /**
+     * Patter for a pick that has no line of its own: links what just played to what's on now and (sometimes) what's next,
+     * names a change of genre, and carries a one-off [note] (a mood move, a switch-up). Varied so it never sounds scripted.
+     */
+    fun patter(tag: String, why: String, cur: PlayableTrack, prev: PlayableTrack?, next: PlayableTrack?, note: String?, tagChanged: Boolean): String {
+        fun nm(t: PlayableTrack) = "${say(t.title)} by ${sayArtist(t.artist)}"
+        val flavour: String? = when {
+            tag.startsWith("genre:") && tagChanged -> {
+                val g = tag.removePrefix("genre:")
+                pick("Let's head into some $g.", "Time for a little $g.", "Now some $g.")
+            }
+            tag.startsWith("artist:") -> {
+                val a = why.removeSuffix(" and artists like them").removePrefix("like ")
+                if (why.endsWith("artists like them") && a.isNotBlank()) pick("A bit of $a now.", "Some $a, one of your regulars.") else null
+            }
+            tag == "favourites" -> pick("One of your favourites.", "A favourite of yours.", "You know this one.")
+            tag.startsWith("era:") -> pick("Taking you back a little.", "From $why.")
+            tag.startsWith("mood:") && tagChanged -> pick("Staying in the mood.", "Keeping that feeling going.")
+            else -> null
+        }
+        val mode = (0..3).random()
+        val parts = ArrayList<String>()
+        note?.trim()?.takeIf { it.isNotEmpty() }?.let { parts += it.replaceFirstChar { c -> c.uppercase() }.let { n -> if (n.last() in ".!?") n else "$n." } }
+        if (mode == 0 && prev != null) parts += pick("That was ${nm(prev)}.", "You just heard ${nm(prev)}.")
+        flavour?.let { parts += it }
+        parts += when (mode) {
+            1 -> pick("This is ${nm(cur)}.", "Now playing, ${nm(cur)}.")
+            2 -> pick("Here's ${nm(cur)}.", "Next, ${nm(cur)}.")
+            else -> pick("On now, ${nm(cur)}.", "Now, ${nm(cur)}.")
+        }
+        if (mode >= 2 && next != null) parts += pick("And coming up, ${nm(next)}.", "After this, ${nm(next)}.", "Up next, ${nm(next)}.")
+        return parts.joinToString(" ")
+    }
 }

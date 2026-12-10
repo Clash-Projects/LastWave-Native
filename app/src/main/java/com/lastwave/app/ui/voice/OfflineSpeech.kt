@@ -161,4 +161,5 @@ fun OfflineSpeechRow() {
             if (can) TextButton(onClick = { OfflineSpeech.download(context) }) { Text("Download") }
         }
     }
+    WakeWordRow()
 }
