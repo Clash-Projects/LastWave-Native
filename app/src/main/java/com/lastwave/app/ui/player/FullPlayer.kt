@@ -488,6 +488,7 @@ internal fun FullPlayer(
         }
     }
     val canvasMotionVisible = activeCanvas != null && !showSyncedVideo && currentTab == FullPlayerTab.NOW_PLAYING
+    val liveCanvasGradientBlur = canvasGradientBlurEnabled && showFullBleed && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
     val canvasMotionSource = remember(activeCanvas, track.videoId) { CanvasMotionSource() }
     var canvasAspect by remember(activeCanvas?.url) { mutableFloatStateOf(0f) }
     // How much of the hero the canvas currently covers â€” its own fade-in alpha
@@ -648,6 +649,7 @@ internal fun FullPlayer(
 
     val isSolidBg = nowPlayingBackgroundStyle == NowPlayingBackgroundStyle.SOLID
     val isMonetColorsBg = nowPlayingBackgroundStyle == NowPlayingBackgroundStyle.MONET_COLORS
+    val hasTonalControls = isSolidBg || isMonetColorsBg
     val isMonetBg = nowPlayingBackgroundStyle == NowPlayingBackgroundStyle.MONET_DYNAMIC
     val isStaticBlurBg = nowPlayingBackgroundStyle == NowPlayingBackgroundStyle.STATIC_BLUR
 
@@ -689,7 +691,7 @@ internal fun FullPlayer(
     }
     val activePaletteScheme = if (isMonetBg || isMonetColorsBg) monetScheme else solidScheme
     val inheritedScheme = MaterialTheme.colorScheme
-    val playerScheme = remember(inheritedScheme, activePaletteScheme, isSolidBg) {
+    val playerScheme = remember(inheritedScheme, activePaletteScheme, hasTonalControls) {
         inheritedScheme.copy(
             primary = activePaletteScheme.primary,
             onPrimary = activePaletteScheme.onPrimary,
@@ -697,12 +699,12 @@ internal fun FullPlayer(
             onPrimaryContainer = activePaletteScheme.onPrimaryContainer,
             secondary = activePaletteScheme.secondary,
             onSecondary = activePaletteScheme.onSecondary,
-            secondaryContainer = if (isSolidBg) {
+            secondaryContainer = if (hasTonalControls) {
                 lerp(activePaletteScheme.primaryContainer, activePaletteScheme.surfaceContainerLowest, 0.44f)
             } else {
                 activePaletteScheme.secondaryContainer
             },
-            onSecondaryContainer = if (isSolidBg) activePaletteScheme.onPrimaryContainer else activePaletteScheme.onSecondaryContainer,
+            onSecondaryContainer = if (hasTonalControls) activePaletteScheme.onPrimaryContainer else activePaletteScheme.onSecondaryContainer,
             tertiary = activePaletteScheme.tertiary,
             onTertiary = activePaletteScheme.onTertiary,
             tertiaryContainer = activePaletteScheme.tertiaryContainer,
@@ -803,12 +805,13 @@ internal fun FullPlayer(
         }
         return
     }
-    val isControlsTranslucent = fullGlass || !isSolidBg || mediaBackgroundVisible
+    val isControlsTranslucent = fullGlass || !hasTonalControls || mediaBackgroundVisible
+    val controlSurface = if (isMonetColorsBg) monetColorsSurface else solidSurface
     val solidButtonTargetContainer = when {
-        isSolidBg -> if (solidSurface.luminance() > 0.35f) {
-            lerp(solidSurface, Color.Black, 0.28f)
+        hasTonalControls -> if (controlSurface.luminance() > 0.35f) {
+            lerp(controlSurface, Color.Black, 0.28f)
         } else {
-            lerp(solidSurface, activePaletteScheme.surfaceContainerLowest, 0.46f)
+            lerp(controlSurface, activePaletteScheme.surfaceContainerLowest, 0.46f)
         }
         else -> lerp(activePaletteScheme.surfaceContainerHigh, activePaletteScheme.primaryContainer, 0.72f)
     }
@@ -817,7 +820,7 @@ internal fun FullPlayer(
         animationSpec = tween(500),
         label = "solidButtonContainer",
     )
-    val solidButtonContentColor = if (isSolidBg && solidSurface.luminance() > 0.35f) {
+    val solidButtonContentColor = if (hasTonalControls && controlSurface.luminance() > 0.35f) {
         Color.White
     } else {
         activePaletteScheme.onPrimaryContainer
@@ -1144,8 +1147,9 @@ internal fun FullPlayer(
                     )
                 }
             }
-            // Sampling stays outside the glass capture so moving Canvas never re-blurs every button.
-            if (canvasMotionVisible) {
+            // Gradient mode blurs the live video below; a sampled backdrop trails it by 320 ms
+            // and TextureView readbacks can stall playback on the UI thread.
+            if (canvasMotionVisible && !liveCanvasGradientBlur) {
                 CanvasMotionBackdrop(
                     source = canvasMotionSource,
                     isPlaying = state.isPlaying && windowActive && shownDismissY <= 1f,
@@ -1183,7 +1187,7 @@ internal fun FullPlayer(
                     }
                 }
                 if (activeCanvas != null) {
-                    if (isTallCanvas) {
+                    if (isTallCanvas || liveCanvasGradientBlur) {
                         CanvasArtworkPlayer(
                             canvas = activeCanvas,
                             isPlaying = state.isPlaying,
@@ -1200,7 +1204,11 @@ internal fun FullPlayer(
                                     val extraRadius = 6.dp.toPx() * lyricsArtBlur.value
                                     renderEffect = lyricsAreaBlur(
                                         radius = baseRadius + extraRadius,
-                                        top = if (extraRadius > 0.5f && heroBottomPx > heroTopPx) heroTopPx else size.height * 0.48f,
+                                        top = when {
+                                            extraRadius > 0.5f && heroBottomPx > heroTopPx -> heroTopPx
+                                            liveCanvasGradientBlur -> heroHeight.toPx() * 0.55f
+                                            else -> size.height * 0.48f
+                                        },
                                         bottom = size.height * 1.5f,
                                         feather = size.height * 0.20f,
                                     )
