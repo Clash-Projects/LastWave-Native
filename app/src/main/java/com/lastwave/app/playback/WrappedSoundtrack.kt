@@ -14,6 +14,8 @@ import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import androidx.media3.exoplayer.ExoPlayer
 import com.lastwave.app.data.generate.GeneratedTrack
+import com.lastwave.app.data.generate.LocalAudioFormats
+import com.lastwave.app.data.generate.youtubeVideoIdOrNull
 import com.lastwave.app.data.playlist.PlaylistRepository
 import com.lastwave.app.data.wrapped.WrappedPreviewCue
 import kotlinx.coroutines.CancellationException
@@ -40,12 +42,19 @@ class WrappedSoundtrack @Inject constructor(
     private val cue: WrappedPreviewCue,
     playlists: PlaylistRepository,
 ) {
-    private class Deck(val track: PlayableTrack) {
+    private class Deck(track: PlayableTrack) {
+        val key = track.mediaIdKey()
         var player: ExoPlayer? = null
         var prepare: Job? = null
         var fade: Job? = null
         var gain = 0f
         var rising = false
+
+        fun releasePlayer() {
+            val previous = player
+            player = null
+            previous?.release()
+        }
     }
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Main.immediate)
@@ -58,7 +67,7 @@ class WrappedSoundtrack @Inject constructor(
             emptyMap()
         }
     }
-    private val decks = mutableMapOf<PlayableTrack, Deck>()
+    private val decks = mutableMapOf<String, Deck>()
     private var current: PlayableTrack? = null
     private var next: PlayableTrack? = null
     private var audible = false
@@ -74,11 +83,13 @@ class WrappedSoundtrack @Inject constructor(
     @MainThread
     fun update(current: PlayableTrack?, next: PlayableTrack?, audible: Boolean) {
         if (closed || superseded) return
+        val ahead = next?.takeUnless { it.mediaIdKey() == current?.mediaIdKey() }
+        if (this.current == current && this.next == ahead && this.audible == audible) return
         this.current = current
-        this.next = next?.takeUnless { it == current }
+        this.next = ahead
         if (this.audible != audible) {
             this.audible = audible
-            if (audible) requestDenied = false else abandonFocus()
+            if (audible) requestDenied = false
         }
         if (!opened && current != null) {
             opened = true
@@ -88,39 +99,45 @@ class WrappedSoundtrack @Inject constructor(
                 music.state.dropWhile { it.isPlaying }.first { it.isPlaying }
                 superseded = true
                 resumeQueue = null
-                abandonFocus()
                 decks.values.toList().forEach(::discard)
+                abandonFocus()
             }
         }
         reconcile()
+        if (!audible) abandonFocus()
     }
 
     @MainThread
     fun close() {
         if (closed) return
         closed = true
+        // A different app may have started while Wrapped was muted or in the background.
+        val mayResume = !focusInterrupted && (audible || !audio.isMusicActive)
         scope.cancel()
         decks.values.toList().forEach(::discard)
         abandonFocus()
-        if (!focusInterrupted) resumeQueue?.invoke()
+        if (mayResume) resumeQueue?.invoke()
         resumeQueue = null
     }
 
     private fun reconcile() {
         if (closed || superseded) return
-        if (audible && decks[current]?.player != null && request == null && !requestDenied) requestFocus()
+        val selected = current?.mediaIdKey()
+        val ready = selected?.let(decks::get)?.player != null
+        if (audible && ready && request == null && !requestDenied) requestFocus()
+        if (!ready && focusGranted && decks.values.none { it.player?.playWhenReady == true }) abandonFocus()
         val canPlay = audible && focusGranted
         val outgoing = if (canPlay) decks.values
-            .filter { it.track != current && it.gain > 0f && it.player?.playWhenReady == true }
+            .filter { it.key != selected && it.gain > 0f && it.player?.playWhenReady == true }
             .maxByOrNull { it.gain }
         else null
         // During a crossfade the outgoing clip still owns the second decoder.
-        val preload = next.takeIf { outgoing == null || outgoing.track == next }
+        val preload = next?.takeIf { outgoing == null || outgoing.key == it.mediaIdKey() }
         for (deck in decks.values.toList()) {
             when {
                 deck == outgoing -> fade(deck, play = false)
-                deck.track == current && canPlay -> fade(deck, play = true)
-                deck.track == current || deck.track == preload -> silence(deck)
+                deck.key == selected && canPlay -> fade(deck, play = true)
+                deck.key == selected || deck.key == preload?.mediaIdKey() -> silence(deck)
                 else -> discard(deck)
             }
         }
@@ -129,29 +146,45 @@ class WrappedSoundtrack @Inject constructor(
     }
 
     private fun prepare(track: PlayableTrack) {
-        if (track in decks) return
+        if (track.mediaIdKey() in decks) return
         val deck = Deck(track)
-        decks[track] = deck
+        decks[deck.key] = deck
         deck.prepare = scope.launch {
             try {
-                val playable = if (track.videoId.isNullOrBlank() && track.playbackUrl.isNullOrBlank()) {
-                    localSongs.await()[GeneratedTrack(track.title, track.artist).key]?.toPlayableTrack() ?: track
-                } else track
-                val player = withTimeoutOrNull(25_000L) { music.prepareWrappedPreview(playable, cue) } ?: return@launch
-                deck.player = player
+                val player = withTimeoutOrNull(25_000L) {
+                    music.prepareWrappedPreview(playableTrack(track), cue).also { deck.player = it }
+                } ?: run {
+                    deck.releasePlayer()
+                    return@launch
+                }
                 player.addListener(object : Player.Listener {
                     override fun onPlayerError(error: PlaybackException) {
+                        if (deck.player !== player) return
                         silence(deck)
-                        deck.player = null
-                        player.release()
+                        deck.releasePlayer()
+                        reconcile()
                     }
                 })
                 reconcile()
             } catch (e: Exception) {
                 if (e is CancellationException) currentCoroutineContext().ensureActive()
                 Log.d("WrappedSoundtrack", "Preview unavailable for ${track.title}", e)
+            } finally {
+                if (deck.player == null && decks[deck.key] === deck) reconcile()
             }
         }
+    }
+
+    private suspend fun playableTrack(track: PlayableTrack): PlayableTrack {
+        if (track.playbackUrl != null) return track
+        val saved = GeneratedTrack(track.title, track.artist, url = track.videoId.orEmpty())
+        val path = LocalAudioFormats.importedPathOrNull(saved.url.removePrefix("local:"))
+        if (path != null) {
+            return track.copy(videoId = null, playbackUrl = path, playbackMimeType = LocalAudioFormats.mimeFor(path))
+        }
+        val videoId = saved.youtubeVideoIdOrNull()
+        if (videoId != null) return track.copy(videoId = videoId)
+        return localSongs.await()[saved.key]?.toPlayableTrack() ?: track.copy(videoId = null)
     }
 
     private fun fade(deck: Deck, play: Boolean) {
@@ -189,11 +222,10 @@ class WrappedSoundtrack @Inject constructor(
     }
 
     private fun discard(deck: Deck) {
-        decks.remove(deck.track)
+        decks.remove(deck.key)
         deck.prepare?.cancel()
         deck.fade?.cancel()
-        deck.player?.release()
-        deck.player = null
+        deck.releasePlayer()
     }
 
     private fun requestFocus() {

@@ -8,6 +8,7 @@ import androidx.media3.common.PlaybackException
 import androidx.media3.common.Player
 import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.source.ClippingMediaSource
+import com.lastwave.app.data.generate.LocalAudioFormats
 import com.lastwave.app.data.wrapped.WrappedPreviewCue
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
@@ -36,8 +37,16 @@ internal suspend fun MusicPlayer.prepareWrappedPreview(track: PlayableTrack, cue
                 deck.awaitReady()
                 deck.duration.takeIf { it > 0 } ?: throw IllegalStateException("Unknown preview duration")
             }
-        val resolvedTrack = track.copy(videoId = stream.youtubeCandidate?.videoId ?: track.videoId)
-        val start = cue.startMs(resolvedTrack, stream.cacheKey, duration).coerceIn(0L, duration - 1)
+        val localUrl = LocalAudioFormats.importedPathOrNull(stream.url)
+        val resolvedTrack = track.copy(
+            playbackUrl = localUrl,
+            videoId = stream.youtubeCandidate?.videoId ?: track.videoId,
+        )
+        // Direct imports use the original URI as their queue id, before a stream cache key exists.
+        val originalLocalKey = if (localUrl != null && LocalAudioFormats.importedPathOrNull(track.playbackUrl) != null) {
+            track.mediaIdKey()
+        } else null
+        val start = cue.startMs(resolvedTrack, stream.cacheKey, duration, originalLocalKey).coerceIn(0L, duration - 1)
         val end = (start + WrappedPreviewCue.SECTION_MS).coerceAtMost(duration)
         deck.setMediaSource(ClippingMediaSource(source, start * 1_000L, end * 1_000L))
         deck.repeatMode = Player.REPEAT_MODE_ONE
