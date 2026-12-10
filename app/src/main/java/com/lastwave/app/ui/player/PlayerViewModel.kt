@@ -218,6 +218,8 @@ import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
+import kotlinx.coroutines.Deferred
+import kotlinx.coroutines.async
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.Job
@@ -874,12 +876,12 @@ class PlayerViewModel @Inject constructor(
                             remoteChanged = remoteChanged || added
                             if (added) addedIds += playlistId
                         } else {
-                            val res = playlistRepository.addTrack(
+                            val added = playlistRepository.addTrack(
                                 id = playlistId,
                                 track = generatedTrack,
                                 allowDuplicate = allowDuplicate,
                             )
-                            if (res != null) addedIds += playlistId
+                            if (added) addedIds += playlistId
                         }
                     } catch (e: Exception) {
                         android.util.Log.w("PlayerViewModel", "Failed adding track to playlist $playlistId", e)
@@ -927,8 +929,9 @@ class PlayerViewModel @Inject constructor(
         viewModelScope.launch {
             runCatching {
                 val playlist = playlistRepository.createCustom(title)
-                playlistRepository.addTrack(playlist.id, track.toGeneratedTrack())
-                settingsPreferences.recordPlaylistAdd(playlist.id)
+                if (playlistRepository.addTrack(playlist.id, track.toGeneratedTrack())) {
+                    settingsPreferences.recordPlaylistAdd(playlist.id)
+                }
                 move?.let { finishQuickMove(it, playlist.id) }
                 _toastMessage.emit("Added to playlist")
             }
@@ -942,25 +945,37 @@ class PlayerViewModel @Inject constructor(
     private var pendingQuickMove: QuickAdd? = null
 
     /**
-     * Adds [track] to the quick playlist without duplicating it. Null when there is
-     * no quick playlist yet, it was deleted, or the add failed: the caller opens the picker.
+     * Adds [track] to the quick playlist without duplicating it. Resolves to null when
+     * there is no quick playlist yet, it was deleted, or the add failed: the caller
+     * opens the picker. Runs in [viewModelScope] so leaving the queue can't cut the
+     * write off between the insert and its saved count.
      */
-    suspend fun quickAddToPlaylist(track: PlayableTrack): QuickAdd? {
-        // Device files without a videoId only go into offline playlists: let the picker handle them.
-        if (track.videoId.isNullOrBlank() && track.isLocalTrack()) return null
-        val id = settingsPreferences.quickPlaylistId() ?: return null
-        refreshCustomPlaylists()
-        val playlist = _customPlaylists.value.firstOrNull { it.id == id } ?: return null
-        if (findDuplicatePlaylistIds(setOf(id), track).isNotEmpty()) {
-            return QuickAdd(track, id, playlist.title, added = false)
+    fun quickAddToPlaylist(track: PlayableTrack): Deferred<QuickAdd?> = viewModelScope.async {
+        try {
+            // Device files without a videoId only go into offline playlists: let the picker handle them.
+            if (track.videoId.isNullOrBlank() && track.isLocalTrack()) return@async null
+            val id = settingsPreferences.quickPlaylistId() ?: return@async null
+            refreshCustomPlaylists()
+            val playlist = _customPlaylists.value.firstOrNull { it.id == id } ?: return@async null
+            if (findDuplicatePlaylistIds(setOf(id), track).isNotEmpty()) {
+                return@async QuickAdd(track, id, playlist.title, added = false)
+            }
+            val generated = track.toGeneratedTrack()
+            val added = if (id < 0L) ytMusicLibraryManager.addTrack(id, generated) else playlistRepository.addTrack(id, generated)
+            if (!added) {
+                // The repository's videoId check can catch a copy the name check above missed.
+                return@async if (id >= 0L && playlistRepository.getById(id)?.tracks?.any { it.sameSongAs(generated) } == true) {
+                    QuickAdd(track, id, playlist.title, added = false)
+                } else null
+            }
+            settingsPreferences.recordPlaylistAdd(id)
+            QuickAdd(track, id, playlist.title, added = true)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            android.util.Log.w("PlayerViewModel", "Quick add to playlist failed", e)
+            null
         }
-        val generated = track.toGeneratedTrack()
-        val added = runCatching {
-            if (id < 0L) ytMusicLibraryManager.addTrack(id, generated) else playlistRepository.addTrack(id, generated) != null
-        }.onFailure { android.util.Log.w("PlayerViewModel", "Quick add to playlist $id failed", it) }.getOrDefault(false)
-        if (!added) return null
-        settingsPreferences.recordPlaylistAdd(id)
-        return QuickAdd(track, id, playlist.title, added = true)
     }
 
     fun beginQuickPlaylistChange(from: QuickAdd) {
@@ -981,15 +996,18 @@ class PlayerViewModel @Inject constructor(
         // Only undo our own add: a song that was already there before the swipe stays.
         if (!move.added) return
         val generated = move.track.toGeneratedTrack()
-        runCatching {
-            if (move.playlistId < 0L) {
-                val index = ytMusicLibraryManager.loadDetail(move.playlistId)?.tracks?.indexOfFirst { it.sameSongAs(generated) } ?: -1
-                if (index >= 0) ytMusicLibraryManager.removeTrack(move.playlistId, index)
-            } else {
-                val index = playlistRepository.getById(move.playlistId)?.tracks?.indexOfFirst { it.sameSongAs(generated) } ?: -1
-                if (index >= 0) playlistRepository.removeTrack(move.playlistId, index)
-            }
+        val removed = runCatching {
+            val remote = move.playlistId < 0L
+            val before = (if (remote) ytMusicLibraryManager.loadDetail(move.playlistId) else playlistRepository.getById(move.playlistId))
+                ?.tracks.orEmpty()
+            val index = before.indexOfFirst { it.sameSongAs(generated) }
+            if (index < 0) return@runCatching true // already gone
+            // Both return the unchanged playlist when the removal fails, so compare sizes.
+            val after = if (remote) ytMusicLibraryManager.removeTrack(move.playlistId, index) else playlistRepository.removeTrack(move.playlistId, index)
+            after != null && after.tracks.size < before.size
         }.onFailure { android.util.Log.w("PlayerViewModel", "Couldn't remove moved song from ${move.playlistId}", it) }
+            .getOrDefault(false)
+        if (!removed) _toastMessage.emit("Couldn't remove it from ${move.title}")
     }
 
     fun addToOfflinePlaylists(playlistIds: Set<String>, track: PlayableTrack) {

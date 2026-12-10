@@ -425,7 +425,8 @@ internal fun QueuePanel(
     fun quickAdd(track: PlayableTrack) {
         val viewModel = playerViewModel ?: return addToPlaylist(track)
         scope.launch {
-            val result = viewModel.quickAddToPlaylist(track) ?: return@launch addToPlaylist(track)
+            // The write runs in the view model; only the popup is tied to this screen.
+            val result = viewModel.quickAddToPlaylist(track).await() ?: return@launch addToPlaylist(track)
             haptics.performHapticFeedback(HapticFeedbackType.Confirm)
             showNotice(
                 QueueNotice(
