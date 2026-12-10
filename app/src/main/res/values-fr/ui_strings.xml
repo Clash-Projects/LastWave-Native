@@ -18,6 +18,7 @@
     <string name="player_value_selected">"%1$s sélectionné"</string>
     <string name="set_library_sub">"Chansons %1$s téléchargées • Importations, Mise en page d'accueil"</string>
     <string name="player_value_already_added">"%1$s • Déjà ajouté"</string>
+    <string name="player_value_checking_contents">"%1$s • Checking contents..."</string>
     <string name="set_aligned_by_singer_side" formatted="false">"Aligné par le côté chanteur"</string>
     <string name="set_lyrics_center_alignment_label" formatted="false">"Paroles alignées sur le centre"</string>
     <string name="set_centered_on_screen" formatted="false">"Centré sur l'écran"</string>
@@ -25,6 +26,7 @@
     <string name="dsd_mode_hint" formatted="false">"Choisissez comment les flux audio DSD 1 bit vers votre périphérique de lecture :"</string>
     <string name="usb_volume_hint" formatted="false">"Choisissez comment le volume est contrôlé lors de la lecture exclusive de l'USB:"</string>
     <string name="set_classic_bottom_player_card" formatted="false">"En bas de la carte jouable classique"</string>
+    <string name="set_collaboration_and_social" formatted="false">"Collaboration &amp; Social"</string>
     <string name="set_collapse_app_icons" formatted="false">"Réduire les icônes de l'application"</string>
     <string name="set_collapse_transition_duration" formatted="false">"Réduire la durée de la transition"</string>
     <string name="set_controls_and_layout" formatted="false">"Contrôle &amp; Disposition"</string>
@@ -47,6 +49,7 @@
     <string name="set_mono" formatted="false">"Mono"</string>
     <string name="common_player_heading" formatted="false">"MAINTENANT DE JOUER"</string>
     <string name="set_bg_style" formatted="false">"Arrière-plan en cours de lecture"</string>
+    <string name="set_output_and_loudness" formatted="false">"Output &amp; Loudness"</string>
     <string name="player_playing_queue" formatted="false">"QUEUE DE JOUEUR"</string>
     <string name="set_sync_status">"Playlists miroir à votre compte • %1$s synchronisé"</string>
     <string name="set_karaoke_sub" formatted="false">"Synchronisation syllabique en temps réel &amp; surbrillance karaoké"</string>
@@ -67,11 +70,13 @@
     <string name="profile_picture_change">Changer la photo de profil</string>
     <string name="player_minimize_video_to_16_9">Réduire la vidéo à 16:9</string>
     <string name="set_accent_color_label">Couleur d\'accentuation</string>
+    <string name="set_color_sub">%1$s · presets and custom colors</string>
     <string name="set_value_with_detail">%1$s (%2$s)</string>
     <string name="set_import_lastfm_sub">Importer des scrobbles Last.fm dans ListenBrainz</string>
     <string name="local_duration_hours_min">%1$sh %2$sm</string>
     <string name="local_duration_min">%1$s min</string>
     <string name="pl_artist_album_track_count">"%1$s albums • %2$s"</string>
+    <string name="player_value_best_for_smooth_sync">"%1$s • Best for smooth sync"</string>
     <string name="set_value_lossless_and_youtube">"%1$s • &amp; sans perte sur YouTube"</string>
     <string name="pl_value_queued_next">"%1$s a mis en file d'attente"</string>
     <string name="common_value_songs">"Chansons %1$s"</string>
@@ -139,6 +144,7 @@
     <string name="player_cue_beat_1" formatted="false">"Cue: Beat 1"</string>
     <string name="set_current_version_value">"Version actuelle : %1$s"</string>
     <string name="set_data_saver_96_kbps_he_aac" formatted="false">"Économiseur de données (96 kbps HE-AAC)"</string>
+    <string name="haptics_bass_sub" formatted="false">"Deep bass &amp; drum hits · 40–130 Hz"</string>
     <string name="pl_device_audio" formatted="false">"Audio de l'appareil"</string>
     <string name="set_disabled" formatted="false">"Désactivé"</string>
     <string name="set_disconnect_spotify" formatted="false">"Déconnecter Spotify?"</string>
@@ -168,7 +174,7 @@
     <string name="set_haptic_mode" formatted="false">"Mode Haptique"</string>
     <string name="haptics_usb_paused" formatted="false">"Haptics suspendu lorsque le bypass DAC USB Bit-Perfect est actif"</string>
     <string name="set_hardware" formatted="false">"Matériel"</string>
-    <string name="haptics_auto_sub" formatted="false">"format@@0 Hardware HapticGenerator for Whole Song; DSP for filtered modes"</string>
+    <string name="haptics_auto_sub" formatted="false">"HapticGenerator matériel pour la chanson entière ; DSP pour les modes filtrés"</string>
     <string name="haptics_dsp_fallback" formatted="false">"Matériel indisponible · en utilisant DSP"</string>
     <string name="set_hi_res_24_bit_192_khz_flac" formatted="false">"Hi-Res (24-bit / 192 kHz FLAC)"</string>
     <string name="set_hi_res_24_bit_96_khz_flac" formatted="false">"Hi-Res (24-bit / 96 kHz FLAC)"</string>
@@ -253,6 +259,7 @@
     <string name="player_searching_youtube_for_value">"Recherche sur YouTube pour %1$s…"</string>
     <string name="set_download_format_sub" formatted="false">"Sélectionnez la résolution audio hors ligne &amp; la profondeur de bits"</string>
     <string name="set_sync_playlists_sub" formatted="false">"Les playlists sélectionnées sont en miroir sur votre compte, 24/7"</string>
+    <string name="set_services_and_add_ons" formatted="false">"Services &amp; Add-ons"</string>
     <string name="set_session_token" formatted="false">"Jeton de session"</string>
     <string name="set_account_sub" formatted="false">"Connectez-vous pour activer les boucles vidéo officielles de Spotify Canvas &amp; synchronisation de la bibliothèque"</string>
     <string name="set_crossfade_time">"Transition en douceur entre les pistes • %1$s sec"</string>
@@ -322,6 +329,7 @@
     <string name="set_streaming_quality_fallback_sub" formatted="false">"YouTube Music joue strictement comme étant (ne se met jamais à jour). Dolby Atmos ne joue que s’il est sélectionné — sinon il ne joue jamais. Atmos retourne à Hi-Res → CD → 320 kbps → YouTube."</string>
     <string name="player_youtube_video_link_or_id" formatted="false">"Lien vidéo YouTube ou ID"</string>
     <string name="pl_value_folders">"Dossiers %1$s"</string>
+    <string name="dl_song_artist_storage_summary">"%1$s songs • %2$s artists • %3$s"</string>
     <string name="set_20s">"20 secondes"</string>
     <string name="set_30s">"30s"</string>
     <string name="addon_active_connected">Actif et connecté</string>
