@@ -343,6 +343,9 @@ val LocalAddToPlaylist = staticCompositionLocalOf<(PlayableTrack) -> Unit> {
     error("Add-to-playlist is only available inside PlayerHost")
 }
 
+/** The queue's swipe-to-add needs the view model's playlist state; null outside PlayerHost. */
+val LocalPlayerViewModel = staticCompositionLocalOf<PlayerViewModel?> { null }
+
 /**
  * Extra list-end clearance needed while the collapsed player overlays a
  * screen. The Material 3 bar is about 86dp tall; 88dp clears it without
@@ -564,6 +567,7 @@ fun PlayerHost(
     CompositionLocalProvider(
         LocalMusicPlayer provides viewModel.player,
         LocalAddToPlaylist provides requestAddToPlaylist,
+        LocalPlayerViewModel provides viewModel,
         LocalMiniPlayerScrollClearance provides if (miniPlayerInUse) 98.dp else 0.dp,
         LocalMiniPlayerSnackbarClearance provides if (miniPlayerVisible) {
             // Keep snackbars clear of the tray: its bottom lift plus its ~80dp card.
@@ -756,7 +760,10 @@ fun PlayerHost(
                 AddToPlaylistDialogHost(
                     viewModel = viewModel,
                     track = track,
-                    onDismiss = { playlistTrack = null },
+                    onDismiss = {
+                        viewModel.cancelQuickPlaylistChange()
+                        playlistTrack = null
+                    },
                     onAdd = { playlistIds, duplicatePlaylistIds ->
                         viewModel.addToPlaylists(playlistIds, duplicatePlaylistIds, track)
                         playlistTrack = null

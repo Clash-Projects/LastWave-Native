@@ -23,6 +23,7 @@ import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.distinctUntilChanged
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.shareIn
@@ -565,6 +566,8 @@ class SettingsPreferences @Inject constructor(
         val STATS_PROVIDER = stringPreferencesKey("lw_stats_provider")
         val SPOTIFY_PLAYLISTS_SYNC_ENABLED = booleanPreferencesKey("lw_spotify_playlists_sync_enabled")
         val LYRICS_OFFSET_MS = longPreferencesKey("lw_lyrics_offset_ms")
+        val QUICK_PLAYLIST_ID = longPreferencesKey("lw_quick_playlist_id")
+        val QUICK_PLAYLIST_COUNTS = stringPreferencesKey("lw_quick_playlist_counts")
         val LYRICS_FONT_SCALE = floatPreferencesKey("lw_lyrics_font_scale")
         val LYRICS_CENTERED = booleanPreferencesKey("lw_lyrics_centered")
         val APP_VOLUME = floatPreferencesKey("lw_app_volume")
@@ -1205,6 +1208,24 @@ class SettingsPreferences @Inject constructor(
 
     suspend fun setLyricsOffsetMs(offsetMs: Long) {
         dataStore.edit { it[Keys.LYRICS_OFFSET_MS] = offsetMs.coerceIn(-10000L, 10000L) }
+    }
+
+    suspend fun quickPlaylistId(): Long? = dataStore.data.first()[Keys.QUICK_PLAYLIST_ID]
+
+    suspend fun setQuickPlaylistId(id: Long) {
+        dataStore.edit { it[Keys.QUICK_PLAYLIST_ID] = id }
+    }
+
+    /** Counts an add to [playlistId]; the add that reaches the threshold makes it the quick playlist. */
+    suspend fun recordPlaylistAdd(playlistId: Long) {
+        dataStore.edit { prefs ->
+            val (counts, promoted) = com.lastwave.app.data.playlist.QuickPlaylistCounts.record(
+                com.lastwave.app.data.playlist.QuickPlaylistCounts.decode(prefs[Keys.QUICK_PLAYLIST_COUNTS]),
+                playlistId,
+            )
+            prefs[Keys.QUICK_PLAYLIST_COUNTS] = com.lastwave.app.data.playlist.QuickPlaylistCounts.encode(counts)
+            if (promoted) prefs[Keys.QUICK_PLAYLIST_ID] = playlistId
+        }
     }
 
     val appVolume: Flow<Float> = dataStore.data.map { it[Keys.APP_VOLUME] ?: 1.0f }
