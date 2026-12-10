@@ -600,7 +600,10 @@ fun WrappedScreen(
                 pauseSoundtrack()
             }
         }
-        LaunchedEffect(soundtrack, current, next, muted, isPaused, isResumed) {
+        val holding = PauseReason.HOLD in storyMeta.pauseReasons && storyMeta.pauseReasons.size == 1
+        LaunchedEffect(soundtrack, current, next, muted, isPaused, isResumed, holding) {
+            // A navigation tap briefly freezes the clock. Keep its outgoing deck audible for the crossfade.
+            if (holding && !muted && isResumed) delay(WrappedStoryTiming.HOLD_THRESHOLD_MS)
             soundtrack.update(current, next, audible = !muted && !isPaused && lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED))
         }
     }
