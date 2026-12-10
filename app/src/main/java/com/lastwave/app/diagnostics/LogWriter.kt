@@ -5,6 +5,9 @@ import com.lastwave.app.diagnostics.core.LogQueue
 import com.lastwave.app.diagnostics.core.LogRecord
 import com.lastwave.app.diagnostics.core.LogStore
 import com.lastwave.app.diagnostics.core.LogTail
+import java.util.concurrent.TimeUnit
+import java.util.concurrent.atomic.AtomicBoolean
+import java.util.concurrent.locks.ReentrantLock
 
 /**
  * The single thread that touches the log files.
@@ -30,12 +33,18 @@ class LogWriter(
 
         /** How long a burst may collect after the first record, so it lands as one write. */
         private const val BATCH_WINDOW_MILLIS = 200L
+
+        /** Upper bound on batches drained in a single flush so a log storm cannot spin forever. */
+        private const val MAX_DRAIN_BATCHES = 64
     }
 
     @Volatile
     private var running = false
 
     private var worker: Thread? = null
+    private val flushRequested = AtomicBoolean(false)
+    private val wakeLock = ReentrantLock()
+    private val wakeCondition = wakeLock.newCondition()
 
     fun start() {
         if (running) return
@@ -55,13 +64,28 @@ class LogWriter(
     /**
      * Drains and writes everything queued right now, on the calling thread.
      *
-     * The crash path and process shutdown depend on this: it is what makes a
-     * record written moments before a failure actually reach the disk.
+     * Reserved for the crash path immediately before process termination.
      */
     fun flush() {
         synchronized(this) {
-            writeAvailable()
+            drainAll()
             store.flush()
+        }
+    }
+
+    /**
+     * Wakes the writer thread to drain queued records on its own thread without
+     * blocking the caller. Used on lifecycle transitions so slow storage never
+     * stalls the main thread.
+     */
+    fun requestFlush() {
+        flushRequested.set(true)
+        queue.wake()
+        wakeLock.lock()
+        try {
+            wakeCondition.signalAll()
+        } finally {
+            wakeLock.unlock()
         }
     }
 
@@ -70,10 +94,24 @@ class LogWriter(
     private fun loop() {
         try {
             while (running) {
-                queue.awaitRecords()
-                Thread.sleep(BATCH_WINDOW_MILLIS)
+                queue.awaitRecords { flushRequested.get() }
+                if (!flushRequested.get()) {
+                    wakeLock.lock()
+                    try {
+                        if (running && !flushRequested.get()) {
+                            wakeCondition.await(BATCH_WINDOW_MILLIS, TimeUnit.MILLISECONDS)
+                        }
+                    } finally {
+                        wakeLock.unlock()
+                    }
+                }
+                val drainingAll = flushRequested.getAndSet(false)
                 synchronized(this) {
-                    writeAvailable()
+                    if (drainingAll) {
+                        drainAll()
+                    } else {
+                        writeAvailable()
+                    }
                     store.flush()
                 }
             }
@@ -81,17 +119,26 @@ class LogWriter(
         }
     }
 
-    /** Writes everything currently queued. Caller must hold the monitor. */
-    private fun writeAvailable() {
+    /** Drains all queued batches up to [MAX_DRAIN_BATCHES]. Caller must hold the monitor. */
+    private fun drainAll() {
+        var batches = 0
+        while (batches < MAX_DRAIN_BATCHES && writeAvailable()) {
+            batches++
+        }
+    }
+
+    /** Writes up to one batch of queued records. Caller must hold the monitor. */
+    private fun writeAvailable(): Boolean {
         val batch = queue.drain(BATCH_SIZE)
         if (batch.isEmpty()) {
             reportDropsIfAny()
-            return
+            return false
         }
         // One append per batch: formatting each record once and flushing once,
         // instead of a separate formatted copy and flush for every record.
         store.append(batch) { lines -> tail.add(lines.first()) }
         reportDropsIfAny()
+        return batch.size == BATCH_SIZE
     }
 
     /**

@@ -87,9 +87,9 @@ object Diagnostics {
         runCatching { SessionMarker.markClean(context) }
     }
 
-    /** Writes everything queued right now. Called when the app goes to the background. */
+    /** Wakes the log writer to flush queued records off the main thread. */
     fun flush() {
-        runCatching { AppLog.flush() }
+        runCatching { AppLog.flushAsync() }
     }
 
     private fun startAnrWatchdog() {
