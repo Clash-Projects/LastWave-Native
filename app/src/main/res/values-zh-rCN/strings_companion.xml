@@ -2,6 +2,7 @@
 <resources>
     <string name="companion_library_description">合并播放列表、喜欢的歌曲和收听历史与您的PC。在任何设备上存在的曲目都可以在同步时添加回来。</string>
     <string name="companion_library_sync">同步库</string>
+    <string name="companion_library_syncing">Syncing library…</string>
     <string name="companion_library_done">已同步库。</string>
     <string name="companion_library_disabled">在您的PC上的桌面远程设置中启用库同步</string>
     <string name="companion_library_too_large">库太大，无法进行同步。</string>
@@ -35,6 +36,7 @@
     <string name="companion_seek">播放位置</string>
     <string name="companion_volume">桌面音量</string>
     <string name="companion_no_track">桌面上没有播放内容</string>
+    <string name="companion_buffering">Buffering…</string>
     <string name="companion_previous">上一曲目</string>
     <string name="companion_next">下一曲目</string>
     <string name="companion_play">播放</string>
