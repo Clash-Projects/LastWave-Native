@@ -23,7 +23,11 @@ internal class ColorOsLyrics {
     private var lrc: String? = null
 
     fun select(track: PlayableTrack?): Token? {
-        val key = track?.let { it.internalTrackId ?: it.videoId ?: it.playbackUrl ?: "${it.title}|${it.artist}|${it.durationMs}" }
+        val key = track?.let {
+            it.internalTrackId ?: it.videoId
+                ?: it.playbackUrl?.let { url -> "url:${com.lastwave.app.playback.auto.AutoBrowseContract.key(url)}" }
+                ?: "${it.title}|${it.artist}|${it.durationMs}"
+        }
         if (key != token?.key) {
             generation++
             token = key?.let { Token(it, generation) }

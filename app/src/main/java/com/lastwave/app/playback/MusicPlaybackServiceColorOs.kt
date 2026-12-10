@@ -3,7 +3,9 @@ package com.lastwave.app.playback
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.collectLatest
-import kotlinx.coroutines.flow.drop
+import kotlinx.coroutines.flow.Flow
+import kotlinx.coroutines.flow.filter
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.launch
 
 internal fun MusicPlaybackService.prepareColorOsLyrics(state: MusicPlayerState) {
@@ -29,10 +31,17 @@ internal fun MusicPlaybackService.prepareColorOsLyrics(state: MusicPlayerState) 
             currentCoroutineContext().ensureActive()
             if (!screenLyrics) publish(fetched)
         }
-        OriginOsMusicCard.playerLyrics.drop(1).collectLatest { player ->
-            if (player?.trackKey != OriginOsMusicCard.trackKeyOf(track)) return@collectLatest
+        colorOsPlayerLyrics(track).collectLatest { lrc ->
             screenLyrics = true
-            publish(ColorOsLyrics.lrcOf(player.lines))
+            publish(lrc)
         }
     }
 }
+
+// StateFlow's current value may already contain the user's chosen lyrics.
+internal fun colorOsPlayerLyrics(
+    track: PlayableTrack,
+    lyrics: Flow<OriginOsMusicCard.PlayerLyrics?> = OriginOsMusicCard.playerLyrics,
+): Flow<String?> = lyrics
+    .filter { it?.trackKey == OriginOsMusicCard.trackKeyOf(track) }
+    .map { ColorOsLyrics.lrcOf(requireNotNull(it).lines) }
