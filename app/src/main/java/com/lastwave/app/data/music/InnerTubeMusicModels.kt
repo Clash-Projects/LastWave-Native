@@ -396,15 +396,14 @@ internal const val SIGNED_IN_INNERTUBEX_STAGE_TIMEOUT_MS = 16_000L
 internal const val YOUTUBE_PROMOTE_BUDGET_MS = 12_000L
 
 internal const val FAST_PREFERRED_CLIENT = "VISIONOS"
+/**
+ * visionOS direct URLs only: token-free, no cipher, full file over bounded ranges.
+ * Everything else goes to InnerTubeX, whose health-scored catalog, cipher and
+ * stream recovery replaced the hand-rolled web/TV fallbacks that used to sit here.
+ */
 internal val DIRECT_FAST_CLIENT_ORDER = listOf(
     "VISIONOS",
     "VISIONOS_1_02",
-    "WEB_REMIX",
-    "WEB_CREATOR",
-    "TVHTML5_SIMPLY",
-    "ANDROID_KIDS",
-    "WEB_KIDS",
-    "IOS_PRODUCER",
 )
 internal const val VIDEO_LOG_TAG = "InnerTubeVideo"
 internal val VIDEO_CLIENT_ORDER = listOf("VISIONOS", "ANDROID_VR", "IOS", "TVHTML5")
