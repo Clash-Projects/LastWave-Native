@@ -13,6 +13,8 @@
     <string name="set_stats_provider" formatted="false">"Постачальник статистики"</string>
     <string name="ui_sync_history_to_local" formatted="false">"Синхронізувати історію на локальну мережу"</string>
     <string name="ui_unable_to_read_this_image" formatted="false">"Не вдалося прочитати це зображення"</string>
+    <string name="set_display_and_offline">"Display &amp; Offline"</string>
+    <string name="set_bg_and_colors">"Background &amp; Colors"</string>
     <string name="player_value_selected">"%1$s вибрано"</string>
     <string name="set_library_sub">"%1$s пісень завантажено • Імпорт, домашній макет"</string>
     <string name="player_value_already_added">"%1$s • Вже додано"</string>
@@ -69,7 +71,11 @@
     <string name="player_minimize_video_to_16_9">Згорнути відео до 16:9</string>
     <string name="set_accent_color_label">Колір акценту</string>
     <string name="set_color_sub">%1$s · Пресети та власні кольори</string>
+    <string name="set_value_with_detail">%1$s (%2$s)</string>
     <string name="set_import_lastfm_sub">Імпорт скроблейок Last.fm до ListenBrainz</string>
+    <string name="local_duration_hours_min">%1$sh %2$sm</string>
+    <string name="local_duration_min">%1$s min</string>
+    <string name="pl_artist_album_track_count">"%1$s albums • %2$s"</string>
     <string name="player_value_best_for_smooth_sync">"%1$s • Найкраща для плавної синхронізації"</string>
     <string name="set_value_lossless_and_youtube">"%1$s • Без втрат &amp; YouTube"</string>
     <string name="pl_value_queued_next">"%1$s додано до черги наступного"</string>
@@ -106,6 +112,7 @@
     <string name="player_bass_0db_unity" formatted="false">"Єдність баса: 0дБ"</string>
     <string name="player_bass_18db_cut" formatted="false">"Басс: -18дБ Кут"</string>
     <string name="player_bass_18db_duck" formatted="false">"Бас: -18дБ качки"</string>
+    <string name="set_haptics_mode_bass_and_beats" formatted="false">"Bass &amp; Beats"</string>
     <string name="player_bass_ducked" formatted="false">"Крапля"</string>
     <string name="set_automix_sub" formatted="false">"Поведінні мікси з’являються, коли пісні, очищують згасає, коли не"</string>
     <string name="set_button_player" formatted="false">"Відтворювати кнопку зараз"</string>
@@ -124,6 +131,7 @@
     <string name="profile_clashprojects_support" formatted="false">"Підтримка ClashProjects Підтримує"</string>
     <string name="player_close_video" formatted="false">"Закрити відео"</string>
     <string name="player_close_video_show_album_art" formatted="false">"Закрити відео, показувати обкладинки альбому"</string>
+    <string name="profile_community_and_discussions" formatted="false">"Community &amp; discussions"</string>
     <string name="set_connect_an_account_first" formatted="false">"Спочатку під'єднайте акаунт"</string>
     <string name="set_account" formatted="false">"Підключіть обліковий запис Spotify"</string>
     <string name="mod_connect_sub" formatted="false">"Підключення до вашого персонального або користувацького сервера Addon"</string>
@@ -132,9 +140,11 @@
     <string name="set_connected_sp_dc" formatted="false">"Під’єднано (sp_dc)"</string>
     <string name="set_connecting_to_last_fm" formatted="false">"Підключення до Last.fm…"</string>
     <string name="player_no_related" formatted="false">"Не вдалося знайти пов’язані маршрути"</string>
+    <string name="player_cue_value_ms">"Cue: +%1$sms"</string>
     <string name="player_cue_beat_1" formatted="false">"Кубок: Біт 1"</string>
     <string name="set_current_version_value">"Поточна версія: %1$s"</string>
     <string name="set_data_saver_96_kbps_he_aac" formatted="false">"Заощадження трафіку (96 Кбіт/с HE-AAC)"</string>
+    <string name="haptics_bass_sub" formatted="false">"Deep bass &amp; drum hits · 40–130 Hz"</string>
     <string name="pl_device_audio" formatted="false">"Звук пристрою"</string>
     <string name="set_disabled" formatted="false">"Вимкнено"</string>
     <string name="set_disconnect_spotify" formatted="false">"Відключити Spotify?"</string>
@@ -173,6 +183,7 @@
     <string name="set_hi_res_lossless" formatted="false">"Hi-Res без втрат"</string>
     <string name="set_hide" formatted="false">"Приховати"</string>
     <string name="player_high_definition" formatted="false">"Висока чіткість"</string>
+    <string name="player_hpf_value_hz_q_1_35">"HPF: %1$sHz (Q=1.35)"</string>
     <string name="set_http_addon" formatted="false">"HTTP Addon"</string>
     <string name="set_token" formatted="false">"Імпортувати токен sp_dc"</string>
     <string name="set_import_sub" formatted="false">"Імпортуйте свої плейлісти Spotify та улюблені пісні до бібліотеки цього додатку"</string>
@@ -183,6 +194,7 @@
     <string name="player_intensity" formatted="false">"Яскравість"</string>
     <string name="profile_join_support" formatted="false">"Приєднатися до служби підтримки"</string>
     <string name="set_sync_library_sub" formatted="false">"Тримайте вашу YT музичну бібліотеку синхронізованою з LastWave"</string>
+    <string name="player_kick_cue_value_ms">"KICK CUE +%1$sms"</string>
     <string name="auth_lastfm_password_privacy_sub" formatted="false">"Last.fm дозволяє лише скробляти через підписані сесії, та єдиний спосіб без браузера має ваш пароль. Воно відправляється один раз, безпосередньо в Last.fm по HTTPS, і ніколи не зберігається."</string>
     <string name="set_sync_retry" formatted="false">"Останній абонемент не вдався — автоматично повториться"</string>
     <string name="profile_lastwave_discord" formatted="false">"Прозорість хвилі"</string>
@@ -193,6 +205,7 @@
     <string name="common_listening_stats" formatted="false">"Статистика слухає"</string>
     <string name="youtube_login_personalization_sub" formatted="false">"Увійдіть на YouTube Music, або створіть безкоштовний акаунт, щоб отримати персоналізовані пісні і черги."</string>
     <string name="set_data_saver_sub" formatted="false">"Анулювання низькобітрейту для зменшення використання мобільних даних"</string>
+    <string name="player_lpf_value_hz">"LPF: %1$sHz"</string>
     <string name="player_lpf_20khz_open" formatted="false">"LPF: 20kHz Open"</string>
     <string name="player_lyrics_options" formatted="false">"Налаштування текстів пісень"</string>
     <string name="common_lyrics_style" formatted="false">"Стиль текстів"</string>
@@ -224,6 +237,7 @@
     <string name="player_play_music" formatted="false">"Відтворення музики"</string>
     <string name="player_playback_speed" formatted="false">"Швидкість відтворення"</string>
     <string name="set_auto_upgrade_hi_res" formatted="false">"Початок відтворення"</string>
+    <string name="set_playback_and_ui" formatted="false">"Playback &amp; UI"</string>
     <string name="pl_playlist_saved" formatted="false">"Список відтворення збережено!"</string>
     <string name="player_precision_dsp_active" formatted="false">"Точність DSP активна"</string>
     <string name="set_haptics_dsp" formatted="false">"Точність Media3 DSP двигуна активна"</string>
@@ -272,10 +286,12 @@
     <string name="player_tail_dry" formatted="false">"Хвік: Сухий"</string>
     <string name="profile_take_me_to_yt_music_login" formatted="false">"Перейти до YT музичного входу"</string>
     <string name="mod_parallel_sources_sub" formatted="false">"Приймайте запити безпосередньо з особистих або сервісів додаткових компонентів. Декілька активних запитів із обмеженими додатками, що перебувають у кращому аудіо потоці."</string>
+    <string name="set_tap_to_download_value">"Tap to download %1$s"</string>
     <string name="set_tap_to_download_new_version" formatted="false">"Торкніться, щоб завантажити нову версію"</string>
     <string name="set_tap_to_manage_session" formatted="false">"Натисніть для керування сесією"</string>
     <string name="player_tap_to_retry" formatted="false">"Торкніться, щоб повторити"</string>
     <string name="profile_telegram_support" formatted="false">"Підтримка Telegram"</string>
+    <string name="player_tempo_and_pitch_linked" formatted="false">"Tempo &amp; pitch linked"</string>
     <string name="player_text_size" formatted="false">"Розмір шрифту"</string>
     <string name="pl_merge_confirm">"Це об'єднає %1$s плейлісти з локального JSON файлу та повторно підключить автоматичну синхронізацію."</string>
     <string name="spotify_disconnect_confirm" formatted="false">"Це видалить вашу сесію Spotify і вийде з вас. Spotify Canvas цикли і синхронізовані плейлісти будуть вимкнені доки ви не повторно не підключите."</string>
@@ -286,6 +302,7 @@
     <string name="haptics_fallback" formatted="false">"Недоступно для цього обладнання (повернення назад до ПСП)"</string>
     <string name="pl_unknown_album" formatted="false">"Невідомий альбом"</string>
     <string name="pl_unknown_artist" formatted="false">"Невідомий виконавець"</string>
+    <string name="set_unreachable_value">"Unreachable: %1$s"</string>
     <string name="dl_hires_quality_sub" formatted="false">"До 24-біт / 192 кГц • Без втрат якості FLAC"</string>
     <string name="dl_studio_quality_sub" formatted="false">"До 24-бітного / 192 кГц • Майстер студії FLAC"</string>
     <string name="set_up_to_320_kbps_mp3_aac" formatted="false">"До 320 Кбіт• MP3 / AAC"</string>
@@ -306,14 +323,17 @@
     <string name="player_whole_song" formatted="false">"Уся пісня"</string>
     <string name="set_wifi_streaming_quality_label" formatted="false">"Якість потокового передавання Wi-Fi"</string>
     <string name="set_import" formatted="false">"Ваші плейлісти Spotify"</string>
+    <string name="profile_top_artists_tracks_recaps" formatted="false">"Your top artists, tracks &amp; recaps"</string>
     <string name="set_youtube_music_account" formatted="false">"Обліковий запис на YouTube Music"</string>
     <string name="set_download_quality_fallback_sub" formatted="false">"YouTube Music завантажує коректно як (ніколи не оновлюється). Dolby Atmos завантажує лише коли вибрано, інакше він ніколи не завантажуватиметься. Атмос повертається до Hi-Res → CD → 320 Кбіт/с → YouTube. Hi-Res крокує вниз для нижчих етапів, потім YouTube останній."</string>
     <string name="set_streaming_quality_fallback_sub" formatted="false">"YouTube Music грає виключно як (ніколи не оновлюється). Dolby Atmos відтворює лише коли вибране - інакше вона ніколи не грає. Atmos повертається до Hi-Res → CD → 320 Кбіт/с → YouTube. Hi-Res перейде до нижчих тистів, а потім YouTube - останнім."</string>
     <string name="player_youtube_video_link_or_id" formatted="false">"Відеопосилання YouTube або ID"</string>
     <string name="pl_value_folders">"%1$s папок"</string>
+    <string name="dl_song_artist_storage_summary">"%1$s songs • %2$s artists • %3$s"</string>
     <string name="set_20s">"20-ті"</string>
     <string name="set_30s">"30-ті"</string>
     <string name="addon_active_connected">Активні та під\'єднані</string>
+    <string name="addon_active_connected_info">Active and connected • %1$s</string>
     <string name="lyrics_contribute">Допомогти з текстом</string>
     <string name="lyrics_contribute_on">Поділитися синхронізованими словами і кодами пісень, які знаходить додаток з LastWave текстами пісень</string>
     <string name="lyrics_contribute_off">Нічого не поділене</string>
@@ -375,6 +395,7 @@
     <string name="stats_no_albums">Немає доступних альбомів для цього діапазону.</string>
     <string name="stats_no_genres">Немає рейтингу жанрів для цього діапазону.</string>
     <!-- Keep mood resources in a source file collected by Crowdin. -->
+    <string name="moods_title">Moods &amp; genres</string>
     <string name="moods_open_all">Перегляд всіх настроїв і жанрів</string>
     <string name="moods_load_failed">Не вдалося завантажити цю сторінку. Повторіть спробу.</string>
     <string name="moods_empty">Поки що нічого немає зараз. Повторіть спробу пізніше.</string>
