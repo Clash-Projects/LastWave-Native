@@ -715,6 +715,14 @@ internal fun FullPlayer(
             surfaceContainerHigh = activePaletteScheme.surfaceContainerHigh,
             surfaceContainerHighest = activePaletteScheme.surfaceContainerHighest,
             surfaceTint = activePaletteScheme.primary,
+            // The palette is always dark: taking its surfaces without its content colours
+            // left light-theme near-black text on dark menus (track sheet in light mode).
+            surface = activePaletteScheme.surface,
+            onSurface = activePaletteScheme.onSurface,
+            surfaceVariant = activePaletteScheme.surfaceVariant,
+            onSurfaceVariant = activePaletteScheme.onSurfaceVariant,
+            outline = activePaletteScheme.outline,
+            outlineVariant = activePaletteScheme.outlineVariant,
         )
     }
     val solidSurface by animateColorAsState(
