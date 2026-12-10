@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="companion_library_description">دمج قوائم التشغيل والأغاني المحببة وسجل الاستماع مع جهاز الكمبيوتر الخاص بك. يمكن إضافة المسارات الموجودة على أي من الجهازين مرة أخرى أثناء المزامنة.</string>
+    <string name="companion_library_sync">مكتبة المزامنة</string>
+    <string name="companion_library_syncing">مزامنة المكتبة…</string>
+    <string name="companion_library_done">تمت مزامنة المكتبات.</string>
+    <string name="companion_library_disabled">تمكين مزامنة المكتبة في إعدادات سطح المكتب البعيد على جهاز الكمبيوتر الخاص بك.</string>
+    <string name="companion_library_too_large">المكتبة كبيرة جدا لهذه المزامنة.</string>
+    <string name="companion_library_failed">تعذر مزامنة المكتبة. حاول مرة أخرى عند توصيل كلا التطبيقين.</string>
+    <string name="companion_title">جهاز سطح المكتب عن بعد</string>
+    <string name="companion_settings_subtitle">التحكم في سطح مكتب Wave على الشبكة المحلية الخاصة بك</string>
+    <string name="companion_back">الرجوع</string>
+    <string name="companion_connected">متصل بـ %1$s</string>
+    <string name="companion_connecting">الاتصال بـ %1$s</string>
+    <string name="companion_forget">نسيان سطح المكتب</string>
+    <string name="companion_pair_instructions">على جهاز الكمبيوتر الخاص بك، افتح إعدادات LastWave → التكاملات > عن بعد سطح المكتب وإظهار رمز QR المقترن. قم بتوصيل كلا الجهازين بنفس الشبكة.</string>
+    <string name="companion_scan">Scan QR code</string>
+    <string name="companion_scan_prompt">مسح رمز QR المعروض على سطح المكتب LastWave</string>
+    <string name="companion_manual_pair">أدخل الرمز يدوياً</string>
+    <string name="companion_code">Pairing code</string>
+    <string name="companion_pair">إقران</string>
+    <string name="companion_pairing">Pairing…</string>
+    <string name="companion_invalid_code">أدخل رمز الاقتران بأكمله المعروض على سطح المكتب الخاص بك.</string>
+    <string name="companion_expired_code">هذا الرمز غير صالح أو انتهت صلاحيته. قم بإنشاء واحد جديد على سطح المكتب الخاص بك.</string>
+    <string name="companion_pairing_revoked">ألغى سطح المكتب هذا الاقتران. أنشئ رمز اقتران جديد لإعادة الاتصال.</string>
+    <string name="companion_desktop_unreachable">تعذر الوصول إلى سطح مكتب LastWave. تأكد من أنه مفتوح وكلا الجهازين على نفس الشبكة.</string>
+    <string name="companion_certificate_changed">هوية سطح المكتب لا تتطابق مع الإقران. تحقق من العنوان والإقران مرة أخرى من سطح المكتب الخاص بك.</string>
+    <string name="companion_selection_changed">تغير هذا التحديد على سطح المكتب. حاول مرة أخرى من قائمة الانتظار المحدثة أو البحث.</string>
+    <string name="companion_up_next">أعلى من التالي</string>
+    <string name="companion_queue_empty">قائمة انتظار سطح المكتب فارغة.</string>
+    <string name="companion_add_tracks">إضافة مسارات</string>
+    <string name="companion_search_label">البحث عن مسارات على سطح المكتب</string>
+    <string name="companion_search">البحث</string>
+    <string name="companion_search_empty">لم يتم العثور على مسار.</string>
+    <string name="companion_queue_add">إضافة</string>
+    <string name="companion_seek">موضع التشغيل</string>
+    <string name="companion_volume">مستوى صوت سطح المكتب</string>
+    <string name="companion_no_track">لا يوجد شيء يعمل على سطح المكتب</string>
+    <string name="companion_buffering">جارٍ التخزين…</string>
+    <string name="companion_previous">المسار السابق</string>
+    <string name="companion_next">المسار التالي</string>
+    <string name="companion_play">تشغيل</string>
+    <string name="companion_pause">إيقاف</string>
+</resources>
