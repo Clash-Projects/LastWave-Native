@@ -395,6 +395,7 @@
     <string name="stats_no_albums">Não há classificações de álbum disponíveis para este intervalo.</string>
     <string name="stats_no_genres">Não há classificações de gênero disponíveis para esta faixa.</string>
     <!-- Keep mood resources in a source file collected by Crowdin. -->
+    <string name="moods_title">Moods &amp; genres</string>
     <string name="moods_open_all">Procure todos os humores e gêneros</string>
     <string name="moods_load_failed">Não foi possível carregar esta página. Tente novamente.</string>
     <string name="moods_empty">Nada aqui agora. Tente novamente mais tarde.</string>
