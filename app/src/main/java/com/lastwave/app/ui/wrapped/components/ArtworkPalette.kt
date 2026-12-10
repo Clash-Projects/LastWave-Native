@@ -51,13 +51,15 @@ fun rememberSlidePalette(artworkUrl: String?, preset: SlidePalette, presetHue: F
 private fun SlidePalette.fromSchemes(hue: Float): SlidePalette {
     val main = schemeFor(hue)
     return copy(
-        base = main.surface,
+        // Tinted deep base instead of the app's near-black surface, so slides don't read blackish.
+        base = Color(android.graphics.Color.parseColor(hexOf(norm(containerSafe(hue)), 0.55f, 0.11f))),
+        // Glows stay close to the cover hue (±25°) so they never drift into an unrelated colour.
         stops = Triple(
-            schemeFor(containerSafe(hue)).primaryContainer.vivid(0.62f, 0.34f),
-            schemeFor(containerSafe(hue + 40f)).primaryContainer.vivid(0.58f, 0.31f),
-            schemeFor(containerSafe(hue - 50f)).primaryContainer.vivid(0.58f, 0.31f),
+            schemeFor(containerSafe(hue)).primaryContainer.vivid(0.74f, 0.40f),
+            schemeFor(containerSafe(hue + 25f)).primaryContainer.vivid(0.70f, 0.37f),
+            schemeFor(containerSafe(hue - 25f)).primaryContainer.vivid(0.70f, 0.37f),
         ),
-        accent = main.primary.vivid(0.78f, 0.78f),
+        accent = main.primary.vivid(0.86f, 0.74f),
         accentMuted = main.primary.copy(alpha = 0.28f),
         fg = main.onSurface,
         fgMuted = main.onSurfaceVariant,
@@ -70,14 +72,13 @@ private fun schemeFor(hue: Float): ColorScheme {
     return schemeCache.getOrPut(h.roundToInt()) { Md3SchemeBuilder.buildDarkScheme(hexOf(h, 0.72f, 0.5f), amoled = false) }
 }
 
-/** Dark container tones of orange, yellow and olive hues read as brown; move them to red or green. */
-private fun containerSafe(hue: Float): Float {
+/**
+ * Dark container tones of orange, yellow and olive hues read as brown; move them to a warm red-orange.
+ * Never to green: that turned yellow and orange covers lime.
+ */
+internal fun containerSafe(hue: Float): Float {
     val h = norm(hue)
-    return when (h) {
-        in 16f..52f -> 6f
-        in 52f..96f -> 128f
-        else -> h
-    }
+    return if (h in 16f..96f) 8f else h
 }
 
 /**
