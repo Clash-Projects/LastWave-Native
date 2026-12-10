@@ -3545,15 +3545,17 @@ class MusicPlayer @Inject constructor(
         }
     }
 
-    fun resume() = onMain {
+    fun resume() = resumeFrom(null)
+
+    private fun resumeFrom(heldPositionMs: Long?) = onMain {
         cancelPauseFade()
         exclusiveUsbOutput.setPaused(false)
         if (isCasting) {
-            castPlayback?.play()
+            castPlayback?.play(heldPositionMs ?: 0L)
             return@onMain
         }
         ensureForegroundService()
-        if (retryInterruptedPlayback()) return@onMain
+        if (retryInterruptedPlayback(heldPositionMs)) return@onMain
         val pendingCurrent = _state.value.current
         val pausedMediaId = pausedResolutionMediaId
         if (pausedMediaId != null) {
@@ -3568,7 +3570,7 @@ class MusicPlayer @Inject constructor(
             pausedResolutionMediaId = null
 
             if (pausedIndex != null) {
-                resolveAndPlayQueueItem(pausedIndex)
+                resolveAndPlayQueueItem(pausedIndex, heldPositionMs)
                 return@onMain
             }
         }
@@ -3576,7 +3578,7 @@ class MusicPlayer @Inject constructor(
             val q = _state.value.queue.ifEmpty { listOf(pendingCurrent) }
             val idx = _state.value.currentIndex.coerceIn(q.indices)
             // After a stop, continue where the song was instead of at 0:00.
-            val startAt = resumeAfterStopPositionMs ?: _state.value.positionMs
+            val startAt = heldPositionMs ?: resumeAfterStopPositionMs ?: _state.value.positionMs
             resumeAfterStopPositionMs = null
             startResolvedQueuePlayback(
                 tracks = q,
@@ -3602,7 +3604,7 @@ class MusicPlayer @Inject constructor(
         val needsResolution = !hasNonPlaceholderUri || isDead || hasError
         if (needsResolution && player.currentMediaItemIndex in 0 until player.mediaItemCount) {
             _state.update { it.copy(error = null) }
-            resolveAndPlayQueueItem(player.currentMediaItemIndex)
+            resolveAndPlayQueueItem(player.currentMediaItemIndex, heldPositionMs)
             return@onMain
         }
         if (player.playbackState == Player.STATE_IDLE) player.prepare()
@@ -3636,12 +3638,16 @@ class MusicPlayer @Inject constructor(
                 player.playbackSuppressionReason == Player.PLAYBACK_SUPPRESSION_REASON_NONE)))
         if (!wantedPlayback) return null
         pauseTransport(animate = false)
+        val position = if (!casting && playerDelegate.isInitialized() && isCurrentMediaMatch(player, before.current)) {
+            currentPositionMs()
+        } else before.positionMs
+        val seekStamp = lastSeekAtElapsedMs
         val generation = playRequestGeneration.get()
         return {
             val now = _state.value
             if (!now.isPlaying && isCasting == casting && playRequestGeneration.get() == generation &&
-                now.current?.mediaIdKey() == mediaId
-            ) resume()
+                now.current?.mediaIdKey() == mediaId && lastSeekAtElapsedMs == seekStamp
+            ) resumeFrom(if (casting) now.positionMs else position)
         }
     }
 
@@ -3765,7 +3771,7 @@ class MusicPlayer @Inject constructor(
     }
 
     @MainThread
-    private fun retryInterruptedPlayback(): Boolean {
+    private fun retryInterruptedPlayback(heldPositionMs: Long?): Boolean {
         val snapshot = _state.value
         val track = snapshot.current ?: return false
         if (snapshot.error == null || track.isLocalTrack()) return false
@@ -3774,7 +3780,7 @@ class MusicPlayer @Inject constructor(
         startResolvedQueuePlayback(
             tracks = queue,
             selectedIndex = snapshot.currentIndex.coerceIn(queue.indices),
-            startPositionMs = snapshot.positionMs,
+            startPositionMs = heldPositionMs ?: snapshot.positionMs,
             sourceLabel = snapshot.sourceLabel,
             endlessDiscover = snapshot.isEndlessQueue,
             startShuffled = snapshot.shuffleEnabled,
