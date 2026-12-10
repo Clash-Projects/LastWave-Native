@@ -14,6 +14,7 @@
     <string name="ui_sync_history_to_local" formatted="false">"Συγχρονισμός ιστορικού με τοπικά"</string>
     <string name="ui_unable_to_read_this_image" formatted="false">"Αδυναμία ανάγνωσης αυτής της εικόνας"</string>
     <string name="set_display_and_offline">"Εμφάνιση &amp; Offline"</string>
+    <string name="set_bg_and_colors">"Background &amp; Colors"</string>
     <string name="player_value_selected">"%1$s επιλέχθηκε"</string>
     <string name="set_library_sub">"Τα τραγούδια %1$s κατεβασμένα • Εισαγωγές, διάταξη αρχικής οθόνης"</string>
     <string name="player_value_already_added">"%1$s • Προστέθηκε ήδη"</string>
@@ -28,6 +29,7 @@
     <string name="set_collaboration_and_social" formatted="false">"Συνεργασία &amp; Κοινωνική"</string>
     <string name="set_collapse_app_icons" formatted="false">"Σύμπτυξη εικονιδίων εφαρμογών"</string>
     <string name="set_collapse_transition_duration" formatted="false">"Σύμπτυξη διάρκειας μετάβασης"</string>
+    <string name="set_controls_and_layout" formatted="false">"Controls &amp; Layout"</string>
     <string name="set_dsd_output_mode" formatted="false">"Λειτουργία Εξόδου Dsd"</string>
     <string name="set_decimate_to_32_bit_float_pcm" formatted="false">"Δεκαδικός σε 32-bit επιπλεόντων PCM"</string>
     <string name="usb_direct_sub" formatted="false">"Άμεση bit-τέλεια ροή σε DAC USB"</string>
@@ -39,12 +41,15 @@
     <string name="search_local_match" formatted="false">"ΤΟΠΙΚΟ ΜΗΤΡΩΟ"</string>
     <string name="player_lyrics" formatted="false">"ΣΤΙΧΟΙ"</string>
     <string name="set_line_by_line_synced_lyrics" formatted="false">"Γραμμή-από-γραμμή συγχρονισμένοι στίχοι"</string>
+    <string name="set_lyrics_and_sync" formatted="false">"Lyrics &amp; Sync"</string>
+    <string name="player_lyrics_size_value_percent">"Lyrics size: %1$s%%"</string>
     <string name="player_minimize_player" formatted="false">"Ελαχιστοποίηση παίκτη"</string>
     <string name="set_monet_color_presets" formatted="false">"Προεπιλογές Χρωμάτων Monet"</string>
     <string name="set_monet_color" formatted="false">"Δυναμικό Χρώμα Monet"</string>
     <string name="set_mono" formatted="false">"Μονόχρωμο"</string>
     <string name="common_player_heading" formatted="false">"ΤΩΡΑ ΠΑΙΧΝΙΔΙΑ"</string>
     <string name="set_bg_style" formatted="false">"Παίζοντας Φόντο"</string>
+    <string name="set_output_and_loudness" formatted="false">"Output &amp; Loudness"</string>
     <string name="player_playing_queue" formatted="false">"ΧΡΟΝΟΣ ΠΑΙΧΝΙΔΙΟΥ"</string>
     <string name="set_sync_status">"Κάτοπτρο λιστών αναπαραγωγής στο λογαριασμό σας • συγχρονισμένος με %1$s"</string>
     <string name="set_karaoke_sub" formatted="false">"Συγχρονισμός &amp; karaoke σε πραγματικό χρόνο"</string>
@@ -68,10 +73,14 @@
     <string name="set_color_sub">%1$s · προκαθορισμένα και προσαρμοσμένα χρώματα</string>
     <string name="set_value_with_detail">%1$s (%2$s)</string>
     <string name="set_import_lastfm_sub">Εισαγωγή Last.fm scrobbles στο ListenBrainz</string>
+    <string name="local_duration_hours_min">%1$sh %2$sm</string>
+    <string name="local_duration_min">%1$s min</string>
     <string name="pl_artist_album_track_count">"%1$s άλμπουμ • %2$s"</string>
     <string name="player_value_best_for_smooth_sync">"%1$s • Καλύτερο για ομαλό συγχρονισμό"</string>
     <string name="set_value_lossless_and_youtube">"%1$s • Απώλεια &amp; Youtube"</string>
+    <string name="pl_value_queued_next">"%1$s queued next"</string>
     <string name="common_value_songs">"Τραγούδια %1$s"</string>
+    <string name="common_value_tracks">"%1$s tracks"</string>
     <string name="common_1_song" formatted="false">"1 τραγούδι"</string>
     <string name="common_1_track" formatted="false">"1 κομμάτι"</string>
     <string name="set_active_custom_dj_blend_value_s">"Ενεργό • Προσαρμοσμένο μείγμα DJ (%1$ss)"</string>
@@ -122,6 +131,7 @@
     <string name="profile_clashprojects_support" formatted="false">"Υποστήριξη ClashProjects"</string>
     <string name="player_close_video" formatted="false">"Κλείσιμο βίντεο"</string>
     <string name="player_close_video_show_album_art" formatted="false">"Κλείσιμο βίντεο, εμφάνιση εξώφυλλου άλμπουμ"</string>
+    <string name="profile_community_and_discussions" formatted="false">"Community &amp; discussions"</string>
     <string name="set_connect_an_account_first" formatted="false">"Συνδέστε πρώτα έναν λογαριασμό"</string>
     <string name="set_account" formatted="false">"Σύνδεση Λογαριασμού Spotify"</string>
     <string name="mod_connect_sub" formatted="false">"Συνδεθείτε με την προσωπική ή προσαρμοσμένη διεύθυνση URL του Addon server σας"</string>
@@ -188,7 +198,7 @@
     <string name="auth_lastfm_password_privacy_sub" formatted="false">"Το Last.fm επιτρέπει μόνο scrobbling μέσω υπογεγραμμένης συνεδρίας και ο μόνος τρόπος για να αποκτήσετε ένα χωρίς πρόγραμμα περιήγησης είναι με τον κωδικό πρόσβασής σας. Αποστέλλεται μία φορά, απευθείας στο Last.fm μέσω HTTPS, και δεν αποθηκεύτηκε ποτέ."</string>
     <string name="set_sync_retry" formatted="false">"Το τελευταίο πέρασμα απέτυχε - θα ξαναπροσπαθήσει αυτόματα"</string>
     <string name="profile_lastwave_discord" formatted="false">"LastWave Discord"</string>
-    <string name="haptics_vocals_sub" formatted="false">"Φράση φωνητικών μολύβδου · 300-3,200 Hz"</string>
+    <string name="haptics_vocals_sub" formatted="false">"Φράση κύριων φωνητικών · 300–3.200 Hz"</string>
     <string name="player_likely_match" formatted="false">" • πιθανό ταίριασμα"</string>
     <string name="player_linked" formatted="false">"Συνδεδεμένο"</string>
     <string name="jam_listen_together" formatted="false">"ΑΚΟΥΣΤΕ ΤΟΥΓΑΛΟ"</string>
@@ -247,10 +257,12 @@
     <string name="pl_search_playlists" formatted="false">"Αναζήτηση λιστών αναπαραγωγής..."</string>
     <string name="set_search_songs_artists_albums" formatted="false">"Αναζήτηση τραγουδιών, καλλιτεχνών, άλμπουμ..."</string>
     <string name="player_searching_youtube_for_value">"Αναζήτηση στο YouTube για %1$s…"</string>
+    <string name="set_download_format_sub" formatted="false">"Select offline audio resolution &amp; bit depth"</string>
     <string name="set_sync_playlists_sub" formatted="false">"Επιλεγμένες λίστες αναπαραγωγής καθρέφτη στο λογαριασμό σας, 24/7"</string>
     <string name="set_services_and_add_ons" formatted="false">"Υπηρεσίες &amp; Πρόσθετα"</string>
     <string name="set_session_token" formatted="false">"Διακριτικό Συνεδρίας"</string>
     <string name="set_account_sub" formatted="false">"Συνδεθείτε για να ενεργοποιήσετε την επίσημη Spotify Canvas βίντεο βρόχους &amp; βιβλιοθήκη συγχρονισμού"</string>
+    <string name="set_crossfade_time">"Smooth transition between tracks • %1$s sec"</string>
     <string name="set_spatial_audio_sub" formatted="false">"Χωρικό Immersive Audio • Master Audio"</string>
     <string name="player_speed_and_pitch" formatted="false">"Ταχύτητα &amp; Πίσσα"</string>
     <string name="set_spotify_account" formatted="false">"Λογαριασμός Spotify"</string>
@@ -306,6 +318,7 @@
     <string name="player_video_search_failed" formatted="false">"Η αναζήτηση βίντεο απέτυχε"</string>
     <string name="player_vocals_only" formatted="false">"Μόνο φωνητικά"</string>
     <string name="player_audio_sub" formatted="false">"Όγκος, άνευ ραφής μεταβάσεις &amp; ταχύτητα"</string>
+    <string name="auth_browser_wait" formatted="false">"Waiting for approval in the browser…"</string>
     <string name="set_radio_on_sub" formatted="false">"Όταν τελειώσει η ουρά, συνεχίστε να παίζετε παρόμοια τραγούδια"</string>
     <string name="player_whole_song" formatted="false">"Όλο το τραγούδι"</string>
     <string name="set_wifi_streaming_quality_label" formatted="false">"Ποιότητα ροής Wi-Fi"</string>
@@ -366,6 +379,7 @@
     <string name="stats_heatmap_hint">Ημερήσια δραστηριότητα ακρόασης κατά τη διάρκεια των τελευταίων 3 μηνών.</string>
     <string name="stats_less">Λιγότερα</string>
     <string name="stats_more">Περισσότερα</string>
+    <string name="stats_consistency">Rhythm &amp; Consistency</string>
     <string name="stats_consistency_hint">Ανάλυση εμπνευσμένης ροής Sleep tracker</string>
     <string name="stats_score">Βαθμολογία</string>
     <string name="stats_avg_session_title">Μέσος Όρος Συνεδρίας</string>
@@ -374,6 +388,7 @@
     <string name="stats_stages">Στάδια Ακρόασης</string>
     <string name="stats_stages_hint">Βαθιά εστίαση εναντίον καθημερινής ροής εναντίον ανακάλυψης</string>
     <string name="stats_session_rate">%1$d (%2$s/ημέρα)</string>
+    <string name="stats_rotation_count">%1$d tracks · %2$s avg plays</string>
     <string name="stats_top_track">Κορυφαίο κομμάτι (%1$d%%)</string>
     <string name="stats_no_songs">Δεν υπάρχουν διαθέσιμες κατατάξεις τραγουδιού για αυτό το εύρος.</string>
     <string name="stats_no_artists">Δεν υπάρχουν διαθέσιμες κατατάξεις καλλιτέχνη για αυτό το εύρος.</string>
