@@ -10,8 +10,8 @@ import androidx.media3.common.C
  * protocol so external equalizer apps (Wavelet, Poweramp EQ, …) and OEM
  * Dolby panels can attach to LastWave playback.
  *
- * Inactive by default: [setModeActive] follows the "System Audio Effects"
- * setting combined with route state (bypass routes suspend it). Every
+ * Active on every mixer route: [setModeActive] follows route state (bypass
+ * routes, where effects cannot apply, suspend it). Every
  * broadcast is fire-and-forget and exception-proof — a missing effect panel
  * or a hostile ROM must never disturb playback.
  */
@@ -28,14 +28,12 @@ class SystemEffectsBridge(private val appContext: Context) {
         publishIfNeededLocked()
     }
 
-    /** Effective mode (pref ON and on a mixer route). Publishes or retracts. */
+    /** True on a mixer route, false on bypass routes. Publishes or retracts. */
     @Synchronized
     fun setModeActive(active: Boolean) {
-        if (modeActive == active && active) {
-            // Re-announce: some panels only catch the broadcast while open.
-            publishIfNeededLocked(force = true)
-            return
-        }
+        // Called on every settings write: re-announcing an unchanged session makes
+        // external equalizers detach and reattach mid-song.
+        if (modeActive == active) return
         modeActive = active
         publishIfNeededLocked()
     }
@@ -47,12 +45,12 @@ class SystemEffectsBridge(private val appContext: Context) {
         modeActive = false
     }
 
-    private fun publishIfNeededLocked(force: Boolean = false) {
+    private fun publishIfNeededLocked() {
         if (!modeActive || lastSessionId == C.AUDIO_SESSION_ID_UNSET) {
             closePublishedLocked()
             return
         }
-        if (!force && publishedSessionId == lastSessionId) return
+        if (publishedSessionId == lastSessionId) return
         closePublishedLocked()
         val open = Intent(AudioEffect.ACTION_OPEN_AUDIO_EFFECT_CONTROL_SESSION).apply {
             putExtra(AudioEffect.EXTRA_AUDIO_SESSION, lastSessionId)

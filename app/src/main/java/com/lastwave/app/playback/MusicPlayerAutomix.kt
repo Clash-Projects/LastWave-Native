@@ -526,7 +526,14 @@ internal fun MusicPlayer.updateBitPerfectState() {
      * re-pushes the user's DSP prefs (collectors only fire on change).
      */
 internal fun MusicPlayer.updateSystemEffectsState() {
-        val bypassRoute = nativeBitPerfectApplied || usbExclusiveSinkActive
+        // nativeBitPerfectApplied only says the last request stuck, including a request to turn
+        // bypass OFF; counting that as a bypass route hid the session on the normal mixer route.
+        val nativeBypass = nativeBitPerfectApplied && bitPerfectEnabled && !isSpatialAudioCodec(_state.value.audioCodec)
+        val bypassRoute = nativeBypass || usbExclusiveSinkActive
+        // Equalizer apps (Poweramp EQ, Wavelet, OEM panels) only see players that announce
+        // their session, so announce on every mixer route. The pref below only decides
+        // whether the in-app DSP goes flat to leave the sound to them.
+        runCatching { systemEffectsBridge.setModeActive(!bypassRoute) }
         val effective = systemEffectsModePref && !bypassRoute
         if (effective == systemEffectsEffective) return
         systemEffectsEffective = effective
@@ -562,7 +569,6 @@ internal fun MusicPlayer.updateSystemEffectsState() {
         }
         runCatching { audioEffectsEngine.setSystemEffectsActive(effective) }
         runCatching { secondaryEffects?.setSystemEffectsActive(effective) }
-        runCatching { systemEffectsBridge.setModeActive(effective) }
         android.util.Log.i(
             "MusicPlayer",
             "SYSTEM EFFECTS effective=$effective (pref=$systemEffectsModePref bypassRoute=$bypassRoute)",
