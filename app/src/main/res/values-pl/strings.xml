@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Ostatnia fala</string>
+    <string name="app_name">LastWave</string>
     <string name="widget_name">Odtwarzacz LastWave</string>
     <string name="widget_description">Praca, szczegóły śladu i kontrola odtwarzania dla każdej aplikacji multimedialnej</string>
     <string name="widget_obsidian_name">Szkło Obsydianu LastWave</string>
@@ -474,7 +474,7 @@
     <string name="signal_detail_usb_ok_accepts">DAC USB — %1$s • DAC akceptuje %2$d Hz</string>
     <string name="signal_detail_usb_ok_rejects">DAC USB — %1$s • %2$d Hz poza deskryptorem DAC</string>
     <!-- Queue + notification accessibility -->
-    <string name="queue_rearrange_hint">Długie naciśnięcie &lt;unk&gt; &lt;unk&gt; aby zmienić kolejność</string>
+    <string name="queue_rearrange_hint">Przytrzymaj ⋮⋮, aby zmienić kolejność</string>
     <string name="queue_drag_hint">Przeciągnij, aby zmienić kolejność</string>
     <string name="queue_clear_title">Wyczyścić kolejkę?</string>
     <string name="queue_clear_message">Usunąć wszystkie utwory z wyjątkiem aktualnie odtwarzanych?</string>
@@ -522,7 +522,7 @@
     <string name="local_tab_artists">Artyści</string>
     <string name="local_tab_folders">Foldery</string>
     <string name="local_tab_playlists">Listy odtwarzania</string>
-    <string name="local_sort_title">Rozporządzenie Rady (EWG) nr 2658/87 z dnia 23 lipca 1987 r. w sprawie nomenklatury taryfowej i statystycznej oraz w sprawie Wspólnej Taryfy Celnej (Dz.U. L 256 z 7.9.1987, s. 1).</string>
+    <string name="local_sort_title">Tytuł</string>
     <string name="local_sort_artist">Artysta</string>
     <string name="local_sort_album">Album</string>
     <string name="local_sort_track_number">Ścieżka #</string>
@@ -634,6 +634,7 @@
     <string name="details_not_downloaded">Nie pobrano</string>
     <string name="details_listening_stats">Statystyki słuchania</string>
     <string name="details_your_scrobbles">Twoje krobki</string>
+    <string name="details_plays_count">%1$s plays</string>
     <string name="details_zero_plays">0 odtworzeń</string>
     <string name="details_last_played">Ostatnio odtwarzane</string>
     <string name="details_in_library">W bibliotece</string>
@@ -868,6 +869,7 @@
     <string name="feed_play_cd">Odtwórz</string>
     <string name="feed_start_radio_cd">Uruchamianie radia</string>
     <string name="feed_more_cd">Więcej opcji dla %1$s</string>
+    <string name="feed_play_title_cd">Play %1$s</string>
     <string name="feed_open_artist_cd">Otwórz %1$s</string>
     <string name="feed_artist_radio">Radio wykonawcy</string>
     <string name="feed_shuffle_title_cd">Losowo %1$s</string>
@@ -1139,6 +1141,7 @@
     <string name="toast_backup_ok">Kopia zapasowa zapisana pomyślnie (%1$d KB)</string>
     <string name="toast_backup_fail">Kopia zapasowa nie powiodła się: %1$s</string>
     <string name="toast_backup_empty">Tworzenie kopii zapasowej nie powiodło się: puste dane</string>
+    <string name="toast_import_matching">Matching and importing %1$s songs…</string>
     <string name="toast_import_result">Zaimportowano „%1$s”: %2$d utworów, %3$d pominięto</string>
     <string name="toast_import_fail">Importowanie nie powiodło się: %1$s</string>
     <string name="toast_excl_cleared">Historia wykluczeń wyczyszczona</string>
