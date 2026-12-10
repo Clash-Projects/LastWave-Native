@@ -4,6 +4,7 @@ import android.app.Application
 import android.app.ActivityManager
 import android.content.Context
 import android.os.SystemClock
+import coil.Coil
 import coil.EventListener
 import coil.ImageLoader
 import coil.ImageLoaderFactory
@@ -17,6 +18,7 @@ import com.lastwave.app.data.local.CacheStoragePolicy
 import com.lastwave.app.data.local.SettingsPreferences
 import com.lastwave.app.performance.PerformanceMode
 import com.lastwave.app.performance.PerformanceModeResolver
+import com.lastwave.app.performance.PerformancePolicy
 import com.lastwave.app.data.repository.ThemeRepository
 import com.lastwave.app.widget.WidgetUpdater
 import dagger.hilt.android.HiltAndroidApp
@@ -214,6 +216,19 @@ class LastWaveApplication : Application(), ImageLoaderFactory {
         }
     }
 
+    /**
+     * Rebuilds and installs the shared Coil [ImageLoader] immediately when the user
+     * changes Performance Mode in Settings, clearing the previous memory cache so
+     * Lite mode memory and request limits take effect without waiting for a restart.
+     */
+    fun applyPerformanceMode(mode: PerformanceMode) {
+        val policy = PerformanceModeResolver.policyFor(mode, this)
+        val previousLoader = cacheTrackingImageLoader
+        val updatedLoader = buildImageLoader(policy)
+        Coil.setImageLoader(updatedLoader)
+        runCatching { previousLoader?.memoryCache?.clear() }
+    }
+
     @OptIn(ExperimentalCoilApi::class)
     override fun newImageLoader(): ImageLoader {
         val performanceMode = runCatching {
@@ -224,6 +239,11 @@ class LastWaveApplication : Application(), ImageLoaderFactory {
             }
         }.getOrDefault(PerformanceMode.AUTO)
         val performancePolicy = PerformanceModeResolver.policyFor(performanceMode, this)
+        return buildImageLoader(performancePolicy)
+    }
+
+    @OptIn(ExperimentalCoilApi::class)
+    private fun buildImageLoader(performancePolicy: PerformancePolicy): ImageLoader {
         val lowRamDevice = performancePolicy.isLiteMode
         val imageClient = try {
             okHttpClient.get().newBuilder()

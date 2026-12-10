@@ -98,4 +98,93 @@ class PerformanceModeTest {
         assertNull(full.maxArtworkDecodePx)
         assertFalse(full.useRgb565ForOpaqueArtwork)
     }
+
+    @Test
+    fun `resolveArtworkDecodeDimensions never enlarges small thumbnails in lite mode`() {
+        val liteCap = PerformancePolicy.LITE.maxArtworkDecodePx
+
+        // Small 40dp thumbnail (~120px) with no explicit decodeSizePx keeps its measured size.
+        assertEquals(
+            120 to 120,
+            PerformanceModeResolver.resolveArtworkDecodeDimensions(
+                requestedDecodeSizePx = null,
+                measuredWidthPx = 120,
+                measuredHeightPx = 120,
+                maxArtworkDecodePx = liteCap,
+            ),
+        )
+
+        // Unmeasured layout returns null so Coil uses its own layout-measured size.
+        assertNull(
+            PerformanceModeResolver.resolveArtworkDecodeDimensions(
+                requestedDecodeSizePx = null,
+                measuredWidthPx = 0,
+                measuredHeightPx = 0,
+                maxArtworkDecodePx = liteCap,
+            ),
+        )
+
+        // Large hero (> 512px) with no explicit decodeSizePx is capped to 512px per axis.
+        assertEquals(
+            512 to 512,
+            PerformanceModeResolver.resolveArtworkDecodeDimensions(
+                requestedDecodeSizePx = null,
+                measuredWidthPx = 1080,
+                measuredHeightPx = 1080,
+                maxArtworkDecodePx = liteCap,
+            ),
+        )
+
+        // Explicit decodeSizePx smaller than cap is preserved; larger is capped.
+        assertEquals(
+            160 to 160,
+            PerformanceModeResolver.resolveArtworkDecodeDimensions(
+                requestedDecodeSizePx = 160,
+                measuredWidthPx = 160,
+                measuredHeightPx = 160,
+                maxArtworkDecodePx = liteCap,
+            ),
+        )
+        assertEquals(
+            512 to 512,
+            PerformanceModeResolver.resolveArtworkDecodeDimensions(
+                requestedDecodeSizePx = 1024,
+                measuredWidthPx = 1024,
+                measuredHeightPx = 1024,
+                maxArtworkDecodePx = liteCap,
+            ),
+        )
+
+        // Full mode (no cap) leaves absent decodeSizePx untouched and preserves explicit sizes.
+        assertNull(
+            PerformanceModeResolver.resolveArtworkDecodeDimensions(
+                requestedDecodeSizePx = null,
+                measuredWidthPx = 1080,
+                measuredHeightPx = 1080,
+                maxArtworkDecodePx = PerformancePolicy.FULL.maxArtworkDecodePx,
+            ),
+        )
+        assertEquals(
+            1024 to 1024,
+            PerformanceModeResolver.resolveArtworkDecodeDimensions(
+                requestedDecodeSizePx = 1024,
+                measuredWidthPx = 1024,
+                measuredHeightPx = 1024,
+                maxArtworkDecodePx = PerformancePolicy.FULL.maxArtworkDecodePx,
+            ),
+        )
+    }
+
+    @Test
+    fun `switching between full and lite updates coil and canvas policy`() {
+        val before = PerformanceModeResolver.policyFor(PerformanceMode.FULL, flagshipProfile)
+        val after = PerformanceModeResolver.policyFor(PerformanceMode.LITE, flagshipProfile)
+
+        assertTrue(before.allowLiveCanvasVideo)
+        assertFalse(after.allowLiveCanvasVideo)
+        assertTrue(before.allowHeavyBlur)
+        assertFalse(after.allowHeavyBlur)
+        assertTrue(after.coilMemoryCachePercent < before.coilMemoryCachePercent)
+        assertTrue(after.coilMaxRequestsPerHost < before.coilMaxRequestsPerHost)
+    }
 }

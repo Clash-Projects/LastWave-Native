@@ -51,6 +51,7 @@ import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import com.lastwave.app.data.canvas.CANVAS_UA
 import com.lastwave.app.data.canvas.CanvasArtwork
 import com.lastwave.app.data.canvas.CanvasCache
+import com.lastwave.app.performance.LocalPerformancePolicy
 import kotlinx.coroutines.delay
 import java.util.Locale
 
@@ -80,6 +81,14 @@ fun CanvasArtworkPlayer(
     bottomFadeEndPx: Float? = null,
     pausedForTransition: Boolean = false,
 ) {
+    if (!LocalPerformancePolicy.current.allowLiveCanvasVideo) {
+        DisposableEffect(Unit) {
+            onRenderedChanged(false)
+            onCoverChanged(0f)
+            onDispose { }
+        }
+        return
+    }
     val appContext = LocalContext.current
 
     // The retained player and TextureView callbacks must keep the same state delegates across songs.

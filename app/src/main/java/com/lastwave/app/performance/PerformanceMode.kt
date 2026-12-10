@@ -209,6 +209,33 @@ object PerformanceModeResolver {
 
     fun policyFor(mode: PerformanceMode, context: Context): PerformancePolicy =
         policyFor(mode, readDeviceProfile(context))
+
+    /**
+     * Computes target artwork decode dimensions without enlarging smaller thumbnails.
+     *
+     * - When [requestedDecodeSizePx] is provided, caps it at [maxArtworkDecodePx] if set.
+     * - When [requestedDecodeSizePx] is absent and [maxArtworkDecodePx] is set, preserves
+     *   smaller measured layout sizes (e.g. 40dp rows) and only caps dimensions above the limit.
+     * - Returns null when no explicit size override should be forced on Coil.
+     */
+    fun resolveArtworkDecodeDimensions(
+        requestedDecodeSizePx: Int?,
+        measuredWidthPx: Int,
+        measuredHeightPx: Int,
+        maxArtworkDecodePx: Int?,
+    ): Pair<Int, Int>? {
+        if (requestedDecodeSizePx != null) {
+            val capped = if (maxArtworkDecodePx != null) {
+                minOf(requestedDecodeSizePx, maxArtworkDecodePx)
+            } else {
+                requestedDecodeSizePx
+            }
+            return capped to capped
+        }
+        if (maxArtworkDecodePx == null) return null
+        if (measuredWidthPx <= 0 || measuredHeightPx <= 0) return null
+        return minOf(measuredWidthPx, maxArtworkDecodePx) to minOf(measuredHeightPx, maxArtworkDecodePx)
+    }
 }
 
 val LocalPerformancePolicy = staticCompositionLocalOf { PerformancePolicy.FULL }

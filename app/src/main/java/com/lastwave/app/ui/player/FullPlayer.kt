@@ -475,8 +475,9 @@ internal fun FullPlayer(
     // carries the Animated Album Canvas toggle. The ViewModel nulls canvasState
     // asynchronously, so without this a disabled toggle still paints one frame of
     // motion artwork over the cover.
-    val activeCanvas = remember(canvas, canvasFullBleedEnabled, canvasEnabled) {
-        if (!canvasEnabled) {
+    val performancePolicy = LocalPerformancePolicy.current
+    val activeCanvas = remember(canvas, canvasFullBleedEnabled, canvasEnabled, performancePolicy.allowLiveCanvasVideo) {
+        if (!canvasEnabled || !performancePolicy.allowLiveCanvasVideo) {
             null
         } else {
             val tall = canvas?.tallUrl
@@ -490,7 +491,7 @@ internal fun FullPlayer(
         }
     }
     val canvasMotionVisible = activeCanvas != null && !showSyncedVideo && currentTab == FullPlayerTab.NOW_PLAYING
-    val liveCanvasGradientBlur = canvasGradientBlurEnabled && showFullBleed && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
+    val liveCanvasGradientBlur = performancePolicy.allowHeavyBlur && canvasGradientBlurEnabled && showFullBleed && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
     val canvasMotionSource = remember(activeCanvas, track.videoId) { CanvasMotionSource() }
     var canvasAspect by remember(activeCanvas?.url) { mutableFloatStateOf(0f) }
     // How much of the hero the canvas currently covers â€” its own fade-in alpha
@@ -784,7 +785,6 @@ internal fun FullPlayer(
         }
     }
 
-    val performancePolicy = LocalPerformancePolicy.current
     // Unconditional remember keeps composition stable; usage gated by glass flag.
     // Single backdrop, sibling source below — never nest glass or live TextureView inside its capture.
     val playerBackdrop = rememberLayerBackdrop()
@@ -1221,7 +1221,7 @@ internal fun FullPlayer(
                             modifier = Modifier.fillMaxSize().graphicsLayer {
                                 if (liveCanvasGradientBlur) {
                                     renderEffect = canvasGradientEffect
-                                } else if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+                                } else if (performancePolicy.allowHeavyBlur && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
                                     val baseRadius = 28.dp.toPx()
                                     val extraRadius = 6.dp.toPx() * lyricsArtBlur.value
                                     renderEffect = lyricsAreaBlur(
@@ -1537,7 +1537,7 @@ internal fun FullPlayer(
                                         track = track,
                                         state = state,
                                         player = player,
-                                        canvas = if (showSleeveCanvas) activeCanvas ?: canvas else null,
+                                        canvas = if (showSleeveCanvas && performancePolicy.allowLiveCanvasVideo) activeCanvas else null,
                                         resolvedArtworkUrl = resolvedAmbientUrl,
                                         onDoubleTapLike = onArtworkLike,
                                         shownDismissY = shownDismissY,
@@ -1637,7 +1637,7 @@ internal fun FullPlayer(
                                     nowPlayingDesign = nowPlayingDesign,
                                     wavySeekbarEnabled = wavySeekbarEnabled,
                                     showSleeveCanvas = showSleeveCanvas,
-                                    canvas = activeCanvas ?: canvas,
+                                    canvas = if (performancePolicy.allowLiveCanvasVideo) activeCanvas else null,
                                     canvasFullBleed = canvasFullBleedEnabled,
                                     hideArtwork = isFullBleedVideo,
                                     ambientColor = ambientColor,

@@ -17,7 +17,9 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.layout.ContentScale
+import androidx.compose.ui.layout.onSizeChanged
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.unit.IntSize
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil.imageLoader
@@ -26,6 +28,7 @@ import coil.request.ImageRequest
 import coil.transform.Transformation
 import com.lastwave.app.data.artwork.ArtworkNormalizer
 import com.lastwave.app.performance.LocalPerformancePolicy
+import com.lastwave.app.performance.PerformanceModeResolver
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.Dispatchers
@@ -59,12 +62,13 @@ fun ArtworkImage(
 ) {
     val context = LocalContext.current
     val performancePolicy = LocalPerformancePolicy.current
-    val effectiveDecodeSizePx = when {
-        performancePolicy.maxArtworkDecodePx != null && decodeSizePx != null ->
-            minOf(decodeSizePx, performancePolicy.maxArtworkDecodePx)
-        performancePolicy.maxArtworkDecodePx != null -> performancePolicy.maxArtworkDecodePx
-        else -> decodeSizePx
-    }
+    var measuredSize by remember { mutableStateOf(IntSize.Zero) }
+    val effectiveDecodeDimensions = PerformanceModeResolver.resolveArtworkDecodeDimensions(
+        requestedDecodeSizePx = decodeSizePx,
+        measuredWidthPx = measuredSize.width,
+        measuredHeightPx = measuredSize.height,
+        maxArtworkDecodePx = performancePolicy.maxArtworkDecodePx,
+    )
     val key = remember(name, artist) { ArtworkNormalizer.cacheKey(name, artist) }
     // Collect ONLY this row's slot of the shared resolved-map. Collecting the
     // whole map meant every resolution anywhere recomposed every visible
@@ -136,14 +140,19 @@ fun ArtworkImage(
     }
 
     val retainedPainter = lastSuccessfulPainter
-    Box(modifier = modifier, contentAlignment = alignment) {
+    Box(
+        modifier = modifier.onSizeChanged { measuredSize = it },
+        contentAlignment = alignment,
+    ) {
         if (!requestUrl.isNullOrBlank()) {
-            val model = remember(requestUrl, effectiveDecodeSizePx, transformations, performancePolicy, context) {
+            val model = remember(requestUrl, effectiveDecodeDimensions, transformations, performancePolicy, context) {
                 val builder = ImageRequest.Builder(context)
                     .data(requestUrl)
                     .diskCacheKey(requestUrl)
                     .crossfade(if (performancePolicy.isLiteMode) 0 else 300)
-                if (effectiveDecodeSizePx != null) builder.size(effectiveDecodeSizePx)
+                if (effectiveDecodeDimensions != null) {
+                    builder.size(effectiveDecodeDimensions.first, effectiveDecodeDimensions.second)
+                }
                 if (performancePolicy.useRgb565ForOpaqueArtwork && transformations.isEmpty()) {
                     builder.allowRgb565(true)
                 }
