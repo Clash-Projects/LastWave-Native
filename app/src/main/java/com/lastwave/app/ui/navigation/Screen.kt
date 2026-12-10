@@ -25,6 +25,7 @@ sealed class Screen(val route: String) {
         fun createRoute(query: String = "") = if (query.isBlank()) "search" else "search?q=${encodeArg(query)}"
     }
     data object Settings : Screen("settings")
+    data object DesktopRemote : Screen("desktop_companion")
     data object Storage : Screen("storage")
     data object Downloads : Screen("downloads")
     data object ProviderModules : Screen("provider_modules")

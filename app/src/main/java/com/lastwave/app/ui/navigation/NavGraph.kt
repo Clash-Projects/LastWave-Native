@@ -282,7 +282,7 @@ private fun KeptShell(
 
 // Keep the pre-095c7db4 page motion scoped to these screens.
 private val restoredMotionRoutes = setOf(
-    Screen.Settings.route, Screen.ListeningStats.route,
+    Screen.Settings.route, Screen.DesktopRemote.route, Screen.ListeningStats.route,
     Screen.Search.route, Screen.Storage.route,
     Screen.Downloads.route, Screen.ProviderModules.route, Screen.HomeSections.route,
     Screen.ExcludedSongs.route, Screen.YouTubeImport.route, Screen.YouTubeLogin.route,
@@ -451,7 +451,15 @@ private fun RootNavHost(navController: NavHostController) {
                     onOpenSpotifyTokenImport = { navController.navigate(Screen.SpotifyTokenImport.route) },
                     onOpenExternalImport = { navController.navigate(Screen.ExternalPlaylistImport.route) },
                     onOpenJam = { navController.navigate(Screen.Jam.createRoute()) },
+                    onOpenCompanion = { navController.navigate(Screen.DesktopRemote.route) },
                 )
+            }
+        }
+
+        composable(Screen.DesktopRemote.route) { backStackEntry ->
+            val onBack: () -> Unit = { navController.safePopBackStack(backStackEntry) }
+            PredictiveBackScreen(onBack = onBack) {
+                com.lastwave.app.ui.companion.CompanionScreen(onBack = onBack)
             }
         }
 

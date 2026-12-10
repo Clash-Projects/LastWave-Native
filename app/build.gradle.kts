@@ -504,6 +504,7 @@ dependencies {
     implementation(libs.retrofit.core)
     implementation(libs.retrofit.kotlinx.serialization)
     implementation(libs.okhttp.core)
+    implementation("com.journeyapps:zxing-android-embedded:4.3.0")
     implementation(libs.okhttp.logging)
     implementation(libs.jsoup)
 
