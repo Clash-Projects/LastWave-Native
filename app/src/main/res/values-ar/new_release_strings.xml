@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="release_notifications_channel">إصدارات موسيقية جديدة</string>
+    <string name="release_notifications_description">أَغَانٍ جديدة من موجز يوتيوب ميوزك الخاص بك</string>
+    <string name="release_notifications_title">تم إصدار أغانٍ جديدة</string>
+</resources>
