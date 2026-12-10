@@ -3736,7 +3736,7 @@ class MusicPlayer @Inject constructor(
     }
     /** Returns the live sub-millisecond playback position of the active audio player. */
     fun currentPositionMs(): Long {
-        if (Looper.myLooper() == Looper.getMainLooper() && playerDelegate.isInitialized()) {
+        if (!isCasting && Looper.myLooper() == Looper.getMainLooper() && playerDelegate.isInitialized()) {
             return runCatching { player.currentPosition.coerceAtLeast(0L) }.getOrDefault(_state.value.positionMs)
         }
         return _state.value.positionMs
