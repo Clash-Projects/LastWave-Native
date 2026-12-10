@@ -200,6 +200,8 @@
     <string name="settings_canvas_full_bleed_sub">静的トラックとアニメーション トラックの全画面エッジツーエッジ アートワーク</string>
     <string name="settings_canvas_gradient_blur">キャンバス上のグラデーションぼかし（グラデーション）</string>
     <string name="settings_canvas_gradient_blur_sub">キャンバスの下部を周囲の背景のグラデーションにブレンドする</string>
+    <string name="settings_now_playing_media_glass">Liquid Glass for videos &amp; Canvas</string>
+    <string name="settings_now_playing_media_glass_sub">Use Liquid Glass in Now Playing when a music video or animated Canvas is visible, even when app-wide Liquid Glass is off</string>
     <string name="settings_canvas_cellular">キャンバス・オーバー・セルラー</string>
     <string name="settings_canvas_cellular_sub">モバイル データ経由でモーション アートワークをダウンロード (最初のループ後にキャッシュ)</string>
     <string name="settings_section_audio">オーディオとストリーミング</string>
