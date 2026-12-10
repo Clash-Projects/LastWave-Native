@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Dernière vague</string>
+    <string name="app_name">LastWave</string>
     <string name="widget_name">Lecteur LastWave</string>
     <string name="widget_description">Pochette, détails du morceau et contrôles de lecture pour toutes les apps média</string>
     <string name="widget_obsidian_name">LastWave Verre d\'obsidienne</string>
@@ -261,6 +261,7 @@
     <string name="storage_clear_cache">Vider le cache</string>
     <string name="storage_clear_cache_title">Vider les fichiers en cache et l\'audio?</string>
     <string name="storage_clear_cache_message">Cela supprime les images mises en cache et les fichiers audio diffusés. La musique téléchargée restera sur votre appareil.</string>
+    <string name="storage_download_usage">%1$d songs • %2$s</string>
     <string name="storage_delete_downloads">Supprimer la musique téléchargée</string>
     <string name="storage_delete_downloads_title">Supprimer toutes les musiques téléchargées ?</string>
     <string name="storage_delete_downloads_message">Supprimer définitivement toutes les chansons %1$d téléchargées (%2$s) ? Cette action est irréversible.</string>
@@ -396,7 +397,7 @@
     <string name="dl_struct_album_only_title">Album seul</string>
     <string name="dl_struct_album_only_short">Album</string>
     <string name="dl_struct_year_album_title">[Année] Album</string>
-    <string name="dl_struct_year_album_short">[Année] Album</string>
+    <string name="dl_struct_year_album_short">[2025] Album</string>
     <string name="dl_struct_artist_album_singles_title">Artiste / Album + Singles</string>
     <string name="dl_struct_artist_album_singles_short">Artiste/Album+Singles</string>
     <string name="dl_struct_artist_album_singles_flat_title">Artiste / Album (singles à plat)</string>
@@ -418,7 +419,7 @@
     <string name="signal_mode_direct_bt">DIRECT → BLUETOOTH</string>
     <string name="signal_mode_mixer">MIXEUR</string>
     <string name="signal_mode_mixer_eq">MIXEUR + AUTOEQ</string>
-    <string name="signal_resampled_dac">DAC RÉÉCHANTILLONNÉ</string>
+    <string name="signal_resampled_dac">DAC RÉÉCHANTILLONNÉ (LIMITE MAT. 48 kHz)</string>
     <string name="signal_shared_track">AudioTrack partagé</string>
     <string name="signal_direct_track">Sortie USB directe</string>
     <string name="signal_verdict_ok">Chemin bit-perfect vérifié — PCM intact jusqu\'au DAC</string>
@@ -671,6 +672,7 @@
     <string name="menu_sleep_timer">Minuterie de mise en veille</string>
     <string name="menu_custom_timer">Minuterie personnalisée</string>
     <string name="menu_timer_off">Désactivé</string>
+    <string name="menu_timer_minutes">%1$d minutes</string>
     <string name="menu_add_queue">Ajouter à la file d\'attente</string>
     <string name="menu_open_lastfm">Ouvert dans Last.fm</string>
     <string name="menu_copy_link">Copier le lien</string>
@@ -870,6 +872,7 @@
     <string name="feed_artist_radio">Radio d\'artistes</string>
     <string name="feed_shuffle_title_cd">Mélanger %1$s</string>
     <string name="feed_add_queue_title_cd">Ajouter %1$s à la file d\'attente</string>
+    <string name="feed_added_to_queue_toast">Added %1$d song(s) to queue</string>
     <string name="feed_search_music">Rechercher de la musique</string>
     <!-- Home -->
     <string name="home_no_tracks">Aucune piste pour l\'instant</string>
@@ -1083,6 +1086,7 @@
     <string name="set_sys_fx_title">Effets audio du système</string>
     <string name="set_sys_fx_on">Effets externes actifs • EQ intégré à l\'application contourné</string>
     <string name="set_sys_fx_off">Laisser les applications Dolby/égaliseur traiter la lecture</string>
+    <string name="set_clarity_row">%1$s • %2$s</string>
     <string name="set_usb_title">Sortie USB exclusive</string>
     <string name="set_usb_old">Nécessite Android 10 ou version ultérieure</string>
     <string name="set_usb_on">Dirigez usbdevfs vers le DAC • Bit-Perfect l\'active automatiquement</string>
@@ -1252,6 +1256,7 @@
     <string name="ly_word_sync">SYNCHRONISATION DES MOTS</string>
     <string name="ly_line_sync">SYNCHRONISATION DE LIGNE</string>
     <string name="ly_provider_fallback">Paroles</string>
+    <string name="ly_sync_badge">%1$s • %2$s</string>
     <string name="ly_not_synced">Paroles non synchronisées dans le temps</string>
     <string name="ly_instrumental">Instrumental</string>
     <string name="ly_none">Pas de paroles</string>
@@ -1321,6 +1326,7 @@
     <string name="ge_leading_genre">Genre principal</string>
     <string name="ge_relative_strength">Force par rapport à votre meilleur genre</string>
     <string name="ge_beyond_top">Au-delà de votre meilleur genre</string>
+    <string name="ge_strength_percent">%1$d%%</string>
     <string name="ge_updating">Mise à jour des genres</string>
     <string name="ge_tracks">Vos traces</string>
     <string name="ge_discover">En savoir plus</string>
@@ -1406,6 +1412,7 @@
     <string name="sig_xfade_active">Fondu enchaîné actif</string>
     <string name="sig_xfade_off">Pas de fondu / Fondu enchaîné court</string>
     <string name="sig_buffers_value">2x (50 ms, images audio %1$d)</string>
+    <string name="sig_ms_value">%1$d ms</string>
     <string name="settings_section_content">Contenus</string>
     <string name="settings_podcasts">Podcasts</string>
     <string name="settings_podcasts_sub_on">Afficher les étagères de podcast, afficher la recherche des pages et des épisodes</string>
@@ -1415,6 +1422,7 @@
     <string name="podcasts_search_hint">Rechercher des épisodes</string>
     <string name="podcasts_search_empty">Aucun épisode trouvé</string>
     <string name="podcasts_searching">Recherche des épisodes…</string>
+    <string name="podcasts_loading">Loading podcasts…</string>
     <string name="podcasts_load_fail">Impossible de charger les podcasts</string>
     <string name="podcasts_empty">Aucun podcasts disponibles pour le moment</string>
     <string name="podcasts_empty_hint">La navigation sur Podcast peut ne pas être disponible dans cette région.</string>
@@ -1423,6 +1431,7 @@
     <string name="podcast_load_more">Charger plus</string>
     <string name="podcast_resume">Reprendre</string>
     <string name="podcast_play_latest">Lire la dernière fois</string>
+    <string name="podcast_progress_fraction">%1$d%% played</string>
     <!-- AutoEQ -->
     <string name="autoeq_title">AutoEQ</string>
     <string name="autoeq_row_off">Désactivé \u2022 Corrige ton casque avec la base AutoEQ</string>
