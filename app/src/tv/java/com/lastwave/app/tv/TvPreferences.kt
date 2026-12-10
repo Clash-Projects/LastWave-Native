@@ -33,7 +33,6 @@ internal fun tvPreferences(misc: MiscSettings, vm: SettingsViewModel): List<TvPr
     TvPreference("Clarity Atmos Bypass", enabled(misc.clarityAtmosBypass)) { vm.setClarityAtmosBypass(!misc.clarityAtmosBypass) },
     TvPreference("Podcasts Enabled", enabled(misc.podcastsEnabled)) { vm.setPodcastsEnabled(!misc.podcastsEnabled) },
     TvPreference("Stop Playback On Task Removed", enabled(misc.stopPlaybackOnTaskRemoved)) { vm.setStopPlaybackOnTaskRemoved(!misc.stopPlaybackOnTaskRemoved) },
-    TvPreference("Pause On Zero Volume", enabled(misc.pauseOnZeroVolume)) { vm.setPauseOnZeroVolume(!misc.pauseOnZeroVolume) },
     TvPreference("Word By Word Lyrics", enabled(misc.wordByWordLyrics)) { vm.setWordByWordLyrics(!misc.wordByWordLyrics) },
     TvPreference("Lyrics Provider", misc.lyricsProvider.name) { vm.setLyricsProvider(nextEnum(misc.lyricsProvider, LyricsProvider.entries)) },
     TvPreference("Autoplay Similar Enabled", enabled(misc.autoplaySimilarEnabled)) { vm.setAutoplaySimilarEnabled(!misc.autoplaySimilarEnabled) },

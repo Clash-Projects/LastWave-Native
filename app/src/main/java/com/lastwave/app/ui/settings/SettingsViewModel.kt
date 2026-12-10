@@ -885,10 +885,6 @@ class SettingsViewModel @Inject constructor(
         launchSettingsAction("update stop playback on recents setting") {
             settingsPreferences.setStopPlaybackOnTaskRemoved(enabled)
         }
-    fun setPauseOnZeroVolume(enabled: Boolean) =
-        launchSettingsAction("update pause on zero volume setting") {
-            settingsPreferences.setPauseOnZeroVolume(enabled)
-        }
     val persistentShuffle: StateFlow<Boolean> = settingsPreferences.settings
         .map { it.persistentShuffle }
         .withSettingsFallback("persistent shuffle", false)

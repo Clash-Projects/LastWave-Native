@@ -1206,19 +1206,6 @@ fun SettingsScreen(
                         }
                         add { position ->
                             SettingsToggleCard(
-                                icon = Icons.AutoMirrored.Rounded.VolumeOff,
-                                iconContainer = MaterialTheme.colorScheme.tertiaryContainer,
-                                iconTint = MaterialTheme.colorScheme.onTertiaryContainer,
-                                title = stringResource(R.string.settings_pause_on_zero_volume),
-                                subtitle = stringResource(R.string.settings_pause_on_zero_volume_desc),
-                                checked = misc.pauseOnZeroVolume,
-                                onCheckedChange = viewModel::setPauseOnZeroVolume,
-                                position = position,
-                                isHighlighted = (highlightedSettingId == "audio.pause_on_zero_volume"),
-                            )
-                        }
-                        add { position ->
-                            SettingsToggleCard(
                                 icon = Icons.Filled.Shuffle,
                                 iconContainer = MaterialTheme.colorScheme.tertiaryContainer,
                                 iconTint = MaterialTheme.colorScheme.onTertiaryContainer,
