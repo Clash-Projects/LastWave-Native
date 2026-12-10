@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Lastbølge</string>
+    <string name="app_name">LastWave</string>
     <string name="widget_name">LastWave Spiller</string>
     <string name="widget_description">Artwork, spore detaljer og avspillingskontroller for alle medieapper</string>
     <string name="widget_obsidian_name">LastWave Obsidian glass</string>
@@ -57,6 +57,7 @@
     <string name="settings">Innstillinger</string>
     <string name="settings_section_language">Språk</string>
     <string name="settings_language_title">App språk</string>
+    <string name="settings_language_subtitle">%1$s</string>
     <string name="settings_language_dialog_title">Velg språk</string>
     <string name="settings_language_system">System standard</string>
     <string name="settings_language_system_sub">Følg enhetens språk</string>
@@ -71,6 +72,7 @@
     <string name="cookie_login_placeholder">SID=...; __Secure-3PAPISID=...; SAPISID=...</string>
     <string name="cookie_login_paste_clipboard">Lim inn fra utklippstavle</string>
     <string name="cookie_login_connect">Nettverk</string>
+    <string name="cookie_login_connecting">Connecting…</string>
     <string name="settings_yt_sync">Synkronisering over toveis Spilleliste</string>
     <string name="settings_select_playlists">Velg spillelister som skal synkroniseres</string>
     <string name="settings_yt_shown">YouTube Spillelister Viser</string>
@@ -249,6 +251,7 @@
     <string name="settings_section_backup">Sikkerhetskopier &amp; gjenopprett</string>
     <string name="storage_cached_media">Artwork &amp; streamamed lydcache</string>
     <string name="storage_downloaded_music">Lastet ned musikk</string>
+    <string name="storage_cache_usage">%1$s used of %2$s</string>
     <string name="storage_cache_artwork_usage">Kunstverk: %1$s</string>
     <string name="storage_cache_audio_usage">Streamt lyd: %1$s</string>
     <string name="storage_cache_last_cleared">Sist fjernet %1$s • %2$s frigjort</string>
@@ -448,6 +451,7 @@
     <string name="signal_detail_sysvol_scaled">%1$d/%2$d – digital svekking før DAC</string>
     <string name="signal_detail_unreadable">Uleselig</string>
     <string name="signal_detail_mixer_ok">Ingen SRC – mikser ved %1$d Hz</string>
+    <string name="signal_detail_bit_perfect_unavailable">Nominal mixer rate %1$d Hz — bit-perfect mode not configured</string>
     <string name="signal_detail_bit_perfect_configured">Android aksepterte den bit-perfekte USB-utgangskonfigurasjonen</string>
     <string name="signal_detail_usb_exclusive">USB eksklusiv - mixer omgått og DAC eier klokken</string>
     <string name="signal_detail_mixer_not_exclusive">Android mixer bane — ikke eksklusive usbdevfs</string>
@@ -1117,6 +1121,8 @@
     <string name="toast_lfm_need_key">Lim inn API-nøkkelen din under først – deretter koble til</string>
     <string name="toast_lfm_off">Last.fm frakoblet — ved bruk av lokal statistikk</string>
     <string name="toast_scrobble_on">Scrobbling aktivert</string>
+    <string name="toast_sync_fail">Playlist sync failed: %1$s</string>
+    <string name="toast_synced">Synced %1$d playlist(s) from local JSON</string>
     <string name="toast_restored">Gjenopprettet %1$d spillelist(er)%2$s</string>
     <string name="toast_newer_backup">Denne sikkerhetskopien ble laget med en nyere versjon av LastWave</string>
     <string name="toast_not_backup">Filen ser ikke ut som en LastWave sikkerhetskopi</string>
@@ -1366,6 +1372,8 @@
     <string name="lyshare_color_black">Svart</string>
     <string name="lyshare_color_accent">Utheving</string>
     <string name="lyshare_color_brand">LastWave Lime</string>
+    <string name="lyshare_accessibility_line_selected">Selected, line %1$d of %2$d</string>
+    <string name="lyshare_accessibility_line_unselected">Line %1$d of %2$d</string>
     <!-- Remaining screen strings -->
     <string name="gen_progress_title">Genererer spilleliste</string>
     <string name="disc_error_title">Noe gikk galt</string>
@@ -1383,6 +1391,7 @@
     <string name="ytimport_clear_cd">Tøm</string>
     <string name="ytimport_paste_cd">Lim inn fra utklippstavle</string>
     <string name="ytlogin_continue">Fortsett</string>
+    <string name="ytlogin_verifying">Verifying…</string>
     <string name="ytlogin_signed_in">Jeg er pålogget</string>
     <!-- Signal path dialog -->
     <string name="sig_node_source">Kilde</string>
