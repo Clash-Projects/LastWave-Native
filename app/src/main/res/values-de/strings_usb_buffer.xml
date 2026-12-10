@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="set_usb_buffer_title">USB-Puffer</string>
+    <string name="set_usb_buffer_ms">%1$d ms</string>
+    <string name="set_usb_buffer_reset">Auf Standard zurücksetzen</string>
+    <string name="set_usb_buffer_description">Legt fest, wie viel Audio LastWave Warteschlangen für USB Exclusive Ausgang. Ein größerer Puffer kann dazu beitragen, Aussetzungen zu verhindern, aber Pause und Suche kann langsamer reagieren. Die Standardeinstellung ist %1$d ms.</string>
+</resources>
