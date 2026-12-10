@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="release_notifications_channel">Νέες μουσικές κυκλοφορίες</string>
+    <string name="release_notifications_description">Νέα μουσική από την ροή σου Youtube Music</string>
+    <string name="release_notifications_title">Νέα μουσική έχει εξαντληθεί</string>
+</resources>
