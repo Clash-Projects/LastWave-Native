@@ -329,7 +329,7 @@ import com.lastwave.app.ui.theme.liquidGlass
 import com.lastwave.app.ui.theme.liquidGlassChrome
 import com.lastwave.app.ui.theme.liquidGlassContainerColor
 import com.lastwave.app.ui.theme.liquidGlassSource
-import com.lastwave.app.ui.theme.isLiquidGlassBackdropSupported
+import com.lastwave.app.ui.theme.isDeviceGlassCapable
 import com.lastwave.app.ui.theme.LocalLiquidGlassBackdrop
 import com.lastwave.app.data.repository.pickArtworkAccent
 import com.lastwave.app.ui.theme.LocalLiquidGlassMediaBackdrop
@@ -367,6 +367,7 @@ internal fun FullPlayer(
     seekbarStyle: SeekbarStyle = SeekbarStyle.DEFAULT,
     wavySeekbarEnabled: Boolean = (seekbarStyle == SeekbarStyle.WAVY),
     nowPlayingBackgroundStyle: NowPlayingBackgroundStyle = NowPlayingBackgroundStyle.FLUID,
+    nowPlayingMediaGlassEnabled: Boolean = false,
     nowPlayingDesign: NowPlayingDesign = NowPlayingDesign.CLASSIC,
     musicVideoFullBleed: Boolean = false,
     nowPlayingMonetMode: NowPlayingMonetMode = NowPlayingMonetMode.ARTWORK,
@@ -786,7 +787,8 @@ internal fun FullPlayer(
     // Unconditional remember keeps composition stable; usage gated by glass flag.
     // Single backdrop, sibling source below — never nest glass or live TextureView inside its capture.
     val playerBackdrop = rememberLayerBackdrop()
-    val fullGlass = LocalLiquidGlass.current && isLiquidGlassBackdropSupported()
+    val fullGlass = (LocalLiquidGlass.current || (nowPlayingMediaGlassEnabled && mediaBackgroundVisible)) &&
+        isDeviceGlassCapable()
 
     if (videoFullscreenActive) {
         BackHandler { isVideoFullscreen = false }
@@ -827,6 +829,7 @@ internal fun FullPlayer(
     }
     MaterialTheme(colorScheme = playerScheme) {
     CompositionLocalProvider(
+        LocalLiquidGlass provides fullGlass,
         LocalLiquidGlassBackdrop provides if (fullGlass) playerBackdrop else null,
         LocalLiquidGlassClearControls provides fullGlass,
         LocalLiquidGlassMediaBackdrop provides mediaBackgroundVisible,

@@ -974,6 +974,9 @@ class SettingsViewModel @Inject constructor(
         launchSettingsAction("update now playing monet color") {
             settingsPreferences.setNowPlayingMonetMode(mode)
         }
+    fun setNowPlayingMediaGlassEnabled(enabled: Boolean) = launchSettingsAction("update now playing media glass") {
+        settingsPreferences.setNowPlayingMediaGlassEnabled(enabled)
+    }
     fun setNowPlayingMonetColorHex(hex: String) =
         launchSettingsAction("update now playing custom monet color") {
             settingsPreferences.setNowPlayingMonetColorHex(hex)

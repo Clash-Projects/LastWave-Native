@@ -822,6 +822,7 @@ internal fun ExpandedPlayer(
         seekbarStyle = settings.seekbarStyle,
         wavySeekbarEnabled = settings.wavySeekbarEnabled,
         nowPlayingBackgroundStyle = settings.nowPlayingBackgroundStyle,
+        nowPlayingMediaGlassEnabled = settings.nowPlayingMediaGlassEnabled,
         nowPlayingDesign = settings.nowPlayingDesign,
         musicVideoFullBleed = settings.musicVideoFullBleed,
         nowPlayingMonetMode = settings.nowPlayingMonetMode,

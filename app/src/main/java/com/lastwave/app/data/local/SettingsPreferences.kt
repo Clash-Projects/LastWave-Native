@@ -295,6 +295,8 @@ data class MiscSettings(
     val rotatingBackgroundEnabled: Boolean = true,
     /** Background visual style behind Now Playing. */
     val nowPlayingBackgroundStyle: NowPlayingBackgroundStyle = NowPlayingBackgroundStyle.FLUID,
+    /** Enable glass in Now Playing over videos or Canvas independently of the app theme. */
+    val nowPlayingMediaGlassEnabled: Boolean = false,
     /** Monet color source when Now Playing background uses Monet Dynamic Color. */
     val nowPlayingMonetMode: NowPlayingMonetMode = NowPlayingMonetMode.ARTWORK,
     /** Custom hex seed for Now Playing Monet Dynamic Color when [nowPlayingMonetMode] is CUSTOM. */
@@ -585,6 +587,7 @@ class SettingsPreferences @Inject constructor(
         val DOWNLOAD_SONG_SORT = stringPreferencesKey("lw_download_song_sort")
         val PLAYLIST_SORT_MODE = stringPreferencesKey("lw_playlist_sort_mode")
         val NOW_PLAYING_BG_STYLE = stringPreferencesKey("lw_now_playing_bg_style")
+        val NOW_PLAYING_MEDIA_GLASS_ENABLED = booleanPreferencesKey("lw_now_playing_media_glass_enabled")
         val NOW_PLAYING_MONET_MODE = stringPreferencesKey("lw_now_playing_monet_mode")
         val NOW_PLAYING_MONET_COLOR = stringPreferencesKey("lw_now_playing_monet_color")
         val DOWNLOAD_ARTIST_SORT = stringPreferencesKey("lw_download_artist_sort")
@@ -724,6 +727,7 @@ class SettingsPreferences @Inject constructor(
                     p.readSafely(Keys.ROTATING_BACKGROUND_ENABLED),
                 ),
                 nowPlayingMonetMode = NowPlayingMonetMode.fromId(p.readSafely(Keys.NOW_PLAYING_MONET_MODE)),
+                nowPlayingMediaGlassEnabled = p.readSafely(Keys.NOW_PLAYING_MEDIA_GLASS_ENABLED) ?: false,
                 nowPlayingMonetColorHex = p.readSafely(Keys.NOW_PLAYING_MONET_COLOR)
                     ?.takeIf { it.isNotBlank() } ?: "#7C4DFF",
                 lyricsRotatingBackgroundEnabled = p.readSafely(Keys.LYRICS_ROTATING_BACKGROUND_ENABLED) ?: false,
@@ -1282,6 +1286,10 @@ class SettingsPreferences @Inject constructor(
 
     suspend fun setNowPlayingMonetMode(mode: NowPlayingMonetMode) {
         dataStore.edit { it[Keys.NOW_PLAYING_MONET_MODE] = mode.id }
+    }
+
+    suspend fun setNowPlayingMediaGlassEnabled(enabled: Boolean) {
+        dataStore.edit { it[Keys.NOW_PLAYING_MEDIA_GLASS_ENABLED] = enabled }
     }
 
     suspend fun setNowPlayingMonetColorHex(hex: String) {

@@ -803,6 +803,23 @@ object SettingsSearchIndex {
             )
             add(
                 SettingsEntry(
+                    id = "now_playing.media_glass",
+                    title = "Liquid Glass for videos & Canvas",
+                    subtitle = "Use Liquid Glass in Now Playing over videos and Canvas, even when app-wide glass is off",
+                    keywords = listOf(
+                        "liquid glass", "video glass", "canvas glass", "spotify canvas",
+                        "music video", "automatic glass", "now playing glass"
+                    ),
+                    icon = Icons.Rounded.BubbleChart,
+                    iconContainer = { MaterialTheme.colorScheme.primaryContainer },
+                    iconTint = { MaterialTheme.colorScheme.onPrimaryContainer },
+                    parentTab = SettingsTab.NOW_PLAYING,
+                    section = "Background & Colors",
+                    type = EntryType.TOGGLE,
+                )
+            )
+            add(
+                SettingsEntry(
                     id = "now_playing.monet_color",
                     title = "Monet Dynamic Color",
                     subtitle = "Choose album artwork, system wallpaper, or custom accent color for Monet background",

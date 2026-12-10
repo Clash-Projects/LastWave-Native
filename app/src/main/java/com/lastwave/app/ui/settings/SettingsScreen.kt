@@ -1891,7 +1891,7 @@ fun SettingsScreen(
                         item {
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     SectionLabel(textContext.getString(R.string.set_bg_and_colors))
-                    SettingsGroup(rowCount = 4) { index, position ->
+                    SettingsGroup(rowCount = 5) { index, position ->
                         when (index) {
                             0 -> SettingsActionCard(
                                 icon = Icons.Rounded.Palette,
@@ -1927,7 +1927,7 @@ fun SettingsScreen(
                                 position = position,
                                 isHighlighted = (highlightedSettingId == "appearance.dynamic_now_playing"),
                             )
-                            else -> SettingsToggleCard(
+                            3 -> SettingsToggleCard(
                                 icon = Icons.Rounded.Waves,
                                 iconContainer = MaterialTheme.colorScheme.tertiaryContainer,
                                 iconTint = MaterialTheme.colorScheme.onTertiaryContainer,
@@ -1941,6 +1941,17 @@ fun SettingsScreen(
                                 onCheckedChange = viewModel::setFluidBeatSyncEnabled,
                                 position = position,
                                 isHighlighted = (highlightedSettingId == "appearance.fluid_beat_sync"),
+                            )
+                            else -> SettingsToggleCard(
+                                icon = Icons.Rounded.BubbleChart,
+                                iconContainer = MaterialTheme.colorScheme.primaryContainer,
+                                iconTint = MaterialTheme.colorScheme.onPrimaryContainer,
+                                title = stringResource(R.string.settings_now_playing_media_glass),
+                                subtitle = stringResource(R.string.settings_now_playing_media_glass_sub),
+                                checked = misc.nowPlayingMediaGlassEnabled,
+                                onCheckedChange = viewModel::setNowPlayingMediaGlassEnabled,
+                                position = position,
+                                isHighlighted = (highlightedSettingId == "now_playing.media_glass"),
                             )
                         }
                     }
