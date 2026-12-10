@@ -2,6 +2,7 @@
 <resources>
     <string name="companion_library_description">Voeg afspeellijsten, leuk gehouden nummers en luister geschiedenis samen met uw PC. Tracks die op elk apparaat aanwezig zijn, kunnen worden toegevoegd tijdens een synchronisatie.</string>
     <string name="companion_library_sync">Synchroniseer bibliotheek</string>
+    <string name="companion_library_syncing">Syncing library…</string>
     <string name="companion_library_done">Bibliotheken gesynchroniseerd.</string>
     <string name="companion_library_disabled">Bibliotheeksynchronisatie inschakelen in instellingen op afstand op uw PC.</string>
     <string name="companion_library_too_large">De bibliotheek is te groot voor deze synchronisatie.</string>
@@ -35,6 +36,7 @@
     <string name="companion_seek">Positie van afspelen</string>
     <string name="companion_volume">Desktop volume</string>
     <string name="companion_no_track">Niets op het bureaublad afgespeeld</string>
+    <string name="companion_buffering">Buffering…</string>
     <string name="companion_previous">Vorig nummer</string>
     <string name="companion_next">Volgende nummer</string>
     <string name="companion_play">Afspelen</string>
