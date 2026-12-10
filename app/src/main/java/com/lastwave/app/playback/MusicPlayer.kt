@@ -1704,9 +1704,12 @@ class MusicPlayer @Inject constructor(
     // Bit-Perfect (or the USB Exclusive toggle) is on and a DAC is granted.
     // The sink graph is always NativeProcessingAudioSink so exclusive can
     // start mid-session without rebuilding ExoPlayer.
-    private fun createAudioMediaSourceFactory(dataSourceFactory: DataSource.Factory): MediaSource.Factory {
+    private fun createAudioMediaSourceFactory(
+        dataSourceFactory: DataSource.Factory,
+        fixedStream: ResolvedStream? = null,
+    ): MediaSource.Factory {
         val drmProvider = DrmSessionManagerProvider { mediaItem ->
-            val stream = mediaItem.localConfiguration?.customCacheKey?.let(preparedStreams::get)
+            val stream = fixedStream ?: mediaItem.localConfiguration?.customCacheKey?.let(preparedStreams::get)
             val descriptor = stream?.segmentedDrm
             if (descriptor?.drm == null) DrmSessionManager.DRM_UNSUPPORTED
             else moduleDrmFactory.sessionManagerFor(descriptor)
@@ -1727,7 +1730,7 @@ class MusicPlayer @Inject constructor(
                     ?.substringAfterLast('.', "")
                     ?.lowercase()
                     .orEmpty()
-                val prepared = config?.customCacheKey?.let(preparedStreams::get)
+                val prepared = fixedStream ?: config?.customCacheKey?.let(preparedStreams::get)
                 val isDash = mimeType == MimeTypes.APPLICATION_MPD ||
                     mimeType.contains("dash", ignoreCase = true) ||
                     extension == "mpd" ||
@@ -6775,6 +6778,16 @@ class MusicPlayer @Inject constructor(
         }
     }
 
+    /** Preview resolution belongs to its caller and must never claim the queue's active selection. */
+    internal suspend fun resolvePreviewStream(track: PlayableTrack): ResolvedStream {
+        val settings = latestPlaybackSettings
+        return resolveRemoteTrackAudioStream(
+            track, track.videoId, allowLocalDownloads = true, allowLossless = true,
+            excludedLosslessUrls = emptySet(), losslessBudget = LosslessBudget.Interactive,
+            claimPlayback = false, miscSnapshot = settings, requestedQuality = selectedStreamingQuality(settings),
+        )
+    }
+
     private suspend fun resolveRemoteTrackAudioStream(
         track: PlayableTrack,
         videoId: String?,
@@ -8456,11 +8469,14 @@ class MusicPlayer @Inject constructor(
         }
     }
 
-    /** A muted player with the real decode path, for testing a stream off-air. */
-    private fun buildSilentPlayer(probe: SwapPcmProbe? = null): ExoPlayer {
+    internal fun auditionSources(fixedStream: ResolvedStream? = null): MediaSource.Factory {
         val resolvingFactory = ResolvingDataSource.Factory(cacheDataSourceFactory) { dataSpec ->
-            val stream = dataSpec.key?.let(preparedStreams::get)
-                ?: preparedStreams.values.firstOrNull { it.url == dataSpec.uri.toString() }
+            val stream = if (fixedStream == null) {
+                dataSpec.key?.let(preparedStreams::get)
+                    ?: preparedStreams.values.firstOrNull { it.url == dataSpec.uri.toString() }
+            } else {
+                fixedStream.takeIf { it.cacheKey == dataSpec.key || it.url == dataSpec.uri.toString() }
+            }
             if (stream != null) {
                 dataSpec.buildUpon()
                     .setKey(stream.cacheKey)
@@ -8470,6 +8486,14 @@ class MusicPlayer @Inject constructor(
                 dataSpec
             }
         }
+        return createAudioMediaSourceFactory(resolvingFactory, fixedStream)
+    }
+
+    /** A muted player with the real decode path and no queue or session listeners. */
+    internal fun buildSilentPlayer(
+        probe: SwapPcmProbe? = null,
+        sources: MediaSource.Factory = auditionSources(),
+    ): ExoPlayer {
         // Same decode path as the active player: platform immersive
         // renderer ahead of software fallback so a spatial mix auditions
         // exactly as it would play. A bare factory without it fails
@@ -8531,7 +8555,7 @@ class MusicPlayer @Inject constructor(
             .build()
 
         return ExoPlayer.Builder(appContext, renderersFactory)
-            .setMediaSourceFactory(createAudioMediaSourceFactory(resolvingFactory))
+            .setMediaSourceFactory(sources)
             .setLoadControl(loadControl)
             .setSeekParameters(SeekParameters.EXACT)
             .build().apply {
