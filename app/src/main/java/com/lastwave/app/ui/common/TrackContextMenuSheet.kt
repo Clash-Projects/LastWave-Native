@@ -494,6 +494,7 @@ fun TrackContextMenuSheet(
     exploreGenreViewModel: ExploreGenreMenuViewModel = hiltViewModel(),
     downloadViewModel: DownloadMenuViewModel = hiltViewModel(),
     artistAlbumViewModel: ArtistAlbumMenuViewModel = hiltViewModel(),
+    trackLinkViewModel: TrackLinkViewModel = hiltViewModel(),
     exclusionViewModel: RecommendationExclusionMenuViewModel = hiltViewModel(),
 ) {
     val context = LocalContext.current
@@ -736,6 +737,7 @@ fun TrackContextMenuSheet(
                 downloadViewModel = downloadViewModel,
                 startMixViewModel = startMixViewModel,
                 artistAlbumViewModel = artistAlbumViewModel,
+                trackLinkViewModel = trackLinkViewModel,
                 exclusionViewModel = exclusionViewModel,
                 openDetails = { showDetailsSheet = true },
                 openJam = { showJamSheet = true },
@@ -766,6 +768,7 @@ fun TrackContextMenuSheet(
                 downloadViewModel = downloadViewModel,
                 startMixViewModel = startMixViewModel,
                 artistAlbumViewModel = artistAlbumViewModel,
+                trackLinkViewModel = trackLinkViewModel,
                 exclusionViewModel = exclusionViewModel,
                 openDetails = { showDetailsSheet = true },
                 openJam = { showJamSheet = true },
@@ -801,6 +804,7 @@ private fun ColumnScope.RedesignedTrackMenuContent(
     downloadViewModel: DownloadMenuViewModel,
     startMixViewModel: StartMixMenuViewModel,
     artistAlbumViewModel: ArtistAlbumMenuViewModel,
+    trackLinkViewModel: TrackLinkViewModel,
     exclusionViewModel: RecommendationExclusionMenuViewModel,
     openDetails: () -> Unit,
     openJam: () -> Unit,
@@ -991,8 +995,8 @@ private fun ColumnScope.RedesignedTrackMenuContent(
                             trackLinkViewModel.shareYouTubeLink(
                                 title = t.name,
                                 artist = t.artist,
-                                existingVideoId = t.videoId,
-                                url = t.url,
+                                existingVideoId = playable.videoId,
+                                url = t.url ?: playable.playbackUrl,
                             )
                             dismissMenu()
                         }
@@ -1097,6 +1101,7 @@ private fun ColumnScope.ClassicTrackMenuContent(
     downloadViewModel: DownloadMenuViewModel,
     startMixViewModel: StartMixMenuViewModel,
     artistAlbumViewModel: ArtistAlbumMenuViewModel,
+    trackLinkViewModel: TrackLinkViewModel,
     exclusionViewModel: RecommendationExclusionMenuViewModel,
     openDetails: () -> Unit,
     openJam: () -> Unit,
@@ -1173,8 +1178,8 @@ private fun ColumnScope.ClassicTrackMenuContent(
                         trackLinkViewModel.shareYouTubeLink(
                             title = t.name,
                             artist = t.artist,
-                            existingVideoId = t.videoId,
-                            url = t.url,
+                            existingVideoId = playable.videoId,
+                            url = t.url ?: playable.playbackUrl,
                         )
                         dismissMenu()
                     }
