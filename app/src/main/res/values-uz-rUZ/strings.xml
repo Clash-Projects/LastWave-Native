@@ -1,0 +1,70 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Wave home-screen widgets -->
+    <string name="wave_widget_circular_name">LastWave Wave Aylana · 2×2</string>
+    <string name="wave_widget_circular_description">To‘lqinli halqa va oldingi, ijro va keyingi boshqaruv elementlari bilan mahkamlangan dumaloq muqova</string>
+    <string name="wave_widget_library_name">LastWave kutubxona katagi</string>
+    <string name="wave_widget_library_description">Hozir ijro etilmoqda, to‘rtta oxirgi trek va tezkor kirish; o‘lchamini 3×2 va 4×2 qilib belgilang</string>
+    <string name="wave_widget_recently_played">Oxirgi ijrolar</string>
+    <string name="wave_widget_coming_next">Keyingilar</string>
+    <string name="wave_widget_no_up_next">Navbatda hech narsa yo‘q</string>
+    <string name="wave_widget_quick_access">Tezkor kirish</string>
+    <string name="wave_widget_search">Qidirish</string>
+    <string name="wave_widget_playlist_shortcut">Pleylist yorlig‘i</string>
+    <string name="wave_widget_no_recent">Ijro etilgan musiqalar shu yerda chiqadi</string>
+    <string name="wave_widget_preview_time"> 1:15 / 3:42</string>
+    <string name="wave_widget_unlike">Laykni Olib Tashlash</string>
+    <string name="wave_widget_shuffle_on">Aralashtirish rejimini o‘chirish</string>
+    <string name="wave_widget_nothing_playing">Hech narsa ijro qilinmayapti</string>
+    <string name="wave_widget_tap_to_open">Biror narsani tinglash uchun bosing</string>
+    <string name="wave_widget_play">Boshlash</string>
+    <string name="wave_widget_pause">To\'xtatish</string>
+    <string name="wave_widget_like">Layk</string>
+    <string name="wave_widget_shuffle">Aralash</string>
+    <string name="wave_widget_repeat">Takrorlash</string>
+    <string name="wave_widget_up_next">Keyingi</string>
+    <string name="wave_widget_playlists">Playlistlar</string>
+    <string name="wave_widget_playlist_liked">Yoqdi</string>
+    <string name="wave_widget_playlist_recent">Eng oxirgi</string>
+    <string name="wave_widget_playlist_most_played"></string>
+    <string name="wave_widget_preview_title"></string>
+    <!-- Bottom navigation -->
+    <string name="nav_generator">Generator</string>
+    <!-- Settings -->
+    <string name="settings_yt_history"></string>
+    <string name="settings_downloads_title"></string>
+    <!-- Common dialog buttons -->
+    <!-- Home sections (Settings row + HomeSectionsScreen) -->
+    <!-- Downloads: custom folder + organization -->
+    <!-- Signal path dialog -->
+    <!-- Queue + notification accessibility -->
+    <!-- Settings Search -->
+    <!-- Local songs -->
+    <!-- Fork: internal direct output (mixer bypass without a USB DAC) -->
+    <!-- Track details sheet -->
+    <!-- Track context menu + sleep timer -->
+    <!-- Playlists screen -->
+    <!-- Playlist detail -->
+    <!-- Feed -->
+    <!-- Home -->
+    <!-- Generate -->
+    <!-- Search -->
+    <!-- Feed playlist detail -->
+    <!-- Add-to-playlist duplicate dialogs -->
+    <!-- Downloads screen -->
+    <!-- Provider modules screen -->
+    <!-- External playlist import -->
+    <!-- Settings dialogs -->
+    <!-- YouTube playlist import -->
+    <!-- Lyrics views -->
+    <!-- Artist detail -->
+    <!-- Album detail -->
+    <!-- New releases -->
+    <!-- Genres -->
+    <!-- Login -->
+    <!-- Lyrics Share -->
+    <!-- Remaining screen strings -->
+    <!-- Signal path dialog -->
+    <!-- AutoEQ -->
+    <!-- Recommendations -->
+</resources>
