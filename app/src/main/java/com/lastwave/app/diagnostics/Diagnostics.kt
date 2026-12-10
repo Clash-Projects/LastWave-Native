@@ -107,6 +107,8 @@ object Diagnostics {
                     },
                 )
             }
+            // Separate guard: a failed local crash file must not stop the Sentry report.
+            runCatching { SentryReporting.reportMainThreadStall(stalledMillis, mainStack) }
         }
         watchdog = started
         started.start()
