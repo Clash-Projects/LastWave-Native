@@ -61,6 +61,7 @@ import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
+import androidx.compose.runtime.rememberUpdatedState
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.withFrameNanos
@@ -88,11 +89,13 @@ import androidx.hilt.navigation.compose.hiltViewModel
 import com.lastwave.app.data.artwork.ArtworkNormalizer
 import com.lastwave.app.ui.common.LocalArtworkViewModel
 import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
 import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import androidx.lifecycle.compose.currentStateAsState
 import com.lastwave.app.BuildConfig
 import com.lastwave.app.R
+import com.lastwave.app.playback.WrappedSoundtrack
 import com.lastwave.app.ui.theme.LocalIsDarkTheme
 import com.lastwave.app.ui.wrapped.animation.WrappedMotionSpec
 import com.lastwave.app.ui.wrapped.animation.isSystemAnimatorEnabled
@@ -226,6 +229,7 @@ fun WrappedRoute(
                 onClose = handleClose,
                 stats = state.stats,
                 legacyBlurBitmap = state.legacyBlurBitmap,
+                soundtrack = if (state.stats.soundtrack.isNotEmpty() && !closed) viewModel.soundtrack else null,
                 // Daytime listeners bring the sun; late-night ones ride the night.
                 initialArchetype = if (state.stats.habits.peakHour24 in 5..17) ArchetypeId.SUN_BRINGER else ArchetypeId.NIGHT_RIDER,
             )
@@ -490,6 +494,7 @@ fun WrappedScreen(
     motionOverride: Boolean? = null,
     autoPlayEnabled: Boolean = true,
     durationsMs: List<Long> = WrappedStoryTiming.defaultDurationsMs,
+    soundtrack: WrappedSoundtrack? = null,
 ) {
     var savedSlideIndex by rememberSaveable { mutableIntStateOf(initialSlide.coerceIn(WrappedStoryTiming.INTRO_INDEX, TOTAL_SLIDES - 1)) }
     var archetype by rememberSaveable { mutableStateOf(initialArchetype) }
@@ -580,6 +585,25 @@ fun WrappedScreen(
     }
 
     val slideIndex = storyMeta.slideIndex
+    var muted by rememberSaveable { mutableStateOf(false) }
+    if (soundtrack != null) {
+        val current = stats.soundtrack.getOrNull(slideIndex + 1)
+        val next = stats.soundtrack.getOrNull(slideIndex + 2)
+        val lifecycle = lifecycleOwner.lifecycle
+        val pauseSoundtrack by rememberUpdatedState { soundtrack.update(current, next, audible = false) }
+        DisposableEffect(soundtrack, lifecycle) {
+            // Frames can stop before a composable sees the lifecycle state change.
+            val observer = LifecycleEventObserver { _, event -> if (event == Lifecycle.Event.ON_PAUSE) pauseSoundtrack() }
+            lifecycle.addObserver(observer)
+            onDispose {
+                lifecycle.removeObserver(observer)
+                pauseSoundtrack()
+            }
+        }
+        LaunchedEffect(soundtrack, current, next, muted, isPaused, isResumed) {
+            soundtrack.update(current, next, audible = !muted && !isPaused && lifecycle.currentState.isAtLeast(Lifecycle.State.RESUMED))
+        }
+    }
     val haptic = LocalHapticFeedback.current
     var lastTickSlide by remember { mutableIntStateOf(slideIndex) }
     LaunchedEffect(slideIndex) {
@@ -795,9 +819,7 @@ fun WrappedScreen(
                         2 -> MostPlayedSongSlide(
                             stats = stats,
                             animated = motionActive,
-                            ambientAnimated = activeContinuousMotion,
                             elapsedMsProvider = activeElapsedProvider,
-                            ambientElapsedMsProvider = activeAmbientProvider,
                         )
                         3 -> TopSongsSlide(
                             stats = stats,
@@ -869,6 +891,8 @@ fun WrappedScreen(
                     syncFromController()
                 },
                 onShare = triggerShare,
+                muted = muted,
+                onToggleMute = if (soundtrack != null) ({ muted = !muted }) else null,
                 onClose = onClose,
                 modifier = Modifier
                     .align(Alignment.TopCenter)

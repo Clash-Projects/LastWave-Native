@@ -23,6 +23,8 @@ import androidx.compose.foundation.layout.statusBars
 import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.windowInsetsPadding
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.VolumeOff
+import androidx.compose.material.icons.automirrored.rounded.VolumeUp
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.IosShare
 import androidx.compose.material3.FilledTonalIconButton
@@ -70,6 +72,8 @@ fun WrappedHeader(
     onShare: () -> Unit,
     onClose: () -> Unit,
     modifier: Modifier = Modifier,
+    muted: Boolean = false,
+    onToggleMute: (() -> Unit)? = null,
 ) {
     val palette = LocalWrappedPalette.current
     val fg by animateColorAsState(palette.fg, tween(600), label = "hdrFg")
@@ -136,10 +140,15 @@ fun WrappedHeader(
                     overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f),
                 )
-                HeaderButton(Icons.Rounded.IosShare, "Share slide", onShare)
             } else {
                 Spacer(Modifier.weight(1f))
             }
+            if (onToggleMute != null) HeaderButton(
+                if (muted) Icons.AutoMirrored.Rounded.VolumeOff else Icons.AutoMirrored.Rounded.VolumeUp,
+                if (muted) "Unmute Wrapped music" else "Mute Wrapped music",
+                onToggleMute,
+            )
+            if (showChapter) HeaderButton(Icons.Rounded.IosShare, "Share slide", onShare)
             HeaderButton(Icons.Rounded.Close, "Close recap", onClose)
         }
     }
