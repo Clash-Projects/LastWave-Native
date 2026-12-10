@@ -1,7 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <!-- UI text only. Keep brand names and symbolic controls such as +10s unchanged. -->
-    <string name="set_stats_source_sub" formatted="false">"format@@0タブにどのソースが動作するかを選択します。"</string>
+    <string name="set_stats_source_sub" formatted="false">"統計タブで使用するソースを選択します。"</string>
     <string name="set_video_crop_sub" formatted="false">"音楽ビデオをトリミングして、アートワークの下に柔らかいぼかしで埋めます"</string>
     <string name="ui_follows_player_1_s">"再生中のフォロー • %1$s"</string>
     <string name="set_music_video_full_bleed" formatted="false">"全画面ミュージックビデオ"</string>
@@ -41,6 +41,7 @@
     <string name="search_local_match" formatted="false">"ローカルの一致"</string>
     <string name="player_lyrics" formatted="false">"歌詞"</string>
     <string name="set_line_by_line_synced_lyrics" formatted="false">"行ごとに同期された歌詞"</string>
+    <string name="set_lyrics_and_sync" formatted="false">"Lyrics &amp; Sync"</string>
     <string name="player_lyrics_size_value_percent">"歌詞のサイズ: %1$s%%"</string>
     <string name="player_minimize_player" formatted="false">"プレイヤーを最小化する"</string>
     <string name="set_monet_color_presets" formatted="false">"モネカラープリセット"</string>
@@ -48,6 +49,7 @@
     <string name="set_mono" formatted="false">"モノラル"</string>
     <string name="common_player_heading" formatted="false">"今プレイ中"</string>
     <string name="set_bg_style" formatted="false">"バックグラウンド再生中"</string>
+    <string name="set_output_and_loudness" formatted="false">"Output &amp; Loudness"</string>
     <string name="player_playing_queue" formatted="false">"プレイ中のクイズ"</string>
     <string name="set_sync_status">"プレイリストがアカウントにミラーされています。• %1$s が同期されました"</string>
     <string name="set_karaoke_sub" formatted="false">"リアルタイム音節同期 &amp; カラオケハイライト"</string>
@@ -71,6 +73,8 @@
     <string name="set_color_sub">%1$s · プリセットとカスタムカラー</string>
     <string name="set_value_with_detail">%1$s (%2$s)</string>
     <string name="set_import_lastfm_sub">ListenBrainzにLast.fmスクラブをインポート</string>
+    <string name="local_duration_hours_min">%1$sh %2$sm</string>
+    <string name="local_duration_min">%1$s min</string>
     <string name="pl_artist_album_track_count">"%1$s アルバム • %2$s"</string>
     <string name="player_value_best_for_smooth_sync">"%1$s • スムーズな同期に最適です"</string>
     <string name="set_value_lossless_and_youtube">"%1$s • ロスレス &amp; YouTube"</string>
@@ -134,6 +138,7 @@
     <string name="profile_connect_with_us" formatted="false">"私たちとつながります"</string>
     <string name="set_connected" formatted="false">"接続しました"</string>
     <string name="set_connected_sp_dc" formatted="false">"接続済み (sp_dc)"</string>
+    <string name="set_connecting_to_last_fm" formatted="false">"Connecting to Last.fm…"</string>
     <string name="player_no_related" formatted="false">"関連するトラックが見つかりませんでした"</string>
     <string name="player_cue_value_ms">"キュー: +%1$sms"</string>
     <string name="player_cue_beat_1" formatted="false">"キュー：ビート1"</string>
@@ -156,6 +161,7 @@
     <string name="player_exit_fullscreen" formatted="false">"全画面表示を終了"</string>
     <string name="set_canvas_sub" formatted="false">"Spotifyのループ映像をバックグラウンドで取得して再生"</string>
     <string name="player_find_the_right_video" formatted="false">"適切なビデオを探す"</string>
+    <string name="player_finding_related">"Finding similar songs for %1$s…"</string>
     <string name="player_focus_mode" formatted="false">"フォーカスモード"</string>
     <string name="player_free" formatted="false">"無料"</string>
     <string name="haptics_strong_sub" formatted="false">"ヘビーベースドロップ &amp; トランジェントのための完全な100% キック。"</string>
@@ -250,6 +256,8 @@
     <string name="search_search_for_value">"\"%1$s\" を検索"</string>
     <string name="pl_search_playlists" formatted="false">"プレイリストを検索..."</string>
     <string name="set_search_songs_artists_albums" formatted="false">"楽曲、アーティスト、アルバムを検索..."</string>
+    <string name="player_searching_youtube_for_value">"Searching YouTube for %1$s…"</string>
+    <string name="set_download_format_sub" formatted="false">"Select offline audio resolution &amp; bit depth"</string>
     <string name="set_sync_playlists_sub" formatted="false">"選択したプレイリストは、アカウントに24時間365日ミラーリングされます"</string>
     <string name="set_services_and_add_ons" formatted="false">"サービス &amp; アドオン"</string>
     <string name="set_session_token" formatted="false">"セッショントークン"</string>
@@ -274,8 +282,8 @@
     <string name="set_sync_playlist_json" formatted="false">"プレイリストJSONを同期しますか？"</string>
     <string name="set_sync_playlist_progress">"%1$s/%2$s • %3$s を同期中"</string>
     <string name="set_system_and_about" formatted="false">"システム &amp; について"</string>
-    <string name="player_tail_55_freeze" formatted="false">"テール：5%"</string>
-    <string name="player_tail_dry" formatted="false">"尾：&lt;unk&gt;"</string>
+    <string name="player_tail_55_freeze" formatted="false">"テール：55% フリーズ"</string>
+    <string name="player_tail_dry" formatted="false">"テール：ドライ"</string>
     <string name="profile_take_me_to_yt_music_login" formatted="false">"YT Musicにログインする"</string>
     <string name="mod_parallel_sources_sub" formatted="false">"個人またはコミュニティのアドオンサービスから直接リクエストを取ります。複数の有効化されたアドオンのクエリが同時に最高のオーディオストリームに対応します。"</string>
     <string name="set_tap_to_download_value">"タップして %1$s をダウンロード"</string>
@@ -310,6 +318,7 @@
     <string name="player_video_search_failed" formatted="false">"動画の検索に失敗しました"</string>
     <string name="player_vocals_only" formatted="false">"ボーカルのみ"</string>
     <string name="player_audio_sub" formatted="false">"ボリューム、シームレスなトランジション &amp; スピード"</string>
+    <string name="auth_browser_wait" formatted="false">"Waiting for approval in the browser…"</string>
     <string name="set_radio_on_sub" formatted="false">"キューが終了したら、同じような曲を再生し続けます"</string>
     <string name="player_whole_song" formatted="false">"全曲"</string>
     <string name="set_wifi_streaming_quality_label" formatted="false">"Wi-Fiストリーミングの品質"</string>
@@ -358,7 +367,7 @@
     <string name="stats_best_week">ベスト 週</string>
     <string name="stats_best_month">ベスト 月</string>
     <string name="stats_longest_streak">連続長</string>
-    <string name="stats_weekly_rhythm">ウィークリーリズムformat@@0</string>
+    <string name="stats_weekly_rhythm">週間リズム</string>
     <string name="stats_weekday_avg">平日平均</string>
     <string name="stats_weekend_avg">週末の平均</string>
     <string name="stats_month_compare">今月vslast</string>
