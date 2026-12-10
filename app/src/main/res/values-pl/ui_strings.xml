@@ -51,6 +51,7 @@
     <string name="set_bg_style" formatted="false">"Tło \"Teraz odtwarzane\""</string>
     <string name="set_output_and_loudness" formatted="false">"Wyjście i głośność"</string>
     <string name="player_playing_queue" formatted="false">"KOLEJKA ODTWARZANIA"</string>
+    <string name="set_sync_status">"Playlists mirror to your account • synced %1$s"</string>
     <string name="set_karaoke_sub" formatted="false">"Program nauczania w czasie rzeczywistym synchronizacji &amp; podświetlenie karaoke"</string>
     <string name="player_repeat_all" formatted="false">"Powtórz wszystkie"</string>
     <string name="player_repeat_off" formatted="false">"Powtórz wyłączone"</string>
@@ -73,10 +74,13 @@
     <string name="set_value_with_detail">%1$s (%2$s)</string>
     <string name="set_import_lastfm_sub">Importuj scrobbles Last.fm do ListenBrainz</string>
     <string name="local_duration_hours_min">%1$sh %2$sm</string>
+    <string name="local_duration_min">%1$s min</string>
     <string name="pl_artist_album_track_count">"%1$s albumów • %2$s"</string>
     <string name="player_value_best_for_smooth_sync">"%1$s • Najlepsza do gładkiej synchronizacji"</string>
     <string name="set_value_lossless_and_youtube">"%1$s • Bezstratny &amp; YouTube"</string>
     <string name="pl_value_queued_next">"%1$s w kolejce do następnego"</string>
+    <string name="common_value_songs">"%1$s songs"</string>
+    <string name="common_value_tracks">"%1$s tracks"</string>
     <string name="common_1_song" formatted="false">"1 utwór"</string>
     <string name="common_1_track" formatted="false">"1 utwór"</string>
     <string name="set_active_custom_dj_blend_value_s">"Aktywne • Własna mieszanka DJ (%1$ss)"</string>
@@ -278,7 +282,7 @@
     <string name="set_sync_playlist_json" formatted="false">"Zsynchronizować listę odtwarzania JSON?"</string>
     <string name="set_sync_playlist_progress">"Synchronizuję %1$s/%2$s • %3$s"</string>
     <string name="set_system_and_about" formatted="false">"System &amp; O programie"</string>
-    <string name="player_tail_55_freeze" formatted="false">"Popiół: ≤ 0,5 mg/kg"</string>
+    <string name="player_tail_55_freeze" formatted="false">"Ogon: 55% zamrożenia"</string>
     <string name="player_tail_dry" formatted="false">"Ogód: Suche"</string>
     <string name="profile_take_me_to_yt_music_login" formatted="false">"Zabierz mnie do YT Music login"</string>
     <string name="mod_parallel_sources_sub" formatted="false">"Weź żądania bezpośrednio z osobistych lub społecznościowych serwisów Addon. Wiele włączonych dodatków jednocześnie dla najlepszego strumienia audio."</string>
@@ -391,6 +395,7 @@
     <string name="stats_no_albums">Brak dostępnych rankingów albumów dla tego zakresu.</string>
     <string name="stats_no_genres">Brak rankingów gatunków dostępnych dla tego zakresu.</string>
     <!-- Keep mood resources in a source file collected by Crowdin. -->
+    <string name="moods_title">Moods &amp; genres</string>
     <string name="moods_open_all">Przeglądaj wszystkie nastroje i gatunki</string>
     <string name="moods_load_failed">Nie można załadować tej strony. Spróbuj ponownie.</string>
     <string name="moods_empty">W tej chwili nic tu nie ma. Spróbuj ponownie później.</string>
