@@ -200,6 +200,8 @@
     <string name="settings_canvas_full_bleed_sub">让静态封面和动态封面铺满整个屏幕</string>
     <string name="settings_canvas_gradient_blur">画布渐变模糊</string>
     <string name="settings_canvas_gradient_blur_sub">将画布底部自然融入氛围渐变背景中</string>
+    <string name="settings_now_playing_media_glass">Liquid Glass for videos &amp; Canvas</string>
+    <string name="settings_now_playing_media_glass_sub">Use Liquid Glass in Now Playing when a music video or animated Canvas is visible, even when app-wide Liquid Glass is off</string>
     <string name="settings_canvas_cellular">蜂窝画布</string>
     <string name="settings_canvas_cellular_sub">通过移动数据下载动态图稿（第一次循环后缓存）</string>
     <string name="settings_section_audio">音频与流媒体</string>
