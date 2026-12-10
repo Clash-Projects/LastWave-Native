@@ -116,7 +116,7 @@
     <string name="player_bass_ducked" formatted="false">"Bass: Anholdt"</string>
     <string name="set_automix_sub" formatted="false">"Beat-matchede blander når sangene tillader, rene svinder når den ikke"</string>
     <string name="set_button_player" formatted="false">"Knap spiller nu"</string>
-    <string name="dl_cd_quality" formatted="false">"Cd- tabsfri (16- bit / 44, 1 kHz FLAC)"</string>
+    <string name="dl_cd_quality" formatted="false">"Cd-tabsfri (16-bit / 44,1 kHz FLAC)"</string>
     <string name="set_mobile_quality" formatted="false">"Mobilstreaming kvalitet"</string>
     <string name="player_center" formatted="false">"Centreret"</string>
     <string name="set_change" formatted="false">"Skift"</string>
