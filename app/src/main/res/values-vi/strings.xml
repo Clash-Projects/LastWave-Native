@@ -200,6 +200,8 @@
     <string name="settings_canvas_full_bleed_sub">Ảnh bìa tràn viền toàn màn hình cho bài tĩnh và bài chuyển động</string>
     <string name="settings_canvas_gradient_blur">Làm mờ chuyển sắc trên canvas</string>
     <string name="settings_canvas_gradient_blur_sub">Hòa phần dưới canvas vào nền chuyển sắc xung quanh</string>
+    <string name="settings_now_playing_media_glass">Liquid Glass for videos &amp; Canvas</string>
+    <string name="settings_now_playing_media_glass_sub">Use Liquid Glass in Now Playing when a music video or animated Canvas is visible, even when app-wide Liquid Glass is off</string>
     <string name="settings_canvas_cellular">Canvas qua dữ liệu di động</string>
     <string name="settings_canvas_cellular_sub">Tải ảnh bìa chuyển động qua dữ liệu di động (lưu đệm sau vòng lặp đầu tiên)</string>
     <string name="settings_section_audio">Âm thanh &amp; Phát trực tuyến</string>
