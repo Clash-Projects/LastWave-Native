@@ -11,7 +11,7 @@ import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
-import androidx.compose.runtime.withFrameNanos
+import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.graphics.Color
@@ -28,6 +28,7 @@ import androidx.compose.ui.text.TextStyle
 import androidx.compose.ui.text.drawText
 import androidx.compose.ui.text.rememberTextMeasurer
 import com.lastwave.app.ui.wrapped.data.WrappedMockData
+import kotlinx.coroutines.flow.first
 import kotlin.math.PI
 import kotlin.math.sin
 
@@ -90,7 +91,7 @@ fun RollingNumber(
     val haptic = LocalHapticFeedback.current
     LaunchedEffect(formatted, animated, hapticOnLand, duration, delayMs) {
         if (animated && target > 0 && hapticOnLand && elapsed() < duration) {
-            while (elapsed() < duration) withFrameNanos { }
+            snapshotFlow { elapsed() >= duration }.first { it }
             haptic.performHapticFeedback(HapticFeedbackType.SegmentTick)
         }
     }

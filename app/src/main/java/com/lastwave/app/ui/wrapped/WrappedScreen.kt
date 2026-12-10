@@ -11,6 +11,11 @@ import androidx.compose.ui.graphics.rememberGraphicsLayer
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import android.app.Activity
+import android.content.BroadcastReceiver
+import android.content.Context
+import android.content.Intent
+import android.content.IntentFilter
+import android.media.AudioManager
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.EnterTransition
@@ -85,6 +90,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.compose.ui.zIndex
 import androidx.core.view.WindowCompat
+import androidx.core.content.ContextCompat
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.lastwave.app.data.artwork.ArtworkNormalizer
 import com.lastwave.app.ui.common.LocalArtworkViewModel
@@ -141,11 +147,17 @@ import kotlin.math.hypot
 private const val TOTAL_SLIDES = 10
 private const val SLIDE_NAV_DURATION_MS = 560
 
+private class SlideClock(active: Long, ambient: Long) {
+    var activeMs by mutableLongStateOf(active)
+    var ambientMs by mutableLongStateOf(ambient)
+}
+
 private data class SlideFrameKey(
     val index: Int,
     val archetype: ArchetypeId,
     val generationId: Long,
     val direction: Int,
+    val clock: SlideClock,
 )
 
 private fun nextLabelFor(index: Int): String = when (index) {
@@ -502,14 +514,18 @@ fun WrappedScreen(
 
     val controller = remember(durationsMs) { WrappedStoryStateMachine(savedSlideIndex, durationsMs) }
     var storyMeta by remember(controller) { mutableStateOf(controller.state) }
-    val elapsedActiveMsState = remember(controller) { mutableLongStateOf(controller.state.elapsedActiveMs) }
-    val ambientElapsedMsState = remember(controller) { mutableLongStateOf(controller.state.ambientElapsedMs) }
+    var clock by remember(controller) { mutableStateOf(SlideClock(controller.state.elapsedActiveMs, controller.state.ambientElapsedMs)) }
 
     val syncFromController: () -> Unit = {
         val st = controller.state
         savedSlideIndex = st.slideIndex
-        elapsedActiveMsState.longValue = st.elapsedActiveMs
-        ambientElapsedMsState.longValue = st.ambientElapsedMs
+        if (st.generationId != storyMeta.generationId) {
+            // The outgoing card keeps its last clock for the duration of its exit transition.
+            clock = SlideClock(st.elapsedActiveMs, st.ambientElapsedMs)
+        } else {
+            clock.activeMs = st.elapsedActiveMs
+            clock.ambientMs = st.ambientElapsedMs
+        }
         if (
             st.slideIndex != storyMeta.slideIndex ||
             st.direction != storyMeta.direction ||
@@ -590,13 +606,26 @@ fun WrappedScreen(
         val current = stats.soundtrack.getOrNull(slideIndex + 1)
         val next = stats.soundtrack.getOrNull(slideIndex + 2)
         val lifecycle = lifecycleOwner.lifecycle
+        val context = LocalContext.current
         val pauseSoundtrack by rememberUpdatedState { soundtrack.update(current, next, audible = false) }
-        DisposableEffect(soundtrack, lifecycle) {
+        DisposableEffect(soundtrack, lifecycle, context) {
             // Frames can stop before a composable sees the lifecycle state change.
             val observer = LifecycleEventObserver { _, event -> if (event == Lifecycle.Event.ON_PAUSE) pauseSoundtrack() }
+            val unplug = object : BroadcastReceiver() {
+                override fun onReceive(context: Context, intent: Intent) {
+                    if (intent.action == AudioManager.ACTION_AUDIO_BECOMING_NOISY) {
+                        muted = true
+                        pauseSoundtrack()
+                    }
+                }
+            }
+            ContextCompat.registerReceiver(
+                context, unplug, IntentFilter(AudioManager.ACTION_AUDIO_BECOMING_NOISY), ContextCompat.RECEIVER_NOT_EXPORTED,
+            )
             lifecycle.addObserver(observer)
             onDispose {
                 lifecycle.removeObserver(observer)
+                context.unregisterReceiver(unplug)
                 pauseSoundtrack()
             }
         }
@@ -655,7 +684,7 @@ fun WrappedScreen(
             MeshBackdrop(
                 palette = palette,
                 animated = motionActive && !isIntro,
-                elapsedMsProvider = { ambientElapsedMsState.longValue },
+                elapsedMsProvider = { clock.ambientMs },
                 decorIndex = slideIndex.takeUnless { isIntro },
             )
 
@@ -734,6 +763,7 @@ fun WrappedScreen(
                     archetype = archetype,
                     generationId = storyMeta.generationId,
                     direction = storyMeta.direction,
+                    clock = clock,
                 )
 
                 // Holding pauses the story clock itself, so motion freezes in place instead of
@@ -763,33 +793,8 @@ fun WrappedScreen(
                     },
                     label = "wrappedSlideHost",
                 ) { state ->
-                    // Freeze exiting slides at their last rendered frame instead of jumping to incoming elapsed=0
-                    val isCurrentSlide =
-                        state.index == storyMeta.slideIndex && state.generationId == storyMeta.generationId
-                    var frozenElapsedMs by remember(state.index, state.generationId) {
-                        mutableLongStateOf(elapsedActiveMsState.longValue)
-                    }
-                    var frozenAmbientMs by remember(state.index, state.generationId) {
-                        mutableLongStateOf(ambientElapsedMsState.longValue)
-                    }
-                    val activeElapsedProvider: () -> Long = {
-                        if (isCurrentSlide) {
-                            val current = elapsedActiveMsState.longValue
-                            frozenElapsedMs = current
-                            current
-                        } else {
-                            frozenElapsedMs
-                        }
-                    }
-                    val activeAmbientProvider: () -> Long = {
-                        if (isCurrentSlide) {
-                            val current = ambientElapsedMsState.longValue
-                            frozenAmbientMs = current
-                            current
-                        } else {
-                            frozenAmbientMs
-                        }
-                    }
+                    val activeElapsedProvider = { state.clock.activeMs }
+                    val activeAmbientProvider = { state.clock.ambientMs }
                     when (state.index) {
                         WrappedStoryTiming.INTRO_INDEX -> WrappedIntroSlide(
                             year = stats.year,
@@ -886,7 +891,7 @@ fun WrappedScreen(
                 label = WrappedMockData.slideTitles.getOrElse(slideIndex) { "Wrapped" },
                 activeProgressProvider = {
                     val dur = storyMeta.currentDurationMs.toFloat().coerceAtLeast(1f)
-                    (elapsedActiveMsState.longValue.toFloat() / dur).coerceIn(0f, 1f)
+                    (clock.activeMs.toFloat() / dur).coerceIn(0f, 1f)
                 },
                 isCompleted = storyMeta.isCompleted,
                 onGoTo = { target ->
