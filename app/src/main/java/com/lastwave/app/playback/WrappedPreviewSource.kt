@@ -42,11 +42,13 @@ internal suspend fun MusicPlayer.prepareWrappedPreview(track: PlayableTrack, cue
             playbackUrl = localUrl,
             videoId = stream.youtubeCandidate?.videoId ?: track.videoId,
         )
-        // Direct imports use the original URI as their queue id, before a stream cache key exists.
-        val originalLocalKey = if (localUrl != null && LocalAudioFormats.importedPathOrNull(track.playbackUrl) != null) {
-            track.mediaIdKey()
-        } else null
-        val start = cue.startMs(resolvedTrack, stream.cacheKey, duration, originalLocalKey).coerceIn(0L, duration - 1)
+        val analysisKeys = sequence {
+            yield(stream.cacheKey)
+            // Direct imports reach AutoMix under the queue's original URI.
+            if (localUrl != null && LocalAudioFormats.importedPathOrNull(track.playbackUrl) != null) yield(track.mediaIdKey())
+            stream.youtubeCandidate?.let { yieldAll(cachedPreviewKeys(it)) }
+        }
+        val start = cue.startMs(resolvedTrack, duration, analysisKeys).coerceIn(0L, duration - 1)
         val end = (start + WrappedPreviewCue.SECTION_MS).coerceAtMost(duration)
         deck.setMediaSource(ClippingMediaSource(source, start * 1_000L, end * 1_000L))
         deck.repeatMode = Player.REPEAT_MODE_ONE

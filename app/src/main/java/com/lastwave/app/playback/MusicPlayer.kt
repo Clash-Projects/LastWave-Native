@@ -6809,6 +6809,16 @@ class MusicPlayer @Inject constructor(
         }
     }
 
+    /** The same YouTube recording gets a new cache key every time its signed URL is renewed. */
+    internal fun cachedPreviewKeys(stream: YouTubeAudioStream): Sequence<String> {
+        val recording = "youtube:${stream.videoId}:"
+        val current = stream.mediaCacheKey
+        val rendition = current.substringBeforeLast(':') + ":"
+        return mediaCache.keys.asSequence()
+            .filter { it != current && it.startsWith(recording) }
+            .sortedByDescending { it.startsWith(rendition) }
+    }
+
     /** Preview resolution belongs to its caller and must never claim the queue's active selection. */
     internal suspend fun resolvePreviewStream(track: PlayableTrack): ResolvedStream {
         val settings = latestPlaybackSettings

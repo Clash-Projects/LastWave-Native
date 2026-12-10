@@ -22,12 +22,10 @@ class WrappedPreviewCue @Inject constructor(
 ) {
     suspend fun startMs(
         track: PlayableTrack,
-        analysisKey: String,
         durationMs: Long,
-        originalLocalKey: String? = null,
+        analysisKeys: Sequence<String>,
     ): Long = withContext(Dispatchers.IO) {
-        // Direct local playback reaches AutoMix before a custom stream key is installed.
-        val signature = analyzer.signature(analysisKey) ?: originalLocalKey?.let(analyzer::signature)
+        val signature = analysisKeys.firstNotNullOfOrNull(analyzer::signature)
         val localUrl = LocalAudioFormats.importedPathOrNull(track.playbackUrl)
         val lines = try {
             lyrics.storedSyncedLines(
