@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- Wave home-screen widgets -->
+    <!-- Bottom navigation -->
+    <!-- Settings -->
+    <!-- Common dialog buttons -->
+    <!-- Home sections (Settings row + HomeSectionsScreen) -->
+    <!-- Downloads: custom folder + organization -->
+    <!-- Signal path dialog -->
+    <!-- Queue + notification accessibility -->
+    <!-- Settings Search -->
+    <!-- Local songs -->
+    <!-- Fork: internal direct output (mixer bypass without a USB DAC) -->
+    <!-- Track details sheet -->
+    <!-- Track context menu + sleep timer -->
+    <!-- Playlists screen -->
+    <!-- Playlist detail -->
+    <!-- Feed -->
+    <!-- Home -->
+    <!-- Generate -->
+    <!-- Search -->
+    <!-- Feed playlist detail -->
+    <!-- Add-to-playlist duplicate dialogs -->
+    <!-- Downloads screen -->
+    <!-- Provider modules screen -->
+    <!-- External playlist import -->
+    <!-- Settings dialogs -->
+    <!-- YouTube playlist import -->
+    <!-- Lyrics views -->
+    <!-- Artist detail -->
+    <!-- Album detail -->
+    <!-- New releases -->
+    <!-- Genres -->
+    <!-- Login -->
+    <!-- Lyrics Share -->
+    <!-- Remaining screen strings -->
+    <!-- Signal path dialog -->
+    <!-- AutoEQ -->
+    <!-- Recommendations -->
+</resources>
