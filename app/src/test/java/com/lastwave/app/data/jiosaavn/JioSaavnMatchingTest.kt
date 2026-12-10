@@ -160,4 +160,16 @@ class JioSaavnStrictMatchingTest {
         // "x" inside "Alex" must not split the name into "Ale" and "".
         assertNotNull(score("Song", artist = "Alex Warren", candidateArtist = "Alex Warren"))
     }
+
+    @Test
+    fun oneLetterTitlesAreNotInterchangeable() {
+        assertNull(score("i", artist = "Kendrick Lamar", candidateTitle = "u", candidateArtist = "Kendrick Lamar", duration = null))
+        assertNotNull(score("i", artist = "Kendrick Lamar", candidateTitle = "i", candidateArtist = "Kendrick Lamar", duration = null))
+    }
+
+    @Test
+    fun aRequestedVersionNeverFallsBackToTheStudioCut() {
+        assertNull(score("Kesariya (Live)", candidateTitle = "Kesariya"))
+        assertNotNull(score("Kesariya (Live)", candidateTitle = "Kesariya - Live"))
+    }
 }

@@ -99,6 +99,10 @@ internal fun scoreJioSaavnMatch(
     val requestedVariants = versionTerms.filter { hasVersionTerm(requestedIdentity, it) }.map(::norm).toSet()
     val candidateIdentity = norm("$candidateTitle $candidateAlbum")
     if (versionTerms.any { hasVersionTerm(candidateIdentity, it) && norm(it) !in requestedVariants }) return null
+    // The reverse too: a requested "(Live)" must not fall back to the studio cut,
+    // since core() below strips the brackets that carry the marker.
+    val wantedTitleNorm = norm(wantedTitle)
+    if (versionTerms.any { hasVersionTerm(wantedTitleNorm, it) && !hasVersionTerm(candidateIdentity, it) }) return null
 
     // Correct song or nothing: a miss only means YouTube plays instead, while the
     // old word-coverage gate let "Tum Ho" stand in for "Tum Hi Ho" by the same artist.
@@ -109,8 +113,10 @@ internal fun scoreJioSaavnMatch(
             .replace(Regex("""\s(?:feat|ft)\.?\s.*$""", RegexOption.IGNORE_CASE), ""),
     )
     val wantedCore = core(wantedTitle)
+    // Fallback compares the whole normalized title in order: a word set loses
+    // one-letter titles and order ("i" and "u" were both empty sets).
     val sameTitle = (wantedCore.isNotBlank() && wantedCore == core(candidateTitle)) ||
-        words(candidateTitle).toSet() == words(wantedTitle).toSet()
+        (wantedTitleNorm.isNotBlank() && wantedTitleNorm == norm(candidateTitle))
     // ... and every word of at least one requested artist name is credited.
     val sameArtist = wantedArtist
         .split(Regex("""\s*(?:,|&|/|\bx\b|\band\b|\bfeat\.?|\bft\.?|\bwith\b)\s*""", RegexOption.IGNORE_CASE))
