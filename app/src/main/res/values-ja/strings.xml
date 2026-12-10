@@ -39,6 +39,7 @@
     <string name="wave_widget_preview_title">Midnight Current</string>
     <string name="wave_widget_preview_artist">LastWave ラジオ</string>
     <string name="wave_widget_preview_next_one">残光 &#183; ルーメン</string>
+    <string name="wave_widget_preview_next_two">Low Tide &#183; Nocturne</string>
     <string name="wave_widget_preview_next_three">シグナルブルーム &#183; アークを表示する</string>
     <string name="wave_widget_preview_playlist_four">フォーカスミックス</string>
     <string name="wave_widget_preview_playlist_five">ナイトドライブ</string>
@@ -62,7 +63,7 @@
     <string name="settings_language_system_sub">デバイスの言語に従う</string>
     <string name="settings_language_applied">言語を適用しました</string>
     <string name="settings_section_youtube">YouTube音楽</string>
-    <string name="playback_vpn_youtube_login_required">VPN 再生には、接続された YouTube Music アカウントが必要です。format@@0 でサインインし、もう一度やり直してください。</string>
+    <string name="playback_vpn_youtube_login_required">VPN 再生には接続済みの YouTube Music アカウントが必要です。設定からサインインしてもう一度お試しください。</string>
     <string name="settings_connect_yt">YouTube Music に接続</string>
     <string name="settings_connect_yt_sub">ログインしてすべてのプレイリストを表示・同期</string>
     <string name="settings_cookie_login">YouTube音楽のクッキーログイン</string>
@@ -71,6 +72,7 @@
     <string name="cookie_login_placeholder">SID=...; __Secure-3PAPISID=...; SAPISID=...</string>
     <string name="cookie_login_paste_clipboard">クリップボードから貼り付け</string>
     <string name="cookie_login_connect">接続する</string>
+    <string name="cookie_login_connecting">Connecting…</string>
     <string name="settings_yt_sync">双方向プレイリスト同期</string>
     <string name="settings_select_playlists">同期するプレイリストを選択</string>
     <string name="settings_yt_shown">表示する YouTube プレイリスト</string>
@@ -142,6 +144,7 @@
     <string name="menu_stop_video">ミュージックビデオを停止</string>
     <string name="menu_watch_video_sub">再生中の音楽と正確に ms 同期する</string>
     <string name="video_sync_tag">同期</string>
+    <string name="video_buffering">Syncing video stream…</string>
     <string name="video_stream_unavailable">このトラックのビデオストリームを読み込むことができません</string>
     <string name="video_retry">再試行する</string>
     <string name="video_exit_fullscreen">全画面表示を終了</string>
@@ -394,7 +397,7 @@
     <string name="dl_struct_album_only_title">アルバムのみ</string>
     <string name="dl_struct_album_only_short">アルバム</string>
     <string name="dl_struct_year_album_title">[年] アルバム</string>
-    <string name="dl_struct_year_album_short">[年]アルバム</string>
+    <string name="dl_struct_year_album_short">[2025] アルバム</string>
     <string name="dl_struct_artist_album_singles_title">アーティスト / アルバム + シングル</string>
     <string name="dl_struct_artist_album_singles_short">アーティスト/アルバム+シングル</string>
     <string name="dl_struct_artist_album_singles_flat_title">アーティスト / アルバム (シングルはフラット)</string>
@@ -416,7 +419,7 @@
     <string name="signal_mode_direct_bt">DIRECT → BLUETOOTH</string>
     <string name="signal_mode_mixer">MIXER</string>
     <string name="signal_mode_mixer_eq">MIXER + AUTOEQ</string>
-    <string name="signal_resampled_dac">DACのリサンプリング</string>
+    <string name="signal_resampled_dac">DAC リサンプリング（48kHz ハードウェア制限）</string>
     <string name="signal_shared_track">共有 AudioTrack</string>
     <string name="signal_direct_track">ダイレクトUSB出力</string>
     <string name="signal_verdict_ok">ビットパーフェクトパスを確認 — PCM は DAC まで無改変</string>
@@ -522,6 +525,7 @@
     <string name="local_sort_track_number">トラック #</string>
     <string name="local_sort_added">追加された注文</string>
     <string name="local_sort_format">書式</string>
+    <string name="local_search_hint">Search songs, albums, artists, folders…</string>
     <string name="local_view_grid_cd">グリッドビュー</string>
     <string name="local_view_list_cd">一覧表示</string>
     <string name="local_autoscan_title">デバイスの音声を自動的にスキャン</string>
@@ -929,6 +933,7 @@
     <string name="search_voice_prompt">検索する曲、アーティスト、またはアルバムを話す</string>
     <string name="search_voice_unavailable">音声検索はこのデバイスでは利用できません。</string>
     <string name="search_hint_yt">YouTube Music を検索…</string>
+    <string name="search_hint_local">Search local songs, albums, artists…</string>
     <string name="search_tab_tracks">トラック</string>
     <string name="search_tab_local">ローカル</string>
     <string name="search_tab_podcasts">ポッドキャスト</string>
@@ -1155,6 +1160,7 @@
     <string name="set_scrobbler_server">サーバー (オプション)</string>
     <string name="set_scrobbler_get_token">ListenBrainzトークンを入手</string>
     <string name="set_scrobbler_connect">%1$s と接続</string>
+    <string name="set_scrobbler_connecting">Updating %1$s connection…</string>
     <string name="set_scrobbler_connected">%1$s として接続しました</string>
     <string name="set_scrobbler_not_connected">接続していません</string>
     <string name="set_scrobbler_disconnect_title">%1$s を切断しますか？</string>
@@ -1259,6 +1265,16 @@
     <string name="ly_signature_credit">%1$sの歌詞</string>
     <string name="ly_signature_not_found">歌詞が見つかりませんでした。 %1$s</string>
     <string name="ly_signature_not_found_hint">この言葉は恥ずかしがり屋です音楽はそうではありません</string>
+    <string-array name="ly_signature_loading">
+        <item>Finding your lyrics…</item>
+        <item>Hunting down every word…</item>
+        <item>Getting the verses ready…</item>
+        <item>Brewing your lyrics…</item>
+        <item>Tuning in to the words…</item>
+        <item>Lining up the first line…</item>
+        <item>Asking the providers nicely…</item>
+        <item>Warming up the stage…</item>
+    </string-array>
     <string-array name="ly_signature_address">
         <item>Sir</item>
         <item>同志の皆さん</item>
@@ -1320,7 +1336,7 @@
     <string name="login_guest">ゲストとして続行</string>
     <string name="login_guest_desc">ゲスト モードは、ローカルの推奨事項に従って完全にオフラインで動作します。設定でいつでも Last.fm に接続して、スクロブルを同期します。</string>
     <string name="login_restore">バックアップを復元する</string>
-    <string name="login_prefs_reset">クラッシュ後に設定がリセットされました。format@@0をタップして、バックアップファイルから復元します。</string>
+    <string name="login_prefs_reset">クラッシュ後に設定がリセットされました。「バックアップを復元」をタップしてバックアップファイルから設定を戻してください。</string>
     <string name="login_downloads">オフラインダウンロードを開く</string>
     <string name="ly_source_cd">歌詞プロバイダーを変更</string>
     <string name="ly_source_title">歌詞プロバイダー</string>
@@ -1367,11 +1383,14 @@
     <string name="excluded_restore">復元</string>
     <string name="cast_title">Chromecast</string>
     <string name="cast_unavailable">Chromecast には Google Play サービスが必要です</string>
+    <string name="ytimport_fetching">Fetching Playlist…</string>
     <string name="ytimport_fetch">プレイリストを取得</string>
+    <string name="ytimport_importing">Importing Playlist…</string>
     <string name="ytimport_import_n">%1$d 曲をインポート</string>
     <string name="ytimport_clear_cd">クリア</string>
     <string name="ytimport_paste_cd">クリップボードから貼り付け</string>
     <string name="ytlogin_continue">続ける</string>
+    <string name="ytlogin_verifying">Verifying…</string>
     <string name="ytlogin_signed_in">サインインしています</string>
     <!-- Signal path dialog -->
     <string name="sig_node_source">ソース</string>
@@ -1401,6 +1420,8 @@
     <string name="podcasts_subtitle">YouTube音楽の番組とエピソード</string>
     <string name="podcasts_search_hint">エピソードを検索</string>
     <string name="podcasts_search_empty">エピソードが見つかりません</string>
+    <string name="podcasts_searching">Searching episodes…</string>
+    <string name="podcasts_loading">Loading podcasts…</string>
     <string name="podcasts_load_fail">ポッドキャストを読み込めませんでした</string>
     <string name="podcasts_empty">現在利用可能なポッドキャストはありません</string>
     <string name="podcasts_empty_hint">この地域ではポッドキャストの閲覧ができない場合があります。</string>
@@ -1412,6 +1433,7 @@
     <string name="podcast_progress_fraction">%1$d%% 再生</string>
     <!-- AutoEQ -->
     <string name="autoeq_title">AutoEQ</string>
+    <string name="autoeq_row_off">Off \u2022 Correct your headphones with the AutoEQ database</string>
     <string name="autoeq_row_on">\u2022 %1$s</string>
     <string name="autoeq_row_custom">\u2022 %1$s (カスタム)</string>
     <string name="autoeq_manual">手動EQ</string>
@@ -1429,7 +1451,7 @@
     <string name="autoeq_bass">Bass</string>
     <string name="autoeq_tilt">傾きます</string>
     <string name="autoeq_filters_title">パラメトリックEQ</string>
-    <string name="autoeq_filters_hint">フィルターをタップして編集します。変更はすべてformat@@0に切り替えます。</string>
+    <string name="autoeq_filters_hint">編集するフィルターをタップしてください。変更するとすべて「カスタム」に切り替わります。</string>
     <string name="autoeq_manual_start">手動EQを開始</string>
     <string name="autoeq_preamp">プリアンプ</string>
     <string name="autoeq_preamp_auto">自動</string>
@@ -1449,6 +1471,7 @@
     <string name="autoeq_legend_result">修正</string>
     <string name="autoeq_search_title">ヘッドフォンを選択してください</string>
     <string name="autoeq_search_hint">モデル、ブランド、またはレビュアー</string>
+    <string name="autoeq_search_loading">Downloading the AutoEQ list\u2026</string>
     <string name="autoeq_search_error">AutoEQ リストをダウンロードできませんでした。</string>
     <string name="autoeq_retry">再試行する</string>
     <string name="autoeq_search_empty">プロファイルが一致しません。少ない単語をお試しください。</string>
@@ -1490,7 +1513,9 @@
     <string name="spotify_liked_songs_title">お気に入りの曲</string>
     <string name="spotify_liked_songs_sub">あなたのSpotifyはいいね！</string>
     <string name="recognize_music">音楽を特定する</string>
+    <string name="recognize_listening">Listening…</string>
     <string name="recognize_listening_hint">携帯電話を音楽の近くに保持する</string>
+    <string name="recognize_identifying">Identifying…</string>
     <string name="recognize_cancel">キャンセル</string>
     <string name="recognize_close">閉じる</string>
     <string name="recognize_search">LastWave で検索</string>
