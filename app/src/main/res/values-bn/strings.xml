@@ -1,6 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">LastWave</string>
     <string name="widget_name">লাস্টওয়েভ প্লেয়ার</string>
     <string name="widget_description">আর্টওয়ার্ক, ট্র্যাক বিবরণ এবং প্রতিটি মিডিয়া অ্যাপের জন্য প্লেব্যাক নিয়ন্ত্রণ</string>
     <string name="widget_obsidian_name">লাস্টওয়েভ অবসিডিয়ান গ্লাস</string>
