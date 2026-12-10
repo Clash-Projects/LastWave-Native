@@ -13,7 +13,8 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 internal fun WearOsSettingsPanel(viewModel: SettingsViewModel) {
     val watches by viewModel.connectedWatches.collectAsStateWithLifecycle()
     val playlists by viewModel.availableWatchPlaylists.collectAsStateWithLifecycle()
-    val selected by viewModel.watchSyncedPlaylistIds.collectAsStateWithLifecycle()
+    val selection by viewModel.watchSyncedPlaylistIdsSelection.collectAsStateWithLifecycle()
+    val selected = selection ?: playlists.mapTo(mutableSetOf()) { it.id }
     var editing by remember { mutableStateOf(false) }
     var draft by remember { mutableStateOf(emptySet<String>()) }
     LaunchedEffect(Unit) { viewModel.refreshWatches() }
@@ -32,7 +33,7 @@ internal fun WearOsSettingsPanel(viewModel: SettingsViewModel) {
         FilledTonalButton(onClick = {
             draft = selected
             editing = true
-        }) { Text("Choose playlists (${selected.size})") }
+        }) { Text(if (selection == null) "Choose playlists (All)" else "Choose playlists (${selected.size})") }
         Text(
             "Only selected playlists appear on the watch. Changes sync while the watch app is open.",
             style = MaterialTheme.typography.bodySmall,

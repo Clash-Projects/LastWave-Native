@@ -17,9 +17,10 @@ import kotlinx.coroutines.delay
 
 @Composable
 fun LyricsScreen(state: WearPlaybackState, lyrics: WearLyricsPayload?, connected: Boolean,
-    onRetry: () -> Unit, onRequestLyrics: (Long) -> Unit, onSeekTo: (Long) -> Unit) {
+    onRetry: () -> Unit, onRequestLyrics: (Long) -> Unit, onSeekTo: (Long) -> Unit,
+    outputOnWatch: Boolean = false) {
     val list = rememberTransformingLazyColumnState()
-    val position = playbackPosition(state, connected)
+    val position = playbackPosition(state, connected || outputOnWatch)
     val lines = lyrics?.lines.orEmpty()
     val active = if (lyrics?.isSynced == true) lines.indexOfLast { it.timeMs <= position } else -1
     val needsWindow = lyrics == null || (lyrics.isSynced && lines.isNotEmpty() &&
@@ -38,9 +39,12 @@ fun LyricsScreen(state: WearPlaybackState, lyrics: WearLyricsPayload?, connected
     ScreenScaffold(scrollState = list) { padding ->
         TransformingLazyColumn(state = list, contentPadding = padding, modifier = Modifier.fillMaxSize()) {
             item { ListHeader { Text("Lyrics") } }
+            if (!connected && !outputOnWatch) item { WatchAction("Phone not connected", "Retry connection", onRetry) }
             when {
                 state.songId == null -> item { WatchMessage("Nothing playing") }
-                !connected -> item { WatchAction("Phone not connected", "Retry connection", onRetry) }
+                lyrics == null && !connected -> item {
+                    WatchMessage(if (outputOnWatch) "Connect phone to load lyrics" else "Waiting for phone connection")
+                }
                 lyrics == null -> item {
                     if (timedOut) WatchAction("Lyrics unavailable", "Retry") { onRequestLyrics(position) }
                     else WatchMessage("Loading lyrics...")
