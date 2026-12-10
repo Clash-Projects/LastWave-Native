@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">لاست ويڤ</string>
+    <string name="app_name">LastWave</string>
     <string name="widget_name">مشغّل LastWave</string>
     <string name="widget_description">الغلاف وتفاصيل المقطوعة وعناصر التحكم بالتشغيل لجميع تطبيقات الوسائط</string>
     <string name="widget_obsidian_name">LastWave زجاج السج</string>
@@ -397,7 +397,7 @@
     <string name="dl_struct_album_only_title">الألبوم فقط</string>
     <string name="dl_struct_album_only_short">الألبوم</string>
     <string name="dl_struct_year_album_title">[السنة] الألبوم</string>
-    <string name="dl_struct_year_album_short">[السنة] الألبوم</string>
+    <string name="dl_struct_year_album_short">[2025] الألبوم</string>
     <string name="dl_struct_artist_album_singles_title">الفنان / الألبوم + الأغاني</string>
     <string name="dl_struct_artist_album_singles_short">الفنان/الألبوم+الأغاني</string>
     <string name="dl_struct_artist_album_singles_flat_title">الفنان / الألبوم (الأغاني مسطحة)</string>
@@ -419,7 +419,7 @@
     <string name="signal_mode_direct_bt">مباشر → بلوتوث</string>
     <string name="signal_mode_mixer">المازج</string>
     <string name="signal_mode_mixer_eq">المازج + موازن الصوت التلقائي</string>
-    <string name="signal_resampled_dac">إعادة تشكيل DAC</string>
+    <string name="signal_resampled_dac">إعادة تشكيل DAC (حد عتاد 48kHz)</string>
     <string name="signal_shared_track">AudioTrack مشترك</string>
     <string name="signal_direct_track">مخرج USB مباشر</string>
     <string name="signal_verdict_ok">تم التحقق من مسار bit-perfect — PCM سليم حتى DAC</string>
@@ -499,7 +499,7 @@
     <!-- Local songs -->
     <string name="local_add_to_playlist">أضف إلى قائمة التشغيل</string>
     <string name="local_panel_title">الأغاني من هذا الجهاز</string>
-    <string name="local_panel_hint">اختر مجلدًا: يتم نسخ كل ملف MP3 أو FLAC أو WAV أو OGG/Opus أو M4A/ALAC أو AAC بداخله (المجلدات الفرعية مضمنة) إلى التطبيق مع علاماته وغلافه وكلمات .lrc.</string>
+    <string name="local_panel_hint">اختر مجلدًا: يتم نسخ كل ملف MP3 أو FLAC أو WAV أو OGG/Opus أو M4A/ALAC أو AAC بداخله (المجلدات الفرعية مضمنة) إلى التطبيق مع علاماته وغلافه وكلمات.lrc.</string>
     <string name="local_no_folder">لم يتم اختيار أي مجلد بعد.</string>
     <string name="local_forget_folder">ننسى هذا المجلد (تبقى الأغاني المنسوخة)</string>
     <string name="local_choose_folder">اختر مجلدًا</string>
