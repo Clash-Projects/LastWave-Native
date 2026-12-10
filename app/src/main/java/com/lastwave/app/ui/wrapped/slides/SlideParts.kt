@@ -1,6 +1,8 @@
 package com.lastwave.app.ui.wrapped.slides
 
 import androidx.compose.foundation.basicMarquee
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
 import androidx.compose.foundation.shape.CircleShape
@@ -10,12 +12,9 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.lastwave.app.ui.wrapped.components.*
-import com.lastwave.app.ui.wrapped.data.*
 import com.lastwave.app.ui.wrapped.theme.LocalWrappedPalette
 
 /** Small tonal pill for chapter tags and match labels. */
@@ -85,18 +84,76 @@ internal fun RankedRow(
     }
 }
 
-/** The witty caption: a vivid tonal card with a large accent quote mark. */
+@Composable
+internal fun ScrollableSlideColumn(
+    modifier: Modifier = Modifier,
+    clearFooter: Boolean = true,
+    content: @Composable ColumnScope.() -> Unit,
+) {
+    SlideColumn(modifier, clearFooter = clearFooter, horizontalAlignment = Alignment.CenterHorizontally) {
+        BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = Alignment.TopCenter) {
+            Column(
+                Modifier.widthIn(max = 720.dp).fillMaxWidth().verticalScroll(rememberScrollState())
+                    .heightIn(min = maxHeight),
+                content = content,
+            )
+        }
+    }
+}
+
+@Composable
+internal fun ArtworkSpotlight(
+    label: String,
+    clock: () -> Long,
+    animated: Boolean,
+    modifier: Modifier,
+    artwork: @Composable (Modifier) -> Unit,
+    details: @Composable ColumnScope.() -> Unit,
+) {
+    val palette = LocalWrappedPalette.current
+    SlideColumn(modifier, horizontalAlignment = Alignment.CenterHorizontally) {
+        Text(label, style = Xp.title, color = palette.fgMuted, modifier = Modifier.pop(clock, animated))
+        Spacer(Modifier.height(8.dp))
+        BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
+            val viewport = maxHeight
+            val spacing = Arrangement.spacedBy(12.dp, Alignment.CenterVertically)
+            if (maxWidth > viewport && maxWidth >= 440.dp) {
+                val side = minOf(maxWidth * 0.43f, viewport, 480.dp)
+                Row(
+                    Modifier.widthIn(max = 1_120.dp).fillMaxSize(),
+                    horizontalArrangement = Arrangement.spacedBy(24.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                ) {
+                    artwork(Modifier.size(side))
+                    Column(
+                        Modifier.weight(1f).verticalScroll(rememberScrollState()),
+                        verticalArrangement = spacing, horizontalAlignment = Alignment.CenterHorizontally,
+                        content = details,
+                    )
+                }
+            } else {
+                val side = minOf(maxWidth, viewport * 0.57f, 520.dp)
+                Column(
+                    Modifier.widthIn(max = 600.dp).fillMaxWidth().verticalScroll(rememberScrollState())
+                        .heightIn(min = viewport),
+                    verticalArrangement = spacing, horizontalAlignment = Alignment.CenterHorizontally,
+                ) {
+                    artwork(Modifier.size(side))
+                    details()
+                }
+            }
+        }
+    }
+}
+
 @Composable
 fun CaptionCard(text: String, modifier: Modifier = Modifier) {
     val p = LocalWrappedPalette.current
-    Column(
-        modifier
-            .fillMaxWidth()
-            .clip(Xp.Card)
-            .background(p.container(tone = 1))
-            .padding(start = 20.dp, end = 20.dp, top = 10.dp, bottom = 20.dp),
+    Row(
+        modifier.fillMaxWidth().clip(Xp.Card).background(p.container(tone = 1)).padding(16.dp),
+        horizontalArrangement = Arrangement.spacedBy(8.dp),
     ) {
-        Text("“", style = Xp.hero(52.sp), color = p.accent, modifier = Modifier.height(40.dp))
+        Text("\u201C", style = Xp.hero(36.sp), color = p.accent)
         Text(text, style = Xp.soft(if (text.length > 105) 16.sp else 18.sp), color = p.fg)
     }
 }

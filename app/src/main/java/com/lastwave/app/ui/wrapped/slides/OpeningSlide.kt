@@ -35,7 +35,7 @@ fun OpeningSlide(
 ) {
     val p = LocalWrappedPalette.current
     val clock = elapsedMsProvider
-    SlideColumn(modifier.navigationBarsPadding(), clearFooter = false) {
+    ScrollableSlideColumn(modifier.navigationBarsPadding(), clearFooter = false) {
         Spacer(Modifier.weight(1f))
         Text("Your", style = Xp.soft(34.sp), color = p.fgMuted, modifier = Modifier.pop(clock, animated))
         Text(
