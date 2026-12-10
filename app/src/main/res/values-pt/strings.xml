@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">Últimas Ondas</string>
+    <string name="app_name">LastWave</string>
     <string name="widget_name">Última Wave Jogador</string>
     <string name="widget_description">Artwork, rastrear detalhes e controles de reprodução para cada app de mídia</string>
     <string name="widget_obsidian_name">Vidro Obsidiana da Última Onda</string>
@@ -38,6 +38,7 @@
     <string name="wave_widget_playlist_most_played">Mais reproduzidas</string>
     <string name="wave_widget_preview_title">Corrente da meia-noite</string>
     <string name="wave_widget_preview_artist">Rádio da Última Onda</string>
+    <string name="wave_widget_preview_next_one">Afterglow &#183; Lumen</string>
     <string name="wave_widget_preview_next_two">Maré Baixa &#183; Noturna</string>
     <string name="wave_widget_preview_next_three">Flor do sinal &#183; Arco</string>
     <string name="wave_widget_preview_playlist_four">Mistura de foco</string>
@@ -263,6 +264,7 @@
     <string name="storage_download_usage">%1$d músicas • %2$s</string>
     <string name="storage_delete_downloads">Excluir música baixada</string>
     <string name="storage_delete_downloads_title">Excluir todas as músicas baixadas?</string>
+    <string name="storage_delete_downloads_message">Permanently delete all %1$d downloaded songs (%2$s)? This cannot be undone.</string>
     <string name="storage_manage_downloads">Gerenciar downloads</string>
     <string name="storage_limit_warning_title">Reduzir limite de cache?</string>
     <string name="storage_limit_warning">Algumas artes em cache antigas e áudio serão removidos para caber o novo limite. Músicas baixadas não serão afetadas.</string>
@@ -394,6 +396,8 @@
     <string name="dl_struct_artist_year_album_short">Artista/[Year] Álbum</string>
     <string name="dl_struct_album_only_title">Somente Álbum</string>
     <string name="dl_struct_album_only_short">Álbum</string>
+    <string name="dl_struct_year_album_title">[Year] Album</string>
+    <string name="dl_struct_year_album_short">[2025] Album</string>
     <string name="dl_struct_artist_album_singles_title">Artista / Álbum + Solteiros</string>
     <string name="dl_struct_artist_album_singles_short">Artista/Álbum+Singles</string>
     <string name="dl_struct_artist_album_singles_flat_title">Artista / Álbum (planície do Sul)</string>
@@ -509,6 +513,7 @@
         <item quantity="other">Arquivos %1$d ignorados (formato não suportado: %2$s)</item>
     </plurals>
     <string name="local_report_failed">%1$d arquivo(s) não pôde ser indexado</string>
+    <string name="local_report_unreachable">%1$d folder(s) no longer reachable — choose them again</string>
     <string name="local_storage_used">Espaço usado por músicas locais: %1$s</string>
     <string name="local_tab_songs">Músicas</string>
     <string name="local_tab_albums">álbuns</string>
@@ -642,6 +647,7 @@
     <string name="details_label">Descrição</string>
     <string name="details_track">Acompanhar</string>
     <string name="details_disc">Disco</string>
+    <string name="details_count_of">%1$d of %2$d</string>
     <string name="details_rating">Classificação</string>
     <string name="details_about">SOBRE</string>
     <string name="details_read_more">Leia mais</string>
@@ -666,6 +672,7 @@
     <string name="menu_sleep_timer">Timer de desativação</string>
     <string name="menu_custom_timer">Temporizador personalizado</string>
     <string name="menu_timer_off">Desligado</string>
+    <string name="menu_timer_minutes">%1$d minutes</string>
     <string name="menu_add_queue">Adicionar à fila</string>
     <string name="menu_open_lastfm">Abrir no Last.fm</string>
     <string name="menu_copy_link">Link de cópia</string>
@@ -852,6 +859,11 @@
     <string name="feed_releases_sub">Quedas recentes e novos álbuns</string>
     <string name="feed_footer_default">Feito para você do seu gosto</string>
     <string name="feed_footer_updated">%1$s Atualizado • Feito para você do seu sabor</string>
+    <string name="feed_ago_min">%1$dm ago</string>
+    <string name="feed_ago_hour">%1$dh ago</string>
+    <string name="feed_ago_day">%1$dd ago</string>
+    <string name="feed_ago_week">%1$dw ago</string>
+    <string name="feed_ago_month">%1$dmo ago</string>
     <string name="feed_play_cd">Reproduzir</string>
     <string name="feed_start_radio_cd">Iniciando rádio</string>
     <string name="feed_more_cd">Mais opções para %1$s</string>
@@ -931,6 +943,7 @@
     <string name="search_tab_playlists">Playlists</string>
     <string name="search_recent">Pesquisas Recentes</string>
     <string name="search_clear_all">Limpar tudo</string>
+    <string name="search_explore">Explore genres &amp; moods</string>
     <string name="search_no_results">Nenhum resultado encontrado para “%1$s”</string>
     <string name="search_insert_cd">Inserir na barra de pesquisa</string>
     <string name="search_remove_cd">Remover do histórico</string>
@@ -1171,6 +1184,7 @@
     <string name="set_lyrics_autohide_title">Ocultar botões da letra</string>
     <string name="set_lyrics_autohide_never">nunca</string>
     <string name="set_lyrics_autohide_value">Depois de %1$d s</string>
+    <string name="set_lyrics_autohide_seconds">%1$d seconds</string>
     <string name="set_lyrics_autohide_desc">Os botões flutuantes do tamanho da fonte e da tela cheia na tela da letra se desvanecem após este tempo ocioso. Toque nas letras para trazê-las de volta.</string>
     <string name="set_translation_language_title">Idioma da tradução</string>
     <string name="set_translation_language_app">Idioma do aplicativo</string>
@@ -1235,7 +1249,7 @@
     <string name="ytimp_preview_cd">Pré-visualizar faixas</string>
     <string name="ytimp_load_fail">Não foi possível carregar suas playlists do YouTube: %1$s</string>
     <string name="ytimp_fail">Importação falhou: %1$s</string>
-    <string name="ytimp_type_fail">Falha ao importar %1$s : %2$s</string>
+    <string name="ytimp_type_fail">Falha ao importar %1$s: %2$s</string>
     <string name="ytimp_type_rom">Importação %1$s não é suportada por esta ROM</string>
     <string name="fr_start_mix">Iniciar Mistura</string>
     <!-- Lyrics views -->
