@@ -15,6 +15,7 @@
     <string name="ui_unable_to_read_this_image" formatted="false">"Kan ikke lese dette bildet"</string>
     <string name="set_display_and_offline">"Vis &amp; Frakoblet"</string>
     <string name="set_bg_and_colors">"Bakgrunn &amp; Farger"</string>
+    <string name="player_value_selected">"%1$s selected"</string>
     <string name="set_library_sub">"%1$s sanger nedlastet • Importerer, Hjem-oppsett"</string>
     <string name="player_value_already_added">"%1$s • Allerede lagt til"</string>
     <string name="player_value_checking_contents">"%1$s • Sjekker innhold..."</string>
@@ -72,6 +73,7 @@
     <string name="set_color_sub">%1$s · Forhåndsinnstillinger og tilpassede farger</string>
     <string name="set_value_with_detail">%1$s (%2$s)</string>
     <string name="set_import_lastfm_sub">Importer Last.fm scrobbles i ListenBrainz</string>
+    <string name="local_duration_hours_min">%1$sh %2$sm</string>
     <string name="local_duration_min">%1$s min</string>
     <string name="pl_artist_album_track_count">"%1$s album • %2$s"</string>
     <string name="player_value_best_for_smooth_sync">"%1$s • Beste for glatt synkronisering"</string>
@@ -155,7 +157,7 @@
     <string name="set_enabled" formatted="false">"Aktivert"</string>
     <string name="player_engine_routing" formatted="false">"Motor ruting"</string>
     <string name="set_engine_routing" formatted="false">"Rute motor"</string>
-    <string name="mod_service_url_hint" formatted="false">"Skriv inn URL-adressen til din personlige tilleggstjeneste (f.eks http://10.2.2:8787/a/&lt;token&gt;/ eller egendefinert vert):"</string>
+    <string name="mod_service_url_hint" formatted="false">"Skriv inn URL-adressen til din personlige tilleggstjeneste (f.eks. http://10.0.2.2:8787/a/&lt;token&gt;/ eller egendefinert vert):"</string>
     <string name="player_exit_fullscreen" formatted="false">"Avslutt fullskjerm"</string>
     <string name="set_canvas_sub" formatted="false">"Hent og spill av Spotifys løkkevisning visuelle videoer i bakgrunnen"</string>
     <string name="player_find_the_right_video" formatted="false">"Finn den høyre videoen"</string>
@@ -262,6 +264,7 @@
     <string name="set_account_sub" formatted="false">"Logg inn for å aktivere offisiell Spotify Canvas videoløops &amp; bibliotek synkronisering"</string>
     <string name="set_crossfade_time">"Jevn overgang mellom spor • %1$s sek"</string>
     <string name="set_spatial_audio_sub" formatted="false">"Fullskjermlyd • Master Audio"</string>
+    <string name="player_speed_and_pitch" formatted="false">"Speed &amp; Pitch"</string>
     <string name="set_spotify_account" formatted="false">"Spotify konto"</string>
     <string name="set_canvas" formatted="false">"Spotify Canvas (Løkke opp bakgrunnsvideoer)"</string>
     <string name="set_standard_320_kbps_mp3" formatted="false">"Standard (320 kbps MP3)"</string>
@@ -290,6 +293,7 @@
     <string name="profile_telegram_support" formatted="false">"Telegram-støtte"</string>
     <string name="player_tempo_and_pitch_linked" formatted="false">"Tempo &amp; pitch koblet"</string>
     <string name="player_text_size" formatted="false">"Størrelse på tekst"</string>
+    <string name="pl_merge_confirm">"This will merge %1$s playlist(s) from the local JSON file and reconnect automatic syncing."</string>
     <string name="spotify_disconnect_confirm" formatted="false">"Dette fjerner din Spotify-økt og logger deg ut. Spotify Canvas-løkker og synkroniserte spillelister vil bli deaktivert til du kobler til på nytt."</string>
     <string name="set_backup_replace_confirmation">"Dette erstatter dine nåværende data med %1$s spilleliste(r) og alle innstillinger fra sikkerhetskopifilen."</string>
     <string name="player_track_count_unavailable" formatted="false">"Sporantall ikke tilgjengelig"</string>
