@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="set_usb_buffer_title">Búfer USB</string>
+    <string name="set_usb_buffer_ms">%1$d ms</string>
+    <string name="set_usb_buffer_reset">Restablecer por defecto</string>
+    <string name="set_usb_buffer_description">Controla cuántas colas de LastWave de audio para salida Exclusiva USB. Un búfer más grande puede ayudar a prevenir abandonos, pero pausar y buscar puede responder más despacio. El valor predeterminado es %1$d ms.</string>
+</resources>
