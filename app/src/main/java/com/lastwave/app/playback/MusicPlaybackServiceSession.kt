@@ -338,9 +338,11 @@ internal fun MusicPlaybackService.publishSystemState(state: MusicPlayerState) {
             append(inCar).append('|')
             append(carLyricsOn).append('|')
             append(carSubtitle).append('|')
-            append(state.queue.size).append('|')
-            append(state.currentIndex)
-            if (ColorOsLyrics.isSupportedDevice()) append("|speed=").append(state.speed)
+            append(state.queue.hashCode()).append('|')
+            append(state.currentIndex).append('|')
+            append(state.speed).append('|')
+            append(state.pitch).append('|')
+            append(state.error)
             if (!state.isPlaying) append("|pos=").append(state.positionMs)
         }
         if (signature == systemStateSignature) return

@@ -117,6 +117,8 @@ internal fun sameServiceState(previous: MusicPlayerState, current: MusicPlayerSt
         previous.isBuffering == current.isBuffering &&
         previous.durationMs == current.durationMs &&
         previous.speed == current.speed &&
+        previous.pitch == current.pitch &&
+        previous.error == current.error &&
         previous.shuffleEnabled == current.shuffleEnabled &&
         previous.repeatMode == current.repeatMode &&
         previous.isCasting == current.isCasting &&

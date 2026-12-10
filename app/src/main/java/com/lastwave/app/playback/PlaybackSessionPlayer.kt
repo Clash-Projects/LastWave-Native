@@ -127,8 +127,8 @@ internal class PlaybackSessionPlayer(
             .setVolume(state.appVolume)
             .setDeviceInfo(deviceInfo)
             .setDeviceVolume((state.appVolume * 100f).roundToInt().coerceIn(0, 100))
-            .setContentPositionMs { state.positionMs.coerceAtLeast(0L) }
-            .setContentBufferedPositionMs { state.bufferedPositionMs.coerceAtLeast(0L) }
+            .setContentPositionMs { engine.currentPositionMs().coerceAtLeast(0L) }
+            .setContentBufferedPositionMs { engine.state.value.bufferedPositionMs.coerceAtLeast(0L) }
             .build()
     }
 
@@ -229,6 +229,27 @@ internal class PlaybackSessionPlayer(
     override fun handleStop(): ListenableFuture<*> {
         // External controller stop pauses without tearing down the queue.
         engine.pause()
+        return Futures.immediateVoidFuture()
+    }
+
+    override fun handleSetMediaItems(
+        mediaItems: List<MediaItem>,
+        startIndex: Int,
+        startPositionMs: Long,
+    ): ListenableFuture<*> {
+        if (mediaItems.isEmpty()) {
+            engine.stopAndClear(clearSession = false)
+            return Futures.immediateVoidFuture()
+        }
+        val currentQueue = engine.state.value.queue
+        if (startIndex != C.INDEX_UNSET && startIndex in currentQueue.indices && mediaItems.size == currentQueue.size) {
+            if (startIndex != engine.state.value.currentIndex) {
+                engine.seekToQueueItem(startIndex)
+            }
+            if (startPositionMs != C.TIME_UNSET && startPositionMs > 0L) {
+                engine.seekTo(startPositionMs)
+            }
+        }
         return Futures.immediateVoidFuture()
     }
 

@@ -23,9 +23,13 @@ import com.lastwave.app.playback.auto.AndroidAutoBrowseLibrary
 import com.lastwave.app.playback.auto.AndroidAutoBrowser
 import com.lastwave.app.playback.auto.playAndroidAutoMediaId
 import com.lastwave.app.playback.auto.playAndroidAutoSearch
+import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
+import kotlinx.coroutines.withTimeoutOrNull
+import java.util.concurrent.ConcurrentHashMap
 
 /**
  * [MediaLibrarySession.Callback] bridging Android Auto browse/search/resumption,
@@ -36,6 +40,12 @@ import kotlinx.coroutines.withContext
 internal class PlaybackLibraryCallback(
     private val service: MusicPlaybackService,
 ) : MediaLibrarySession.Callback {
+
+    private val pendingBrowseJobs = ConcurrentHashMap<String, Job>()
+
+    private companion object {
+        const val BROWSE_TIMEOUT_MS = 5_000L
+    }
 
     override fun onConnect(
         session: MediaSession,
@@ -108,52 +118,62 @@ internal class PlaybackLibraryCallback(
         params: LibraryParams?,
     ): ListenableFuture<LibraryResult<ImmutableList<MediaItem>>> {
         val future = SettableFuture.create<LibraryResult<ImmutableList<MediaItem>>>()
-        service.scope.launch {
-            val items = runCatching {
-                val state = service.musicPlayer.state.value
-                val compatItems: List<MediaBrowserCompat.MediaItem> = when {
-                    parentId.startsWith("auto:") -> withContext(Dispatchers.IO) {
-                        service.carLibrary.get().loadChildren(parentId, state, page.coerceAtLeast(0), pageSize.coerceAtLeast(1))
-                    }
-                    OriginOsMusicCard.isList(parentId) -> {
-                        if (page > 0) emptyList()
-                        else when (parentId) {
-                            OriginOsMusicCard.LIST_CURRENT -> state.queue.mapIndexed { index, track ->
-                                MediaBrowserCompat.MediaItem(
-                                    android.support.v4.media.MediaDescriptionCompat.Builder()
-                                        .setMediaId(OriginOsMusicCard.mediaIdOf(index, track))
-                                        .setTitle(track.title)
-                                        .setSubtitle(track.artist)
-                                        .build(),
-                                    MediaBrowserCompat.MediaItem.FLAG_PLAYABLE,
+        val key = "children|${browser.packageName}|$parentId|$page|$pageSize"
+        pendingBrowseJobs.remove(key)?.cancel()
+        val job = service.scope.launch {
+            try {
+                val items = withTimeoutOrNull(BROWSE_TIMEOUT_MS) {
+                    val state = service.musicPlayer.state.value
+                    val compatItems: List<MediaBrowserCompat.MediaItem> = when {
+                        parentId.startsWith("auto:") -> withContext(Dispatchers.IO) {
+                            service.carLibrary.get().loadChildren(parentId, state, page.coerceAtLeast(0), pageSize.coerceAtLeast(1))
+                        }
+                        OriginOsMusicCard.isList(parentId) -> {
+                            if (page > 0) emptyList()
+                            else when (parentId) {
+                                OriginOsMusicCard.LIST_CURRENT -> state.queue.mapIndexed { index, track ->
+                                    MediaBrowserCompat.MediaItem(
+                                        android.support.v4.media.MediaDescriptionCompat.Builder()
+                                            .setMediaId(OriginOsMusicCard.mediaIdOf(index, track))
+                                            .setTitle(track.title)
+                                            .setSubtitle(track.artist)
+                                            .build(),
+                                        MediaBrowserCompat.MediaItem.FLAG_PLAYABLE,
+                                    )
+                                }.let { OriginOsMusicCard.singlePage(it, "Nothing playing", "Play something in LastWave") }
+                                OriginOsMusicCard.LIST_FAVORITE -> OriginOsMusicCard.singlePage(
+                                    withContext(Dispatchers.IO) {
+                                        service.androidAutoLibrary.loadChildren(AndroidAutoMediaLibrary.PLAYLISTS_ID, state)
+                                    },
+                                    "No playlists",
+                                    "Your playlists show here",
                                 )
-                            }.let { OriginOsMusicCard.singlePage(it, "Nothing playing", "Play something in LastWave") }
-                            OriginOsMusicCard.LIST_FAVORITE -> OriginOsMusicCard.singlePage(
-                                withContext(Dispatchers.IO) {
-                                    service.androidAutoLibrary.loadChildren(AndroidAutoMediaLibrary.PLAYLISTS_ID, state)
-                                },
-                                "No playlists",
-                                "Your playlists show here",
-                            )
-                            else -> OriginOsMusicCard.singlePage(
-                                withContext(Dispatchers.IO) {
-                                    service.androidAutoLibrary.loadChildren(AndroidAutoMediaLibrary.DOWNLOADS_ID, state)
-                                },
-                                "No downloads",
-                                "Music downloaded in LastWave shows here",
-                            )
+                                else -> OriginOsMusicCard.singlePage(
+                                    withContext(Dispatchers.IO) {
+                                        service.androidAutoLibrary.loadChildren(AndroidAutoMediaLibrary.DOWNLOADS_ID, state)
+                                    },
+                                    "No downloads",
+                                    "Music downloaded in LastWave shows here",
+                                )
+                            }
+                        }
+                        else -> withContext(Dispatchers.IO) {
+                            service.androidAutoLibrary.loadChildren(parentId, state)
                         }
                     }
-                    else -> withContext(Dispatchers.IO) {
-                        service.androidAutoLibrary.loadChildren(parentId, state)
-                    }
-                }
-                ImmutableList.copyOf(compatItems.map { it.toMedia3Item() })
-            }.onFailure { error ->
+                    ImmutableList.copyOf(compatItems.map { it.toMedia3Item() })
+                } ?: ImmutableList.of()
+                future.set(LibraryResult.ofItemList(items, params))
+            } catch (cancelled: CancellationException) {
+                future.set(LibraryResult.ofItemList(ImmutableList.of(), params))
+                throw cancelled
+            } catch (error: Exception) {
                 android.util.Log.w("MusicPlaybackService", "Browse children failed for $parentId", error)
-            }.getOrDefault(ImmutableList.of())
-            future.set(LibraryResult.ofItemList(items, params))
+                future.set(LibraryResult.ofItemList(ImmutableList.of(), params))
+            }
         }
+        pendingBrowseJobs[key] = job
+        job.invokeOnCompletion { pendingBrowseJobs.remove(key, job) }
         return future
     }
 
@@ -164,19 +184,30 @@ internal class PlaybackLibraryCallback(
         params: LibraryParams?,
     ): ListenableFuture<LibraryResult<Void>> {
         val future = SettableFuture.create<LibraryResult<Void>>()
-        service.scope.launch {
-            val count = runCatching {
-                withContext(Dispatchers.IO) {
-                    if (service.isAutoBrowsing || AndroidAutoBrowser.isCarRoot(browser.packageName, browser.connectionHints)) {
-                        service.carLibrary.get().search(query, params?.extras).size
-                    } else {
-                        service.androidAutoLibrary.search(query).size
+        val key = "search|${browser.packageName}|$query"
+        pendingBrowseJobs.remove(key)?.cancel()
+        val job = service.scope.launch {
+            try {
+                val count = withTimeoutOrNull(BROWSE_TIMEOUT_MS) {
+                    withContext(Dispatchers.IO) {
+                        if (service.isAutoBrowsing || AndroidAutoBrowser.isCarRoot(browser.packageName, browser.connectionHints)) {
+                            service.carLibrary.get().search(query, params?.extras).size
+                        } else {
+                            service.androidAutoLibrary.search(query).size
+                        }
                     }
-                }
-            }.getOrDefault(0)
-            session.notifySearchResultChanged(browser, query, count, params)
-            future.set(LibraryResult.ofVoid(params))
+                } ?: 0
+                session.notifySearchResultChanged(browser, query, count, params)
+            } catch (cancelled: CancellationException) {
+                throw cancelled
+            } catch (error: Exception) {
+                android.util.Log.w("MusicPlaybackService", "Search failed for $query", error)
+            } finally {
+                if (!future.isDone) future.set(LibraryResult.ofVoid(params))
+            }
         }
+        pendingBrowseJobs[key] = job
+        job.invokeOnCompletion { pendingBrowseJobs.remove(key, job) }
         return future
     }
 
@@ -189,21 +220,33 @@ internal class PlaybackLibraryCallback(
         params: LibraryParams?,
     ): ListenableFuture<LibraryResult<ImmutableList<MediaItem>>> {
         val future = SettableFuture.create<LibraryResult<ImmutableList<MediaItem>>>()
-        service.scope.launch {
-            val items = runCatching {
-                val compatItems = withContext(Dispatchers.IO) {
-                    if (service.isAutoBrowsing || AndroidAutoBrowser.isCarRoot(browser.packageName, browser.connectionHints)) {
-                        service.carLibrary.get().search(query, params?.extras)
-                    } else {
-                        service.androidAutoLibrary.search(query)
+        val key = "searchResult|${browser.packageName}|$query|$page|$pageSize"
+        pendingBrowseJobs.remove(key)?.cancel()
+        val job = service.scope.launch {
+            try {
+                val items = withTimeoutOrNull(BROWSE_TIMEOUT_MS) {
+                    val compatItems = withContext(Dispatchers.IO) {
+                        if (service.isAutoBrowsing || AndroidAutoBrowser.isCarRoot(browser.packageName, browser.connectionHints)) {
+                            service.carLibrary.get().search(query, params?.extras)
+                        } else {
+                            service.androidAutoLibrary.search(query)
+                        }
                     }
-                }
-                val from = (page.coerceAtLeast(0) * pageSize.coerceAtLeast(1)).coerceAtMost(compatItems.size)
-                val to = (from + pageSize.coerceAtLeast(1)).coerceAtMost(compatItems.size)
-                ImmutableList.copyOf(compatItems.subList(from, to).map { it.toMedia3Item() })
-            }.getOrDefault(ImmutableList.of())
-            future.set(LibraryResult.ofItemList(items, params))
+                    val from = (page.coerceAtLeast(0) * pageSize.coerceAtLeast(1)).coerceAtMost(compatItems.size)
+                    val to = (from + pageSize.coerceAtLeast(1)).coerceAtMost(compatItems.size)
+                    ImmutableList.copyOf(compatItems.subList(from, to).map { it.toMedia3Item() })
+                } ?: ImmutableList.of()
+                future.set(LibraryResult.ofItemList(items, params))
+            } catch (cancelled: CancellationException) {
+                future.set(LibraryResult.ofItemList(ImmutableList.of(), params))
+                throw cancelled
+            } catch (error: Exception) {
+                android.util.Log.w("MusicPlaybackService", "Search result failed for $query", error)
+                future.set(LibraryResult.ofItemList(ImmutableList.of(), params))
+            }
         }
+        pendingBrowseJobs[key] = job
+        job.invokeOnCompletion { pendingBrowseJobs.remove(key, job) }
         return future
     }
 
