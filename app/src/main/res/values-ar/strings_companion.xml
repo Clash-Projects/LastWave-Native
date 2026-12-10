@@ -13,7 +13,7 @@
     <string name="companion_connected">متصل بـ %1$s</string>
     <string name="companion_connecting">الاتصال بـ %1$s</string>
     <string name="companion_forget">نسيان سطح المكتب</string>
-    <string name="companion_pair_instructions">على جهاز الكمبيوتر الخاص بك، افتح إعدادات LastWave → التكاملات > عن بعد سطح المكتب وإظهار رمز QR المقترن. قم بتوصيل كلا الجهازين بنفس الشبكة.</string>
+    <string name="companion_pair_instructions">على جهاز الكمبيوتر الخاص بك، افتح إعدادات LastWave → التكاملات &gt; عن بعد سطح المكتب وإظهار رمز QR المقترن. قم بتوصيل كلا الجهازين بنفس الشبكة.</string>
     <string name="companion_scan">Scan QR code</string>
     <string name="companion_scan_prompt">مسح رمز QR المعروض على سطح المكتب LastWave</string>
     <string name="companion_manual_pair">أدخل الرمز يدوياً</string>
