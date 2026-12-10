@@ -39,6 +39,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -108,23 +109,30 @@ private fun AppUpdateDialog(
         properties = DialogProperties(usePlatformDefaultWidth = false),
     ) {
         BoxWithConstraints(Modifier.padding(horizontal = 16.dp, vertical = 24.dp), contentAlignment = Alignment.Center) {
-            // Landscape phones: drop the big icon so the changelog keeps room.
-            val compact = maxHeight < 520.dp
+            // Landscape phones or large text: pinned header and actions may not fit, so drop the
+            // icon and scroll the whole dialog instead of only the changelog.
+            val compact = maxHeight < 520.dp * LocalDensity.current.fontScale.coerceAtLeast(1f)
+            val dialogScroll = rememberScrollState()
+            val notesScroll = rememberScrollState()
             Surface(
                 shape = RoundedCornerShape(28.dp),
                 color = MaterialTheme.colorScheme.surfaceContainerHigh,
                 modifier = Modifier.widthIn(max = 560.dp).fillMaxWidth(),
             ) {
-                Column(Modifier.padding(vertical = 24.dp)) {
+                Column(
+                    Modifier
+                        .then(if (compact) Modifier.verticalScroll(dialogScroll) else Modifier)
+                        .padding(vertical = 24.dp),
+                ) {
                     UpdateHeader(info, compact, Modifier.padding(horizontal = 24.dp))
 
                     val linkColor = MaterialTheme.colorScheme.primary
                     val blocks = remember(info.releaseNotes, linkColor) { releaseNotesBlocks(info.releaseNotes, linkColor) }
                     Column(
                         Modifier
-                            .weight(1f, fill = false)
+                            .then(if (compact) Modifier else Modifier.weight(1f, fill = false))
                             .padding(top = 20.dp)
-                            .verticalScroll(rememberScrollState())
+                            .then(if (compact) Modifier else Modifier.verticalScroll(notesScroll))
                             .padding(horizontal = 24.dp),
                         verticalArrangement = Arrangement.spacedBy(6.dp),
                     ) {
@@ -254,6 +262,8 @@ private fun UpdateActions(
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.error,
                 textAlign = TextAlign.Center,
+                maxLines = 3,
+                overflow = TextOverflow.Ellipsis,
                 modifier = Modifier.fillMaxWidth(),
             )
         }
