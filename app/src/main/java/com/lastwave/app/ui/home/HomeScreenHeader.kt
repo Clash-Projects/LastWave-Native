@@ -336,22 +336,22 @@ internal fun MixHeader(sortMode: HomeSortMode, onSortModeChange: (HomeSortMode) 
                 contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
                 interactionSource = pillInteractionSource,
                 modifier = Modifier
-                    .heightIn(min = 48.dp)
+                    .heightIn(min = 34.dp)
                     .graphicsLayer {
                         scaleX = pillScale
                         scaleY = pillScale
                     },
             ) {
                 Row(
-                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 8.dp),
+                    modifier = Modifier.padding(horizontal = 13.dp, vertical = 6.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
                     Icon(
                         iconForSortMode(sortMode),
                         contentDescription = null,
-                        modifier = Modifier.size(20.dp),
+                        modifier = Modifier.size(15.dp),
                     )
-                    Spacer(Modifier.width(8.dp))
+                    Spacer(Modifier.width(6.dp))
                     Text(
                         sortModeLabel(sortMode),
                         style = MaterialTheme.typography.labelLarge,
@@ -360,11 +360,11 @@ internal fun MixHeader(sortMode: HomeSortMode, onSortModeChange: (HomeSortMode) 
                         overflow = TextOverflow.Ellipsis,
                         modifier = Modifier.weight(1f, fill = false),
                     )
-                    Spacer(Modifier.width(8.dp))
+                    Spacer(Modifier.width(4.dp))
                     Icon(
                         Icons.Rounded.ExpandMore,
                         contentDescription = null,
-                        modifier = Modifier.size(20.dp).graphicsLayer { rotationZ = arrowRotation },
+                        modifier = Modifier.size(15.dp).graphicsLayer { rotationZ = arrowRotation },
                     )
                 }
             }
