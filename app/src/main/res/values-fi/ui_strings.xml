@@ -37,10 +37,12 @@
     <string name="set_expand_app_icons" formatted="false">"Laajenna sovelluskuvakkeet"</string>
     <string name="set_expand_transition_duration" formatted="false">"Siirtymäajan pidentäminen"</string>
     <string name="set_lyrics_button_mode" formatted="false">"Kelluva painiketila aktiivinen • Kortti piilotettu"</string>
+    <string name="set_home_and_organization" formatted="false">"Home &amp; Organization"</string>
     <string name="search_local_match" formatted="false">"PAIKALLINEN SOVELLUS"</string>
     <string name="player_lyrics" formatted="false">"SANOITUKSET"</string>
     <string name="set_line_by_line_synced_lyrics" formatted="false">"Line-by-line synkronoidut sanoitukset"</string>
     <string name="set_lyrics_and_sync" formatted="false">"Sanoitukset &amp; Synkronointi"</string>
+    <string name="player_lyrics_size_value_percent">"Lyrics size: %1$s%%"</string>
     <string name="player_minimize_player" formatted="false">"Pienennä pelaaja"</string>
     <string name="set_monet_color_presets" formatted="false">"Monet Väriasetukset"</string>
     <string name="set_monet_color" formatted="false">"Monet Dynaamiset Värit"</string>
@@ -136,6 +138,7 @@
     <string name="profile_connect_with_us" formatted="false">"Yhdistä meihin"</string>
     <string name="set_connected" formatted="false">"Yhdistetty"</string>
     <string name="set_connected_sp_dc" formatted="false">"Yhdistetty (sp_dc)"</string>
+    <string name="set_connecting_to_last_fm" formatted="false">"Connecting to Last.fm…"</string>
     <string name="player_no_related" formatted="false">"Liittyviä kappaleita ei löytynyt"</string>
     <string name="player_cue_value_ms">"Cue: +%1$sms"</string>
     <string name="player_cue_beat_1" formatted="false">"Cue: Beat 1"</string>
@@ -195,7 +198,7 @@
     <string name="auth_lastfm_password_privacy_sub" formatted="false">"Last.fm sallii scrobblaamisen vain allekirjoitetun istunnon läpi, ja ainoa tapa saada se ilman selainta on salasanasi. Se lähetetään kerran, suoraan Last.fm-palveluun HTTPS:n kautta, eikä koskaan tallennettu."</string>
     <string name="set_sync_retry" formatted="false">"Viimeisin syöte epäonnistui — yritä uudelleen automaattisesti"</string>
     <string name="profile_lastwave_discord" formatted="false">"LastWave Discord"</string>
-    <string name="haptics_vocals_sub" formatted="false">"Lyijyn lause · 300–3,200 Hz"</string>
+    <string name="haptics_vocals_sub" formatted="false">"Päälaulun fraseeraus · 300–3 200 Hz"</string>
     <string name="player_likely_match" formatted="false">" • todennäköisesti täsmää"</string>
     <string name="player_linked" formatted="false">"Linkitetty"</string>
     <string name="jam_listen_together" formatted="false">"KUUNTELE TOGETHER"</string>
@@ -253,6 +256,7 @@
     <string name="search_search_for_value">"Etsi \"%1$s\""</string>
     <string name="pl_search_playlists" formatted="false">"Etsi soittolistoja..."</string>
     <string name="set_search_songs_artists_albums" formatted="false">"Hae kappaleita, esittäjiä, levyjä..."</string>
+    <string name="player_searching_youtube_for_value">"Searching YouTube for %1$s…"</string>
     <string name="set_download_format_sub" formatted="false">"Valitse offline-äänen resoluutio &amp; bitin syvyys"</string>
     <string name="set_sync_playlists_sub" formatted="false">"Valitut soittolistat peilaavat tilillesi, 24/7"</string>
     <string name="set_services_and_add_ons" formatted="false">"Palvelut &amp; Lisäosat"</string>
