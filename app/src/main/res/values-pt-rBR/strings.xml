@@ -1,6 +1,5 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">LastWave</string>
     <string name="widget_name">LastWave Player</string>
     <string name="widget_description">Capa, detalhes da faixa e controles de reprodução para todos os apps de mídia</string>
     <string name="widget_obsidian_name">LastWave Vidro Obsidiana</string>
@@ -38,6 +37,7 @@
     <string name="wave_widget_playlist_most_played">Mais reproduzidas</string>
     <string name="wave_widget_preview_title">Corrente da meia-noite</string>
     <string name="wave_widget_preview_artist">Rádio da Última Onda</string>
+    <string name="wave_widget_preview_next_one">Afterglow &#183; Lumen</string>
     <string name="wave_widget_preview_next_two">Maré Baixa &#183; Noturna</string>
     <string name="wave_widget_preview_next_three">Flor do sinal &#183; Arco</string>
     <string name="wave_widget_preview_playlist_four">Mistura de foco</string>
@@ -263,6 +263,7 @@
     <string name="storage_download_usage">%1$d músicas • %2$s</string>
     <string name="storage_delete_downloads">Excluir música baixada</string>
     <string name="storage_delete_downloads_title">Excluir todas as músicas baixadas?</string>
+    <string name="storage_delete_downloads_message">Permanently delete all %1$d downloaded songs (%2$s)? This cannot be undone.</string>
     <string name="storage_manage_downloads">Gerenciar downloads</string>
     <string name="storage_limit_warning_title">Reduzir limite de cache?</string>
     <string name="storage_limit_warning">Algumas artes em cache antigas e áudio serão removidos para caber o novo limite. Músicas baixadas não serão afetadas.</string>
