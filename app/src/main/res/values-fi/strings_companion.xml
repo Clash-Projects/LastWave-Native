@@ -2,6 +2,7 @@
 <resources>
     <string name="companion_library_description">Yhdistä soittolistoja, tykkäitä kappaleita ja kuuntele historiaa tietokoneeseesi. Jokaisella laitteella olevat kappaleet voidaan lisätä takaisin synkronoinnin aikana.</string>
     <string name="companion_library_sync">Synkronoi kirjasto</string>
+    <string name="companion_library_syncing">Syncing library…</string>
     <string name="companion_library_done">Kirjastot synkronoitu.</string>
     <string name="companion_library_disabled">Ota kirjaston synkronointi käyttöön työpöydän etäasetuksissa tietokoneessasi.</string>
     <string name="companion_library_too_large">Kirjasto on liian suuri tähän synkronointiin.</string>
