@@ -18,22 +18,10 @@ import kotlinx.coroutines.launch
 class MainActivity : ComponentActivity() {
     private val app by lazy { WearApp.instance }
     private var ambient by mutableStateOf(false)
-    private val ambientObserver by lazy {
-        AmbientLifecycleObserver(this, object : AmbientLifecycleObserver.AmbientLifecycleCallback {
-            override fun onEnterAmbient(ambientDetails: AmbientLifecycleObserver.AmbientDetails) {
-                ambient = true
-                syncVisibility(false)
-            }
-            override fun onExitAmbient() {
-                ambient = false
-                syncVisibility(true)
-            }
-        })
-    }
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
-        lifecycle.addObserver(ambientObserver)
+        registerAmbientObserver()
         setContent {
             val activeScreen = rememberSaveableStateHolder()
             val playbackState by app.repository.activePlaybackState.collectAsStateWithLifecycle()
@@ -54,6 +42,31 @@ class MainActivity : ComponentActivity() {
     override fun onPause() {
         syncVisibility(false)
         super.onPause()
+    }
+
+    private fun registerAmbientObserver() {
+        // AndroidX AmbientLifecycleObserverImpl throws IllegalStateException in onCreate when the
+        // com.google.android.wearable shared library is absent on the host device (LASTWAVE-WEAR-1).
+        val observer = runCatching {
+            AmbientLifecycleObserver(this, object : AmbientLifecycleObserver.AmbientLifecycleCallback {
+                override fun onEnterAmbient(ambientDetails: AmbientLifecycleObserver.AmbientDetails) {
+                    ambient = true
+                    syncVisibility(false)
+                }
+
+                override fun onExitAmbient() {
+                    ambient = false
+                    syncVisibility(true)
+                }
+            })
+        }.getOrNull() ?: return
+        try {
+            lifecycle.addObserver(observer)
+        } catch (_: IllegalStateException) {
+            lifecycle.removeObserver(observer)
+        } catch (_: LinkageError) {
+            lifecycle.removeObserver(observer)
+        }
     }
 
     private fun syncVisibility(visible: Boolean) {
