@@ -1504,5 +1504,5 @@ internal suspend fun InnerTubeMusicApi.preWarmPlaybackImpl() {
         runCatching { BotGuardTokenGenerator.preWarm(visitor) }
     }
 
-private const val BOTGUARD_PREWARM_DELAY_MS = 4_000L
+private const val BOTGUARD_PREWARM_DELAY_MS = 6_000L
 
