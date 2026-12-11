@@ -272,6 +272,8 @@ class AdaptiveAddonStreamDataSource(
             if (!closed && scope.isActive) throw error
         } catch (error: IOException) {
             if (!closed && scope.isActive) fail(error)
+        } catch (error: AssertionError) {
+            if (!closed && scope.isActive) fail(error)
         } catch (error: Exception) {
             if (!closed && scope.isActive) fail(error)
         } finally {
