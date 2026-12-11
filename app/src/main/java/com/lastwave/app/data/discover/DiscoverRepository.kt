@@ -80,11 +80,19 @@ class DiscoverRepository @Inject constructor(
     private var queue: MutableList<GeneratedTrack> = mutableListOf()
     private val discoveryPreferences by lazy { context.getSharedPreferences("discovery_history", Context.MODE_PRIVATE) }
     private val shownHistoryLock = Any()
-    @Volatile private var shownKeysReset = false
+    @Volatile private var shownKeysLoaded = false
     @Volatile private var shownKeys: Set<String> = emptySet()
 
     init {
         CoroutineScope(Dispatchers.IO).launch {
+            ensureShownKeysLoaded()
+        }
+    }
+
+    private fun ensureShownKeysLoaded(): Set<String> {
+        if (shownKeysLoaded) return shownKeys
+        return synchronized(shownHistoryLock) {
+            if (shownKeysLoaded) return@synchronized shownKeys
             val persisted = runCatching {
                 discoveryPreferences.getString("shown_keys", "").orEmpty()
                     .lineSequence()
@@ -92,15 +100,9 @@ class DiscoverRepository @Inject constructor(
                     .take(MAX_SHOWN_KEYS)
                     .toSet()
             }.getOrDefault(emptySet())
-            if (persisted.isEmpty()) return@launch
-            synchronized(shownHistoryLock) {
-                if (shownKeysReset) return@synchronized
-                val merged = LinkedHashSet<String>(persisted.size + shownKeys.size)
-                merged.addAll(persisted)
-                merged.addAll(shownKeys)
-                while (merged.size > MAX_SHOWN_KEYS) merged.remove(merged.first())
-                shownKeys = merged
-            }
+            shownKeys = persisted
+            shownKeysLoaded = true
+            persisted
         }
     }
     private val explorationSeeds = ArrayDeque<GeneratedTrack>()
@@ -109,7 +111,7 @@ class DiscoverRepository @Inject constructor(
 
     fun getCachedFeed(): List<GeneratedTrack> = _feed.value
 
-    fun shownRecommendationKeys(): Set<String> = shownKeys
+    fun shownRecommendationKeys(): Set<String> = ensureShownKeysLoaded()
 
     suspend fun rememberShownRecommendations(tracks: List<GeneratedTrack>) = rememberShown(tracks)
 
@@ -356,7 +358,7 @@ class DiscoverRepository @Inject constructor(
         class ScoredCandidate(val candidate: RankedCandidate, val score: Double)
 
         val ranked = candidates.values
-            .filterNot { normalizedDiscoveryKey(it.track.name, it.track.artist) in shownKeys || isAlreadyListened(it.track) }
+            .filterNot { normalizedDiscoveryKey(it.track.name, it.track.artist) in ensureShownKeysLoaded() || isAlreadyListened(it.track) }
             .map { candidate ->
                 val affinity = profile?.artistAffinity?.get(candidate.track.artist.trim().lowercase()) ?: 0.0
                 val consensus = minOf(24, (candidate.sources.size - 1).coerceAtLeast(0) * 8)
@@ -403,7 +405,8 @@ class DiscoverRepository @Inject constructor(
      *  underlying pool transparently when running low. */
     suspend fun nextBatch(count: Int = 8): List<GeneratedTrack> = mutex.withLock {
         val (heardKeys, _) = collectHeardSignals(loadProfile = false)
-        queue = freshDiscoveryTracks(generateRepository.filterRecommendationExclusions(queue), heardKeys + shownKeys).toMutableList()
+        val currentShownKeys = ensureShownKeysLoaded()
+        queue = freshDiscoveryTracks(generateRepository.filterRecommendationExclusions(queue), heardKeys + currentShownKeys).toMutableList()
         var attempts = 0
         while (queue.size < count && attempts < MAX_REFILL_ATTEMPTS) {
             refillQueue()
@@ -439,7 +442,8 @@ class DiscoverRepository @Inject constructor(
      *  distinct from the passive infinite-scroll batches. */
     suspend fun surpriseMe(): GeneratedTrack? = mutex.withLock {
         val (heardKeys, _) = collectHeardSignals(loadProfile = false)
-        queue = freshDiscoveryTracks(generateRepository.filterRecommendationExclusions(queue), heardKeys + shownKeys).toMutableList()
+        val currentShownKeys = ensureShownKeysLoaded()
+        queue = freshDiscoveryTracks(generateRepository.filterRecommendationExclusions(queue), heardKeys + currentShownKeys).toMutableList()
         var attempts = 0
         while (queue.isEmpty() && attempts < MAX_REFILL_ATTEMPTS) {
             refillQueue()
@@ -465,6 +469,7 @@ class DiscoverRepository @Inject constructor(
 
     private fun rememberShown(tracks: List<GeneratedTrack>) {
         synchronized(shownHistoryLock) {
+            ensureShownKeysLoaded()
             val updated = shownKeys.toMutableSet()
             tracks.forEach { updated += normalizedDiscoveryKey(it.name, it.artist) }
             while (updated.size > MAX_SHOWN_KEYS) updated.remove(updated.first())
@@ -476,7 +481,7 @@ class DiscoverRepository @Inject constructor(
     suspend fun reset(clearShown: Boolean = true) = mutex.withLock {
         queue = mutableListOf()
         if (clearShown) synchronized(shownHistoryLock) {
-            shownKeysReset = true
+            shownKeysLoaded = true
             shownKeys = emptySet()
             discoveryPreferences.edit().remove("shown_keys").apply()
         }

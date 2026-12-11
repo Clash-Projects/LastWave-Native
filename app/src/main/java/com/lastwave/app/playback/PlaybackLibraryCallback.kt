@@ -309,6 +309,7 @@ internal class PlaybackLibraryCallback(
             ACTION_REPEAT, ACTION_TOGGLE_REPEAT -> service.musicPlayer.cycleRepeatMode()
             ACTION_SHUFFLE -> service.musicPlayer.toggleShuffle()
             ACTION_LYRICS -> {
+                service.carLyricsToggled = true
                 service.carLyricsOn = !service.carLyricsOn
                 service.carPrefs.edit().putBoolean(KEY_CAR_LYRICS, service.carLyricsOn).apply()
                 service.publishSystemState(service.musicPlayer.state.value)

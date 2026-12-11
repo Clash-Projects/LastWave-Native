@@ -1085,7 +1085,11 @@ class MusicPlayer @Inject constructor(
         val snapshot = _state.value
         val track = snapshot.current ?: return
         if (track.mediaType != MediaType.PODCAST_EPISODE) return
-        val livePosition = runCatching { player.currentPosition.coerceAtLeast(0L) }.getOrNull()
+        val livePosition = if (activePlayer != null || playerDelegate.isInitialized()) {
+            runCatching { player.currentPosition.coerceAtLeast(0L) }.getOrNull()
+        } else {
+            null
+        }
         val position = livePosition?.takeIf { it > 0L } ?: snapshot.positionMs
         val duration = snapshot.durationMs.takeIf { it > 0L }
             ?: track.durationMs

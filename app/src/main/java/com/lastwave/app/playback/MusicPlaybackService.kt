@@ -234,6 +234,7 @@ class MusicPlaybackService : MediaLibraryService() {
     internal var waveWidgetSignature = ""
     internal val carPrefs by lazy { getSharedPreferences("android_auto", MODE_PRIVATE) }
     @Volatile internal var carLyricsOn = false
+    @Volatile internal var carLyricsToggled = false
     // Android Auto no longer switches the phone to car mode, so ask it directly.
     @Volatile internal var carConnected = false
     private val carConnection by lazy { androidx.car.app.connection.CarConnection(this) }
@@ -420,7 +421,7 @@ class MusicPlaybackService : MediaLibraryService() {
             val savedCarLyrics = withContext(Dispatchers.IO) {
                 carPrefs.getBoolean(KEY_CAR_LYRICS, false)
             }
-            if (carLyricsOn != savedCarLyrics) {
+            if (!carLyricsToggled && carLyricsOn != savedCarLyrics) {
                 carLyricsOn = savedCarLyrics
                 if (isCarMode()) publishSystemState(musicPlayer.state.value)
             }

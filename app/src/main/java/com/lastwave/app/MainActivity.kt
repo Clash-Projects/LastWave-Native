@@ -147,7 +147,7 @@ open class MainShellActivity : androidx.fragment.app.FragmentActivity() {
         // only be consumed on the first creation. On rotation or config-change
         // recreation (savedInstanceState != null) re-running them would re-fire
         // playback or re-navigate; subsequent intents arrive via onNewIntent.
-        if (restoredState == null) {
+        if (savedInstanceState == null) {
             runCatching { lastFmAuthCallback.capture(intent) }
                 .onFailure { android.util.Log.e(STARTUP_TAG, "Auth callback ignored during startup", it) }
             handlePlaybackIntent(intent)
