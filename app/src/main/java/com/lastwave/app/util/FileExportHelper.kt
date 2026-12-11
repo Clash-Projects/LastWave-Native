@@ -19,6 +19,7 @@ import com.lastwave.app.data.generate.GeneratedTrack
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.IOException
 import javax.inject.Inject
@@ -31,6 +32,8 @@ import javax.inject.Singleton
  * manager either way) and/or opens a system share sheet for it via
  * FileProvider — matching the original's Save + Share export actions.
  */
+private const val MAX_READ_TEXT_BYTES = 16 * 1024 * 1024
+
 @Singleton
 class FileExportHelper @Inject constructor(
     @ApplicationContext private val context: Context,
@@ -124,7 +127,7 @@ class FileExportHelper @Inject constructor(
         bytes.size.toLong()
     }
 
-    /** Reads raw text content from a SAF Uri on Dispatchers.IO. */
+    /** Reads raw text content from a SAF Uri on Dispatchers.IO (capped at 16 MB). */
     suspend fun readTextFromUri(uri: Uri): String? = withContext(Dispatchers.IO) {
         try {
             runCatching {
@@ -134,7 +137,17 @@ class FileExportHelper @Inject constructor(
                 )
             }
             context.contentResolver.openInputStream(uri)?.use { input ->
-                input.bufferedReader(Charsets.UTF_8).use { it.readText() }
+                val out = ByteArrayOutputStream()
+                val buf = ByteArray(16 * 1024)
+                var total = 0
+                while (true) {
+                    val read = input.read(buf)
+                    if (read <= 0) break
+                    total += read
+                    if (total > MAX_READ_TEXT_BYTES) return@withContext null
+                    out.write(buf, 0, read)
+                }
+                out.toByteArray().toString(Charsets.UTF_8)
             }
         } catch (e: Exception) {
             null
