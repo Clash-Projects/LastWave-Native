@@ -23,13 +23,13 @@ import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.CheckCircle
-import androidx.compose.material.icons.filled.Clear
-import androidx.compose.material.icons.filled.ContentPaste
-import androidx.compose.material.icons.filled.Download
-import androidx.compose.material.icons.filled.MusicNote
-import androidx.compose.material.icons.filled.QueueMusic
+import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.CheckCircle
+import androidx.compose.material.icons.rounded.Clear
+import androidx.compose.material.icons.rounded.ContentPaste
+import androidx.compose.material.icons.rounded.Download
+import androidx.compose.material.icons.rounded.MusicNote
+import androidx.compose.material.icons.rounded.QueueMusic
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
@@ -171,7 +171,7 @@ fun YouTubeImportSheet(
                     contentAlignment = Alignment.Center,
                 ) {
                     Icon(
-                        Icons.Filled.QueueMusic,
+                        Icons.Rounded.QueueMusic,
                         contentDescription = null,
                         tint = MaterialTheme.colorScheme.onPrimaryContainer,
                         modifier = Modifier.size(20.dp),
@@ -210,7 +210,7 @@ fun YouTubeImportSheet(
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         if (urlInput.isNotBlank()) {
                             IconButton(onClick = { urlInput = ""; loadedPlaylist = null }) {
-                                Icon(Icons.Filled.Clear, contentDescription = stringResource(R.string.ytimport_clear_cd))
+                                Icon(Icons.Rounded.Clear, contentDescription = stringResource(R.string.ytimport_clear_cd))
                             }
                         } else {
                             IconButton(onClick = {
@@ -220,7 +220,7 @@ fun YouTubeImportSheet(
                                     fetchPlaylist()
                                 }
                             }) {
-                                Icon(Icons.Filled.ContentPaste, contentDescription = stringResource(R.string.ytimport_paste_cd))
+                                Icon(Icons.Rounded.ContentPaste, contentDescription = stringResource(R.string.ytimport_paste_cd))
                             }
                         }
                     }
@@ -272,7 +272,7 @@ fun YouTubeImportSheet(
                             name = pl.title,
                             artist = pl.author.orEmpty(),
                             embeddedUrl = pl.artworkUrl,
-                            fallbackIcon = Icons.Filled.MusicNote,
+                            fallbackIcon = Icons.Rounded.MusicNote,
                             modifier = Modifier.size(54.dp).clip(ArtworkShape),
                         )
                         Spacer(Modifier.width(12.dp))
@@ -359,7 +359,7 @@ fun YouTubeImportSheet(
                         Spacer(Modifier.width(8.dp))
                         Text(stringResource(R.string.ytimport_importing))
                     } else {
-                        Icon(Icons.Filled.Download, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Icon(Icons.Rounded.Download, contentDescription = null, modifier = Modifier.size(18.dp))
                         Spacer(Modifier.width(8.dp))
                         Text(stringResource(R.string.ytimport_import_n, selectedVideoIds.size), fontWeight = FontWeight.Bold)
                     }

@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="companion_library_description">Объединить плейлисты понравились песни и историю прослушивания с вашим ПК. Треки, которые существуют на любом устройстве, могут быть добавлены обратно во время синхронизации.</string>
+    <string name="companion_library_sync">Синхронизировать библиотеку</string>
+    <string name="companion_library_syncing">Синхронизация библиотеки…</string>
+    <string name="companion_library_done">Библиотеки синхронизированы.</string>
+    <string name="companion_library_disabled">Включите синхронизацию библиотеки в настройках удаленного компьютера на вашем ПК.</string>
+    <string name="companion_library_too_large">Библиотека слишком велика для этой синхронизации.</string>
+    <string name="companion_library_failed">Не удалось синхронизировать библиотеку. Попробуйте еще раз, когда оба приложения подключены.</string>
+    <string name="companion_title">Удаленный рабочий стол</string>
+    <string name="companion_settings_subtitle">Управление LastWave Desktop в вашей локальной сети</string>
+    <string name="companion_back">Назад</string>
+    <string name="companion_connected">Подключено к %1$s</string>
+    <string name="companion_connecting">Подключение к %1$s</string>
+    <string name="companion_forget">Забыть рабочий стол</string>
+    <string name="companion_pair_instructions">На вашем компьютере откройте LastWave Settings → Integrations → Desktop remote и покажите QR-код соединения. Подключите оба устройства к одной сети.</string>
+    <string name="companion_scan">Scan QR code</string>
+    <string name="companion_scan_prompt">Сканировать QR-код, отображаемый на LastWave Desktop</string>
+    <string name="companion_manual_pair">Введите код вручную</string>
+    <string name="companion_code">Pairing code</string>
+    <string name="companion_pair">Пара</string>
+    <string name="companion_pairing">Pairing…</string>
+    <string name="companion_invalid_code">Введите весь код сопряжения, показанный на вашем рабочем столе.</string>
+    <string name="companion_expired_code">Этот код недействителен или устарел. Создайте новый на вашем рабочем столе.</string>
+    <string name="companion_pairing_revoked">Рабочий стол отменил это исправление. Создайте новый код подключения для повторного подключения.</string>
+    <string name="companion_desktop_unreachable">Не удалось подключиться к LastWave Desktop. Убедитесь, что он открыт и оба устройства находятся в одной сети.</string>
+    <string name="companion_certificate_changed">Идентификатор рабочего стола не совпадает с идентификацией. Проверьте адрес и пару снова с вашего рабочего стола.</string>
+    <string name="companion_selection_changed">Этот выбор изменен на рабочем столе. Попробуйте еще раз из обновленной очереди или поиска.</string>
+    <string name="companion_up_next">Далее</string>
+    <string name="companion_queue_empty">Очередь рабочего стола пуста.</string>
+    <string name="companion_add_tracks">Добавить треки</string>
+    <string name="companion_search_label">Поиск треков на рабочем столе</string>
+    <string name="companion_search">Искать</string>
+    <string name="companion_search_empty">Треки не найдены.</string>
+    <string name="companion_queue_add">Добавить</string>
+    <string name="companion_seek">Позиция воспроизведения</string>
+    <string name="companion_volume">Громкость рабочего стола</string>
+    <string name="companion_no_track">Ничего не проигрывается на рабочем столе</string>
+    <string name="companion_buffering">Буферизация…</string>
+    <string name="companion_previous">Предыдущий трек</string>
+    <string name="companion_next">Следующий трек</string>
+    <string name="companion_play">Играть</string>
+    <string name="companion_pause">Пауза</string>
+</resources>

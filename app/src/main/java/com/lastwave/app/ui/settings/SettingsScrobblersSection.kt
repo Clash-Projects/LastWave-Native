@@ -1,5 +1,6 @@
 package com.lastwave.app.ui.settings
 
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -10,8 +11,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Album
-import androidx.compose.material.icons.filled.Logout
+import androidx.compose.material.icons.rounded.Album
+import androidx.compose.material.icons.rounded.Logout
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
@@ -29,6 +30,9 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
+import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.lastwave.app.data.scrobbler.ListenBrainzImportViewModel
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.res.stringResource
@@ -81,11 +85,10 @@ internal fun ScrobblerIntegrationCard(
                 horizontalArrangement = Arrangement.spacedBy(16.dp),
                 verticalAlignment = Alignment.CenterVertically,
             ) {
-                Icon(
-                    Icons.Filled.Album,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.size(24.dp),
+                IconBadge(
+                    icon = if (service == ExtraService.LISTENBRAINZ) SettingsServiceGlyphs.ListenBrainz else Icons.Rounded.Album,
+                    container = MaterialTheme.colorScheme.primaryContainer,
+                    tint = MaterialTheme.colorScheme.onPrimaryContainer,
                 )
                 Column(Modifier.weight(1f)) {
                     Text(service.displayName, style = MaterialTheme.typography.titleMedium)
@@ -109,7 +112,7 @@ internal fun ScrobblerIntegrationCard(
                 }
                 if (account.connected && !connection.busy) {
                     FilledTonalIconButton(onClick = { showDisconnectConfirm = true }) {
-                        Icon(Icons.Filled.Logout, stringResource(R.string.common_disconnect))
+                        Icon(Icons.Rounded.Logout, stringResource(R.string.common_disconnect))
                     }
                 }
             }
@@ -161,6 +164,9 @@ internal fun ScrobblerIntegrationCard(
                     TextButton(onClick = onOpenTokenPage) { Text(stringResource(R.string.set_scrobbler_get_token)) }
                 }
             }
+            if (usesToken && account.connected) {
+                ListenBrainzLocalHistory(account)
+            }
             connection.error?.let {
                 Text(it, color = MaterialTheme.colorScheme.error, style = MaterialTheme.typography.bodySmall)
             }
@@ -182,5 +188,33 @@ internal fun ScrobblerIntegrationCard(
                 TextButton(onClick = { showDisconnectConfirm = false }) { Text(stringResource(R.string.common_cancel)) }
             },
         )
+    }
+}
+
+@Composable
+private fun ListenBrainzLocalHistory(
+    account: ScrobblerAccount,
+    viewModel: ListenBrainzImportViewModel = hiltViewModel(),
+) {
+    val textContext = LocalContext.current
+
+    val state by viewModel.state.collectAsStateWithLifecycle()
+    Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+        Text(textContext.getString(R.string.listenbrainz_local_history), style = MaterialTheme.typography.titleSmall)
+        Text(
+            textContext.getString(R.string.stats_history_sub),
+            style = MaterialTheme.typography.bodySmall,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+        )
+        if (state.running) {
+            ExpressiveLoadingIndicator(message = state.message ?: textContext.getString(R.string.ui_importing_listening_history))
+        } else {
+            Button(onClick = { viewModel.start(account) }, shape = ExpressivePillShape) {
+                Text(if (state.message?.startsWith("Import paused") == true) textContext.getString(R.string.ui_resume_import) else textContext.getString(R.string.ui_sync_history_to_local))
+            }
+        }
+        state.message?.takeIf { !state.running }?.let {
+            Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)
+        }
     }
 }

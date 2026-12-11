@@ -1,22 +1,58 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">LastWave</string>
     <string name="widget_name">LastWave Oynatıcı</string>
     <string name="widget_description">Tüm medya uygulamaları için kapak, parça bilgisi ve oynatma kontrolleri</string>
-    <string name="widget_obsidian_name">LastWave Obsidian Glass</string>
+    <string name="widget_obsidian_name">LastWave Obsidiyen Cam</string>
     <string name="widget_obsidian_description">Yarı saydam derinlikli ve kristal çerçeveli buzlu obsidyen cam oynatıcı</string>
-
-    <!-- Alt gezinti -->
+    <!-- Wave home-screen widgets -->
+    <string name="wave_widget_strip_name">LastWave Şerit · 3×1–4×1</string>
+    <string name="wave_widget_strip_description">Beğen, önceki, oynat, sonraki ve karıştır düğmeli tam kapaklı oynatıcı; 3×1 ile 4×1 arasında boyutlandırın</string>
+    <string name="wave_widget_glass_name">LastWave Cam · 2×2</string>
+    <string name="wave_widget_glass_description">Kapak renkleri, ilerleme çubuğu ve oynatma kontrolleri sunan sabit kare cam oynatıcı</string>
+    <string name="wave_widget_circular_name">LastWave Dairesel Dalga · 2×2</string>
+    <string name="wave_widget_circular_description">Dalga halkalı ve önceki, oynat, sonraki kontrollü sabit dairesel kapak</string>
+    <string name="wave_widget_library_name">LastWave Kitaplık Izgarası</string>
+    <string name="wave_widget_library_description">Şimdi çalınan, son dört parça ve hızlı erişim; 3×2 ile 4×2 arasında boyutlandırın</string>
+    <string name="wave_widget_recently_played">Son çalınanlar</string>
+    <string name="wave_widget_coming_next">Sıradaki</string>
+    <string name="wave_widget_no_up_next">Sıra boş</string>
+    <string name="wave_widget_quick_access">Hızlı erişim</string>
+    <string name="wave_widget_search">Ara</string>
+    <string name="wave_widget_playlist_shortcut">Çalma listesi kısayolu</string>
+    <string name="wave_widget_no_recent">Çaldığınız müzikler burada görünür</string>
+    <string name="wave_widget_preview_time">1:15 / 3:42</string>
+    <string name="wave_widget_unlike">Beğeniyi kaldır</string>
+    <string name="wave_widget_shuffle_on">Karıştırmayı kapat</string>
+    <string name="wave_widget_nothing_playing">Şu an bir şey çalmıyor</string>
+    <string name="wave_widget_tap_to_open">Bir şey çalmak için dokunun</string>
+    <string name="wave_widget_play">Oynat</string>
+    <string name="wave_widget_pause">Duraklat</string>
+    <string name="wave_widget_like">Beğen</string>
+    <string name="wave_widget_shuffle">Karıştır</string>
+    <string name="wave_widget_repeat">Tekrarla</string>
+    <string name="wave_widget_up_next">Sıradaki</string>
+    <string name="wave_widget_playlists">Çalma listeleri</string>
+    <string name="wave_widget_playlist_liked">Beğenilenler</string>
+    <string name="wave_widget_playlist_recent">Son çalınanlar</string>
+    <string name="wave_widget_playlist_most_played">En çok çalınanlar</string>
+    <string name="wave_widget_preview_title">Gece Akıntısı</string>
+    <string name="wave_widget_preview_artist">LastWave Radyo</string>
+    <string name="wave_widget_preview_next_one">Alacakaranlık &#183; Lumen</string>
+    <string name="wave_widget_preview_next_two">Çekilme &#183; Nocturne</string>
+    <string name="wave_widget_preview_next_three">Sinyal Çiçeği &#183; Arc</string>
+    <string name="wave_widget_preview_playlist_four">Odaklanma miksi</string>
+    <string name="wave_widget_preview_playlist_five">Gece sürüşü</string>
+    <!-- Bottom navigation -->
     <string name="nav_feed">Akış</string>
     <string name="nav_stats">İstatistik</string>
     <string name="nav_playlists">Kitaplık</string>
     <string name="nav_create_playlist">Liste Oluştur / Üret</string>
+    <string name="nav_generator">jeneratör</string>
     <string name="update_available">Güncelleme Mevcut</string>
     <string name="update">Güncelle</string>
     <string name="dismiss_update">Güncellemeyi kapat</string>
     <string name="update_ready_to_install">LastWave v%1$s kurulmaya hazır</string>
-
-    <!-- Ayarlar -->
+    <!-- Settings -->
     <string name="settings">Ayarlar</string>
     <string name="settings_section_language">Dil</string>
     <string name="settings_language_title">Uygulama Dili</string>
@@ -25,21 +61,31 @@
     <string name="settings_language_system">Sistem varsayılanı</string>
     <string name="settings_language_system_sub">Cihaz dilini takip et</string>
     <string name="settings_language_applied">Dil uygulandı</string>
-
     <string name="settings_section_youtube">YouTube Music</string>
+    <string name="playback_vpn_youtube_login_required">VPN üzerinden oynatma için bağlı bir YouTube Music hesabı gerekir. Ayarlar\'dan giriş yapıp tekrar deneyin.</string>
     <string name="settings_connect_yt">YouTube Music\'i Bağla</string>
     <string name="settings_connect_yt_sub">Tüm listeleri görmek ve eşitlemek için giriş yapın</string>
+    <string name="settings_cookie_login">YouTube Music Çerez Girişi</string>
+    <string name="settings_cookie_login_sub">Dışa aktarılan oturum çerezleriyle giriş yapın</string>
+    <string name="cookie_login_instructions">music.youtube.com üzerinden oturum çerezlerinizi yapıştırın (ham Cookie başlığı, Netscape cookies.txt veya JSON dizisi). SAPISID veya __Secure-3PAPISID içermelidir.</string>
+    <string name="cookie_login_placeholder">SID=...; __Secure-3PAPISID=...; SAPISID=...</string>
+    <string name="cookie_login_paste_clipboard">Panodan yapıştır</string>
+    <string name="cookie_login_connect">Bağla</string>
+    <string name="cookie_login_connecting">Bağlanıyor…</string>
     <string name="settings_yt_sync">Çift Yönlü Liste Eşitleme</string>
     <string name="settings_select_playlists">Eşitlenecek Listeleri Seç</string>
     <string name="settings_yt_shown">Gösterilen YouTube Listeleri</string>
     <string name="settings_make_local">YouTube Listelerini Yerele Al</string>
     <string name="settings_make_local_sub">İsteğe bağlı: yerel kopyalara göz atın ve kaydedin</string>
     <string name="settings_yt_history">Dinlemeleri YouTube Music Geçmişine İşle</string>
-
     <string name="settings_downloads_title">İndirilenler ve Çevrimdışı Müzik</string>
+    <string name="settings_downloads_sub">%1$d şarkı • %2$s • Music/%3$s</string>
+    <string name="settings_downloads_sub_structured">%1$d şarkı • %2$s • Music/%3$s • %4$s</string>
     <string name="settings_downloads_sub_custom">%1$d şarkı • %2$s • %3$s</string>
     <string name="settings_downloads_sub_structured_custom">%1$d şarkı • %2$s • %3$s • %4$s</string>
-
+    <string name="settings_downloads_empty">Çevrimdışı şarkı indirilmedi</string>
+    <string name="settings_connectors">Bağlayıcılar</string>
+    <string name="settings_connectors_sub">YouTube Music, Spotify &amp; Scrobbler\'lar</string>
     <string name="settings_modules_title">Sağlayıcı Modülleri</string>
     <string name="settings_modules_sub">Eklentinin yanında sorgulanan ek kaynaklar</string>
     <string name="settings_modules_query_title">Oynatma sırasında modülleri sorgula</string>
@@ -47,37 +93,103 @@
     <string name="settings_modules_add">Modül ekle</string>
     <string name="settings_modules_add_sub">Şifreli bir .lwp paketi kurun</string>
     <string name="settings_modules_empty">Kurulu modül yok</string>
-
     <string name="settings_section_appearance">Görünüm</string>
     <string name="settings_theme_mode">Tema</string>
     <string name="settings_theme_mode_sub">Sistem varsayılanı, açık veya koyu arasından seçin</string>
     <string name="theme_mode_system">Sistem</string>
     <string name="theme_mode_light">Açık</string>
     <string name="theme_mode_dark">Koyu</string>
+    <string name="settings_section_app_icon">Uygulama Simgesi</string>
+    <string name="settings_app_icon_sub">Ana ekran ve uygulama içi logonuzu seçin</string>
+    <string name="app_icon_default">Varsayılan</string>
+    <string name="app_icon_default_sub">Orijinal Elektrik Limonu &amp; Obsidiyen Petrol</string>
+    <string name="app_icon_desktop">Masaüstü</string>
+    <string name="app_icon_desktop_sub">LastWave Masaüstü Oynatıcı sürümü</string>
+    <string name="app_icon_white">Saf Beyaz</string>
+    <string name="app_icon_white_sub">Siyah şerit çizgili beyaz logo</string>
+    <string name="app_icon_black">Obsidiyen Siyah</string>
+    <string name="app_icon_black_sub">Beyaz şerit çizgili siyah logo</string>
+    <string name="settings_lastwave_theme">LastWave İmza Teması</string>
+    <string name="settings_lastwave_theme_sub">Özel logo paleti • Elektrik Limonu &amp; Obsidiyen Petrol</string>
     <string name="settings_amoled">AMOLED Modu</string>
     <string name="settings_amoled_sub">Saf siyah arka plan (yalnızca Koyu modda)</string>
+    <string name="settings_legacy_colors">Eski renkleri kullan</string>
+    <string name="settings_legacy_colors_sub">Derin obsidiyen yüzeyler yerine özgün Material You arka plan ve yüzey tonlarını kullan</string>
+    <string name="settings_legacy_track_menu">Klasik şarkı menüsünü kullan</string>
+    <string name="settings_legacy_track_menu_sub">Yeniden tasarlanan sayfa yerine klasik kart tabanlı şarkı seçenekleri menüsünü kullan</string>
+    <string name="settings_menu_blur">Menülerde bulanıklık kullan</string>
+    <string name="settings_menu_blur_sub">Şarkı seçenekleri ve bağlam menülerinin arkasını bulanıklaştır</string>
     <string name="settings_dynamic_color">Dinamik Renk</string>
     <string name="settings_dynamic_color_sub">Duvar kağıdınızın renklerini kullanın</string>
     <string name="settings_dynamic_now_playing">Dinamik Çalan Parça</string>
     <string name="settings_dynamic_now_playing_sub">Çalan parça kapağına uyum sağla</string>
     <string name="settings_app_font">Uygulama Yazı Tipi</string>
     <string name="settings_app_font_sub">Tüm uygulamada özel görünüm</string>
+    <string name="settings_bold_font">Kalın Yazı Tipi Kullan</string>
+    <string name="settings_bold_font_sub">Şarkı sözleri dahil tüm metinleri kalınlaştırır</string>
+    <string name="settings_collapsing_nav_bar">Daralan Gezinme Çubuğu</string>
+    <string name="settings_collapsing_nav_bar_sub">Kaydırırken çubuğu bir sekme simgesine küçültün ve mini oynatıcıyı yanına yerleştirin</string>
     <string name="settings_section_accent">Vurgu</string>
-
+    <string name="settings_section_customization">Özelleştirme</string>
     <string name="settings_section_experimental">Deneysel</string>
+    <string name="settings_section_navigation_menus">Gezinme &amp; menüler</string>
+    <string name="settings_discord_sub">Dinlediklerinizin Discord\'da nasıl görüneceğini kontrol edin</string>
+    <string name="settings_integrations">Entegrasyonlar</string>
+    <string name="settings_integrations_sub">Discord Rich Presence &amp; Wear OS</string>
+    <string name="settings_music_video">Müzik Videosu</string>
+    <string name="settings_music_video_on">Şimdi Çalınan menüsünde senkronize müzik videolarını izleyin</string>
+    <string name="settings_music_video_off">Devre dışı (oynatıcı menüsünde senkronize video izlemek için etkinleştirin)</string>
+    <string name="menu_watch_video">Müzik Videosu</string>
+    <string name="menu_stop_video">Müzik Videosunu Durdur</string>
+    <string name="menu_watch_video_sub">Çalan müzikle milisaniye düzeyinde tam senkronizasyon</string>
+    <string name="video_sync_tag">SENKRONİZE</string>
+    <string name="video_buffering">Video akışı senkronize ediliyor…</string>
+    <string name="video_stream_unavailable">Bu parça için video akışı yüklenemedi</string>
+    <string name="video_retry">Yeniden dene</string>
+    <string name="video_exit_fullscreen">Tam ekrandan çık</string>
+    <string name="video_enter_fullscreen">Tam ekran</string>
+    <string name="video_quality">Kalite</string>
+    <string name="video_quality_title">Video Kalitesini Seç</string>
+    <string name="video_quality_auto">Otomatik</string>
+    <string name="video_quality_auto_recommended">Otomatik (Önerilen)</string>
     <string name="settings_liquid_glass">Sıvı Cam</string>
     <string name="settings_liquid_glass_sub">Uygulamada iOS tarzı yarı saydam malzemeler</string>
+    <string name="settings_md3_nav_bar">Material 3 Gezinme Çubuğu</string>
+    <string name="settings_md3_nav_bar_sub">Yüzer iskele yerine klasik tam genişlikte alt gezinmeyi kullanın</string>
+    <string name="settings_hide_nav_tabs">Gezinme Sekmelerini Gizle</string>
+    <string name="settings_hide_nav_tabs_sub">Gezinme sekmelerini tamamen gizleyin ve ekranlar arasında yalnızca kaydırma hareketleriyle geçiş yapın</string>
+    <string name="settings_ui_haptics">Dokunsal Geri Bildirim</string>
+    <string name="settings_ui_haptics_sub">Dokunuşlarda, düğmelerde, anahtarlarda ve hareketlerde titreşim ver</string>
     <string name="settings_lyrics_animation">Şarkı Sözü Animasyonu</string>
     <string name="settings_lyrics_provider">Şarkı sözü sağlayıcı</string>
+    <string name="settings_lyrics_settings">Şarkı Sözleri</string>
+    <string name="settings_lyrics_settings_sub">Sağlayıcı, stil, senkronizasyon kayması, metin boyutu ve görünüm</string>
+    <string name="settings_now_playing_title">Şimdi Çalan</string>
+    <string name="settings_now_playing_player_sub">Arka plan, Monet renkleri, ilerleme çubuğu ve canvas</string>
+    <string name="settings_mini_player_timeline">Mini oynatıcı zaman çizelgesi</string>
+    <string name="settings_mini_player_timeline_sub">Mini oynatıcı kapsülünün çevresinde şarkı ilerlemesini göster</string>
+    <string name="settings_mini_player_timeline_glass_disabled">Zaman çizelgesini kullanmak için Sıvı Cam’ı kapatın</string>
+    <string name="settings_now_playing_mini_lyrics">Mini şarkı sözleri</string>
+    <string name="settings_now_playing_mini_lyrics_sub">O anki eşitlenmiş şarkı sözü satırını şarkı adının üstünde göster</string>
     <string name="settings_lyrics_provider_desc">Her şarkı için önce bu denenir. Hiçbir şey döndürmezse uygulama otomatik olarak diğer sağlayıcılara geçer.</string>
     <string name="settings_equalizer">Ekolayzer</string>
     <string name="settings_equalizer_sub">15 bantta sesinizi şekillendirin</string>
     <string name="settings_wavy_seekbar">Dalgalı İlerleme Çubuğu</string>
     <string name="settings_wavy_seekbar_on">Çok katmanlı akıcı dalgalı kaydırıcı</string>
     <string name="settings_wavy_seekbar_off">Klasik standart ilerleme kaydırıcısı</string>
+    <string name="settings_seekbar_style">İlerleme Çubuğu Stili</string>
+    <string name="settings_seekbar_style_default">Varsayılan</string>
+    <string name="settings_seekbar_style_wavy">Dalgalı</string>
+    <string name="settings_seekbar_style_waveform">Dalga formu</string>
     <string name="settings_rotating_background">Dönen Arka Plan</string>
     <string name="settings_rotating_background_on">Oynatıcı ve şarkı sözü görünümünde akıcı dönen kapak animasyonu</string>
     <string name="settings_rotating_background_off">Statik bulanık arka plan (Android 11 ve altı için önerilir)</string>
+    <string name="settings_lyrics_rotating_background">Şarkı Sözleri Arka Plan Hareketi</string>
+    <string name="settings_lyrics_rotating_background_on">Şarkı sözü görünümünde akıcı şekilde dönen sanat eserlerini canlandırın</string>
+    <string name="settings_lyrics_rotating_background_off">Şarkı sözleri görünümünde statik bulanık kapak arka planı</string>
+    <string name="settings_fluid_beat_sync">Ritme Uyumlu Akışkan Hareket</string>
+    <string name="settings_fluid_beat_sync_on">Akışkan kapak görseli müziğin ritmiyle uyumlu şekilde titreşir ve döner</string>
+    <string name="settings_fluid_beat_sync_off">Akışkan kapak görseli sabit ve düzenli bir hızda hareket eder</string>
     <string name="settings_studio_clarity">Stüdyo Master Netliği</string>
     <string name="settings_studio_clarity_on">Kristal netliğinde açık ses • havadar detay • derin temiz ayrım</string>
     <string name="settings_studio_clarity_off">Orijinal işlenmemiş çıkış</string>
@@ -85,47 +197,84 @@
     <string name="settings_canvas_enabled_sub">Apple Music, Tidal ve topluluktan hareketli kapak döngüleri aktar</string>
     <string name="settings_canvas_full_bleed">Tam Ekran Kapak</string>
     <string name="settings_canvas_full_bleed_sub">Statik ve hareketli parçalar için uçtan uca tam ekran kapak</string>
+    <string name="settings_canvas_gradient_blur">Canvas üzerinde degrade bulanıklık</string>
+    <string name="settings_canvas_gradient_blur_sub">Canvas alt kısmını ortam arka planı degradeleriyle harmanla</string>
+    <string name="settings_now_playing_media_glass">Videolar için Sıvı Cam &amp; Canvas</string>
+    <string name="settings_now_playing_media_glass_sub">Uygulama genelinde Liquid Glass kapalı olsa bile bir müzik videosu veya animasyonlu Kanvas görünürken Şu An Çalınan\'da Liquid Glass\'ı kullanın</string>
     <string name="settings_canvas_cellular">Hücresel Veride Canvas</string>
     <string name="settings_canvas_cellular_sub">Hareketli kapakları mobil veriyle indir (ilk döngüden sonra önbelleğe alınır)</string>
-
     <string name="settings_section_audio">Ses ve Akış</string>
     <string name="settings_streaming_quality">Akış Kalitesi</string>
     <string name="settings_download_quality">İndirme Kalitesi</string>
+    <string name="settings_download_quality_select">İndirirken Seç</string>
+    <string name="settings_auto_save_liked">Çalma sırasında Beğenilen Şarkıları otomatik olarak kaydet</string>
+    <string name="settings_auto_save_liked_on">Beğenilen Şarkılar\'da çalınan şarkıları otomatik olarak indir</string>
+    <string name="settings_auto_save_liked_off">Beğenilen Şarkıları yalnızca manuel olarak indirin</string>
+    <string name="settings_auto_save_liked_quality">Beğenilen kaliteyi otomatik kaydet</string>
+    <string name="settings_auto_save_liked_quality_match">Maç oynama kalitesi</string>
+    <string name="settings_auto_save_liked_quality_match_sub">Şu anda oynatılan akış kalitesini tam olarak kaydedin ve önbelleğe alınan sesi yeniden kullanın</string>
+    <string name="settings_auto_save_liked_quality_sub">Otomatik olarak kaydedilen Beğenilen Şarkıların çalmayla eşleşip eşleşmeyeceğini veya belirli bir kaliteyi zorlamayı seçin</string>
     <string name="settings_bit_perfect">Bit-Perfect Modu (Doğrudan Geçiş)</string>
     <string name="settings_bit_perfect_sub">Bit-bit aynı üretim için tüm DSP, EQ ve ses işlemeyi atla</string>
-    <string name="settings_force_sw_volume">Yazılım sesi (USB DAC)</string>
-    <string name="settings_force_sw_volume_on">Uygulama PCM ölçer • DAC donanım seviyesi 0 dB’de sabit</string>
-    <string name="settings_force_sw_volume_off">Mümkünse DAC donanım sesi, yoksa yazılım</string>
     <string name="settings_crossfade">Geçiş (Crossfade)</string>
     <string name="settings_crossfade_sub">Parça sonunu sonraki parçayla yumuşakça birleştir</string>
     <string name="settings_keep_lyrics_screen_awake">Şarkı Sözlerinde Ekranı Açık Tut</string>
     <string name="settings_keep_lyrics_screen_awake_desc">Şarkı sözlerine bakarken ekranın kapanmasını engelle</string>
+    <string name="settings_stop_on_recents">Son Uygulamalardan Kaydırıldığında Oynatmayı Durdur</string>
+    <string name="settings_stop_on_recents_on">LastWave’i Son Uygulamalar’dan kaldırmak oynatmayı durdurur</string>
+    <string name="settings_stop_on_recents_off">Son Uygulamalar’dan ayrıldıktan sonra oynatma arka planda devam eder</string>
+    <string name="settings_pause_on_zero_volume">Ses Seviyesi 0 Olduğunda Oynatmayı Duraklat</string>
+    <string name="settings_pause_on_zero_volume_desc">Medya ses seviyesi 0’a ulaştığında oynatmayı otomatik olarak duraklat</string>
+    <string name="settings_persistent_shuffle">Kalıcı karıştırma</string>
+    <string name="settings_persistent_shuffle_desc">Sürekli karıştırmaya devam et (şarkılar tekrar edebilir); kuyruğu bir kez karıştırıp son parçadan sonra durmak için kapatın</string>
     <string name="settings_download_lyrics">Eşitlenmiş Şarkı Sözlerini İndir</string>
     <string name="settings_download_lyrics_on">.lrc dosyalarını kaydet ve sözleri indirmelere göm</string>
     <string name="settings_download_lyrics_off">İndirirken sözleri alma veya kaydetme</string>
     <string name="settings_battery_title">Arka Planda Oynatma (Pil Optimizasyonu)</string>
-
     <string name="settings_section_imports">Kütüphane ve Liste İçe Aktarma</string>
     <string name="settings_import_file">Dosyadan Liste İçe Aktar</string>
     <string name="settings_import_file_sub">CSV, TSV, M3U/M3U8 veya TXT • belirsiz parçalar atlanır</string>
-
     <string name="settings_section_scrobbler">Scrobbler</string>
     <string name="settings_scrobble">Müzik Scrobble</string>
     <string name="settings_choose_apps">Uygulamaları seç</string>
     <string name="settings_now_playing">Şimdi Çalanı Gönder</string>
     <string name="settings_now_playing_sub">Çalan parçayı profilinizde anında gösterin</string>
-
     <string name="settings_section_data">Veri Yönetimi</string>
+    <string name="settings_section_storage">Depolama</string>
+    <string name="settings_storage_title">Depolama</string>
+    <string name="settings_storage_sub">Önbelleğe alınan medyayı görüntüleyin ve çevrimdışı müzikleri yönetin</string>
+    <string name="storage_back">Geri</string>
     <string name="settings_excluded_songs">Hariç Tutulan Şarkılar</string>
     <string name="settings_clear_all">Tüm Kayıtlı Verileri Temizle</string>
     <string name="settings_clear_all_sub">Tüm yerel verileri siler</string>
-
     <string name="settings_section_backup">Yedekleme ve Geri Yükleme</string>
+    <string name="storage_cached_media">Kapak görseli &amp; akış ses önbelleği</string>
+    <string name="storage_downloaded_music">İndirilen müzikler</string>
+    <string name="storage_cache_usage">%1$s / %2$s kullanıldı</string>
+    <string name="storage_cache_artwork_usage">Kapak görseli: %1$s</string>
+    <string name="storage_cache_audio_usage">Akış sesi: %1$s</string>
+    <string name="storage_cache_last_cleared">Son temizleme: %1$s • %2$s yer açıldı</string>
+    <string name="storage_cache_limit">Önbellek boyutu sınırı</string>
+    <string name="storage_cache_limit_summary">Seçilen önbellek sınırı: %1$s • Kullanılabilir en fazla: %2$s. Gerektiğinde en eski önbellek öğeleri kaldırılır; indirilenler hariç tutulur.</string>
+    <string name="storage_quality_note">Kapak görselleri mobil veride daha küçük önizlemeler kullanır. Yüksek çözünürlüklü bir kapak zaten önbellekteyse LastWave bunu yeniden indirmeden tekrar kullanır.</string>
+    <string name="storage_clear_cache">Önbelleği temizle</string>
+    <string name="storage_clear_cache_title">Önbelleğe alınan kapak görselleri ve sesler temizlensin mi?</string>
+    <string name="storage_clear_cache_message">Bu işlem önbelleğe alınan kapak görsellerini ve akış seslerini kaldırır. İndirilen müzikler cihazınızda kalır.</string>
+    <string name="storage_download_usage">%1$d şarkı • %2$s</string>
+    <string name="storage_delete_downloads">İndirilen müzikleri sil</string>
+    <string name="storage_delete_downloads_title">İndirilen tüm müzikler silinsin mi?</string>
+    <string name="storage_delete_downloads_message">İndirilen %1$d şarkının tamamı (%2$s) kalıcı olarak silinsin mi? Bu işlem geri alınamaz.</string>
+    <string name="storage_manage_downloads">İndirmeleri yönet</string>
+    <string name="storage_limit_warning_title">Önbellek sınırı düşürülsün mü?</string>
+    <string name="storage_limit_warning">Yeni sınıra uyması için önbelleğe alınan bazı eski kapak görselleri ve sesler kaldırılacak. İndirilen müzikler bundan etkilenmeyecek.</string>
+    <string name="storage_limit_confirm">Sınırı uygula</string>
+    <string name="storage_cache_cleared">Önbellek temizlendi</string>
+    <string name="storage_downloads_deleted">İndirilen müzikler silindi</string>
+    <string name="storage_operation_failed">Depolama işlemi tamamlanamadı</string>
     <string name="settings_backup">Yedekle</string>
     <string name="settings_backup_sub">Tüm verilerinizi dosyaya kaydedin</string>
     <string name="settings_restore">Geri Yükle</string>
     <string name="settings_restore_sub">Yedek veya liste JSON\'u yükleyin</string>
-
     <string name="settings_section_about">Hakkında</string>
     <string name="settings_updates_support">Güncellemeler ve Destek</string>
     <string name="settings_more_from_us">Bizden Daha Fazlası</string>
@@ -133,8 +282,9 @@
     <string name="settings_diagnostics_sub">Sorun giderme için günlükleri paylaşın</string>
     <string name="settings_check_updates">Güncellemeleri Denetle</string>
     <string name="settings_source_code">Kaynak Kodu</string>
-
-    <!-- Ortak iletişim düğmeleri -->
+    <string name="settings_desktop_app">Masaüstü Uygulamasını İndir</string>
+    <string name="about_made_by">LastWave Ekibi tarafından geliştirildi</string>
+    <!-- Common dialog buttons -->
     <string name="common_cancel">Vazgeç</string>
     <string name="common_done">Bitti</string>
     <string name="common_delete">Sil</string>
@@ -143,6 +293,8 @@
     <string name="common_export">Dışa Aktar</string>
     <string name="common_share">Paylaş</string>
     <string name="common_apply">Uygula</string>
+    <string name="common_save">Kaydet</string>
+    <string name="common_close">Kapat</string>
     <string name="common_disconnect">Bağlantıyı Kes</string>
     <string name="common_restore">Geri Yükle</string>
     <string name="common_sync">Eşitle</string>
@@ -152,37 +304,26 @@
     <string name="common_show_all">Tümünü Göster</string>
     <string name="common_hide_all">Tümünü Gizle</string>
     <string name="common_selected">Seçildi</string>
-    <string name="settings_search_hint">Ayarlarda ara…</string>
-    <string name="settings_search_no_results">“%1$s” için ayar bulunamadı</string>
-    <string name="settings_search_no_results_sub">Yazımı denetleyin veya farklı anahtar sözcüklerle aramayı deneyin</string>
-    <string name="settings_search_clear">Aramayı temizle</string>
-    <string name="settings_search_title">Ayarlarda ara</string>
-    <string name="settings_internal_direct">Dahili doğrudan çıkış</string>
-    <string name="settings_internal_direct_on">Android mikserini atlar (hoparlör, jak, Bluetooth) • Bit-Perfect’i açar</string>
-    <string name="settings_internal_direct_off">Kapalı • USB DAC olmadan UAPP HiRes Direct gibi</string>
-    <string name="settings_internal_direct_inactive">Açık, burada etkin değil — %1$s</string>
-    <string name="settings_internal_direct_enabled_toast">Dahili doğrudan çıkış açık — Bit-Perfect de etkinleştirildi</string>
-
-    <string name="dialog_clear_all_title">Tüm veriler silinsin mi?</string>
-    <string name="dialog_clear_all_text">Kimlik bilgileriniz, listeleriniz, indirilen şarkılarınız ve önbelleğe alınmış veriler kaldırılır. Bu işlem geri alınamaz.</string>
-    <string name="dialog_clear_all_confirm">Her Şeyi Temizle</string>
-    <string name="dialog_disconnect_yt_title">YouTube Music bağlantısı kesilsin mi?</string>
-    <string name="dialog_disconnect_yt_text">Hesabınıza yansıtılan listeler orada kalır, ancak LastWave eşitlemeyi durdurur ve bağlantıyı unutur.</string>
-    <string name="dialog_logout_title">Last.fm\'den çıkış yapılsın mı?</string>
-    <string name="dialog_logout_text">Listeleriniz ve önbelleğe alınmış verileriniz korunur.</string>
-    <string name="common_save">Kaydet</string>
-    <string name="common_close">Kapat</string>
-
+    <!-- Home sections (Settings row + HomeSectionsScreen) -->
     <string name="settings_home_sections">Ana sayfa bölümleri</string>
     <string name="home_sections_visible">%1$d / %2$d bölüm görünür</string>
     <string name="home_sections_show_all">Tümünü göster</string>
+    <string name="home_sections_hide_all">Tümünü gizle</string>
     <string name="home_sections_desc">Gizli bölümler Ana Sayfa sekmenizden kaybolur. Gelecek güncellemelerle gelen yeni bölümler, siz gizleyene kadar görünür kalır.</string>
     <string name="home_section_hero_title">Karşılama</string>
     <string name="home_section_hero_sub">Selamlama ve sonsuz radyo</string>
+    <string name="home_section_greeting_title">Karşılama başlığı</string>
+    <string name="home_section_greeting_sub">Günlük selamlama ve güncel tarih</string>
+    <string name="home_section_infinite_radio_title">Sonsuz radyo</string>
+    <string name="home_section_infinite_radio_sub">Zevkinize göre anında radyo</string>
     <string name="home_section_quick_tiles_title">Hızlı erişim</string>
     <string name="home_section_quick_tiles_sub">Kısayol kutucukları</string>
     <string name="home_section_taste_strip_title">Zevk etiketleri</string>
     <string name="home_section_taste_strip_sub">Tür ve ruh hali hızlı radyosu</string>
+    <string name="home_section_discover_title">Yeni müzikler keşfet</string>
+    <string name="home_section_discover_sub">Yenilemede taze şarkılar sunar</string>
+    <string name="home_section_preview_queues_title">Kuyruk önizlemeleri</string>
+    <string name="home_section_preview_queues_sub">Daha önce çalınan kuyruklar</string>
     <string name="home_section_quick_picks_title">Size özel</string>
     <string name="home_section_quick_picks_sub">Zevkinize uygun hızlı seçimler</string>
     <string name="home_section_because_title">Dinledikleriniz için</string>
@@ -205,18 +346,14 @@
     <string name="home_section_charts_sub">Top listeler</string>
     <string name="home_section_releases_title">Yeni çıkanlar</string>
     <string name="home_section_releases_sub">Taze single ve albümler</string>
-    <string name="home_section_friends_title">Arkadaşlarınız</string>
-    <string name="home_section_friends_sub">Arkadaş dinleme hareketleri</string>
-
-    <string name="settings_downloads_sub">%1$d şarkı • %2$s • Music/%3$s</string>
-    <string name="settings_downloads_sub_structured">%1$d şarkı • %2$s • Music/%3$s • %4$s</string>
-    <string name="settings_downloads_empty">Çevrimdışı şarkı indirilmedi</string>
+    <string name="home_section_podcasts_title">Podcast’ler</string>
+    <string name="home_section_podcasts_sub">Popüler podcast programları</string>
+    <!-- Downloads: custom folder + organization -->
     <string name="dl_folder">İndirme klasörü</string>
     <string name="dl_folder_desc">Yeni indirmeler Music/ altına kaydedilir. Mevcut dosyalar yerinde kalır ve çalınmaya devam eder.</string>
     <string name="dl_folder_name">Klasör adı</string>
     <string name="dl_folder_will_save">Music/%1$s konumuna kaydedilecek</string>
     <string name="dl_menu_flat">Düz • Music/%1$s</string>
-    <string name="dl_menu_structured">%1$s • Music/%2$s</string>
     <string name="dl_org">Klasör düzeni</string>
     <string name="dl_org_desc">Yeni indirmeler Music/%1$s/ altına düzenlenir. Mevcut dosyalar yerinde kalır.</string>
     <string name="dl_use_album_artist">Klasörler için albüm sanatçısını kullan</string>
@@ -249,6 +386,7 @@
     <string name="dl_storage_used">Depolama: %1$s</string>
     <string name="dl_files">Dosyalar</string>
     <string name="dl_empty_title">İndirilen Şarkı Yok</string>
+    <string name="dl_menu_structured">%1$s • Music/%2$s</string>
     <string name="dl_struct_flat_title">Yalnızca indirme klasörü</string>
     <string name="dl_struct_flat_short">Düz</string>
     <string name="dl_struct_artist_album_title">Sanatçı / Albüm</string>
@@ -258,12 +396,12 @@
     <string name="dl_struct_album_only_title">Yalnızca Albüm</string>
     <string name="dl_struct_album_only_short">Albüm</string>
     <string name="dl_struct_year_album_title">[Yıl] Albüm</string>
-    <string name="dl_struct_year_album_short">[Yıl] Albüm</string>
+    <string name="dl_struct_year_album_short">[2025] Albüm</string>
     <string name="dl_struct_artist_album_singles_title">Sanatçı / Albüm + Single</string>
     <string name="dl_struct_artist_album_singles_short">Sanatçı/Albüm+Single</string>
     <string name="dl_struct_artist_album_singles_flat_title">Sanatçı / Albüm (Single\'lar düz)</string>
     <string name="dl_struct_artist_album_singles_flat_short">Sanatçı/Albüm (düz single)</string>
-
+    <!-- Signal path dialog -->
     <string name="signal_title">Sinyal yolu</string>
     <string name="signal_health">Akış sağlığı</string>
     <string name="signal_drift">Saat kayması</string>
@@ -275,7 +413,12 @@
     <string name="signal_grant_usb">USB erişimine izin ver</string>
     <string name="signal_bit_perfect">BIT-PERFECT</string>
     <string name="signal_check_path">YOLU DENETLE</string>
-    <string name="signal_resampled_dac">DAC YENİDEN ÖRNEKLEDİ</string>
+    <string name="signal_mode_direct">DOĞRUDAN</string>
+    <string name="signal_mode_direct_eq">DOĞRUDAN + AUTOEQ</string>
+    <string name="signal_mode_direct_bt">DOĞRUDAN → BLUETOOTH</string>
+    <string name="signal_mode_mixer">MİKSER</string>
+    <string name="signal_mode_mixer_eq">MİKSER + AUTOEQ</string>
+    <string name="signal_resampled_dac">DAC YENİDEN ÖRNEKLENDİ (48kHz DONANIM LİMİTİ)</string>
     <string name="signal_shared_track">Paylaşımlı AudioTrack</string>
     <string name="signal_direct_track">Doğrudan USB çıkışı</string>
     <string name="signal_verdict_ok">Bit-perfect yol doğrulandı — DAC\'a kadar PCM bozulmadı</string>
@@ -307,8 +450,6 @@
     <string name="signal_detail_sysvol_scaled">%1$d/%2$d — DAC öncesi dijital zayıflatma</string>
     <string name="signal_detail_unreadable">Okunamıyor</string>
     <string name="signal_detail_mixer_ok">Platform SRC yok — mikser %1$d Hz</string>
-    <string name="signal_detail_mixer_src">%1$d Hz → %2$d Hz yeniden örnekliyor</string>
-    <string name="signal_detail_mixer_unreadable">Mikser hızı okunamıyor</string>
     <string name="signal_detail_bit_perfect_unavailable">Nominal mikser hızı %1$d Hz — bit-perfect modu yapılandırılmadı</string>
     <string name="signal_detail_bit_perfect_configured">Android bit-perfect USB çıkış yapılandırmasını kabul etti</string>
     <string name="signal_detail_usb_exclusive">USB özel — mikser atlandı, saat DAC’ta</string>
@@ -323,25 +464,41 @@
     <string name="signal_detail_exclusive_failed">Özel başarısız: %1$s — paylaşımlı mikser kullanılıyor</string>
     <string name="settings_bit_perfect_on_detail">DSP atlandı; USB DAC’ler özel usbdevfs kullanır (DAC saati eşleştiğinde altın rozet)</string>
     <string name="settings_bit_perfect_off_detail">DSP’yi atla ve USB DAC ile cihaza özel usbdevfs akışı yap</string>
+    <string name="signal_detail_mixer_src">%1$d Hz → %2$d Hz yeniden örnekliyor</string>
+    <string name="signal_detail_mixer_unreadable">Mikser hızı okunamıyor</string>
     <string name="signal_detail_no_dac">USB DAC bağlı değil</string>
     <string name="signal_detail_usb_perm">USB izni eksik — aşağıdan verin</string>
     <string name="signal_detail_not_routed">%1$s adlı cihaza yönlendirilmedi</string>
     <string name="signal_detail_usb_ok_plain">USB DAC — %1$s</string>
     <string name="signal_detail_usb_ok_accepts">USB DAC — %1$s • DAC %2$d Hz destekliyor</string>
     <string name="signal_detail_usb_ok_rejects">USB DAC — %1$s • %2$d Hz DAC listesinde yok</string>
-
+    <!-- Queue + notification accessibility -->
     <string name="queue_rearrange_hint">Yeniden sıralamak için ⋮⋮ üzerine uzun basın</string>
     <string name="queue_drag_hint">Sürükleyerek sırala</string>
+    <string name="queue_clear_title">Sıra temizlensin mi?</string>
+    <string name="queue_clear_message">Şu anda çalan dışındaki tüm şarkılar kaldırılsın mı?</string>
     <string name="desc_shuffle">Karıştır</string>
     <string name="desc_repeat">Tekrarla</string>
     <string name="desc_play_pause">Çal veya duraklat</string>
     <string name="desc_previous">Önceki</string>
     <string name="desc_next">Sonraki</string>
-
-    <!-- Yerel şarkılar -->
+    <string name="dialog_clear_all_title">Tüm veriler silinsin mi?</string>
+    <string name="dialog_clear_all_text">Kimlik bilgileriniz, listeleriniz, indirilen şarkılarınız ve önbelleğe alınmış veriler kaldırılır. Bu işlem geri alınamaz.</string>
+    <string name="dialog_clear_all_confirm">Her Şeyi Temizle</string>
+    <string name="dialog_disconnect_yt_title">YouTube Music bağlantısı kesilsin mi?</string>
+    <string name="dialog_disconnect_yt_text">Hesabınıza yansıtılan listeler orada kalır, ancak LastWave eşitlemeyi durdurur ve bağlantıyı unutur.</string>
+    <string name="dialog_logout_title">Last.fm\'den çıkış yapılsın mı?</string>
+    <string name="dialog_logout_text">Listeleriniz ve önbelleğe alınmış verileriniz korunur.</string>
+    <!-- Settings Search -->
+    <string name="settings_search_hint">Ayarlarda ara…</string>
+    <string name="settings_search_no_results">“%1$s” için ayar bulunamadı</string>
+    <string name="settings_search_no_results_sub">Yazımı denetleyin veya farklı anahtar sözcüklerle aramayı deneyin</string>
+    <string name="settings_search_clear">Aramayı temizle</string>
+    <string name="settings_search_title">Ayarlarda ara</string>
+    <!-- Local songs -->
     <string name="local_add_to_playlist">Listeye ekle</string>
     <string name="local_panel_title">Bu cihazdaki şarkılar</string>
-    <string name="local_panel_hint">Bir klasör seçin: içindeki her MP3, FLAC, WAV, OGG/Opus, M4A/ALAC veya AAC dosyası (alt klasörler dahil) etiketleri, kapağı ve .lrc sözleriyle uygulamaya kopyalanır.</string>
+    <string name="local_panel_hint">Bir klasör seçin: içindeki her MP3, FLAC, WAV, OGG/Opus, M4A/ALAC veya AAC dosyası (alt klasörler dahil) etiketleri, kapağı ve.lrc sözleriyle uygulamaya kopyalanır.</string>
     <string name="local_no_folder">Henüz klasör seçilmedi.</string>
     <string name="local_forget_folder">Bu klasörü unut (kopyalanan şarkılar kalır)</string>
     <string name="local_choose_folder">Klasör seç</string>
@@ -357,8 +514,50 @@
     <string name="local_report_failed">%1$d dosya kopyalanamadı</string>
     <string name="local_report_unreachable">%1$d klasöre artık erişilemiyor — yeniden seçin</string>
     <string name="local_storage_used">Yerel şarkıların kullandığı alan: %1$s</string>
-
-    <!-- Dahili doğrudan çıkış (USB DAC olmadan mikser atlama) -->
+    <string name="local_tab_songs">Şarkılar</string>
+    <string name="local_tab_albums">Albümler</string>
+    <string name="local_tab_artists">Sanatçılar</string>
+    <string name="local_tab_folders">Klasörler</string>
+    <string name="local_tab_playlists">Çalma listeleri</string>
+    <string name="local_sort_title">Başlık</string>
+    <string name="local_sort_artist">Sanatçı</string>
+    <string name="local_sort_album">Albüm</string>
+    <string name="local_sort_track_number">Parça #</string>
+    <string name="local_sort_added">Eklenme sırası</string>
+    <string name="local_sort_format">Biçim</string>
+    <string name="local_search_hint">Şarkı, albüm, sanatçı, klasör ara…</string>
+    <string name="local_view_grid_cd">Izgara görünümü</string>
+    <string name="local_view_list_cd">Liste görünümü</string>
+    <string name="local_autoscan_title">Cihazdaki ses dosyalarını otomatik tara</string>
+    <string name="local_autoscan_sub">Seçilen klasörlerin yanı sıra MediaStore müzik klasörlerini de dizine ekle</string>
+    <string name="local_filter_non_music_title">Kısa &amp; sistem kliplerini atla</string>
+    <string name="local_filter_non_music_sub">Zil seslerini, alarmları, sesli notları &amp; 30 sn altı klipleri gizle</string>
+    <string name="local_grant_permission">Ses erişimine izin ver</string>
+    <string name="local_permission_title">Cihaz ses izni gerekli</string>
+    <string name="local_permission_sub">Telefonunuzda kayıtlı müzikleri otomatik olarak dizine eklemek için ses erişimi izni verin veya klasörleri manuel olarak seçin.</string>
+    <string name="local_manage_sources_cd">Klasörler &amp; tarama ayarları</string>
+    <string name="local_sources_sheet_title">Yerel klasörler &amp; tarama</string>
+    <string name="local_offline_likes">Çevrimdışı Beğeniler</string>
+    <string name="local_offline_likes_sub">Yalnızca bu cihaza kaydedilen favori yerel parçalar</string>
+    <string name="local_offline_playlists">Çevrimdışı Çalma Listeleri</string>
+    <string name="local_new_playlist">Yeni çalma listesi</string>
+    <string name="local_rename_playlist">Çalma listesini yeniden adlandır</string>
+    <string name="local_delete_playlist">Çalma listesini sil</string>
+    <string name="local_delete_playlist_confirm">“%1$s” çevrimdışı çalma listesi silinsin mi? Cihazınızdaki ses dosyalarına dokunulmayacaktır.</string>
+    <string name="local_playlist_name_hint">Çalma listesi adı</string>
+    <string name="local_empty_tracks">Henüz yerel şarkı yok</string>
+    <string name="local_empty_filtered">Aramanızla eşleşen bir şey yok</string>
+    <string name="local_empty_offline_likes">Çevrimdışı Beğeniler\'e eklemek için herhangi bir yerel şarkıdaki kalbe dokunun.</string>
+    <string name="local_empty_offline_playlists">Cihazınızdaki müzikler için yalnızca çevrimdışı bir çalma listesi oluşturun.</string>
+    <string name="local_selected_count">%1$d seçili</string>
+    <string name="local_play_next">Sonraki olarak çal</string>
+    <string name="local_add_queue">Sıraya ekle</string>
+    <string name="local_like_offline">Çevrimdışı beğen</string>
+    <string name="local_remove_from_library">Kaldır</string>
+    <string name="local_remove_from_playlist">Çevrimdışı çalma listesinden kaldır</string>
+    <string name="local_select_all_cd">Tümünü seç</string>
+    <string name="local_add_to_offline_playlist">Çevrimdışı çalma listesine ekle</string>
+    <!-- Fork: internal direct output (mixer bypass without a USB DAC) -->
     <string name="signal_label_internal">Dahili doğrudan çıkış</string>
     <string name="signal_detail_internal_resampled">Çıkış %2$d Hz’e sabitlendi — %1$d Hz uygulama içinde yeniden örneklendi (libsoxr)</string>
     <string name="signal_detail_internal_mixer_bypassed">Atlandı — özel AAudio akışı (MMAP), AudioFlinger hiç karıştırmıyor</string>
@@ -375,10 +574,14 @@
     <string name="internal_reason_checking">Bu çıkışın kabul ettikleri denetleniyor…</string>
     <string name="internal_reason_available">Bu çıkışta kullanılabilir</string>
     <string name="internal_reason_active">Etkin</string>
-    <string name="internal_reason_mixed">Android akışı bu çıkışta karıştırdı — burada doğrudan yol yok</string>
     <string name="signal_direct_hal">DOĞRUDAN → HAL</string>
     <string name="signal_verdict_direct_hal">Android mikseri atlandı — örnekler HAL’e değişmeden girer. HAL sonrası üretici DSP’si Android’den doğrulanamaz.</string>
     <string name="signal_internal_track">Özel AAudio (dahili)</string>
+    <string name="signal_usb_hardware_section">Donanım doğrudan hattı</string>
+    <string name="signal_usb_interface">Arabirim</string>
+    <string name="signal_usb_interface_value">Doğrudan USB (usbdevfs)</string>
+    <string name="signal_android_mixer">Android mikseri</string>
+    <string name="signal_android_mixer_bypassed">Atlandı (donanım özel)</string>
     <string name="signal_internal_section">Dahili çıkış</string>
     <string name="signal_internal_route">Yol</string>
     <string name="signal_internal_status">Doğrudan çıkış</string>
@@ -387,14 +590,6 @@
     <string name="signal_internal_not_checked">Denetlenmedi</string>
     <string name="signal_internal_underruns">Kesikler</string>
     <string name="signal_internal_off">Kapalı — Ayarlar › Çıkış’tan açın</string>
-    <string name="signal_detail_internal_mixer_direct_track">Atlandı — Android DOĞRUDAN çıkış verdi (karıştırma ve yeniden örnekleme yok)</string>
-    <string name="signal_detail_internal_mixer_direct_unverified">Doğrudan çıkış istendi — Android doğrulamadı</string>
-    <string name="signal_label_bt_codec">Bluetooth codec</string>
-    <string name="signal_detail_bt_codec">Atlamadan sonra Bluetooth codec (LDAC, aptX…) ile yeniden kodlandı — kulaklığa bit-perfect değil</string>
-    <string name="signal_internal_backend_direct">DOĞRUDAN çıkış</string>
-    <string name="signal_usb_diag_copy">USB tanılamayı kopyala</string>
-    <string name="signal_usb_diag_copied">USB tanılama kopyalandı — iletiye yapıştırın</string>
-
     <string name="route_speaker">Hoparlör</string>
     <string name="route_wired">Kablolu</string>
     <string name="route_bluetooth">Bluetooth</string>
@@ -404,8 +599,31 @@
     <string name="badge_mode_bit_perfect">Bit-perfect</string>
     <string name="badge_mode_direct">Doğrudan</string>
     <string name="badge_mode_mixer">Mikser</string>
-
-    <!-- Parça bilgileri sayfası -->
+    <string name="settings_internal_direct">Dahili doğrudan çıkış</string>
+    <string name="settings_internal_direct_on">Android mikserini atlar (hoparlör, jak, Bluetooth) • Bit-Perfect’i açar</string>
+    <string name="settings_internal_direct_off">Kapalı • USB DAC olmadan UAPP HiRes Direct gibi</string>
+    <string name="settings_internal_direct_inactive">Açık, burada etkin değil — %1$s</string>
+    <string name="settings_internal_direct_enabled_toast">Dahili doğrudan çıkış açık — Bit-Perfect de etkinleştirildi</string>
+    <string name="settings_qualcomm_direct">Doğrudan Qualcomm (deneysel)</string>
+    <string name="settings_qualcomm_direct_on">Otomatik geri dönüşlü olarak Android\'in özel C++ AudioTrack API\'sini (DIRECT bayrağı, kaynak hızında 24-bit) kullanır</string>
+    <string name="settings_qualcomm_direct_off">Kapalı • Qualcomm direct_pcm_out için deneysel özel yol (Android 10+)</string>
+    <string name="settings_qualcomm_direct_needs_internal">Açık, yukarıdaki Dahili doğrudan çıkış etkinleştirilene kadar etkin değil</string>
+    <string name="settings_qualcomm_direct_old">Android 10 veya üzerini gerektirir</string>
+    <string name="settings_force_sw_volume">Yazılım sesi (USB DAC)</string>
+    <string name="settings_force_sw_volume_on">Uygulama PCM ölçer • DAC donanım seviyesi 0 dB’de sabit</string>
+    <string name="settings_force_sw_volume_off">Mümkünse DAC donanım sesi, yoksa yazılım</string>
+    <string name="signal_detail_internal_mixer_qualcomm_direct">Atlandı — Qualcomm direct_pcm_out, AUDIO_OUTPUT_FLAG_DIRECT ile açıldı (mikser yok, yeniden örnekleme yok)</string>
+    <string name="signal_detail_internal_mixer_direct_track">Atlandı — Android DOĞRUDAN çıkış verdi (karıştırma ve yeniden örnekleme yok)</string>
+    <string name="signal_detail_internal_mixer_direct_unverified">Doğrudan çıkış istendi — Android doğrulamadı</string>
+    <string name="signal_label_bt_codec">Bluetooth kodeği</string>
+    <string name="signal_detail_bt_codec">Atlamadan sonra Bluetooth codec (LDAC, aptX…) ile yeniden kodlandı — kulaklığa bit-perfect değil</string>
+    <string name="internal_reason_mixed">Android akışı bu çıkışta karıştırdı — burada doğrudan yol yok</string>
+    <string name="internal_reason_android_auto">Android Auto algılandı — standart mikser kullanılıyor (48 kHz / 16-bit)</string>
+    <string name="signal_internal_backend_direct">DOĞRUDAN çıkış</string>
+    <string name="signal_internal_backend_qualcomm_direct">Qualcomm DIRECT</string>
+    <string name="signal_usb_diag_copy">USB tanılamayı kopyala</string>
+    <string name="signal_usb_diag_copied">USB tanılama kopyalandı — iletiye yapıştırın</string>
+    <!-- Track details sheet -->
     <string name="details_play_track">Parçayı Çal</string>
     <string name="details_download">İndir</string>
     <string name="details_downloading">İndiriliyor…</string>
@@ -434,17 +652,18 @@
     <string name="details_read_more">Devamını oku</string>
     <string name="details_show_less">Daha az göster</string>
     <string name="details_stream_specs">Akış ve Ses Özellikleri</string>
-    <string name="details_codec">Codec</string>
+    <string name="details_codec">Kodek</string>
     <string name="details_resolution">Çözünürlük</string>
     <string name="details_bitrate">Bit hızı</string>
     <string name="details_provider">Sağlayıcı</string>
+    <string name="details_canvas_source">Canvas</string>
+    <string name="details_canvas_none">Yok</string>
     <string name="details_duration">Süre</string>
     <string name="details_offline_storage">Çevrimdışı Depolama</string>
     <string name="details_status">Durum</string>
     <string name="details_file_size">Dosya Boyutu</string>
     <string name="details_file_path">Dosya Yolu</string>
-
-    <!-- Parça bağlam menüsü + uyku zamanlayıcı -->
+    <!-- Track context menu + sleep timer -->
     <string name="menu_custom_sleep_timer">Özel uyku zamanlayıcı</string>
     <string name="menu_minutes">Dakika</string>
     <string name="menu_positive_number">Pozitif bir tam sayı girin</string>
@@ -455,6 +674,22 @@
     <string name="menu_timer_minutes">%1$d dakika</string>
     <string name="menu_add_queue">Sıraya ekle</string>
     <string name="menu_open_lastfm">Last.fm’de aç</string>
+    <string name="menu_copy_link">Bağlantıyı kopyala</string>
+    <string name="link_copied">Bağlantı panoya kopyalandı</string>
+    <string name="menu_copy_song">Şarkıyı kopyala</string>
+    <string name="menu_go_to_artist">Sanatçı</string>
+    <string name="menu_go_to_album">Albüm</string>
+    <string name="account_menu_title">Hızlı Kontroller</string>
+    <string name="artist_sort_most_played">En çok çalınan</string>
+    <string name="artist_sort_recent">En yeni</string>
+    <string name="artist_sort_known">Bildiğim şarkılar</string>
+    <string name="pl_filter_all">Tümü</string>
+    <string name="pl_filter_generated">Oluşturulan</string>
+    <string name="pl_filter_ytmusic">YT Music</string>
+    <string name="pl_filter_spotify">Spotify</string>
+    <string name="pl_filter_imported">İçe aktarılan</string>
+    <string name="pl_filter_pinned">Sabitlenen</string>
+    <string name="song_copied">Şarkı adı panoya kopyalandı</string>
     <string name="menu_refresh_artwork">Kapağı Yenile</string>
     <string name="menu_details_specs">Bilgiler ve Ses Özellikleri</string>
     <string name="menu_dont_recommend">Tekrar önerme</string>
@@ -483,8 +718,13 @@
     <string name="menu_quick_play">Çal</string>
     <string name="menu_quick_play_next">Sonraki çal</string>
     <string name="menu_quick_add_playlist">Listeye ekle</string>
-
-    <!-- Listeler ekranı -->
+    <string name="menu_quick_jam">Jam</string>
+    <string name="menu_start_mix_short">Miks başlat</string>
+    <string name="menu_audio_details">Ses ayrıntıları</string>
+    <string name="menu_cast_short">Yayınla</string>
+    <string name="settings_jam_title">LastWave Jam</string>
+    <string name="settings_jam_sub">Gerçek zamanlı birlikte dinleyin \u2022 Oturum başlatın veya kodla katılın</string>
+    <!-- Playlists screen -->
     <string name="pl_sort_newest">Önce en yeniler</string>
     <string name="pl_sort_oldest">Önce en eskiler</string>
     <string name="pl_sort_name">Ad</string>
@@ -532,30 +772,13 @@
     <string name="pl_regenerating">Üretiliyor…</string>
     <string name="pl_format_csv_desc">Tabloyla uyumlu</string>
     <string name="pl_format_m3u_desc">Medya oynatıcı liste dosyası</string>
-
-    <!-- Listeye eklerken yinelenen diyalogları -->
-    <string name="add_dup_single_title">Şarkı zaten listede</string>
-    <string name="add_dup_single_text">%1$s - %2$s, %3$s içinde zaten var. Listeyi olduğu gibi bırakabilir veya bir kopya daha ekleyebilirsiniz.</string>
-    <string name="add_dup_add_anyway">Yine de ekle</string>
-    <string name="add_dup_leave">Değiştirmeden bırak</string>
-    <string name="add_dup_multi_title">%1$d listede bu şarkı zaten var</string>
-    <string name="add_dup_multi_text">Mevcut kopyalar değişmeden kalır. Yalnızca başka kopya istediğiniz listeleri seçin.</string>
-    <string name="add_dup_add_missing">Eksikleri ekle</string>
-    <string name="add_create_title">Liste oluştur</string>
-    <string name="add_create_and_add">Oluştur ve Ekle</string>
-    <string name="player_play_pause_cd">Çal veya duraklat</string>
-    <string name="player_create_cd">Liste Oluştur</string>
-    <string name="player_lyrics_offset_cd">Şarkı sözü eşitleme kayması</string>
-    <string name="player_seek_back_cd">Geri sar</string>
-    <string name="player_seek_fwd_cd">İleri sar</string>
-    <string name="player_show_lyrics_cd">Şarkı sözlerini göster</string>
-    <string name="player_delete_cd">Sil</string>
-    <string name="player_menu_cd">Menü</string>
-
-    <!-- Liste detayı -->
+    <!-- Playlist detail -->
     <string name="pd_search_hint">Listede ara</string>
     <string name="pd_search_cd">Listede ara</string>
     <string name="pd_options_cd">Liste seçenekleri</string>
+    <string name="pd_select_songs">Şarkıları seç</string>
+    <string name="pd_move_songs">Taşı</string>
+    <string name="pd_move_to">Şuraya taşı</string>
     <string name="pd_song_options_cd">Şarkı seçenekleri</string>
     <string name="pd_back_cd">Geri</string>
     <string name="pd_shuffle_cd">Karıştır</string>
@@ -570,6 +793,8 @@
     <string name="pd_loading">Parçalar yükleniyor…</string>
     <string name="pd_empty">Bu listede henüz parça yok.</string>
     <string name="pd_reorder_hint">Yeniden sıralamak için Özel sıraya geçin</string>
+    <string name="playlist_rearrange_songs">Şarkıları yeniden sırala</string>
+    <string name="playlist_rearrange_clear_search">Şarkıları yeniden sıralamak için aramayı temizleyin</string>
     <string name="pd_building">Yeni liste hazırlanıyor…</string>
     <string name="pd_sort_custom">Özel sıra</string>
     <string name="pd_sort_date">Eklenme tarihi</string>
@@ -590,9 +815,10 @@
     <string name="pd_sync_yt">YouTube Music’e eşitle</string>
     <string name="pd_syncing_yt">YouTube Music’e eşitleniyor</string>
     <string name="pd_delete_item">Listeyi sil</string>
-
-    <!-- Akış -->
+    <!-- Feed -->
     <string name="feed_home">Ana Sayfa</string>
+    <string name="feed_music_no_songs">Yeni şarkı bulunmuyor.</string>
+    <string name="feed_music_more_songs">Daha fazla şarkı yükle</string>
     <string name="feed_greeting_morning">Günaydın</string>
     <string name="feed_greeting_afternoon">Tünaydın</string>
     <string name="feed_greeting_evening">İyi akşamlar</string>
@@ -611,6 +837,7 @@
     <string name="feed_see_all">Tümünü gör</string>
     <string name="feed_discover">Yeni Müzik Keşfet</string>
     <string name="feed_discover_sub">Zevkinize uygun özenle seçilmiş parçalar</string>
+    <string name="feed_discover_empty">Öneri bulunmuyor</string>
     <string name="feed_fresh">Yeni keşifler</string>
     <string name="feed_fresh_sub">Rutininizin dışında yeni parçalar</string>
     <string name="feed_jump">Kaldığınız yerden</string>
@@ -629,8 +856,6 @@
     <string name="feed_trending_sub">Şu an en popülerler • çalmak için sıraya dokunun</string>
     <string name="feed_releases">Yeni çıkanlar</string>
     <string name="feed_releases_sub">Taze single ve albümler</string>
-    <string name="feed_friends">Arkadaşlarınız</string>
-    <string name="feed_friends_sub">Dinleme çevrenizdekiler</string>
     <string name="feed_footer_default">Zevkinize göre sizin için hazırlandı</string>
     <string name="feed_footer_updated">%1$s güncellendi • Zevkinize göre sizin için hazırlandı</string>
     <string name="feed_ago_min">%1$d dk önce</string>
@@ -645,18 +870,17 @@
     <string name="feed_open_artist_cd">%1$s aç</string>
     <string name="feed_artist_radio">Sanatçı radyosu</string>
     <string name="feed_shuffle_title_cd">%1$s karıştır</string>
+    <string name="feed_add_queue_title_cd">%1$s öğesini sıraya ekle</string>
+    <string name="feed_added_to_queue_toast">%1$d şarkı sıraya eklendi</string>
     <string name="feed_search_music">Müzik ara</string>
-
-    <!-- Ana sayfa -->
+    <!-- Home -->
     <string name="home_no_tracks">Henüz parça yok</string>
-    <string name="home_switch_profile_cd">Profil değiştir</string>
     <string name="home_listen_time_cd">Tahmini toplam dinleme süresi</string>
     <string name="home_view_genres_cd">Türleri gör</string>
     <string name="home_menu_cd">Menü</string>
     <string name="home_play">Çal</string>
-    <string name="home_mix">Mix</string>
-
-    <!-- Üret -->
+    <string name="home_mix">Miks</string>
+    <!-- Generate -->
     <string name="gen_mode_top">En Çok Dinlenenler</string>
     <string name="gen_mode_top_desc">Tüm zamanların en çok çaldıklarınız</string>
     <string name="gen_mode_recent">Son Dinlenenler</string>
@@ -702,36 +926,54 @@
     <string name="gen_artist_name_hint">Sanatçı adı…</string>
     <string name="gen_load_top_tracks">En İyilerimi Yükle</string>
     <string name="gen_load_top_artists">En İyi Sanatçılarımı Yükle</string>
-
-    <!-- Arama -->
+    <!-- Search -->
     <string name="search_cd">Ara</string>
     <string name="search_clear_cd">Temizle</string>
-    <string name="search_hint_users">Last.fm kullanıcılarında ara…</string>
+    <string name="search_voice_cd">Sesli ara</string>
+    <string name="search_voice_prompt">Aramak için bir şarkı, sanatçı veya albüm adı söyleyin</string>
+    <string name="search_voice_unavailable">Sesli arama bu cihazda kullanılamıyor.</string>
     <string name="search_hint_yt">YouTube Music’te ara…</string>
+    <string name="search_hint_local">Yerel şarkı, albüm, sanatçı ara…</string>
     <string name="search_tab_tracks">Parçalar</string>
+    <string name="search_tab_local">Yerel</string>
+    <string name="search_tab_podcasts">Podcast\'ler</string>
     <string name="search_tab_artists">Sanatçılar</string>
     <string name="search_tab_albums">Albümler</string>
     <string name="search_tab_playlists">Listeler</string>
-    <string name="search_tab_users">Kullanıcılar</string>
     <string name="search_recent">Son aramalar</string>
     <string name="search_clear_all">Tümünü temizle</string>
     <string name="search_explore">Türleri ve havaları keşfet</string>
     <string name="search_no_results">“%1$s” için sonuç bulunamadı</string>
     <string name="search_insert_cd">Arama çubuğuna ekle</string>
     <string name="search_remove_cd">Geçmişten kaldır</string>
-    <string name="search_follow_cd">Last.fm’de %1$s takip et</string>
-    <string name="search_unfollow_cd">Last.fm’de %1$s takibi bırak</string>
     <string name="search_open_playlist_cd">Listeyi aç</string>
     <string name="search_play_top_cd">En iyi sonucu çal</string>
-
-    <!-- Akış liste detayı -->
+    <!-- Feed playlist detail -->
     <string name="fpd_opening">Liste açılıyor…</string>
     <string name="fpd_retry">Tekrar dene</string>
     <string name="fpd_loading_more">Kalan parçalar yükleniyor…</string>
     <string name="fpd_incomplete">Liste eksik • Tekrar dene</string>
     <string name="fpd_track_options_cd">Parça seçenekleri</string>
-
-    <!-- İndirilenler ekranı -->
+    <!-- Add-to-playlist duplicate dialogs -->
+    <string name="add_dup_single_title">Şarkı zaten listede</string>
+    <string name="add_dup_single_text">%1$s - %2$s, %3$s içinde zaten var. Listeyi olduğu gibi bırakabilir veya bir kopya daha ekleyebilirsiniz.</string>
+    <string name="add_dup_add_anyway">Yine de ekle</string>
+    <string name="add_dup_leave">Değiştirmeden bırak</string>
+    <string name="add_dup_multi_title">%1$d listede bu şarkı zaten var</string>
+    <string name="add_dup_multi_text">Mevcut kopyalar değişmeden kalır. Yalnızca başka kopya istediğiniz listeleri seçin.</string>
+    <string name="add_dup_add_missing">Eksikleri ekle</string>
+    <string name="add_create_title">Liste oluştur</string>
+    <string name="add_create_and_add">Oluştur ve Ekle</string>
+    <string name="player_play_pause_cd">Çal veya duraklat</string>
+    <string name="player_create_cd">Liste Oluştur</string>
+    <string name="player_lyrics_offset_cd">Şarkı sözü eşitleme kayması</string>
+    <string name="player_seek_back_cd">Geri sar</string>
+    <string name="player_seek_fwd_cd">İleri sar</string>
+    <string name="player_show_lyrics_cd">Şarkı sözlerini göster</string>
+    <string name="player_mini_lyrics_open_cd">Tam şarkı sözlerini aç</string>
+    <string name="player_delete_cd">Sil</string>
+    <string name="player_menu_cd">Menü</string>
+    <!-- Downloads screen -->
     <string name="dl_cancel_all">Tümünü İptal Et (%1$d)</string>
     <string name="dl_options_cd">Seçenekler</string>
     <string name="dl_cancel_all_confirm">Tüm indirmeleri iptal et (%1$d)</string>
@@ -741,6 +983,7 @@
     <string name="dl_delete_title">“%1$s” silinsin mi?</string>
     <string name="dl_delete_text">Depolama alanı açmak için yerel ses dosyasını silebilir veya yalnızca geçmişten kaldırabilirsiniz.</string>
     <string name="dl_delete_file">Dosyayı Sil</string>
+    <string name="dl_delete_failed">Dosya silinemedi</string>
     <string name="dl_history_only">Yalnızca Geçmiş</string>
     <string name="dl_filter_all">Tümü</string>
     <string name="dl_filter_lossless">Kayıpsız / FLAC</string>
@@ -761,21 +1004,25 @@
     <string name="dl_add_queue">Sıraya Ekle</string>
     <string name="dl_view_artist">Sanatçıyı Gör (%1$s)</string>
     <string name="dl_view_album">Albümü Gör (%1$s)</string>
-
-    <!-- Sağlayıcı modülleri ekranı -->
+    <!-- Provider modules screen -->
     <string name="mod_addon_url">Eklenti Adresi</string>
     <string name="mod_test_cd">Bağlantıyı sına</string>
+    <string name="mod_test">Test et</string>
     <string name="mod_edit_cd">Eklenti Adresini Düzenle</string>
     <string name="mod_remove_cd">Eklentiyi Kaldır</string>
-
-    <!-- Dış liste içe aktarma -->
+    <string name="mod_move_up_cd">Yukarı taşı</string>
+    <string name="mod_move_down_cd">Aşağı taşı</string>
+    <string name="mod_addon_race">Yarış</string>
+    <string name="mod_addon_race_desc">Tüm eklentilere aynı anda sorulur; parçaya sahip olan ilk eklenti onu çalar</string>
+    <string name="mod_addon_order">Sıra</string>
+    <string name="mod_addon_order_desc">Eklentilere yukarıdaki sıraya göre tek tek sorulur</string>
+    <!-- External playlist import -->
     <string name="imp_clear_cd">Temizle</string>
     <string name="imp_paste_cd">Yapıştır</string>
     <string name="imp_reading">Liste okunuyor…</string>
     <string name="imp_preview">Önizleme</string>
     <string name="dl_albums_count">Albümler (%1$d)</string>
-
-    <!-- Ayar diyalogları -->
+    <!-- Settings dialogs -->
     <string name="set_scrobble_title">Scrobbling’i aç</string>
     <string name="set_scrobble_pass">Last.fm şifresi</string>
     <string name="set_scrobble_enable">Aç</string>
@@ -848,6 +1095,9 @@
     <string name="set_discord_title">Discord Zengin Durum</string>
     <string name="set_discord_on">Açık • parçanız, kalite ve kapak Discord profilinizde görünür</string>
     <string name="set_discord_off">Kapalı • LastWave Discord profilinizde görünmez</string>
+    <string name="set_discord_paused_title">Duraklatıldığında Göster</string>
+    <string name="set_discord_paused_on">Açık • Duraklatıldı kartı 10 dakikaya kadar görünür kalır</string>
+    <string name="set_discord_paused_off">Kapalı • duraklattığınız anda kart temizlenir</string>
     <string name="set_tg_sub">Telegram’da @clashprojects’e katılın</string>
     <string name="set_discord_support">Discord Desteği</string>
     <string name="set_discord_support_sub">Discord topluluğumuza katılın</string>
@@ -900,6 +1150,23 @@
     <string name="set_cat_yt_sub">Hesap bağlantısı, 7/24 Kitaplık eşitlemesi, Kanallar, Geçmiş</string>
     <string name="set_cat_spotify">Spotify</string>
     <string name="set_cat_spotify_sub">Hesap bağlantısı, Canvas, oynatma listesi içe aktarma ve sevilen şarkı eşitleme</string>
+    <string name="set_cat_scrobblers">Scrobbler\'lar</string>
+    <string name="set_cat_scrobblers_sub">ListenBrainz, Libre.fm &amp; Last.fm</string>
+    <string name="set_scrobbler_lb_desc">Kullanıcı belirtecinizle scrobble yapın. Maloja veya Koito gibi uyumlu hizmetler için sunucu adresi isteğe bağlıdır.</string>
+    <string name="set_scrobbler_lf_desc">Libre.fm veya GNU FM sunucunuza giriş yapın. Parolanız yalnızca giriş için kullanılır ve asla kaydedilmez.</string>
+    <string name="set_scrobbler_token">Kullanıcı belirteci</string>
+    <string name="set_scrobbler_username">Kullanıcı adı</string>
+    <string name="set_scrobbler_password">Parola</string>
+    <string name="set_scrobbler_server">Sunucu (isteğe bağlı)</string>
+    <string name="set_scrobbler_get_token">ListenBrainz belirtecinizi alın</string>
+    <string name="set_scrobbler_connect">%1$s bağla</string>
+    <string name="set_scrobbler_connecting">%1$s bağlantısı güncelleniyor…</string>
+    <string name="set_scrobbler_connected">%1$s olarak bağlandı</string>
+    <string name="set_scrobbler_not_connected">Bağlı değil</string>
+    <string name="set_scrobbler_disconnect_title">%1$s bağlantısı kesilsin mi?</string>
+    <string name="set_scrobbler_disconnect_text">Yeni dinlemeler artık bu hesapla senkronize edilmeyecek. Dinleme geçmişiniz hizmette kalmaya devam eder.</string>
+    <string name="set_scrobbler_error">Bu bağlantı güncellenemedi. Lütfen tekrar deneyin.</string>
+    <string name="set_scrobbler_browser_error">Belirteç sayfasını açmak için kullanılabilir tarayıcı yok</string>
     <string name="set_cat_lfm">Last.fm</string>
     <string name="set_cat_lfm_sub">Hesap bağlantısı, Scrobble eşitlemesi ve API bilgileri</string>
     <string name="set_cat_lib">Kitaplık ve İçerik</string>
@@ -913,6 +1180,22 @@
     <string name="set_clarity_bypass">Netlik Uzamsal Atlama</string>
     <string name="set_lyrics_offset_title">Şarkı sözü eşitleme kayması</string>
     <string name="set_lyrics_size_title">Şarkı sözü metin boyutu</string>
+    <string name="set_lyrics_autohide_title">Şarkı sözü düğmelerini gizle</string>
+    <string name="set_lyrics_autohide_never">Asla</string>
+    <string name="set_lyrics_autohide_value">%1$d saniye sonra</string>
+    <string name="set_lyrics_autohide_seconds">%1$d saniye</string>
+    <string name="set_lyrics_autohide_desc">Şarkı Sözleri ekranındaki kayan yazı tipi boyutu ve tam ekran düğmeleri, bu boşta kalma süresinden sonra kaybolur. Onları geri getirmek için şarkı sözlerine dokunun.</string>
+    <string name="set_translation_language_title">Çeviri dili</string>
+    <string name="set_translation_language_app">Uygulama dili</string>
+    <string name="set_translation_language_follows">Uygulama dilini takip eder</string>
+    <string name="set_translation_language_desc">Şarkı Sözleri ekranındaki tercüme düğmesinin şarkıları çevirdiği dil.</string>
+    <string name="ly_translate_cd">Şarkı sözlerini çevir</string>
+    <string name="ly_romanize_cd">Şarkı sözlerini romanlaştır</string>
+    <string name="ly_show_original_cd">Orijinal şarkı sözlerini göster</string>
+    <string name="ly_toast_already_language">Bu şarkı sözleri zaten %1$s\'da</string>
+    <string name="ly_toast_already_romanized">Bu şarkı sözlerinde zaten Latin karakterleri kullanılıyor</string>
+    <string name="ly_toast_romanization_unavailable">Romanizasyon kullanılamıyor</string>
+    <string name="ly_toast_translation_unavailable">Çeviri kullanılamıyor</string>
     <string name="set_yt_channel_row">YouTube kanalı</string>
     <string name="set_import_yt">YouTube Music’ten İçe Aktar</string>
     <string name="set_import_yt_sub">Liste bağlantılarını ve ID’leri arayın, göz atın veya yapıştırın</string>
@@ -937,8 +1220,7 @@
     <string name="set_yt_shown_partial">%2$d hesap listesinden %1$d gösteriliyor</string>
     <string name="set_selected_cd">Seçildi</string>
     <string name="set_disconnect_cd">Bağlantıyı kes</string>
-
-    <!-- YouTube liste içe aktarma -->
+    <!-- YouTube playlist import -->
     <string name="ytimp_title">Liste İçe Aktar</string>
     <string name="ytimp_sub">YouTube Music, Bağlantılar ve CSV Dosyaları</string>
     <string name="ytimp_tab_library">Kitaplığınız</string>
@@ -968,47 +1250,8 @@
     <string name="ytimp_fail">İçe aktarma başarısız: %1$s</string>
     <string name="ytimp_type_fail">%1$s içe aktarma başarısız: %2$s</string>
     <string name="ytimp_type_rom">%1$s içe aktarma bu ROM’da desteklenmiyor</string>
-
-    <!-- Arkadaş profili -->
-    <string name="fr_open_lfm_cd">Last.fm profilini aç</string>
-    <string name="fr_pin_cd">Arkadaşı sabitle</string>
-    <string name="fr_unpin_cd">Arkadaş sabitini kaldır</string>
-    <string name="fr_loading">%1$s profili yükleniyor</string>
-    <string name="fr_load_fail">Arkadaş profili yüklenemedi</string>
-    <string name="fr_load_error">Arkadaş profili yüklenemedi</string>
-    <string name="fr_tab_recent">Son</string>
-    <string name="fr_tab_tracks">En İyi Parçalar</string>
-    <string name="fr_tab_artists">En İyi Sanatçılar</string>
-    <string name="fr_empty_recent">Bu arkadaş için son scrobble bulunamadı.</string>
-    <string name="fr_empty_tracks">Bu dönem için en iyi parça yok.</string>
-    <string name="fr_empty_artists">Bu arkadaş için en iyi sanatçı yok.</string>
-    <string name="fr_period_all">Genel</string>
-    <string name="fr_period_7d">7 Gün</string>
-    <string name="fr_period_30d">30 Gün</string>
-    <string name="fr_badge_plays">%1$d dinlenme</string>
-    <string name="fr_badge_lfm">Last.fm Arkadaşı</string>
-    <string name="fr_listen_along">Birlikte Dinle</string>
     <string name="fr_start_mix">Mix Başlat</string>
-    <string name="fr_time_now">Az önce</string>
-    <string name="fr_time_min">%1$d dk önce</string>
-    <string name="fr_time_hour">%1$d sa önce</string>
-    <string name="fr_time_yesterday">Dün</string>
-    <string name="fr_time_day">%1$d gün önce</string>
-    <string name="fr_date">%1$d %2$s</string>
-    <string name="fr_month_jan">Oca</string>
-    <string name="fr_month_feb">Şub</string>
-    <string name="fr_month_mar">Mar</string>
-    <string name="fr_month_apr">Nis</string>
-    <string name="fr_month_may">May</string>
-    <string name="fr_month_jun">Haz</string>
-    <string name="fr_month_jul">Tem</string>
-    <string name="fr_month_aug">Ağu</string>
-    <string name="fr_month_sep">Eyl</string>
-    <string name="fr_month_oct">Eki</string>
-    <string name="fr_month_nov">Kas</string>
-    <string name="fr_month_dec">Ara</string>
-
-    <!-- Şarkı sözü görünümleri -->
+    <!-- Lyrics views -->
     <string name="ly_word_sync">KELİME EŞİTLEME</string>
     <string name="ly_line_sync">SATIR EŞİTLEME</string>
     <string name="ly_provider_fallback">Şarkı Sözleri</string>
@@ -1019,9 +1262,33 @@
     <string name="ly_no_vocals">Bu parçada vokal sözü yok.</string>
     <string name="ly_no_synced">Bu parça için eşitlenmiş söz bulunamadı.</string>
     <string name="ly_retry">Tekrar dene</string>
+    <string name="ly_signature_credit">Şarkı sözleri: %1$s</string>
+    <string name="ly_signature_not_found">Şarkı sözlerin bulunamadı, %1$s</string>
+    <string name="ly_signature_not_found_hint">Bu parçada sözler biraz utangaç. Müzik ise hiç değil.</string>
+    <string-array name="ly_signature_loading">
+        <item>Şarkı sözlerin bulunuyor…</item>
+        <item>Her bir kelimenin peşindeyiz…</item>
+        <item>Dizeler hazırlanıyor…</item>
+        <item>Şarkı sözlerin demleniyor…</item>
+        <item>Sözlere kulak veriliyor…</item>
+        <item>İlk satır hazırlanıyor…</item>
+        <item>Sağlayıcılardan kibarca isteniyor…</item>
+        <item>Sahne ısıtılıyor…</item>
+    </string-array>
+    <string-array name="ly_signature_address">
+        <item>Efendim</item>
+        <item>Yoldaş</item>
+        <item>Üstat</item>
+        <item>Lordum</item>
+        <item>Kaptan</item>
+        <item>Şef</item>
+        <item>Maestro</item>
+        <item>Majesteleri</item>
+        <item>Efsane</item>
+        <item>Patron</item>
+    </string-array>
     <string name="ly_size_cd">Şarkı sözü metin boyutunu ayarla</string>
-
-    <!-- Sanatçı detayı -->
+    <!-- Artist detail -->
     <string name="art_verified_cd">Onaylı Sanatçı</string>
     <string name="art_shuffle_cd">Sanatçıyı karıştır</string>
     <string name="art_radio_cd">Sanatçı Radyosu</string>
@@ -1036,69 +1303,48 @@
     <string name="art_type_album">Albüm</string>
     <string name="art_type_single">Tekli</string>
     <string name="art_type_ep">EP</string>
-
-    <!-- Albüm detayı -->
+    <!-- Album detail -->
     <string name="alb_shuffle_cd">Albümü karıştır</string>
     <string name="alb_play_cd">Albümü çal</string>
     <string name="alb_tracks">Parçalar</string>
     <string name="alb_empty">Bu albümde şu an parça listelenmiyor — sonra tekrar deneyin.</string>
     <string name="alb_load_fail">Albüm bilgileri yüklenemedi</string>
     <string name="alb_save_fail">Albüm kaydedilemedi. Tekrar deneyin.</string>
-
-    <!-- Yeni çıkanlar -->
+    <!-- New releases -->
     <string name="nr_title">Yeni çıkanlar</string>
     <string name="nr_sub">Taze çıkanları bulun</string>
     <string name="nr_load_fail">Yeni çıkanlar yüklenemedi</string>
     <string name="nr_empty">Yeni çıkan bulunamadı</string>
     <string name="nr_empty_hint">Tekrar denetlemek için aşağı çekin veya yenileye dokunun.</string>
     <string name="nr_more_fail">Daha fazla çıkan yüklenemedi. Tekrar deneyin</string>
-
-    <!-- Türler -->
+    <!-- Genres -->
     <string name="ge_title">Türleriniz</string>
     <string name="ge_sub">Dinleme geçmişinize göre</string>
     <string name="ge_empty">Henüz tür verisi yok</string>
+    <string name="ge_glance">Bir bakışta zevkiniz</string>
+    <string name="ge_leading_genre">Önde gelen tür</string>
+    <string name="ge_relative_strength">En baskın türünüze göre güç</string>
+    <string name="ge_beyond_top">En baskın türünüzün ötesinde</string>
+    <string name="ge_strength_percent">%%%1$d</string>
+    <string name="ge_updating">Türler güncelleniyor</string>
     <string name="ge_tracks">Parçalarınız</string>
     <string name="ge_discover">Daha Fazla Keşfet</string>
     <string name="ge_no_tracks">Parça bulunamadı</string>
-
-    <!-- Giriş -->
+    <!-- Login -->
     <string name="login_tagline">Müziğiniz, sizin tarzınız — YouTube Music destekli</string>
     <string name="login_yt">YouTube Music ile Giriş Yap</string>
     <string name="login_guest">Misafir Olarak Devam Et</string>
     <string name="login_guest_desc">Misafir modu yerel önerilerle tamamen çevrimdışı çalışır. Scrobble’ları eşitlemek için Ayarlardan istediğiniz zaman Last.fm bağlayın.</string>
     <string name="login_restore">Yedeği geri yükle</string>
+    <string name="login_prefs_reset">Ayarlarınız bir çökmenin ardından sıfırlandı. Yedek dosyanızdan geri getirmek için Yedeği geri yükle\'ye dokunun.</string>
     <string name="login_downloads">Çevrimdışı İndirilenleri Aç</string>
-
-    <string name="nav_generator">jeneratör</string>
-    <string name="settings_md3_nav_bar">Material 3 Gezinme Çubuğu</string>
-    <string name="settings_md3_nav_bar_sub">Yüzer iskele yerine klasik tam genişlikte alt gezinmeyi kullanın</string>
-    <string name="settings_lyrics_rotating_background">Şarkı Sözleri Arka Plan Hareketi</string>
-    <string name="settings_lyrics_rotating_background_on">Şarkı sözü görünümünde akıcı şekilde dönen sanat eserlerini canlandırın</string>
-    <string name="settings_lyrics_rotating_background_off">Şarkı sözleri görünümünde statik bulanık kapak arka planı</string>
-    <string name="set_lyrics_autohide_title">Şarkı sözü düğmelerini gizle</string>
-    <string name="set_lyrics_autohide_never">Asla</string>
-    <string name="set_lyrics_autohide_value">%1$d saniye sonra</string>
-    <string name="set_lyrics_autohide_seconds">%1$d saniye</string>
-    <string name="set_lyrics_autohide_desc">Şarkı Sözleri ekranındaki kayan yazı tipi boyutu ve tam ekran düğmeleri, bu boşta kalma süresinden sonra kaybolur. Onları geri getirmek için şarkı sözlerine dokunun.</string>
-    <string name="set_translation_language_title">Çeviri dili</string>
-    <string name="set_translation_language_app">Uygulama dili</string>
-    <string name="set_translation_language_follows">Uygulama dilini takip eder</string>
-    <string name="set_translation_language_desc">Şarkı Sözleri ekranındaki tercüme düğmesinin şarkıları çevirdiği dil.</string>
-    <string name="ly_translate_cd">Şarkı sözlerini çevir</string>
-    <string name="ly_romanize_cd">Şarkı sözlerini romanlaştır</string>
-    <string name="ly_show_original_cd">Orijinal şarkı sözlerini göster</string>
-    <string name="ly_toast_already_language">Bu şarkı sözleri zaten %1$s\'da</string>
-    <string name="ly_toast_already_romanized">Bu şarkı sözlerinde zaten Latin karakterleri kullanılıyor</string>
-    <string name="ly_toast_romanization_unavailable">Romanizasyon kullanılamıyor</string>
-    <string name="ly_toast_translation_unavailable">Çeviri kullanılamıyor</string>
     <string name="ly_source_cd">Şarkı sözü sağlayıcısını değiştir</string>
     <string name="ly_source_title">Şarkı Sözü Sağlayıcısı</string>
     <string name="ly_source_current">Geçerli: %1$s</string>
     <string name="ly_try_another_source">Başka Kaynak Dene</string>
     <string name="ly_try_another_source_sub">Mevcut sağlayıcıyı hariç tutar ve diğer kaynaklardan sözleri arar</string>
     <string name="ly_source_all_header">Veya doğrudan bir sağlayıcı seçin</string>
-
-    <!-- Şarkı Sözü Paylaş -->
+    <!-- Lyrics Share -->
     <string name="lyshare_title">Şarkı sözü paylaş</string>
     <string name="lyshare_select_lyrics">Sözleri seç</string>
     <string name="lyshare_lines_selected">%1$d satır seçildi</string>
@@ -1127,8 +1373,7 @@
     <string name="lyshare_color_brand">LastWave Limon Yeşili</string>
     <string name="lyshare_accessibility_line_selected">Seçildi, %1$d / %2$d. satır</string>
     <string name="lyshare_accessibility_line_unselected">%1$d / %2$d. satır</string>
-
-    <!-- Kalan ekran metinleri -->
+    <!-- Remaining screen strings -->
     <string name="gen_progress_title">Liste Üretiliyor</string>
     <string name="disc_error_title">Bir sorun oluştu</string>
     <string name="disc_empty_title">Henüz öneri yok</string>
@@ -1147,8 +1392,7 @@
     <string name="ytlogin_continue">Devam</string>
     <string name="ytlogin_verifying">Doğrulanıyor…</string>
     <string name="ytlogin_signed_in">Giriş yaptım</string>
-
-    <!-- Sinyal yolu diyaloğu -->
+    <!-- Signal path dialog -->
     <string name="sig_node_source">Kaynak</string>
     <string name="sig_node_dsp">DSP</string>
     <string name="sig_node_volume">Ses Denetimi</string>
@@ -1168,21 +1412,89 @@
     <string name="sig_xfade_off">Geçiş yok / Kısa geçiş</string>
     <string name="sig_buffers_value">2x (50 ms, %1$d ses çerçevesi)</string>
     <string name="sig_ms_value">%1$d ms</string>
-
-    <!-- YouTube Music çerez girişi -->
-    <string name="cookie_login_connect">Bağla</string>
-    <string name="cookie_login_connecting">Bağlanıyor…</string>
-    <string name="cookie_login_instructions">music.youtube.com üzerinden oturum çerezlerinizi yapıştırın (ham Cookie başlığı, Netscape cookies.txt veya JSON dizisi). SAPISID veya __Secure-3PAPISID içermelidir.</string>
-    <string name="cookie_login_paste_clipboard">Panodan yapıştır</string>
-    <string name="cookie_login_placeholder">SID=...; __Secure-3PAPISID=...; SAPISID=...</string>
-    <string name="settings_cookie_login">YouTube Music Çerez Girişi</string>
-    <string name="settings_cookie_login_sub">Dışa aktarılan oturum çerezleriyle giriş yapın</string>
-    <string name="signal_android_mixer">Android mikseri</string>
-    <string name="signal_android_mixer_bypassed">Atlandı (donanım özel)</string>
-    <string name="signal_usb_hardware_section">Donanım doğrudan hattı</string>
-    <string name="signal_usb_interface">Arabirim</string>
-    <string name="signal_usb_interface_value">Doğrudan USB (usbdevfs)</string>
-
+    <string name="settings_section_content">İçerik</string>
+    <string name="settings_podcasts">Podcast\'ler</string>
+    <string name="settings_podcasts_sub_on">Podcast raflarını, program sayfalarını ve bölüm aramasını göster</string>
+    <string name="settings_podcasts_sub_off">Podcast\'ler gizli; kayıtlı ilerleme korunur</string>
+    <string name="podcasts_title">Podcast\'ler</string>
+    <string name="podcasts_subtitle">YouTube Music\'ten programlar ve bölümler</string>
+    <string name="podcasts_search_hint">Bölüm ara</string>
+    <string name="podcasts_search_empty">Bölüm bulunamadı</string>
+    <string name="podcasts_searching">Bölümler aranıyor…</string>
+    <string name="podcasts_loading">Podcast\'ler yükleniyor…</string>
+    <string name="podcasts_load_fail">Podcast\'ler yüklenemedi</string>
+    <string name="podcasts_empty">Şu anda kullanılabilir podcast yok</string>
+    <string name="podcasts_empty_hint">Podcast\'lere göz atma bu bölgede kullanılamıyor olabilir.</string>
+    <string name="podcasts_see_all">Tümünü gör</string>
+    <string name="podcast_episodes">Bölümler</string>
+    <string name="podcast_load_more">Daha fazla yükle</string>
+    <string name="podcast_resume">Devam et</string>
+    <string name="podcast_play_latest">En yeniyi oynat</string>
+    <string name="podcast_progress_fraction">%%%1$d oynatıldı</string>
+    <!-- AutoEQ -->
+    <string name="autoeq_title">AutoEQ</string>
+    <string name="autoeq_row_off">Kapalı \u2022 Kulaklığınızı AutoEQ veritabanıyla düzeltin</string>
+    <string name="autoeq_row_on">Açık \u2022 %1$s</string>
+    <string name="autoeq_row_custom">Açık \u2022 %1$s (özel)</string>
+    <string name="autoeq_manual">Manuel EQ</string>
+    <string name="autoeq_no_profile">Kulaklık seçilmedi</string>
+    <string name="autoeq_custom">Özel</string>
+    <string name="autoeq_custom_hint">Elle düzenlendi. AutoEQ profilini geri almak için kulaklığı yeniden seçin.</string>
+    <string name="autoeq_choose">Kulaklık seç</string>
+    <string name="autoeq_reset">Profile dön</string>
+    <string name="autoeq_reset_default">Varsayılana sıfırla</string>
+    <string name="autoeq_curve_title">Frekans tepkisi</string>
+    <string name="autoeq_target_title">Hedef</string>
+    <string name="autoeq_target_hint">Diğer hedefler, laboratuvarın Harman tarzı hedefinden fark olarak uygulanır ve ardından yeniden uydurulur.</string>
+    <string name="autoeq_target_default">Laboratuvar hedefi (AutoEQ varsayılanı)</string>
+    <string name="autoeq_target_iem_suffix">(IEM)</string>
+    <string name="autoeq_bass">Bas</string>
+    <string name="autoeq_tilt">Eğim</string>
+    <string name="autoeq_filters_title">Parametrik EQ</string>
+    <string name="autoeq_filters_hint">Düzenlemek için bir filtreye dokunun. Herhangi bir değişiklik Özel moduna geçer.</string>
+    <string name="autoeq_manual_start">Manuel EQ başlat</string>
+    <string name="autoeq_preamp">Preamp</string>
+    <string name="autoeq_preamp_auto">Otomatik</string>
+    <string name="autoeq_frequency">Frekans</string>
+    <string name="autoeq_gain">Kazanç</string>
+    <string name="autoeq_q">Q</string>
+    <string name="autoeq_add_filter">Filtre ekle</string>
+    <string name="autoeq_remove_filter">Filtreyi kaldır</string>
+    <string name="autoeq_devices_title">Cihaz başına</string>
+    <string name="autoeq_devices_auto">Her cihaz bağlandığında kendi profilini yükle</string>
+    <string name="autoeq_devices_save">%1$s için kullan</string>
+    <string name="autoeq_devices_forget">Cihazı unut</string>
+    <string name="autoeq_attribution">Profiller: AutoEQ - Jaakko Pasanen (MIT), ölçümler: %1$s. GitHub\'dan indirilir ve çevrimdışı saklanır.</string>
+    <string name="autoeq_legend_eq">EQ</string>
+    <string name="autoeq_legend_raw">Ölçülen</string>
+    <string name="autoeq_legend_target">Hedef</string>
+    <string name="autoeq_legend_result">Düzeltilmiş</string>
+    <string name="autoeq_search_title">Kulaklığınızı seçin</string>
+    <string name="autoeq_search_hint">Model, marka veya inceleyen</string>
+    <string name="autoeq_search_loading">AutoEQ listesi indiriliyor\u2026</string>
+    <string name="autoeq_search_error">AutoEQ listesi indirilemedi.</string>
+    <string name="autoeq_retry">Yeniden dene</string>
+    <string name="autoeq_search_empty">Eşleşen profil yok. Daha az kelime deneyin.</string>
+    <string name="autoeq_msg_loaded">AutoEQ profili uygulandı</string>
+    <string name="autoeq_msg_download_failed">Bu profil indirilemedi</string>
+    <string name="autoeq_msg_device_saved">Profil bu cihaz için kaydedildi</string>
+    <string name="autoeq_import">İçe aktar</string>
+    <string name="autoeq_export">Dışa aktar</string>
+    <string name="autoeq_import_title">Parametrik EQ içe aktar</string>
+    <string name="autoeq_import_hint">Equalizer APO / AutoEQ / SquigLink metnini yapıştırın</string>
+    <string name="autoeq_import_clipboard">Panodan yapıştır</string>
+    <string name="autoeq_import_file">Dosya aç</string>
+    <string name="autoeq_import_apply">Uygula</string>
+    <string name="autoeq_import_error">Geçersiz EQ biçimi. Equalizer APO veya AutoEQ ParametricEQ.txt biçimi bekleniyor.</string>
+    <string name="autoeq_export_copied">Parametrik EQ panoya kopyalandı</string>
+    <string name="autoeq_export_share">Parametrik EQ\'yu paylaş</string>
+    <string name="autoeq_freq_label">Frekans (Hz)</string>
+    <string name="autoeq_gain_label">Kazanç (dB)</string>
+    <string name="autoeq_q_label">Q</string>
+    <string name="signal_label_autoeq">AutoEQ</string>
+    <string name="signal_detail_autoeq">LastWave tarafından düzeltme uygulandı (örnekleri değiştirir, Android mikseri yine atlanır)</string>
+    <string name="signal_verdict_direct_eq">Android mikseri atlandı. LastWave AutoEQ düzeltmenizi uygular, ardından örnekler doğrudan HAL\'e gider.</string>
+    <string name="signal_direct_eq">DOĞRUDAN + EQ</string>
     <!-- Recommendations -->
     <string name="settings_section_recommendations">Öneriler</string>
     <string name="settings_recommendations_title">Öneri sağlayıcı</string>
@@ -1195,4 +1507,29 @@
     <string name="recommendation_source_spotify_sub">Spotify tarafından önerilir, YouTube Music\'ten çalınır</string>
     <string name="toast_spotify_connect_first">Önce Spotify\'ı bağlayın</string>
     <string name="toast_spotify_disconnected">Spotify hesabının bağlantısı kesildi</string>
+    <string name="settings_spotify_live_playlists_title">Çalma listelerini canlı senkronize et</string>
+    <string name="settings_spotify_live_playlists_sub">Spotify çalma listelerini &amp; Beğenilen Şarkılar\'ı Çalma Listeleri kitaplığınızda gösterin</string>
+    <string name="spotify_playlists_section_title">Spotify</string>
+    <string name="spotify_liked_songs_title">Beğenilen Şarkılar</string>
+    <string name="spotify_liked_songs_sub">Spotify beğenileriniz</string>
+    <string name="recognize_music">Müziği tanımla</string>
+    <string name="recognize_listening">Dinleniyor…</string>
+    <string name="recognize_listening_hint">Telefonunuzu müziğe yaklaştırın</string>
+    <string name="recognize_identifying">Tanımlanıyor…</string>
+    <string name="recognize_cancel">İptal</string>
+    <string name="recognize_close">Kapat</string>
+    <string name="recognize_search">LastWave\'de ara</string>
+    <string name="recognize_error_playback">Bu şarkı açılamadı. Bağlantınızı kontrol edip tekrar deneyin.</string>
+    <string name="recognize_retry">Tekrar dene</string>
+    <string name="recognize_open_settings">Ayarları aç</string>
+    <string name="recognize_error_permission">Müziği dinlemek için mikrofon erişimi gerekiyor.</string>
+    <string name="recognize_error_mic">Mikrofon kullanılamıyor. Mikrofonu kullanan diğer uygulamaları kapatıp tekrar deneyin.</string>
+    <string name="recognize_error_silence">Hiçbir ses duyulmadı. Müziğin sesini açın veya yaklaşın ve tekrar deneyin.</string>
+    <string name="recognize_error_no_match">Bu şarkı tanımlanamadı. Müziğe daha da yaklaşıp tekrar deneyin.</string>
+    <string name="recognize_error_rate_limited">Çok fazla deneme yapıldı. Bir süre bekleyip tekrar deneyin.</string>
+    <string name="recognize_error_network">Tanıma hizmetine ulaşılamadı. Bağlantınızı kontrol edip tekrar deneyin.</string>
+    <string name="set_cat_wear">Wear OS</string>
+    <string name="set_cat_wear_sub">Uzaktan oynatma ve seçili çalma listeleri</string>
+    <string name="settings_crash_reporting">Kilitlenme raporlaması</string>
+    <string name="settings_crash_reporting_sub">Hataların düzeltilmesine yardımcı olmak için kilitlenme ve hata raporlarını Sentry\'ye gönderin</string>
 </resources>

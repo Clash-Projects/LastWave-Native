@@ -9,7 +9,7 @@ class LyricsSanitizerTest {
     fun suppressesCreditAndMetadataRows() {
         listOf(
             "Written by: John Doe",
-            "Lyrics provided by Musixmatch",
+            "Lyrics provided by LRCLIB",
             "Synced by someone",
             "[ar: Someone]",
             "Composer: Someone",
@@ -124,7 +124,7 @@ class LyricsSanitizerTest {
 
     @Test
     fun sanitizePlain_stillSuppressesCreditsInsideMarkup() {
-        assertThat(LyricsSanitizer.sanitizePlain("<p>Lyrics provided by Musixmatch</p><p>Hello</p>"))
+        assertThat(LyricsSanitizer.sanitizePlain("<p>Lyrics provided by LRCLIB</p><p>Hello</p>"))
             .isEqualTo("Hello")
     }
 }

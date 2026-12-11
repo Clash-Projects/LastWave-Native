@@ -1,0 +1,758 @@
+package com.lastwave.app.data.wrapped
+
+import android.content.Context
+import androidx.datastore.preferences.core.PreferenceDataStoreFactory
+import com.google.common.truth.Truth.assertThat
+import com.lastwave.app.data.local.SessionData
+import com.lastwave.app.ui.wrapped.data.toWrappedStats
+import com.lastwave.app.data.local.SessionPreferences
+import com.lastwave.app.data.local.db.ListeningHistoryDao
+import com.lastwave.app.data.local.db.ListeningHistoryEntity
+import com.lastwave.app.data.local.db.SongPlayStatsDao
+import com.lastwave.app.data.local.db.SongPlayStatsEntity
+import com.lastwave.app.data.network.LastFmApiService
+import com.lastwave.app.data.network.LastFmRateGuard
+import com.lastwave.app.data.scrobbler.ExtraScrobblerPreferences
+import com.lastwave.app.data.scrobbler.ExtraService
+import com.lastwave.app.data.scrobbler.LibreFmClient
+import com.lastwave.app.data.scrobbler.ListenBrainzClient
+import com.lastwave.app.data.scrobbler.ScrobblerAccount
+import io.mockk.coEvery
+import io.mockk.coVerify
+import io.mockk.every
+import io.mockk.mockk
+import java.io.File
+import java.time.ZoneId
+import java.time.ZonedDateTime
+import kotlin.coroutines.CoroutineContext
+import kotlinx.coroutines.CancellationException
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.test.runTest
+import okhttp3.Interceptor
+import okhttp3.MediaType.Companion.toMediaType
+import okhttp3.OkHttpClient
+import okhttp3.Protocol
+import okhttp3.Response as OkResponse
+import okhttp3.ResponseBody.Companion.toResponseBody
+import org.junit.Rule
+import org.junit.Test
+import org.junit.rules.TemporaryFolder
+import retrofit2.Response as RetrofitResponse
+
+class WrappedProviderAdapterTest {
+
+    @get:Rule
+    val tempFolder = TemporaryFolder()
+
+    @Test
+    fun lastFmPaginatorHandlesMultiplePagesExcludesNowPlayingAndIsolatesFailures() = runTest {
+        val zone = ZoneId.of("UTC")
+        val t1Sec = ZonedDateTime.of(2026, 4, 1, 12, 0, 0, 0, zone).toInstant().epochSecond
+        val t2Sec = t1Sec - 300L
+        val period = WrappedListeningPeriod.forYear(2026, zone, (t1Sec + 600L) * 1_000L)
+
+        val api = mockk<LastFmApiService>()
+        coEvery { api.get(match { it["page"] == "1" }) } returns RetrofitResponse.success(
+            """
+            {
+              "recenttracks": {
+                "@attr": { "page": "1", "totalPages": "2" },
+                "track": [
+                  { "name": "Live Now", "artist": { "#text": "Artist" }, "@attr": { "nowplaying": "true" } },
+                  { "name": "Track One", "artist": { "#text": "Artist A" }, "album": { "#text": "Alb" }, "date": { "uts": "$t1Sec" } }
+                ]
+              }
+            }
+            """.trimIndent().toResponseBody("application/json".toMediaType()),
+        )
+        coEvery { api.get(match { it["page"] == "2" }) } returns RetrofitResponse.success(
+            """
+            {
+              "recenttracks": {
+                "@attr": { "page": "2", "totalPages": "2" },
+                "track": [
+                  { "name": "Track Two", "artist": { "#text": "Artist B" }, "album": { "#text": "Alb 2" }, "date": { "uts": "$t2Sec" } }
+                ]
+              }
+            }
+            """.trimIndent().toResponseBody("application/json".toMediaType()),
+        )
+
+        val adapters = buildAdapters(lastFmApi = api)
+        val res = adapters.fetchLastFmHistory(
+            period = period,
+            session = SessionData(apiKey = "k", apiSecret = "s", sessionKey = "sk", username = "tester", isLoaded = true),
+        )
+
+        assertThat(res.coverage.completeness).isEqualTo(SourceCompleteness.COMPLETE)
+        assertThat(res.events).hasSize(2)
+        assertThat(res.events.map { it.title }).containsExactly("Track One", "Track Two")
+
+        // Rate-limited / failing second page degrades gracefully to PARTIAL
+        val flakyApi = mockk<LastFmApiService>()
+        coEvery { flakyApi.get(match { it["page"] == "1" }) } returns RetrofitResponse.success(
+            """
+            {
+              "recenttracks": {
+                "@attr": { "page": "1", "totalPages": "3" },
+                "track": [
+                  { "name": "Track One", "artist": { "#text": "Artist A" }, "date": { "uts": "$t1Sec" } }
+                ]
+              }
+            }
+            """.trimIndent().toResponseBody("application/json".toMediaType()),
+        )
+        coEvery { flakyApi.get(match { it["page"] == "2" }) } returns RetrofitResponse.error(
+            500,
+            "{}".toResponseBody("application/json".toMediaType()),
+        )
+
+        val partialRes = buildAdapters(lastFmApi = flakyApi).fetchLastFmHistory(
+            period = period,
+            session = SessionData(apiKey = "k", apiSecret = "s", sessionKey = "sk", username = "tester", isLoaded = true),
+        )
+        assertThat(partialRes.coverage.completeness).isEqualTo(SourceCompleteness.PARTIAL)
+        assertThat(partialRes.events).hasSize(1)
+    }
+
+    @Test
+    fun listenBrainzHandlesPageBoundarySharedTimestampOverlapAndCachedFallback() = runTest {
+        val zone = ZoneId.of("UTC")
+        val boundarySec = ZonedDateTime.of(2026, 5, 10, 15, 0, 0, 0, zone).toInstant().epochSecond
+        val period = WrappedListeningPeriod.forYear(2026, zone, (boundarySec + 600L) * 1_000L)
+
+        val seenUrls = mutableListOf<String>()
+        val interceptor = Interceptor { chain ->
+            val req = chain.request()
+            seenUrls += req.url.toString()
+            val maxTs = req.url.queryParameter("max_ts")?.toLongOrNull() ?: Long.MAX_VALUE
+            val bodyJson = if (maxTs > boundarySec + 1L) {
+                val items = (0 until 100).joinToString(",") { idx ->
+                    val ts = if (idx == 99) boundarySec else boundarySec + (100 - idx)
+                    """{"listened_at":$ts,"track_metadata":{"track_name":"Song A","artist_name":"Art A","additional_info":{"duration_ms":205000}}}"""
+                }
+                """{"payload":{"listens":[$items]}}"""
+            } else {
+                """
+                {"payload":{"listens":[
+                  {"listened_at":$boundarySec,"track_metadata":{"track_name":"Song A","artist_name":"Art A"}},
+                  {"listened_at":$boundarySec,"track_metadata":{"track_name":"Song B","artist_name":"Art B"}}
+                ]}}
+                """.trimIndent()
+            }
+            OkResponse.Builder()
+                .request(req)
+                .protocol(Protocol.HTTP_1_1)
+                .code(200)
+                .message("OK")
+                .body(bodyJson.toResponseBody("application/json".toMediaType()))
+                .build()
+        }
+
+        val http = OkHttpClient.Builder().addInterceptor(interceptor).build()
+        val dataStore = PreferenceDataStoreFactory.create { File(tempFolder.newFolder(), "prefs.preferences_pb") }
+        val extraPrefs = ExtraScrobblerPreferences(dataStore)
+        val lbClient = ListenBrainzClient(http, extraPrefs)
+        val adapters = buildAdapters(listenBrainzClient = lbClient, extraPrefs = extraPrefs)
+
+        val res = adapters.fetchListenBrainzHistory(
+            period = period,
+            account = ScrobblerAccount(credential = "tok", user = "lbuser"),
+            cachedDbEvents = emptyList(),
+        )
+
+        assertThat(seenUrls.size).isEqualTo(2)
+        assertThat(res.coverage.completeness).isEqualTo(SourceCompleteness.COMPLETE)
+        // Both Song A and Song B at shared boundarySec preserved, boundary Song A duplicate collapsed
+        assertThat(res.events.any { it.title == "Song B" }).isTrue()
+        assertThat(res.events.count { it.listenedAtMillis == boundarySec * 1_000L }).isEqualTo(2)
+        assertThat(res.events.all { it.measuredDurationMs == 0L }).isTrue() // Remote track duration is NOT measured local duration
+
+        // Offline fallback with cached DB events returns CACHED instead of failing
+        val offlineClient = ListenBrainzClient(
+            OkHttpClient.Builder().addInterceptor { chain ->
+                OkResponse.Builder()
+                    .request(chain.request())
+                    .protocol(Protocol.HTTP_1_1)
+                    .code(503)
+                    .message("Down")
+                    .body("{}".toResponseBody("application/json".toMediaType()))
+                    .build()
+            }.build(),
+            extraPrefs,
+        )
+        val cachedEvent = RawWrappedEvent(
+            source = WrappedSourceId.LISTENBRAINZ,
+            sourceEventId = "lb-db-1",
+            sourceAccount = "lbuser",
+            title = "Cached Song",
+            artist = "Artist",
+            listenedAtMillis = period.startInclusiveMs + 5_000L,
+            trackDurationMs = 190_000L,
+        )
+        val offlineRes = buildAdapters(listenBrainzClient = offlineClient, extraPrefs = extraPrefs)
+            .fetchListenBrainzHistory(period, ScrobblerAccount("tok", "lbuser"), listOf(cachedEvent))
+
+        assertThat(offlineRes.coverage.completeness).isEqualTo(SourceCompleteness.CACHED)
+        assertThat(offlineRes.events).hasSize(1)
+    }
+
+    @Test
+    fun libreFmUnavailableEndpointDegradesCleanlyAndDoesNotPropagateFailure() = runTest {
+        val period = WrappedListeningPeriod.forYear(2026, ZoneId.of("UTC"), ZonedDateTime.of(2026, 8, 1, 0, 0, 0, 0, ZoneId.of("UTC")).toInstant().toEpochMilli())
+        val dataStore = PreferenceDataStoreFactory.create { File(tempFolder.newFolder(), "lf.preferences_pb") }
+        val extraPrefs = ExtraScrobblerPreferences(dataStore)
+        val http = OkHttpClient.Builder().addInterceptor { chain ->
+            OkResponse.Builder()
+                .request(chain.request())
+                .protocol(Protocol.HTTP_1_1)
+                .code(404)
+                .message("Not Supported")
+                .body("{}".toResponseBody("application/json".toMediaType()))
+                .build()
+        }.build()
+        val lfClient = LibreFmClient(http, extraPrefs)
+        val adapters = buildAdapters(libreFmClient = lfClient, extraPrefs = extraPrefs)
+
+        val res = adapters.fetchLibreFmHistory(period, ScrobblerAccount("sk", "lfu"))
+        assertThat(res.coverage.completeness).isEqualTo(SourceCompleteness.UNAVAILABLE)
+        assertThat(res.events).isEmpty()
+    }
+
+    @Test(expected = CancellationException::class)
+    fun lastFmAdapterPropagatesCancellationCleanly() = runTest {
+        val period = WrappedListeningPeriod.forYear(2026, ZoneId.of("UTC"), 1_780_000_000_000L)
+        val api = mockk<LastFmApiService>()
+        coEvery { api.get(any()) } throws CancellationException("cancelled")
+
+        buildAdapters(lastFmApi = api).fetchLastFmHistory(
+            period = period,
+            session = SessionData(apiKey = "k", apiSecret = "s", sessionKey = "sk", username = "u", isLoaded = true),
+        )
+    }
+
+    @Test
+    fun repositoryReusesSnapshotCacheAndInvalidatesOnRevisionOrAccountChange() = runTest {
+        val dir = tempFolder.newFolder("wrapped_cache")
+        val ctx = mockk<Context>(relaxed = true)
+        every { ctx.filesDir } returns dir
+
+        val zone = ZoneId.systemDefault()
+        val ts = ZonedDateTime.of(WrappedListeningPeriod.DEFAULT_WRAPPED_YEAR, 3, 15, 14, 0, 0, 0, zone)
+            .toInstant().toEpochMilli()
+        val event1 = RawWrappedEvent(
+            source = WrappedSourceId.LOCAL,
+            sourceEventId = "ev-1",
+            title = "Song One",
+            artist = "Artist One",
+            listenedAtMillis = ts,
+            measuredDurationMs = 180_000L,
+        )
+        var currentRevision = "rev-1"
+        var currentAccountSig = "lfm=alice|lb=|lf="
+
+        val sourceAdapters = mockk<WrappedSourceAdapters>(relaxed = true)
+        coEvery { sourceAdapters.loadConnectedAccounts() } answers {
+            WrappedSourceAdapters.ConnectedAccountsSnapshot(
+                lastFmSession = SessionData(username = if ("alice" in currentAccountSig) "alice" else "bob", apiKey = "k", apiSecret = "s", isLoaded = true),
+                listenBrainzAccount = ScrobblerAccount(),
+                libreFmAccount = ScrobblerAccount(),
+            )
+        }
+        coEvery { sourceAdapters.loadLocalHistory(any()) } answers {
+            WrappedLocalLoad(
+                localEvents = listOf(event1),
+                dbImportedListenBrainzEvents = emptyList(),
+                knownTrackDurationsMs = emptyMap(),
+                artworkByTrackKey = emptyMap(),
+                videoIdByTrackKey = emptyMap(),
+                revisionToken = currentRevision,
+            )
+        }
+        coEvery { sourceAdapters.fetchLastFmHistory(any(), any()) } returns WrappedProviderFetchResult(
+            WrappedSourceId.LASTFM, emptyList(), WrappedSourceCoverage(WrappedSourceId.LASTFM, SourceCompleteness.COMPLETE),
+        )
+        coEvery { sourceAdapters.fetchListenBrainzHistory(any(), any(), any()) } returns WrappedProviderFetchResult(
+            WrappedSourceId.LISTENBRAINZ, emptyList(), WrappedSourceCoverage(WrappedSourceId.LISTENBRAINZ, SourceCompleteness.NOT_CONNECTED),
+        )
+        coEvery { sourceAdapters.fetchLibreFmHistory(any(), any()) } returns WrappedProviderFetchResult(
+            WrappedSourceId.LIBREFM, emptyList(), WrappedSourceCoverage(WrappedSourceId.LIBREFM, SourceCompleteness.NOT_CONNECTED),
+        )
+
+        val genreAgg = mockk<WrappedGenreAggregator>(relaxed = true)
+        coEvery {
+            genreAgg.aggregateTopGenre(any(), any(), any(), any(), any(), any(), any())
+        } returns WrappedGenreResult("Indie", 1, 1, 1.0, WrappedGenreMethod.UNIFIED_TRACKS, WrappedGenreScope.ANNUAL)
+        val artPrep = mockk<WrappedArtworkPreparer>(relaxed = true)
+        coEvery { artPrep.enrichSnapshotVisuals(any()) } answers { firstArg() }
+
+        val repo = WrappedRepository(ctx, sourceAdapters, genreAgg, artPrep)
+
+        // First load populates disk + memory cache with a snapshot-persisted Card 03 caption
+        val snap1 = repo.loadOrBuild()
+        assertThat(snap1.totalQualifyingPlays).isEqualTo(1)
+        assertThat(WrappedListeningAggregator.TOP_SONG_CAPTIONS).contains(snap1.topSongCaption)
+        coVerify(exactly = 1) { sourceAdapters.fetchLastFmHistory(any(), any()) }
+
+        // Second load (and cold disk cache read) preserves exact persisted caption without re-fetching
+        val snap2 = repo.loadOrBuild()
+        assertThat(snap2.totalQualifyingPlays).isEqualTo(1)
+        assertThat(snap2.topSongCaption).isEqualTo(snap1.topSongCaption)
+        coVerify(exactly = 1) { sourceAdapters.fetchLastFmHistory(any(), any()) }
+
+        // Cold instance reading disk cache still preserves caption identically
+        val coldRepo = WrappedRepository(ctx, sourceAdapters, genreAgg, artPrep)
+        val coldSnap = coldRepo.loadOrBuild()
+        assertThat(coldSnap.topSongCaption).isEqualTo(snap1.topSongCaption)
+        coVerify(exactly = 1) { sourceAdapters.fetchLastFmHistory(any(), any()) }
+
+        // New local plays reuse a fresh build instead of rebuilding on every open
+        currentRevision = "rev-2"
+        repo.loadOrBuild()
+        coVerify(exactly = 1) { sourceAdapters.fetchLastFmHistory(any(), any()) }
+
+        // An explicit refresh still rebuilds
+        repo.loadOrBuild(forceRefresh = true)
+        coVerify(exactly = 2) { sourceAdapters.fetchLastFmHistory(any(), any()) }
+
+        // Switching connected account invalidates cache so prior account data is never exposed
+        currentAccountSig = "lfm=bob|lb=|lf="
+        repo.loadOrBuild()
+        coVerify(exactly = 3) { sourceAdapters.fetchLastFmHistory(any(), any()) }
+    }
+
+    @Test
+    fun genreAggregatorFallsBackToArtistTagsWithMbidWhenTrackLookupMisses() = runTest {
+        val lbClient = mockk<ListenBrainzClient>(relaxed = true)
+        coEvery {
+            lbClient.artistTagsBatch(any(), any(), any())
+        } returns mapOf("mitraz" to listOf("indie pop", "indian pop"))
+
+        val agg = buildGenreAggregator(lbClient = lbClient)
+        val tracks = listOf(
+            WrappedRankedTrack(1, "gulaab|mitraz", "Gulaab", "Mitraz, Anubhav", "", 12, 2_000_000L),
+        )
+        val result = agg.aggregateTopGenre(
+            topTracks = tracks,
+            totalQualifyingPlays = 12,
+            artistMbidByKey = mapOf("mitraz" to "mbid-mitraz"),
+        )
+        assertThat(result.topGenre).isEqualTo("Indian Pop")
+        assertThat(result.weightedEventCoverage).isWithin(0.01).of(1.0)
+        assertThat(result.method).isEqualTo(WrappedGenreMethod.UNIFIED_TRACKS)
+        assertThat(result.scope).isEqualTo(WrappedGenreScope.ANNUAL)
+        coVerify {
+            lbClient.artistTagsBatch(
+                match { pairs -> pairs.any { it.first == "Mitraz" && it.second == "mbid-mitraz" } },
+                any(),
+                any(),
+            )
+        }
+    }
+
+    @Test
+    fun genreAggregatorReusesCachedStatsAndFiltersNoiseAndNormalizesEquivalents() = runTest {
+        // 1. Reuses cached GenreResolver track genres without hitting network clients
+        val resolver = mockk<com.lastwave.app.data.genre.GenreResolver>()
+        every { resolver.peekCached(any(), any()) } returns null
+        every { resolver.peekCached("Song A", "Artist One") } returns "hip hop, seen live, 2024, Artist One, my favorite"
+        every { resolver.peekCached("Song B", "Artist Two") } returns "rap, 90s"
+        coEvery { resolver.resolve(any(), any()) } returns ""
+
+        val genresRepo = mockk<com.lastwave.app.data.generate.GenresRepository>()
+        coEvery { genresRepo.peekCachedGenreStats(any()) } returns null
+        every { genresRepo.snapshotArtistTagsCache() } returns mapOf("artist three" to listOf("hip-hop", "favorites"))
+        coEvery { genresRepo.fetchGenreStats(any()) } returns emptyList()
+
+        val agg = buildGenreAggregator(genreResolver = resolver, genresRepository = genresRepo)
+        val tracks = listOf(
+            WrappedRankedTrack(1, "song a|artist one", "Song A", "Artist One", "", 4, 800_000L),
+            WrappedRankedTrack(2, "song b|artist two", "Song B", "Artist Two", "", 3, 600_000L),
+            WrappedRankedTrack(3, "song c|artist three", "Song C", "Artist Three", "", 3, 600_000L),
+        )
+        val res = agg.aggregateTopGenre(
+            topTracks = tracks,
+            totalQualifyingPlays = 10,
+            localContributionCount = 7,
+            scrobblerContributionCount = 3,
+        )
+        assertThat(res.topGenre).isEqualTo("Hip-Hop")
+        assertThat(res.method).isEqualTo(WrappedGenreMethod.UNIFIED_TRACKS)
+        assertThat(res.isApproximate).isFalse()
+        assertThat(res.sourcesUsed).contains("GENRE_RESOLVER_CACHE")
+        assertThat(res.sourcesUsed).contains("STATISTICS_CACHE")
+        assertThat(res.localContributionCount).isEqualTo(7)
+        assertThat(res.scrobblerContributionCount).isEqualTo(3)
+        // Tracks with their own cached genre skip the network; Song C only has a cached artist tag, so iTunes (via GenreResolver) is still tried first.
+        coVerify(exactly = 0) { resolver.resolve("Song A", any()) }
+        coVerify(exactly = 0) { resolver.resolve("Song B", any()) }
+        coVerify(exactly = 1) { resolver.resolve("Song C", "Artist Three") }
+    }
+
+    @Test
+    fun genreAggregatorHandlesLowCoverageTopArtistsAnnualAndAllTimeStatisticsAndUnavailable() = runTest {
+        // Case A: Track coverage < 15% (1 play out of 100), falls back to approximate Top Artists weighting without failing
+        val genresRepoApprox = mockk<com.lastwave.app.data.generate.GenresRepository>()
+        coEvery { genresRepoApprox.peekCachedGenreStats(any()) } returns null
+        every { genresRepoApprox.snapshotArtistTagsCache() } returns mapOf(
+            "artist a" to listOf("Synthwave", "Electronic"),
+            "artist b" to listOf("Electronic"),
+        )
+        coEvery { genresRepoApprox.fetchGenreStats(any()) } returns emptyList()
+
+        val approxAgg = buildGenreAggregator(genresRepository = genresRepoApprox)
+        val lowCovRes = approxAgg.aggregateTopGenre(
+            topTracks = listOf(WrappedRankedTrack(1, "t1|other", "T1", "Other", "", 1, 180_000L)),
+            totalQualifyingPlays = 100,
+            topArtists = listOf(
+                WrappedRankedArtist(1, "artist a", "Artist A", 40, 8_000_000L, 40.0), // 20 Synthwave + 20 Electronic
+                WrappedRankedArtist(2, "artist b", "Artist B", 30, 6_000_000L, 30.0), // 30 Electronic => 50 Electronic > 20 Synthwave
+            ),
+        )
+        assertThat(lowCovRes.topGenre).isEqualTo("Electronic")
+        assertThat(lowCovRes.method).isEqualTo(WrappedGenreMethod.TOP_TRACKS_AND_ARTISTS_APPROXIMATE)
+        assertThat(lowCovRes.scope).isEqualTo(WrappedGenreScope.ANNUAL)
+        assertThat(lowCovRes.isApproximate).isTrue()
+
+        // Case B: No track/artist tags at all -> reuses annual Statistics ("12month")
+        val annualStatsRepo = mockk<com.lastwave.app.data.generate.GenresRepository>()
+        coEvery { annualStatsRepo.peekCachedGenreStats("12month") } returns listOf(
+            com.lastwave.app.data.generate.GenreStat("90s", 10L, 1.0f),
+            com.lastwave.app.data.generate.GenreStat("indie rock", 8L, 0.8f),
+        )
+        coEvery { annualStatsRepo.peekCachedGenreStats("overall") } returns null
+        every { annualStatsRepo.snapshotArtistTagsCache() } returns emptyMap()
+        coEvery { annualStatsRepo.fetchGenreStats(any()) } returns emptyList()
+
+        val statsAgg = buildGenreAggregator(genresRepository = annualStatsRepo)
+        val annualRes = statsAgg.aggregateTopGenre(
+            topTracks = listOf(WrappedRankedTrack(1, "unknown|artist", "Unknown", "Artist", "", 5, 1_000_000L)),
+            totalQualifyingPlays = 5,
+        )
+        assertThat(annualRes.topGenre).isEqualTo("Indie Rock")
+        assertThat(annualRes.method).isEqualTo(WrappedGenreMethod.STATISTICS_ANNUAL)
+        assertThat(annualRes.scope).isEqualTo(WrappedGenreScope.ANNUAL)
+        assertThat(annualRes.isApproximate).isTrue()
+
+        // Case C: Only all-time Statistics ("overall") available -> marked ALL_TIME approximate
+        val overallStatsRepo = mockk<com.lastwave.app.data.generate.GenresRepository>()
+        coEvery { overallStatsRepo.peekCachedGenreStats(any()) } returns null
+        every { overallStatsRepo.snapshotArtistTagsCache() } returns emptyMap()
+        coEvery { overallStatsRepo.fetchGenreStats("12month") } returns emptyList()
+        coEvery { overallStatsRepo.fetchGenreStats("overall") } returns listOf(
+            com.lastwave.app.data.generate.GenreStat("rnb", 50L, 1.0f),
+        )
+        val allTimeAgg = buildGenreAggregator(genresRepository = overallStatsRepo)
+        val allTimeRes = allTimeAgg.aggregateTopGenre(
+            topTracks = listOf(WrappedRankedTrack(1, "unknown|artist", "Unknown", "Artist", "", 5, 1_000_000L)),
+            totalQualifyingPlays = 5,
+        )
+        assertThat(allTimeRes.topGenre).isEqualTo("R&B")
+        assertThat(allTimeRes.method).isEqualTo(WrappedGenreMethod.STATISTICS_ALL_TIME)
+        assertThat(allTimeRes.scope).isEqualTo(WrappedGenreScope.ALL_TIME)
+        assertThat(allTimeRes.isApproximate).isTrue()
+
+        // Case D: Zero credible tags anywhere -> UNAVAILABLE
+        val emptyAgg = buildGenreAggregator()
+        val unavailRes = emptyAgg.aggregateTopGenre(
+            topTracks = listOf(WrappedRankedTrack(1, "unknown|artist", "Unknown", "Artist", "", 5, 1_000_000L)),
+            totalQualifyingPlays = 5,
+        )
+        assertThat(unavailRes.topGenre).isNull()
+        assertThat(unavailRes.method).isEqualTo(WrappedGenreMethod.UNAVAILABLE)
+        assertThat(unavailRes.scope).isEqualTo(WrappedGenreScope.NONE)
+    }
+
+    private fun buildGenreAggregator(
+        genreResolver: com.lastwave.app.data.genre.GenreResolver = mockk<com.lastwave.app.data.genre.GenreResolver>().also {
+            every { it.peekCached(any(), any()) } returns null
+            coEvery { it.resolve(any(), any()) } returns ""
+        },
+        lbClient: ListenBrainzClient = mockk<ListenBrainzClient>(relaxed = true).also {
+            coEvery { it.artistTagsBatch(any(), any(), any()) } returns emptyMap()
+        },
+        genresRepository: com.lastwave.app.data.generate.GenresRepository = mockk<com.lastwave.app.data.generate.GenresRepository>().also {
+            coEvery { it.peekCachedGenreStats(any()) } returns null
+            every { it.snapshotArtistTagsCache() } returns emptyMap()
+            coEvery { it.fetchGenreStats(any()) } returns emptyList()
+        },
+    ): WrappedGenreAggregator {
+        val extraPrefs = mockk<ExtraScrobblerPreferences>(relaxed = true)
+        coEvery { extraPrefs.current(any()) } returns ScrobblerAccount()
+        val lastFmApi = mockk<LastFmApiService>(relaxed = true)
+        val sessionPrefs = mockk<SessionPreferences>(relaxed = true)
+        every { sessionPrefs.session } returns MutableStateFlow(SessionData(isLoaded = true))
+        val iTunes = mockk<com.lastwave.app.data.network.ITunesSearchClient>(relaxed = true).also {
+            coEvery { it.searchBestMatch(any(), any(), any(), any()) } returns null
+            coEvery { it.searchSongs(any(), any()) } returns emptyList()
+        }
+        val extraStats = mockk<com.lastwave.app.data.scrobbler.ExtraStatsRepository>(relaxed = true).also {
+            every { it.cachedStats(any(), any()) } returns null
+        }
+        val libreClient = mockk<LibreFmClient>(relaxed = true)
+        return WrappedGenreAggregator(
+            genreResolver = genreResolver,
+            listenBrainzClient = lbClient,
+            extraPrefs = extraPrefs,
+            lastFmApi = lastFmApi,
+            sessionPreferences = sessionPrefs,
+            iTunesSearchClient = iTunes,
+            genresRepository = genresRepository,
+            extraStatsRepository = extraStats,
+            libreFmClient = libreClient,
+        )
+    }
+
+    @Test
+    fun cachedInsufficientMusicAgeSnapshotRefreshesWhenNewReleaseYearCacheBecomesAvailable() = runTest {
+        val dir = tempFolder.newFolder("wrapped_age_refresh_test")
+        val ctx = mockk<Context>(relaxed = true).also {
+            every { it.filesDir } returns dir
+        }
+        val zone = ZoneId.systemDefault()
+        val baseTs = ZonedDateTime.of(WrappedListeningPeriod.DEFAULT_WRAPPED_YEAR, 3, 15, 12, 0, 0, 0, zone)
+            .toInstant().toEpochMilli()
+        val accounts = WrappedSourceAdapters.ConnectedAccountsSnapshot(
+            lastFmSession = SessionData(),
+            listenBrainzAccount = ScrobblerAccount(),
+            libreFmAccount = ScrobblerAccount(),
+        )
+        val localEvents = (1..20).flatMap { idx ->
+            (0..2).map { rep ->
+                RawWrappedEvent(
+                    source = WrappedSourceId.LOCAL,
+                    sourceEventId = "ev-$idx-$rep",
+                    title = "Song $idx",
+                    artist = "Artist $idx",
+                    album = "Album $idx",
+                    listenedAtMillis = baseTs + ((idx * 3 + rep) * 240_000L),
+                    measuredDurationMs = 200_000L,
+                )
+            }
+        }
+        val sourceAdapters = mockk<WrappedSourceAdapters>(relaxed = true)
+        coEvery { sourceAdapters.loadConnectedAccounts() } returns accounts
+        coEvery { sourceAdapters.loadLocalHistory(any()) } returns WrappedLocalLoad(
+            localEvents = localEvents,
+            dbImportedListenBrainzEvents = emptyList(),
+            knownTrackDurationsMs = emptyMap(),
+            artworkByTrackKey = emptyMap(),
+            videoIdByTrackKey = emptyMap(),
+            revisionToken = "rev-1",
+        )
+        coEvery { sourceAdapters.fetchLastFmHistory(any(), any()) } returns WrappedProviderFetchResult(
+            WrappedSourceId.LASTFM, emptyList(), WrappedSourceCoverage(WrappedSourceId.LASTFM, SourceCompleteness.NOT_CONNECTED),
+        )
+        coEvery { sourceAdapters.fetchListenBrainzHistory(any(), any(), any()) } returns WrappedProviderFetchResult(
+            WrappedSourceId.LISTENBRAINZ, emptyList(), WrappedSourceCoverage(WrappedSourceId.LISTENBRAINZ, SourceCompleteness.NOT_CONNECTED),
+        )
+        coEvery { sourceAdapters.fetchLibreFmHistory(any(), any()) } returns WrappedProviderFetchResult(
+            WrappedSourceId.LIBREFM, emptyList(), WrappedSourceCoverage(WrappedSourceId.LIBREFM, SourceCompleteness.NOT_CONNECTED),
+        )
+
+        val genreAgg = mockk<WrappedGenreAggregator>(relaxed = true)
+        coEvery {
+            genreAgg.aggregateTopGenre(any(), any(), any(), any(), any(), any(), any())
+        } returns WrappedGenreResult("Indie", 20, 20, 1.0, WrappedGenreMethod.UNIFIED_TRACKS, WrappedGenreScope.ANNUAL)
+        val artPrep = mockk<WrappedArtworkPreparer>(relaxed = true)
+        coEvery { artPrep.enrichSnapshotVisuals(any()) } answers { firstArg() }
+
+        var cacheRev = 0L
+        var resolveAllCalls = 0
+        val releaseYearResolver = mockk<WrappedReleaseYearResolver>(relaxed = true)
+        coEvery { releaseYearResolver.currentCacheRevision() } answers { cacheRev }
+        coEvery { releaseYearResolver.resolveAll(any(), any(), any(), any()) } answers {
+            resolveAllCalls++
+            val tracks = secondArg<List<MusicAgeTrackInput>>()
+            val map = if (cacheRev == 0L) {
+                emptyMap()
+            } else {
+                tracks.associate { t ->
+                    t.canonicalTrackKey to WrappedTrackReleaseMetadata(
+                        canonicalTrackKey = t.canonicalTrackKey,
+                        releaseYear = 2005,
+                        source = ReleaseYearSource.YTMUSIC_ALBUM,
+                        provenance = ReleaseYearProvenance.RELEASE_GROUP_ORIGINAL,
+                        confidence = ReleaseYearConfidence.MEDIUM,
+                    )
+                }
+            }
+            WrappedReleaseResolutionSummary(
+                metadataByTrackKey = map,
+                cacheHits = 0,
+                remoteResolutions = map.size,
+                enrichmentDurationMs = 10L,
+                ytMusicResolutions = map.size,
+                cacheRevision = cacheRev,
+            )
+        }
+
+        val repo = WrappedRepository(ctx, sourceAdapters, genreAgg, artPrep, releaseYearResolver)
+        val snap1 = repo.loadOrBuild()
+        assertThat(snap1.musicAgeResult).isInstanceOf(WrappedMusicAgeResult.InsufficientReleaseYearMetadata::class.java)
+        assertThat(resolveAllCalls).isEqualTo(1)
+
+        // With unchanged release-year cache revision, cached insufficient snapshot is reused cleanly
+        val snap2 = repo.loadOrBuild()
+        assertThat(snap2.musicAgeResult).isInstanceOf(WrappedMusicAgeResult.InsufficientReleaseYearMetadata::class.java)
+        assertThat(resolveAllCalls).isEqualTo(1)
+
+        // When release-year cache gains entries, repository invalidates stale insufficient snapshot and recomputes
+        cacheRev = 1L
+        val snap3 = repo.loadOrBuild()
+        assertThat(snap3.musicAgeResult).isInstanceOf(WrappedMusicAgeResult.Available::class.java)
+        assertThat(resolveAllCalls).isEqualTo(2)
+
+        // Obsolete algorithmVersion = 1 cached snapshot on disk invalidates automatically on next load
+        val obsolete = snap3.copy(algorithmVersion = 1)
+        File(dir, "wrapped_snapshot_cache_v1.json").writeText(
+            kotlinx.serialization.json.Json { encodeDefaults = true }.encodeToString(WrappedSnapshot.serializer(), obsolete),
+        )
+        val coldRepo = WrappedRepository(ctx, sourceAdapters, genreAgg, artPrep, releaseYearResolver)
+        val refreshed = coldRepo.loadOrBuild()
+        assertThat(refreshed.algorithmVersion).isEqualTo(WrappedSnapshot.CURRENT_ALGORITHM_VERSION)
+        assertThat(resolveAllCalls).isEqualTo(3)
+    }
+
+    @Test
+    fun wrappedRepositoryPreparesPersistsReplaysAndPropagatesCancellationForCharacterIdentity() = runTest {
+        val dir = tempFolder.newFolder("wrapped_char_identity_test")
+        val ctx = mockk<Context>(relaxed = true).also { every { it.filesDir } returns dir }
+        val zone = ZoneId.systemDefault()
+        val ts = ZonedDateTime.of(WrappedListeningPeriod.DEFAULT_WRAPPED_YEAR, 5, 10, 23, 0, 0, 0, zone)
+            .toInstant().toEpochMilli()
+
+        val sourceAdapters = mockk<WrappedSourceAdapters>(relaxed = true)
+        coEvery { sourceAdapters.loadConnectedAccounts() } returns WrappedSourceAdapters.ConnectedAccountsSnapshot(
+            lastFmSession = SessionData(),
+            listenBrainzAccount = ScrobblerAccount(),
+            libreFmAccount = ScrobblerAccount(),
+        )
+        coEvery { sourceAdapters.loadLocalHistory(any()) } returns WrappedLocalLoad(
+            localEvents = listOf(
+                RawWrappedEvent(WrappedSourceId.LOCAL, "ev-1", title = "Song", artist = "Artist", listenedAtMillis = ts, measuredDurationMs = 180_000L),
+            ),
+            dbImportedListenBrainzEvents = emptyList(),
+            knownTrackDurationsMs = emptyMap(),
+            artworkByTrackKey = emptyMap(),
+            videoIdByTrackKey = emptyMap(),
+            revisionToken = "rev-char",
+        )
+        coEvery { sourceAdapters.fetchLastFmHistory(any(), any()) } returns WrappedProviderFetchResult(
+            WrappedSourceId.LASTFM, emptyList(), WrappedSourceCoverage(WrappedSourceId.LASTFM, SourceCompleteness.NOT_CONNECTED),
+        )
+        coEvery { sourceAdapters.fetchListenBrainzHistory(any(), any(), any()) } returns WrappedProviderFetchResult(
+            WrappedSourceId.LISTENBRAINZ, emptyList(), WrappedSourceCoverage(WrappedSourceId.LISTENBRAINZ, SourceCompleteness.NOT_CONNECTED),
+        )
+        coEvery { sourceAdapters.fetchLibreFmHistory(any(), any()) } returns WrappedProviderFetchResult(
+            WrappedSourceId.LIBREFM, emptyList(), WrappedSourceCoverage(WrappedSourceId.LIBREFM, SourceCompleteness.NOT_CONNECTED),
+        )
+
+        val genreAgg = mockk<WrappedGenreAggregator>(relaxed = true)
+        coEvery { genreAgg.aggregateTopGenre(any(), any(), any(), any(), any(), any(), any()) } returns
+            WrappedGenreResult("Indie Pop", 1, 1, 1.0, WrappedGenreMethod.UNIFIED_TRACKS, WrappedGenreScope.ANNUAL)
+        val artPrep = mockk<WrappedArtworkPreparer>(relaxed = true)
+        coEvery { artPrep.enrichSnapshotVisuals(any()) } answers { firstArg() }
+
+        val fixtureChar = WrappedCharacterProfile(
+            id = "amelie_test",
+            name = "Amélie Poulain",
+            category = CharacterCategory.INTERNATIONAL_CINEMA_TV,
+            appearance = CharacterAppearance("Amélie", 2001, CharacterMediaType.MOVIE, 194),
+            actor = CharacterActor("Audrey Tautou", 2407),
+            age = CharacterAgeRange(22, 24, CharacterAgeConfidence.CANONICAL),
+            personalityTags = listOf("observant", "romantic"),
+            genreAffinities = mapOf("indie pop" to 1.0),
+            artwork = CharacterArtwork(profilePaths = listOf("/test_amelie.jpg")),
+        )
+        val bundle = WrappedCatalogBundle(
+            characters = ValidatedCatalogLoad(
+                catalogVersion = 1,
+                tmdbImageBaseUrl = "https://image.tmdb.org/t/p/",
+                totalEntries = 1,
+                validatedCharacters = listOf(fixtureChar),
+                excludedMissingAgeCount = 0,
+                rejectedEntryCount = 0,
+            ),
+            editorial = WrappedEditorialCatalogDocument(
+                editorialVersion = 1,
+                captions = listOf(
+                    WrappedEditorialCaption(
+                        id = "cap_amelie",
+                        layer = WrappedCaptionLayer.CHARACTER,
+                        text = "Extraordinary devotion to tiny details.",
+                        characterIds = listOf("amelie_test"),
+                        priority = 10,
+                    ),
+                ),
+            ),
+        )
+        val catRepo = mockk<WrappedCharacterCatalogRepository>()
+        coEvery { catRepo.loadBundle() } returns bundle
+
+        val charArt = mockk<WrappedCharacterArtworkResolver>()
+        coEvery { charArt.resolveAndWarm(any(), any(), any(), any()) } returns WrappedCharacterArtworkResult(
+            selectedUrl = "https://image.tmdb.org/t/p/w780/test_amelie.jpg",
+            sourceKind = "TMDB_PROFILE",
+            cacheHit = false,
+        )
+
+        val repo = WrappedRepository(ctx, sourceAdapters, genreAgg, artPrep, null, catRepo, charArt)
+        val snap1 = repo.loadOrBuild()
+        assertThat(snap1.characterMatch?.character?.id).isEqualTo("amelie_test")
+        assertThat(snap1.characterMatch?.artwork?.selectedUrl).isEqualTo("https://image.tmdb.org/t/p/w780/test_amelie.jpg")
+        assertThat(snap1.editorialResult?.captionId).isEqualTo("cap_amelie")
+        val stats1 = snap1.toWrappedStats()
+        assertThat(stats1.verdict.characterName).isEqualTo("Amélie Poulain")
+        assertThat(stats1.verdict.artworkUrl).isEqualTo("https://image.tmdb.org/t/p/w780/test_amelie.jpg")
+
+        // Cold instance replays exact persisted character identity & artwork without re-resolving
+        val coldRepo = WrappedRepository(ctx, sourceAdapters, genreAgg, artPrep, null, catRepo, charArt)
+        val replayed = coldRepo.loadOrBuild()
+        assertThat(replayed.characterMatch).isEqualTo(snap1.characterMatch)
+        assertThat(replayed.editorialResult).isEqualTo(snap1.editorialResult)
+        coVerify(exactly = 1) { catRepo.loadBundle() }
+
+        // CancellationException from catalog repository propagates cleanly
+        coEvery { catRepo.loadBundle() } throws CancellationException("Cancelled prep")
+        var caughtCancel = false
+        try {
+            repo.loadOrBuild(forceRefresh = true)
+        } catch (_: CancellationException) {
+            caughtCancel = true
+        }
+        assertThat(caughtCancel).isTrue()
+    }
+
+    private fun buildAdapters(
+        history: List<ListeningHistoryEntity> = emptyList(),
+        stats: List<SongPlayStatsEntity> = emptyList(),
+        lastFmApi: LastFmApiService = mockk(relaxed = true),
+        listenBrainzClient: ListenBrainzClient = mockk(relaxed = true),
+        libreFmClient: LibreFmClient = mockk(relaxed = true),
+        extraPrefs: ExtraScrobblerPreferences? = null,
+    ): WrappedSourceAdapters {
+        val resolvedExtraPrefs = extraPrefs ?: mockk<ExtraScrobblerPreferences>(relaxed = true).also {
+            coEvery { it.current(any()) } returns ScrobblerAccount()
+        }
+        val historyDao = mockk<ListeningHistoryDao>(relaxed = true)
+        coEvery { historyDao.getInRange(any(), any()) } returns history
+        val statsDao = mockk<SongPlayStatsDao>(relaxed = true)
+        coEvery { statsDao.getAll() } returns stats
+        val sessionPrefs = mockk<SessionPreferences>(relaxed = true)
+        val sessionFlow = MutableStateFlow(SessionData(isLoaded = true))
+        every { sessionPrefs.session } returns sessionFlow
+        return WrappedSourceAdapters(
+            historyDao = historyDao,
+            songPlayStatsDao = statsDao,
+            sessionPreferences = sessionPrefs,
+            lastFmApi = lastFmApi,
+            rateGuard = LastFmRateGuard(),
+            extraPrefs = resolvedExtraPrefs,
+            listenBrainzClient = listenBrainzClient,
+            libreFmClient = libreFmClient,
+        )
+    }
+}

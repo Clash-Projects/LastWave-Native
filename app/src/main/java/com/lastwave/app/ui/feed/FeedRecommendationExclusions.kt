@@ -27,3 +27,26 @@ internal fun FeedUiState.withRecommendationExclusions(keys: Set<String>): FeedUi
         chipShelves = shelves(chipShelves),
     )
 }
+
+/**
+ * [withRecommendationExclusions] with the last result reused while only non-shelf fields change:
+ * refiltering every shelf on Main for each isLoadingMore-style flip cost a frame per update.
+ * Not thread-safe; one per flow collector.
+ */
+internal fun recommendationExclusionFilter(): (FeedUiState, Set<String>) -> FeedUiState {
+    var lastIn: FeedUiState? = null
+    var lastKeys: Set<String>? = null
+    var lastOut: FeedUiState? = null
+    return { state, keys ->
+        val i = lastIn
+        val o = lastOut
+        if (i != null && o != null && keys == lastKeys && state.feedData === i.feedData &&
+            state.lastCompletedFeed === i.lastCompletedFeed && state.pagedShelves === i.pagedShelves &&
+            state.chipShelves === i.chipShelves
+        ) {
+            state.copy(feedData = o.feedData, lastCompletedFeed = o.lastCompletedFeed, pagedShelves = o.pagedShelves, chipShelves = o.chipShelves)
+        } else {
+            state.withRecommendationExclusions(keys).also { lastIn = state; lastKeys = keys; lastOut = it }
+        }
+    }
+}

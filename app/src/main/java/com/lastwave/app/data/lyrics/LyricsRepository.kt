@@ -2,6 +2,7 @@ package com.lastwave.app.data.lyrics
 
 import android.content.Context
 import android.net.Uri
+import com.lastwave.app.data.local.db.DownloadedTrackEntity
 import com.lastwave.app.data.localmusic.LocalContainerLyricsReader
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Deferred
@@ -116,7 +117,6 @@ fun providerForSource(source: String?): com.lastwave.app.data.local.LyricsProvid
         s.startsWith("qq karaoke") || s.startsWith("portato") -> com.lastwave.app.data.local.LyricsProvider.BETTER_LYRICS_PORTATO
         s.startsWith("kugou") -> com.lastwave.app.data.local.LyricsProvider.KUGOU
         s.startsWith("syllable-sync") || s.startsWith("bini") -> com.lastwave.app.data.local.LyricsProvider.BINI_LYRICS
-        s.startsWith("catalog") || s.startsWith("musixmatch") -> com.lastwave.app.data.local.LyricsProvider.MUSIXMATCH
         s.startsWith("lrclib") -> com.lastwave.app.data.local.LyricsProvider.LRCLIB
         s.startsWith("lyricsplus") -> com.lastwave.app.data.local.LyricsProvider.LYRICS_PLUS
         s.startsWith("unison") -> com.lastwave.app.data.local.LyricsProvider.UNISON
@@ -125,6 +125,8 @@ fun providerForSource(source: String?): com.lastwave.app.data.local.LyricsProvid
         s.startsWith("megalobiz") -> com.lastwave.app.data.local.LyricsProvider.MEGALOBIZ
         s.startsWith("spotify") -> com.lastwave.app.data.local.LyricsProvider.SPOTIFY
         s.startsWith("genius") -> com.lastwave.app.data.local.LyricsProvider.GENIUS
+        s.startsWith("youlyplus") -> com.lastwave.app.data.local.LyricsProvider.YOULYPLUS
+        s.startsWith("netease") -> com.lastwave.app.data.local.LyricsProvider.NETEASE
         else -> null
     }
 }
@@ -139,15 +141,18 @@ class LyricsRepository @Inject constructor(
     private val lastWaveLyricsApi: LastWaveLyricsApi,
     private val biniApi: BiniLyricsApi,
     private val lrcRedLyricsApi: LrcRedLyricsApi,
-    private val musixmatchApi: MusixmatchLyricsApi,
     private val lyricsPlusApi: LyricsPlusLyricsApi,
     private val unisonApi: UnisonLyricsApi,
     private val youtubeLyricsApi: YouTubeLyricsApi,
     private val geniusLyricsApi: GeniusLyricsApi,
     private val megalobizLyricsApi: MegalobizLyricsApi,
     private val spotifyLyricsApi: SpotifyLyricsApi,
+    private val youLyPlusLyricsApi: YouLyPlusLyricsApi,
+    private val netEaseLyricsApi: NetEaseLyricsApi,
     private val settingsPreferences: com.lastwave.app.data.local.SettingsPreferences,
     private val downloadedTrackDao: dagger.Lazy<com.lastwave.app.data.local.db.DownloadedTrackDao>,
+    private val networkMonitor: com.lastwave.app.data.network.NetworkMonitor,
+    private val lyricsCollector: LyricsCollector,
 ) {
     private val cache = ConcurrentHashMap<String, LyricsResult>()
     private val probeCache = ConcurrentHashMap<String, ConcurrentHashMap<com.lastwave.app.data.local.LyricsProvider, LyricsSyncType>>()
@@ -260,6 +265,51 @@ class LyricsRepository @Inject constructor(
         synchronized(isrcCache) { isrcCache[videoId] = isrc }
     }
 
+    private fun songCachePrefix(title: String, artist: String, videoId: String?) =
+        "${videoId?.trim().orEmpty()}|${artist.trim().lowercase()}|${title.trim().lowercase()}|"
+
+    private fun readStoredLrc(path: String?): String? {
+        if (path.isNullOrBlank()) return null
+        return runCatching {
+            if (path.startsWith("content://")) {
+                appContext.contentResolver.openInputStream(Uri.parse(path))?.bufferedReader()?.use { it.readText() }
+            } else {
+                java.io.File(path.removePrefix("file://")).takeIf { it.isFile && it.length() > 0L }?.readText()
+            }
+        }.getOrNull()
+    }
+
+    private suspend fun lyricDownload(title: String, artist: String): DownloadedTrackEntity? {
+        val dao = downloadedTrackDao.get()
+        return dao.findByTitleAndArtist(title, artist)
+            ?: dao.findByTrackKey("${artist.lowercase()}_${title.lowercase()}")
+            ?: run {
+                val cleanTitle = LrclibLyricsApi.cleanTrackTitle(title)
+                val cleanArtist = LrclibLyricsApi.cleanArtistName(artist)
+                if (cleanTitle != title || cleanArtist != artist) dao.findByTitleAndArtist(cleanTitle, cleanArtist) else null
+            }
+    }
+
+    /** Preview cueing can use available timings without starting provider requests or submitting lyrics. */
+    internal suspend fun storedSyncedLines(
+        title: String,
+        artist: String,
+        videoId: String?,
+        localLrcPath: String?,
+        localAudioUrl: String?,
+    ): List<LyricLine> = withContext(Dispatchers.IO) {
+        val sidecar = readStoredLrc(localLrcPath)?.let { parseLrc(it) }
+        if (!sidecar.isNullOrEmpty()) return@withContext sidecar
+        val prefix = songCachePrefix(title, artist, videoId)
+        cache.entries.firstNotNullOfOrNull { (key, result) ->
+            (result as? LyricsResult.Success)?.takeIf { key.startsWith(prefix) && it.isSynced && it.lines.isNotEmpty() }?.lines
+        }?.let { return@withContext it }
+        val download = lyricDownload(title, artist)
+        val lrc = download?.syncedLyrics?.takeIf(String::isNotBlank) ?: readStoredLrc(download?.lrcFilePath)
+            ?: LocalContainerLyricsReader.extract(appContext, localAudioUrl)?.takeIf { it.isLrcFormatted }?.text
+        lrc?.let { parseLrc(it) }.orEmpty()
+    }
+
     suspend fun getLyrics(
         title: String,
         artist: String,
@@ -276,17 +326,38 @@ class LyricsRepository @Inject constructor(
         overrideProvider: com.lastwave.app.data.local.LyricsProvider? = null,
         excludedProviders: Set<com.lastwave.app.data.local.LyricsProvider> = emptySet(),
         onPartialResult: suspend (LyricsResult.Success) -> Unit = {},
+    ): LyricsResult {
+        val result = getLyricsFromProviders(
+            title, artist, album, durationSeconds, forceRefresh, wordByWord, videoId, isrc,
+            localLrcPath, localAudioUrl, overrideProvider, excludedProviders, onPartialResult,
+        )
+        // Local songs' lyrics are the user's own files: never shared.
+        if (localLrcPath.isNullOrBlank() && localAudioUrl.isNullOrBlank()) {
+            val knownIsrc = isrc ?: videoId?.let { synchronized(isrcCache) { isrcCache[it] } }
+            lyricsCollector.offer(title, artist, album, durationSeconds, knownIsrc, result)
+        }
+        return result
+    }
+
+    private suspend fun getLyricsFromProviders(
+        title: String,
+        artist: String,
+        album: String?,
+        durationSeconds: Int?,
+        forceRefresh: Boolean,
+        wordByWord: Boolean,
+        videoId: String?,
+        isrc: String?,
+        localLrcPath: String?,
+        localAudioUrl: String?,
+        overrideProvider: com.lastwave.app.data.local.LyricsProvider?,
+        excludedProviders: Set<com.lastwave.app.data.local.LyricsProvider>,
+        onPartialResult: suspend (LyricsResult.Success) -> Unit,
     ): LyricsResult = withContext(Dispatchers.Default) {
         val skipLocal = (overrideProvider != null && overrideProvider != com.lastwave.app.data.local.LyricsProvider.AUTO) ||
             excludedProviders.isNotEmpty()
         if (!skipLocal && !localLrcPath.isNullOrBlank()) {
-            val lrc = runCatching {
-                if (localLrcPath.startsWith("content://")) {
-                    appContext.contentResolver.openInputStream(Uri.parse(localLrcPath))?.bufferedReader()?.use { it.readText() }
-                } else {
-                    java.io.File(localLrcPath.removePrefix("file://")).takeIf { it.isFile && it.length() > 0 }?.readText()
-                }
-            }.getOrNull()
+            val lrc = readStoredLrc(localLrcPath)
             if (!lrc.isNullOrBlank()) {
                 val lines = parseLrc(lrc)
                 val result = if (lines.isNotEmpty()) {
@@ -302,6 +373,7 @@ class LyricsRepository @Inject constructor(
                 return@withContext result
             }
         }
+        var localLyrics: LyricsResult.Success? = null
         if (!skipLocal && !localAudioUrl.isNullOrBlank()) {
             val embedded = withContext(Dispatchers.IO) {
                 LocalContainerLyricsReader.extract(appContext, localAudioUrl)
@@ -327,6 +399,10 @@ class LyricsRepository @Inject constructor(
                 if (embeddedResult.isSynced || !wordByWord) {
                     return@withContext embeddedResult
                 }
+                // Plain embedded text is the floor while online looks for timing;
+                // it was dropped before, so offline it never showed.
+                localLyrics = embeddedResult
+                onPartialResult(embeddedResult)
             }
         }
 
@@ -339,7 +415,8 @@ class LyricsRepository @Inject constructor(
         val preferred = if (excludedProviders.contains(defaultPref)) com.lastwave.app.data.local.LyricsProvider.AUTO else defaultPref
         val effectiveVideoId = videoId?.trim()?.takeIf { it.isNotBlank() }
         val excludedKey = excludedProviders.map { it.id }.sorted().joinToString(",")
-        val cacheKey = "${effectiveVideoId ?: ""}|${artist.trim().lowercase()}|${title.trim().lowercase()}|${album?.trim()?.lowercase()}|$durationSeconds|$wordByWord|${preferred.id}|${overrideProvider?.id ?: ""}|$excludedKey"
+        val cacheKey = songCachePrefix(title, artist, effectiveVideoId) +
+            "${album?.trim()?.lowercase()}|$durationSeconds|$wordByWord|${preferred.id}|${overrideProvider?.id ?: ""}|$excludedKey"
         // Bounded: a long session must not grow this map without limit.
         // Eviction is coarse (oldest-first is untracked); a miss re-fetches
         // in milliseconds, so dropping hot entries only costs one fetch.
@@ -352,31 +429,15 @@ class LyricsRepository @Inject constructor(
             }?.let { return@withContext it }
         }
 
-        var localLyrics: LyricsResult.Success? = null
         if (!skipLocal) {
             run {
                 // 0. LOCAL OFFLINE: Check if this track is downloaded with embedded or saved lyrics.
                 // "Artist - Title" and "Title (feat. X)" variants must still hit the
                 // same row, otherwise a correct offline copy is skipped and a
                 // wrong online hit is served instead.
-                val localTrack = runCatching {
-                    val dao = downloadedTrackDao.get()
-                    dao.findByTitleAndArtist(title, artist)
-                        ?: dao.findByTrackKey("${artist.lowercase()}_${title.lowercase()}")
-                        ?: run {
-                            val ct = LrclibLyricsApi.cleanTrackTitle(title)
-                            val ca = LrclibLyricsApi.cleanArtistName(artist)
-                            if (ct != title || ca != artist) dao.findByTitleAndArtist(ct, ca) else null
-                        }
-                }.getOrNull()
+                val localTrack = runCatching { lyricDownload(title, artist) }.getOrNull()
                 if (localTrack != null && (localTrack.hasLyrics || !localTrack.plainLyrics.isNullOrBlank() || !localTrack.syncedLyrics.isNullOrBlank() || !localTrack.lrcFilePath.isNullOrBlank())) {
-                    var synced = localTrack.syncedLyrics
-                    if (synced.isNullOrBlank() && !localTrack.lrcFilePath.isNullOrBlank()) {
-                        val lrcFile = java.io.File(localTrack.lrcFilePath)
-                        if (lrcFile.exists() && lrcFile.length() > 0) {
-                            synced = runCatching { lrcFile.readText() }.getOrNull()
-                        }
-                    }
+                    val synced = localTrack.syncedLyrics?.takeIf(String::isNotBlank) ?: readStoredLrc(localTrack.lrcFilePath)
                     if (!synced.isNullOrBlank()) {
                         val lines = parseLrc(synced)
                         if (lines.isNotEmpty()) {
@@ -417,6 +478,10 @@ class LyricsRepository @Inject constructor(
                 }
             }
         }
+
+        // Offline every provider below only times out, holding the panel on a
+        // spinner. Not cached, so the next play retries online.
+        if (!networkMonitor.isCurrentlyConnected()) return@withContext localLyrics ?: cache[cacheKey] ?: LyricsResult.Empty
 
         // Resolve the recording once so every name-based provider can
         // match the same cut. Bounded: a slow lookup must not hold the
@@ -555,8 +620,17 @@ class LyricsRepository @Inject constructor(
                     if (!excludedProviders.contains(com.lastwave.app.data.local.LyricsProvider.YOUTUBE_CAPTIONS)) {
                         requests.add(async<LyricsResult.Success?> { fetchWordFromYouTubeCaptions(effectiveVideoId, durationSeconds) })
                     }
+                    if (!excludedProviders.contains(com.lastwave.app.data.local.LyricsProvider.YOUTUBE_MUSIC)) {
+                        requests.add(async<LyricsResult.Success?> { fetchFromYouTubeMusic(effectiveVideoId, durationSeconds, allowPlain = false) })
+                    }
                     if (!excludedProviders.contains(com.lastwave.app.data.local.LyricsProvider.SPOTIFY)) {
                         requests.add(async<LyricsResult.Success?> { fetchWordFromSpotify(title, artist, durationSeconds) })
+                    }
+                    if (!excludedProviders.contains(com.lastwave.app.data.local.LyricsProvider.YOULYPLUS)) {
+                        requests.add(async<LyricsResult.Success?> { fetchWordFromYouLyPlus(title, artist, album, durationSeconds, recordingIsrc, effectiveVideoId) })
+                    }
+                    if (!excludedProviders.contains(com.lastwave.app.data.local.LyricsProvider.NETEASE)) {
+                        requests.add(async<LyricsResult.Success?> { fetchWordFromNetEase(title, artist, durationSeconds) })
                     }
                     if (requests.isEmpty()) {
                         return@coroutineScope null
@@ -613,15 +687,6 @@ class LyricsRepository @Inject constructor(
                 cache[cacheKey] = settled
                 return@withContext settled
             }
-            // Extra line-sync catalogue: biggest database, tried after the
-            // word race so a timed hit from anywhere above still wins.
-            if (!excludedProviders.contains(com.lastwave.app.data.local.LyricsProvider.MUSIXMATCH)) {
-                fetchWordFromMusixmatch(title, artist, durationSeconds)?.let { mxm ->
-                    recordHitStatus(title, artist, effectiveVideoId, mxm)
-                    cache[cacheKey] = mxm
-                    return@withContext mxm
-                }
-            }
             if (!excludedProviders.contains(com.lastwave.app.data.local.LyricsProvider.SPOTIFY)) {
                 fetchWordFromSpotify(title, artist, durationSeconds)?.let { sp ->
                     recordHitStatus(title, artist, effectiveVideoId, sp)
@@ -664,9 +729,16 @@ class LyricsRepository @Inject constructor(
             return@withContext it
         }
 
-        // 4. LAST RESORTS: community-scraped line-sync, then the video's own
-        // plain text (exact cut, no timing), then the web catalogue. Reached
-        // only when every timed source above found nothing.
+        // 4. LAST RESORTS: video's timed Lyrics tab, community-scraped
+        // line-sync, then the video's plain text (exact cut, no timing), then
+        // the web catalogue. Reached only when every source above missed.
+        if (!excludedProviders.contains(com.lastwave.app.data.local.LyricsProvider.YOUTUBE_MUSIC)) {
+            fetchFromYouTubeMusic(effectiveVideoId, durationSeconds, allowPlain = false)?.let { timedVideoLyrics ->
+                recordHitStatus(title, artist, effectiveVideoId, timedVideoLyrics)
+                cache[cacheKey] = timedVideoLyrics
+                return@withContext timedVideoLyrics
+            }
+        }
         if (!excludedProviders.contains(com.lastwave.app.data.local.LyricsProvider.MEGALOBIZ)) {
             fetchWordFromMegalobiz(title, artist, durationSeconds)?.let { scraped ->
                 recordHitStatus(title, artist, effectiveVideoId, scraped)
@@ -675,7 +747,7 @@ class LyricsRepository @Inject constructor(
             }
         }
         if (!excludedProviders.contains(com.lastwave.app.data.local.LyricsProvider.YOUTUBE_MUSIC)) {
-            fetchPlainFromYouTubeMusic(effectiveVideoId)?.let { videoLyrics ->
+            fetchFromYouTubeMusic(effectiveVideoId, durationSeconds, allowPlain = true)?.let { videoLyrics ->
                 recordHitStatus(title, artist, effectiveVideoId, videoLyrics)
                 cache[cacheKey] = videoLyrics
                 return@withContext videoLyrics
@@ -772,8 +844,6 @@ class LyricsRepository @Inject constructor(
             fetchWordFromBetterLyrics(title, artist, album, durationSeconds)
         com.lastwave.app.data.local.LyricsProvider.KUGOU ->
             fetchWordFromKugou(title, artist, durationSeconds)
-        com.lastwave.app.data.local.LyricsProvider.MUSIXMATCH ->
-            fetchWordFromMusixmatch(title, artist, durationSeconds)
         com.lastwave.app.data.local.LyricsProvider.BINI_LYRICS ->
             fetchWordFromBini(title, artist, album, durationSeconds, isrc, biniHit, videoId)
         com.lastwave.app.data.local.LyricsProvider.BETTER_LYRICS_PORTATO ->
@@ -785,13 +855,17 @@ class LyricsRepository @Inject constructor(
         com.lastwave.app.data.local.LyricsProvider.YOUTUBE_CAPTIONS ->
             fetchWordFromYouTubeCaptions(videoId, durationSeconds)
         com.lastwave.app.data.local.LyricsProvider.YOUTUBE_MUSIC ->
-            fetchPlainFromYouTubeMusic(videoId)
+            fetchFromYouTubeMusic(videoId, durationSeconds, allowPlain = true)
         com.lastwave.app.data.local.LyricsProvider.MEGALOBIZ ->
             fetchWordFromMegalobiz(title, artist, durationSeconds)
         com.lastwave.app.data.local.LyricsProvider.SPOTIFY ->
             fetchWordFromSpotify(title, artist, durationSeconds)
         com.lastwave.app.data.local.LyricsProvider.GENIUS ->
             fetchPlainFromGenius(title, artist)
+        com.lastwave.app.data.local.LyricsProvider.YOULYPLUS ->
+            fetchWordFromYouLyPlus(title, artist, album, durationSeconds, isrc, videoId)
+        com.lastwave.app.data.local.LyricsProvider.NETEASE ->
+            fetchWordFromNetEase(title, artist, durationSeconds)
         else -> null
     }
 
@@ -803,6 +877,34 @@ class LyricsRepository @Inject constructor(
         spotifyLyricsApi.fetchLyrics(title, artist, durationSeconds)
     }.getOrNull()
 
+    private suspend fun fetchWordFromYouLyPlus(
+        title: String,
+        artist: String,
+        album: String?,
+        durationSeconds: Int?,
+        isrc: String?,
+        videoId: String?,
+    ): LyricsResult.Success? = try {
+        youLyPlusLyricsApi.fetchLyrics(title, artist, durationSeconds, album, videoId, isrc)
+            ?.takeIf { it.lines.isEmpty() || plausibleDuration(it.lines, durationSeconds) }
+    } catch (cancelled: kotlinx.coroutines.CancellationException) {
+        throw cancelled
+    } catch (_: Exception) {
+        null
+    }
+
+    private suspend fun fetchWordFromNetEase(
+        title: String,
+        artist: String,
+        durationSeconds: Int?,
+    ): LyricsResult.Success? = try {
+        netEaseLyricsApi.fetchLyrics(title, artist, durationSeconds)
+    } catch (cancelled: kotlinx.coroutines.CancellationException) {
+        throw cancelled
+    } catch (_: Exception) {
+        null
+    }
+
     private suspend fun fetchWordFromLastWave(
         title: String,
         artist: String,
@@ -812,22 +914,23 @@ class LyricsRepository @Inject constructor(
         videoId: String? = null,
     ): LyricsResult.Success? {
         return try {
-            val (foundIsrc, res) = lastWaveLyricsApi.fetchLyricsWithIsrc(
+            val result = lastWaveLyricsApi.fetchLyrics(
                 forSearchTitle(title),
                 forSearchArtist(artist),
                 album,
                 durationSeconds,
                 isrc,
-            ) ?: lastWaveLyricsApi.fetchLyricsWithIsrc(
+                videoId,
+            ) ?: lastWaveLyricsApi.fetchLyrics(
                 title,
                 artist,
                 album,
                 durationSeconds,
                 isrc,
+                videoId,
             ) ?: return null
 
-            foundIsrc?.takeIf { it.isNotBlank() }?.let { rememberIsrc(videoId, it) }
-            res.takeIf { it.isInstrumental || plausibleDuration(it.lines, durationSeconds) }
+            result.takeIf { it.isInstrumental || plausibleDuration(it.lines, durationSeconds) }
         } catch (cancellation: kotlinx.coroutines.CancellationException) {
             throw cancellation
         } catch (_: Exception) {
@@ -914,33 +1017,6 @@ class LyricsRepository @Inject constructor(
                 isInstrumental = false,
                 source = if (hasWordTiming) "Syllable-Sync (Word-Sync)" else "Syllable-Sync (Line-Sync)",
             )
-        } catch (cancellation: kotlinx.coroutines.CancellationException) {
-            throw cancellation
-        } catch (_: Exception) {
-        }
-        return null
-    }
-
-    private suspend fun fetchWordFromMusixmatch(
-        title: String,
-        artist: String,
-        durationSeconds: Int?,
-    ): LyricsResult.Success? {
-        try {
-            val lines = musixmatchApi.fetchLyrics(title, artist, durationSeconds)
-            if (!lines.isNullOrEmpty()) {
-                // Server fuzzy-matches with no usable candidate identity:
-                // reject wrong-cut timelines before they poison line-sync.
-                if (!plausibleDuration(lines, durationSeconds)) return null
-                return LyricsResult.Success(
-                    lines = lines,
-                    isSynced = true,
-                    isWordSynced = lines.any { it.hasSyllables },
-                    plainLyrics = lines.joinToString("\n") { it.text },
-                    isInstrumental = false,
-                    source = "Catalog (Line-Sync)",
-                )
-            }
         } catch (cancellation: kotlinx.coroutines.CancellationException) {
             throw cancellation
         } catch (_: Exception) {
@@ -1101,10 +1177,29 @@ class LyricsRepository @Inject constructor(
         return null
     }
 
-    /** Plain lyrics from the playing video's YouTube Music Lyrics tab. */
-    private suspend fun fetchPlainFromYouTubeMusic(videoId: String?): LyricsResult.Success? {
+    /** Synced or plain lyrics from the playing video's YouTube Music Lyrics tab. */
+    private suspend fun fetchFromYouTubeMusic(
+        videoId: String?,
+        durationSeconds: Int?,
+        allowPlain: Boolean = true,
+    ): LyricsResult.Success? {
         try {
-            val text = youtubeLyricsApi.fetchMusicTabLyrics(videoId) ?: return null
+            val tab = youtubeLyricsApi.fetchMusicTabLyrics(videoId) ?: return null
+            if (tab.syncedLines.isNotEmpty()) {
+                val normalized = normalizeLyricTiming(tab.syncedLines)
+                if (normalized.isNotEmpty() && plausibleDuration(normalized, durationSeconds)) {
+                    return LyricsResult.Success(
+                        lines = normalized,
+                        isSynced = true,
+                        isWordSynced = false,
+                        plainLyrics = tab.plainText ?: normalized.joinToString("\n") { it.text },
+                        isInstrumental = false,
+                        source = "YouTube Music (Line-Sync)",
+                    )
+                }
+            }
+            if (!allowPlain) return null
+            val text = tab.plainText ?: return null
             return LyricsResult.Success(
                 lines = emptyList(),
                 isSynced = false,

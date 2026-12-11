@@ -2,6 +2,7 @@
 
 package com.lastwave.app.ui.settings
 
+import com.lastwave.app.R
 import com.lastwave.app.ui.common.PredictiveBackScreen
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
@@ -38,26 +39,26 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.automirrored.filled.Sort
-import androidx.compose.material.icons.filled.Album
-import androidx.compose.material.icons.filled.Clear
-import androidx.compose.material.icons.filled.CloudOff
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.DeleteSweep
-import androidx.compose.material.icons.filled.Download
-import androidx.compose.material.icons.filled.Folder
-import androidx.compose.material.icons.filled.FolderOpen
-import androidx.compose.material.icons.filled.FormatQuote
-import androidx.compose.material.icons.filled.MoreVert
-import androidx.compose.material.icons.filled.MusicNote
-import androidx.compose.material.icons.filled.Person
-import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material.icons.filled.PlaylistAdd
-import androidx.compose.material.icons.filled.QueueMusic
-import androidx.compose.material.icons.filled.Search
-import androidx.compose.material.icons.filled.Shuffle
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.automirrored.rounded.Sort
+import androidx.compose.material.icons.rounded.Album
+import androidx.compose.material.icons.rounded.Clear
+import androidx.compose.material.icons.rounded.CloudOff
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.Delete
+import androidx.compose.material.icons.rounded.DeleteSweep
+import androidx.compose.material.icons.rounded.Download
+import androidx.compose.material.icons.rounded.Folder
+import androidx.compose.material.icons.rounded.FolderOpen
+import androidx.compose.material.icons.rounded.FormatQuote
+import androidx.compose.material.icons.rounded.MoreVert
+import androidx.compose.material.icons.rounded.MusicNote
+import androidx.compose.material.icons.rounded.Person
+import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material.icons.rounded.PlaylistAdd
+import androidx.compose.material.icons.rounded.QueueMusic
+import androidx.compose.material.icons.rounded.Search
+import androidx.compose.material.icons.rounded.Shuffle
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
@@ -121,10 +122,10 @@ import java.util.Date
 import java.util.Locale
 
 
-enum class DownloadTab(val label: String) {
-    SONGS("Songs"),
-    ARTISTS("Artists"),
-    ALBUMS("Albums"),
+enum class DownloadTab(@androidx.annotation.StringRes val labelRes: Int) {
+    SONGS(R.string.local_tab_songs),
+    ARTISTS(R.string.local_tab_artists),
+    ALBUMS(R.string.local_tab_albums),
 }
 
 sealed interface DownloadSubView {
@@ -139,6 +140,8 @@ fun DownloadsScreen(
     onBack: (() -> Unit)? = null,
     viewModel: DownloadsViewModel = hiltViewModel(),
 ) {
+    val textContext = LocalContext.current
+
     val tracks by viewModel.downloadedTracks.collectAsStateWithLifecycle()
     val artists by viewModel.downloadedArtists.collectAsStateWithLifecycle()
     val albums by viewModel.downloadedAlbums.collectAsStateWithLifecycle()
@@ -210,7 +213,7 @@ fun DownloadsScreen(
         }
         trackAwaitingDeleteConsent = null
     }
-    val deleteFailedMessage = stringResource(com.lastwave.app.R.string.dl_delete_failed)
+    val deleteFailedMessage = stringResource(R.string.dl_delete_failed)
     LaunchedEffect(viewModel) {
         viewModel.deleteEvents.collect { event ->
             when (event) {
@@ -265,13 +268,13 @@ fun DownloadsScreen(
             }
 
             val headerTitle = when (currentSubView) {
-                is DownloadSubView.Root -> "Downloads"
+                is DownloadSubView.Root -> textContext.getString(R.string.common_downloads)
                 is DownloadSubView.ArtistDetail -> currentSubView.artistName
                 is DownloadSubView.AlbumDetail -> currentSubView.albumTitle
             }
 
             val headerSubtitle = when (currentSubView) {
-                is DownloadSubView.Root -> "${tracks.size} songs \u2022 ${artists.size} artists \u2022 $totalSizeText"
+                is DownloadSubView.Root -> textContext.getString(R.string.dl_song_artist_storage_summary, (tracks.size).toString(), (artists.size).toString(), (totalSizeText).toString())
                 is DownloadSubView.ArtistDetail -> {
                     val aTracks = tracks.filter {
                         it.artist.equals(currentSubView.artistName, ignoreCase = true) ||
@@ -311,9 +314,9 @@ fun DownloadsScreen(
                             contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
                             modifier = Modifier.height(34.dp),
                         ) {
-                            Icon(Icons.Filled.Close, contentDescription = null, modifier = Modifier.size(16.dp))
+                            Icon(Icons.Rounded.Close, contentDescription = null, modifier = Modifier.size(16.dp))
                             Spacer(Modifier.width(4.dp))
-                            Text(stringResource(com.lastwave.app.R.string.dl_cancel_all, activeDownloads.size), style = MaterialTheme.typography.labelSmall)
+                            Text(stringResource(R.string.dl_cancel_all, activeDownloads.size), style = MaterialTheme.typography.labelSmall)
                         }
                         Spacer(Modifier.width(6.dp))
                     }
@@ -325,7 +328,7 @@ fun DownloadsScreen(
                             },
                             modifier = Modifier.size(40.dp),
                         ) {
-                            Icon(Icons.Filled.MoreVert, contentDescription = stringResource(com.lastwave.app.R.string.dl_options_cd))
+                            Icon(Icons.Rounded.MoreVert, contentDescription = stringResource(R.string.dl_options_cd))
                         }
                         DropdownMenu(
                             expanded = showOptionsMenu,
@@ -333,8 +336,8 @@ fun DownloadsScreen(
                         ) {
                             if (activeDownloads.isNotEmpty()) {
                                 DropdownMenuItem(
-                                    text = { Text(stringResource(com.lastwave.app.R.string.dl_cancel_all_confirm, activeDownloads.size), color = MaterialTheme.colorScheme.error) },
-                                    leadingIcon = { Icon(Icons.Filled.Close, contentDescription = null, tint = MaterialTheme.colorScheme.error) },
+                                    text = { Text(stringResource(R.string.dl_cancel_all_confirm, activeDownloads.size), color = MaterialTheme.colorScheme.error) },
+                                    leadingIcon = { Icon(Icons.Rounded.Close, contentDescription = null, tint = MaterialTheme.colorScheme.error) },
                                     onClick = {
                                         showOptionsMenu = false
                                         viewModel.cancelAllDownloads()
@@ -348,19 +351,19 @@ fun DownloadsScreen(
                                         horizontalArrangement = Arrangement.SpaceBetween,
                                         verticalAlignment = Alignment.CenterVertically,
                                     ) {
-                                        Text(stringResource(com.lastwave.app.R.string.dl_lyrics_row))
+                                        Text(stringResource(R.string.dl_lyrics_row))
                                         Switch(
                                             checked = downloadLyrics,
                                             onCheckedChange = { viewModel.setDownloadLyrics(it) },
                                         )
                                     }
                                 },
-                                leadingIcon = { Icon(Icons.Filled.FormatQuote, contentDescription = null) },
+                                leadingIcon = { Icon(Icons.Rounded.FormatQuote, contentDescription = null) },
                                 onClick = { viewModel.setDownloadLyrics(!downloadLyrics) },
                             )
                             DropdownMenuItem(
-                                text = { Text(stringResource(com.lastwave.app.R.string.dl_open_manager)) },
-                                leadingIcon = { Icon(Icons.Filled.FolderOpen, contentDescription = null) },
+                                text = { Text(stringResource(R.string.dl_open_manager)) },
+                                leadingIcon = { Icon(Icons.Rounded.FolderOpen, contentDescription = null) },
                                 onClick = {
                                     showOptionsMenu = false
                                     viewModel.openInFileManager()
@@ -369,7 +372,7 @@ fun DownloadsScreen(
                             DropdownMenuItem(
                                 text = {
                                     Column {
-                                        Text(stringResource(com.lastwave.app.R.string.dl_folder))
+                                        Text(stringResource(R.string.dl_folder))
                                         Text(
                                             "Music/$downloadFolder",
                                             style = MaterialTheme.typography.bodySmall,
@@ -377,7 +380,7 @@ fun DownloadsScreen(
                                         )
                                     }
                                 },
-                                leadingIcon = { Icon(Icons.Filled.FolderOpen, contentDescription = null) },
+                                leadingIcon = { Icon(Icons.Rounded.FolderOpen, contentDescription = null) },
                                 onClick = {
                                     showOptionsMenu = false
                                     showFolderDialog = true
@@ -386,14 +389,14 @@ fun DownloadsScreen(
                             DropdownMenuItem(
                                 text = {
                                     Column {
-                                        Text(stringResource(com.lastwave.app.R.string.dl_location))
+                                        Text(stringResource(R.string.dl_location))
                                         Text(
                                             customLocationLabel
                                                 ?: if (customLocationStale) {
-                                                    stringResource(com.lastwave.app.R.string.dl_location_unavailable_short)
+                                                    stringResource(R.string.dl_location_unavailable_short)
                                                 } else {
                                                     stringResource(
-                                                        com.lastwave.app.R.string.dl_location_default,
+                                                        R.string.dl_location_default,
                                                         downloadFolder,
                                                     )
                                                 },
@@ -406,7 +409,7 @@ fun DownloadsScreen(
                                         )
                                     }
                                 },
-                                leadingIcon = { Icon(Icons.Filled.Folder, contentDescription = null) },
+                                leadingIcon = { Icon(Icons.Rounded.Folder, contentDescription = null) },
                                 onClick = {
                                     showOptionsMenu = false
                                     showLocationDialog = true
@@ -415,16 +418,16 @@ fun DownloadsScreen(
                             DropdownMenuItem(
                                 text = {
                                     Column {
-                                        Text(stringResource(com.lastwave.app.R.string.dl_org))
+                                        Text(stringResource(R.string.dl_org))
                                         Text(
                                             if (downloadStructure == com.lastwave.app.data.local.DownloadFolderStructure.FLAT) {
                                                 stringResource(
-                                                    com.lastwave.app.R.string.dl_menu_flat,
+                                                    R.string.dl_menu_flat,
                                                     downloadFolder,
                                                 )
                                             } else {
                                                 stringResource(
-                                                    com.lastwave.app.R.string.dl_menu_structured,
+                                                    R.string.dl_menu_structured,
                                                     stringResource(downloadStructure.shortLabelRes),
                                                     downloadFolder,
                                                 )
@@ -434,7 +437,7 @@ fun DownloadsScreen(
                                         )
                                     }
                                 },
-                                leadingIcon = { Icon(Icons.Filled.Folder, contentDescription = null) },
+                                leadingIcon = { Icon(Icons.Rounded.Folder, contentDescription = null) },
                                 onClick = {
                                     showOptionsMenu = false
                                     showOrganizationDialog = true
@@ -442,16 +445,16 @@ fun DownloadsScreen(
                             )
                             if (tracks.isNotEmpty()) {
                                 DropdownMenuItem(
-                                    text = { Text(stringResource(com.lastwave.app.R.string.dl_clear_history_only)) },
-                                    leadingIcon = { Icon(Icons.Filled.DeleteSweep, contentDescription = null) },
+                                    text = { Text(stringResource(R.string.dl_clear_history_only)) },
+                                    leadingIcon = { Icon(Icons.Rounded.DeleteSweep, contentDescription = null) },
                                     onClick = {
                                         showOptionsMenu = false
                                         showClearHistoryConfirm = true
                                     },
                                 )
                                 DropdownMenuItem(
-                                    text = { Text(stringResource(com.lastwave.app.R.string.dl_delete_all_files), color = MaterialTheme.colorScheme.error) },
-                                    leadingIcon = { Icon(Icons.Filled.Delete, contentDescription = null, tint = MaterialTheme.colorScheme.error) },
+                                    text = { Text(stringResource(R.string.dl_delete_all_files), color = MaterialTheme.colorScheme.error) },
+                                    leadingIcon = { Icon(Icons.Rounded.Delete, contentDescription = null, tint = MaterialTheme.colorScheme.error) },
                                     onClick = {
                                         showOptionsMenu = false
                                         showClearAllConfirm = true
@@ -478,13 +481,13 @@ fun DownloadsScreen(
                         horizontalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
                         Icon(
-                            imageVector = Icons.Filled.CloudOff,
-                            contentDescription = stringResource(com.lastwave.app.R.string.dl_offline_cd),
+                            imageVector = Icons.Rounded.CloudOff,
+                            contentDescription = stringResource(R.string.dl_offline_cd),
                             tint = MaterialTheme.colorScheme.onSecondaryContainer,
                             modifier = Modifier.size(18.dp),
                         )
                         Text(
-                            text = stringResource(com.lastwave.app.R.string.dl_offline_banner),
+                            text = stringResource(R.string.dl_offline_banner),
                             style = MaterialTheme.typography.labelMedium,
                             fontWeight = FontWeight.SemiBold,
                             color = MaterialTheme.colorScheme.onSecondaryContainer,
@@ -696,10 +699,10 @@ fun DownloadsScreen(
     trackToDelete?.let { track ->
         AlertDialog(
             onDismissRequest = { trackToDelete = null },
-            title = { Text(stringResource(com.lastwave.app.R.string.dl_delete_title, track.title)) },
+            title = { Text(stringResource(R.string.dl_delete_title, track.title)) },
             text = {
                 Text(
-                    stringResource(com.lastwave.app.R.string.dl_delete_text),
+                    stringResource(R.string.dl_delete_text),
                     style = MaterialTheme.typography.bodyMedium,
                 )
             },
@@ -710,7 +713,7 @@ fun DownloadsScreen(
                         trackToDelete = null
                     },
                 ) {
-                    Text(stringResource(com.lastwave.app.R.string.dl_delete_file), color = MaterialTheme.colorScheme.error)
+                    Text(stringResource(R.string.dl_delete_file), color = MaterialTheme.colorScheme.error)
                 }
             },
             dismissButton = {
@@ -721,9 +724,9 @@ fun DownloadsScreen(
                             trackToDelete = null
                         },
                     ) {
-                        Text(stringResource(com.lastwave.app.R.string.dl_history_only))
+                        Text(stringResource(R.string.dl_history_only))
                     }
-                    TextButton(onClick = { trackToDelete = null }) { Text(stringResource(com.lastwave.app.R.string.common_cancel)) }
+                    TextButton(onClick = { trackToDelete = null }) { Text(stringResource(R.string.common_cancel)) }
                 }
             },
         )
@@ -733,8 +736,8 @@ fun DownloadsScreen(
     if (showClearHistoryConfirm) {
         AlertDialog(
             onDismissRequest = { showClearHistoryConfirm = false },
-            title = { Text(stringResource(com.lastwave.app.R.string.dl_clear_history_title)) },
-            text = { Text(stringResource(com.lastwave.app.R.string.dl_clear_history, storageNoun)) },
+            title = { Text(stringResource(R.string.dl_clear_history_title)) },
+            text = { Text(stringResource(R.string.dl_clear_history, storageNoun)) },
             confirmButton = {
                 TextButton(
                     onClick = {
@@ -742,11 +745,11 @@ fun DownloadsScreen(
                         showClearHistoryConfirm = false
                     },
                 ) {
-                    Text(stringResource(com.lastwave.app.R.string.dl_clear_history_confirm))
+                    Text(stringResource(R.string.dl_clear_history_confirm))
                 }
             },
             dismissButton = {
-                TextButton(onClick = { showClearHistoryConfirm = false }) { Text(stringResource(com.lastwave.app.R.string.common_cancel)) }
+                TextButton(onClick = { showClearHistoryConfirm = false }) { Text(stringResource(R.string.common_cancel)) }
             },
         )
     }
@@ -755,8 +758,8 @@ fun DownloadsScreen(
     if (showClearAllConfirm) {
         AlertDialog(
             onDismissRequest = { showClearAllConfirm = false },
-            title = { Text(stringResource(com.lastwave.app.R.string.dl_delete_all_title)) },
-            text = { Text(stringResource(com.lastwave.app.R.string.dl_delete_all, tracks.size, storageNoun, totalSizeText)) },
+            title = { Text(stringResource(R.string.dl_delete_all_title)) },
+            text = { Text(stringResource(R.string.dl_delete_all, tracks.size, storageNoun, totalSizeText)) },
             confirmButton = {
                 TextButton(
                     onClick = {
@@ -764,11 +767,11 @@ fun DownloadsScreen(
                         showClearAllConfirm = false
                     },
                 ) {
-                    Text(stringResource(com.lastwave.app.R.string.dl_delete_all_confirm), color = MaterialTheme.colorScheme.error)
+                    Text(stringResource(R.string.dl_delete_all_confirm), color = MaterialTheme.colorScheme.error)
                 }
             },
             dismissButton = {
-                TextButton(onClick = { showClearAllConfirm = false }) { Text(stringResource(com.lastwave.app.R.string.common_cancel)) }
+                TextButton(onClick = { showClearAllConfirm = false }) { Text(stringResource(R.string.common_cancel)) }
             },
         )
     }
@@ -788,7 +791,7 @@ fun DownloadsScreen(
         DownloadLocationDialog(
             currentDescription = customLocationLabel
                 ?: stringResource(
-                    com.lastwave.app.R.string.dl_location_default,
+                    R.string.dl_location_default,
                     downloadFolder,
                 ),
             isCustom = hasCustomLocation,

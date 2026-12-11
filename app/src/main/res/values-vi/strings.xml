@@ -1,19 +1,17 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">LastWave</string>
     <string name="widget_name">Trình phát LastWave</string>
     <string name="widget_description">Ảnh bìa, thông tin bài hát và nút điều khiển phát cho mọi ứng dụng nhạc</string>
     <string name="widget_obsidian_name">LastWave Kính Obsidian</string>
     <string name="widget_obsidian_description">Trình phát kính obsidian mờ với độ sâu trong suốt và viền pha lê</string>
-
     <!-- Wave home-screen widgets -->
-    <string name="wave_widget_strip_name">LastWave Strip · 3×1–4×1</string>
+    <string name="wave_widget_strip_name">Thanh LastWave · 3×1–4×1</string>
     <string name="wave_widget_strip_description">Trình phát ảnh bìa toàn khung với nút thích, trước, phát, tiếp theo và ngẫu nhiên; đổi kích thước từ 3×1 đến 4×1</string>
-    <string name="wave_widget_glass_name">LastWave Glass · 2×2</string>
+    <string name="wave_widget_glass_name">LastWave Kính · 2×2</string>
     <string name="wave_widget_glass_description">Trình phát kính hình vuông cố định với màu ảnh bìa, tiến trình và nút điều khiển phát</string>
-    <string name="wave_widget_circular_name">LastWave Wave Circular · 2×2</string>
+    <string name="wave_widget_circular_name">LastWave Sóng tròn · 2×2</string>
     <string name="wave_widget_circular_description">Ảnh bìa tròn cố định với vòng sóng và các nút trước, phát, tiếp theo</string>
-    <string name="wave_widget_library_name">LastWave Library Grid</string>
+    <string name="wave_widget_library_name">Lưới thư viện LastWave</string>
     <string name="wave_widget_library_description">Đang phát, bốn bài gần đây và truy cập nhanh; đổi kích thước từ 3×2 đến 4×2</string>
     <string name="wave_widget_recently_played">Đã phát gần đây</string>
     <string name="wave_widget_coming_next">Sắp phát</string>
@@ -44,7 +42,6 @@
     <string name="wave_widget_preview_next_three">Signal Bloom &#183; Arc</string>
     <string name="wave_widget_preview_playlist_four">Mix tập trung</string>
     <string name="wave_widget_preview_playlist_five">Lái xe đêm</string>
-
     <!-- Bottom navigation -->
     <string name="nav_feed">Bảng tin</string>
     <string name="nav_stats">Thống kê</string>
@@ -55,7 +52,6 @@
     <string name="update">Cập nhật</string>
     <string name="dismiss_update">Bỏ qua cập nhật</string>
     <string name="update_ready_to_install">LastWave v%1$s đã sẵn sàng để cài đặt</string>
-
     <!-- Settings -->
     <string name="settings">Cài đặt</string>
     <string name="settings_section_language">Ngôn ngữ</string>
@@ -65,7 +61,6 @@
     <string name="settings_language_system">Mặc định hệ thống</string>
     <string name="settings_language_system_sub">Theo ngôn ngữ thiết bị</string>
     <string name="settings_language_applied">Đã áp dụng ngôn ngữ</string>
-
     <string name="settings_section_youtube">YouTube Music</string>
     <string name="playback_vpn_youtube_login_required">Phát nhạc qua VPN cần tài khoản YouTube Music đã kết nối. Hãy đăng nhập trong Cài đặt rồi thử lại.</string>
     <string name="settings_connect_yt">Kết nối YouTube Music</string>
@@ -83,14 +78,14 @@
     <string name="settings_make_local">Chuyển danh sách phát YouTube thành cục bộ</string>
     <string name="settings_make_local_sub">Tùy chọn: duyệt và lưu bản sao cục bộ</string>
     <string name="settings_yt_history">Đồng bộ lượt phát vào lịch sử YouTube Music</string>
-
     <string name="settings_downloads_title">Tải xuống &amp; Nhạc ngoại tuyến</string>
     <string name="settings_downloads_sub">%1$d bài • %2$s • Music/%3$s</string>
     <string name="settings_downloads_sub_structured">%1$d bài • %2$s • Music/%3$s • %4$s</string>
     <string name="settings_downloads_sub_custom">%1$d bài • %2$s • %3$s</string>
     <string name="settings_downloads_sub_structured_custom">%1$d bài • %2$s • %3$s • %4$s</string>
     <string name="settings_downloads_empty">Chưa tải bài hát ngoại tuyến nào</string>
-
+    <string name="settings_connectors">Trình kết nối</string>
+    <string name="settings_connectors_sub">YouTube Music, Spotify &amp; Scrobbler</string>
     <string name="settings_modules_title">Mô-đun nguồn nhạc</string>
     <string name="settings_modules_sub">Các nguồn bổ sung được truy vấn cùng với addon</string>
     <string name="settings_modules_query_title">Truy vấn mô-đun khi phát</string>
@@ -98,7 +93,6 @@
     <string name="settings_modules_add">Thêm mô-đun</string>
     <string name="settings_modules_add_sub">Cài đặt gói .lwp đã mã hóa</string>
     <string name="settings_modules_empty">Chưa cài mô-đun nào</string>
-
     <string name="settings_section_appearance">Giao diện</string>
     <string name="settings_theme_mode">Chủ đề</string>
     <string name="settings_theme_mode_sub">Chọn mặc định hệ thống, sáng hoặc tối</string>
@@ -109,7 +103,7 @@
     <string name="settings_app_icon_sub">Chọn logo trên màn hình chính &amp; trong ứng dụng</string>
     <string name="app_icon_default">Mặc định</string>
     <string name="app_icon_default_sub">Electric Lime &amp; Obsidian Teal nguyên bản</string>
-    <string name="app_icon_desktop">Desktop</string>
+    <string name="app_icon_desktop">Máy tính</string>
     <string name="app_icon_desktop_sub">Phiên bản LastWave Desktop Player</string>
     <string name="app_icon_white">Trắng tinh</string>
     <string name="app_icon_white_sub">Logo trắng với các vạch đen</string>
@@ -119,19 +113,34 @@
     <string name="settings_lastwave_theme_sub">Bảng màu logo riêng • Electric Lime &amp; Obsidian Teal</string>
     <string name="settings_amoled">Chế độ AMOLED</string>
     <string name="settings_amoled_sub">Nền đen tuyền (chỉ ở chế độ tối)</string>
+    <string name="settings_legacy_colors">Dùng bảng màu cũ</string>
+    <string name="settings_legacy_colors_sub">Dùng tông màu nền và bề mặt Material You nguyên bản thay cho nền obsidian tối sâu</string>
+    <string name="settings_legacy_track_menu">Dùng menu bài hát cổ điển</string>
+    <string name="settings_legacy_track_menu_sub">Dùng menu tùy chọn bài hát dạng thẻ cổ điển thay cho trang trượt thiết kế mới</string>
+    <string name="settings_menu_blur">Dùng hiệu ứng làm mờ trong menu</string>
+    <string name="settings_menu_blur_sub">Làm mờ nền sau tùy chọn bài hát và menu ngữ cảnh</string>
     <string name="settings_dynamic_color">Màu động</string>
     <string name="settings_dynamic_color_sub">Dùng màu từ hình nền của bạn</string>
     <string name="settings_dynamic_now_playing">Đang phát động</string>
     <string name="settings_dynamic_now_playing_sub">Khớp màu với ảnh bìa trình phát</string>
     <string name="settings_app_font">Dùng phông chữ của ứng dụng</string>
     <string name="settings_app_font_sub">Diện mạo riêng trên toàn bộ ứng dụng</string>
+    <string name="settings_bold_font">Dùng phông chữ đậm</string>
+    <string name="settings_bold_font_sub">Làm tất cả chữ dày hơn, bao gồm cả lời bài hát</string>
+    <string name="settings_collapsing_nav_bar">Thanh điều hướng thu gọn</string>
+    <string name="settings_collapsing_nav_bar_sub">Thu gọn thanh thành một biểu tượng tab và gắn trình phát thu gọn bên cạnh khi cuộn</string>
     <string name="settings_section_accent">Màu nhấn</string>
-
+    <string name="settings_section_customization">Tùy chỉnh</string>
     <string name="settings_section_experimental">Thử nghiệm</string>
+    <string name="settings_section_navigation_menus">Điều hướng &amp; menu</string>
+    <string name="settings_discord_sub">Điều khiển cách thể hiện bài nhạc trên Discord</string>
+    <string name="settings_integrations">Tích hợp</string>
+    <string name="settings_integrations_sub">Discord Rich Presence &amp; Wear OS</string>
     <string name="settings_music_video">Video âm nhạc</string>
     <string name="settings_music_video_on">Xem video âm nhạc đồng bộ trong menu Đang phát</string>
     <string name="settings_music_video_off">Đã tắt (bật để xem video đồng bộ trong menu trình phát)</string>
     <string name="menu_watch_video">Xem video</string>
+    <string name="menu_stop_video">Dừng Video Nhạc</string>
     <string name="menu_watch_video_sub">Đồng bộ chính xác từng mili giây với nhạc đang phát</string>
     <string name="video_sync_tag">ĐÃ ĐỒNG BỘ</string>
     <string name="video_buffering">Đang đồng bộ luồng video…</string>
@@ -143,7 +152,7 @@
     <string name="video_quality_title">Chọn chất lượng video</string>
     <string name="video_quality_auto">Tự động</string>
     <string name="video_quality_auto_recommended">Tự động (Khuyến nghị)</string>
-    <string name="settings_liquid_glass">Liquid Glass</string>
+    <string name="settings_liquid_glass">Chất Lỏng Kính</string>
     <string name="settings_liquid_glass_sub">Chất liệu trong mờ kiểu iOS trên toàn ứng dụng</string>
     <string name="settings_md3_nav_bar">Thanh điều hướng Material 3</string>
     <string name="settings_md3_nav_bar_sub">Bật dock nổi hiện đại thay cho các tab dưới cùng truyền thống</string>
@@ -153,19 +162,35 @@
     <string name="settings_ui_haptics_sub">Rung khi chạm, nhấn nút, gạt công tắc và dùng cử chỉ</string>
     <string name="settings_lyrics_animation">Hiệu ứng lời bài hát</string>
     <string name="settings_lyrics_provider">Nguồn lời bài hát</string>
+    <string name="settings_lyrics_settings">Lời Bài Hát</string>
+    <string name="settings_lyrics_settings_sub">Nhà cung cấp, kiểu dáng, độ lệch, cỡ chữ và hiển thị</string>
+    <string name="settings_now_playing_title">Đang Phát</string>
+    <string name="settings_now_playing_player_sub">Nền, màu Monet, thanh tua và canvas</string>
+    <string name="settings_mini_player_timeline">Thanh tiến trình trình phát thu gọn</string>
+    <string name="settings_mini_player_timeline_sub">Hiển thị tiến trình bài hát quanh viền trình phát thu gọn</string>
+    <string name="settings_mini_player_timeline_glass_disabled">Tắt Liquid Glass để dùng thanh tiến trình</string>
+    <string name="settings_now_playing_mini_lyrics">Lời bài hát thu nhỏ</string>
+    <string name="settings_now_playing_mini_lyrics_sub">Hiển thị dòng lời bài hát đồng bộ hiện tại phía trên tên bài hát</string>
     <string name="settings_lyrics_provider_desc">Được thử đầu tiên cho mọi bài hát. Nếu không có kết quả, ứng dụng sẽ tự động chuyển sang các nguồn khác.</string>
     <string name="settings_equalizer">Bộ cân bằng âm</string>
     <string name="settings_equalizer_sub">Tinh chỉnh âm thanh trên 15 dải tần</string>
     <string name="settings_wavy_seekbar">Thanh tua dạng sóng</string>
     <string name="settings_wavy_seekbar_on">Thanh tiến trình dạng sóng nhiều lớp mượt mà</string>
     <string name="settings_wavy_seekbar_off">Thanh tiến trình tiêu chuẩn cổ điển</string>
+    <string name="settings_seekbar_style">Kiểu thanh tua</string>
+    <string name="settings_seekbar_style_default">Mặc định</string>
+    <string name="settings_seekbar_style_wavy">Gợn sóng</string>
+    <string name="settings_seekbar_style_waveform">Dạng sóng</string>
     <string name="settings_rotating_background">Nền xoay</string>
     <string name="settings_rotating_background_on">Hiệu ứng ảnh bìa xoay mượt trong trình phát và màn hình lời bài hát</string>
     <string name="settings_rotating_background_off">Nền mờ tĩnh (khuyến nghị cho Android 11 trở xuống)</string>
     <string name="settings_lyrics_rotating_background">Chuyển động nền lời bài hát</string>
     <string name="settings_lyrics_rotating_background_on">Hiệu ứng ảnh bìa xoay mượt trong màn hình lời bài hát</string>
     <string name="settings_lyrics_rotating_background_off">Nền ảnh bìa mờ tĩnh trong màn hình lời bài hát</string>
-    <string name="settings_studio_clarity">Studio Master Clarity</string>
+    <string name="settings_fluid_beat_sync">Chuyển động lỏng đồng bộ theo nhịp</string>
+    <string name="settings_fluid_beat_sync_on">Ảnh bìa chuyển động lỏng nhấp nhô và xoay theo nhịp nhạc</string>
+    <string name="settings_fluid_beat_sync_off">Ảnh bìa chuyển động lỏng di chuyển với tốc độ ổn định</string>
+    <string name="settings_studio_clarity">Độ trong trẻo Studio Master</string>
     <string name="settings_studio_clarity_on">Âm thanh trong trẻo, thoáng đãng • chi tiết rõ • tách lớp sâu và sạch</string>
     <string name="settings_studio_clarity_off">Đầu ra gốc, không xử lý</string>
     <string name="settings_canvas_enabled">Canvas album chuyển động</string>
@@ -174,36 +199,46 @@
     <string name="settings_canvas_full_bleed_sub">Ảnh bìa tràn viền toàn màn hình cho bài tĩnh và bài chuyển động</string>
     <string name="settings_canvas_gradient_blur">Làm mờ chuyển sắc trên canvas</string>
     <string name="settings_canvas_gradient_blur_sub">Hòa phần dưới canvas vào nền chuyển sắc xung quanh</string>
+    <string name="settings_now_playing_media_glass">Kính lỏng cho video &amp; Canvas</string>
+    <string name="settings_now_playing_media_glass_sub">Sử dụng Liquid Glass trong Đang phát khi video nhạc hoặc Canvas hoạt hình hiển thị, ngay cả khi Liquid Glass trên toàn ứng dụng tắt</string>
     <string name="settings_canvas_cellular">Canvas qua dữ liệu di động</string>
     <string name="settings_canvas_cellular_sub">Tải ảnh bìa chuyển động qua dữ liệu di động (lưu đệm sau vòng lặp đầu tiên)</string>
-
     <string name="settings_section_audio">Âm thanh &amp; Phát trực tuyến</string>
     <string name="settings_streaming_quality">Chất lượng phát trực tuyến</string>
     <string name="settings_download_quality">Chất lượng tải xuống</string>
+    <string name="settings_download_quality_select">Chọn khi tải xuống</string>
+    <string name="settings_auto_save_liked">Tự động lưu các bài hát đã thích khi phát</string>
+    <string name="settings_auto_save_liked_on">Tự động tải xuống các bài hát đã phát trong Bài hát đã thích</string>
+    <string name="settings_auto_save_liked_off">Chỉ tải xuống các bài hát đã thích theo cách thủ công</string>
+    <string name="settings_auto_save_liked_quality">Tự động lưu Đã thích chất lượng</string>
+    <string name="settings_auto_save_liked_quality_match">Chất lượng trận đấu</string>
+    <string name="settings_auto_save_liked_quality_match_sub">Lưu chất lượng luồng chính xác hiện đang phát và sử dụng lại âm thanh được lưu trong bộ nhớ đệm</string>
+    <string name="settings_auto_save_liked_quality_sub">Chọn xem Bài hát đã thích được lưu tự động có khớp với chế độ phát lại hay buộc chất lượng cụ thể không</string>
     <string name="settings_bit_perfect">Chế độ Bit-Perfect (Truyền trực tiếp)</string>
     <string name="settings_bit_perfect_sub">Bỏ qua mọi DSP, EQ &amp; xử lý âm thanh để tái tạo chính xác từng bit</string>
-    <string name="settings_crossfade">Crossfade</string>
+    <string name="settings_crossfade">Chuyển bài mượt</string>
     <string name="settings_crossfade_sub">Hòa phần cuối bài hát vào bài tiếp theo</string>
     <string name="settings_keep_lyrics_screen_awake">Giữ màn hình sáng khi xem lời bài hát</string>
     <string name="settings_keep_lyrics_screen_awake_desc">Ngăn màn hình tắt khi đang xem lời bài hát</string>
     <string name="settings_stop_on_recents">Dừng phát khi vuốt đóng ứng dụng</string>
     <string name="settings_stop_on_recents_on">Gỡ LastWave khỏi danh sách gần đây sẽ dừng phát</string>
     <string name="settings_stop_on_recents_off">Tiếp tục phát nền sau khi rời danh sách gần đây</string>
+    <string name="settings_pause_on_zero_volume">Tạm dừng phát khi âm lượng về 0</string>
+    <string name="settings_pause_on_zero_volume_desc">Tự động tạm dừng phát nhạc khi âm lượng phương tiện về 0</string>
+    <string name="settings_persistent_shuffle">Phát ngẫu nhiên liên tục</string>
+    <string name="settings_persistent_shuffle_desc">Tiếp tục phát ngẫu nhiên liên tục (bài hát có thể lặp lại); tắt để chỉ xáo trộn hàng đợi một lần và dừng sau bài cuối</string>
     <string name="settings_download_lyrics">Tải lời bài hát đồng bộ</string>
     <string name="settings_download_lyrics_on">Lưu tệp .lrc đi kèm &amp; nhúng lời vào bản tải xuống</string>
     <string name="settings_download_lyrics_off">Không lấy hoặc lưu lời khi tải xuống</string>
     <string name="settings_battery_title">Phát nền (Tối ưu hóa pin)</string>
-
     <string name="settings_section_imports">Thư viện &amp; Nhập danh sách phát</string>
     <string name="settings_import_file">Nhập danh sách phát từ tệp</string>
     <string name="settings_import_file_sub">CSV, TSV, M3U/M3U8 hoặc TXT • bỏ qua các bài không chắc chắn</string>
-
     <string name="settings_section_scrobbler">Scrobbler</string>
     <string name="settings_scrobble">Scrobble nhạc</string>
     <string name="settings_choose_apps">Chọn ứng dụng</string>
     <string name="settings_now_playing">Gửi trạng thái đang phát</string>
     <string name="settings_now_playing_sub">Hiển thị ngay bài đang phát trên hồ sơ của bạn</string>
-
     <string name="settings_section_data">Quản lý dữ liệu</string>
     <string name="settings_section_storage">Bộ nhớ</string>
     <string name="settings_storage_title">Bộ nhớ</string>
@@ -212,7 +247,6 @@
     <string name="settings_excluded_songs">Bài hát bị loại trừ</string>
     <string name="settings_clear_all">Xóa toàn bộ dữ liệu đã lưu</string>
     <string name="settings_clear_all_sub">Xóa sạch mọi dữ liệu cục bộ</string>
-
     <string name="settings_section_backup">Sao lưu &amp; Khôi phục</string>
     <string name="storage_cached_media">Bộ nhớ đệm ảnh bìa &amp; âm thanh đã phát</string>
     <string name="storage_downloaded_music">Nhạc đã tải xuống</string>
@@ -221,7 +255,7 @@
     <string name="storage_cache_audio_usage">Âm thanh đã phát: %1$s</string>
     <string name="storage_cache_last_cleared">Xóa lần cuối %1$s • giải phóng %2$s</string>
     <string name="storage_cache_limit">Giới hạn dung lượng bộ nhớ đệm</string>
-    <string name="storage_cache_limit_summary">Dung lượng bộ nhớ đệm tổng tối đa: %1$s. Các mục cũ nhất sẽ bị xóa khi cần; nhạc đã tải xuống không bị ảnh hưởng.</string>
+    <string name="storage_cache_limit_summary">Giới hạn bộ nhớ đệm đã chọn: %1$s • Tối đa khả dụng: %2$s. Các mục cũ nhất sẽ bị xóa khi cần; nhạc đã tải xuống không bị ảnh hưởng.</string>
     <string name="storage_quality_note">Ảnh bìa dùng ảnh thu nhỏ khi dùng dữ liệu di động. Nếu ảnh bìa độ phân giải cao đã có trong bộ nhớ đệm, LastWave sẽ dùng lại mà không tải lại.</string>
     <string name="storage_clear_cache">Xóa bộ nhớ đệm</string>
     <string name="storage_clear_cache_title">Xóa ảnh bìa và âm thanh trong bộ nhớ đệm?</string>
@@ -241,7 +275,6 @@
     <string name="settings_backup_sub">Lưu toàn bộ dữ liệu của bạn vào một tệp</string>
     <string name="settings_restore">Khôi phục</string>
     <string name="settings_restore_sub">Tải bản sao lưu hoặc JSON danh sách phát</string>
-
     <string name="settings_section_about">Giới thiệu</string>
     <string name="settings_updates_support">Cập nhật &amp; Hỗ trợ</string>
     <string name="settings_more_from_us">Thêm từ chúng tôi</string>
@@ -251,7 +284,6 @@
     <string name="settings_source_code">Mã nguồn</string>
     <string name="settings_desktop_app">Tải ứng dụng Desktop</string>
     <string name="about_made_by">Được tạo bởi LastWave Team</string>
-
     <!-- Common dialog buttons -->
     <string name="common_cancel">Hủy</string>
     <string name="common_done">Xong</string>
@@ -272,11 +304,11 @@
     <string name="common_show_all">Hiện tất cả</string>
     <string name="common_hide_all">Ẩn tất cả</string>
     <string name="common_selected">Đã chọn</string>
-
     <!-- Home sections (Settings row + HomeSectionsScreen) -->
     <string name="settings_home_sections">Mục trên trang chủ</string>
     <string name="home_sections_visible">%1$d trên %2$d mục đang hiển thị</string>
     <string name="home_sections_show_all">Hiện tất cả</string>
+    <string name="home_sections_hide_all">Ẩn tất cả</string>
     <string name="home_sections_desc">Các mục bị ẩn sẽ biến mất khỏi tab Trang chủ. Các mục mới từ bản cập nhật sau sẽ vẫn hiển thị cho đến khi bạn ẩn chúng.</string>
     <string name="home_section_hero_title">Chào mừng</string>
     <string name="home_section_hero_sub">Lời chào và radio vô tận</string>
@@ -290,6 +322,8 @@
     <string name="home_section_taste_strip_sub">Radio nhanh theo thể loại và tâm trạng</string>
     <string name="home_section_discover_title">Khám phá nhạc mới</string>
     <string name="home_section_discover_sub">Đổi bài hát mới mỗi lần làm mới</string>
+    <string name="home_section_preview_queues_title">Hàng đợi xem trước</string>
+    <string name="home_section_preview_queues_sub">Các hàng đợi đã phát trước đó</string>
     <string name="home_section_quick_picks_title">Gợi ý nhanh</string>
     <string name="home_section_quick_picks_sub">Gợi ý nhanh phù hợp gu của bạn</string>
     <string name="home_section_because_title">Vì bạn nghe</string>
@@ -312,11 +346,8 @@
     <string name="home_section_charts_sub">Bảng xếp hạng hàng đầu</string>
     <string name="home_section_releases_title">Phát hành mới</string>
     <string name="home_section_releases_sub">Bài hát và album mới ra mắt</string>
-    <string name="home_section_friends_title">Bạn bè của bạn</string>
-    <string name="home_section_friends_sub">Hoạt động nghe nhạc của bạn bè</string>
     <string name="home_section_podcasts_title">Podcast</string>
     <string name="home_section_podcasts_sub">Chương trình podcast phổ biến</string>
-
     <!-- Downloads: custom folder + organization -->
     <string name="dl_folder">Thư mục tải xuống</string>
     <string name="dl_folder_desc">Các bản tải mới được lưu trong Music/. Tệp hiện có giữ nguyên vị trí và vẫn phát bình thường.</string>
@@ -370,7 +401,6 @@
     <string name="dl_struct_artist_album_singles_short">Nghệ sĩ/Album+Đĩa đơn</string>
     <string name="dl_struct_artist_album_singles_flat_title">Nghệ sĩ / Album (đĩa đơn để phẳng)</string>
     <string name="dl_struct_artist_album_singles_flat_short">Nghệ sĩ/Album (đĩa đơn phẳng)</string>
-
     <!-- Signal path dialog -->
     <string name="signal_title">Đường tín hiệu</string>
     <string name="signal_health">Tình trạng luồng</string>
@@ -383,6 +413,11 @@
     <string name="signal_grant_usb">Cấp quyền truy cập USB</string>
     <string name="signal_bit_perfect">BIT-PERFECT</string>
     <string name="signal_check_path">KIỂM TRA ĐƯỜNG TRUYỀN</string>
+    <string name="signal_mode_direct">TRỰC TIẾP</string>
+    <string name="signal_mode_direct_eq">TRỰC TIẾP + AutoEQ</string>
+    <string name="signal_mode_direct_bt">TRỰC TIẾP → BLUETOOTH</string>
+    <string name="signal_mode_mixer">BỘ TRỘN</string>
+    <string name="signal_mode_mixer_eq">BỘ TRỘN + AutoEQ</string>
     <string name="signal_resampled_dac">DAC ĐÃ LẤY MẪU LẠI (GIỚI HẠN PHẦN CỨNG 48kHz)</string>
     <string name="signal_shared_track">AudioTrack dùng chung</string>
     <string name="signal_direct_track">Đầu ra USB trực tiếp</string>
@@ -437,16 +472,16 @@
     <string name="signal_detail_usb_ok_plain">DAC USB — %1$s</string>
     <string name="signal_detail_usb_ok_accepts">DAC USB — %1$s • DAC chấp nhận %2$d Hz</string>
     <string name="signal_detail_usb_ok_rejects">DAC USB — %1$s • %2$d Hz không có trong mô tả DAC</string>
-
     <!-- Queue + notification accessibility -->
     <string name="queue_rearrange_hint">Nhấn giữ ⋮⋮ để sắp xếp lại</string>
     <string name="queue_drag_hint">Kéo để sắp xếp lại</string>
+    <string name="queue_clear_title">Xóa hàng đợi?</string>
+    <string name="queue_clear_message">Xóa tất cả bài hát ngoại trừ bài đang phát?</string>
     <string name="desc_shuffle">Ngẫu nhiên</string>
     <string name="desc_repeat">Lặp lại</string>
     <string name="desc_play_pause">Phát hoặc tạm dừng</string>
     <string name="desc_previous">Trước</string>
     <string name="desc_next">Tiếp theo</string>
-
     <string name="dialog_clear_all_title">Xóa toàn bộ dữ liệu?</string>
     <string name="dialog_clear_all_text">Thao tác này xóa thông tin đăng nhập, danh sách phát, bài hát đã tải và dữ liệu bộ nhớ đệm của bạn. Không thể hoàn tác.</string>
     <string name="dialog_clear_all_confirm">Xóa tất cả</string>
@@ -454,7 +489,6 @@
     <string name="dialog_disconnect_yt_text">Các danh sách phát đã được phản chiếu lên tài khoản của bạn vẫn còn ở đó, nhưng LastWave sẽ ngừng đồng bộ và quên kết nối.</string>
     <string name="dialog_logout_title">Đăng xuất khỏi Last.fm?</string>
     <string name="dialog_logout_text">Danh sách phát và dữ liệu bộ nhớ đệm của bạn sẽ được giữ lại.</string>
-
     <!-- Settings Search -->
     <string name="settings_search_hint">Tìm trong cài đặt…</string>
     <string name="settings_search_no_results">Không tìm thấy cài đặt nào cho “%1$s”</string>
@@ -479,6 +513,49 @@
     <string name="local_report_failed">Không thể lập chỉ mục %1$d tệp</string>
     <string name="local_report_unreachable">%1$d thư mục không còn truy cập được — hãy chọn lại</string>
     <string name="local_storage_used">Dung lượng dùng cho bài hát cục bộ: %1$s</string>
+    <string name="local_tab_songs">Bài hát</string>
+    <string name="local_tab_albums">Album</string>
+    <string name="local_tab_artists">Nghệ sĩ</string>
+    <string name="local_tab_folders">Thư mục</string>
+    <string name="local_tab_playlists">Danh sách phát</string>
+    <string name="local_sort_title">Tiêu đề</string>
+    <string name="local_sort_artist">Nghệ sĩ</string>
+    <string name="local_sort_album">Album</string>
+    <string name="local_sort_track_number">Số bài</string>
+    <string name="local_sort_added">Thứ tự đã thêm</string>
+    <string name="local_sort_format">Định dạng</string>
+    <string name="local_search_hint">Tìm bài hát, album, nghệ sĩ, thư mục…</string>
+    <string name="local_view_grid_cd">Chế độ xem lưới</string>
+    <string name="local_view_list_cd">Chế độ xem danh sách</string>
+    <string name="local_autoscan_title">Tự động quét âm thanh trên thiết bị</string>
+    <string name="local_autoscan_sub">Lập chỉ mục các thư mục nhạc MediaStore cùng với thư mục đã chọn</string>
+    <string name="local_filter_non_music_title">Bỏ qua đoạn ngắn &amp; âm thanh hệ thống</string>
+    <string name="local_filter_non_music_sub">Ẩn nhạc chuông, báo thức, ghi âm giọng nói &amp; đoạn dưới 30 giây</string>
+    <string name="local_grant_permission">Cho phép truy cập âm thanh</string>
+    <string name="local_permission_title">Cần quyền truy cập âm thanh thiết bị</string>
+    <string name="local_permission_sub">Cấp quyền truy cập âm thanh để tự động lập chỉ mục nhạc lưu trên điện thoại, hoặc chọn thư mục thủ công.</string>
+    <string name="local_manage_sources_cd">Thư mục &amp; cài đặt quét</string>
+    <string name="local_sources_sheet_title">Thư mục cục bộ &amp; quét</string>
+    <string name="local_offline_likes">Yêu thích ngoại tuyến</string>
+    <string name="local_offline_likes_sub">Các bản nhạc cục bộ yêu thích chỉ lưu trên thiết bị này</string>
+    <string name="local_offline_playlists">Danh sách phát ngoại tuyến</string>
+    <string name="local_new_playlist">Danh sách phát mới</string>
+    <string name="local_rename_playlist">Đổi tên danh sách phát</string>
+    <string name="local_delete_playlist">Xóa danh sách phát</string>
+    <string name="local_delete_playlist_confirm">Xóa danh sách phát ngoại tuyến “%1$s”? Các tệp âm thanh trên thiết bị của bạn sẽ vẫn được giữ nguyên.</string>
+    <string name="local_playlist_name_hint">Tên danh sách phát</string>
+    <string name="local_empty_tracks">Chưa có bài hát cục bộ nào</string>
+    <string name="local_empty_filtered">Không có kết quả nào khớp với tìm kiếm của bạn</string>
+    <string name="local_empty_offline_likes">Nhấn vào biểu tượng trái tim trên bất kỳ bài hát cục bộ nào để thêm vào Yêu thích ngoại tuyến.</string>
+    <string name="local_empty_offline_playlists">Tạo danh sách phát chỉ ngoại tuyến cho nhạc trên thiết bị của bạn.</string>
+    <string name="local_selected_count">Đã chọn %1$d</string>
+    <string name="local_play_next">Phát tiếp theo</string>
+    <string name="local_add_queue">Thêm vào hàng đợi</string>
+    <string name="local_like_offline">Thích ngoại tuyến</string>
+    <string name="local_remove_from_library">Gỡ bỏ</string>
+    <string name="local_remove_from_playlist">Gỡ khỏi danh sách phát ngoại tuyến</string>
+    <string name="local_select_all_cd">Chọn tất cả</string>
+    <string name="local_add_to_offline_playlist">Thêm vào danh sách phát ngoại tuyến</string>
     <!-- Fork: internal direct output (mixer bypass without a USB DAC) -->
     <string name="signal_label_internal">Đầu ra trực tiếp nội bộ</string>
     <string name="signal_detail_internal_resampled">Đầu ra cố định %2$d Hz — %1$d Hz được lấy mẫu lại trong ứng dụng (libsoxr)</string>
@@ -526,18 +603,25 @@
     <string name="settings_internal_direct_off">Tắt • Giống UAPP HiRes Direct, không cần DAC USB</string>
     <string name="settings_internal_direct_inactive">Đã bật, không hoạt động ở đây — %1$s</string>
     <string name="settings_internal_direct_enabled_toast">Đã bật đầu ra trực tiếp nội bộ — Bit-Perfect cũng được bật</string>
+    <string name="settings_qualcomm_direct">Qualcomm trực tiếp (thử nghiệm)</string>
+    <string name="settings_qualcomm_direct_on">Sử dụng API AudioTrack C++ riêng tư của Android (cờ DIRECT, 24-bit ở tần số gốc) với dự phòng tự động</string>
+    <string name="settings_qualcomm_direct_off">Tắt • Đường dẫn riêng tư thử nghiệm cho Qualcomm direct_pcm_out (Android 10+)</string>
+    <string name="settings_qualcomm_direct_needs_internal">Đang bật, chưa hoạt động cho đến khi bật Đầu ra trực tiếp nội bộ ở trên</string>
+    <string name="settings_qualcomm_direct_old">Yêu cầu Android 10 trở lên</string>
     <string name="settings_force_sw_volume">Âm lượng phần mềm (DAC USB)</string>
     <string name="settings_force_sw_volume_on">PCM được ứng dụng điều chỉnh tỉ lệ • mức phần cứng của DAC giữ ở 0 dB</string>
     <string name="settings_force_sw_volume_off">Dùng âm lượng phần cứng DAC khi có, nếu không thì dùng phần mềm</string>
+    <string name="signal_detail_internal_mixer_qualcomm_direct">Đã bỏ qua — Qualcomm direct_pcm_out được mở với AUDIO_OUTPUT_FLAG_DIRECT (không trộn, không lấy mẫu lại)</string>
     <string name="signal_detail_internal_mixer_direct_track">Đã bỏ qua — Android đã cấp đầu ra DIRECT (không trộn, không lấy mẫu lại)</string>
     <string name="signal_detail_internal_mixer_direct_unverified">Đã yêu cầu đầu ra trực tiếp — Android chưa xác nhận</string>
     <string name="signal_label_bt_codec">Codec Bluetooth</string>
     <string name="signal_detail_bt_codec">Được mã hóa lại bởi codec Bluetooth (LDAC, aptX…) sau khi bỏ qua — không bit-perfect đến tai nghe</string>
     <string name="internal_reason_mixed">Android đã trộn luồng trên đầu ra này — không có đường trực tiếp ở đây</string>
+    <string name="internal_reason_android_auto">Đã phát hiện Android Auto — đang dùng bộ trộn tiêu chuẩn (48 kHz / 16-bit)</string>
     <string name="signal_internal_backend_direct">Đầu ra DIRECT</string>
+    <string name="signal_internal_backend_qualcomm_direct">Qualcomm DIRECT</string>
     <string name="signal_usb_diag_copy">Sao chép chẩn đoán USB</string>
     <string name="signal_usb_diag_copied">Đã sao chép chẩn đoán USB — hãy dán vào tin nhắn</string>
-
     <!-- Track details sheet -->
     <string name="details_play_track">Phát bài hát</string>
     <string name="details_download">Tải xuống</string>
@@ -569,7 +653,7 @@
     <string name="details_stream_specs">Thông số luồng &amp; âm thanh</string>
     <string name="details_codec">Codec</string>
     <string name="details_resolution">Độ phân giải</string>
-    <string name="details_bitrate">Bitrate</string>
+    <string name="details_bitrate">Tốc độ bit</string>
     <string name="details_provider">Nguồn cung cấp</string>
     <string name="details_canvas_source">Canvas</string>
     <string name="details_canvas_none">Không có</string>
@@ -578,7 +662,6 @@
     <string name="details_status">Trạng thái</string>
     <string name="details_file_size">Kích thước tệp</string>
     <string name="details_file_path">Đường dẫn tệp</string>
-
     <!-- Track context menu + sleep timer -->
     <string name="menu_custom_sleep_timer">Hẹn giờ tắt tùy chỉnh</string>
     <string name="menu_minutes">Phút</string>
@@ -592,6 +675,20 @@
     <string name="menu_open_lastfm">Mở trong Last.fm</string>
     <string name="menu_copy_link">Sao chép liên kết</string>
     <string name="link_copied">Đã sao chép liên kết vào bộ nhớ tạm</string>
+    <string name="menu_copy_song">Sao chép bài hát</string>
+    <string name="menu_go_to_artist">Nghệ sĩ</string>
+    <string name="menu_go_to_album">Album</string>
+    <string name="account_menu_title">Điều khiển nhanh</string>
+    <string name="artist_sort_most_played">Nghe nhiều nhất</string>
+    <string name="artist_sort_recent">Gần đây</string>
+    <string name="artist_sort_known">Bài hát tôi biết</string>
+    <string name="pl_filter_all">Tất cả</string>
+    <string name="pl_filter_generated">Đã tạo</string>
+    <string name="pl_filter_ytmusic">YT Music</string>
+    <string name="pl_filter_spotify">Spotify</string>
+    <string name="pl_filter_imported">Đã nhập</string>
+    <string name="pl_filter_pinned">Đã ghim</string>
+    <string name="song_copied">Đã sao chép tên bài hát vào bộ nhớ tạm</string>
     <string name="menu_refresh_artwork">Làm mới ảnh bìa</string>
     <string name="menu_details_specs">Chi tiết &amp; thông số âm thanh</string>
     <string name="menu_dont_recommend">Không đề xuất lại</string>
@@ -621,9 +718,11 @@
     <string name="menu_quick_play_next">Phát tiếp theo</string>
     <string name="menu_quick_add_playlist">Thêm vào danh sách phát</string>
     <string name="menu_quick_jam">Jam</string>
+    <string name="menu_start_mix_short">Bắt đầu mix</string>
+    <string name="menu_audio_details">Chi tiết âm thanh</string>
+    <string name="menu_cast_short">Truyền</string>
     <string name="settings_jam_title">LastWave Jam</string>
     <string name="settings_jam_sub">Cùng nghe theo thời gian thực \u2022 Tạo phòng hoặc tham gia bằng mã</string>
-
     <!-- Playlists screen -->
     <string name="pl_sort_newest">Mới nhất trước</string>
     <string name="pl_sort_oldest">Cũ nhất trước</string>
@@ -672,11 +771,13 @@
     <string name="pl_regenerating">Đang tạo lại…</string>
     <string name="pl_format_csv_desc">Tương thích bảng tính</string>
     <string name="pl_format_m3u_desc">Tệp danh sách phát cho trình phát media</string>
-
     <!-- Playlist detail -->
     <string name="pd_search_hint">Tìm trong danh sách phát</string>
     <string name="pd_search_cd">Tìm trong danh sách phát</string>
     <string name="pd_options_cd">Tùy chọn danh sách phát</string>
+    <string name="pd_select_songs">Chọn bài hát</string>
+    <string name="pd_move_songs">Di chuyển</string>
+    <string name="pd_move_to">Di chuyển đến</string>
     <string name="pd_song_options_cd">Tùy chọn bài hát</string>
     <string name="pd_back_cd">Quay lại</string>
     <string name="pd_shuffle_cd">Ngẫu nhiên</string>
@@ -713,9 +814,10 @@
     <string name="pd_sync_yt">Đồng bộ lên YouTube Music</string>
     <string name="pd_syncing_yt">Đang đồng bộ lên YouTube Music</string>
     <string name="pd_delete_item">Xóa danh sách phát</string>
-
     <!-- Feed -->
     <string name="feed_home">Trang chủ</string>
+    <string name="feed_music_no_songs">Không có bài hát mới nào.</string>
+    <string name="feed_music_more_songs">Tải thêm bài hát</string>
     <string name="feed_greeting_morning">Chào buổi sáng</string>
     <string name="feed_greeting_afternoon">Chào buổi chiều</string>
     <string name="feed_greeting_evening">Chào buổi tối</string>
@@ -734,6 +836,7 @@
     <string name="feed_see_all">Xem tất cả</string>
     <string name="feed_discover">Khám phá nhạc mới</string>
     <string name="feed_discover_sub">Bài hát được chọn lọc phù hợp gu của bạn</string>
+    <string name="feed_discover_empty">Không có đề xuất nào</string>
     <string name="feed_fresh">Khám phá mới mẻ</string>
     <string name="feed_fresh_sub">Bài hát mới ngoài danh sách bạn thường nghe</string>
     <string name="feed_jump">Nghe tiếp</string>
@@ -752,8 +855,6 @@
     <string name="feed_trending_sub">Phổ biến nhất hiện nay • chạm vào thứ hạng để phát</string>
     <string name="feed_releases">Phát hành mới</string>
     <string name="feed_releases_sub">Bài hát và album mới ra mắt</string>
-    <string name="feed_friends">Bạn bè của bạn</string>
-    <string name="feed_friends_sub">Những người trong vòng kết nối nghe nhạc của bạn</string>
     <string name="feed_footer_default">Dành riêng cho bạn từ gu nhạc của bạn</string>
     <string name="feed_footer_updated">Cập nhật %1$s • Dành riêng cho bạn từ gu nhạc của bạn</string>
     <string name="feed_ago_min">%1$d phút trước</string>
@@ -768,17 +869,16 @@
     <string name="feed_open_artist_cd">Mở %1$s</string>
     <string name="feed_artist_radio">Radio nghệ sĩ</string>
     <string name="feed_shuffle_title_cd">Phát ngẫu nhiên %1$s</string>
+    <string name="feed_add_queue_title_cd">Thêm %1$s vào hàng đợi</string>
+    <string name="feed_added_to_queue_toast">Đã thêm %1$d bài hát vào hàng đợi</string>
     <string name="feed_search_music">Tìm nhạc</string>
-
     <!-- Home -->
     <string name="home_no_tracks">Chưa có bài hát nào</string>
-    <string name="home_switch_profile_cd">Chuyển hồ sơ</string>
     <string name="home_listen_time_cd">Tổng thời gian nghe ước tính</string>
     <string name="home_view_genres_cd">Xem thể loại</string>
     <string name="home_menu_cd">Menu</string>
     <string name="home_play">Phát</string>
     <string name="home_mix">Mix</string>
-
     <!-- Generate -->
     <string name="gen_mode_top">Bài hát hàng đầu</string>
     <string name="gen_mode_top_desc">Những bài bạn nghe nhiều nhất mọi thời đại</string>
@@ -825,39 +925,34 @@
     <string name="gen_artist_name_hint">Tên nghệ sĩ…</string>
     <string name="gen_load_top_tracks">Tải bài hát hàng đầu của tôi</string>
     <string name="gen_load_top_artists">Tải nghệ sĩ hàng đầu của tôi</string>
-
     <!-- Search -->
     <string name="search_cd">Tìm kiếm</string>
     <string name="search_clear_cd">Xóa</string>
     <string name="search_voice_cd">Tìm bằng giọng nói</string>
     <string name="search_voice_prompt">Hãy nói tên bài hát, nghệ sĩ hoặc album để tìm kiếm</string>
     <string name="search_voice_unavailable">Thiết bị này không hỗ trợ tìm kiếm bằng giọng nói.</string>
-    <string name="search_hint_users">Tìm người dùng Last.fm…</string>
     <string name="search_hint_yt">Tìm trên YouTube Music…</string>
+    <string name="search_hint_local">Tìm bài hát, album, nghệ sĩ cục bộ…</string>
     <string name="search_tab_tracks">Bài hát</string>
+    <string name="search_tab_local">Trên máy</string>
     <string name="search_tab_podcasts">Podcast</string>
     <string name="search_tab_artists">Nghệ sĩ</string>
     <string name="search_tab_albums">Album</string>
     <string name="search_tab_playlists">Danh sách phát</string>
-    <string name="search_tab_users">Người dùng</string>
     <string name="search_recent">Tìm kiếm gần đây</string>
     <string name="search_clear_all">Xóa tất cả</string>
     <string name="search_explore">Khám phá thể loại &amp; tâm trạng</string>
     <string name="search_no_results">Không tìm thấy kết quả nào cho “%1$s”</string>
     <string name="search_insert_cd">Chèn vào thanh tìm kiếm</string>
     <string name="search_remove_cd">Xóa khỏi lịch sử</string>
-    <string name="search_follow_cd">Theo dõi %1$s trên Last.fm</string>
-    <string name="search_unfollow_cd">Bỏ theo dõi %1$s trên Last.fm</string>
     <string name="search_open_playlist_cd">Mở danh sách phát</string>
     <string name="search_play_top_cd">Phát kết quả hàng đầu</string>
-
     <!-- Feed playlist detail -->
     <string name="fpd_opening">Đang mở danh sách phát…</string>
     <string name="fpd_retry">Thử lại</string>
     <string name="fpd_loading_more">Đang tải các bài hát còn lại…</string>
     <string name="fpd_incomplete">Danh sách phát chưa đầy đủ • Thử lại</string>
     <string name="fpd_track_options_cd">Tùy chọn bài hát</string>
-
     <!-- Add-to-playlist duplicate dialogs -->
     <string name="add_dup_single_title">Bài hát đã có trong danh sách phát</string>
     <string name="add_dup_single_text">%1$s của %2$s đã có trong %3$s. Bạn có thể giữ nguyên danh sách phát hoặc thêm một bản sao nữa.</string>
@@ -874,9 +969,9 @@
     <string name="player_seek_back_cd">Tua lại</string>
     <string name="player_seek_fwd_cd">Tua tới</string>
     <string name="player_show_lyrics_cd">Hiện lời bài hát</string>
+    <string name="player_mini_lyrics_open_cd">Mở toàn bộ lời bài hát</string>
     <string name="player_delete_cd">Xóa</string>
     <string name="player_menu_cd">Menu</string>
-
     <!-- Downloads screen -->
     <string name="dl_cancel_all">Hủy tất cả (%1$d)</string>
     <string name="dl_options_cd">Tùy chọn</string>
@@ -908,20 +1003,24 @@
     <string name="dl_add_queue">Thêm vào hàng đợi</string>
     <string name="dl_view_artist">Xem nghệ sĩ (%1$s)</string>
     <string name="dl_view_album">Xem album (%1$s)</string>
-
     <!-- Provider modules screen -->
     <string name="mod_addon_url">URL addon</string>
     <string name="mod_test_cd">Kiểm tra kết nối</string>
+    <string name="mod_test">Kiểm tra</string>
     <string name="mod_edit_cd">Sửa URL addon</string>
     <string name="mod_remove_cd">Gỡ addon</string>
-
+    <string name="mod_move_up_cd">Chuyển lên</string>
+    <string name="mod_move_down_cd">Chuyển xuống</string>
+    <string name="mod_addon_race">Đua tốc độ</string>
+    <string name="mod_addon_race_desc">Gửi yêu cầu tới mọi tiện ích cùng lúc; tiện ích nào có bài hát trước sẽ phát</string>
+    <string name="mod_addon_order">Theo thứ tự</string>
+    <string name="mod_addon_order_desc">Các tiện ích được hỏi lần lượt theo thứ tự ở trên</string>
     <!-- External playlist import -->
     <string name="imp_clear_cd">Xóa</string>
     <string name="imp_paste_cd">Dán</string>
     <string name="imp_reading">Đang đọc danh sách phát…</string>
     <string name="imp_preview">Xem trước</string>
     <string name="dl_albums_count">Album (%1$d)</string>
-
     <!-- Settings dialogs -->
     <string name="set_scrobble_title">Bật scrobble</string>
     <string name="set_scrobble_pass">Mật khẩu Last.fm</string>
@@ -932,7 +1031,7 @@
     <string name="set_xfade_12">12 giây (Dài)</string>
     <string name="set_lfm_connect">Kết nối Last.fm</string>
     <string name="set_lfm_apikey">Khóa API (32 ký tự)</string>
-    <string name="set_lfm_secret">Shared secret</string>
+    <string name="set_lfm_secret">Mã bí mật dùng chung</string>
     <string name="set_lfm_save">Lưu khóa</string>
     <string name="set_lfm_remove">Gỡ</string>
     <string name="set_lfm_key_label">Khóa API</string>
@@ -972,7 +1071,7 @@
     <string name="set_loud_row_off">Tắt • Phát các bài có thẻ ở mức gốc</string>
     <string name="set_clarity_title">Cấu hình đầu ra Clarity</string>
     <string name="set_clarity_desc">Điều chỉnh chuỗi Studio Master Clarity theo đầu ra. Reference là đường cong gốc chưa chỉnh sửa.</string>
-    <string name="set_preset_reference">Reference</string>
+    <string name="set_preset_reference">Tham chiếu</string>
     <string name="set_preset_reference_desc">Đường cong gốc chưa chỉnh sửa; mọi mức điều chỉnh của từng tầng là 0 dB.</string>
     <string name="set_preset_speaker">Loa</string>
     <string name="set_preset_speaker_desc">Giảm độ nâng sub-bass (-1.5 dB) và dải air nhẹ hơn (-0.5 dB) cho loa nhỏ.</string>
@@ -995,6 +1094,9 @@
     <string name="set_discord_title">Discord Rich Presence</string>
     <string name="set_discord_on">Bật • bài hát, chất lượng và ảnh bìa hiển thị trên hồ sơ Discord của bạn</string>
     <string name="set_discord_off">Tắt • LastWave không hiển thị trên hồ sơ Discord của bạn</string>
+    <string name="set_discord_paused_title">Hiển thị khi tạm dừng</string>
+    <string name="set_discord_paused_on">Bật • thẻ Tạm dừng hiển thị tối đa 10 phút</string>
+    <string name="set_discord_paused_off">Tắt • thẻ biến mất ngay khi bạn tạm dừng</string>
     <string name="set_tg_sub">Tham gia @clashprojects trên Telegram</string>
     <string name="set_discord_support">Hỗ trợ Discord</string>
     <string name="set_discord_support_sub">Tham gia cộng đồng Discord của chúng tôi</string>
@@ -1047,6 +1149,23 @@
     <string name="set_cat_yt_sub">Kết nối tài khoản, đồng bộ thư viện 24/7, Kênh, Lịch sử</string>
     <string name="set_cat_spotify">Spotify</string>
     <string name="set_cat_spotify_sub">Kết nối tài khoản, Canvas, Nhập danh sách phát &amp; đồng bộ Bài hát đã thích</string>
+    <string name="set_cat_scrobblers">Trình scrobble</string>
+    <string name="set_cat_scrobblers_sub">ListenBrainz, Libre.fm &amp; Last.fm</string>
+    <string name="set_scrobbler_lb_desc">Scrobble bằng token người dùng của bạn. Địa chỉ máy chủ là tùy chọn cho các dịch vụ tương thích như Maloja hoặc Koito.</string>
+    <string name="set_scrobbler_lf_desc">Đăng nhập vào Libre.fm hoặc máy chủ GNU FM của bạn. Mật khẩu chỉ dùng để đăng nhập và không bao giờ được lưu.</string>
+    <string name="set_scrobbler_token">Token người dùng</string>
+    <string name="set_scrobbler_username">Tên người dùng</string>
+    <string name="set_scrobbler_password">Mật khẩu</string>
+    <string name="set_scrobbler_server">Máy chủ (tùy chọn)</string>
+    <string name="set_scrobbler_get_token">Lấy token ListenBrainz của bạn</string>
+    <string name="set_scrobbler_connect">Kết nối %1$s</string>
+    <string name="set_scrobbler_connecting">Đang cập nhật kết nối %1$s…</string>
+    <string name="set_scrobbler_connected">Đã kết nối với tên %1$s</string>
+    <string name="set_scrobbler_not_connected">Chưa kết nối</string>
+    <string name="set_scrobbler_disconnect_title">Ngắt kết nối %1$s?</string>
+    <string name="set_scrobbler_disconnect_text">Lượt nghe mới sẽ ngừng đồng bộ lên tài khoản này. Lịch sử nghe của bạn vẫn được giữ trên dịch vụ.</string>
+    <string name="set_scrobbler_error">Không thể cập nhật kết nối này. Vui lòng thử lại.</string>
+    <string name="set_scrobbler_browser_error">Không có trình duyệt để mở trang lấy token</string>
     <string name="set_cat_lfm">Last.fm</string>
     <string name="set_cat_lfm_sub">Kết nối tài khoản, đồng bộ scrobble &amp; thông tin API</string>
     <string name="set_cat_lib">Thư viện &amp; Nội dung</string>
@@ -1100,7 +1219,6 @@
     <string name="set_yt_shown_partial">Hiển thị %1$d trên %2$d danh sách phát của tài khoản</string>
     <string name="set_selected_cd">Đã chọn</string>
     <string name="set_disconnect_cd">Ngắt kết nối</string>
-
     <!-- YouTube playlist import -->
     <string name="ytimp_title">Nhập danh sách phát</string>
     <string name="ytimp_sub">YouTube Music, liên kết &amp; tệp CSV</string>
@@ -1131,46 +1249,7 @@
     <string name="ytimp_fail">Nhập thất bại: %1$s</string>
     <string name="ytimp_type_fail">Nhập %1$s thất bại: %2$s</string>
     <string name="ytimp_type_rom">ROM này không hỗ trợ nhập %1$s</string>
-
-    <!-- Friend profile -->
-    <string name="fr_open_lfm_cd">Mở hồ sơ Last.fm</string>
-    <string name="fr_pin_cd">Ghim bạn bè</string>
-    <string name="fr_unpin_cd">Bỏ ghim bạn bè</string>
-    <string name="fr_loading">Đang tải hồ sơ của %1$s</string>
-    <string name="fr_load_fail">Không thể tải hồ sơ của bạn bè</string>
-    <string name="fr_load_error">Tải hồ sơ của bạn bè thất bại</string>
-    <string name="fr_tab_recent">Gần đây</string>
-    <string name="fr_tab_tracks">Bài hát hàng đầu</string>
-    <string name="fr_tab_artists">Nghệ sĩ hàng đầu</string>
-    <string name="fr_empty_recent">Không tìm thấy scrobble gần đây nào của người bạn này.</string>
-    <string name="fr_empty_tracks">Không có bài hát hàng đầu nào trong khoảng thời gian này.</string>
-    <string name="fr_empty_artists">Không có nghệ sĩ hàng đầu nào của người bạn này.</string>
-    <string name="fr_period_all">Tổng thể</string>
-    <string name="fr_period_7d">7 ngày</string>
-    <string name="fr_period_30d">30 ngày</string>
-    <string name="fr_badge_plays">%1$d lượt phát</string>
-    <string name="fr_badge_lfm">Bạn bè Last.fm</string>
-    <string name="fr_listen_along">Nghe cùng</string>
     <string name="fr_start_mix">Bắt đầu Mix</string>
-    <string name="fr_time_now">Vừa xong</string>
-    <string name="fr_time_min">%1$d phút trước</string>
-    <string name="fr_time_hour">%1$d giờ trước</string>
-    <string name="fr_time_yesterday">Hôm qua</string>
-    <string name="fr_time_day">%1$d ngày trước</string>
-    <string name="fr_date">%1$d %2$s</string>
-    <string name="fr_month_jan">Th1</string>
-    <string name="fr_month_feb">Th2</string>
-    <string name="fr_month_mar">Th3</string>
-    <string name="fr_month_apr">Th4</string>
-    <string name="fr_month_may">Th5</string>
-    <string name="fr_month_jun">Th6</string>
-    <string name="fr_month_jul">Th7</string>
-    <string name="fr_month_aug">Th8</string>
-    <string name="fr_month_sep">Th9</string>
-    <string name="fr_month_oct">Th10</string>
-    <string name="fr_month_nov">Th11</string>
-    <string name="fr_month_dec">Th12</string>
-
     <!-- Lyrics views -->
     <string name="ly_word_sync">ĐỒNG BỘ TỪNG TỪ</string>
     <string name="ly_line_sync">ĐỒNG BỘ TỪNG DÒNG</string>
@@ -1182,8 +1261,32 @@
     <string name="ly_no_vocals">Bài hát này không có lời hát.</string>
     <string name="ly_no_synced">Không tìm thấy lời đồng bộ cho bài hát này.</string>
     <string name="ly_retry">Thử lại</string>
+    <string name="ly_signature_credit">Lời bài hát bởi %1$s</string>
+    <string name="ly_signature_not_found">Không tìm thấy lời bài hát, %1$s</string>
+    <string name="ly_signature_not_found_hint">Ca từ bài này hơi ngại ngùng, nhưng âm nhạc thì không.</string>
+    <string-array name="ly_signature_loading">
+        <item>Đang tìm lời bài hát…</item>
+        <item>Đang săn lùng từng câu chữ…</item>
+        <item>Đang chuẩn bị từng đoạn lời…</item>
+        <item>Đang pha chế lời bài hát…</item>
+        <item>Đang bắt sóng từng câu hát…</item>
+        <item>Đang căn chỉnh câu mở đầu…</item>
+        <item>Đang hỏi xin các nguồn lời bài hát…</item>
+        <item>Đang làm nóng sân khấu…</item>
+    </string-array>
+    <string-array name="ly_signature_address">
+        <item>Ngài</item>
+        <item>Đồng chí</item>
+        <item>Sư phụ</item>
+        <item>Lãnh chúa</item>
+        <item>Thuyền trưởng</item>
+        <item>Thủ lĩnh</item>
+        <item>Nhạc trưởng</item>
+        <item>Điện hạ</item>
+        <item>Huyền thoại</item>
+        <item>Sếp</item>
+    </string-array>
     <string name="ly_size_cd">Chỉnh cỡ chữ lời bài hát</string>
-
     <!-- Artist detail -->
     <string name="art_verified_cd">Nghệ sĩ đã xác minh</string>
     <string name="art_shuffle_cd">Phát ngẫu nhiên nghệ sĩ</string>
@@ -1199,7 +1302,6 @@
     <string name="art_type_album">Album</string>
     <string name="art_type_single">Đĩa đơn</string>
     <string name="art_type_ep">EP</string>
-
     <!-- Album detail -->
     <string name="alb_shuffle_cd">Phát ngẫu nhiên album</string>
     <string name="alb_play_cd">Phát album</string>
@@ -1207,7 +1309,6 @@
     <string name="alb_empty">Hiện chưa có bài hát nào được liệt kê cho album này — hãy thử lại sau.</string>
     <string name="alb_load_fail">Không thể tải thông tin album</string>
     <string name="alb_save_fail">Không thể lưu album. Hãy thử lại.</string>
-
     <!-- New releases -->
     <string name="nr_title">Phát hành mới</string>
     <string name="nr_sub">Tìm bản phát hành mới</string>
@@ -1215,21 +1316,26 @@
     <string name="nr_empty">Không tìm thấy bản phát hành mới nào</string>
     <string name="nr_empty_hint">Kéo xuống hoặc chạm làm mới để kiểm tra lại.</string>
     <string name="nr_more_fail">Không thể tải thêm bản phát hành. Thử lại</string>
-
     <!-- Genres -->
     <string name="ge_title">Thể loại của bạn</string>
     <string name="ge_sub">Thể loại của bạn</string>
     <string name="ge_empty">Chưa có dữ liệu thể loại</string>
+    <string name="ge_glance">Gu nhạc của bạn trong nháy mắt</string>
+    <string name="ge_leading_genre">Thể loại dẫn đầu</string>
+    <string name="ge_relative_strength">Mức độ so với thể loại nghe nhiều nhất</string>
+    <string name="ge_beyond_top">Ngoài thể loại hàng đầu của bạn</string>
+    <string name="ge_strength_percent">%1$d%%</string>
+    <string name="ge_updating">Đang cập nhật thể loại</string>
     <string name="ge_tracks">Bài hát của bạn</string>
     <string name="ge_discover">Khám phá thêm</string>
     <string name="ge_no_tracks">Không tìm thấy bài hát nào</string>
-
     <!-- Login -->
     <string name="login_tagline">Âm nhạc của bạn, theo cách của bạn — được hỗ trợ bởi YouTube Music</string>
     <string name="login_yt">Đăng nhập bằng YouTube Music</string>
     <string name="login_guest">Tiếp tục với tư cách khách</string>
     <string name="login_guest_desc">Chế độ khách hoạt động hoàn toàn ngoại tuyến với đề xuất cục bộ. Bạn có thể kết nối Last.fm bất cứ lúc nào trong Cài đặt để đồng bộ scrobble.</string>
     <string name="login_restore">Khôi phục bản sao lưu</string>
+    <string name="login_prefs_reset">Cài đặt của bạn đã bị đặt lại sau sự cố. Nhấn Khôi phục bản sao lưu để lấy lại từ tệp sao lưu của bạn.</string>
     <string name="login_downloads">Mở nhạc tải xuống ngoại tuyến</string>
     <string name="ly_source_cd">Đổi nguồn lời bài hát</string>
     <string name="ly_source_title">Nguồn lời bài hát</string>
@@ -1237,8 +1343,6 @@
     <string name="ly_try_another_source">Thử nguồn khác</string>
     <string name="ly_try_another_source_sub">Loại trừ nguồn hiện tại và tìm lời từ các nguồn khác</string>
     <string name="ly_source_all_header">Hoặc chọn trực tiếp một nguồn</string>
-
-
     <!-- Lyrics Share -->
     <string name="lyshare_title">Chia sẻ lời bài hát</string>
     <string name="lyshare_select_lyrics">Chọn lời bài hát</string>
@@ -1265,7 +1369,7 @@
     <string name="lyshare_color_white">Trắng</string>
     <string name="lyshare_color_black">Đen</string>
     <string name="lyshare_color_accent">Màu nhấn</string>
-    <string name="lyshare_color_brand">LastWave Lime</string>
+    <string name="lyshare_color_brand">Xanh chanh LastWave</string>
     <string name="lyshare_accessibility_line_selected">Đã chọn, dòng %1$d trên %2$d</string>
     <string name="lyshare_accessibility_line_unselected">Dòng %1$d trên %2$d</string>
     <!-- Remaining screen strings -->
@@ -1287,7 +1391,6 @@
     <string name="ytlogin_continue">Tiếp tục</string>
     <string name="ytlogin_verifying">Đang xác minh…</string>
     <string name="ytlogin_signed_in">Tôi đã đăng nhập</string>
-
     <!-- Signal path dialog -->
     <string name="sig_node_source">Nguồn</string>
     <string name="sig_node_dsp">DSP</string>
@@ -1297,10 +1400,10 @@
     <string name="sig_eq">Bộ cân bằng âm</string>
     <string name="sig_tone">Âm sắc</string>
     <string name="sig_tone_off">Tắt âm sắc</string>
-    <string name="sig_crossfade">Crossfade</string>
+    <string name="sig_crossfade">Chuyển tiếp mượt</string>
     <string name="sig_buffers">Bộ đệm</string>
     <string name="sig_latency">Độ trễ</string>
-    <string name="sig_preamp">Preamp</string>
+    <string name="sig_preamp">Tiền khuếch đại</string>
     <string name="sig_flags">Cờ</string>
     <string name="sig_eq_off">Tắt EQ • Cân bằng (0%)</string>
     <string name="sig_eq_mode">Chế độ cân bằng âm: đồ họa (10 dải)</string>
@@ -1308,7 +1411,6 @@
     <string name="sig_xfade_off">Không mờ dần / Crossfade ngắn</string>
     <string name="sig_buffers_value">2x (50 ms, %1$d audioframe)</string>
     <string name="sig_ms_value">%1$d ms</string>
-
     <string name="settings_section_content">Nội dung</string>
     <string name="settings_podcasts">Podcast</string>
     <string name="settings_podcasts_sub_on">Hiện kệ podcast, trang chương trình và tìm kiếm tập</string>
@@ -1328,7 +1430,6 @@
     <string name="podcast_resume">Tiếp tục</string>
     <string name="podcast_play_latest">Phát tập mới nhất</string>
     <string name="podcast_progress_fraction">Đã phát %1$d%%</string>
-
     <!-- AutoEQ -->
     <string name="autoeq_title">AutoEQ</string>
     <string name="autoeq_row_off">Tắt \u2022 Hiệu chỉnh tai nghe của bạn bằng cơ sở dữ liệu AutoEQ</string>
@@ -1346,12 +1447,12 @@
     <string name="autoeq_target_hint">Các mục tiêu khác được áp dụng dưới dạng chênh lệch so với mục tiêu kiểu Harman của phòng thí nghiệm, rồi khớp lại.</string>
     <string name="autoeq_target_default">Mục tiêu phòng thí nghiệm (mặc định AutoEQ)</string>
     <string name="autoeq_target_iem_suffix">(IEM)</string>
-    <string name="autoeq_bass">Bass</string>
+    <string name="autoeq_bass">Âm trầm</string>
     <string name="autoeq_tilt">Độ nghiêng</string>
     <string name="autoeq_filters_title">EQ tham số</string>
     <string name="autoeq_filters_hint">Chạm vào bộ lọc để chỉnh sửa. Mọi thay đổi sẽ chuyển sang Tùy chỉnh.</string>
     <string name="autoeq_manual_start">Bắt đầu EQ thủ công</string>
-    <string name="autoeq_preamp">Preamp</string>
+    <string name="autoeq_preamp">Tiền khuếch đại</string>
     <string name="autoeq_preamp_auto">Tự động</string>
     <string name="autoeq_frequency">Tần số</string>
     <string name="autoeq_gain">Độ lợi</string>
@@ -1376,11 +1477,23 @@
     <string name="autoeq_msg_loaded">Đã áp dụng hồ sơ AutoEQ</string>
     <string name="autoeq_msg_download_failed">Không thể tải hồ sơ này</string>
     <string name="autoeq_msg_device_saved">Đã lưu hồ sơ cho thiết bị này</string>
+    <string name="autoeq_import">Nhập</string>
+    <string name="autoeq_export">Xuất</string>
+    <string name="autoeq_import_title">Nhập Parametric EQ</string>
+    <string name="autoeq_import_hint">Dán văn bản Equalizer APO / AutoEQ / SquigLink</string>
+    <string name="autoeq_import_clipboard">Dán từ bộ nhớ tạm</string>
+    <string name="autoeq_import_file">Mở tệp</string>
+    <string name="autoeq_import_apply">Áp dụng</string>
+    <string name="autoeq_import_error">Định dạng EQ không hợp lệ. Cần định dạng Equalizer APO hoặc AutoEQ ParametricEQ.txt.</string>
+    <string name="autoeq_export_copied">Đã sao chép Parametric EQ vào bộ nhớ tạm</string>
+    <string name="autoeq_export_share">Chia sẻ Parametric EQ</string>
+    <string name="autoeq_freq_label">Tần số (Hz)</string>
+    <string name="autoeq_gain_label">Độ lợi (dB)</string>
+    <string name="autoeq_q_label">Q</string>
     <string name="signal_label_autoeq">AutoEQ</string>
     <string name="signal_detail_autoeq">LastWave áp dụng hiệu chỉnh (làm thay đổi mẫu âm, bộ trộn Android vẫn bị bỏ qua)</string>
     <string name="signal_verdict_direct_eq">Đã bỏ qua bộ trộn Android. LastWave áp dụng hiệu chỉnh AutoEQ của bạn, sau đó mẫu âm đi thẳng đến HAL.</string>
     <string name="signal_direct_eq">TRỰC TIẾP + EQ</string>
-
     <!-- Recommendations -->
     <string name="settings_section_recommendations">Đề xuất</string>
     <string name="settings_recommendations_title">Nguồn đề xuất</string>
@@ -1398,4 +1511,24 @@
     <string name="spotify_playlists_section_title">Spotify</string>
     <string name="spotify_liked_songs_title">Bài hát đã thích</string>
     <string name="spotify_liked_songs_sub">Mục thích trên Spotify của bạn</string>
+    <string name="recognize_music">Nhận diện nhạc</string>
+    <string name="recognize_listening">Đang nghe…</string>
+    <string name="recognize_listening_hint">Đưa điện thoại lại gần nguồn phát nhạc</string>
+    <string name="recognize_identifying">Đang nhận diện…</string>
+    <string name="recognize_cancel">Hủy</string>
+    <string name="recognize_close">Đóng</string>
+    <string name="recognize_search">Tìm trong LastWave</string>
+    <string name="recognize_error_playback">Bài hát này không thể mở được. Hãy kiểm tra kết nối của bạn và thử lại.</string>
+    <string name="recognize_retry">Thử lại</string>
+    <string name="recognize_open_settings">Mở cài đặt</string>
+    <string name="recognize_error_permission">Cần quyền truy cập micro để nghe nhạc.</string>
+    <string name="recognize_error_mic">Micro hiện không khả dụng. Hãy đóng các ứng dụng khác đang dùng micro rồi thử lại.</string>
+    <string name="recognize_error_silence">Không nghe thấy âm thanh nào. Hãy tăng âm lượng hoặc đưa lại gần hơn rồi thử lại.</string>
+    <string name="recognize_error_no_match">Không thể nhận diện bài hát này. Hãy đưa lại gần nguồn nhạc hơn rồi thử lại.</string>
+    <string name="recognize_error_rate_limited">Quá nhiều lần thử. Vui lòng đợi một lát rồi thử lại.</string>
+    <string name="recognize_error_network">Không thể kết nối đến dịch vụ nhận diện. Hãy kiểm tra kết nối mạng rồi thử lại.</string>
+    <string name="set_cat_wear">Wear OS</string>
+    <string name="set_cat_wear_sub">Phát từ xa và danh sách phát đã chọn</string>
+    <string name="settings_crash_reporting">Báo cáo sự cố</string>
+    <string name="settings_crash_reporting_sub">Gửi báo cáo sự cố và lỗi tới Sentry để giúp khắc phục lỗi</string>
 </resources>

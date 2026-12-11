@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="release_notifications_channel">Нова музичка издања</string>
+    <string name="release_notifications_description">Свежа музика из вашег фида нових издања на сервису YouTube Music</string>
+    <string name="release_notifications_title">Изашла је нова музика</string>
+</resources>

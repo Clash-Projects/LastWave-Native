@@ -2,8 +2,8 @@
 
 package com.lastwave.app.ui.player
 
-import androidx.compose.material.icons.outlined.AddCircleOutline
-import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.rounded.AddCircleOutline
+import androidx.compose.material.icons.rounded.CheckCircle
 import com.lastwave.app.data.playlist.isLikedIn
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.border
@@ -27,7 +27,7 @@ import com.lastwave.app.playback.haptics.MusicHapticsConfig
 import com.lastwave.app.playback.haptics.MusicHapticsEngineMode
 import com.lastwave.app.playback.haptics.MusicHapticsIntensity
 import com.lastwave.app.playback.haptics.MusicHapticsMode
-import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.animateContentSize
@@ -125,47 +125,45 @@ import coil.compose.AsyncImage
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ArrowBack
-import androidx.compose.material.icons.filled.AllInclusive
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Remove
-import androidx.compose.material.icons.filled.ClearAll
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.DeleteOutline
-import androidx.compose.material.icons.filled.DragHandle
-import androidx.compose.material.icons.filled.ErrorOutline
-import androidx.compose.material.icons.filled.ExpandMore
-import androidx.compose.material.icons.filled.FastForward
-import androidx.compose.material.icons.filled.FastRewind
-import androidx.compose.material.icons.filled.FormatQuote
-import androidx.compose.material.icons.filled.Favorite
-import androidx.compose.material.icons.filled.GraphicEq
-import androidx.compose.material.icons.filled.Headphones
-import androidx.compose.material.icons.filled.MoreVert
-import androidx.compose.material.icons.filled.Lock
-import androidx.compose.material.icons.filled.LockOpen
-import androidx.compose.material.icons.filled.MusicNote
-import androidx.compose.material.icons.filled.Pause
-import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material.icons.filled.PlaylistAdd
-import androidx.compose.material.icons.filled.QueueMusic
-import androidx.compose.material.icons.filled.Repeat
-import androidx.compose.material.icons.filled.RepeatOne
-import androidx.compose.material.icons.filled.Shuffle
-import androidx.compose.material.icons.filled.SkipNext
-import androidx.compose.material.icons.filled.SkipPrevious
-import androidx.compose.material.icons.filled.Timer
-import androidx.compose.material.icons.filled.Visibility
-import androidx.compose.material.icons.filled.Lock
-import androidx.compose.material.icons.filled.LockOpen
-import androidx.compose.material.icons.filled.RestartAlt
-import androidx.compose.material.icons.filled.VolumeMute
-import androidx.compose.material.icons.filled.VolumeUp
-import androidx.compose.material.icons.filled.SmartDisplay
-import androidx.compose.material.icons.filled.AutoAwesome
-import androidx.compose.material.icons.filled.Tune
-import androidx.compose.material.icons.automirrored.filled.ArrowForwardIos
-import androidx.compose.material.icons.outlined.FavoriteBorder
+import androidx.compose.material.icons.rounded.ArrowBack
+import androidx.compose.material.icons.rounded.AllInclusive
+import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.Remove
+import androidx.compose.material.icons.rounded.ClearAll
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.DeleteOutline
+import androidx.compose.material.icons.rounded.DragHandle
+import androidx.compose.material.icons.rounded.ErrorOutline
+import androidx.compose.material.icons.rounded.ExpandMore
+import androidx.compose.material.icons.rounded.FastForward
+import androidx.compose.material.icons.rounded.FastRewind
+import androidx.compose.material.icons.rounded.FormatQuote
+import androidx.compose.material.icons.rounded.Favorite
+import androidx.compose.material.icons.rounded.GraphicEq
+import androidx.compose.material.icons.rounded.Headphones
+import androidx.compose.material.icons.rounded.MoreVert
+import androidx.compose.material.icons.rounded.Lock
+import androidx.compose.material.icons.rounded.LockOpen
+import androidx.compose.material.icons.rounded.MusicNote
+import androidx.compose.material.icons.rounded.Pause
+import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material.icons.rounded.PlaylistAdd
+import androidx.compose.material.icons.rounded.QueueMusic
+import androidx.compose.material.icons.rounded.Repeat
+import androidx.compose.material.icons.rounded.RepeatOne
+import androidx.compose.material.icons.rounded.Shuffle
+import androidx.compose.material.icons.rounded.SkipNext
+import androidx.compose.material.icons.rounded.SkipPrevious
+import androidx.compose.material.icons.rounded.Timer
+import androidx.compose.material.icons.rounded.Visibility
+import androidx.compose.material.icons.rounded.RestartAlt
+import androidx.compose.material.icons.rounded.VolumeMute
+import androidx.compose.material.icons.rounded.VolumeUp
+import androidx.compose.material.icons.rounded.SmartDisplay
+import androidx.compose.material.icons.rounded.AutoAwesome
+import androidx.compose.material.icons.rounded.Tune
+import androidx.compose.material.icons.automirrored.rounded.ArrowForwardIos
+import androidx.compose.material.icons.rounded.FavoriteBorder
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -295,7 +293,6 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.combine
-import androidx.compose.material.icons.filled.Timer
 import com.lastwave.app.ui.common.ExpressiveInlineLoadingIndicator
 import com.lastwave.app.ui.common.ExpressiveMotion
 import com.lastwave.app.ui.common.PlaylistCover
@@ -339,7 +336,7 @@ import kotlin.math.roundToInt
 
 /**
  * Dynamic ambient lyrics background overlay.
- * Derives colors strictly from the track cover-art palette (ambientColor, ambientCompanion, ambientDeep).
+ * Uses the single cover-art accent at different opacities.
  * Slowly modulates the atmospheric orbs line-by-line as lyrics advance, ensuring:
  *  1. Micro-shifts: consecutive lines maintain cohesive color harmony with very subtle, gentle differentiation.
  *  2. Zero visibility issues: controlled luminance and dark base keep synchronized text crisp and clear.
@@ -352,8 +349,6 @@ internal fun LyricsDynamicAmbientBackdrop(
     progressState: StateFlow<PlaybackProgressState>,
     lyricsOffsetMs: Long,
     ambientColor: Color,
-    ambientCompanion: Color,
-    ambientDeep: Color,
     bgWidth: Float,
     bgHeight: Float,
     bgMaxDimension: Float,
@@ -388,30 +383,6 @@ internal fun LyricsDynamicAmbientBackdrop(
     // Micro-modulation strictly bounded within the cover art's palette tone:
     // angle advances gently per line index:
     val lineAngle = activeLine * 0.35f
-    val shiftRatio1 = sin(lineAngle) * 0.05f + 0.06f
-    val shiftRatio2 = cos(lineAngle * 0.70f) * 0.05f + 0.06f
-    val shiftRatio3 = sin(lineAngle * 0.50f + 1f) * 0.04f + 0.05f
-
-    val targetColor1 = lerp(ambientColor, ambientCompanion, shiftRatio1)
-    val targetColor2 = lerp(ambientCompanion, ambientDeep, shiftRatio2)
-    val targetColor3 = lerp(ambientDeep, ambientColor, shiftRatio3)
-
-    val animatedColor1 by animateColorAsState(
-        targetValue = targetColor1,
-        animationSpec = tween(1200, easing = LinearOutSlowInEasing),
-        label = "lyricAmbientColor1",
-    )
-    val animatedColor2 by animateColorAsState(
-        targetValue = targetColor2,
-        animationSpec = tween(1200, easing = LinearOutSlowInEasing),
-        label = "lyricAmbientColor2",
-    )
-    val animatedColor3 by animateColorAsState(
-        targetValue = targetColor3,
-        animationSpec = tween(1200, easing = LinearOutSlowInEasing),
-        label = "lyricAmbientColor3",
-    )
-
     // Gentle spatial drift of the orbs (subtle 2% to 4% offset)
     val targetCenterX1 = 0.25f + sin(lineAngle * 0.45f) * 0.04f
     val targetCenterY1 = 0.22f + cos(lineAngle * 0.45f) * 0.03f
@@ -431,15 +402,15 @@ internal fun LyricsDynamicAmbientBackdrop(
         // Dark scrim underlay to protect contrast and eliminate visibility issues
         Box(Modifier.fillMaxSize().background(Color.Black.copy(alpha = 0.36f)))
 
-        // Primary, Secondary, and Deep anchor orbs drawn in drawBehind with identical visuals
+        // Opacity gives the single accent depth without introducing another hue.
         Box(
             Modifier
                 .fillMaxSize()
                 .drawBehind {
                     drawRect(
                         brush = Brush.radialGradient(
-                            0f to animatedColor1.copy(alpha = 0.50f),
-                            0.48f to animatedColor1.copy(alpha = 0.18f),
+                            0f to ambientColor.copy(alpha = 0.50f),
+                            0.48f to ambientColor.copy(alpha = 0.18f),
                             1f to Color.Transparent,
                             center = Offset(bgWidth * animCenterX1, bgHeight * animCenterY1),
                             radius = bgMaxDimension * 0.85f,
@@ -447,8 +418,8 @@ internal fun LyricsDynamicAmbientBackdrop(
                     )
                     drawRect(
                         brush = Brush.radialGradient(
-                            0f to animatedColor2.copy(alpha = 0.44f),
-                            0.50f to animatedColor2.copy(alpha = 0.15f),
+                            0f to ambientColor.copy(alpha = 0.44f),
+                            0.50f to ambientColor.copy(alpha = 0.15f),
                             1f to Color.Transparent,
                             center = Offset(bgWidth * animCenterX2, bgHeight * animCenterY2),
                             radius = bgMaxDimension * 0.78f,
@@ -456,8 +427,8 @@ internal fun LyricsDynamicAmbientBackdrop(
                     )
                     drawRect(
                         brush = Brush.radialGradient(
-                            0f to animatedColor3.copy(alpha = 0.36f),
-                            0.55f to animatedColor3.copy(alpha = 0.12f),
+                            0f to ambientColor.copy(alpha = 0.36f),
+                            0.55f to ambientColor.copy(alpha = 0.12f),
                             1f to Color.Transparent,
                             center = Offset(bgWidth * 0.18f, bgHeight * 0.84f),
                             radius = bgMaxDimension * 0.70f,
@@ -468,7 +439,7 @@ internal fun LyricsDynamicAmbientBackdrop(
     }
 }
 
-internal val ambientPaletteCache = androidx.collection.LruCache<String, Triple<Color, Color, Color>>(64)
+internal val ambientPaletteCache = androidx.collection.LruCache<String, Color>(64)
 
 internal val AppleMusicFallbackGradient = listOf(
     Color(0xFF202020),

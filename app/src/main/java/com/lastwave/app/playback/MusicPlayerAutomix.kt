@@ -3,7 +3,6 @@ package com.lastwave.app.playback
 import android.content.Context
 import android.content.Intent
 import android.media.AudioDeviceInfo
-import android.media.AudioFocusRequest
 import android.media.AudioManager
 import android.net.Uri
 import android.os.Build
@@ -155,6 +154,7 @@ import kotlin.random.Random
      */
     @MainThread
 internal fun MusicPlayer.cancelCrossfade(endAutoMix: Boolean = true) {
+        pauseFadeAnimator?.end()
         if (endAutoMix) {
             autoMixCoordinator.get().endTransition()
         } else if (autoMixCoordinator.get().isBlending) {
@@ -255,6 +255,7 @@ internal fun MusicPlayer.logCrossfadeDecision(key: String, detail: String) {
 
     @MainThread
 internal fun MusicPlayer.updateCrossfade(positionMs: Long): Boolean {
+        if (pauseFadeAnimator != null) return false
         // hot-swap just pauses the fade
         if (hotSwapActive) return false
         // Podcast episodes are long-form speech: a crossfade would cut the
@@ -463,10 +464,8 @@ internal fun MusicPlayer.handOffCrossfade(standby: ExoPlayer, overlapMs: Long) {
         musicHapticsController.bindToPlayer(standby)
         musicHapticsController.onAudioSessionIdChanged(standby.audioSessionId)
         standby.addListener(listener)
-        // Keep handleAudioFocus = false: LastWave manages audio focus manually via requestMediaAudioFocus().
-        // Setting true here activates ExoPlayer's internal AudioFocusManager which steals focus, causing Android
-        // to send AUDIOFOCUS_LOSS (-1) to LastWave's own focus listener, immediately pausing playback.
-        standby.setAudioAttributes(standby.audioAttributes, false)
+        // Hand over native Media3 audio focus from outgoing to the newly active standby deck.
+        standby.setAudioAttributes(standby.audioAttributes, true)
         // Hand-off never starts the next song behind a pause.
         if (outgoing.playWhenReady) standby.play()
         // The standby is now the live player; the outgoing one is the next
@@ -524,7 +523,14 @@ internal fun MusicPlayer.updateBitPerfectState() {
      * re-pushes the user's DSP prefs (collectors only fire on change).
      */
 internal fun MusicPlayer.updateSystemEffectsState() {
-        val bypassRoute = nativeBitPerfectApplied || usbExclusiveSinkActive
+        // nativeBitPerfectApplied only says the last request stuck, including a request to turn
+        // bypass OFF; counting that as a bypass route hid the session on the normal mixer route.
+        val nativeBypass = nativeBitPerfectApplied && bitPerfectEnabled && !isSpatialAudioCodec(_state.value.audioCodec)
+        val bypassRoute = nativeBypass || usbExclusiveSinkActive
+        // Equalizer apps (Poweramp EQ, Wavelet, OEM panels) only see players that announce
+        // their session, so announce on every mixer route. The pref below only decides
+        // whether the in-app DSP goes flat to leave the sound to them.
+        runCatching { systemEffectsBridge.setModeActive(!bypassRoute) }
         val effective = systemEffectsModePref && !bypassRoute
         if (effective == systemEffectsEffective) return
         systemEffectsEffective = effective
@@ -560,7 +566,6 @@ internal fun MusicPlayer.updateSystemEffectsState() {
         }
         runCatching { audioEffectsEngine.setSystemEffectsActive(effective) }
         runCatching { secondaryEffects?.setSystemEffectsActive(effective) }
-        runCatching { systemEffectsBridge.setModeActive(effective) }
         android.util.Log.i(
             "MusicPlayer",
             "SYSTEM EFFECTS effective=$effective (pref=$systemEffectsModePref bypassRoute=$bypassRoute)",

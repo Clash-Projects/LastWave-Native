@@ -134,7 +134,10 @@ fun EdgeToEdgeDialogWindow(blurBehind: Boolean = true) {
         }
 
         var blurredView: View? = null
-        if (blurBehind && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && activity != null) {
+        // Fallback only: on top of the window blur-behind it blurred the whole app a third time each frame.
+        if (blurBehind && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S && activity != null &&
+            !activity.windowManager.isCrossWindowBlurEnabled
+        ) {
             val bgView = activity.findViewById<View>(android.R.id.content) ?: actDecor
             if (bgView != null && bgView != view.rootView) {
                 runCatching {

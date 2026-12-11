@@ -47,7 +47,7 @@ data class SyncedVideoStreamBundle(
     val pairedAudioStreamUrl: String? = null,
     val pairedAudioHeaders: Map<String, String> = emptyMap(),
     val pairedAudioBitrate: Int? = null,
-    /** The InnerTube client behind these links; null for NewPipe. */
+    /** The InnerTube client behind these links. */
     val clientName: String? = null,
     val introOffsetMs: Long = 0L,
     val isDirectOmv: Boolean = false,

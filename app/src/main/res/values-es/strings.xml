@@ -1,18 +1,58 @@
-﻿<?xml version="1.0" encoding="utf-8"?>
+<?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">LastWave</string>
     <string name="widget_name">Reproductor LastWave</string>
     <string name="widget_description">Portada, detalles de la canción y controles de reproducción para todas las apps de música</string>
-
+    <string name="widget_obsidian_name">LastWave Cristal obsidiana</string>
+    <string name="widget_obsidian_description">Reproductor de cristal de obsidiana esmerilado con profundidad translúcida y borde de cristal.</string>
+    <!-- Wave home-screen widgets -->
+    <string name="wave_widget_strip_name">LastWave Franja · 3×1–4×1</string>
+    <string name="wave_widget_strip_description">Reproductor con portada completa y botones de me gusta, anterior, reproducir, siguiente y aleatorio; ajustable entre 3×1 y 4×1</string>
+    <string name="wave_widget_glass_name">LastWave Cristal · 2×2</string>
+    <string name="wave_widget_glass_description">Reproductor de cristal cuadrado y fijo con los colores de la portada, el progreso y los controles de reproducción</string>
+    <string name="wave_widget_circular_name">LastWave Onda circular · 2×2</string>
+    <string name="wave_widget_circular_description">Portada circular fija con un anillo de onda y botones de anterior, reproducir y siguiente</string>
+    <string name="wave_widget_library_name">LastWave Cuadrícula de biblioteca</string>
+    <string name="wave_widget_library_description">Lo que suena, cuatro canciones recientes y acceso rápido; ajustable entre 3×2 y 4×2</string>
+    <string name="wave_widget_recently_played">Escuchado recientemente</string>
+    <string name="wave_widget_coming_next">A continuación</string>
+    <string name="wave_widget_no_up_next">La cola está vacía</string>
+    <string name="wave_widget_quick_access">Acceso rápido</string>
+    <string name="wave_widget_search">Buscar</string>
+    <string name="wave_widget_playlist_shortcut">Acceso directo a lista de reproducción</string>
+    <string name="wave_widget_no_recent">Aquí aparecerá la música que escuches</string>
+    <string name="wave_widget_preview_time">1:15 / 3:42</string>
+    <string name="wave_widget_unlike">Quitar me gusta</string>
+    <string name="wave_widget_shuffle_on">Desactivar aleatorio</string>
+    <string name="wave_widget_nothing_playing">Nada en reproducción</string>
+    <string name="wave_widget_tap_to_open">Toca para reproducir algo</string>
+    <string name="wave_widget_play">Reproducir</string>
+    <string name="wave_widget_pause">Pausar</string>
+    <string name="wave_widget_like">Me gusta</string>
+    <string name="wave_widget_shuffle">Aleatorio</string>
+    <string name="wave_widget_repeat">Repetir</string>
+    <string name="wave_widget_up_next">A continuación</string>
+    <string name="wave_widget_playlists">Listas de reproducción</string>
+    <string name="wave_widget_playlist_liked">Me gusta</string>
+    <string name="wave_widget_playlist_recent">Recientes</string>
+    <string name="wave_widget_playlist_most_played">Más escuchadas</string>
+    <string name="wave_widget_preview_title">Corriente medianoche</string>
+    <string name="wave_widget_preview_artist">Radio LastWave</string>
+    <string name="wave_widget_preview_next_one">Después de &#183; Lumen</string>
+    <string name="wave_widget_preview_next_two">Bajo Piedra &#183; Nocturne</string>
+    <string name="wave_widget_preview_next_three">Señal Bloom &#183; Arco</string>
+    <string name="wave_widget_preview_playlist_four">Mix para concentrarse</string>
+    <string name="wave_widget_preview_playlist_five">Ruta nocturna</string>
+    <!-- Bottom navigation -->
     <string name="nav_feed">Inicio</string>
     <string name="nav_stats">Estadísticas</string>
     <string name="nav_playlists">Biblioteca</string>
     <string name="nav_create_playlist">Crear / Generar lista</string>
+    <string name="nav_generator">Generador</string>
     <string name="update_available">Actualización disponible</string>
     <string name="update">Actualizar</string>
     <string name="dismiss_update">Descartar actualización</string>
     <string name="update_ready_to_install">LastWave v%1$s lista para instalar</string>
-
+    <!-- Settings -->
     <string name="settings">Ajustes</string>
     <string name="settings_section_language">Idioma</string>
     <string name="settings_language_title">Idioma de la app</string>
@@ -21,8 +61,7 @@
     <string name="settings_language_system">Predeterminado del sistema</string>
     <string name="settings_language_system_sub">Seguir el idioma del dispositivo</string>
     <string name="settings_language_applied">Idioma aplicado</string>
-
-    <string name="settings_section_youtube">YouTube Music</string>
+    <string name="settings_section_youtube">Música de YouTube</string>
     <string name="playback_vpn_youtube_login_required">Para reproducir con VPN necesitas una cuenta de YouTube Music conectada. Inicia sesión en Ajustes y vuelve a intentarlo.</string>
     <string name="settings_connect_yt">Conectar YouTube Music</string>
     <string name="settings_connect_yt_sub">Inicia sesión para ver y sincronizar todas las listas</string>
@@ -39,10 +78,39 @@
     <string name="settings_make_local">Guardar listas de YouTube en local</string>
     <string name="settings_make_local_sub">Opcional: explora y guarda copias locales</string>
     <string name="settings_yt_history">Sincronizar reproducción con el historial de YouTube Music</string>
-
     <string name="settings_downloads_title">Descargas y música sin conexión</string>
-
+    <string name="settings_downloads_sub">%1$d canción(es) • %2$s • Music/%3$s</string>
+    <string name="settings_downloads_sub_structured">%1$d canciones • %2$s • Music/%3$s • %4$s</string>
+    <string name="settings_downloads_sub_custom">%1$d canción(es) • %2$s • %3$s</string>
+    <string name="settings_downloads_sub_structured_custom">%1$d canción(es) • %2$s • %3$s • %4$s</string>
+    <string name="settings_downloads_empty">Sin canciones sin conexión</string>
+    <string name="settings_connectors">Conectores</string>
+    <string name="settings_connectors_sub">YouTube Music, Spotify y Scrobblers</string>
+    <string name="settings_modules_title">Módulos de proveedor</string>
+    <string name="settings_modules_sub">Fuentes adicionales consultadas junto con el complemento</string>
+    <string name="settings_modules_query_title">Consultar módulos durante la reproducción.</string>
+    <string name="settings_modules_query_sub">Activado • el módulo activa la reproducción instantáneamente cuando falla el complemento</string>
+    <string name="settings_modules_add">Agregar módulo</string>
+    <string name="settings_modules_add_sub">Instalar un paquete .lwp cifrado</string>
+    <string name="settings_modules_empty">No hay módulos instalados</string>
     <string name="settings_section_appearance">Apariencia</string>
+    <string name="settings_theme_mode">Tema</string>
+    <string name="settings_theme_mode_sub">Escoja entre predeterminado del sistema, claro u oscuro</string>
+    <string name="theme_mode_system">Sistema</string>
+    <string name="theme_mode_light">Claro</string>
+    <string name="theme_mode_dark">Oscuro</string>
+    <string name="settings_section_app_icon">Icono de la app</string>
+    <string name="settings_app_icon_sub">Elige el logotipo de la pantalla de inicio y de la app</string>
+    <string name="app_icon_default">Predeterminado</string>
+    <string name="app_icon_default_sub">Lima eléctrica y verde azulado obsidiana originales</string>
+    <string name="app_icon_desktop">Escritorio</string>
+    <string name="app_icon_desktop_sub">Edición de LastWave Desktop Player</string>
+    <string name="app_icon_white">Blanco puro</string>
+    <string name="app_icon_white_sub">Logotipo blanco con franjas negras</string>
+    <string name="app_icon_black">Negro obsidiana</string>
+    <string name="app_icon_black_sub">Logotipo negro con franjas blancas</string>
+    <string name="settings_lastwave_theme">Tema distintivo de LastWave</string>
+    <string name="settings_lastwave_theme_sub">Paleta a medida del logotipo • Lima eléctrica y verde azulado obsidiana</string>
     <string name="settings_amoled">Modo AMOLED</string>
     <string name="settings_amoled_sub">Fondo negro puro (solo en modo oscuro)</string>
     <string name="settings_legacy_colors">Usar colores heredados</string>
@@ -53,21 +121,26 @@
     <string name="settings_menu_blur_sub">Desenfocar el fondo detrás de los menús contextuales y de canción</string>
     <string name="settings_dynamic_color">Color dinámico</string>
     <string name="settings_dynamic_color_sub">Usar los colores del fondo de pantalla</string>
-    <string name="settings_dynamic_now_playing">Dinámico en reproducción</string>
-    <string name="settings_dynamic_now_playing_sub">Combinar con la portada</string>
+    <string name="settings_dynamic_now_playing">En reproducción dinámico</string>
+    <string name="settings_dynamic_now_playing_sub">Combinar reproductor con la carátula</string>
     <string name="settings_app_font">Fuente de la aplicación</string>
     <string name="settings_app_font_sub">Un aspecto personalizado en toda la app</string>
     <string name="settings_bold_font">Usar fuente en negrita</string>
     <string name="settings_bold_font_sub">Engrosa todo el texto, incluidas las letras</string>
     <string name="settings_collapsing_nav_bar">Barra de navegación contraíble</string>
-    <string name="settings_collapsing_nav_bar_sub">Reduce la barra a un icono de pestaña y acopla el minirreproductor a su lado al desplazarte</string>
+    <string name="settings_collapsing_nav_bar_sub">Reduce la barra a un icono de pestaña y acopla el mini reproductor a su lado al desplazarte</string>
     <string name="settings_section_accent">Acento</string>
-
+    <string name="settings_section_customization">Personalización</string>
     <string name="settings_section_experimental">Experimental</string>
+    <string name="settings_section_navigation_menus">Navegación y menús</string>
+    <string name="settings_discord_sub">Controla como aparece la reproducción en Discord</string>
+    <string name="settings_integrations">Integraciones</string>
+    <string name="settings_integrations_sub">Presencia Enriquecida de Discord y Wear OS</string>
     <string name="settings_music_video">Videoclip</string>
     <string name="settings_music_video_on">Mira videoclips sincronizados desde el menú de reproducción</string>
     <string name="settings_music_video_off">Desactivado (actívalo para ver el vídeo sincronizado en el menú del reproductor)</string>
     <string name="menu_watch_video">Ver vídeo</string>
+    <string name="menu_stop_video">Detener Video</string>
     <string name="menu_watch_video_sub">Sincronizado al milisegundo con la música</string>
     <string name="video_sync_tag">SINCRONIZADO</string>
     <string name="video_buffering">Sincronizando el vídeo…</string>
@@ -81,7 +154,24 @@
     <string name="video_quality_auto_recommended">Automática (recomendada)</string>
     <string name="settings_liquid_glass">Cristal líquido</string>
     <string name="settings_liquid_glass_sub">Materiales translúcidos estilo iOS en la app</string>
+    <string name="settings_md3_nav_bar">Barra de navegación estilo Material 3</string>
+    <string name="settings_md3_nav_bar_sub">Utilice la navegación inferior clásica de ancho completo en lugar del muelle flotante</string>
+    <string name="settings_hide_nav_tabs">Ocultar pestañas de navegación</string>
+    <string name="settings_hide_nav_tabs_sub">Oculta por completo las pestañas de navegación y cambia de pantalla solo con gestos de deslizamiento</string>
+    <string name="settings_ui_haptics">Respuesta háptica</string>
+    <string name="settings_ui_haptics_sub">Vibrar con toques, botones, interruptores y gestos</string>
     <string name="settings_lyrics_animation">Animación de letras</string>
+    <string name="settings_lyrics_provider">Proveedor de letras</string>
+    <string name="settings_lyrics_settings">Letras</string>
+    <string name="settings_lyrics_settings_sub">Proveedor, estilo, retraso de sincronización, tamaño de texto y salida visual</string>
+    <string name="settings_now_playing_title">En reproducción</string>
+    <string name="settings_now_playing_player_sub">Fondo de fondo, colores monetarios, barra de búsqueda y lienzo</string>
+    <string name="settings_mini_player_timeline">Línea de tiempo del mini reproductor</string>
+    <string name="settings_mini_player_timeline_sub">Mostrar el progreso de la canción alrededor del mini reproductor</string>
+    <string name="settings_mini_player_timeline_glass_disabled">Desactivar Cristal Líquido para usar la línea de tiempo</string>
+    <string name="settings_now_playing_mini_lyrics">Mini letras</string>
+    <string name="settings_now_playing_mini_lyrics_sub">Mostrar la línea actual sobre el título de la canción</string>
+    <string name="settings_lyrics_provider_desc">Intenté primero con cada canción. Si no devuelve nada, la aplicación pasa automáticamente a los otros proveedores.</string>
     <string name="settings_equalizer">Ecualizador</string>
     <string name="settings_equalizer_sub">Moldea el sonido en 15 bandas</string>
     <string name="settings_wavy_seekbar">Barra ondulada</string>
@@ -91,32 +181,64 @@
     <string name="settings_seekbar_style_default">Predeterminada</string>
     <string name="settings_seekbar_style_wavy">Ondulada</string>
     <string name="settings_seekbar_style_waveform">Forma de onda</string>
-    <string name="settings_studio_clarity">Claridad Master de estudio</string>
+    <string name="settings_rotating_background">Fondo giratorio</string>
+    <string name="settings_rotating_background_on">Animar ilustraciones giratorias fluidas en la vista de reproductor y letra.</string>
+    <string name="settings_rotating_background_off">Fondo borroso estático (recomendado para Android 11 y versiones anteriores)</string>
+    <string name="settings_lyrics_rotating_background">Movimiento de fondo de letras</string>
+    <string name="settings_lyrics_rotating_background_on">Animar ilustraciones giratorias fluidas en la vista de letras.</string>
+    <string name="settings_lyrics_rotating_background_off">Fondo de portada borrosa estática en la vista de letras</string>
+    <string name="settings_fluid_beat_sync">Movimiento fluido al ritmo</string>
+    <string name="settings_fluid_beat_sync_on">La portada fluida late y gira al ritmo de la música</string>
+    <string name="settings_fluid_beat_sync_off">La portada fluida se mueve a una velocidad constante</string>
+    <string name="settings_studio_clarity">Claridad del Master de estudio</string>
     <string name="settings_studio_clarity_on">Sonido abierto cristalino • detalle aéreo • separación profunda y limpia</string>
     <string name="settings_studio_clarity_off">Salida original sin procesar</string>
-
+    <string name="settings_canvas_enabled">Lienzo de álbum animado</string>
+    <string name="settings_canvas_enabled_sub">Transmita bucles de arte en movimiento de Apple Music, Tidal y la red</string>
+    <string name="settings_canvas_full_bleed">Ilustraciones en pantalla completa</string>
+    <string name="settings_canvas_full_bleed_sub">Ilustraciones de borde a borde en pantalla completa para pistas estáticas y animadas</string>
+    <string name="settings_canvas_gradient_blur">Desenfoque degradado en el lienzo</string>
+    <string name="settings_canvas_gradient_blur_sub">Funde la parte inferior del lienzo con el degradado del fondo</string>
+    <string name="settings_now_playing_media_glass">Vidrio líquido para vídeos &amp; lienzo</string>
+    <string name="settings_now_playing_media_glass_sub">Usar el vidrio líquido en reproducción ahora cuando un vídeo de música o un lienzo animado es visible, incluso cuando el vidrio líquido está apagado</string>
+    <string name="settings_canvas_cellular">Lienzo sobre celular</string>
+    <string name="settings_canvas_cellular_sub">Descargar ilustraciones en movimiento a través de datos móviles (almacenadas en caché después del primer bucle)</string>
     <string name="settings_section_audio">Audio y streaming</string>
     <string name="settings_streaming_quality">Calidad de streaming</string>
     <string name="settings_download_quality">Calidad de descarga</string>
+    <string name="settings_download_quality_select">Seleccionar a la hora de descarga</string>
+    <string name="settings_auto_save_liked">Guardar automáticamente canciones en me gusta al reproducir</string>
+    <string name="settings_auto_save_liked_on">Descargar automáticamente canciones reproducidas en me gusta</string>
+    <string name="settings_auto_save_liked_off">Solo descargar canciones en me gusta manualmente</string>
+    <string name="settings_auto_save_liked_quality">Guardar automáticamente calidad de me gusta</string>
+    <string name="settings_auto_save_liked_quality_match">Sincronizar calidad de reproducción</string>
+    <string name="settings_auto_save_liked_quality_match_sub">Guardar la calidad de transmisión exacta que se está reproduciendo y reutilizar audio en caché</string>
+    <string name="settings_auto_save_liked_quality_sub">Elegir si se guardó automáticamente la reproducción del partido \"Me gusta\" o forzar una calidad específica</string>
     <string name="settings_bit_perfect">Modo Bit-Perfect (paso directo)</string>
     <string name="settings_bit_perfect_sub">Omite DSP, EQ y procesado para una reproducción bit a bit exacta</string>
     <string name="settings_crossfade">Fundido (crossfade)</string>
     <string name="settings_crossfade_sub">Fusiona el final de una canción con la siguiente</string>
+    <string name="settings_keep_lyrics_screen_awake">Mantener la pantalla activa en las letras</string>
+    <string name="settings_keep_lyrics_screen_awake_desc">Evite que la pantalla se apague mientras ve la letra</string>
+    <string name="settings_stop_on_recents">Detener al quitar de Recientes</string>
+    <string name="settings_stop_on_recents_on">Quitar LastWave de Recientes detiene la reproducción</string>
+    <string name="settings_stop_on_recents_off">La reproducción sigue en segundo plano tras quitarla de Recientes</string>
+    <string name="settings_pause_on_zero_volume">Pausar reproducción al volumen 0</string>
+    <string name="settings_pause_on_zero_volume_desc">Pausar la reproducción automáticamente cuando el volumen sea 0</string>
+    <string name="settings_persistent_shuffle">Aleatorio Persistente</string>
+    <string name="settings_persistent_shuffle_desc">Mantener en aleatorio de manera continua (Las canciones podrían repetirse); desactiva para reproducir la cola en aleatorio una sola vez y detener en la última pista</string>
     <string name="settings_download_lyrics">Descargar letras sincronizadas</string>
     <string name="settings_download_lyrics_on">Guarda .lrc e incrusta letras en las descargas</string>
     <string name="settings_download_lyrics_off">No obtiene ni guarda letras al descargar</string>
     <string name="settings_battery_title">Reproducción en segundo plano (optimización de batería)</string>
-
     <string name="settings_section_imports">Importación de biblioteca y listas</string>
     <string name="settings_import_file">Importar lista desde archivo</string>
     <string name="settings_import_file_sub">CSV, TSV, M3U/M3U8 o TXT • las canciones dudosas se omiten</string>
-
     <string name="settings_section_scrobbler">Scrobbler</string>
     <string name="settings_scrobble">Registrar música</string>
     <string name="settings_choose_apps">Elegir apps</string>
     <string name="settings_now_playing">Enviar \"sonando ahora\"</string>
     <string name="settings_now_playing_sub">Muestra al instante lo que suena en tu perfil</string>
-
     <string name="settings_section_data">Gestión de datos</string>
     <string name="settings_section_storage">Almacenamiento</string>
     <string name="settings_storage_title">Almacenamiento</string>
@@ -125,7 +247,6 @@
     <string name="settings_excluded_songs">Canciones excluidas</string>
     <string name="settings_clear_all">Borrar todos los datos guardados</string>
     <string name="settings_clear_all_sub">Borra todos los datos locales</string>
-
     <string name="settings_section_backup">Copia de seguridad</string>
     <string name="storage_cached_media">Caché de portadas y audio en streaming</string>
     <string name="storage_downloaded_music">Música descargada</string>
@@ -154,7 +275,6 @@
     <string name="settings_backup_sub">Guarda todos tus datos en un archivo</string>
     <string name="settings_restore">Restaurar</string>
     <string name="settings_restore_sub">Carga una copia o un JSON de lista</string>
-
     <string name="settings_section_about">Acerca de</string>
     <string name="settings_updates_support">Actualizaciones y soporte</string>
     <string name="settings_more_from_us">Más de nosotros</string>
@@ -164,10 +284,17 @@
     <string name="settings_source_code">Código fuente</string>
     <string name="settings_desktop_app">Descargar la app de escritorio</string>
     <string name="about_made_by">Creado por el equipo de LastWave</string>
-
+    <!-- Common dialog buttons -->
     <string name="common_cancel">Cancelar</string>
     <string name="common_done">Listo</string>
+    <string name="common_delete">Eliminar</string>
+    <string name="common_create">crear</string>
+    <string name="common_rename">Cambiar nombre</string>
+    <string name="common_export">Exportar</string>
+    <string name="common_share">Compartir</string>
     <string name="common_apply">Aplicar</string>
+    <string name="common_save">Guardar</string>
+    <string name="common_close">Cerrar</string>
     <string name="common_disconnect">Desconectar</string>
     <string name="common_restore">Restaurar</string>
     <string name="common_sync">Sincronizar</string>
@@ -177,20 +304,11 @@
     <string name="common_show_all">Mostrar todo</string>
     <string name="common_hide_all">Ocultar todo</string>
     <string name="common_selected">Seleccionado</string>
-
-    <string name="dialog_clear_all_title">¿Borrar todos los datos?</string>
-    <string name="dialog_clear_all_text">Esto elimina tus credenciales, listas, canciones descargadas y datos en caché. No se puede deshacer.</string>
-    <string name="dialog_clear_all_confirm">Borrar todo</string>
-    <string name="dialog_disconnect_yt_title">¿Desconectar YouTube Music?</string>
-    <string name="dialog_disconnect_yt_text">Las listas ya reflejadas en tu cuenta se conservan, pero LastWave deja de sincronizar y olvida la conexión.</string>
-    <string name="dialog_logout_title">¿Cerrar sesión de Last.fm?</string>
-    <string name="dialog_logout_text">Tus listas y datos en caché se conservarán.</string>
-    <string name="common_save">Guardar</string>
-    <string name="common_close">Cerrar</string>
-
+    <!-- Home sections (Settings row + HomeSectionsScreen) -->
     <string name="settings_home_sections">Secciones de inicio</string>
     <string name="home_sections_visible">%1$d de %2$d secciones visibles</string>
     <string name="home_sections_show_all">Mostrar todo</string>
+    <string name="home_sections_hide_all">Ocultar todo</string>
     <string name="home_sections_desc">Las secciones ocultas desaparecen de tu pestaña de inicio. Las secciones nuevas de futuras actualizaciones seguirán visibles hasta que las ocultes.</string>
     <string name="home_section_hero_title">Bienvenida</string>
     <string name="home_section_hero_sub">Saludo y radio infinita</string>
@@ -228,20 +346,14 @@
     <string name="home_section_charts_sub">Listas de éxitos</string>
     <string name="home_section_releases_title">Novedades</string>
     <string name="home_section_releases_sub">Singles y álbumes frescos</string>
-    <string name="home_section_friends_title">Tus amigos</string>
-    <string name="home_section_friends_sub">Actividad de escucha de amigos</string>
     <string name="home_section_podcasts_title">Podcasts</string>
     <string name="home_section_podcasts_sub">Podcasts populares</string>
-
-    <string name="settings_downloads_sub">%1$d canciones • %2$s • Music/%3$s</string>
-    <string name="settings_downloads_sub_structured">%1$d canciones • %2$s • Music/%3$s • %4$s</string>
-    <string name="settings_downloads_empty">Sin canciones sin conexión</string>
+    <!-- Downloads: custom folder + organization -->
     <string name="dl_folder">Carpeta de descargas</string>
     <string name="dl_folder_desc">Las nuevas descargas van a Music/. Los archivos existentes se quedan donde están y siguen sonando.</string>
     <string name="dl_folder_name">Nombre de carpeta</string>
     <string name="dl_folder_will_save">Se guardará en Music/%1$s</string>
     <string name="dl_menu_flat">Plana • Music/%1$s</string>
-    <string name="dl_menu_structured">%1$s • Music/%2$s</string>
     <string name="dl_org">Organización de carpetas</string>
     <string name="dl_org_desc">Las nuevas descargas van a Music/%1$s/. Los archivos existentes se quedan donde están.</string>
     <string name="dl_use_album_artist">Usar artista del álbum en carpetas</string>
@@ -249,6 +361,15 @@
     <string name="dl_primary_only">Solo artista principal</string>
     <string name="dl_primary_only_sub">Quita feat. y colaboraciones de los nombres</string>
     <string name="dl_change_folder">Cambiar carpeta</string>
+    <string name="dl_location">Descargar ubicación</string>
+    <string name="dl_location_desc">Las nuevas descargas se guardan directamente en esta carpeta, incluidas las carpetas de su tarjeta SD. Los archivos existentes permanecen donde están y siguen reproduciéndose.</string>
+    <string name="dl_location_default">Música/%1$s • almacenamiento interno</string>
+    <string name="dl_location_choose">Elija carpeta…</string>
+    <string name="dl_location_reset">Restablecer los valores predeterminados</string>
+    <string name="dl_location_unavailable">La carpeta seleccionada previamente no está disponible (se quitó la tarjeta SD o se revocó el permiso). Las descargas se detienen hasta que elijas una carpeta nuevamente.</string>
+    <string name="dl_location_unavailable_short">No disponible: toca para volver a seleccionar</string>
+    <string name="dl_saved_custom">Guardado en %1$s • %2$d canción(es)</string>
+    <string name="dl_open_location">Abierto %1$s</string>
     <string name="dl_saved_flat">Guardado en Music/%1$s/ • %2$d canciones</string>
     <string name="dl_saved_structured">Music/%1$s/ • %2$s • %3$d canciones</string>
     <string name="dl_clear_history">Esto borra la lista de historial en la app. Tus audios en Music/%1$s seguirán a salvo en el dispositivo.</string>
@@ -265,6 +386,7 @@
     <string name="dl_storage_used">Almacenamiento: %1$s</string>
     <string name="dl_files">Archivos</string>
     <string name="dl_empty_title">Sin canciones descargadas</string>
+    <string name="dl_menu_structured">%1$s • Música/%2$s</string>
     <string name="dl_struct_flat_title">Solo carpeta de descargas</string>
     <string name="dl_struct_flat_short">Plana</string>
     <string name="dl_struct_artist_album_title">Artista / Álbum</string>
@@ -274,16 +396,16 @@
     <string name="dl_struct_album_only_title">Solo Álbum</string>
     <string name="dl_struct_album_only_short">Álbum</string>
     <string name="dl_struct_year_album_title">[Año] Álbum</string>
-    <string name="dl_struct_year_album_short">[Año] Álbum</string>
+    <string name="dl_struct_year_album_short">[2025] Álbum</string>
     <string name="dl_struct_artist_album_singles_title">Artista / Álbum + Singles</string>
     <string name="dl_struct_artist_album_singles_short">Artista/Álbum+Singles</string>
     <string name="dl_struct_artist_album_singles_flat_title">Artista / Álbum (singles planos)</string>
     <string name="dl_struct_artist_album_singles_flat_short">Artista/Álbum (singles planos)</string>
-
+    <!-- Signal path dialog -->
     <string name="signal_title">Ruta de señal</string>
     <string name="signal_health">Salud del stream</string>
     <string name="signal_drift">Deriva del reloj</string>
-    <string name="signal_stream">Stream</string>
+    <string name="signal_stream">Salida de audio</string>
     <string name="signal_playing">Sonando</string>
     <string name="signal_idle">Inactivo</string>
     <string name="signal_measuring">midiendo…</string>
@@ -291,7 +413,14 @@
     <string name="signal_grant_usb">Permitir acceso USB</string>
     <string name="signal_bit_perfect">BIT-PERFECT</string>
     <string name="signal_check_path">REVISAR RUTA</string>
+    <string name="signal_mode_direct">DIRECTO</string>
+    <string name="signal_mode_direct_eq">DIRECTO + AUTOEQ</string>
+    <string name="signal_mode_direct_bt">DIRECTO → BLUETOOTH</string>
+    <string name="signal_mode_mixer">MEZCLADOR</string>
+    <string name="signal_mode_mixer_eq">MEZCLADOR + AUTOEQ</string>
+    <string name="signal_resampled_dac">DAC REMUESTREADO (LÍMITE HW 48kHz)</string>
     <string name="signal_shared_track">AudioTrack compartido</string>
+    <string name="signal_direct_track">Salida USB directa</string>
     <string name="signal_verdict_ok">Ruta bit-perfect verificada — PCM intacto hasta el DAC</string>
     <string name="signal_label_source">Fuente</string>
     <string name="signal_label_resampler">Remuestreador de la app</string>
@@ -307,6 +436,7 @@
     <string name="signal_detail_src_unknown">Frecuencia de muestreo desconocida</string>
     <string name="signal_detail_resample_bypass">Omitido — %1$d Hz entrada / salida</string>
     <string name="signal_detail_resample_active">Activo — %1$d Hz → %2$d Hz</string>
+    <string name="signal_detail_resample_dac_unsupported">DAC no compatible (%1$d Hz) → Remuestreado a %2$d Hz (libsoxr)</string>
     <string name="signal_detail_resample_unresolved">Frecuencia de salida sin resolver</string>
     <string name="signal_detail_dsp_off">Bit-Perfect off — actívalo en Ajustes</string>
     <string name="signal_detail_dsp_crossfade">Crossfade mezclando dos streams</string>
@@ -320,136 +450,6 @@
     <string name="signal_detail_sysvol_scaled">%1$d/%2$d — atenuación digital antes del DAC</string>
     <string name="signal_detail_unreadable">Ilegible</string>
     <string name="signal_detail_mixer_ok">Sin SRC de plataforma — mezclador a %1$d Hz</string>
-    <string name="signal_detail_mixer_src">Remuestrea %1$d Hz → %2$d Hz</string>
-    <string name="signal_detail_mixer_unreadable">Frecuencia del mezclador ilegible</string>
-    <string name="signal_detail_no_dac">Sin DAC USB conectado</string>
-    <string name="signal_detail_usb_perm">Falta permiso USB — concédelo abajo</string>
-    <string name="signal_detail_not_routed">No dirigido a %1$s</string>
-    <string name="signal_detail_usb_ok_plain">DAC USB — %1$s</string>
-    <string name="signal_detail_usb_ok_accepts">DAC USB — %1$s • el DAC acepta %2$d Hz</string>
-    <string name="signal_detail_usb_ok_rejects">DAC USB — %1$s • %2$d Hz fuera del descriptor del DAC</string>
-
-    <string name="queue_rearrange_hint">Mantén ⋮⋮ para reordenar</string>
-    <string name="queue_drag_hint">Arrastra para reordenar</string>
-    <string name="desc_shuffle">Aleatorio</string>
-    <string name="desc_repeat">Repetir</string>
-    <string name="desc_play_pause">Reproducir o pausar</string>
-
-    <string name="widget_obsidian_name">LastWave Vidrio de obsidiana</string>
-    <string name="widget_obsidian_description">Reproductor de cristal de obsidiana esmerilado con profundidad translúcida y borde de cristal.</string>
-
-    <!-- Wave home-screen widgets -->
-    <string name="wave_widget_strip_name">LastWave Franja · 3×1–4×1</string>
-    <string name="wave_widget_strip_description">Reproductor con portada completa y botones de me gusta, anterior, reproducir, siguiente y aleatorio; ajustable entre 3×1 y 4×1</string>
-    <string name="wave_widget_glass_name">LastWave Cristal · 2×2</string>
-    <string name="wave_widget_glass_description">Reproductor de cristal cuadrado y fijo con los colores de la portada, el progreso y los controles de reproducción</string>
-    <string name="wave_widget_circular_name">LastWave Wave circular · 2×2</string>
-    <string name="wave_widget_circular_description">Portada circular fija con un anillo de onda y botones de anterior, reproducir y siguiente</string>
-    <string name="wave_widget_library_name">LastWave Cuadrícula de biblioteca</string>
-    <string name="wave_widget_library_description">Lo que suena, cuatro canciones recientes y acceso rápido; ajustable entre 3×2 y 4×2</string>
-    <string name="wave_widget_recently_played">Escuchado recientemente</string>
-    <string name="wave_widget_coming_next">A continuación</string>
-    <string name="wave_widget_no_up_next">La cola está vacía</string>
-    <string name="wave_widget_quick_access">Acceso rápido</string>
-    <string name="wave_widget_search">Buscar</string>
-    <string name="wave_widget_playlist_shortcut">Acceso directo a lista</string>
-    <string name="wave_widget_no_recent">Aquí aparecerá la música que escuches</string>
-    <string name="wave_widget_preview_time">1:15 / 3:42</string>
-    <string name="wave_widget_unlike">Quitar me gusta</string>
-    <string name="wave_widget_shuffle_on">Desactivar aleatorio</string>
-    <string name="wave_widget_nothing_playing">No suena nada</string>
-    <string name="wave_widget_tap_to_open">Toca para reproducir algo</string>
-    <string name="wave_widget_play">Reproducir</string>
-    <string name="wave_widget_pause">Pausar</string>
-    <string name="wave_widget_like">Me gusta</string>
-    <string name="wave_widget_shuffle">Aleatorio</string>
-    <string name="wave_widget_repeat">Repetir</string>
-    <string name="wave_widget_up_next">A continuación</string>
-    <string name="wave_widget_playlists">Listas</string>
-    <string name="wave_widget_playlist_liked">Me gusta</string>
-    <string name="wave_widget_playlist_recent">Recientes</string>
-    <string name="wave_widget_playlist_most_played">Más escuchadas</string>
-    <string name="wave_widget_preview_title">Midnight Current</string>
-    <string name="wave_widget_preview_artist">Radio LastWave</string>
-    <string name="wave_widget_preview_next_one">Afterglow &#183; Lumen</string>
-    <string name="wave_widget_preview_next_two">Low Tide &#183; Nocturne</string>
-    <string name="wave_widget_preview_next_three">Signal Bloom &#183; Arc</string>
-    <string name="wave_widget_preview_playlist_four">Mix para concentrarse</string>
-    <string name="wave_widget_preview_playlist_five">Ruta nocturna</string>
-    <string name="nav_generator">Generador</string>
-    <string name="settings_downloads_sub_custom">%1$d canción(es) • %2$s • %3$s</string>
-    <string name="settings_downloads_sub_structured_custom">%1$d canción(es) • %2$s • %3$s • %4$s</string>
-    <string name="settings_modules_title">Módulos de proveedor</string>
-    <string name="settings_modules_sub">Fuentes adicionales consultadas junto con el complemento</string>
-    <string name="settings_modules_query_title">Consultar módulos durante la reproducción.</string>
-    <string name="settings_modules_query_sub">Activado • el módulo activa la reproducción instantáneamente cuando falla el complemento</string>
-    <string name="settings_modules_add">Agregar módulo</string>
-    <string name="settings_modules_add_sub">Instalar un paquete .lwp cifrado</string>
-    <string name="settings_modules_empty">No hay módulos instalados</string>
-    <string name="settings_theme_mode">Tema</string>
-    <string name="settings_theme_mode_sub">Elija el sistema predeterminado, claro u oscuro</string>
-    <string name="theme_mode_system">Sistema</string>
-    <string name="theme_mode_light">Luz</string>
-    <string name="theme_mode_dark">oscuro</string>
-    <string name="settings_section_app_icon">Icono de la app</string>
-    <string name="settings_app_icon_sub">Elige el logotipo de la pantalla de inicio y de la app</string>
-    <string name="app_icon_default">Predeterminado</string>
-    <string name="app_icon_default_sub">Lima eléctrica y verde azulado obsidiana originales</string>
-    <string name="app_icon_desktop">Escritorio</string>
-    <string name="app_icon_desktop_sub">Edición de LastWave Desktop Player</string>
-    <string name="app_icon_white">Blanco puro</string>
-    <string name="app_icon_white_sub">Logotipo blanco con franjas negras</string>
-    <string name="app_icon_black">Negro obsidiana</string>
-    <string name="app_icon_black_sub">Logotipo negro con franjas blancas</string>
-    <string name="settings_lastwave_theme">Tema distintivo de LastWave</string>
-    <string name="settings_lastwave_theme_sub">Paleta a medida del logotipo • Lima eléctrica y verde azulado obsidiana</string>
-    <string name="settings_md3_nav_bar">Material 3 Barra de navegación</string>
-    <string name="settings_md3_nav_bar_sub">Utilice la navegación inferior clásica de ancho completo en lugar del muelle flotante</string>
-    <string name="settings_hide_nav_tabs">Ocultar pestañas de navegación</string>
-    <string name="settings_hide_nav_tabs_sub">Oculta por completo las pestañas de navegación y cambia de pantalla solo con gestos de deslizamiento</string>
-    <string name="settings_ui_haptics">Respuesta háptica</string>
-    <string name="settings_ui_haptics_sub">Vibrar con toques, botones, interruptores y gestos</string>
-    <string name="settings_lyrics_provider">Proveedor de letras</string>
-    <string name="settings_lyrics_provider_desc">Intenté primero con cada canción. Si no devuelve nada, la aplicación pasa automáticamente a los otros proveedores.</string>
-    <string name="settings_rotating_background">Fondo giratorio</string>
-    <string name="settings_rotating_background_on">Animar ilustraciones giratorias fluidas en la vista de reproductor y letra.</string>
-    <string name="settings_rotating_background_off">Fondo borroso estático (recomendado para Android 11 y versiones anteriores)</string>
-    <string name="settings_lyrics_rotating_background">Movimiento de fondo de letras</string>
-    <string name="settings_lyrics_rotating_background_on">Animar ilustraciones giratorias fluidas en la vista de letras.</string>
-    <string name="settings_lyrics_rotating_background_off">Fondo de portada borrosa estática en la vista de letras</string>
-    <string name="settings_fluid_beat_sync">Movimiento fluido al ritmo</string>
-    <string name="settings_fluid_beat_sync_on">La portada fluida late y gira al ritmo de la música</string>
-    <string name="settings_fluid_beat_sync_off">La portada fluida se mueve a una velocidad constante</string>
-    <string name="settings_canvas_enabled">Lienzo de álbum animado</string>
-    <string name="settings_canvas_enabled_sub">Transmita bucles de arte en movimiento de Apple Music, Tidal y la red</string>
-    <string name="settings_canvas_full_bleed">Ilustraciones en pantalla completa</string>
-    <string name="settings_canvas_full_bleed_sub">Ilustraciones de borde a borde en pantalla completa para pistas estáticas y animadas</string>
-    <string name="settings_canvas_gradient_blur">Desenfoque degradado en el lienzo</string>
-    <string name="settings_canvas_gradient_blur_sub">Funde la parte inferior del lienzo con el degradado del fondo</string>
-    <string name="settings_canvas_cellular">Lienzo sobre celular</string>
-    <string name="settings_canvas_cellular_sub">Descargar ilustraciones en movimiento a través de datos móviles (almacenadas en caché después del primer bucle)</string>
-    <string name="settings_keep_lyrics_screen_awake">Mantener la pantalla activa en las letras</string>
-    <string name="settings_keep_lyrics_screen_awake_desc">Evite que la pantalla se apague mientras ve la letra</string>
-    <string name="settings_stop_on_recents">Detener al quitar de Recientes</string>
-    <string name="settings_stop_on_recents_on">Quitar LastWave de Recientes detiene la reproducción</string>
-    <string name="settings_stop_on_recents_off">La reproducción sigue en segundo plano tras quitarla de Recientes</string>
-    <string name="common_delete">Eliminar</string>
-    <string name="common_create">crear</string>
-    <string name="common_rename">Cambiar nombre</string>
-    <string name="common_export">Exportar</string>
-    <string name="common_share">Compartir</string>
-    <string name="dl_location">Descargar ubicación</string>
-    <string name="dl_location_desc">Las nuevas descargas se guardan directamente en esta carpeta, incluidas las carpetas de su tarjeta SD. Los archivos existentes permanecen donde están y siguen reproduciéndose.</string>
-    <string name="dl_location_default">Música/%1$s • almacenamiento interno</string>
-    <string name="dl_location_choose">Elija carpeta…</string>
-    <string name="dl_location_reset">Restablecer los valores predeterminados</string>
-    <string name="dl_location_unavailable">La carpeta seleccionada previamente no está disponible (se quitó la tarjeta SD o se revocó el permiso). Las descargas se detienen hasta que elijas una carpeta nuevamente.</string>
-    <string name="dl_location_unavailable_short">No disponible: toca para volver a seleccionar</string>
-    <string name="dl_saved_custom">Guardado en %1$s • %2$d canción(es)</string>
-    <string name="dl_open_location">Abierto %1$s</string>
-    <string name="signal_resampled_dac">DAC REMUESTREADO</string>
-    <string name="signal_direct_track">Salida USB directa</string>
-    <string name="signal_detail_resample_dac_unsupported">DAC no compatible (%1$d Hz) → Remuestreado a %2$d Hz (libsoxr)</string>
     <string name="signal_detail_bit_perfect_unavailable">Velocidad nominal del mezclador %1$d Hz: modo de bit perfecto no configurado</string>
     <string name="signal_detail_bit_perfect_configured">Android aceptó la configuración de salida USB perfecta</string>
     <string name="signal_detail_usb_exclusive">Exclusivo USB: mezclador anulado, DAC es dueño del reloj</string>
@@ -464,13 +464,38 @@
     <string name="signal_detail_exclusive_failed">Error exclusivo: %1$s - usando el mezclador compartido</string>
     <string name="settings_bit_perfect_on_detail">DSP omitido; Los DAC USB utilizan usbdevfs exclusivo (insignia dorada solo cuando el reloj del DAC coincide)</string>
     <string name="settings_bit_perfect_off_detail">Omita DSP y, con un DAC USB, transmita usbdevfs exclusivo al dispositivo</string>
+    <string name="signal_detail_mixer_src">Remuestrea %1$d Hz → %2$d Hz</string>
+    <string name="signal_detail_mixer_unreadable">Frecuencia del mezclador ilegible</string>
+    <string name="signal_detail_no_dac">Sin DAC USB conectado</string>
+    <string name="signal_detail_usb_perm">Falta permiso USB — concédelo abajo</string>
+    <string name="signal_detail_not_routed">No dirigido a %1$s</string>
+    <string name="signal_detail_usb_ok_plain">DAC USB — %1$s</string>
+    <string name="signal_detail_usb_ok_accepts">DAC USB — %1$s • el DAC acepta %2$d Hz</string>
+    <string name="signal_detail_usb_ok_rejects">DAC USB — %1$s • %2$d Hz fuera del descriptor del DAC</string>
+    <!-- Queue + notification accessibility -->
+    <string name="queue_rearrange_hint">Mantén ⋮⋮ para reordenar</string>
+    <string name="queue_drag_hint">Arrastra para reordenar</string>
+    <string name="queue_clear_title">¿Borrar cola?</string>
+    <string name="queue_clear_message">¿Eliminar todas las canciones excepto la que se está reproduciendo?</string>
+    <string name="desc_shuffle">Aleatorio</string>
+    <string name="desc_repeat">Repetir</string>
+    <string name="desc_play_pause">Reproducir o pausar</string>
     <string name="desc_previous">Anterior</string>
     <string name="desc_next">Siguiente</string>
+    <string name="dialog_clear_all_title">¿Borrar todos los datos?</string>
+    <string name="dialog_clear_all_text">Esto elimina tus credenciales, listas, canciones descargadas y datos en caché. No se puede deshacer.</string>
+    <string name="dialog_clear_all_confirm">Borrar todo</string>
+    <string name="dialog_disconnect_yt_title">¿Desconectar YouTube Music?</string>
+    <string name="dialog_disconnect_yt_text">Las listas ya reflejadas en tu cuenta se conservan, pero LastWave deja de sincronizar y olvida la conexión.</string>
+    <string name="dialog_logout_title">¿Cerrar sesión de Last.fm?</string>
+    <string name="dialog_logout_text">Tus listas y datos en caché se conservarán.</string>
+    <!-- Settings Search -->
     <string name="settings_search_hint">Configuración de búsqueda…</string>
     <string name="settings_search_no_results">No se encontraron configuraciones para “%1$s”</string>
     <string name="settings_search_no_results_sub">Intente comprobar si hay errores tipográficos o buscar con diferentes palabras clave.</string>
     <string name="settings_search_clear">Borrar búsqueda</string>
     <string name="settings_search_title">Configuración de búsqueda</string>
+    <!-- Local songs -->
     <string name="local_add_to_playlist">Agregar a una lista de reproducción</string>
     <string name="local_panel_title">Canciones de este dispositivo</string>
     <string name="local_panel_hint">Elige una carpeta o activa el escaneo del audio del dispositivo: los archivos MP3, FLAC, WAV, AIFF, DSD (DSF/DFF), OGG/Opus, M4A/ALAC, AAC y E-AC-3 se reproducen directamente desde este dispositivo.</string>
@@ -482,6 +507,10 @@
     <string name="local_copying">Indexando %1$d/%2$d — %3$s</string>
     <string name="local_report_space">No hay suficiente espacio libre.</string>
     <string name="local_report_summary">%1$d agregado • %2$d actualizado • %3$d sin cambios</string>
+    <plurals name="local_report_unsupported">
+        <item quantity="one">Archivo %1$d omitido (formato no compatible: %2$s)</item>
+        <item quantity="other">%1$d archivos omitidos (formato no compatible: %2$s)</item>
+    </plurals>
     <string name="local_report_failed">No se pudieron indexar %1$d archivo(s)</string>
     <string name="local_report_unreachable">Ya no se puede acceder a %1$d carpetas: selecciónelas nuevamente</string>
     <string name="local_storage_used">Espacio utilizado por canciones locales: %1$s</string>
@@ -528,6 +557,7 @@
     <string name="local_remove_from_playlist">Quitar de la lista sin conexión</string>
     <string name="local_select_all_cd">Seleccionar todo</string>
     <string name="local_add_to_offline_playlist">Añadir a una lista sin conexión</string>
+    <!-- Fork: internal direct output (mixer bypass without a USB DAC) -->
     <string name="signal_label_internal">Salida directa interna</string>
     <string name="signal_detail_internal_resampled">Salida fijada en %2$d Hz - %1$d Hz remuestreada en la aplicación (libsoxr)</string>
     <string name="signal_detail_internal_mixer_bypassed">Omitido: transmisión exclusiva de AAudio (MMAP), AudioFlinger nunca la mezcla</string>
@@ -574,17 +604,26 @@
     <string name="settings_internal_direct_off">Apagado • Como UAPP HiRes Direct, sin DAC USB</string>
     <string name="settings_internal_direct_inactive">Activado, inactivo aquí — %1$s</string>
     <string name="settings_internal_direct_enabled_toast">Salida directa interna activada: Bit-Perfect también habilitada</string>
+    <string name="settings_qualcomm_direct">Qualcomm directo (experimental)</string>
+    <string name="settings_qualcomm_direct_on">Utiliza la API privada de AudioTrack C++ de Android (bandera DIRECT, 24 bits en código fuente) con respaldo automático</string>
+    <string name="settings_qualcomm_direct_off">Desactivado • Ruta privada experimental para Qualcomm direct_pcm_out (Android 10+)</string>
+    <string name="settings_qualcomm_direct_needs_internal">Encendido, inactivo hasta que la salida directa interna de arriba esté habilitada</string>
+    <string name="settings_qualcomm_direct_old">Requiere Android 10 o superior</string>
     <string name="settings_force_sw_volume">Volumen de software (USB DAC)</string>
     <string name="settings_force_sw_volume_on">PCM escalado por la aplicación • Nivel de hardware DAC estacionado en 0 dB</string>
     <string name="settings_force_sw_volume_off">Volumen de hardware DAC cuando esté disponible, software en caso contrario</string>
+    <string name="signal_detail_internal_mixer_qualcomm_direct">Pasado — Qualcomm direct_pcm_out abierto con AUDIO_OUTPUT_FLAG_DIRECT (sin mezclar, sin volver a muestrear)</string>
     <string name="signal_detail_internal_mixer_direct_track">Omitido: Android otorgó una salida DIRECTA (sin mezcla, sin remuestreo)</string>
     <string name="signal_detail_internal_mixer_direct_unverified">Salida directa solicitada: Android no la confirmó</string>
     <string name="signal_label_bt_codec">Códec Bluetooth</string>
     <string name="signal_detail_bt_codec">Recodificado por el códec Bluetooth (LDAC, aptX…) después de la derivación, no perfecto para los auriculares</string>
     <string name="internal_reason_mixed">Android mezcló la transmisión en esta salida: aquí no hay una ruta directa</string>
+    <string name="internal_reason_android_auto">Android Auto detectado - usando mezclador estándar (48 kHz / 16-bit)</string>
     <string name="signal_internal_backend_direct">Salida DIRECTA</string>
+    <string name="signal_internal_backend_qualcomm_direct">Qualcomm DIRECT</string>
     <string name="signal_usb_diag_copy">Copiar diagnóstico USB</string>
     <string name="signal_usb_diag_copied">Diagnóstico USB copiado: pégalo en un mensaje</string>
+    <!-- Track details sheet -->
     <string name="details_play_track">Reproducir pista</string>
     <string name="details_download">Descargar</string>
     <string name="details_downloading">Descargando…</string>
@@ -617,13 +656,14 @@
     <string name="details_resolution">Resolución</string>
     <string name="details_bitrate">tasa de bits</string>
     <string name="details_provider">Proveedor</string>
-    <string name="details_canvas_source">Canvas</string>
+    <string name="details_canvas_source">Lona</string>
     <string name="details_canvas_none">Ninguno</string>
     <string name="details_duration">Duración</string>
     <string name="details_offline_storage">Almacenamiento sin conexión</string>
     <string name="details_status">Estado</string>
     <string name="details_file_size">Tamaño de archivo</string>
     <string name="details_file_path">Ruta del archivo</string>
+    <!-- Track context menu + sleep timer -->
     <string name="menu_custom_sleep_timer">Temporizador de apagado personalizado</string>
     <string name="menu_minutes">Minutos</string>
     <string name="menu_positive_number">Introduzca un número entero positivo</string>
@@ -637,6 +677,18 @@
     <string name="menu_copy_link">Copiar enlace</string>
     <string name="link_copied">Enlace copiado al portapapeles</string>
     <string name="menu_copy_song">Copiar canción</string>
+    <string name="menu_go_to_artist">Artista</string>
+    <string name="menu_go_to_album">Álbum</string>
+    <string name="account_menu_title">Controles Rápidos</string>
+    <string name="artist_sort_most_played">Más reproducido</string>
+    <string name="artist_sort_recent">Recientes</string>
+    <string name="artist_sort_known">Canciones que conozco</string>
+    <string name="pl_filter_all">Todo</string>
+    <string name="pl_filter_generated">Generado</string>
+    <string name="pl_filter_ytmusic">YT Music</string>
+    <string name="pl_filter_spotify">Spotify</string>
+    <string name="pl_filter_imported">Importados</string>
+    <string name="pl_filter_pinned">Fijados</string>
     <string name="song_copied">Nombre de la canción copiado</string>
     <string name="menu_refresh_artwork">Actualizar la portada</string>
     <string name="menu_details_specs">Detalles y especificaciones de audio</string>
@@ -666,9 +718,13 @@
     <string name="menu_quick_play">Jugar</string>
     <string name="menu_quick_play_next">Reproducir siguiente</string>
     <string name="menu_quick_add_playlist">Agregar a la lista de reproducción</string>
-    <string name="menu_quick_jam">Jam</string>
-    <string name="settings_jam_title">LastWave Jam</string>
+    <string name="menu_quick_jam">Amermelada</string>
+    <string name="menu_start_mix_short">Inicia un mix</string>
+    <string name="menu_audio_details">Detalles del audio</string>
+    <string name="menu_cast_short">Emitir</string>
+    <string name="settings_jam_title">Mermelada de la Última Ola</string>
     <string name="settings_jam_sub">Escucha música con otros en tiempo real • Crea una sesión o únete con un código</string>
+    <!-- Playlists screen -->
     <string name="pl_sort_newest">Lo más nuevo primero</string>
     <string name="pl_sort_oldest">El más viejo primero</string>
     <string name="pl_sort_name">Nombre</string>
@@ -716,9 +772,13 @@
     <string name="pl_regenerating">Regenerando…</string>
     <string name="pl_format_csv_desc">Compatible con hojas de cálculo</string>
     <string name="pl_format_m3u_desc">Archivo de lista de reproducción del reproductor multimedia</string>
+    <!-- Playlist detail -->
     <string name="pd_search_hint">Buscar en lista de reproducción</string>
     <string name="pd_search_cd">Buscar en lista de reproducción</string>
     <string name="pd_options_cd">Opciones de lista de reproducción</string>
+    <string name="pd_select_songs">Seleccionar canciones</string>
+    <string name="pd_move_songs">Mover</string>
+    <string name="pd_move_to">Mover a</string>
     <string name="pd_song_options_cd">Opciones de canción</string>
     <string name="pd_back_cd">Atrás</string>
     <string name="pd_shuffle_cd">barajar</string>
@@ -755,7 +815,10 @@
     <string name="pd_sync_yt">Sincronizar con YouTube Music</string>
     <string name="pd_syncing_yt">Sincronizando con YouTube Music</string>
     <string name="pd_delete_item">Eliminar lista de reproducción</string>
+    <!-- Feed -->
     <string name="feed_home">Inicio</string>
+    <string name="feed_music_no_songs">No hay canciones nuevas disponibles.</string>
+    <string name="feed_music_more_songs">Cargar más canciones</string>
     <string name="feed_greeting_morning">Buenos dias</string>
     <string name="feed_greeting_afternoon">Buenas tardes</string>
     <string name="feed_greeting_evening">Buenas noches</string>
@@ -793,8 +856,6 @@
     <string name="feed_trending_sub">Más popular en este momento • toca un rango para jugar</string>
     <string name="feed_releases">Nuevos lanzamientos</string>
     <string name="feed_releases_sub">Nuevos lanzamientos y nuevos álbumes.</string>
-    <string name="feed_friends">tus amigos</string>
-    <string name="feed_friends_sub">Personas en tu círculo de escucha</string>
     <string name="feed_footer_default">Hecho para ti desde tu gusto</string>
     <string name="feed_footer_updated">Actualizado %1$s • Hecho para ti desde tu gusto</string>
     <string name="feed_ago_min">Hace %1$dm</string>
@@ -809,14 +870,17 @@
     <string name="feed_open_artist_cd">Abierto %1$s</string>
     <string name="feed_artist_radio">radio artista</string>
     <string name="feed_shuffle_title_cd">Mezclar %1$s</string>
+    <string name="feed_add_queue_title_cd">Agregar %1$s a la cola</string>
+    <string name="feed_added_to_queue_toast">Agregado %1$d pista(s) a la cola</string>
     <string name="feed_search_music">buscar musica</string>
+    <!-- Home -->
     <string name="home_no_tracks">Aún no hay pistas</string>
-    <string name="home_switch_profile_cd">Cambiar perfil</string>
     <string name="home_listen_time_cd">Tiempo de escucha estimado de por vida</string>
     <string name="home_view_genres_cd">Ver géneros</string>
     <string name="home_menu_cd">Menú</string>
     <string name="home_play">Jugar</string>
     <string name="home_mix">Mezclar</string>
+    <!-- Generate -->
     <string name="gen_mode_top">Pistas principales</string>
     <string name="gen_mode_top_desc">Tus temas más reproducidos de todos los tiempos.</string>
     <string name="gen_mode_recent">Pistas recientes</string>
@@ -862,12 +926,12 @@
     <string name="gen_artist_name_hint">Nombre del artista…</string>
     <string name="gen_load_top_tracks">Cargar mis pistas principales</string>
     <string name="gen_load_top_artists">Cargar mis mejores artistas</string>
+    <!-- Search -->
     <string name="search_cd">Buscar</string>
     <string name="search_clear_cd">Borrar</string>
     <string name="search_voice_cd">Buscar por voz</string>
     <string name="search_voice_prompt">Di una canción, un artista o un álbum para buscar</string>
     <string name="search_voice_unavailable">La búsqueda por voz no está disponible en este dispositivo.</string>
-    <string name="search_hint_users">Buscar Last.fm usuarios…</string>
     <string name="search_hint_yt">Buscar YouTube Music…</string>
     <string name="search_hint_local">Buscar canciones locales, álbumes, artistas…</string>
     <string name="search_tab_tracks">Pistas</string>
@@ -876,22 +940,21 @@
     <string name="search_tab_artists">Artistas</string>
     <string name="search_tab_albums">Álbumes</string>
     <string name="search_tab_playlists">Listas de reproducción</string>
-    <string name="search_tab_users">Usuarios</string>
     <string name="search_recent">Búsquedas recientes</string>
     <string name="search_clear_all">Borrar todo</string>
     <string name="search_explore">Explora géneros y estados de ánimo</string>
     <string name="search_no_results">No se encontraron resultados para “%1$s”</string>
     <string name="search_insert_cd">Insertar en la barra de búsqueda</string>
     <string name="search_remove_cd">Eliminar del historial</string>
-    <string name="search_follow_cd">Siga a %1$s en Last.fm</string>
-    <string name="search_unfollow_cd">Dejar de seguir a %1$s en Last.fm</string>
     <string name="search_open_playlist_cd">Abrir lista de reproducción</string>
     <string name="search_play_top_cd">Reproducir resultado superior</string>
+    <!-- Feed playlist detail -->
     <string name="fpd_opening">Abriendo lista de reproducción…</string>
     <string name="fpd_retry">Inténtalo de nuevo</string>
     <string name="fpd_loading_more">Cargando pistas restantes...</string>
     <string name="fpd_incomplete">Lista de reproducción incompleta • Reintentar</string>
     <string name="fpd_track_options_cd">Opciones de seguimiento</string>
+    <!-- Add-to-playlist duplicate dialogs -->
     <string name="add_dup_single_title">Canción ya en la lista de reproducción.</string>
     <string name="add_dup_single_text">%1$s por %2$s ya está presente en %3$s. Puedes dejar la lista de reproducción sin cambios o agregar otra copia.</string>
     <string name="add_dup_add_anyway">Agregar de todos modos</string>
@@ -907,8 +970,10 @@
     <string name="player_seek_back_cd">buscar rebobinar</string>
     <string name="player_seek_fwd_cd">buscar adelante</string>
     <string name="player_show_lyrics_cd">Mostrar letras</string>
+    <string name="player_mini_lyrics_open_cd">Abrir letras completas</string>
     <string name="player_delete_cd">Eliminar</string>
     <string name="player_menu_cd">Menú</string>
+    <!-- Downloads screen -->
     <string name="dl_cancel_all">Cancelar todo (%1$d)</string>
     <string name="dl_options_cd">Opciones</string>
     <string name="dl_cancel_all_confirm">Cancelar todas las descargas (%1$d)</string>
@@ -939,21 +1004,31 @@
     <string name="dl_add_queue">Agregar a la cola</string>
     <string name="dl_view_artist">Ver artista (%1$s)</string>
     <string name="dl_view_album">Ver álbum (%1$s)</string>
+    <!-- Provider modules screen -->
     <string name="mod_addon_url">URL del complemento</string>
     <string name="mod_test_cd">Conexión de prueba</string>
+    <string name="mod_test">Prueba</string>
     <string name="mod_edit_cd">Editar URL del complemento</string>
     <string name="mod_remove_cd">Eliminar complemento</string>
+    <string name="mod_move_up_cd">Subir</string>
+    <string name="mod_move_down_cd">Bajar</string>
+    <string name="mod_addon_race">Carrera</string>
+    <string name="mod_addon_race_desc">Cada complemento es preguntado a la vez; el primero que tiene la pista la reproduce</string>
+    <string name="mod_addon_order">Pedido</string>
+    <string name="mod_addon_order_desc">Los complementos se preguntan uno tras otro, en el orden anterior</string>
+    <!-- External playlist import -->
     <string name="imp_clear_cd">Borrar</string>
     <string name="imp_paste_cd">Pegar</string>
     <string name="imp_reading">Leyendo lista de reproducción…</string>
     <string name="imp_preview">Vista previa</string>
     <string name="dl_albums_count">Álbumes (%1$d)</string>
+    <!-- Settings dialogs -->
     <string name="set_scrobble_title">Habilitar scrobbling</string>
     <string name="set_scrobble_pass">Last.fm contraseña</string>
     <string name="set_scrobble_enable">Habilitar</string>
     <string name="set_xfade_dur">Duración del fundido cruzado</string>
     <string name="set_xfade_1">1s (apretado)</string>
-    <string name="set_xfade_6">6s</string>
+    <string name="set_xfade_6">6 s</string>
     <string name="set_xfade_12">12s (largo)</string>
     <string name="set_lfm_connect">Conectar Last.fm</string>
     <string name="set_lfm_apikey">Clave API (32 caracteres)</string>
@@ -968,7 +1043,7 @@
     <string name="set_lfm_disc_title">¿Desconectar Last.fm?</string>
     <string name="set_lfm_disc_text">Los scrobbles globales hacen una pausa. Tus estadísticas cambian al historial de escucha local: no se elimina nada.</string>
     <string name="set_lfm_disc_btn">Desconectar</string>
-    <string name="set_about_title">LastWave</string>
+    <string name="set_about_title">Última Ola</string>
     <string name="set_color_title">Color personalizado</string>
     <string name="set_hue">tono</string>
     <string name="set_sat">Saturación</string>
@@ -1020,6 +1095,9 @@
     <string name="set_discord_title">Presencia rica en discordia</string>
     <string name="set_discord_on">En • tu pista, la calidad y la portada se muestran en tu perfil de Discord</string>
     <string name="set_discord_off">Desactivado • LastWave permanece fuera de tu perfil de Discord</string>
+    <string name="set_discord_paused_title">Mostrar en pausa</string>
+    <string name="set_discord_paused_on">El • una tarjeta pausada permanece hasta 10 minutos</string>
+    <string name="set_discord_paused_off">Apagado • la tarjeta se limpia tan pronto como se pausa</string>
     <string name="set_tg_sub">Únase a @clashprojects en Telegram</string>
     <string name="set_discord_support">Soporte de discordia</string>
     <string name="set_discord_support_sub">Únete a nuestra comunidad de Discord</string>
@@ -1072,6 +1150,23 @@
     <string name="set_cat_yt_sub">Conexión de cuenta, sincronización de biblioteca 24 horas al día, 7 días a la semana, canales, historial</string>
     <string name="set_cat_spotify">Spotify</string>
     <string name="set_cat_spotify_sub">Conexión de cuenta, Canvas, importación de listas y sincronización de canciones favoritas</string>
+    <string name="set_cat_scrobblers">Scrobblers</string>
+    <string name="set_cat_scrobblers_sub">ListenBrainz, Libre.fm &amp; Last.fm</string>
+    <string name="set_scrobbler_lb_desc">Scrobble con su token de usuario. Una dirección de servidor es opcional para servicios compatibles como Maloja o Koito.</string>
+    <string name="set_scrobbler_lf_desc">Inicie sesión en Libre.fm o en su servidor GNU FM. Su contraseña se utiliza para iniciar sesión y nunca se guarda.</string>
+    <string name="set_scrobbler_token">Token de usuario</string>
+    <string name="set_scrobbler_username">Usuario</string>
+    <string name="set_scrobbler_password">Contraseña</string>
+    <string name="set_scrobbler_server">Servidor (opcional)</string>
+    <string name="set_scrobbler_get_token">Obtén tu token de ListenBrainz</string>
+    <string name="set_scrobbler_connect">Conectar %1$s</string>
+    <string name="set_scrobbler_connecting">Actualizando la conexión de %1$s…</string>
+    <string name="set_scrobbler_connected">Conectado como %1$s</string>
+    <string name="set_scrobbler_not_connected">No conectado</string>
+    <string name="set_scrobbler_disconnect_title">¿Desconectar %1$s?</string>
+    <string name="set_scrobbler_disconnect_text">Nuevas escuchas se dejarán de sincronizar en esta cuenta. Tu historial de reproducciones se mantendrá activo.</string>
+    <string name="set_scrobbler_error">No se pudo actualizar esta conexión. Inténtelo de nuevo.</string>
+    <string name="set_scrobbler_browser_error">No hay navegador disponible para abrir la página del token</string>
     <string name="set_cat_lfm">Last.fm</string>
     <string name="set_cat_lfm_sub">Conexión de cuenta, sincronización de Scrobbling y credenciales API</string>
     <string name="set_cat_lib">Biblioteca y contenido</string>
@@ -1125,6 +1220,7 @@
     <string name="set_yt_shown_partial">Se muestran %1$d de %2$d listas de reproducción de cuentas</string>
     <string name="set_selected_cd">Seleccionado</string>
     <string name="set_disconnect_cd">Desconectar</string>
+    <!-- YouTube playlist import -->
     <string name="ytimp_title">Importar lista de reproducción</string>
     <string name="ytimp_sub">YouTube Music, enlaces y archivos CSV</string>
     <string name="ytimp_tab_library">Tu biblioteca</string>
@@ -1154,43 +1250,8 @@
     <string name="ytimp_fail">Error de importación: %1$s</string>
     <string name="ytimp_type_fail">Error de importación %1$s: %2$s</string>
     <string name="ytimp_type_rom">La importación %1$s no es compatible con esta ROM</string>
-    <string name="fr_open_lfm_cd">Abrir perfil Last.fm</string>
-    <string name="fr_pin_cd">Fijar amigo</string>
-    <string name="fr_unpin_cd">Desanclar amigo</string>
-    <string name="fr_loading">Cargando el perfil de %1$s</string>
-    <string name="fr_load_fail">No se puede cargar el perfil de un amigo</string>
-    <string name="fr_load_error">No se pudo cargar el perfil de un amigo</string>
-    <string name="fr_tab_recent">Reciente</string>
-    <string name="fr_tab_tracks">Pistas principales</string>
-    <string name="fr_tab_artists">Mejores artistas</string>
-    <string name="fr_empty_recent">No se encontraron scrobbles recientes para este amigo.</string>
-    <string name="fr_empty_tracks">No hay pistas principales disponibles para este período.</string>
-    <string name="fr_empty_artists">No hay artistas destacados disponibles para este amigo.</string>
-    <string name="fr_period_all">En general</string>
-    <string name="fr_period_7d">7 dias</string>
-    <string name="fr_period_30d">30 dias</string>
-    <string name="fr_badge_plays">%1$d juega</string>
-    <string name="fr_badge_lfm">Last.fm Amigo</string>
-    <string name="fr_listen_along">Escuche</string>
     <string name="fr_start_mix">Iniciar mezcla</string>
-    <string name="fr_time_now">Justo ahora</string>
-    <string name="fr_time_min">Hace %1$dm</string>
-    <string name="fr_time_hour">Hace %1$dh</string>
-    <string name="fr_time_yesterday">ayer</string>
-    <string name="fr_time_day">Hace %1$dd</string>
-    <string name="fr_date">%1$d %2$s</string>
-    <string name="fr_month_jan">enero</string>
-    <string name="fr_month_feb">febrero</string>
-    <string name="fr_month_mar">mar</string>
-    <string name="fr_month_apr">abril</string>
-    <string name="fr_month_may">mayo</string>
-    <string name="fr_month_jun">junio</string>
-    <string name="fr_month_jul">julio</string>
-    <string name="fr_month_aug">agosto</string>
-    <string name="fr_month_sep">septiembre</string>
-    <string name="fr_month_oct">octubre</string>
-    <string name="fr_month_nov">noviembre</string>
-    <string name="fr_month_dec">diciembre</string>
+    <!-- Lyrics views -->
     <string name="ly_word_sync">SINCRONIZACIÓN DE PALABRAS</string>
     <string name="ly_line_sync">SINCRONIZACIÓN DE LÍNEA</string>
     <string name="ly_provider_fallback">Letras</string>
@@ -1227,6 +1288,7 @@
         <item>Jefazo</item>
     </string-array>
     <string name="ly_size_cd">Ajustar el tamaño del texto de la letra</string>
+    <!-- Artist detail -->
     <string name="art_verified_cd">Artista verificado</string>
     <string name="art_shuffle_cd">Artista aleatorio</string>
     <string name="art_radio_cd">Radio del artista</string>
@@ -1241,24 +1303,34 @@
     <string name="art_type_album">Álbum</string>
     <string name="art_type_single">Sencillo</string>
     <string name="art_type_ep">EP</string>
+    <!-- Album detail -->
     <string name="alb_shuffle_cd">Álbum aleatorio</string>
     <string name="alb_play_cd">Reproducir álbum</string>
     <string name="alb_tracks">Pistas</string>
     <string name="alb_empty">No hay pistas listadas para este álbum en este momento; inténtalo de nuevo más tarde.</string>
     <string name="alb_load_fail">No se pudieron cargar los detalles del álbum</string>
     <string name="alb_save_fail">No se pudo guardar el álbum. Intentar otra vez.</string>
+    <!-- New releases -->
     <string name="nr_title">Nuevos lanzamientos</string>
     <string name="nr_sub">Encuentra gotas frescas</string>
     <string name="nr_load_fail">No se pudieron cargar nuevos lanzamientos</string>
     <string name="nr_empty">No se encontraron nuevos lanzamientos</string>
     <string name="nr_empty_hint">Desplácese hacia abajo o toque actualizar para verificar nuevamente.</string>
     <string name="nr_more_fail">No se pudieron cargar más lanzamientos. Reintentar</string>
+    <!-- Genres -->
     <string name="ge_title">Tus géneros</string>
     <string name="ge_sub">Según tu historial de escucha</string>
     <string name="ge_empty">Aún no hay datos de género</string>
+    <string name="ge_glance">Tu gusto, de un vistazo</string>
+    <string name="ge_leading_genre">Género principal</string>
+    <string name="ge_relative_strength">Fuerza relativa a tu género superior</string>
+    <string name="ge_beyond_top">Más allá de tu género principal</string>
+    <string name="ge_strength_percent">%1$d%%</string>
+    <string name="ge_updating">Actualizando géneros</string>
     <string name="ge_tracks">Tus pistas</string>
     <string name="ge_discover">Descubre más</string>
     <string name="ge_no_tracks">No se encontraron pistas</string>
+    <!-- Login -->
     <string name="login_tagline">Tu música, a tu manera, impulsada por YouTube Music</string>
     <string name="login_yt">Iniciar sesión con YouTube Music</string>
     <string name="login_guest">Continuar como invitado</string>
@@ -1266,18 +1338,13 @@
     <string name="login_restore">Restaurar copia de seguridad</string>
     <string name="login_prefs_reset">Tus ajustes se restablecieron tras un cierre inesperado. Toca Restaurar copia de seguridad para recuperarlos desde tu archivo de copia.</string>
     <string name="login_downloads">Abrir descargas sin conexión</string>
-    <plurals name="local_report_unsupported">
-        <item quantity="one">Archivo %1$d omitido (formato no compatible: %2$s)</item>
-        <item quantity="other">%1$d archivos omitidos (formato no compatible: %2$s)</item>
-    </plurals>
     <string name="ly_source_cd">Cambiar proveedor de letras</string>
     <string name="ly_source_title">Proveedor de letras</string>
     <string name="ly_source_current">Actual: %1$s</string>
     <string name="ly_try_another_source">Probar otra fuente</string>
     <string name="ly_try_another_source_sub">Excluye el proveedor actual y busca letras de otras fuentes</string>
     <string name="ly_source_all_header">O elige un proveedor directamente</string>
-
-    <!-- Compartir letras -->
+    <!-- Lyrics Share -->
     <string name="lyshare_title">Compartir letras</string>
     <string name="lyshare_select_lyrics">Seleccionar letras</string>
     <string name="lyshare_lines_selected">%1$d líneas seleccionadas</string>
@@ -1325,7 +1392,6 @@
     <string name="ytlogin_continue">Continuar</string>
     <string name="ytlogin_verifying">Verificando…</string>
     <string name="ytlogin_signed_in">Ya he iniciado sesión</string>
-
     <!-- Signal path dialog -->
     <string name="sig_node_source">Fuente</string>
     <string name="sig_node_dsp">DSP</string>
@@ -1346,7 +1412,6 @@
     <string name="sig_xfade_off">Sin fundido / fundido corto</string>
     <string name="sig_buffers_value">2x (50 ms, %1$d tramas de audio)</string>
     <string name="sig_ms_value">%1$d ms</string>
-
     <string name="settings_section_content">Contenido</string>
     <string name="settings_podcasts">Podcasts</string>
     <string name="settings_podcasts_sub_on">Muestra secciones de podcasts, páginas de programas y búsqueda de episodios</string>
@@ -1366,7 +1431,6 @@
     <string name="podcast_resume">Reanudar</string>
     <string name="podcast_play_latest">Reproducir el último</string>
     <string name="podcast_progress_fraction">%1$d%% escuchado</string>
-
     <!-- AutoEQ -->
     <string name="autoeq_title">AutoEQ</string>
     <string name="autoeq_row_off">Desactivado • Corrige tus auriculares con la base de datos de AutoEQ</string>
@@ -1390,7 +1454,7 @@
     <string name="autoeq_filters_hint">Toca un filtro para editarlo. Cualquier cambio pasa a Personalizado.</string>
     <string name="autoeq_manual_start">Crear un EQ manual</string>
     <string name="autoeq_preamp">Preamplificador</string>
-    <string name="autoeq_preamp_auto">Auto</string>
+    <string name="autoeq_preamp_auto">Automático</string>
     <string name="autoeq_frequency">Frecuencia</string>
     <string name="autoeq_gain">Ganancia</string>
     <string name="autoeq_q">Q</string>
@@ -1414,11 +1478,23 @@
     <string name="autoeq_msg_loaded">Perfil de AutoEQ aplicado</string>
     <string name="autoeq_msg_download_failed">No se pudo descargar este perfil</string>
     <string name="autoeq_msg_device_saved">Perfil guardado para este dispositivo</string>
+    <string name="autoeq_import">Importar</string>
+    <string name="autoeq_export">Exportar</string>
+    <string name="autoeq_import_title">Importar EQ Paramétrico</string>
+    <string name="autoeq_import_hint">Pegar texto de Equalizer APO / AutoEQ / SquigLink</string>
+    <string name="autoeq_import_clipboard">Pegar del portapapeles</string>
+    <string name="autoeq_import_file">Abrir archivo</string>
+    <string name="autoeq_import_apply">Aplicar</string>
+    <string name="autoeq_import_error">Formato de EQ inválido. Se esperaba el formato ParametricEQ.txt de Equalizer APO o AutoEQ.</string>
+    <string name="autoeq_export_copied">EQ Paramétrico copiado al portapapeles</string>
+    <string name="autoeq_export_share">Compartir EQ Paramétrico</string>
+    <string name="autoeq_freq_label">Frecuencia (Hz)</string>
+    <string name="autoeq_gain_label">Ganancia (dB)</string>
+    <string name="autoeq_q_label">Q</string>
     <string name="signal_label_autoeq">AutoEQ</string>
     <string name="signal_detail_autoeq">Corrección aplicada por LastWave (modifica las muestras; el mezclador de Android sigue omitido)</string>
     <string name="signal_verdict_direct_eq">Mezclador de Android omitido. LastWave aplica tu corrección AutoEQ y después las muestras van directas al HAL.</string>
     <string name="signal_direct_eq">DIRECTO + EQ</string>
-
     <!-- Recommendations -->
     <string name="settings_section_recommendations">Recomendaciones</string>
     <string name="settings_recommendations_title">Proveedor de recomendaciones</string>
@@ -1443,6 +1519,7 @@
     <string name="recognize_cancel">Cancelar</string>
     <string name="recognize_close">Cerrar</string>
     <string name="recognize_search">Buscar en LastWave</string>
+    <string name="recognize_error_playback">No se pudo abrir la canción. Revisa tu conexión y vuelve a intentarlo.</string>
     <string name="recognize_retry">Reintentar</string>
     <string name="recognize_open_settings">Abrir ajustes</string>
     <string name="recognize_error_permission">Se necesita acceso al micrófono para escuchar la música.</string>
@@ -1451,4 +1528,8 @@
     <string name="recognize_error_no_match">No se ha podido reconocer esta canción. Acércate a la música y vuelve a intentarlo.</string>
     <string name="recognize_error_rate_limited">Demasiados intentos. Espera un momento y vuelve a intentarlo.</string>
     <string name="recognize_error_network">No se ha podido conectar con el servicio de reconocimiento. Comprueba tu conexión y vuelve a intentarlo.</string>
+    <string name="set_cat_wear">Usar SO</string>
+    <string name="set_cat_wear_sub">Reproducción remota y listas de reproducción seleccionadas</string>
+    <string name="settings_crash_reporting">Reporte de errores</string>
+    <string name="settings_crash_reporting_sub">Enviar reportes de errores y errores a Sentry para ayudar a corregir errores</string>
 </resources>

@@ -377,6 +377,24 @@ class DiscordPresenceTest {
         )
     }
 
+    @Test
+    fun aPausedCardOnlyShowsWhenOptedInAfterRealPlaybackAndExpires() {
+        val paused = state(isPlaying = false, isBuffering = false)
+        val ttl = DiscordPresence.PAUSED_CARD_TTL_MS
+        // Playing (or stalled while playing) always shows, whatever the switch.
+        assertTrue(DiscordPresence.shouldShow(state(), showWhenPaused = false, pausedForMs = null))
+        assertTrue(
+            DiscordPresence.shouldShow(state(isPlaying = false, isBuffering = true), false, null),
+        )
+        // Default: a pause clears the card.
+        assertFalse(DiscordPresence.shouldShow(paused, showWhenPaused = false, pausedForMs = 0L))
+        // Opted in: shown after a real pause, until the TTL runs out.
+        assertTrue(DiscordPresence.shouldShow(paused, showWhenPaused = true, pausedForMs = ttl - 1))
+        assertFalse(DiscordPresence.shouldShow(paused, showWhenPaused = true, pausedForMs = ttl))
+        // A restored, never-played session has no pause edge and stays hidden.
+        assertFalse(DiscordPresence.shouldShow(paused, showWhenPaused = true, pausedForMs = null))
+    }
+
     // ---- Frames -----------------------------------------------------------
 
     @Test

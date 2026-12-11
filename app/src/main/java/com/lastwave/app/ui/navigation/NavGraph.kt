@@ -1,26 +1,21 @@
 package com.lastwave.app.ui.navigation
 
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideOutHorizontally
 import androidx.compose.foundation.layout.Box
-import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
-import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.State
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
-import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.layout.layout
-import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.SaveableStateHolder
@@ -45,7 +40,6 @@ import com.lastwave.app.ui.discover.DiscoverScreen
 import com.lastwave.app.ui.genres.GenresScreen
 import com.lastwave.app.ui.shell.MainShell
 import com.lastwave.app.ui.common.PredictiveBackScreen
-import com.lastwave.app.ui.common.ExpressiveLoadingIndicator
 import com.lastwave.app.ui.common.ExpressiveMotion
 import com.lastwave.app.ui.genres.GenreExplorer
 import androidx.lifecycle.ViewModel
@@ -256,6 +250,7 @@ private fun KeptShell(
     stateHolder: SaveableStateHolder,
     visibleEntries: State<List<NavBackStackEntry>>,
 ) {
+    val currentEntry = navController.currentBackStackEntryAsState()
     Box(
         // Still measured while covered, so coming back only re-places it; the read sits in
         // placement so a flip never recomposes Home.
@@ -268,7 +263,7 @@ private fun KeptShell(
     ) {
         entry.LocalOwnersProvider(stateHolder) {
             MainShell(
-                isCurrent = { visibleEntries.value.singleOrNull()?.id == entry.id },
+                isCurrent = { currentEntry.value?.id == entry.id },
                 onOpenSettings = {
                     navController.navigate(Screen.Settings.route) { launchSingleTop = true }
                 },
@@ -277,10 +272,7 @@ private fun KeptShell(
                 // Genres needs Last.fm tags; on ListenBrainz the Listening Stats page (which has a Genre view) opens instead.
                 onOpenGenres = { navController.navigate(if (com.lastwave.app.data.stats.StatsSource.isLastFm(navController.context)) Screen.Genres.route else Screen.ListeningStats.route) },
                 onOpenListeningStats = { navController.navigate(Screen.ListeningStats.route) },
-                onOpenFriends = { navController.navigate(Screen.Friends.route) },
-                onOpenFriendProfile = { username, displayName, avatarUrl ->
-                    navController.navigate(Screen.FriendProfile.createRoute(username, displayName, avatarUrl))
-                },
+                onOpenWrapped = { navController.navigate(Screen.Wrapped.route) { launchSingleTop = true } },
                 onOpenPlaylist = { playlistId ->
                     navController.navigate(Screen.PlaylistDetail.createRoute(playlistId))
                 },
@@ -317,15 +309,46 @@ private fun KeptShell(
     }
 }
 
+// Keep the pre-095c7db4 page motion scoped to these screens.
+private val restoredMotionRoutes = setOf(
+    Screen.Settings.route, Screen.DesktopRemote.route, Screen.ListeningStats.route,
+    Screen.Search.route, Screen.Storage.route,
+    Screen.Downloads.route, Screen.ProviderModules.route, Screen.HomeSections.route,
+    Screen.ExcludedSongs.route, Screen.YouTubeImport.route, Screen.YouTubeLogin.route,
+    Screen.SpotifyLogin.route, Screen.SpotifyTokenImport.route, Screen.ExternalPlaylistImport.route,
+)
+
 @Composable
 private fun RootNavHost(navController: NavHostController) {
     NavHost(
         navController = navController,
         startDestination = Screen.Splash.route,
-        enterTransition = { ExpressiveMotion.forwardEnter() },
-        exitTransition = { ExpressiveMotion.forwardExit() },
-        popEnterTransition = { ExpressiveMotion.backEnter() },
-        popExitTransition = { ExpressiveMotion.backExit() },
+        enterTransition = {
+            if (targetState.destination.route in restoredMotionRoutes) {
+                fadeIn(ExpressiveMotion.effectsDefault()) +
+                    scaleIn(ExpressiveMotion.spatialDefault(), initialScale = 0.92f) +
+                    slideInHorizontally(ExpressiveMotion.spatialDefault()) { it / 24 }
+            } else ExpressiveMotion.forwardEnter()
+        },
+        exitTransition = {
+            if (targetState.destination.route in restoredMotionRoutes) {
+                fadeOut(ExpressiveMotion.effectsDefault()) +
+                    scaleOut(ExpressiveMotion.effectsDefault(), targetScale = 0.95f)
+            } else ExpressiveMotion.forwardExit()
+        },
+        popEnterTransition = {
+            if (initialState.destination.route in restoredMotionRoutes) {
+                fadeIn(ExpressiveMotion.effectsDefault()) +
+                    scaleIn(ExpressiveMotion.spatialDefault(), initialScale = 0.95f)
+            } else ExpressiveMotion.backEnter()
+        },
+        popExitTransition = {
+            if (initialState.destination.route in restoredMotionRoutes) {
+                fadeOut(ExpressiveMotion.effectsFast()) +
+                    scaleOut(ExpressiveMotion.effectsDefault(), targetScale = 0.92f) +
+                    slideOutHorizontally(ExpressiveMotion.spatialDefault()) { it / 24 }
+            } else ExpressiveMotion.backExit()
+        },
     ) {
 
         // Wait for stored account and addon settings to avoid flashing Login.
@@ -344,8 +367,6 @@ private fun RootNavHost(navController: NavHostController) {
                     LaunchGateViewModel.GateTarget.Loading -> Unit // keep waiting
                 }
             }
-
-            LaunchGate()
         }
 
         composable(Screen.Login.route) {
@@ -400,71 +421,6 @@ private fun RootNavHost(navController: NavHostController) {
                         }
                     },
                     onBack = { navController.safePopBackStack(backStackEntry) },
-                )
-            }
-        }
-
-        // Friends is a real pushed screen (not a Dialog/ModalBottomSheet) —
-        // both of those were tried first and both had the same underlying
-        // problem: getting a Compose overlay to genuinely claim the full
-        // real window (not just "as tall as its own content measured
-        // itself to be", which is all either API reliably guarantees
-        // without extra low-level workarounds) turned out to be fragile
-        // enough, even after direct fixes, that it kept regressing. A
-        // normal NavHost destination gets full-screen sizing for free —
-        // every other pushed screen here (Settings, Search, Discover,
-        // Genres) already renders correctly edge-to-edge —
-        // so Friends now works exactly like those instead of being a
-        // special case. It shares Home's own HomeViewModel (scoped to
-        // MainShell's back stack entry) rather than getting a fresh one,
-        // since the friends list / switch-profile state already lives
-        // there and switching profile needs to affect the Home tab
-        // underneath once you pop back.
-        composable(Screen.Friends.route) { backStackEntry ->
-            val parentEntry = remember(backStackEntry) {
-                navController.getBackStackEntry(Screen.MainShell.route)
-            }
-            val homeViewModel: com.lastwave.app.ui.home.HomeViewModel = hiltViewModel(parentEntry)
-            PredictiveBackScreen(onBack = { navController.safePopBackStack(backStackEntry) }) {
-                com.lastwave.app.ui.home.FriendsScreen(
-                    viewModel = homeViewModel,
-                    onBack = { navController.safePopBackStack(backStackEntry) },
-                    onOpenFriendProfile = { username, displayName, avatarUrl ->
-                        navController.navigate(Screen.FriendProfile.createRoute(username, displayName, avatarUrl))
-                    },
-                )
-            }
-        }
-
-        composable(
-            route = Screen.FriendProfile.route,
-            arguments = listOf(
-                androidx.navigation.navArgument("username") { type = androidx.navigation.NavType.StringType },
-                androidx.navigation.navArgument("displayName") {
-                    type = androidx.navigation.NavType.StringType
-                    defaultValue = ""
-                },
-                androidx.navigation.navArgument("avatarUrl") {
-                    type = androidx.navigation.NavType.StringType
-                    defaultValue = ""
-                },
-            ),
-        ) { backStackEntry ->
-            val username = backStackEntry.arguments?.getString("username").orEmpty()
-            val displayName = backStackEntry.arguments?.getString("displayName")?.takeIf(String::isNotBlank)
-            val avatarUrl = backStackEntry.arguments?.getString("avatarUrl")?.takeIf(String::isNotBlank)
-            PredictiveBackScreen(onBack = { navController.safePopBackStack(backStackEntry) }) {
-                com.lastwave.app.ui.home.FriendProfileScreen(
-                    username = username,
-                    initialDisplayName = displayName,
-                    initialAvatarUrl = avatarUrl,
-                    onBack = { navController.safePopBackStack(backStackEntry) },
-                    onOpenArtist = { artistName ->
-                        navController.navigate(Screen.ArtistDetail.createRoute(artistName))
-                    },
-                    onOpenAlbum = { albumTitle, artistName ->
-                        navController.navigate(Screen.AlbumDetail.createRoute(albumTitle, artistName))
-                    },
                 )
             }
         }
@@ -528,7 +484,15 @@ private fun RootNavHost(navController: NavHostController) {
                     onOpenSpotifyTokenImport = { navController.navigate(Screen.SpotifyTokenImport.route) },
                     onOpenExternalImport = { navController.navigate(Screen.ExternalPlaylistImport.route) },
                     onOpenJam = { navController.navigate(Screen.Jam.createRoute()) },
+                    onOpenCompanion = { navController.navigate(Screen.DesktopRemote.route) },
                 )
+            }
+        }
+
+        composable(Screen.DesktopRemote.route) { backStackEntry ->
+            val onBack: () -> Unit = { navController.safePopBackStack(backStackEntry) }
+            PredictiveBackScreen(onBack = onBack) {
+                com.lastwave.app.ui.companion.CompanionScreen(onBack = onBack)
             }
         }
 
@@ -823,30 +787,13 @@ private fun RootNavHost(navController: NavHostController) {
                 )
             }
         }
-    }
-}
 
-@Composable
-private fun LaunchGate() {
-    Box(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
-        Column(horizontalAlignment = Alignment.CenterHorizontally) {
-            Surface(
-                shape = RoundedCornerShape(28.dp),
-                color = MaterialTheme.colorScheme.primaryContainer,
-                tonalElevation = 6.dp,
-                shadowElevation = 10.dp,
-                modifier = Modifier.size(88.dp),
-            ) {
-                androidx.compose.foundation.Image(
-                    painter = painterResource(com.lastwave.app.R.drawable.ic_launcher_foreground),
-                    contentDescription = null,
-                    modifier = Modifier.fillMaxSize(),
+        composable(Screen.Wrapped.route) { backStackEntry ->
+            PredictiveBackScreen(onBack = { navController.safePopBackStack(backStackEntry) }) {
+                com.lastwave.app.ui.wrapped.WrappedRoute(
+                    onClose = { navController.safePopBackStack(backStackEntry) },
                 )
             }
-            Spacer(Modifier.height(18.dp))
-            Text("LastWave", style = MaterialTheme.typography.headlineSmall)
-            Spacer(Modifier.height(20.dp))
-            ExpressiveLoadingIndicator(message = "Preparing your music")
         }
     }
 }

@@ -3,9 +3,10 @@
 package com.lastwave.app.ui.player
 
 import com.lastwave.app.data.local.SeekbarStyle
+import com.lastwave.app.ui.support.SupportPromptHost
 import com.lastwave.app.ui.player.automix.rememberAutoMixWaveforms
-import androidx.compose.material.icons.outlined.AddCircleOutline
-import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.rounded.AddCircleOutline
+import androidx.compose.material.icons.rounded.CheckCircle
 import com.lastwave.app.data.playlist.isLikedIn
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.border
@@ -29,7 +30,7 @@ import com.lastwave.app.playback.haptics.MusicHapticsConfig
 import com.lastwave.app.playback.haptics.MusicHapticsEngineMode
 import com.lastwave.app.playback.haptics.MusicHapticsIntensity
 import com.lastwave.app.playback.haptics.MusicHapticsMode
-import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.SnackbarHostState
 import androidx.compose.animation.AnimatedContent
@@ -117,47 +118,45 @@ import coil.compose.AsyncImage
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ArrowBack
-import androidx.compose.material.icons.filled.AllInclusive
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Remove
-import androidx.compose.material.icons.filled.ClearAll
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.DeleteOutline
-import androidx.compose.material.icons.filled.DragHandle
-import androidx.compose.material.icons.filled.ErrorOutline
-import androidx.compose.material.icons.filled.ExpandMore
-import androidx.compose.material.icons.filled.FastForward
-import androidx.compose.material.icons.filled.FastRewind
-import androidx.compose.material.icons.filled.FormatQuote
-import androidx.compose.material.icons.filled.Favorite
-import androidx.compose.material.icons.filled.GraphicEq
-import androidx.compose.material.icons.filled.Headphones
-import androidx.compose.material.icons.filled.MoreVert
-import androidx.compose.material.icons.filled.Lock
-import androidx.compose.material.icons.filled.LockOpen
-import androidx.compose.material.icons.filled.MusicNote
-import androidx.compose.material.icons.filled.Pause
-import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material.icons.filled.PlaylistAdd
-import androidx.compose.material.icons.filled.QueueMusic
-import androidx.compose.material.icons.filled.Repeat
-import androidx.compose.material.icons.filled.RepeatOne
-import androidx.compose.material.icons.filled.Shuffle
-import androidx.compose.material.icons.filled.SkipNext
-import androidx.compose.material.icons.filled.SkipPrevious
-import androidx.compose.material.icons.filled.Timer
-import androidx.compose.material.icons.filled.Visibility
-import androidx.compose.material.icons.filled.Lock
-import androidx.compose.material.icons.filled.LockOpen
-import androidx.compose.material.icons.filled.RestartAlt
-import androidx.compose.material.icons.filled.VolumeMute
-import androidx.compose.material.icons.filled.VolumeUp
-import androidx.compose.material.icons.filled.SmartDisplay
-import androidx.compose.material.icons.filled.AutoAwesome
-import androidx.compose.material.icons.filled.Tune
-import androidx.compose.material.icons.automirrored.filled.ArrowForwardIos
-import androidx.compose.material.icons.outlined.FavoriteBorder
+import androidx.compose.material.icons.rounded.ArrowBack
+import androidx.compose.material.icons.rounded.AllInclusive
+import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.Remove
+import androidx.compose.material.icons.rounded.ClearAll
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.DeleteOutline
+import androidx.compose.material.icons.rounded.DragHandle
+import androidx.compose.material.icons.rounded.ErrorOutline
+import androidx.compose.material.icons.rounded.ExpandMore
+import androidx.compose.material.icons.rounded.FastForward
+import androidx.compose.material.icons.rounded.FastRewind
+import androidx.compose.material.icons.rounded.FormatQuote
+import androidx.compose.material.icons.rounded.Favorite
+import androidx.compose.material.icons.rounded.GraphicEq
+import androidx.compose.material.icons.rounded.Headphones
+import androidx.compose.material.icons.rounded.MoreVert
+import androidx.compose.material.icons.rounded.Lock
+import androidx.compose.material.icons.rounded.LockOpen
+import androidx.compose.material.icons.rounded.MusicNote
+import androidx.compose.material.icons.rounded.Pause
+import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material.icons.rounded.PlaylistAdd
+import androidx.compose.material.icons.rounded.QueueMusic
+import androidx.compose.material.icons.rounded.Repeat
+import androidx.compose.material.icons.rounded.RepeatOne
+import androidx.compose.material.icons.rounded.Shuffle
+import androidx.compose.material.icons.rounded.SkipNext
+import androidx.compose.material.icons.rounded.SkipPrevious
+import androidx.compose.material.icons.rounded.Timer
+import androidx.compose.material.icons.rounded.Visibility
+import androidx.compose.material.icons.rounded.RestartAlt
+import androidx.compose.material.icons.rounded.VolumeMute
+import androidx.compose.material.icons.rounded.VolumeUp
+import androidx.compose.material.icons.rounded.SmartDisplay
+import androidx.compose.material.icons.rounded.AutoAwesome
+import androidx.compose.material.icons.rounded.Tune
+import androidx.compose.material.icons.automirrored.rounded.ArrowForwardIos
+import androidx.compose.material.icons.rounded.FavoriteBorder
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -291,7 +290,6 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.combine
-import androidx.compose.material.icons.filled.Timer
 import com.lastwave.app.ui.common.ExpressiveInlineLoadingIndicator
 import com.lastwave.app.ui.common.ExpressiveMotion
 import com.lastwave.app.ui.common.PlaylistCover
@@ -345,6 +343,9 @@ val LocalMusicPlayer = staticCompositionLocalOf<MusicPlayer> {
 val LocalAddToPlaylist = staticCompositionLocalOf<(PlayableTrack) -> Unit> {
     error("Add-to-playlist is only available inside PlayerHost")
 }
+
+/** The queue's swipe-to-add needs the view model's playlist state; null outside PlayerHost. */
+val LocalPlayerViewModel = staticCompositionLocalOf<PlayerViewModel?> { null }
 
 /**
  * Extra list-end clearance needed while the collapsed player overlays a
@@ -524,7 +525,8 @@ fun PlayerHost(
             }
         }
     }
-    val miniPlayerVisible = state.current != null && !expanded && !settings.buttonNowPlayingEnabled && !hideMiniPlayer
+    val miniPlayerInUse = state.current != null && !settings.buttonNowPlayingEnabled && !hideMiniPlayer
+    val miniPlayerVisible = miniPlayerInUse && !expanded
 
     // Sibling pattern: ONE backdrop capturing feed content,
     // consumed by the sibling MiniPlayer. Unconditional remember keeps composition stable.
@@ -580,18 +582,9 @@ fun PlayerHost(
     val chromeCollapse = rememberChromeCollapseState(enabled = hasBottomNavigation && settings.collapsingNavBar)
     // While docking, the card slides down over the fading bar, not under it.
     val chromeDocking by remember { derivedStateOf { chromeCollapse.progress() > 0f } }
-    val snackbarHostState = remember { SnackbarHostState() }
     LaunchedEffect(viewModel) {
         viewModel.toastMessage.collect { msg ->
             android.widget.Toast.makeText(context, msg, android.widget.Toast.LENGTH_SHORT).show()
-        }
-    }
-    LaunchedEffect(viewModel) {
-        viewModel.snackbarEvent.collect { msg ->
-            snackbarHostState.showSnackbar(
-                message = msg,
-                duration = androidx.compose.material3.SnackbarDuration.Short,
-            )
         }
     }
     val miniBottomPadding = if (hasBottomNavigation) {
@@ -603,6 +596,7 @@ fun PlayerHost(
     } else {
         14.dp
     }
+    SupportPromptHost(artworkVisible = expanded && currentTab == FullPlayerTab.NOW_PLAYING && !playerLyrics) {
     CompositionLocalProvider(
         LocalMusicPlayer provides viewModel.player,
         LocalAddToPlaylist provides requestAddToPlaylist,
@@ -617,7 +611,8 @@ fun PlayerHost(
                 ).show()
             }
         },
-        LocalMiniPlayerScrollClearance provides if (state.current != null && !settings.buttonNowPlayingEnabled && !hideMiniPlayer) 98.dp else 0.dp,
+        LocalPlayerViewModel provides viewModel,
+        LocalMiniPlayerScrollClearance provides if (miniPlayerInUse) 98.dp else 0.dp,
         LocalMiniPlayerSnackbarClearance provides if (miniPlayerVisible) {
             // Keep snackbars clear of the tray: its bottom lift plus its ~80dp card.
             miniBottomPadding + 80.dp
@@ -658,7 +653,7 @@ fun PlayerHost(
                 modifier = Modifier.align(Alignment.BottomCenter).zIndex(2f),
                 barVisible = false,
             )
-            if (state.current != null && !settings.buttonNowPlayingEnabled && !hideMiniPlayer && showMiniPlayer) {
+            if (miniPlayerInUse && showMiniPlayer) {
                 MiniPlayer(
                     state = state,
                     progressState = viewModel.miniProgressState,
@@ -669,6 +664,7 @@ fun PlayerHost(
                     onClose = viewModel.player::stopAndClear,
                     bottomPadding = miniBottomPadding,
                     edgeToEdge = !hasBottomNavigation,
+                    timelineEnabled = settings.miniPlayerTimelineEnabled && !LocalLiquidGlass.current,
                     backdrop = if (miniGlass) miniBackdrop else null,
                     onCardBounds = { rootBounds ->
                         if (playerExpansion.value == 0f) {
@@ -751,7 +747,9 @@ fun PlayerHost(
                             val p = playerExpansion.value.coerceIn(0f, 1f)
                             // Start rect = mini player card; fallback (button mode / no mini)
                             // = zero-height strip at the bottom, i.e. a reveal from below.
-                            val start = miniCardBounds
+                            // The last card rect outlives the mini player, so without the gate the
+                            // player shrank into a dark card where the old mini player used to sit.
+                            val start = miniCardBounds.takeIf { miniPlayerInUse }
                                 ?: androidx.compose.ui.geometry.Rect(0f, size.height, size.width, size.height)
                             val left = androidx.compose.ui.util.lerp(start.left, 0f, p)
                             val right = androidx.compose.ui.util.lerp(start.right, size.width, p)
@@ -842,7 +840,10 @@ fun PlayerHost(
                 AddToPlaylistDialogHost(
                     viewModel = viewModel,
                     track = track,
-                    onDismiss = { playlistTrack = null },
+                    onDismiss = {
+                        viewModel.cancelQuickPlaylistChange()
+                        playlistTrack = null
+                    },
                     onAdd = { playlistIds, duplicatePlaylistIds ->
                         viewModel.addToPlaylists(playlistIds, duplicatePlaylistIds, track)
                         playlistTrack = null
@@ -859,14 +860,8 @@ fun PlayerHost(
                     },
                 )
             }
-
-            MiniPlayerAwareSnackbarHost(
-                hostState = snackbarHostState,
-                modifier = Modifier
-                    .align(Alignment.BottomCenter)
-                    .zIndex(100f),
-            )
         }
+    }
     }
 }
 
@@ -906,8 +901,13 @@ internal fun ExpandedPlayer(
         onSetLyricsStyle = viewModel::setLyricsStyle,
         seekbarStyle = settings.seekbarStyle,
         wavySeekbarEnabled = settings.wavySeekbarEnabled,
+        nowPlayingBackgroundStyle = settings.nowPlayingBackgroundStyle,
+        nowPlayingMediaGlassEnabled = settings.nowPlayingMediaGlassEnabled,
+        nowPlayingDesign = settings.nowPlayingDesign,
+        musicVideoFullBleed = settings.musicVideoFullBleed,
+        nowPlayingMonetMode = settings.nowPlayingMonetMode,
+        nowPlayingMonetColorHex = settings.nowPlayingMonetColorHex,
         rotatingBackgroundEnabled = settings.rotatingBackgroundEnabled,
-        lyricsRotatingBackgroundEnabled = settings.lyricsRotatingBackgroundEnabled,
         fluidBeatSyncEnabled = settings.fluidBeatSyncEnabled,
         lyricsOffsetMs = lyricsOffsetMs,
         onSetLyricsOffsetMs = viewModel::setLyricsOffsetMs,
@@ -917,12 +917,11 @@ internal fun ExpandedPlayer(
         onSetLyricsCentered = viewModel::setLyricsCentered,
         lyricsButtonsAutoHideSeconds = settings.lyricsButtonsAutoHideSeconds,
         translationLanguage = settings.translationLanguage,
+        nowPlayingMiniLyricsEnabled = settings.nowPlayingMiniLyricsEnabled,
         canvas = canvas,
         canvasEnabled = settings.canvasEnabled && !com.lastwave.app.data.network.DataMeter.saving.collectAsStateWithLifecycle().value,
         canvasFullBleedEnabled = settings.canvasFullBleed,
         canvasGradientBlurEnabled = settings.canvasGradientBlurEnabled,
-        musicVideoEnabled = settings.musicVideoEnabled && !com.lastwave.app.data.network.DataMeter.saving.collectAsStateWithLifecycle().value,
-        showAutoEqInVolumePanel = settings.showAutoEqInVolumePanel,
         currentTab = currentTab,
         onTabChange = onTabChange,
         playerLyrics = playerLyrics,
@@ -966,7 +965,7 @@ internal fun PlayerArtwork(
             name = track.title,
             artist = track.artist,
             embeddedUrl = track.artworkUrl,
-            fallbackIcon = Icons.Filled.MusicNote,
+            fallbackIcon = Icons.Rounded.MusicNote,
             modifier = Modifier
                 .fillMaxSize()
                 .graphicsLayer {

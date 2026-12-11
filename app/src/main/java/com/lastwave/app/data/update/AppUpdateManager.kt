@@ -179,6 +179,9 @@ class AppUpdateManager @Inject constructor(
                     isUncompressed = isUncompressedBuild(),
                     sdkInt = Build.VERSION.SDK_INT,
                     isVivoOrigin = BuildConfig.VIVO_ORIGIN,
+                    isTv = context.packageManager.getApplicationInfo(
+                        context.packageName, android.content.pm.PackageManager.GET_META_DATA,
+                    ).metaData?.getBoolean("com.lastwave.app.TV_BUILD", false) == true,
                 )
                 val downloadUrl = bestAsset?.downloadUrl ?: releaseUrl
                 val downloadFileName = bestAsset?.name
@@ -467,11 +470,17 @@ class AppUpdateManager @Inject constructor(
             isUncompressed: Boolean,
             sdkInt: Int,
             isVivoOrigin: Boolean = false,
+            isTv: Boolean = false,
         ): ReleaseAsset? {
             // The vivo build is a different package: installing the other APK
             // would add a second app instead of updating, so each build only
             // ever picks from its own pool.
-            val apkAssets = assets.filter {
+            fun isTvAsset(asset: ReleaseAsset): Boolean =
+                Regex("(?:^|[-_])tv(?:[-_.]|$)", RegexOption.IGNORE_CASE).containsMatchIn(asset.name)
+            val tvAssets = assets.filter { isTvAsset(it) && it.name.endsWith(".apk", true) && it.downloadUrl.isNotBlank() }
+            // A TV update must never replace the remote UI with a phone APK (or vice versa).
+            if (isTv) return tvAssets.firstOrNull()
+            val apkAssets = assets.filter { !isTvAsset(it) &&
                 it.name.endsWith(".apk", ignoreCase = true) && it.downloadUrl.isNotBlank() &&
                     (classifyAsset(it.name) == ApkVariant.VIVO_ORIGIN) == isVivoOrigin
             }

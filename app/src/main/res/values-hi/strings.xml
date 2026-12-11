@@ -1,18 +1,58 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">LastWave</string>
     <string name="widget_name">LastWave प्लेयर</string>
     <string name="widget_description">सभी मीडिया ऐप्स के लिए कवर, गाने की जानकारी और प्लेबैक नियंत्रण</string>
-
+    <string name="widget_obsidian_name">LastWave ओब्सीडियन ग्लास</string>
+    <string name="widget_obsidian_description">पारभासी गहराई और क्रिस्टल रिम के साथ फ्रॉस्टेड ओब्सीडियन ग्लास प्लेयर</string>
+    <!-- Wave home-screen widgets -->
+    <string name="wave_widget_strip_name">LastWave स्ट्रिप · 3×1–4×1</string>
+    <string name="wave_widget_strip_description">लाइक, पिछला, प्ले, अगला और शफ़ल के साथ फ़ुल-कवर प्लेयर; 3×1 और 4×1 के बीच आकार बदलें</string>
+    <string name="wave_widget_glass_name">LastWave ग्लास · 2×2</string>
+    <string name="wave_widget_glass_description">कवर के रंगों, प्रोग्रेस और प्लेबैक नियंत्रणों वाला एक निश्चित चौकोर ग्लास प्लेयर</string>
+    <string name="wave_widget_circular_name">LastWave वेव सर्कुलर · 2×2</string>
+    <string name="wave_widget_circular_description">वेव रिंग और पिछला, प्ले तथा अगला नियंत्रणों के साथ एक निश्चित गोलाकार कवर</string>
+    <string name="wave_widget_library_name">LastWave लाइब्रेरी ग्रिड</string>
+    <string name="wave_widget_library_description">अभी चल रहा है, चार हालिया ट्रैक और त्वरित पहुंच; 3×2 और 4×2 के बीच आकार बदलें</string>
+    <string name="wave_widget_recently_played">हाल ही में चलाए गए</string>
+    <string name="wave_widget_coming_next">आगे आ रहा है</string>
+    <string name="wave_widget_no_up_next">कतार खाली है</string>
+    <string name="wave_widget_quick_access">त्वरित पहुंच</string>
+    <string name="wave_widget_search">खोजें</string>
+    <string name="wave_widget_playlist_shortcut">प्लेलिस्ट शॉर्टकट</string>
+    <string name="wave_widget_no_recent">आपका चलाया गया संगीत यहां दिखाई देता है</string>
+    <string name="wave_widget_preview_time">1:15 / 3:42</string>
+    <string name="wave_widget_unlike">लाइक हटाएं</string>
+    <string name="wave_widget_shuffle_on">शफ़ल बंद करें</string>
+    <string name="wave_widget_nothing_playing">कुछ नहीं चल रहा है</string>
+    <string name="wave_widget_tap_to_open">कुछ चलाने के लिए टैप करें</string>
+    <string name="wave_widget_play">चलाएं</string>
+    <string name="wave_widget_pause">रोकें</string>
+    <string name="wave_widget_like">लाइक करें</string>
+    <string name="wave_widget_shuffle">शफ़ल</string>
+    <string name="wave_widget_repeat">दोहराएं</string>
+    <string name="wave_widget_up_next">अगला</string>
+    <string name="wave_widget_playlists">प्लेलिस्ट</string>
+    <string name="wave_widget_playlist_liked">पसंद किए गए</string>
+    <string name="wave_widget_playlist_recent">हालिया</string>
+    <string name="wave_widget_playlist_most_played">सबसे ज़्यादा चलाए गए</string>
+    <string name="wave_widget_preview_title">मिडनाइट करंट</string>
+    <string name="wave_widget_preview_artist">LastWave रेडियो</string>
+    <string name="wave_widget_preview_next_one">आफ़्टरग्लो &#183; ल्यूमेन</string>
+    <string name="wave_widget_preview_next_two">लो टाइड &#183; नॉक्टर्न</string>
+    <string name="wave_widget_preview_next_three">सिग्नल ब्लूम &#183; आर्क</string>
+    <string name="wave_widget_preview_playlist_four">फ़ोकस मिक्स</string>
+    <string name="wave_widget_preview_playlist_five">नाइट ड्राइव</string>
+    <!-- Bottom navigation -->
     <string name="nav_feed">फ़ीड</string>
     <string name="nav_stats">आँकड़े</string>
     <string name="nav_playlists">लाइब्रेरी</string>
     <string name="nav_create_playlist">प्लेलिस्ट बनाएँ / जनरेट करें</string>
+    <string name="nav_generator">जेनरेटर</string>
     <string name="update_available">अपडेट उपलब्ध</string>
     <string name="update">अपडेट करें</string>
     <string name="dismiss_update">अपडेट हटाएँ</string>
     <string name="update_ready_to_install">LastWave v%1$s इंस्टॉल के लिए तैयार</string>
-
+    <!-- Settings -->
     <string name="settings">सेटिंग्स</string>
     <string name="settings_section_language">भाषा</string>
     <string name="settings_language_title">ऐप की भाषा</string>
@@ -21,78 +61,220 @@
     <string name="settings_language_system">सिस्टम डिफ़ॉल्ट</string>
     <string name="settings_language_system_sub">डिवाइस की भाषा अपनाएँ</string>
     <string name="settings_language_applied">भाषा लागू हुई</string>
-
     <string name="settings_section_youtube">YouTube Music</string>
+    <string name="playback_vpn_youtube_login_required">VPN प्लेबैक के लिए कनेक्टेड YouTube Music खाते की आवश्यकता है। सेटिंग्स में साइन इन करें, फिर पुनः प्रयास करें।</string>
     <string name="settings_connect_yt">YouTube Music कनेक्ट करें</string>
     <string name="settings_connect_yt_sub">सभी प्लेलिस्ट देखने और सिंक करने के लिए साइन इन करें</string>
+    <string name="settings_cookie_login">YouTube Music कुकी लॉगिन</string>
+    <string name="settings_cookie_login_sub">निर्यात की गई सेशन कुकीज़ से साइन इन करें</string>
+    <string name="cookie_login_instructions">music.youtube.com से अपनी सेशन कुकीज़ (रॉ Cookie हेडर, Netscape cookies.txt, या JSON ऐरे) पेस्ट करें। इसमें SAPISID या __Secure-3PAPISID होना आवश्यक है।</string>
+    <string name="cookie_login_placeholder">SID=...; __Secure-3PAPISID=...; SAPISID=...</string>
+    <string name="cookie_login_paste_clipboard">क्लिपबोर्ड से पेस्ट करें</string>
+    <string name="cookie_login_connect">कनेक्ट करें</string>
+    <string name="cookie_login_connecting">कनेक्ट हो रहा है…</string>
     <string name="settings_yt_sync">दो-तरफ़ा प्लेलिस्ट सिंक</string>
     <string name="settings_select_playlists">सिंक की जाने वाली प्लेलिस्ट चुनें</string>
     <string name="settings_yt_shown">दिखाई गई YouTube प्लेलिस्ट</string>
     <string name="settings_make_local">YouTube प्लेलिस्ट स्थानीय बनाएँ</string>
     <string name="settings_make_local_sub">वैकल्पिक: स्थानीय प्रतियाँ देखें और सहेजें</string>
     <string name="settings_yt_history">प्लेबैक YouTube Music इतिहास में सिंक करें</string>
-
     <string name="settings_downloads_title">डाउनलोड और ऑफ़लाइन संगीत</string>
-
+    <string name="settings_downloads_sub">%1$d गाने • %2$s • Music/%3$s</string>
+    <string name="settings_downloads_sub_structured">%1$d गाने • %2$s • Music/%3$s • %4$s</string>
+    <string name="settings_downloads_sub_custom">%1$d गीत • %2$s • %3$s</string>
+    <string name="settings_downloads_sub_structured_custom">%1$d गीत • %2$s • %3$s • %4$s</string>
+    <string name="settings_downloads_empty">कोई ऑफ़लाइन गाना नहीं</string>
+    <string name="settings_connectors">कनेक्टर्स</string>
+    <string name="settings_connectors_sub">YouTube Music, Spotify &amp; स्क्रॉबलर्स</string>
+    <string name="settings_modules_title">प्रदाता मॉड्यूल</string>
+    <string name="settings_modules_sub">ऐडऑन के साथ अतिरिक्त स्रोतों के बारे में पूछताछ की गई</string>
+    <string name="settings_modules_query_title">प्लेबैक के दौरान क्वेरी मॉड्यूल</string>
+    <string name="settings_modules_query_sub">ऐडऑन छूटने पर ऑन • मॉड्यूल तुरंत प्ले हिट करता है</string>
+    <string name="settings_modules_add">मॉड्यूल जोड़ें</string>
+    <string name="settings_modules_add_sub">एक एन्क्रिप्टेड .lwp पैकेज स्थापित करें</string>
+    <string name="settings_modules_empty">कोई मॉड्यूल स्थापित नहीं</string>
     <string name="settings_section_appearance">दिखावट</string>
+    <string name="settings_theme_mode">थीम</string>
+    <string name="settings_theme_mode_sub">सिस्टम डिफॉल्ट, लाइट या डार्क चुनें</string>
+    <string name="theme_mode_system">सिस्टम</string>
+    <string name="theme_mode_light">रोशनी</string>
+    <string name="theme_mode_dark">अंधेरा</string>
+    <string name="settings_section_app_icon">ऐप आइकन</string>
+    <string name="settings_app_icon_sub">अपनी होम स्क्रीन &amp; इन-ऐप लोगो चुनें</string>
+    <string name="app_icon_default">डिफ़ॉल्ट</string>
+    <string name="app_icon_default_sub">मूल इलेक्ट्रिक लाइम &amp; ऑब्सीडियन टील</string>
+    <string name="app_icon_desktop">डेस्कटॉप</string>
+    <string name="app_icon_desktop_sub">LastWave डेस्कटॉप प्लेयर संस्करण</string>
+    <string name="app_icon_white">शुद्ध सफ़ेद</string>
+    <string name="app_icon_white_sub">काली पट्टी रेखाओं के साथ सफ़ेद लोगो</string>
+    <string name="app_icon_black">ऑब्सीडियन ब्लैक</string>
+    <string name="app_icon_black_sub">सफ़ेद पट्टी रेखाओं के साथ काला लोगो</string>
     <string name="settings_lastwave_theme">लास्टवेव सिग्नेचर थीम</string>
     <string name="settings_lastwave_theme_sub">लोगो आइकन के रंगों पर आधारित स्पेशल थीम • इलेक्ट्रिक लाइम और टील</string>
     <string name="settings_amoled">AMOLED मोड</string>
     <string name="settings_amoled_sub">शुद्ध काली पृष्ठभूमि</string>
+    <string name="settings_legacy_colors">पुराने रंगों का उपयोग करें</string>
+    <string name="settings_legacy_colors_sub">गहरी ऑब्सीडियन सतहों के बजाय प्रामाणिक Material You पृष्ठभूमि और सतह टोन का उपयोग करें</string>
+    <string name="settings_legacy_track_menu">क्लासिक गीत मेनू का उपयोग करें</string>
+    <string name="settings_legacy_track_menu_sub">नए डिज़ाइन की गई शीट के बजाय क्लासिक कार्ड-आधारित गीत विकल्प मेनू का उपयोग करें</string>
+    <string name="settings_menu_blur">मेनू में ब्लर का उपयोग करें</string>
+    <string name="settings_menu_blur_sub">गीत विकल्पों और संदर्भ मेनू के पीछे की पृष्ठभूमि को धुंधला करें</string>
     <string name="settings_dynamic_color">डायनामिक रंग</string>
     <string name="settings_dynamic_color_sub">वॉलपेपर के रंग इस्तेमाल करें</string>
     <string name="settings_dynamic_now_playing">डायनामिक नाउ प्लेइंग</string>
     <string name="settings_dynamic_now_playing_sub">प्लेयर आर्टवर्क से मिलाएँ</string>
     <string name="settings_app_font">ऐप फ़ॉन्ट इस्तेमाल करें</string>
     <string name="settings_app_font_sub">पूरे ऐप में कस्टम लुक</string>
+    <string name="settings_bold_font">बोल्ड फ़ॉन्ट का उपयोग करें</string>
+    <string name="settings_bold_font_sub">बोल सहित सभी टेक्स्ट को मोटा बनाता है</string>
+    <string name="settings_collapsing_nav_bar">कोलैप्स होने वाला नेविगेशन बार</string>
+    <string name="settings_collapsing_nav_bar_sub">स्क्रॉल करते समय बार को टैब आइकन में छोटा करें और उसके बगल में मिनी प्लेयर डॉक करें</string>
     <string name="settings_section_accent">एक्सेंट</string>
-
+    <string name="settings_section_customization">कस्टमाइज़ेशन</string>
     <string name="settings_section_experimental">प्रायोगिक</string>
+    <string name="settings_section_navigation_menus">नेविगेशन &amp; मेनू</string>
+    <string name="settings_discord_sub">नियंत्रित करें कि आपकी सुनने की गतिविधि Discord पर कैसे दिखती है</string>
+    <string name="settings_integrations">एकीकरण</string>
+    <string name="settings_integrations_sub">Discord Rich Presence &amp; Wear OS</string>
+    <string name="settings_music_video">म्यूज़िक वीडियो</string>
+    <string name="settings_music_video_on">अभी चल रहा है मेनू में सिंक किए गए म्यूज़िक वीडियो देखें</string>
+    <string name="settings_music_video_off">अक्षम (प्लेयर मेनू में सिंक किया गया वीडियो देखने के लिए सक्षम करें)</string>
+    <string name="menu_watch_video">म्यूज़िक वीडियो</string>
+    <string name="menu_stop_video">म्यूज़िक वीडियो रोकें</string>
+    <string name="menu_watch_video_sub">चल रहे संगीत के साथ सटीक ms सिंक</string>
+    <string name="video_sync_tag">सिंक्ड</string>
+    <string name="video_buffering">वीडियो स्ट्रीम सिंक हो रही है…</string>
+    <string name="video_stream_unavailable">इस ट्रैक के लिए वीडियो स्ट्रीम लोड नहीं की जा सकी</string>
+    <string name="video_retry">पुनः प्रयास करें</string>
+    <string name="video_exit_fullscreen">फ़ुल स्क्रीन से बाहर निकलें</string>
+    <string name="video_enter_fullscreen">फ़ुल स्क्रीन</string>
+    <string name="video_quality">गुणवत्ता</string>
+    <string name="video_quality_title">वीडियो गुणवत्ता चुनें</string>
+    <string name="video_quality_auto">ऑटो</string>
+    <string name="video_quality_auto_recommended">ऑटो (अनुशंसित)</string>
     <string name="settings_liquid_glass">लिक्विड ग्लास</string>
     <string name="settings_liquid_glass_sub">पूरे ऐप में iOS-शैली पारभासी सामग्री</string>
+    <string name="settings_md3_nav_bar">Material 3 नेविगेशन बार</string>
+    <string name="settings_md3_nav_bar_sub">क्लासिक बॉटम टैब्स के बजाय मॉडर्न फ्लोटिंग डॉक नेविगेशन चालू करें</string>
+    <string name="settings_hide_nav_tabs">नेविगेशन टैब्स छिपाएं</string>
+    <string name="settings_hide_nav_tabs_sub">नेविगेशन टैब्स को पूरी तरह छिपाएं और केवल स्वाइप जेस्चर से स्क्रीन बदलें</string>
+    <string name="settings_ui_haptics">हैप्टिक फ़ीडबैक</string>
+    <string name="settings_ui_haptics_sub">टैप, बटन, टॉगल और जेस्चर पर वाइब्रेट करें</string>
     <string name="settings_lyrics_animation">लिरिक्स एनिमेशन</string>
+    <string name="settings_lyrics_provider">गीत प्रदाता</string>
+    <string name="settings_lyrics_settings">लिरिक्स</string>
+    <string name="settings_lyrics_settings_sub">प्रदाता, शैली, सिंक ऑफ़सेट, टेक्स्ट आकार और डिस्प्ले</string>
+    <string name="settings_now_playing_title">अभी चल रहा है</string>
+    <string name="settings_now_playing_player_sub">बैकग्राउंड, Monet रंग, सीकबार और कैनवास</string>
+    <string name="settings_mini_player_timeline">मिनी प्लेयर टाइमलाइन</string>
+    <string name="settings_mini_player_timeline_sub">मिनी प्लेयर पिल के चारों ओर गाने की प्रगति दिखाएं</string>
+    <string name="settings_mini_player_timeline_glass_disabled">टाइमलाइन का उपयोग करने के लिए Liquid Glass बंद करें</string>
+    <string name="settings_now_playing_mini_lyrics">मिनी लिरिक्स</string>
+    <string name="settings_now_playing_mini_lyrics_sub">गाने के शीर्षक के ऊपर वर्तमान सिंक्ड लिरिक पंक्ति दिखाएं</string>
+    <string name="settings_lyrics_provider_desc">हर गाने के लिए पहले प्रयास किया। यदि यह कुछ भी नहीं लौटाता है, तो ऐप स्वचालित रूप से अन्य प्रदाताओं के पास चला जाता है।</string>
     <string name="settings_equalizer">इक्वलाइज़र</string>
     <string name="settings_equalizer_sub">15 बैंड में ध्वनि सँवारें</string>
     <string name="settings_wavy_seekbar">वेवी सीकबार</string>
     <string name="settings_wavy_seekbar_on">बहु-परत तरल वेवी स्लाइडर</string>
     <string name="settings_wavy_seekbar_off">क्लासिक मानक स्लाइडर</string>
+    <string name="settings_seekbar_style">सीकबार शैली</string>
+    <string name="settings_seekbar_style_default">डिफ़ॉल्ट</string>
+    <string name="settings_seekbar_style_wavy">लहरदार</string>
+    <string name="settings_seekbar_style_waveform">वेवफ़ॉर्म</string>
+    <string name="settings_rotating_background">घूमती पृष्ठभूमि</string>
+    <string name="settings_rotating_background_on">प्लेयर और गीत दृश्य में द्रव घूर्णन कलाकृति को चेतन करें</string>
+    <string name="settings_rotating_background_off">स्थिर धुंधली पृष्ठभूमि (Android 11 और उससे नीचे के संस्करण के लिए अनुशंसित)</string>
+    <string name="settings_lyrics_rotating_background">गीत पृष्ठभूमि गति</string>
+    <string name="settings_lyrics_rotating_background_on">गीत दृश्य में चेतन द्रव घूर्णन कलाकृति</string>
+    <string name="settings_lyrics_rotating_background_off">गीत दृश्य में स्थिर धुंधली कवर पृष्ठभूमि</string>
+    <string name="settings_fluid_beat_sync">बीट-सिंक्ड फ़्लूइड मोशन</string>
+    <string name="settings_fluid_beat_sync_on">फ़्लूइड आर्टवर्क संगीत की बीट्स के साथ तालमेल में धड़कता और घूमता है</string>
+    <string name="settings_fluid_beat_sync_off">फ़्लूइड आर्टवर्क एक स्थिर और समान गति से चलता है</string>
     <string name="settings_studio_clarity">स्टूडियो मास्टर स्पष्टता</string>
     <string name="settings_studio_clarity_on">क्रिस्टल-स्पष्ट खुली ध्वनि • हवादार विवरण • गहरा साफ़ पृथक्करण</string>
     <string name="settings_studio_clarity_off">मूल असंसाधित आउटपुट</string>
-
+    <string name="settings_canvas_enabled">एनिमेटेड एल्बम कैनवास</string>
+    <string name="settings_canvas_enabled_sub">एप्पल म्यूजिक, टाइडल और नेटवर्क से मोशन आर्ट लूप स्ट्रीम करें</string>
+    <string name="settings_canvas_full_bleed">पूर्ण स्क्रीन कलाकृति</string>
+    <string name="settings_canvas_full_bleed_sub">स्थिर और एनिमेटेड ट्रैक के लिए पूर्ण स्क्रीन किनारे से किनारे तक कलाकृति</string>
+    <string name="settings_canvas_gradient_blur">कैनवास पर ग्रेडिएंट ब्लर</string>
+    <string name="settings_canvas_gradient_blur_sub">कैनवास के निचले हिस्से को एम्बिएंट बैकग्राउंड ग्रेडिएंट में मिलाएं</string>
+    <string name="settings_now_playing_media_glass">वीडियो के लिए लिक्विड ग्लास &amp; कैनवास</string>
+    <string name="settings_now_playing_media_glass_sub">जब कोई संगीत वीडियो या एनिमेटेड कैनवास दिखाई दे रहा हो तो नाउ प्लेइंग में लिक्विड ग्लास का उपयोग करें, यहां तक कि ऐप-वाइड लिक्विड ग्लास बंद होने पर भी</string>
+    <string name="settings_canvas_cellular">सेलुलर पर कैनवास</string>
+    <string name="settings_canvas_cellular_sub">मोबाइल डेटा पर मोशन आर्टवर्क डाउनलोड करें (पहले लूप के बाद कैश किया गया)</string>
     <string name="settings_section_audio">ऑडियो और स्ट्रीमिंग</string>
     <string name="settings_streaming_quality">स्ट्रीमिंग गुणवत्ता</string>
     <string name="settings_download_quality">डाउनलोड गुणवत्ता</string>
+    <string name="settings_download_quality_select">डाउनलोड करते समय चुनें</string>
+    <string name="settings_auto_save_liked">प्ले पर पसंद किए गए गाने ऑटो-सेव करें</string>
+    <string name="settings_auto_save_liked_on">पसंद किए गए गानों में बजाए गए गानों को स्वचालित रूप से डाउनलोड करें</string>
+    <string name="settings_auto_save_liked_off">पसंद किए गए गाने केवल मैन्युअल रूप से डाउनलोड करें</string>
+    <string name="settings_auto_save_liked_quality">स्वचालित रूप से सहेजें पसंद की गई गुणवत्ता</string>
+    <string name="settings_auto_save_liked_quality_match">मैच खेलने की गुणवत्ता</string>
+    <string name="settings_auto_save_liked_quality_match_sub">वर्तमान में चल रही सटीक स्ट्रीम गुणवत्ता को सहेजें और कैश्ड ऑडियो का पुन: उपयोग करें</string>
+    <string name="settings_auto_save_liked_quality_sub">चुनें कि क्या ऑटो-सेव किए गए पसंद किए गए गाने प्लेबैक से मेल खाते हैं या किसी विशिष्ट गुणवत्ता को बाध्य करते हैं</string>
     <string name="settings_bit_perfect">बिट-परफेक्ट मोड (सीधा पासथ्रू)</string>
     <string name="settings_bit_perfect_sub">बिट-सटीक ध्वनि के लिए सभी DSP, EQ व प्रोसेसिंग छोड़ें</string>
     <string name="settings_crossfade">क्रॉसफ़ेड</string>
     <string name="settings_crossfade_sub">गाने के अंत को अगले गाने में मिलाएँ</string>
+    <string name="settings_keep_lyrics_screen_awake">गीत के बोल पर स्क्रीन को जागृत रखें</string>
+    <string name="settings_keep_lyrics_screen_awake_desc">गीत देखते समय स्क्रीन को बंद होने से रोकें</string>
+    <string name="settings_stop_on_recents">स्वाइप करके हटाने पर प्लेबैक रोकें</string>
+    <string name="settings_stop_on_recents_on">रीसेंट्स से LastWave को हटाने पर प्लेबैक रुक जाता है</string>
+    <string name="settings_stop_on_recents_off">रीसेंट्स से हटाने के बाद भी बैकग्राउंड में प्लेबैक जारी रहता है</string>
+    <string name="settings_pause_on_zero_volume">वॉल्यूम 0 होने पर प्लेबैक रोकें</string>
+    <string name="settings_pause_on_zero_volume_desc">मीडिया वॉल्यूम 0 पर पहुंचने पर प्लेबैक अपने आप रोकें</string>
+    <string name="settings_persistent_shuffle">निरंतर शफ़ल</string>
+    <string name="settings_persistent_shuffle_desc">लगातार शफ़ल करते रहें (गाने दोहराए जा सकते हैं); कतार को एक बार शफ़ल करने और अंतिम ट्रैक के बाद रुकने के लिए इसे बंद करें</string>
     <string name="settings_download_lyrics">सिंक किए गए बोल डाउनलोड करें</string>
     <string name="settings_download_lyrics_on">.lrc सहेजें व बोल डाउनलोड में एम्बेड करें</string>
     <string name="settings_download_lyrics_off">डाउनलोड करते समय बोल न लाएँ/सहेजें</string>
     <string name="settings_battery_title">बैकग्राउंड प्लेबैक (बैटरी अनुकूलन)</string>
-
     <string name="settings_section_imports">लाइब्रेरी व प्लेलिस्ट आयात</string>
     <string name="settings_import_file">फ़ाइल से प्लेलिस्ट आयात करें</string>
     <string name="settings_import_file_sub">CSV, TSV, M3U/M3U8 या TXT • अनिश्चित गाने छोड़ दिए जाते हैं</string>
-
     <string name="settings_section_scrobbler">स्क्रॉबलर</string>
     <string name="settings_scrobble">संगीत स्क्रॉबल करें</string>
     <string name="settings_choose_apps">ऐप्स चुनें</string>
     <string name="settings_now_playing">\"अभी बज रहा\" भेजें</string>
     <string name="settings_now_playing_sub">प्रोफ़ाइल पर तुरंत दिखाएँ</string>
-
     <string name="settings_section_data">डेटा प्रबंधन</string>
+    <string name="settings_section_storage">स्टोरेज</string>
+    <string name="settings_storage_title">स्टोरेज</string>
+    <string name="settings_storage_sub">कैश किया गया मीडिया देखें और ऑफ़लाइन संगीत प्रबंधित करें</string>
+    <string name="storage_back">वापस</string>
     <string name="settings_excluded_songs">छोड़े गए गाने</string>
     <string name="settings_clear_all">सभी सहेजा डेटा मिटाएँ</string>
     <string name="settings_clear_all_sub">सभी स्थानीय डेटा मिटाता है</string>
-
     <string name="settings_section_backup">बैकअप व पुनर्स्थापना</string>
+    <string name="storage_cached_media">आर्टवर्क &amp; स्ट्रीम किया गया ऑडियो कैश</string>
+    <string name="storage_downloaded_music">डाउनलोड किया गया संगीत</string>
+    <string name="storage_cache_usage">%2$s में से %1$s उपयोग किया गया</string>
+    <string name="storage_cache_artwork_usage">आर्टवर्क: %1$s</string>
+    <string name="storage_cache_audio_usage">स्ट्रीम किया गया ऑडियो: %1$s</string>
+    <string name="storage_cache_last_cleared">पिछली बार %1$s साफ़ किया गया • %2$s खाली हुआ</string>
+    <string name="storage_cache_limit">कैश आकार सीमा</string>
+    <string name="storage_cache_limit_summary">चयनित कैश सीमा: %1$s • अधिकतम उपलब्ध: %2$s। आवश्यकतानुसार सबसे पुराने कैश आइटम हटा दिए जाते हैं; डाउनलोड इसमें शामिल नहीं हैं।</string>
+    <string name="storage_quality_note">मोबाइल डेटा पर आर्टवर्क छोटे थंबनेल का उपयोग करता है। यदि उच्च-रिज़ॉल्यूशन कवर पहले से कैश में है, तो LastWave इसे दोबारा डाउनलोड किए बिना पुनः उपयोग करता है।</string>
+    <string name="storage_clear_cache">कैश साफ़ करें</string>
+    <string name="storage_clear_cache_title">कैश किया गया आर्टवर्क और ऑडियो साफ़ करें?</string>
+    <string name="storage_clear_cache_message">इससे कैश किया गया आर्टवर्क और स्ट्रीम किया गया ऑडियो हट जाएगा। डाउनलोड किया गया संगीत आपके डिवाइस पर बना रहेगा।</string>
+    <string name="storage_download_usage">%1$d गाने • %2$s</string>
+    <string name="storage_delete_downloads">डाउनलोड किया गया संगीत हटाएं</string>
+    <string name="storage_delete_downloads_title">सभी डाउनलोड किए गए संगीत को हटाएं?</string>
+    <string name="storage_delete_downloads_message">सभी %1$d डाउनलोड किए गए गाने (%2$s) स्थायी रूप से हटाएं? इसे पूर्ववत नहीं किया जा सकता।</string>
+    <string name="storage_manage_downloads">डाउनलोड प्रबंधित करें</string>
+    <string name="storage_limit_warning_title">कैश सीमा कम करें?</string>
+    <string name="storage_limit_warning">नई सीमा में फ़िट होने के लिए कुछ पुराने कैश किए गए आर्टवर्क और ऑडियो हटा दिए जाएंगे। डाउनलोड किए गए संगीत पर कोई प्रभाव नहीं पड़ेगा।</string>
+    <string name="storage_limit_confirm">सीमा लागू करें</string>
+    <string name="storage_cache_cleared">कैश साफ़ किया गया</string>
+    <string name="storage_downloads_deleted">डाउनलोड किया गया संगीत हटा दिया गया</string>
+    <string name="storage_operation_failed">स्टोरेज कार्रवाई पूरी नहीं हो सकी</string>
     <string name="settings_backup">बैकअप लें</string>
     <string name="settings_backup_sub">सारा डेटा फ़ाइल में सहेजें</string>
     <string name="settings_restore">पुनर्स्थापित करें</string>
     <string name="settings_restore_sub">बैकअप या प्लेलिस्ट JSON लोड करें</string>
-
     <string name="settings_section_about">परिचय</string>
     <string name="settings_updates_support">अपडेट व सहायता</string>
     <string name="settings_more_from_us">हमारी ओर से और</string>
@@ -100,10 +282,19 @@
     <string name="settings_diagnostics_sub">समस्या-निवारण हेतु लॉग साझा करें</string>
     <string name="settings_check_updates">अपडेट जाँचें</string>
     <string name="settings_source_code">स्रोत कोड</string>
-
+    <string name="settings_desktop_app">डेस्कटॉप ऐप डाउनलोड करें</string>
+    <string name="about_made_by">LastWave टीम द्वारा निर्मित</string>
+    <!-- Common dialog buttons -->
     <string name="common_cancel">रद्द करें</string>
     <string name="common_done">पूर्ण</string>
+    <string name="common_delete">हटाएँ</string>
+    <string name="common_create">बनाएँ</string>
+    <string name="common_rename">नाम बदलें</string>
+    <string name="common_export">निर्यात करें</string>
+    <string name="common_share">साझा करें</string>
     <string name="common_apply">लागू करें</string>
+    <string name="common_save">सहेजें</string>
+    <string name="common_close">बंद करें</string>
     <string name="common_disconnect">डिस्कनेक्ट करें</string>
     <string name="common_restore">पुनर्स्थापित करें</string>
     <string name="common_sync">सिंक करें</string>
@@ -113,27 +304,26 @@
     <string name="common_show_all">सभी दिखाएँ</string>
     <string name="common_hide_all">सभी छिपाएँ</string>
     <string name="common_selected">चयनित</string>
-
-    <string name="dialog_clear_all_title">सारा डेटा मिटाएँ?</string>
-    <string name="dialog_clear_all_text">इससे क्रेडेंशियल, प्लेलिस्ट और कैश डेटा हट जाएगा। पूर्ववत नहीं होगा।</string>
-    <string name="dialog_clear_all_confirm">सब मिटाएँ</string>
-    <string name="dialog_disconnect_yt_title">YouTube Music डिस्कनेक्ट करें?</string>
-    <string name="dialog_disconnect_yt_text">खाते में प्रतिबिंबित प्लेलिस्ट वहीं रहेंगी, पर LastWave सिंक बंद कर देगा और कनेक्शन भूल जाएगा।</string>
-    <string name="dialog_logout_title">Last.fm से लॉग आउट करें?</string>
-    <string name="dialog_logout_text">आपकी प्लेलिस्ट और कैश डेटा रखा जाएगा।</string>
-    <string name="common_save">सहेजें</string>
-    <string name="common_close">बंद करें</string>
-
+    <!-- Home sections (Settings row + HomeSectionsScreen) -->
     <string name="settings_home_sections">होम अनुभाग</string>
     <string name="home_sections_visible">%2$d में से %1$d अनुभाग दिख रहे</string>
     <string name="home_sections_show_all">सभी दिखाएँ</string>
+    <string name="home_sections_hide_all">सभी छिपाएँ</string>
     <string name="home_sections_desc">छिपे अनुभाग होम टैब से हट जाएँगे। भावी अपडेट के नए अनुभाग छिपाने तक दिखते रहेंगे।</string>
     <string name="home_section_hero_title">स्वागत हीरो</string>
     <string name="home_section_hero_sub">अभिवादन और अनंत रेडियो</string>
+    <string name="home_section_greeting_title">अभिवादन हेडर</string>
+    <string name="home_section_greeting_sub">दैनिक अभिवादन और वर्तमान दिनांक</string>
+    <string name="home_section_infinite_radio_title">इनफ़ाइनाइट रेडियो</string>
+    <string name="home_section_infinite_radio_sub">आपकी पसंद पर आधारित तुरंत रेडियो</string>
     <string name="home_section_quick_tiles_title">त्वरित पहुँच</string>
     <string name="home_section_quick_tiles_sub">शॉर्टकट टाइलें</string>
     <string name="home_section_taste_strip_title">पसंद टैग</string>
     <string name="home_section_taste_strip_sub">शैली व मूड त्वरित रेडियो</string>
+    <string name="home_section_discover_title">नया संगीत खोजें</string>
+    <string name="home_section_discover_sub">रीफ़्रेश करने पर नए गाने बदलता है</string>
+    <string name="home_section_preview_queues_title">प्रीव्यू कतारें</string>
+    <string name="home_section_preview_queues_sub">पिछली चलाई गई कतारें</string>
     <string name="home_section_quick_picks_title">आपके लिए चुना</string>
     <string name="home_section_quick_picks_sub">पसंद के त्वरित चयन</string>
     <string name="home_section_because_title">क्योंकि आप सुनते हैं</string>
@@ -156,18 +346,14 @@
     <string name="home_section_charts_sub">टॉप चार्ट</string>
     <string name="home_section_releases_title">नए रिलीज़</string>
     <string name="home_section_releases_sub">ताज़ा सिंगल व एल्बम</string>
-    <string name="home_section_friends_title">आपके मित्र</string>
-    <string name="home_section_friends_sub">मित्रों की सुनने की गतिविधि</string>
-
-    <string name="settings_downloads_sub">%1$d गाने • %2$s • Music/%3$s</string>
-    <string name="settings_downloads_sub_structured">%1$d गाने • %2$s • Music/%3$s • %4$s</string>
-    <string name="settings_downloads_empty">कोई ऑफ़लाइन गाना नहीं</string>
+    <string name="home_section_podcasts_title">पॉडकास्ट</string>
+    <string name="home_section_podcasts_sub">लोकप्रिय पॉडकास्ट शो</string>
+    <!-- Downloads: custom folder + organization -->
     <string name="dl_folder">डाउनलोड फ़ोल्डर</string>
     <string name="dl_folder_desc">नए डाउनलोड Music/ में सहेजे जाते हैं। मौजूदा फ़ाइलें वहीं रहती हैं और बजती रहती हैं।</string>
     <string name="dl_folder_name">फ़ोल्डर का नाम</string>
     <string name="dl_folder_will_save">Music/%1$s में सहेजा जाएगा</string>
     <string name="dl_menu_flat">फ़्लैट • Music/%1$s</string>
-    <string name="dl_menu_structured">%1$s • Music/%2$s</string>
     <string name="dl_org">फ़ोल्डर व्यवस्था</string>
     <string name="dl_org_desc">नए डाउनलोड Music/%1$s/ में व्यवस्थित होंगे। मौजूदा फ़ाइलें वहीं रहेंगी।</string>
     <string name="dl_use_album_artist">फ़ोल्डरों हेतु एल्बम कलाकार</string>
@@ -175,6 +361,15 @@
     <string name="dl_primary_only">केवल मुख्य कलाकार</string>
     <string name="dl_primary_only_sub">फ़ोल्डर नामों से feat. व सहयोगी हटाएँ</string>
     <string name="dl_change_folder">फ़ोल्डर बदलें</string>
+    <string name="dl_location">स्थान डाउनलोड करें</string>
+    <string name="dl_location_desc">नए डाउनलोड सीधे इस फ़ोल्डर में सहेजे जाते हैं - जिसमें आपके एसडी कार्ड के फ़ोल्डर भी शामिल हैं। मौजूदा फ़ाइलें जहां थीं वहीं रहती हैं और चलती रहती हैं।</string>
+    <string name="dl_location_default">संगीत/%1$s • आंतरिक भंडारण</string>
+    <string name="dl_location_choose">फ़ोल्डर चुनें…</string>
+    <string name="dl_location_reset">डिफ़ॉल्ट पर रीसेट करें</string>
+    <string name="dl_location_unavailable">पहले चयनित फ़ोल्डर अनुपलब्ध है (एसडी कार्ड हटा दिया गया है या अनुमति रद्द कर दी गई है)। जब तक आप दोबारा कोई फ़ोल्डर नहीं चुनते तब तक डाउनलोड रुक जाता है।</string>
+    <string name="dl_location_unavailable_short">अनुपलब्ध - पुनः चयन करने के लिए टैप करें</string>
+    <string name="dl_saved_custom">%1$s • %2$d गाने में सहेजा गया</string>
+    <string name="dl_open_location">%1$s खोलें</string>
     <string name="dl_saved_flat">Music/%1$s/ में सहेजा • %2$d गाने</string>
     <string name="dl_saved_structured">Music/%1$s/ • %2$s • %3$d गाने</string>
     <string name="dl_clear_history">इससे ऐप की इतिहास सूची साफ़ होगी। Music/%1$s की ऑडियो फ़ाइलें डिवाइस में सुरक्षित रहेंगी।</string>
@@ -191,6 +386,7 @@
     <string name="dl_storage_used">भंडारण: %1$s</string>
     <string name="dl_files">फ़ाइलें</string>
     <string name="dl_empty_title">कोई डाउनलोड गाना नहीं</string>
+    <string name="dl_menu_structured">%1$s • Music/%2$s</string>
     <string name="dl_struct_flat_title">केवल डाउनलोड फ़ोल्डर</string>
     <string name="dl_struct_flat_short">फ़्लैट</string>
     <string name="dl_struct_artist_album_title">कलाकार / एल्बम</string>
@@ -200,12 +396,12 @@
     <string name="dl_struct_album_only_title">केवल एल्बम</string>
     <string name="dl_struct_album_only_short">एल्बम</string>
     <string name="dl_struct_year_album_title">[वर्ष] एल्बम</string>
-    <string name="dl_struct_year_album_short">[वर्ष] एल्बम</string>
+    <string name="dl_struct_year_album_short">[2025] एल्बम</string>
     <string name="dl_struct_artist_album_singles_title">कलाकार / एल्बम + सिंगल</string>
     <string name="dl_struct_artist_album_singles_short">कलाकार/एल्बम+सिंगल</string>
     <string name="dl_struct_artist_album_singles_flat_title">कलाकार / एल्बम (सिंगल फ़्लैट)</string>
     <string name="dl_struct_artist_album_singles_flat_short">कलाकार/एल्बम (फ़्लैट सिंगल)</string>
-
+    <!-- Signal path dialog -->
     <string name="signal_title">सिग्नल पथ</string>
     <string name="signal_health">स्ट्रीम स्वास्थ्य</string>
     <string name="signal_drift">घड़ी विचलन</string>
@@ -215,9 +411,16 @@
     <string name="signal_measuring">माप रहे…</string>
     <string name="signal_glitches">गड़बड़ियाँ</string>
     <string name="signal_grant_usb">USB पहुँच दें</string>
-    <string name="signal_bit_perfect">BIT-PERFECT</string>
+    <string name="signal_bit_perfect">बिट-परफ़ेक्ट</string>
     <string name="signal_check_path">पथ जाँचें</string>
+    <string name="signal_mode_direct">डायरेक्ट</string>
+    <string name="signal_mode_direct_eq">डायरेक्ट + AUTOEQ</string>
+    <string name="signal_mode_direct_bt">डायरेक्ट → ब्लूटूथ</string>
+    <string name="signal_mode_mixer">मिक्सर</string>
+    <string name="signal_mode_mixer_eq">मिक्सर + AUTOEQ</string>
+    <string name="signal_resampled_dac">DAC रीसैंपल (48kHz हार्डवेयर सीमा)</string>
     <string name="signal_shared_track">साझा AudioTrack</string>
+    <string name="signal_direct_track">डायरेक्ट यूएसबी आउटपुट</string>
     <string name="signal_verdict_ok">बिट-परफेक्ट पथ सत्यापित — DAC तक PCM अछूता</string>
     <string name="signal_label_source">स्रोत</string>
     <string name="signal_label_resampler">ऐप रीसैंपलर</string>
@@ -233,6 +436,7 @@
     <string name="signal_detail_src_unknown">अज्ञात स्रोत नमूना दर</string>
     <string name="signal_detail_resample_bypass">बायपास — %1$d Hz इन / आउट</string>
     <string name="signal_detail_resample_active">सक्रिय — %1$d Hz → %2$d Hz</string>
+    <string name="signal_detail_resample_dac_unsupported">DAC असमर्थित (%1$d Hz) → %2$d Hz (libsoxr) पर पुनः नमूना लिया गया</string>
     <string name="signal_detail_resample_unresolved">आउटपुट दर अनसुलझी</string>
     <string name="signal_detail_dsp_off">बिट-परफेक्ट बंद — सेटिंग्स में चालू करें</string>
     <string name="signal_detail_dsp_crossfade">क्रॉसफ़ेड दो स्ट्रीम मिला रहा</string>
@@ -246,75 +450,6 @@
     <string name="signal_detail_sysvol_scaled">%1$d/%2$d — DAC से पहले डिजिटल क्षीणन</string>
     <string name="signal_detail_unreadable">अपठनीय</string>
     <string name="signal_detail_mixer_ok">प्लेटफ़ॉर्म SRC नहीं — मिक्सर %1$d Hz पर</string>
-    <string name="signal_detail_mixer_src">%1$d Hz → %2$d Hz रीसैंपल करता है</string>
-    <string name="signal_detail_mixer_unreadable">मिक्सर दर अपठनीय</string>
-    <string name="signal_detail_no_dac">कोई USB DAC जुड़ा नहीं</string>
-    <string name="signal_detail_usb_perm">USB अनुमति नहीं — नीचे दें</string>
-    <string name="signal_detail_not_routed">%1$s हेतु मार्गित नहीं</string>
-    <string name="signal_detail_usb_ok_plain">USB DAC — %1$s</string>
-    <string name="signal_detail_usb_ok_accepts">USB DAC — %1$s • DAC %2$d Hz स्वीकारता है</string>
-    <string name="signal_detail_usb_ok_rejects">USB DAC — %1$s • %2$d Hz DAC विवरण में नहीं</string>
-
-    <string name="queue_rearrange_hint">पुनः क्रम हेतु ⋮⋮ दबाकर रखें</string>
-    <string name="queue_drag_hint">क्रम हेतु खींचें</string>
-    <string name="desc_shuffle">शफ़ल</string>
-    <string name="desc_repeat">दोहराएँ</string>
-    <string name="desc_play_pause">चलाएँ या रोकें</string>
-
-    <string name="widget_obsidian_name">LastWave ओब्सीडियन ग्लास</string>
-    <string name="widget_obsidian_description">पारभासी गहराई और क्रिस्टल रिम के साथ फ्रॉस्टेड ओब्सीडियन ग्लास प्लेयर</string>
-    <string name="nav_generator">जेनरेटर</string>
-    <string name="settings_downloads_sub_custom">%1$d गीत • %2$s • %3$s</string>
-    <string name="settings_downloads_sub_structured_custom">%1$d गीत • %2$s • %3$s • %4$s</string>
-    <string name="settings_modules_title">प्रदाता मॉड्यूल</string>
-    <string name="settings_modules_sub">ऐडऑन के साथ अतिरिक्त स्रोतों के बारे में पूछताछ की गई</string>
-    <string name="settings_modules_query_title">प्लेबैक के दौरान क्वेरी मॉड्यूल</string>
-    <string name="settings_modules_query_sub">ऐडऑन छूटने पर ऑन • मॉड्यूल तुरंत प्ले हिट करता है</string>
-    <string name="settings_modules_add">मॉड्यूल जोड़ें</string>
-    <string name="settings_modules_add_sub">एक एन्क्रिप्टेड .lwp पैकेज स्थापित करें</string>
-    <string name="settings_modules_empty">कोई मॉड्यूल स्थापित नहीं</string>
-    <string name="settings_theme_mode">थीम</string>
-    <string name="settings_theme_mode_sub">सिस्टम डिफॉल्ट, लाइट या डार्क चुनें</string>
-    <string name="theme_mode_system">सिस्टम</string>
-    <string name="theme_mode_light">रोशनी</string>
-    <string name="theme_mode_dark">अंधेरा</string>
-    <string name="settings_md3_nav_bar">Material 3 नेविगेशन बार</string>
-    <string name="settings_md3_nav_bar_sub">क्लासिक बॉटम टैब्स के बजाय मॉडर्न फ्लोटिंग डॉक नेविगेशन चालू करें</string>
-    <string name="settings_hide_nav_tabs">नेविगेशन टैब्स छिपाएं</string>
-    <string name="settings_hide_nav_tabs_sub">नेविगेशन टैब्स को पूरी तरह छिपाएं और केवल स्वाइप जेस्चर से स्क्रीन बदलें</string>
-    <string name="settings_lyrics_provider">गीत प्रदाता</string>
-    <string name="settings_lyrics_provider_desc">हर गाने के लिए पहले प्रयास किया। यदि यह कुछ भी नहीं लौटाता है, तो ऐप स्वचालित रूप से अन्य प्रदाताओं के पास चला जाता है।</string>
-    <string name="settings_rotating_background">घूमती पृष्ठभूमि</string>
-    <string name="settings_rotating_background_on">प्लेयर और गीत दृश्य में द्रव घूर्णन कलाकृति को चेतन करें</string>
-    <string name="settings_rotating_background_off">स्थिर धुंधली पृष्ठभूमि (Android 11 और उससे नीचे के संस्करण के लिए अनुशंसित)</string>
-    <string name="settings_lyrics_rotating_background">गीत पृष्ठभूमि गति</string>
-    <string name="settings_lyrics_rotating_background_on">गीत दृश्य में चेतन द्रव घूर्णन कलाकृति</string>
-    <string name="settings_lyrics_rotating_background_off">गीत दृश्य में स्थिर धुंधली कवर पृष्ठभूमि</string>
-    <string name="settings_canvas_enabled">एनिमेटेड एल्बम कैनवास</string>
-    <string name="settings_canvas_enabled_sub">एप्पल म्यूजिक, टाइडल और नेटवर्क से मोशन आर्ट लूप स्ट्रीम करें</string>
-    <string name="settings_canvas_full_bleed">पूर्ण स्क्रीन कलाकृति</string>
-    <string name="settings_canvas_full_bleed_sub">स्थिर और एनिमेटेड ट्रैक के लिए पूर्ण स्क्रीन किनारे से किनारे तक कलाकृति</string>
-    <string name="settings_canvas_cellular">सेलुलर पर कैनवास</string>
-    <string name="settings_canvas_cellular_sub">मोबाइल डेटा पर मोशन आर्टवर्क डाउनलोड करें (पहले लूप के बाद कैश किया गया)</string>
-    <string name="settings_keep_lyrics_screen_awake">गीत के बोल पर स्क्रीन को जागृत रखें</string>
-    <string name="settings_keep_lyrics_screen_awake_desc">गीत देखते समय स्क्रीन को बंद होने से रोकें</string>
-    <string name="common_delete">हटाएँ</string>
-    <string name="common_create">बनाएँ</string>
-    <string name="common_rename">नाम बदलें</string>
-    <string name="common_export">निर्यात करें</string>
-    <string name="common_share">साझा करें</string>
-    <string name="dl_location">स्थान डाउनलोड करें</string>
-    <string name="dl_location_desc">नए डाउनलोड सीधे इस फ़ोल्डर में सहेजे जाते हैं - जिसमें आपके एसडी कार्ड के फ़ोल्डर भी शामिल हैं। मौजूदा फ़ाइलें जहां थीं वहीं रहती हैं और चलती रहती हैं।</string>
-    <string name="dl_location_default">संगीत/%1$s • आंतरिक भंडारण</string>
-    <string name="dl_location_choose">फ़ोल्डर चुनें…</string>
-    <string name="dl_location_reset">डिफ़ॉल्ट पर रीसेट करें</string>
-    <string name="dl_location_unavailable">पहले चयनित फ़ोल्डर अनुपलब्ध है (एसडी कार्ड हटा दिया गया है या अनुमति रद्द कर दी गई है)। जब तक आप दोबारा कोई फ़ोल्डर नहीं चुनते तब तक डाउनलोड रुक जाता है।</string>
-    <string name="dl_location_unavailable_short">अनुपलब्ध - पुनः चयन करने के लिए टैप करें</string>
-    <string name="dl_saved_custom">%1$s • %2$d गाने में सहेजा गया</string>
-    <string name="dl_open_location">%1$s खोलें</string>
-    <string name="signal_resampled_dac">डीएसी का दोबारा नमूना तैयार किया गया</string>
-    <string name="signal_direct_track">डायरेक्ट यूएसबी आउटपुट</string>
-    <string name="signal_detail_resample_dac_unsupported">DAC असमर्थित (%1$d Hz) → %2$d Hz (libsoxr) पर पुनः नमूना लिया गया</string>
     <string name="signal_detail_bit_perfect_unavailable">नाममात्र मिक्सर दर %1$d हर्ट्ज - बिट-परफेक्ट मोड कॉन्फ़िगर नहीं किया गया है</string>
     <string name="signal_detail_bit_perfect_configured">एंड्रॉइड ने बिट-परफेक्ट यूएसबी आउटपुट कॉन्फ़िगरेशन स्वीकार कर लिया</string>
     <string name="signal_detail_usb_exclusive">यूएसबी एक्सक्लूसिव - मिक्सर को दरकिनार कर दिया गया, डीएसी के पास घड़ी है</string>
@@ -329,16 +464,41 @@
     <string name="signal_detail_exclusive_failed">विशिष्ट विफल: %1$s — साझा मिक्सर का उपयोग करना</string>
     <string name="settings_bit_perfect_on_detail">डीएसपी को किया दरकिनार; यूएसबी डीएसी विशेष usbdevfs का उपयोग करते हैं (गोल्ड बैज केवल तभी जब डीएसी घड़ी मेल खाती है)</string>
     <string name="settings_bit_perfect_off_detail">डीएसपी को बायपास करें और, यूएसबी डीएसी के साथ, डिवाइस पर विशेष usbdevfs स्ट्रीम करें</string>
+    <string name="signal_detail_mixer_src">%1$d Hz → %2$d Hz रीसैंपल करता है</string>
+    <string name="signal_detail_mixer_unreadable">मिक्सर दर अपठनीय</string>
+    <string name="signal_detail_no_dac">कोई USB DAC जुड़ा नहीं</string>
+    <string name="signal_detail_usb_perm">USB अनुमति नहीं — नीचे दें</string>
+    <string name="signal_detail_not_routed">%1$s हेतु मार्गित नहीं</string>
+    <string name="signal_detail_usb_ok_plain">USB DAC — %1$s</string>
+    <string name="signal_detail_usb_ok_accepts">USB DAC — %1$s • DAC %2$d Hz स्वीकारता है</string>
+    <string name="signal_detail_usb_ok_rejects">USB DAC — %1$s • %2$d Hz DAC विवरण में नहीं</string>
+    <!-- Queue + notification accessibility -->
+    <string name="queue_rearrange_hint">पुनः क्रम हेतु ⋮⋮ दबाकर रखें</string>
+    <string name="queue_drag_hint">क्रम हेतु खींचें</string>
+    <string name="queue_clear_title">कतार साफ़ करें?</string>
+    <string name="queue_clear_message">अभी चल रहे गाने को छोड़कर बाकी सभी गाने हटाएं?</string>
+    <string name="desc_shuffle">शफ़ल</string>
+    <string name="desc_repeat">दोहराएँ</string>
+    <string name="desc_play_pause">चलाएँ या रोकें</string>
     <string name="desc_previous">पिछला</string>
     <string name="desc_next">अगला</string>
+    <string name="dialog_clear_all_title">सारा डेटा मिटाएँ?</string>
+    <string name="dialog_clear_all_text">इससे क्रेडेंशियल, प्लेलिस्ट और कैश डेटा हट जाएगा। पूर्ववत नहीं होगा।</string>
+    <string name="dialog_clear_all_confirm">सब मिटाएँ</string>
+    <string name="dialog_disconnect_yt_title">YouTube Music डिस्कनेक्ट करें?</string>
+    <string name="dialog_disconnect_yt_text">खाते में प्रतिबिंबित प्लेलिस्ट वहीं रहेंगी, पर LastWave सिंक बंद कर देगा और कनेक्शन भूल जाएगा।</string>
+    <string name="dialog_logout_title">Last.fm से लॉग आउट करें?</string>
+    <string name="dialog_logout_text">आपकी प्लेलिस्ट और कैश डेटा रखा जाएगा।</string>
+    <!-- Settings Search -->
     <string name="settings_search_hint">सेटिंग खोजें…</string>
     <string name="settings_search_no_results">\"%1$s\" के लिए कोई सेटिंग नहीं मिली</string>
     <string name="settings_search_no_results_sub">टाइपो की जांच करने या विभिन्न कीवर्ड से खोजने का प्रयास करें</string>
     <string name="settings_search_clear">स्पष्ट खोज</string>
     <string name="settings_search_title">सेटिंग खोजें</string>
+    <!-- Local songs -->
     <string name="local_add_to_playlist">किसी प्लेलिस्ट में जोड़ें</string>
     <string name="local_panel_title">इस डिवाइस से गाने</string>
-    <string name="local_panel_hint">एक फ़ोल्डर चुनें: इसके अंदर प्रत्येक MP3, FLAC, WAV, OGG/Opus, M4A/ALAC या AAC फ़ाइल (उप-फ़ोल्डर शामिल) को इसके टैग, कवर और .lrc गीत के साथ ऐप में कॉपी किया जाता है।</string>
+    <string name="local_panel_hint">एक फ़ोल्डर चुनें: इसके अंदर प्रत्येक MP3, FLAC, WAV, OGG/Opus, M4A/ALAC या AAC फ़ाइल (उप-फ़ोल्डर शामिल) को इसके टैग, कवर और.lrc गीत के साथ ऐप में कॉपी किया जाता है।</string>
     <string name="local_no_folder">अभी तक कोई फ़ोल्डर नहीं चुना गया.</string>
     <string name="local_forget_folder">इस फ़ोल्डर को भूल जाएं (कॉपी किए गए गाने वहीं रहेंगे)</string>
     <string name="local_choose_folder">एक फ़ोल्डर चुनें</string>
@@ -347,9 +507,57 @@
     <string name="local_copying">कॉपी किया जा रहा है %1$d/%2$d — %3$s</string>
     <string name="local_report_space">इन गानों की नकल करने के लिए पर्याप्त खाली जगह नहीं है।</string>
     <string name="local_report_summary">%1$d जोड़ा गया • %2$d अद्यतन किया गया • %3$d अपरिवर्तित</string>
+    <plurals name="local_report_unsupported">
+        <item quantity="one">%1$d फ़ाइल छोड़ दी गई (असमर्थित प्रारूप: %2$s)</item>
+        <item quantity="other">%1$d फ़ाइलें छोड़ दी गईं (असमर्थित प्रारूप: %2$s)</item>
+    </plurals>
     <string name="local_report_failed">%1$d फ़ाइल(फ़ाइलों) की प्रतिलिपि नहीं बनाई जा सकी</string>
     <string name="local_report_unreachable">%1$d फ़ोल्डर अब पहुंच योग्य नहीं हैं - उन्हें फिर से चुनें</string>
     <string name="local_storage_used">स्थानीय गीतों द्वारा प्रयुक्त स्थान: %1$s</string>
+    <string name="local_tab_songs">गाने</string>
+    <string name="local_tab_albums">एल्बम</string>
+    <string name="local_tab_artists">कलाकार</string>
+    <string name="local_tab_folders">फ़ोल्डर</string>
+    <string name="local_tab_playlists">प्लेलिस्ट</string>
+    <string name="local_sort_title">शीर्षक</string>
+    <string name="local_sort_artist">कलाकार</string>
+    <string name="local_sort_album">एल्बम</string>
+    <string name="local_sort_track_number">ट्रैक #</string>
+    <string name="local_sort_added">जोड़ने का क्रम</string>
+    <string name="local_sort_format">फ़ॉर्मैट</string>
+    <string name="local_search_hint">गाने, एल्बम, कलाकार, फ़ोल्डर खोजें…</string>
+    <string name="local_view_grid_cd">ग्रिड दृश्य</string>
+    <string name="local_view_list_cd">सूची दृश्य</string>
+    <string name="local_autoscan_title">डिवाइस ऑडियो को अपने आप स्कैन करें</string>
+    <string name="local_autoscan_sub">चुने गए फ़ोल्डरों के साथ MediaStore संगीत फ़ोल्डरों को इंडेक्स करें</string>
+    <string name="local_filter_non_music_title">छोटी &amp; सिस्टम क्लिप छोड़ें</string>
+    <string name="local_filter_non_music_sub">रिंगटोन, अलार्म, वॉइस नोट &amp; 30s से छोटी क्लिप छिपाएं</string>
+    <string name="local_grant_permission">ऑडियो एक्सेस की अनुमति दें</string>
+    <string name="local_permission_title">डिवाइस ऑडियो अनुमति आवश्यक है</string>
+    <string name="local_permission_sub">अपने फ़ोन पर संग्रहीत संगीत को अपने आप इंडेक्स करने के लिए ऑडियो एक्सेस दें, या मैन्युअल रूप से फ़ोल्डर चुनें।</string>
+    <string name="local_manage_sources_cd">फ़ोल्डर &amp; स्कैन सेटिंग्स</string>
+    <string name="local_sources_sheet_title">स्थानीय फ़ोल्डर &amp; स्कैन</string>
+    <string name="local_offline_likes">ऑफ़लाइन पसंद</string>
+    <string name="local_offline_likes_sub">केवल इस डिवाइस पर सहेजे गए पसंदीदा स्थानीय ट्रैक</string>
+    <string name="local_offline_playlists">ऑफ़लाइन प्लेलिस्ट</string>
+    <string name="local_new_playlist">नई प्लेलिस्ट</string>
+    <string name="local_rename_playlist">प्लेलिस्ट का नाम बदलें</string>
+    <string name="local_delete_playlist">प्लेलिस्ट हटाएं</string>
+    <string name="local_delete_playlist_confirm">ऑफ़लाइन प्लेलिस्ट “%1$s” हटाएं? आपके डिवाइस की ऑडियो फ़ाइलें सुरक्षित रहेंगी।</string>
+    <string name="local_playlist_name_hint">प्लेलिस्ट का नाम</string>
+    <string name="local_empty_tracks">अभी तक कोई स्थानीय गाना नहीं है</string>
+    <string name="local_empty_filtered">आपकी खोज से कुछ भी मेल नहीं खाता</string>
+    <string name="local_empty_offline_likes">ऑफ़लाइन पसंद में जोड़ने के लिए किसी भी स्थानीय गाने पर दिल के आइकन पर टैप करें।</string>
+    <string name="local_empty_offline_playlists">अपने डिवाइस के संगीत के लिए केवल ऑफ़लाइन प्लेलिस्ट बनाएं।</string>
+    <string name="local_selected_count">%1$d चयनित</string>
+    <string name="local_play_next">अगला चलाएं</string>
+    <string name="local_add_queue">कतार में जोड़ें</string>
+    <string name="local_like_offline">ऑफ़लाइन पसंद करें</string>
+    <string name="local_remove_from_library">हटाएं</string>
+    <string name="local_remove_from_playlist">ऑफ़लाइन प्लेलिस्ट से हटाएं</string>
+    <string name="local_select_all_cd">सभी चुनें</string>
+    <string name="local_add_to_offline_playlist">ऑफ़लाइन प्लेलिस्ट में जोड़ें</string>
+    <!-- Fork: internal direct output (mixer bypass without a USB DAC) -->
     <string name="signal_label_internal">आंतरिक प्रत्यक्ष आउटपुट</string>
     <string name="signal_detail_internal_resampled">आउटपुट को %2$d Hz - %1$d Hz पर तय किया गया, इन-ऐप (libsoxr) में पुन: नमूना किया गया</string>
     <string name="signal_detail_internal_mixer_bypassed">दरकिनार - एक्सक्लूसिव AAudio स्ट्रीम (MMAP), AudioFlinger इसे कभी नहीं मिलाता है</string>
@@ -369,6 +577,11 @@
     <string name="signal_direct_hal">प्रत्यक्ष → एचएएल</string>
     <string name="signal_verdict_direct_hal">एंड्रॉइड मिक्सर को दरकिनार कर दिया गया - नमूने अपरिवर्तित एचएएल में प्रवेश करते हैं। एचएएल के बाद एक विक्रेता डीएसपी को एंड्रॉइड से सत्यापित नहीं किया जा सकता है।</string>
     <string name="signal_internal_track">विशेष AAudio (आंतरिक)</string>
+    <string name="signal_usb_hardware_section">हार्डवेयर डायरेक्ट पाइपलाइन</string>
+    <string name="signal_usb_interface">इंटरफ़ेस</string>
+    <string name="signal_usb_interface_value">डायरेक्ट USB (usbdevfs)</string>
+    <string name="signal_android_mixer">Android मिक्सर</string>
+    <string name="signal_android_mixer_bypassed">बायपास किया गया (हार्डवेयर एक्सक्लूसिव)</string>
     <string name="signal_internal_section">आंतरिक आउटपुट</string>
     <string name="signal_internal_route">मार्ग</string>
     <string name="signal_internal_status">प्रत्यक्ष आउटपुट</string>
@@ -391,17 +604,26 @@
     <string name="settings_internal_direct_off">बंद • UAPP HiRes Direct की तरह, USB DAC के बिना</string>
     <string name="settings_internal_direct_inactive">चालू, यहां निष्क्रिय - %1$s</string>
     <string name="settings_internal_direct_enabled_toast">आंतरिक प्रत्यक्ष आउटपुट - Bit-Perfect भी सक्षम है</string>
+    <string name="settings_qualcomm_direct">डायरेक्ट Qualcomm (प्रायोगिक)</string>
+    <string name="settings_qualcomm_direct_on">ऑटोमैटिक फ़ॉलबैक के साथ Android के निजी C++ AudioTrack API (DIRECT फ़्लैग, सोर्स रेट पर 24-बिट) का उपयोग करता है</string>
+    <string name="settings_qualcomm_direct_off">बंद • Qualcomm direct_pcm_out के लिए प्रायोगिक निजी पाथ (Android 10+)</string>
+    <string name="settings_qualcomm_direct_needs_internal">चालू, ऊपर आंतरिक डायरेक्ट आउटपुट सक्षम होने तक निष्क्रिय</string>
+    <string name="settings_qualcomm_direct_old">Android 10 या नया संस्करण आवश्यक है</string>
     <string name="settings_force_sw_volume">सॉफ़्टवेयर वॉल्यूम (USB DAC)</string>
     <string name="settings_force_sw_volume_on">ऐप द्वारा स्केल किया गया पीसीएम • डीएसी हार्डवेयर स्तर 0 डीबी पर पार्क किया गया</string>
     <string name="settings_force_sw_volume_off">उपलब्ध होने पर DAC हार्डवेयर वॉल्यूम, अन्यथा सॉफ़्टवेयर</string>
+    <string name="signal_detail_internal_mixer_qualcomm_direct">बायपास किया गया — Qualcomm direct_pcm_out को AUDIO_OUTPUT_FLAG_DIRECT के साथ खोला गया (कोई मिक्सिंग नहीं, कोई रीसैंपलिंग नहीं)</string>
     <string name="signal_detail_internal_mixer_direct_track">बाईपास किया गया - एंड्रॉइड ने एक सीधा आउटपुट दिया (कोई मिश्रण नहीं, कोई पुन: नमूनाकरण नहीं)</string>
     <string name="signal_detail_internal_mixer_direct_unverified">प्रत्यक्ष आउटपुट का अनुरोध किया गया - एंड्रॉइड ने इसकी पुष्टि नहीं की</string>
     <string name="signal_label_bt_codec">ब्लूटूथ कोडेक</string>
     <string name="signal_detail_bt_codec">बाईपास के बाद ब्लूटूथ कोडेक (एलडीएसी, एपीटीएक्स...) द्वारा पुनः एन्कोड किया गया - हेडफ़ोन के लिए बिल्कुल सही नहीं है</string>
     <string name="internal_reason_mixed">एंड्रॉइड ने इस आउटपुट पर स्ट्रीम को मिश्रित किया - यहां कोई सीधा रास्ता नहीं है</string>
+    <string name="internal_reason_android_auto">Android Auto का पता चला — मानक मिक्सर (48 kHz / 16-बिट) का उपयोग हो रहा है</string>
     <string name="signal_internal_backend_direct">प्रत्यक्ष आउटपुट</string>
+    <string name="signal_internal_backend_qualcomm_direct">Qualcomm DIRECT</string>
     <string name="signal_usb_diag_copy">USB डायग्नोस्टिक कॉपी करें</string>
     <string name="signal_usb_diag_copied">यूएसबी डायग्नोस्टिक की प्रतिलिपि बनाई गई - इसे एक संदेश में पेस्ट करें</string>
+    <!-- Track details sheet -->
     <string name="details_play_track">प्ले ट्रैक</string>
     <string name="details_download">डाउनलोड करें</string>
     <string name="details_downloading">डाउनलोड हो रहा है...</string>
@@ -434,11 +656,14 @@
     <string name="details_resolution">संकल्प</string>
     <string name="details_bitrate">बिटरेट</string>
     <string name="details_provider">प्रदाता</string>
+    <string name="details_canvas_source">Canvas</string>
+    <string name="details_canvas_none">कोई नहीं</string>
     <string name="details_duration">अवधि</string>
     <string name="details_offline_storage">ऑफ़लाइन संग्रहण</string>
     <string name="details_status">स्थिति</string>
     <string name="details_file_size">फ़ाइल का आकार</string>
     <string name="details_file_path">फ़ाइल पथ</string>
+    <!-- Track context menu + sleep timer -->
     <string name="menu_custom_sleep_timer">कस्टम स्लीप टाइमर</string>
     <string name="menu_minutes">मिनट</string>
     <string name="menu_positive_number">एक धनात्मक पूर्ण संख्या दर्ज करें</string>
@@ -449,6 +674,22 @@
     <string name="menu_timer_minutes">%1$d मिनट</string>
     <string name="menu_add_queue">कतार में जोड़ें</string>
     <string name="menu_open_lastfm">Last.fm में खोलें</string>
+    <string name="menu_copy_link">लिंक कॉपी करें</string>
+    <string name="link_copied">लिंक क्लिपबोर्ड पर कॉपी किया गया</string>
+    <string name="menu_copy_song">गाना कॉपी करें</string>
+    <string name="menu_go_to_artist">कलाकार</string>
+    <string name="menu_go_to_album">एल्बम</string>
+    <string name="account_menu_title">त्वरित नियंत्रण</string>
+    <string name="artist_sort_most_played">सबसे अधिक चलाए गए</string>
+    <string name="artist_sort_recent">हाल के</string>
+    <string name="artist_sort_known">गाने जो मुझे पता हैं</string>
+    <string name="pl_filter_all">सभी</string>
+    <string name="pl_filter_generated">जेनरेट की गई</string>
+    <string name="pl_filter_ytmusic">YT Music</string>
+    <string name="pl_filter_spotify">Spotify</string>
+    <string name="pl_filter_imported">आयातित</string>
+    <string name="pl_filter_pinned">पिन किए गए</string>
+    <string name="song_copied">गाने का नाम क्लिपबोर्ड पर कॉपी हो गया</string>
     <string name="menu_refresh_artwork">कवर आर्ट ताज़ा करें</string>
     <string name="menu_details_specs">विवरण एवं ऑडियो विशिष्टताएँ</string>
     <string name="menu_dont_recommend">दोबारा अनुशंसा न करें</string>
@@ -477,6 +718,13 @@
     <string name="menu_quick_play">खेलो</string>
     <string name="menu_quick_play_next">अगला खेलें</string>
     <string name="menu_quick_add_playlist">प्लेलिस्ट में जोड़ें</string>
+    <string name="menu_quick_jam">जैम</string>
+    <string name="menu_start_mix_short">मिक्स शुरू करें</string>
+    <string name="menu_audio_details">ऑडियो विवरण</string>
+    <string name="menu_cast_short">कास्ट</string>
+    <string name="settings_jam_title">LastWave जैम</string>
+    <string name="settings_jam_sub">रीयल-टाइम में साथ सुनें \u2022 होस्ट करें या कोड से जुड़ें</string>
+    <!-- Playlists screen -->
     <string name="pl_sort_newest">सबसे पहले नवीनतम</string>
     <string name="pl_sort_oldest">सबसे पुराना पहला</string>
     <string name="pl_sort_name">नाम</string>
@@ -524,9 +772,13 @@
     <string name="pl_regenerating">पुनर्जीवित हो रहा है...</string>
     <string name="pl_format_csv_desc">स्प्रेडशीट-संगत</string>
     <string name="pl_format_m3u_desc">मीडिया-प्लेयर प्लेलिस्ट फ़ाइल</string>
+    <!-- Playlist detail -->
     <string name="pd_search_hint">प्लेलिस्ट में खोजें</string>
     <string name="pd_search_cd">प्लेलिस्ट में खोजें</string>
     <string name="pd_options_cd">प्लेलिस्ट विकल्प</string>
+    <string name="pd_select_songs">गाने चुनें</string>
+    <string name="pd_move_songs">ले जाएं</string>
+    <string name="pd_move_to">इसमें ले जाएं</string>
     <string name="pd_song_options_cd">गाने के विकल्प</string>
     <string name="pd_back_cd">वापस</string>
     <string name="pd_shuffle_cd">फेरबदल</string>
@@ -541,6 +793,8 @@
     <string name="pd_loading">ट्रैक लोड हो रहे हैं…</string>
     <string name="pd_empty">इस प्लेलिस्ट में अभी तक कोई ट्रैक नहीं है.</string>
     <string name="pd_reorder_hint">पुनर्व्यवस्थित करने के लिए कस्टम ऑर्डर पर स्विच करें</string>
+    <string name="playlist_rearrange_songs">गानों का क्रम बदलें</string>
+    <string name="playlist_rearrange_clear_search">गानों का क्रम बदलने के लिए खोज साफ़ करें</string>
     <string name="pd_building">एक नई प्लेलिस्ट का निर्माण...</string>
     <string name="pd_sort_custom">कस्टम ऑर्डर</string>
     <string name="pd_sort_date">दिनांक जोड़ा गया</string>
@@ -561,7 +815,10 @@
     <string name="pd_sync_yt">YouTube Music से सिंक करें</string>
     <string name="pd_syncing_yt">YouTube Music से सिंक हो रहा है</string>
     <string name="pd_delete_item">प्लेलिस्ट हटाएँ</string>
+    <!-- Feed -->
     <string name="feed_home">घर</string>
+    <string name="feed_music_no_songs">कोई नया गाना उपलब्ध नहीं है।</string>
+    <string name="feed_music_more_songs">और गाने लोड करें</string>
     <string name="feed_greeting_morning">सुप्रभात</string>
     <string name="feed_greeting_afternoon">शुभ दोपहर</string>
     <string name="feed_greeting_evening">शुभ संध्या</string>
@@ -580,6 +837,7 @@
     <string name="feed_see_all">सभी देखें</string>
     <string name="feed_discover">नया संगीत खोजें</string>
     <string name="feed_discover_sub">आपकी पसंद से मेल खाने वाले चुनिंदा ट्रैक</string>
+    <string name="feed_discover_empty">कोई सुझाव उपलब्ध नहीं है</string>
     <string name="feed_fresh">ताजा खोज</string>
     <string name="feed_fresh_sub">आपके सामान्य रोटेशन से परे नए ट्रैक</string>
     <string name="feed_jump">वापस अंदर कूदो</string>
@@ -598,8 +856,6 @@
     <string name="feed_trending_sub">अभी सबसे लोकप्रिय • खेलने के लिए रैंक पर टैप करें</string>
     <string name="feed_releases">नई रिलीज़</string>
     <string name="feed_releases_sub">ताज़ा बूँदें और नए एल्बम</string>
-    <string name="feed_friends">आपके दोस्त</string>
-    <string name="feed_friends_sub">आपके सुनने वाले समूह के लोग</string>
     <string name="feed_footer_default">आपके स्वाद से आपके लिए बनाया गया</string>
     <string name="feed_footer_updated">अपडेट किया गया %1$s • आपकी पसंद के अनुसार आपके लिए बनाया गया</string>
     <string name="feed_ago_min">%1$dm पहले</string>
@@ -614,14 +870,17 @@
     <string name="feed_open_artist_cd">%1$s खोलें</string>
     <string name="feed_artist_radio">कलाकार रेडियो</string>
     <string name="feed_shuffle_title_cd">शफ़ल %1$s</string>
+    <string name="feed_add_queue_title_cd">%1$s को कतार में जोड़ें</string>
+    <string name="feed_added_to_queue_toast">कतार में %1$d गाना/गाने जोड़े गए</string>
     <string name="feed_search_music">संगीत खोजें</string>
+    <!-- Home -->
     <string name="home_no_tracks">अभी तक कोई ट्रैक नहीं</string>
-    <string name="home_switch_profile_cd">प्रोफ़ाइल स्विच करें</string>
     <string name="home_listen_time_cd">अनुमानित जीवनकाल सुनने का समय</string>
     <string name="home_view_genres_cd">शैलियाँ देखें</string>
     <string name="home_menu_cd">मेनू</string>
     <string name="home_play">खेलो</string>
     <string name="home_mix">मिश्रण</string>
+    <!-- Generate -->
     <string name="gen_mode_top">शीर्ष ट्रैक</string>
     <string name="gen_mode_top_desc">आपका अब तक का सबसे अधिक बजाया जाने वाला ट्रैक</string>
     <string name="gen_mode_recent">हाल के ट्रैक</string>
@@ -667,30 +926,35 @@
     <string name="gen_artist_name_hint">कलाकार का नाम...</string>
     <string name="gen_load_top_tracks">मेरे शीर्ष ट्रैक लोड करें</string>
     <string name="gen_load_top_artists">मेरे शीर्ष कलाकारों को लोड करें</string>
+    <!-- Search -->
     <string name="search_cd">खोजें</string>
     <string name="search_clear_cd">स्पष्ट</string>
-    <string name="search_hint_users">Last.fm उपयोगकर्ता खोजें...</string>
+    <string name="search_voice_cd">आवाज़ से खोजें</string>
+    <string name="search_voice_prompt">खोजने के लिए कोई गाना, कलाकार या एल्बम बोलें</string>
+    <string name="search_voice_unavailable">इस डिवाइस पर वॉइस सर्च उपलब्ध नहीं है।</string>
     <string name="search_hint_yt">खोजें YouTube Music…</string>
+    <string name="search_hint_local">लोकल गाने, एल्बम, कलाकार खोजें…</string>
     <string name="search_tab_tracks">ट्रैक</string>
+    <string name="search_tab_local">लोकल</string>
+    <string name="search_tab_podcasts">पॉडकास्ट</string>
     <string name="search_tab_artists">कलाकार</string>
     <string name="search_tab_albums">एलबम</string>
     <string name="search_tab_playlists">प्लेलिस्ट</string>
-    <string name="search_tab_users">उपयोगकर्ता</string>
     <string name="search_recent">हाल की खोजें</string>
     <string name="search_clear_all">सब साफ़ करें</string>
     <string name="search_explore">शैलियों और मनोदशाओं का अन्वेषण करें</string>
     <string name="search_no_results">\"%1$s\" के लिए कोई परिणाम नहीं मिला</string>
     <string name="search_insert_cd">खोज बार में डालें</string>
     <string name="search_remove_cd">इतिहास से हटाओ</string>
-    <string name="search_follow_cd">Last.fm पर %1$s को फ़ॉलो करें</string>
-    <string name="search_unfollow_cd">Last.fm पर %1$s को अनफ़ॉलो करें</string>
     <string name="search_open_playlist_cd">प्लेलिस्ट खोलें</string>
     <string name="search_play_top_cd">शीर्ष परिणाम खेलें</string>
+    <!-- Feed playlist detail -->
     <string name="fpd_opening">प्लेलिस्ट खुल रही है...</string>
     <string name="fpd_retry">पुनः प्रयास करें</string>
     <string name="fpd_loading_more">शेष ट्रैक लोड हो रहे हैं...</string>
     <string name="fpd_incomplete">प्लेलिस्ट अधूरी • पुनः प्रयास करें</string>
     <string name="fpd_track_options_cd">ट्रैक विकल्प</string>
+    <!-- Add-to-playlist duplicate dialogs -->
     <string name="add_dup_single_title">गाना पहले से ही प्लेलिस्ट में है</string>
     <string name="add_dup_single_text">%1$s द्वारा %2$s पहले से ही %3$s में मौजूद है। आप प्लेलिस्ट को अपरिवर्तित छोड़ सकते हैं या दूसरी प्रति जोड़ सकते हैं।</string>
     <string name="add_dup_add_anyway">फिर भी जोड़ें</string>
@@ -706,8 +970,10 @@
     <string name="player_seek_back_cd">रिवाइंड की तलाश करें</string>
     <string name="player_seek_fwd_cd">आगे की तलाश करो</string>
     <string name="player_show_lyrics_cd">गीत दिखाएँ</string>
+    <string name="player_mini_lyrics_open_cd">पूरे बोल खोलें</string>
     <string name="player_delete_cd">हटाएँ</string>
     <string name="player_menu_cd">मेनू</string>
+    <!-- Downloads screen -->
     <string name="dl_cancel_all">सभी रद्द करें (%1$d)</string>
     <string name="dl_options_cd">विकल्प</string>
     <string name="dl_cancel_all_confirm">सभी डाउनलोड रद्द करें (%1$d)</string>
@@ -717,6 +983,7 @@
     <string name="dl_delete_title">\"%1$s\" हटाएं?</string>
     <string name="dl_delete_text">आप संग्रहण स्थान खाली करने के लिए स्थानीय ऑडियो फ़ाइल को हटा सकते हैं, या इसे केवल इतिहास से हटा सकते हैं।</string>
     <string name="dl_delete_file">फ़ाइल हटाएँ</string>
+    <string name="dl_delete_failed">फ़ाइल डिलीट नहीं की जा सकी</string>
     <string name="dl_history_only">केवल इतिहास</string>
     <string name="dl_filter_all">सब</string>
     <string name="dl_filter_lossless">दोषरहित/FLAC</string>
@@ -737,21 +1004,31 @@
     <string name="dl_add_queue">कतार में जोड़ें</string>
     <string name="dl_view_artist">कलाकार देखें (%1$s)</string>
     <string name="dl_view_album">एल्बम देखें (%1$s)</string>
+    <!-- Provider modules screen -->
     <string name="mod_addon_url">ऐडऑन यूआरएल</string>
     <string name="mod_test_cd">कनेक्शन का परीक्षण करें</string>
+    <string name="mod_test">टेस्ट</string>
     <string name="mod_edit_cd">ऐडऑन यूआरएल संपादित करें</string>
     <string name="mod_remove_cd">ऐडऑन हटाएँ</string>
+    <string name="mod_move_up_cd">ऊपर ले जाएं</string>
+    <string name="mod_move_down_cd">नीचे ले जाएं</string>
+    <string name="mod_addon_race">रेस</string>
+    <string name="mod_addon_race_desc">हर ऐडऑन से एक साथ पूछा जाता है; जिसके पास ट्रैक सबसे पहले मिलता है, वह उसे चलाता है</string>
+    <string name="mod_addon_order">क्रम</string>
+    <string name="mod_addon_order_desc">ऊपर दिए गए क्रम में एक के बाद एक ऐडऑन से पूछा जाता है</string>
+    <!-- External playlist import -->
     <string name="imp_clear_cd">स्पष्ट</string>
     <string name="imp_paste_cd">चिपकाएँ</string>
     <string name="imp_reading">प्लेलिस्ट पढ़ रहा हूँ...</string>
     <string name="imp_preview">पूर्वावलोकन</string>
     <string name="dl_albums_count">एल्बम (%1$d)</string>
+    <!-- Settings dialogs -->
     <string name="set_scrobble_title">स्क्रोब्लिंग सक्षम करें</string>
     <string name="set_scrobble_pass">Last.fm पासवर्ड</string>
     <string name="set_scrobble_enable">सक्षम करें</string>
     <string name="set_xfade_dur">क्रॉसफ़ेड अवधि</string>
     <string name="set_xfade_1">1s (तंग)</string>
-    <string name="set_xfade_6">6s</string>
+    <string name="set_xfade_6">6 सेकंड</string>
     <string name="set_xfade_12">12s (लंबा)</string>
     <string name="set_lfm_connect">कनेक्ट Last.fm</string>
     <string name="set_lfm_apikey">एपीआई कुंजी (32 अक्षर)</string>
@@ -818,6 +1095,9 @@
     <string name="set_discord_title">कलह समृद्ध उपस्थिति</string>
     <string name="set_discord_on">• आपका ट्रैक, गुणवत्ता और कवर आपके डिस्कॉर्ड प्रोफ़ाइल पर दिखाई देता है</string>
     <string name="set_discord_off">बंद • LastWave आपकी डिस्कॉर्ड प्रोफ़ाइल से दूर रहता है</string>
+    <string name="set_discord_paused_title">पॉज़ होने पर दिखाएं</string>
+    <string name="set_discord_paused_on">चालू • पॉज़ किया गया कार्ड 10 मिनट तक दिखता रहता है</string>
+    <string name="set_discord_paused_off">बंद • पॉज़ करते ही कार्ड हट जाता है</string>
     <string name="set_tg_sub">टेलीग्राम पर @clashprojects से जुड़ें</string>
     <string name="set_discord_support">कलह समर्थन</string>
     <string name="set_discord_support_sub">हमारे डिस्कोर्ड समुदाय में शामिल हों</string>
@@ -870,6 +1150,23 @@
     <string name="set_cat_yt_sub">खाता कनेक्शन, 24/7 लाइब्रेरी सिंक, चैनल, इतिहास</string>
     <string name="set_cat_spotify">Spotify</string>
     <string name="set_cat_spotify_sub">खाता कनेक्शन, Canvas, प्लेलिस्ट इम्पोर्ट और पसंदीदा गाने सिंक</string>
+    <string name="set_cat_scrobblers">स्क्रोबलर्स</string>
+    <string name="set_cat_scrobblers_sub">ListenBrainz, Libre.fm &amp; Last.fm</string>
+    <string name="set_scrobbler_lb_desc">अपने यूज़र टोकन से स्क्रोबल करें। Maloja या Koito जैसी संगत सेवाओं के लिए सर्वर पता वैकल्पिक है।</string>
+    <string name="set_scrobbler_lf_desc">Libre.fm या अपने GNU FM सर्वर में साइन इन करें। आपका पासवर्ड केवल साइन-इन के लिए उपयोग होता है और कभी सेव नहीं किया जाता।</string>
+    <string name="set_scrobbler_token">यूज़र टोकन</string>
+    <string name="set_scrobbler_username">यूज़रनेम</string>
+    <string name="set_scrobbler_password">पासवर्ड</string>
+    <string name="set_scrobbler_server">सर्वर (वैकल्पिक)</string>
+    <string name="set_scrobbler_get_token">अपना ListenBrainz टोकन प्राप्त करें</string>
+    <string name="set_scrobbler_connect">%1$s कनेक्ट करें</string>
+    <string name="set_scrobbler_connecting">%1$s कनेक्शन अपडेट हो रहा है…</string>
+    <string name="set_scrobbler_connected">%1$s के रूप में कनेक्टेड</string>
+    <string name="set_scrobbler_not_connected">कनेक्ट नहीं है</string>
+    <string name="set_scrobbler_disconnect_title">%1$s को डिस्कनेक्ट करें?</string>
+    <string name="set_scrobbler_disconnect_text">नए सुने गए गाने इस खाते से सिंक होना बंद हो जाएंगे। आपका सुनने का इतिहास सेवा पर सुरक्षित रहेगा।</string>
+    <string name="set_scrobbler_error">यह कनेक्शन अपडेट नहीं हो सका। कृपया फिर से प्रयास करें।</string>
+    <string name="set_scrobbler_browser_error">टोकन पेज खोलने के लिए कोई ब्राउज़र उपलब्ध नहीं है</string>
     <string name="set_cat_lfm">Last.fm</string>
     <string name="set_cat_lfm_sub">खाता कनेक्शन, स्क्रोब्लिंग सिंक और एपीआई क्रेडेंशियल</string>
     <string name="set_cat_lib">पुस्तकालय एवं सामग्री</string>
@@ -923,6 +1220,7 @@
     <string name="set_yt_shown_partial">%2$d खाते की %1$d प्लेलिस्ट दिखाई गई</string>
     <string name="set_selected_cd">चयनित</string>
     <string name="set_disconnect_cd">डिस्कनेक्ट करें</string>
+    <!-- YouTube playlist import -->
     <string name="ytimp_title">प्लेलिस्ट आयात करें</string>
     <string name="ytimp_sub">YouTube Music, लिंक और सीएसवी फ़ाइलें</string>
     <string name="ytimp_tab_library">आपकी लाइब्रेरी</string>
@@ -952,43 +1250,8 @@
     <string name="ytimp_fail">आयात विफल: %1$s</string>
     <string name="ytimp_type_fail">%1$s आयात विफल: %2$s</string>
     <string name="ytimp_type_rom">%1$s आयात इस ROM द्वारा समर्थित नहीं है</string>
-    <string name="fr_open_lfm_cd">Last.fm प्रोफ़ाइल खोलें</string>
-    <string name="fr_pin_cd">मित्र को पिन करें</string>
-    <string name="fr_unpin_cd">मित्र को अनपिन करें</string>
-    <string name="fr_loading">%1$s\ की प्रोफ़ाइल लोड हो रही है</string>
-    <string name="fr_load_fail">मित्र की प्रोफ़ाइल लोड करने में असमर्थ</string>
-    <string name="fr_load_error">मित्र की प्रोफ़ाइल लोड करने में विफल</string>
-    <string name="fr_tab_recent">हाल का</string>
-    <string name="fr_tab_tracks">शीर्ष ट्रैक</string>
-    <string name="fr_tab_artists">शीर्ष कलाकार</string>
-    <string name="fr_empty_recent">इस मित्र के लिए कोई हालिया स्क्रोबल्स नहीं मिला।</string>
-    <string name="fr_empty_tracks">इस अवधि के लिए कोई शीर्ष ट्रैक उपलब्ध नहीं है।</string>
-    <string name="fr_empty_artists">इस मित्र के लिए कोई शीर्ष कलाकार उपलब्ध नहीं है।</string>
-    <string name="fr_period_all">कुल मिलाकर</string>
-    <string name="fr_period_7d">7 दिन</string>
-    <string name="fr_period_30d">30 दिन</string>
-    <string name="fr_badge_plays">%1$d बजाता है</string>
-    <string name="fr_badge_lfm">Last.fm मित्र</string>
-    <string name="fr_listen_along">साथ में सुनें</string>
     <string name="fr_start_mix">मिश्रण प्रारंभ करें</string>
-    <string name="fr_time_now">अभी अभी</string>
-    <string name="fr_time_min">%1$dm पहले</string>
-    <string name="fr_time_hour">%1$dh पहले</string>
-    <string name="fr_time_yesterday">कल</string>
-    <string name="fr_time_day">%1$dd पहले</string>
-    <string name="fr_date">%1$d %2$s</string>
-    <string name="fr_month_jan">जनवरी</string>
-    <string name="fr_month_feb">फरवरी</string>
-    <string name="fr_month_mar">मार्च</string>
-    <string name="fr_month_apr">अप्रैल</string>
-    <string name="fr_month_may">मई</string>
-    <string name="fr_month_jun">जून</string>
-    <string name="fr_month_jul">जुलाई</string>
-    <string name="fr_month_aug">अगस्त</string>
-    <string name="fr_month_sep">सितम्बर</string>
-    <string name="fr_month_oct">अक्टूबर</string>
-    <string name="fr_month_nov">नवंबर</string>
-    <string name="fr_month_dec">दिसम्बर</string>
+    <!-- Lyrics views -->
     <string name="ly_word_sync">शब्द समन्वयन</string>
     <string name="ly_line_sync">लाइन सिंक</string>
     <string name="ly_provider_fallback">गीत</string>
@@ -999,7 +1262,33 @@
     <string name="ly_no_vocals">इस ट्रैक में कोई मुखर गीत नहीं है.</string>
     <string name="ly_no_synced">इस ट्रैक के लिए कोई समन्वयित गीत नहीं मिला।</string>
     <string name="ly_retry">पुनः प्रयास करें</string>
+    <string name="ly_signature_credit">बोल: %1$s</string>
+    <string name="ly_signature_not_found">आपके गाने के बोल नहीं मिले, %1$s</string>
+    <string name="ly_signature_not_found_hint">इस गाने के बोल थोड़े शरमा रहे हैं। संगीत नहीं।</string>
+    <string-array name="ly_signature_loading">
+        <item>आपके गाने के बोल खोजे जा रहे हैं…</item>
+        <item>हर शब्द ढूंढा जा रहा है…</item>
+        <item>बोल की पंक्तियाँ तैयार की जा रही हैं…</item>
+        <item>आपके लिए बोल तैयार किए जा रहे हैं…</item>
+        <item>शब्दों की धुन मिलाई जा रही है…</item>
+        <item>पहली पंक्ति सजाई जा रही है…</item>
+        <item>प्रदाताओं से प्यार से पूछा जा रहा है…</item>
+        <item>मंच तैयार किया जा रहा है…</item>
+    </string-array>
+    <string-array name="ly_signature_address">
+        <item>सर</item>
+        <item>कॉमरेड</item>
+        <item>मास्टर</item>
+        <item>हुज़ूर</item>
+        <item>कैप्टन</item>
+        <item>चीफ़</item>
+        <item>उस्ताद</item>
+        <item>हुज़ूर</item>
+        <item>लेजेंड</item>
+        <item>बॉस</item>
+    </string-array>
     <string name="ly_size_cd">गीत पाठ का आकार समायोजित करें</string>
+    <!-- Artist detail -->
     <string name="art_verified_cd">सत्यापित कलाकार</string>
     <string name="art_shuffle_cd">शफ़ल कलाकार</string>
     <string name="art_radio_cd">कलाकार रेडियो</string>
@@ -1011,42 +1300,51 @@
     <string name="art_albums">एलबम</string>
     <string name="art_fans_like">फैंस भी पसंद करते हैं</string>
     <string name="art_load_fail">कलाकार विवरण लोड करने में विफल</string>
+    <string name="art_type_album">एल्बम</string>
+    <string name="art_type_single">सिंगल</string>
+    <string name="art_type_ep">EP</string>
+    <!-- Album detail -->
     <string name="alb_shuffle_cd">शफ़ल एल्बम</string>
     <string name="alb_play_cd">एल्बम चलायें</string>
     <string name="alb_tracks">ट्रैक</string>
     <string name="alb_empty">अभी इस एल्बम के लिए कोई ट्रैक सूचीबद्ध नहीं है - बाद में पुनः प्रयास करें।</string>
     <string name="alb_load_fail">एल्बम विवरण लोड करने में विफल</string>
     <string name="alb_save_fail">एल्बम सहेजा नहीं जा सका. पुनः प्रयास करें।</string>
+    <!-- New releases -->
     <string name="nr_title">नई रिलीज़</string>
     <string name="nr_sub">ताज़ी बूँदें ढूँढ़ें</string>
     <string name="nr_load_fail">नई रिलीज़ लोड नहीं की जा सकीं</string>
     <string name="nr_empty">कोई नई रिलीज़ नहीं मिली</string>
     <string name="nr_empty_hint">दोबारा जांचने के लिए नीचे खींचें या ताज़ा करें टैप करें।</string>
     <string name="nr_more_fail">अधिक रिलीज़ लोड नहीं किया जा सका. पुन: प्रयास करें</string>
+    <!-- Genres -->
     <string name="ge_title">आपकी शैलियाँ</string>
-    <string name="ge_sub">Your Genres</string>
+    <string name="ge_sub">आपकी शैलियाँ</string>
     <string name="ge_empty">अभी तक कोई शैली डेटा नहीं</string>
+    <string name="ge_glance">एक नज़र में आपकी पसंद</string>
+    <string name="ge_leading_genre">प्रमुख शैली</string>
+    <string name="ge_relative_strength">आपकी शीर्ष शैली की तुलना में प्रबलता</string>
+    <string name="ge_beyond_top">आपकी शीर्ष शैली से परे</string>
+    <string name="ge_strength_percent">%1$d%%</string>
+    <string name="ge_updating">शैलियाँ अपडेट हो रही हैं</string>
     <string name="ge_tracks">आपके ट्रैक</string>
     <string name="ge_discover">और अधिक खोजें</string>
     <string name="ge_no_tracks">कोई ट्रैक नहीं मिला</string>
+    <!-- Login -->
     <string name="login_tagline">आपका संगीत, आपका तरीका - YouTube Music द्वारा संचालित</string>
     <string name="login_yt">YouTube Music से लॉगिन करें</string>
     <string name="login_guest">अतिथि के रूप में जारी रखें</string>
     <string name="login_guest_desc">अतिथि मोड स्थानीय अनुशंसाओं के साथ पूरी तरह से ऑफ़लाइन काम करता है। स्क्रोबल्स को सिंक करने के लिए सेटिंग्स में किसी भी समय Last.fm कनेक्ट करें।</string>
     <string name="login_restore">बैकअप पुनर्स्थापित करें</string>
+    <string name="login_prefs_reset">क्रैश के बाद आपकी सेटिंग्स रीसेट हो गई थीं। अपनी बैकअप फ़ाइल से उन्हें वापस लाने के लिए बैकअप पुनर्स्थापित करें पर टैप करें।</string>
     <string name="login_downloads">ऑफ़लाइन डाउनलोड खोलें</string>
-    <plurals name="local_report_unsupported">
-        <item quantity="one">%1$d फ़ाइल छोड़ दी गई (असमर्थित प्रारूप: %2$s)</item>
-        <item quantity="other">%1$d फ़ाइलें छोड़ दी गईं (असमर्थित प्रारूप: %2$s)</item>
-    </plurals>
     <string name="ly_source_cd">गीत के बोल प्रदाता बदलें</string>
     <string name="ly_source_title">गीत के बोल प्रदाता</string>
     <string name="ly_source_current">वर्तमान: %1$s</string>
     <string name="ly_try_another_source">दूसरा स्रोत आज़माएं</string>
     <string name="ly_try_another_source_sub">वर्तमान प्रदाता को छोड़कर अन्य स्रोतों से बोल खोजता है</string>
     <string name="ly_source_all_header">या सीधे कोई प्रदाता चुनें</string>
-
-    <!-- बोल साझा करें -->
+    <!-- Lyrics Share -->
     <string name="lyshare_title">बोल साझा करें</string>
     <string name="lyshare_select_lyrics">बोल चुनें</string>
     <string name="lyshare_lines_selected">%1$d पंक्तियाँ चुनी गईं</string>
@@ -1075,7 +1373,128 @@
     <string name="lyshare_color_brand">लास्टवेव लाइम</string>
     <string name="lyshare_accessibility_line_selected">चयनित, पंक्ति %1$d / %2$d</string>
     <string name="lyshare_accessibility_line_unselected">पंक्ति %1$d / %2$d</string>
-
+    <!-- Remaining screen strings -->
+    <string name="gen_progress_title">प्लेलिस्ट जनरेट हो रही है</string>
+    <string name="disc_error_title">कुछ गड़बड़ हो गई</string>
+    <string name="disc_empty_title">अभी तक कोई सिफारिश नहीं</string>
+    <string name="disc_empty_hint">Last.fm पर और संगीत सुनें, फिर रीफ़्रेश करने के लिए नीचे खींचें।</string>
+    <string name="ly_offset_title">गीत सिंक ऑफ़सेट</string>
+    <string name="ly_size_title">गीत पाठ का आकार</string>
+    <string name="excluded_restore">पुनर्स्थापित करें</string>
+    <string name="cast_title">Chromecast</string>
+    <string name="cast_unavailable">Chromecast के लिए Google Play सेवाओं की आवश्यकता है</string>
+    <string name="ytimport_fetching">प्लेलिस्ट लाई जा रही है…</string>
+    <string name="ytimport_fetch">प्लेलिस्ट लाएँ</string>
+    <string name="ytimport_importing">प्लेलिस्ट आयात हो रही है…</string>
+    <string name="ytimport_import_n">%1$d गाने आयात करें</string>
+    <string name="ytimport_clear_cd">साफ़ करें</string>
+    <string name="ytimport_paste_cd">क्लिपबोर्ड से पेस्ट करें</string>
+    <string name="ytlogin_continue">जारी रखें</string>
+    <string name="ytlogin_verifying">सत्यापित हो रहा है…</string>
+    <string name="ytlogin_signed_in">मैंने साइन इन कर लिया है</string>
+    <!-- Signal path dialog -->
+    <string name="sig_node_source">स्रोत</string>
+    <string name="sig_node_dsp">DSP</string>
+    <string name="sig_node_volume">वॉल्यूम नियंत्रण</string>
+    <string name="sig_node_output">आउटपुट</string>
+    <string name="sig_node_device">आउटपुट डिवाइस</string>
+    <string name="sig_eq">इक्वलाइज़र</string>
+    <string name="sig_tone">टोन</string>
+    <string name="sig_tone_off">टोन बंद</string>
+    <string name="sig_crossfade">क्रॉसफ़ेड</string>
+    <string name="sig_buffers">बफ़र</string>
+    <string name="sig_latency">लेटेंसी</string>
+    <string name="sig_preamp">प्रीऐम्प</string>
+    <string name="sig_flags">फ़्लैग्स</string>
+    <string name="sig_eq_off">EQ बंद • संतुलन (0%)</string>
+    <string name="sig_eq_mode">इक्वलाइज़र मोड: ग्राफ़िक (10-बैंड)</string>
+    <string name="sig_xfade_active">क्रॉसफ़ेड सक्रिय</string>
+    <string name="sig_xfade_off">कोई फ़ेडिंग नहीं / छोटा क्रॉसफ़ेड</string>
+    <string name="sig_buffers_value">2x (50 ms, %1$d ऑडियो फ़्रेम)</string>
+    <string name="sig_ms_value">%1$d ms</string>
+    <string name="settings_section_content">सामग्री</string>
+    <string name="settings_podcasts">पॉडकास्ट</string>
+    <string name="settings_podcasts_sub_on">पॉडकास्ट शेल्फ़, शो पेज और एपिसोड खोज दिखाएँ</string>
+    <string name="settings_podcasts_sub_off">पॉडकास्ट छिपे हुए हैं; सहेजी गई प्रगति सुरक्षित है</string>
+    <string name="podcasts_title">पॉडकास्ट</string>
+    <string name="podcasts_subtitle">YouTube Music से शो और एपिसोड</string>
+    <string name="podcasts_search_hint">एपिसोड खोजें</string>
+    <string name="podcasts_search_empty">कोई एपिसोड नहीं मिला</string>
+    <string name="podcasts_searching">एपिसोड खोजे जा रहे हैं…</string>
+    <string name="podcasts_loading">पॉडकास्ट लोड हो रहे हैं…</string>
+    <string name="podcasts_load_fail">पॉडकास्ट लोड नहीं हो सके</string>
+    <string name="podcasts_empty">अभी कोई पॉडकास्ट उपलब्ध नहीं है</string>
+    <string name="podcasts_empty_hint">इस क्षेत्र में पॉडकास्ट ब्राउज़िंग अनुपलब्ध हो सकती है।</string>
+    <string name="podcasts_see_all">सभी देखें</string>
+    <string name="podcast_episodes">एपिसोड</string>
+    <string name="podcast_load_more">और लोड करें</string>
+    <string name="podcast_resume">जारी रखें</string>
+    <string name="podcast_play_latest">नवीनतम चलाएँ</string>
+    <string name="podcast_progress_fraction">%1$d%% चलाया गया</string>
+    <!-- AutoEQ -->
+    <string name="autoeq_title">AutoEQ</string>
+    <string name="autoeq_row_off">बंद \u2022 AutoEQ डेटाबेस से अपने हेडफ़ोन की ध्वनि सुधारें</string>
+    <string name="autoeq_row_on">चालू \u2022 %1$s</string>
+    <string name="autoeq_row_custom">चालू \u2022 %1$s (कस्टम)</string>
+    <string name="autoeq_manual">मैनुअल EQ</string>
+    <string name="autoeq_no_profile">कोई हेडफ़ोन चयनित नहीं</string>
+    <string name="autoeq_custom">कस्टम</string>
+    <string name="autoeq_custom_hint">मैन्युअल रूप से संपादित। AutoEQ प्रोफ़ाइल वापस पाने के लिए हेडफ़ोन फिर से चुनें।</string>
+    <string name="autoeq_choose">हेडफ़ोन चुनें</string>
+    <string name="autoeq_reset">प्रोफ़ाइल पर वापस जाएं</string>
+    <string name="autoeq_reset_default">डिफ़ॉल्ट पर रीसेट करें</string>
+    <string name="autoeq_curve_title">फ़्रीक्वेंसी रिस्पॉन्स</string>
+    <string name="autoeq_target_title">टारगेट</string>
+    <string name="autoeq_target_hint">अन्य टारगेट लैब के Harman-शैली टारगेट से अंतर के रूप में लागू किए जाते हैं, फिर रीफ़िट किए जाते हैं।</string>
+    <string name="autoeq_target_default">लैब टारगेट (AutoEQ डिफ़ॉल्ट)</string>
+    <string name="autoeq_target_iem_suffix">(IEM)</string>
+    <string name="autoeq_bass">बेस</string>
+    <string name="autoeq_tilt">टिल्ट</string>
+    <string name="autoeq_filters_title">पैरामेट्रिक EQ</string>
+    <string name="autoeq_filters_hint">किसी फ़िल्टर को संपादित करने के लिए उस पर टैप करें। कोई भी बदलाव कस्टम पर स्विच कर देता है।</string>
+    <string name="autoeq_manual_start">मैनुअल EQ शुरू करें</string>
+    <string name="autoeq_preamp">प्रीएम्प</string>
+    <string name="autoeq_preamp_auto">ऑटो</string>
+    <string name="autoeq_frequency">फ़्रीक्वेंसी</string>
+    <string name="autoeq_gain">गेन</string>
+    <string name="autoeq_q">Q</string>
+    <string name="autoeq_add_filter">फ़िल्टर जोड़ें</string>
+    <string name="autoeq_remove_filter">फ़िल्टर हटाएं</string>
+    <string name="autoeq_devices_title">प्रति डिवाइस</string>
+    <string name="autoeq_devices_auto">कनेक्ट होने पर प्रत्येक डिवाइस की प्रोफ़ाइल लोड करें</string>
+    <string name="autoeq_devices_save">%1$s के लिए उपयोग करें</string>
+    <string name="autoeq_devices_forget">डिवाइस भूल जाएं</string>
+    <string name="autoeq_attribution">प्रोफ़ाइल: Jaakko Pasanen (MIT) द्वारा AutoEQ, माप: %1$s। GitHub से डाउनलोड किया गया और ऑफ़लाइन रखा गया।</string>
+    <string name="autoeq_legend_eq">EQ</string>
+    <string name="autoeq_legend_raw">मापा गया</string>
+    <string name="autoeq_legend_target">टारगेट</string>
+    <string name="autoeq_legend_result">सुधारा गया</string>
+    <string name="autoeq_search_title">अपने हेडफ़ोन चुनें</string>
+    <string name="autoeq_search_hint">मॉडल, ब्रांड या समीक्षक</string>
+    <string name="autoeq_search_loading">AutoEQ सूची डाउनलोड हो रही है\u2026</string>
+    <string name="autoeq_search_error">AutoEQ सूची डाउनलोड नहीं हो सकी।</string>
+    <string name="autoeq_retry">पुनः प्रयास करें</string>
+    <string name="autoeq_search_empty">कोई प्रोफ़ाइल मेल नहीं खाती। कम शब्दों में खोज कर देखें।</string>
+    <string name="autoeq_msg_loaded">AutoEQ प्रोफ़ाइल लागू की गई</string>
+    <string name="autoeq_msg_download_failed">यह प्रोफ़ाइल डाउनलोड नहीं हो सकी</string>
+    <string name="autoeq_msg_device_saved">इस डिवाइस के लिए प्रोफ़ाइल सहेजी गई</string>
+    <string name="autoeq_import">आयात करें</string>
+    <string name="autoeq_export">निर्यात करें</string>
+    <string name="autoeq_import_title">पैरामेट्रिक EQ आयात करें</string>
+    <string name="autoeq_import_hint">Equalizer APO / AutoEQ / SquigLink टेक्स्ट पेस्ट करें</string>
+    <string name="autoeq_import_clipboard">क्लिपबोर्ड से पेस्ट करें</string>
+    <string name="autoeq_import_file">फ़ाइल खोलें</string>
+    <string name="autoeq_import_apply">लागू करें</string>
+    <string name="autoeq_import_error">अमान्य EQ फ़ॉर्मैट। Equalizer APO या AutoEQ ParametricEQ.txt फ़ॉर्मैट अपेक्षित था।</string>
+    <string name="autoeq_export_copied">पैरामेट्रिक EQ क्लिपबोर्ड पर कॉपी किया गया</string>
+    <string name="autoeq_export_share">पैरामेट्रिक EQ साझा करें</string>
+    <string name="autoeq_freq_label">फ़्रीक्वेंसी (Hz)</string>
+    <string name="autoeq_gain_label">गेन (dB)</string>
+    <string name="autoeq_q_label">Q</string>
+    <string name="signal_label_autoeq">AutoEQ</string>
+    <string name="signal_detail_autoeq">LastWave द्वारा लागू किया गया सुधार (सैंपल्स को बदलता है, Android मिक्सर अभी भी बायपास है)</string>
+    <string name="signal_verdict_direct_eq">Android मिक्सर बायपास है। LastWave आपका AutoEQ सुधार लागू करता है, फिर सैंपल्स सीधे HAL पर जाते हैं।</string>
+    <string name="signal_direct_eq">डायरेक्ट + EQ</string>
     <!-- Recommendations -->
     <string name="settings_section_recommendations">सिफारिशें</string>
     <string name="settings_recommendations_title">सिफारिश प्रदाता</string>
@@ -1088,4 +1507,29 @@
     <string name="recommendation_source_spotify_sub">Spotify द्वारा सिफारिशें, YouTube Music पर प्लेबैक</string>
     <string name="toast_spotify_connect_first">पहले Spotify कनेक्ट करें</string>
     <string name="toast_spotify_disconnected">Spotify खाता डिस्कनेक्ट हो गया</string>
+    <string name="settings_spotify_live_playlists_title">प्लेलिस्ट लाइव सिंक करें</string>
+    <string name="settings_spotify_live_playlists_sub">अपनी प्लेलिस्ट लाइब्रेरी में Spotify प्लेलिस्ट &amp; पसंद किए गए गाने दिखाएं</string>
+    <string name="spotify_playlists_section_title">Spotify</string>
+    <string name="spotify_liked_songs_title">पसंद किए गए गाने</string>
+    <string name="spotify_liked_songs_sub">आपके Spotify लाइक</string>
+    <string name="recognize_music">संगीत पहचानें</string>
+    <string name="recognize_listening">सुन रहा है…</string>
+    <string name="recognize_listening_hint">अपना फ़ोन संगीत के पास रखें</string>
+    <string name="recognize_identifying">पहचान रहा है…</string>
+    <string name="recognize_cancel">रद्द करें</string>
+    <string name="recognize_close">बंद करें</string>
+    <string name="recognize_search">LastWave में खोजें</string>
+    <string name="recognize_error_playback">यह गाना खोला नहीं जा सका. अपना कनेक्शन जांचें और पुनः प्रयास करें।</string>
+    <string name="recognize_retry">पुनः प्रयास करें</string>
+    <string name="recognize_open_settings">सेटिंग्स खोलें</string>
+    <string name="recognize_error_permission">संगीत सुनने के लिए माइक्रोफ़ोन की अनुमति आवश्यक है।</string>
+    <string name="recognize_error_mic">माइक्रोफ़ोन उपलब्ध नहीं है। इसका उपयोग करने वाले अन्य ऐप्स बंद करें और पुनः प्रयास करें।</string>
+    <string name="recognize_error_silence">कुछ भी सुनाई नहीं दिया। संगीत की आवाज़ बढ़ाएं या पास जाएं और पुनः प्रयास करें।</string>
+    <string name="recognize_error_no_match">यह गाना पहचाना नहीं जा सका। संगीत के और पास जाएं और पुनः प्रयास करें।</string>
+    <string name="recognize_error_rate_limited">बहुत अधिक प्रयास। कुछ देर प्रतीक्षा करें और पुनः प्रयास करें।</string>
+    <string name="recognize_error_network">पहचान सेवा से संपर्क नहीं हो सका। अपना कनेक्शन जांचें और पुनः प्रयास करें।</string>
+    <string name="set_cat_wear">Wear OS</string>
+    <string name="set_cat_wear_sub">रिमोट प्लेबैक और चयनित प्लेलिस्ट</string>
+    <string name="settings_crash_reporting">क्रैश रिपोर्टिंग</string>
+    <string name="settings_crash_reporting_sub">बग ठीक करने में सहायता के लिए सेंट्री को क्रैश और त्रुटि रिपोर्ट भेजें</string>
 </resources>

@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">JellyWave</string>
+    <string name="app_name" translatable="false">JellyWave</string>
     <string name="widget_name">JellyWave Player</string>
     <string name="widget_description">Artwork, track details and playback controls for every media app</string>
     <string name="widget_obsidian_name">JellyWave Obsidian Glass</string>
@@ -91,6 +91,8 @@
     <string name="settings_downloads_sub_structured_custom">%1$d song(s) • %2$s • %3$s • %4$s</string>
     <string name="settings_downloads_empty">No offline songs downloaded</string>
 
+    <string name="settings_connectors">Connectors</string>
+    <string name="settings_connectors_sub">YouTube Music, Spotify &amp; Scrobblers</string>
     <string name="settings_modules_title">Provider Modules</string>
     <string name="settings_modules_sub">Extra sources queried alongside the addon</string>
     <string name="settings_modules_query_title">Query modules during playback</string>
@@ -136,12 +138,18 @@
     <string name="settings_collapsing_nav_bar">Collapsing Navigation Bar</string>
     <string name="settings_collapsing_nav_bar_sub">Shrink the bar to a tab icon and dock the mini player beside it while scrolling</string>
     <string name="settings_section_accent">Accent</string>
+    <string name="settings_section_customization">Customization</string>
 
     <string name="settings_section_experimental">Experimental</string>
+    <string name="settings_section_navigation_menus">Navigation &amp; menus</string>
+    <string name="settings_discord_sub">Control how your listening appears on Discord</string>
+    <string name="settings_integrations">Integrations</string>
+    <string name="settings_integrations_sub">Discord Rich Presence &amp; Wear OS</string>
     <string name="settings_music_video">Music Video</string>
     <string name="settings_music_video_on">Watch synced music videos in Now Playing menu</string>
     <string name="settings_music_video_off">Disabled (enable to watch synced video in player menu)</string>
-    <string name="menu_watch_video">Watch Video</string>
+    <string name="menu_watch_video">Music Video</string>
+    <string name="menu_stop_video">Stop Music Video</string>
     <string name="menu_watch_video_sub">Exact ms sync with playing music</string>
     <string name="video_sync_tag">SYNCED</string>
     <string name="video_buffering">Syncing video stream…</string>
@@ -163,8 +171,15 @@
     <string name="settings_ui_haptics_sub">Vibrate on taps, buttons, toggles and gestures</string>
     <string name="settings_lyrics_animation">Lyrics Animation</string>
     <string name="settings_lyrics_provider">Lyrics provider</string>
-    <string name="settings_lyrics_settings">Lyrics settings</string>
-    <string name="settings_lyrics_settings_sub">Provider, sync offset, text size and button hiding</string>
+    <string name="settings_lyrics_settings">Lyrics</string>
+    <string name="settings_lyrics_settings_sub">Provider, style, sync offset, text size and display</string>
+    <string name="settings_now_playing_title">Now Playing</string>
+    <string name="settings_now_playing_player_sub">Background, Monet colors, seekbar and canvas</string>
+    <string name="settings_mini_player_timeline">Mini player timeline</string>
+    <string name="settings_mini_player_timeline_sub">Show song progress around the mini player pill</string>
+    <string name="settings_mini_player_timeline_glass_disabled">Turn off Liquid Glass to use the timeline</string>
+    <string name="settings_now_playing_mini_lyrics">Mini lyrics</string>
+    <string name="settings_now_playing_mini_lyrics_sub">Show the current synced lyric line above the song title</string>
     <string name="settings_lyrics_provider_desc">Tried first for every song. If it returns nothing, the app automatically falls through to the other providers.</string>
     <string name="settings_equalizer">Equalizer</string>
     <string name="settings_equalizer_sub">Shape your sound across 15 frequencies</string>
@@ -193,6 +208,8 @@
     <string name="settings_canvas_full_bleed_sub">Full screen edge-to-edge artwork for static and animated tracks</string>
     <string name="settings_canvas_gradient_blur">Gradient blur on canvas</string>
     <string name="settings_canvas_gradient_blur_sub">Blend canvas bottom into ambient background gradients</string>
+    <string name="settings_now_playing_media_glass">Liquid Glass for videos &amp; Canvas</string>
+    <string name="settings_now_playing_media_glass_sub">Use Liquid Glass in Now Playing when a music video or animated Canvas is visible, even when app-wide Liquid Glass is off</string>
     <string name="settings_canvas_cellular">Canvas Over Cellular</string>
     <string name="settings_canvas_cellular_sub">Download motion artwork over mobile data (cached after first loop)</string>
 
@@ -200,6 +217,13 @@
     <string name="settings_streaming_quality">Streaming Quality</string>
     <string name="settings_download_quality">Download Quality</string>
     <string name="settings_download_quality_select">Select at Download Time</string>
+    <string name="settings_auto_save_liked">Auto-save Liked Songs on play</string>
+    <string name="settings_auto_save_liked_on">Automatically download played songs in Liked Songs</string>
+    <string name="settings_auto_save_liked_off">Only download Liked Songs manually</string>
+    <string name="settings_auto_save_liked_quality">Auto-save Liked quality</string>
+    <string name="settings_auto_save_liked_quality_match">Match playing quality</string>
+    <string name="settings_auto_save_liked_quality_match_sub">Save the exact stream quality currently playing and reuse cached audio</string>
+    <string name="settings_auto_save_liked_quality_sub">Choose whether auto-saved Liked Songs match playback or force a specific quality</string>
     <string name="settings_bit_perfect">Bit-Perfect Mode (Direct Passthrough)</string>
     <string name="settings_bit_perfect_sub">Bypass all DSP, EQ &amp; audio processing for bit-exact reproduction</string>
     <string name="settings_crossfade">Crossfade</string>
@@ -211,6 +235,8 @@
     <string name="settings_stop_on_recents_off">Playback continues in the background after leaving Recents</string>
     <string name="settings_pause_on_zero_volume">Pause Playback at Volume 0</string>
     <string name="settings_pause_on_zero_volume_desc">Automatically pause playback when media volume reaches 0</string>
+    <string name="settings_persistent_shuffle">Persistent shuffle</string>
+    <string name="settings_persistent_shuffle_desc">Keep shuffling continuously (songs may repeat); turn off to shuffle the queue once and stop after the last track</string>
     <string name="settings_download_lyrics">Download Synced Lyrics</string>
     <string name="settings_download_lyrics_on">Save .lrc companion files &amp; embed lyrics in downloads</string>
     <string name="settings_download_lyrics_off">Do not fetch or save lyrics when downloading</string>
@@ -299,6 +325,7 @@
     <string name="settings_home_sections">Home sections</string>
     <string name="home_sections_visible">%1$d of %2$d sections visible</string>
     <string name="home_sections_show_all">Show all</string>
+    <string name="home_sections_hide_all">Hide all</string>
     <string name="home_sections_desc">Hidden sections disappear from your Home tab. New sections from future updates stay visible until you hide them.</string>
     <string name="home_section_hero_title">Welcome hero</string>
     <string name="home_section_hero_sub">Greeting and infinite radio</string>
@@ -336,8 +363,6 @@
     <string name="home_section_charts_sub">Top charts</string>
     <string name="home_section_releases_title">New releases</string>
     <string name="home_section_releases_sub">Fresh drops and albums</string>
-    <string name="home_section_friends_title">Your friends</string>
-    <string name="home_section_friends_sub">Friends listening activity</string>
     <string name="home_section_podcasts_title">Podcasts</string>
     <string name="home_section_podcasts_sub">Popular podcast shows</string>
 
@@ -407,6 +432,11 @@
     <string name="signal_grant_usb">Grant USB access</string>
     <string name="signal_bit_perfect">BIT-PERFECT</string>
     <string name="signal_check_path">CHECK PATH</string>
+    <string name="signal_mode_direct">DIRECT</string>
+    <string name="signal_mode_direct_eq">DIRECT + AUTOEQ</string>
+    <string name="signal_mode_direct_bt">DIRECT → BLUETOOTH</string>
+    <string name="signal_mode_mixer">MIXER</string>
+    <string name="signal_mode_mixer_eq">MIXER + AUTOEQ</string>
     <string name="signal_resampled_dac">DAC RESAMPLED (48kHz HW LIMIT)</string>
     <string name="signal_shared_track">Shared AudioTrack</string>
     <string name="signal_direct_track">Direct USB output</string>
@@ -465,6 +495,8 @@
     <!-- Queue + notification accessibility -->
     <string name="queue_rearrange_hint">Long-press ⋮⋮ to rearrange</string>
     <string name="queue_drag_hint">Drag to reorder</string>
+    <string name="queue_clear_title">Clear queue?</string>
+    <string name="queue_clear_message">Remove all songs except the one currently playing?</string>
     <string name="desc_shuffle">Shuffle</string>
     <string name="desc_repeat">Repeat</string>
     <string name="desc_play_pause">Play or pause</string>
@@ -594,15 +626,23 @@
     <string name="settings_internal_direct_off">Off • Like UAPP HiRes Direct, without a USB DAC</string>
     <string name="settings_internal_direct_inactive">On, inactive here — %1$s</string>
     <string name="settings_internal_direct_enabled_toast">Internal direct output on — Bit-Perfect enabled too</string>
+    <string name="settings_qualcomm_direct">Direct Qualcomm (experimental)</string>
+    <string name="settings_qualcomm_direct_on">Uses Android\'s private C++ AudioTrack API (DIRECT flag, 24-bit at source rate) with automatic fallback</string>
+    <string name="settings_qualcomm_direct_off">Off • Experimental private path for Qualcomm direct_pcm_out (Android 10+)</string>
+    <string name="settings_qualcomm_direct_needs_internal">On, inactive until Internal direct output above is enabled</string>
+    <string name="settings_qualcomm_direct_old">Requires Android 10 or newer</string>
     <string name="settings_force_sw_volume">Software volume (USB DAC)</string>
     <string name="settings_force_sw_volume_on">PCM scaled by the app • DAC hardware level parked at 0 dB</string>
     <string name="settings_force_sw_volume_off">DAC hardware volume when available, software otherwise</string>
+    <string name="signal_detail_internal_mixer_qualcomm_direct">Bypassed — Qualcomm direct_pcm_out opened with AUDIO_OUTPUT_FLAG_DIRECT (no mixing, no resampling)</string>
     <string name="signal_detail_internal_mixer_direct_track">Bypassed — Android granted a DIRECT output (no mixing, no resampling)</string>
     <string name="signal_detail_internal_mixer_direct_unverified">Direct output requested — Android did not confirm it</string>
     <string name="signal_label_bt_codec">Bluetooth codec</string>
     <string name="signal_detail_bt_codec">Re-encoded by the Bluetooth codec (LDAC, aptX…) after the bypass — not bit-perfect to the headphones</string>
     <string name="internal_reason_mixed">Android mixed the stream on this output — no direct path here</string>
+    <string name="internal_reason_android_auto">Android Auto detected — using standard mixer (48 kHz / 16-bit)</string>
     <string name="signal_internal_backend_direct">DIRECT output</string>
+    <string name="signal_internal_backend_qualcomm_direct">Qualcomm DIRECT</string>
     <string name="signal_usb_diag_copy">Copy USB diagnostic</string>
     <string name="signal_usb_diag_copied">USB diagnostic copied — paste it in a message</string>
 
@@ -762,6 +802,9 @@
     <string name="pd_search_hint">Search in playlist</string>
     <string name="pd_search_cd">Search in playlist</string>
     <string name="pd_options_cd">Playlist options</string>
+    <string name="pd_select_songs">Select songs</string>
+    <string name="pd_move_songs">Move</string>
+    <string name="pd_move_to">Move to</string>
     <string name="pd_song_options_cd">Song options</string>
     <string name="pd_back_cd">Back</string>
     <string name="pd_shuffle_cd">Shuffle</string>
@@ -801,6 +844,8 @@
 
     <!-- Feed -->
     <string name="feed_home">Home</string>
+    <string name="feed_music_no_songs">No new songs available.</string>
+    <string name="feed_music_more_songs">Load more songs</string>
     <string name="feed_greeting_morning">Good morning</string>
     <string name="feed_greeting_afternoon">Good afternoon</string>
     <string name="feed_greeting_evening">Good evening</string>
@@ -838,8 +883,6 @@
     <string name="feed_trending_sub">Most popular right now • tap a rank to play</string>
     <string name="feed_releases">New releases</string>
     <string name="feed_releases_sub">Fresh drops and new albums</string>
-    <string name="feed_friends">Your friends</string>
-    <string name="feed_friends_sub">People in your listening circle</string>
     <string name="feed_footer_default">Made for you from your taste</string>
     <string name="feed_footer_updated">Updated %1$s • Made for you from your taste</string>
     <string name="feed_ago_min">%1$dm ago</string>
@@ -854,11 +897,12 @@
     <string name="feed_open_artist_cd">Open %1$s</string>
     <string name="feed_artist_radio">Artist radio</string>
     <string name="feed_shuffle_title_cd">Shuffle %1$s</string>
+    <string name="feed_add_queue_title_cd">Add %1$s to queue</string>
+    <string name="feed_added_to_queue_toast">Added %1$d song(s) to queue</string>
     <string name="feed_search_music">Search music</string>
 
     <!-- Home -->
     <string name="home_no_tracks">No tracks yet</string>
-    <string name="home_switch_profile_cd">Switch profile</string>
     <string name="home_listen_time_cd">Estimated lifetime listening time</string>
     <string name="home_view_genres_cd">View genres</string>
     <string name="home_menu_cd">Menu</string>
@@ -918,7 +962,6 @@
     <string name="search_voice_cd">Search by voice</string>
     <string name="search_voice_prompt">Speak a song, artist, or album to search</string>
     <string name="search_voice_unavailable">Voice search is not available on this device.</string>
-    <string name="search_hint_users">Search Last.fm users…</string>
     <string name="search_hint_yt">Search YouTube Music…</string>
     <string name="search_hint_local">Search local songs, albums, artists…</string>
     <string name="search_tab_tracks">Tracks</string>
@@ -927,15 +970,12 @@
     <string name="search_tab_artists">Artists</string>
     <string name="search_tab_albums">Albums</string>
     <string name="search_tab_playlists">Playlists</string>
-    <string name="search_tab_users">Users</string>
     <string name="search_recent">Recent searches</string>
     <string name="search_clear_all">Clear all</string>
     <string name="search_explore">Explore genres &amp; moods</string>
     <string name="search_no_results">No results found for “%1$s”</string>
     <string name="search_insert_cd">Insert into search bar</string>
     <string name="search_remove_cd">Remove from history</string>
-    <string name="search_follow_cd">Follow %1$s on Last.fm</string>
-    <string name="search_unfollow_cd">Unfollow %1$s on Last.fm</string>
     <string name="search_open_playlist_cd">Open playlist</string>
     <string name="search_play_top_cd">Play top result</string>
 
@@ -962,6 +1002,7 @@
     <string name="player_seek_back_cd">Seek rewind</string>
     <string name="player_seek_fwd_cd">Seek forward</string>
     <string name="player_show_lyrics_cd">Show lyrics</string>
+    <string name="player_mini_lyrics_open_cd">Open full lyrics</string>
     <string name="player_delete_cd">Delete</string>
     <string name="player_menu_cd">Menu</string>
 
@@ -1000,8 +1041,15 @@
     <!-- Provider modules screen -->
     <string name="mod_addon_url">Addon URL</string>
     <string name="mod_test_cd">Test connection</string>
+    <string name="mod_test">Test</string>
     <string name="mod_edit_cd">Edit Addon URL</string>
     <string name="mod_remove_cd">Remove Addon</string>
+    <string name="mod_move_up_cd">Move up</string>
+    <string name="mod_move_down_cd">Move down</string>
+    <string name="mod_addon_race">Race</string>
+    <string name="mod_addon_race_desc">Every addon is asked at once; the first one that has the track plays it</string>
+    <string name="mod_addon_order">Order</string>
+    <string name="mod_addon_order_desc">Addons are asked one after another, in the order above</string>
 
     <!-- External playlist import -->
     <string name="imp_clear_cd">Clear</string>
@@ -1083,6 +1131,9 @@
     <string name="set_discord_title">Discord Rich Presence</string>
     <string name="set_discord_on">On • your track, quality and cover show on your Discord profile</string>
     <string name="set_discord_off">Off • LastWave stays off your Discord profile</string>
+    <string name="set_discord_paused_title">Show When Paused</string>
+    <string name="set_discord_paused_on">On • a Paused card stays up for up to 10 minutes</string>
+    <string name="set_discord_paused_off">Off • the card clears as soon as you pause</string>
     <string name="set_tg_sub">Join @clashprojects on Telegram</string>
     <string name="set_discord_support">Discord Support</string>
     <string name="set_discord_support_sub">Join our Discord community</string>
@@ -1128,7 +1179,7 @@
     <string name="toast_import_fail">Import failed: %1$s</string>
     <string name="toast_excl_cleared">Exclusion history cleared</string>
     <string name="set_cat_audio">Audio &amp; Playback</string>
-    <string name="set_cat_audio_sub">Streaming quality, Audio engine, Equalizer, Output &amp; Loudness</string>
+    <string name="set_cat_audio_sub">Streaming quality, Audio engine, Output &amp; Loudness</string>
     <string name="set_cat_appear">Appearance &amp; Visuals</string>
     <string name="set_cat_appear_sub">Themes, Colors, Artwork, Lyrics</string>
     <string name="set_cat_yt">YouTube &amp; Sync</string>
@@ -1237,44 +1288,7 @@
     <string name="ytimp_type_fail">%1$s import failed: %2$s</string>
     <string name="ytimp_type_rom">%1$s import isn\'t supported by this ROM</string>
 
-    <!-- Friend profile -->
-    <string name="fr_open_lfm_cd">Open Last.fm profile</string>
-    <string name="fr_pin_cd">Pin friend</string>
-    <string name="fr_unpin_cd">Unpin friend</string>
-    <string name="fr_loading">Loading %1$s\'s profile</string>
-    <string name="fr_load_fail">Unable to load friend\'s profile</string>
-    <string name="fr_load_error">Failed to load friend\'s profile</string>
-    <string name="fr_tab_recent">Recent</string>
-    <string name="fr_tab_tracks">Top Tracks</string>
-    <string name="fr_tab_artists">Top Artists</string>
-    <string name="fr_empty_recent">No recent scrobbles found for this friend.</string>
-    <string name="fr_empty_tracks">No top tracks available for this period.</string>
-    <string name="fr_empty_artists">No top artists available for this friend.</string>
-    <string name="fr_period_all">Overall</string>
-    <string name="fr_period_7d">7 Days</string>
-    <string name="fr_period_30d">30 Days</string>
-    <string name="fr_badge_plays">%1$d plays</string>
-    <string name="fr_badge_lfm">Last.fm Friend</string>
-    <string name="fr_listen_along">Listen Along</string>
     <string name="fr_start_mix">Start Mix</string>
-    <string name="fr_time_now">Just now</string>
-    <string name="fr_time_min">%1$dm ago</string>
-    <string name="fr_time_hour">%1$dh ago</string>
-    <string name="fr_time_yesterday">Yesterday</string>
-    <string name="fr_time_day">%1$dd ago</string>
-    <string name="fr_date">%1$d %2$s</string>
-    <string name="fr_month_jan">Jan</string>
-    <string name="fr_month_feb">Feb</string>
-    <string name="fr_month_mar">Mar</string>
-    <string name="fr_month_apr">Apr</string>
-    <string name="fr_month_may">May</string>
-    <string name="fr_month_jun">Jun</string>
-    <string name="fr_month_jul">Jul</string>
-    <string name="fr_month_aug">Aug</string>
-    <string name="fr_month_sep">Sep</string>
-    <string name="fr_month_oct">Oct</string>
-    <string name="fr_month_nov">Nov</string>
-    <string name="fr_month_dec">Dec</string>
 
     <!-- Lyrics views -->
     <string name="ly_word_sync">WORD SYNC</string>
@@ -1571,6 +1585,7 @@
     <string name="recognize_cancel">Cancel</string>
     <string name="recognize_close">Close</string>
     <string name="recognize_search">Search in LastWave</string>
+    <string name="recognize_error_playback">This song could not be opened. Check your connection and try again.</string>
     <string name="recognize_retry">Try again</string>
     <string name="recognize_open_settings">Open settings</string>
     <string name="recognize_error_permission">Microphone access is needed to listen for music.</string>
@@ -1579,4 +1594,8 @@
     <string name="recognize_error_no_match">This song could not be recognised. Move closer to the music and try again.</string>
     <string name="recognize_error_rate_limited">Too many attempts. Wait a moment and try again.</string>
     <string name="recognize_error_network">The recognition service could not be reached. Check your connection and try again.</string>
+    <string name="set_cat_wear">Wear OS</string>
+    <string name="set_cat_wear_sub">Remote playback and selected playlists</string>
+    <string name="settings_crash_reporting">Crash reporting</string>
+    <string name="settings_crash_reporting_sub">Send crash and error reports to Sentry to help fix bugs</string>
 </resources>

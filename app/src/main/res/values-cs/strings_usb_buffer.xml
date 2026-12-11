@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="set_usb_buffer_title">USB vyrovnávací paměť</string>
+    <string name="set_usb_buffer_ms">%1$d ms</string>
+    <string name="set_usb_buffer_reset">Obnovit výchozí</string>
+    <string name="set_usb_buffer_description">Určuje, kolik front na LastWave pro Exkluzivní výstup USB. Větší vyrovnávací paměť může pomoci zabránit dropoutům, ale pauza a hledání může reagovat pomaleji. Výchozí nastavení je %1$d ms.</string>
+</resources>

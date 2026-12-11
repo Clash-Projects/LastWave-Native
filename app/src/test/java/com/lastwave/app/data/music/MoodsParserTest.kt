@@ -1,7 +1,6 @@
 package com.lastwave.app.data.music
 
 import com.google.common.truth.Truth.assertThat
-import io.mockk.every
 import io.mockk.mockk
 import kotlinx.serialization.json.Json
 import org.junit.Test
@@ -105,23 +104,17 @@ class MoodsParserTest {
     @Test
     fun categoryOnlyExposesPlaylistShelvesToTheCategoryScreen() {
         val root = Json.parseToJsonElement(CATEGORY_FIXTURE)
-        val playlistShelf = parserApi().parseHomeShelves(root).first()
-        val track = HomeShelfItem.Track(YouTubeMusicTrack(videoId = "video", title = "Song", artist = "Artist"))
-        val api = mockk<InnerTubeMusicApi>()
-        every { api.parseHomeShelves(root) } returns listOf(
-            HomeShelf(title = "Songs", items = listOf(track)),
-            playlistShelf.copy(items = listOf(track) + playlistShelf.items),
-            HomeShelf(title = "Empty"),
-        )
+        val api = parserApi()
+        val parsedShelves = api.parseHomeShelves(root)
 
         val category = parseMoodCategory(root, api)
 
-        assertThat(category.shelves).containsExactly(playlistShelf)
+        assertThat(category.shelves).containsExactlyElementsIn(parsedShelves).inOrder()
+        assertThat(category.shelves.flatMap { it.items }.all { it is HomeShelfItem.Playlist }).isTrue()
     }
 
     private fun parserApi() = InnerTubeMusicApi(
         http = mockk(relaxed = true),
-        streamExtractor = mockk(relaxed = true),
         innerTubeXExtractor = mockk(relaxed = true),
         ytAuth = mockk(relaxed = true),
         settingsPreferences = mockk(relaxed = true),

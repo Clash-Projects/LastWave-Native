@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="companion_library_description">Συγχώνευση λιστών αναπαραγωγής, άρεσε τα τραγούδια και το ιστορικό ακρόασης με τον υπολογιστή σας. Κομμάτια που υπάρχουν σε οποιαδήποτε συσκευή μπορούν να προστεθούν ξανά κατά τη διάρκεια ενός συγχρονισμού.</string>
+    <string name="companion_library_sync">Συγχρονισμός βιβλιοθήκης</string>
+    <string name="companion_library_syncing">Syncing library…</string>
+    <string name="companion_library_done">Οι βιβλιοθήκες συγχρονίστηκαν.</string>
+    <string name="companion_library_disabled">Ενεργοποίηση συγχρονισμού βιβλιοθήκης στις απομακρυσμένες ρυθμίσεις επιφάνειας εργασίας στον υπολογιστή σας.</string>
+    <string name="companion_library_too_large">Η βιβλιοθήκη είναι πολύ μεγάλη για αυτόν τον συγχρονισμό.</string>
+    <string name="companion_library_failed">Δεν ήταν δυνατός ο συγχρονισμός της βιβλιοθήκης. Προσπαθήστε ξανά όταν και οι δύο εφαρμογές είναι συνδεδεμένες.</string>
+    <string name="companion_title">Απομακρυσμένη επιφάνεια εργασίας</string>
+    <string name="companion_settings_subtitle">Έλεγχος του LastWave Desktop στο τοπικό σας δίκτυο</string>
+    <string name="companion_back">Πίσω</string>
+    <string name="companion_connected">Συνδεδεμένο με %1$s</string>
+    <string name="companion_connecting">Σύνδεση σε %1$s</string>
+    <string name="companion_forget">Ξεχάστε την επιφάνεια εργασίας</string>
+    <string name="companion_pair_instructions">Στον υπολογιστή σας, ανοίξτε το LastWave Settings → Ενσωματώσεις → Desktop remote και εμφανίστε τον κωδικό σύζευξης QR. Συνδέστε και τις δύο συσκευές στο ίδιο δίκτυο.</string>
+    <string name="companion_scan">Scan QR code</string>
+    <string name="companion_scan_prompt">Σαρώστε τον κωδικό QR που εμφανίζεται στην επιφάνεια εργασίας LastWave</string>
+    <string name="companion_manual_pair">Εισάγετε τον κωδικό χειροκίνητα</string>
+    <string name="companion_code">Pairing code</string>
+    <string name="companion_pair">Ζεύγος</string>
+    <string name="companion_pairing">Pairing…</string>
+    <string name="companion_invalid_code">Εισάγετε ολόκληρο τον κωδικό σύζευξης που εμφανίζεται στην επιφάνεια εργασίας σας.</string>
+    <string name="companion_expired_code">Αυτός ο κωδικός δεν είναι έγκυρος ή έχει λήξει. Δημιουργήστε ένα νέο στην επιφάνεια εργασίας σας.</string>
+    <string name="companion_pairing_revoked">Η επιφάνεια εργασίας ανακάλεσε αυτήν την αντιστοίχιση. Δημιουργήστε ένα νέο κώδικα σύζευξης για επανασύνδεση.</string>
+    <string name="companion_desktop_unreachable">Αδυναμία πρόσβασης στο LastWave Desktop. Βεβαιωθείτε ότι είναι ανοικτό και ότι και οι δύο συσκευές βρίσκονται στο ίδιο δίκτυο.</string>
+    <string name="companion_certificate_changed">Η ταυτότητα της επιφάνειας εργασίας δεν ταιριάζει με την αντιστοίχιση. Ελέγξτε τη διεύθυνση και κάντε ξανά ζευγάρι από τη δική σας επιφάνεια εργασίας.</string>
+    <string name="companion_selection_changed">Αυτή η επιλογή άλλαξε στην επιφάνεια εργασίας. Δοκιμάστε ξανά από την ενημερωμένη ουρά ή αναζήτηση.</string>
+    <string name="companion_up_next">Επάνω επόμενο</string>
+    <string name="companion_queue_empty">Η ουρά επιφάνειας εργασίας είναι κενή.</string>
+    <string name="companion_add_tracks">Προσθήκη κομματιών</string>
+    <string name="companion_search_label">Αναζήτηση κομματιών στην επιφάνεια εργασίας</string>
+    <string name="companion_search">Αναζήτηση</string>
+    <string name="companion_search_empty">Δεν βρέθηκαν κομμάτια.</string>
+    <string name="companion_queue_add">Προσθήκη</string>
+    <string name="companion_seek">Θέση αναπαραγωγής</string>
+    <string name="companion_volume">Ένταση ήχου επιφάνειας εργασίας</string>
+    <string name="companion_no_track">Τίποτα δεν παίζει στην επιφάνεια εργασίας</string>
+    <string name="companion_buffering">Buffering…</string>
+    <string name="companion_previous">Προηγούμενο κομμάτι</string>
+    <string name="companion_next">Επόμενο κομμάτι</string>
+    <string name="companion_play">Αναπαραγωγή</string>
+    <string name="companion_pause">Παύση</string>
+</resources>

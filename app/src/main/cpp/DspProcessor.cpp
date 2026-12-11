@@ -257,7 +257,7 @@ void DspProcessor::setEqualizer(
         for (std::size_t band = 0; band < kEqualizerBandCount; ++band) {
             const float safeGain = std::isfinite(gainsDb[band]) ? gainsDb[band] : 0.0F;
             targetEqGainsDb_[band].store(
-                std::clamp(safeGain, -8.0F, 8.0F),
+                std::clamp(safeGain, -12.0F, 12.0F),
                 std::memory_order_release);
         }
     }
@@ -435,6 +435,8 @@ void DspProcessor::process(
         return;
     }
 
+    // Once per block: an acquire load per frame is a barrier on ARM.
+    const float targetClarityMix = targetClarityWet_.load(std::memory_order_acquire);
     for (std::int32_t frame = 0; frame < frameCount; ++frame) {
         if (currentWet_ < target) {
             currentWet_ = std::min(target, currentWet_ + rampPerFrame_);
@@ -444,7 +446,6 @@ void DspProcessor::process(
         // Clarity wet/dry mix follows the same 50 ms ramp so mix and preset
         // moves never click. At the default 1.0 the factor stays exactly
         // 1.0, keeping the output bit-identical.
-        const float targetClarityMix = targetClarityWet_.load(std::memory_order_acquire);
         if (currentClarityWet_ < targetClarityMix) {
             currentClarityWet_ = std::min(targetClarityMix, currentClarityWet_ + rampPerFrame_);
         } else if (currentClarityWet_ > targetClarityMix) {

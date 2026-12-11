@@ -88,3 +88,10 @@ Offline-first (weak 2.4 GHz Wi-Fi). Server is Jellyfin 12.4.
 - Step 58: 'Turn Canvas on/off' row in the Now Playing track menu (same setting as Settings).
 - Step 59: YouTube Music background polling stretched from 1 min to 20 min and paused in data saver (was re-downloading the whole liked list every minute).
 - Step 60: Sync & imports screen (ui/sync/SyncCenter.kt): live activity, likes sync, playlist syncs, unmatched imports, problems; opened from Settings, Liked songs menu and playlist menu (filtered).
+## Upstream merge: 5.4.0 (2026-12-11)
+Merged Clash-Projects/LastWave-Native main (5.4.0) into the fork. Uncompiled; first build error expected.
+- Room is at v19. Fork keeps 15->16, 16->17 (jf_* tables). Upstream's migrations were renumbered: 17->18 (listening_history), 18->19 (companion playlist id). Back up the app data before first run.
+- New upstream modules `:core` and `:wear` build separately from the phone app. TV is opt-in with `-PandroidTv=true`. Watch, TV and the desktop companion still work on YouTube ids only; Jellyfin comes to them in later steps.
+- Upstream's native stats (ListenBrainz/Libre.fm, `listening_history`), native car lyrics and Media3 library session replace the fork's overrides: HomeViewModel history hooks, CarLyrics metadata hooks, the old stats screen DAY range. Reverb and Insights entry points were re-added to the new stats screen.
+- Dropped by upstream's redesign: player video toggle and EQ-in-volume params, Queue shuffle-order panel, LocalStatsBanner, friends.
+- Settings: Jellyfin/Taste/DJ/Player-look sections, the Now Playing keep-awake toggle and JwPage navigation were re-applied on upstream's new SettingsScreen.

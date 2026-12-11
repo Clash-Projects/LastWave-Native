@@ -31,8 +31,44 @@
 
 ---
 
+## Sponsors
 
+<table align="center">
+  <tr>
+    <td align="center" width="300">
+      <a href="https://app.greptile.com/signup?ref=MTY0NjAxOjkxMmI2MWJhLTU4NTEtNDJjNS04NTcxLTRjNDQ2ZTk1ZGYwYQ==">
+        <img src="docs/badges/btn_greptile.svg" height="32" alt="Code Reviews By Greptile" />
+      </a>
+      <br />
+      <sub>Code Review</sub>
+    </td>
+    <td align="center" width="300">
+      <a href="https://crowdin.com/project/lastwave-native">
+        <img src="https://img.shields.io/badge/Crowdin-Localization-2E3340?style=for-the-badge&logo=crowdin&logoColor=white" height="32" alt="Crowdin" />
+      </a>
+      <br />
+      <sub>Community Localization</sub>
+    </td>
+  </tr>
+  <tr>
+    <td align="center" width="300">
+      <a href="https://www.blacksmith.sh/">
+        <img src="docs/badges/btn_blacksmith.svg" height="32" alt="CI Powered By Blacksmith" />
+      </a>
+      <br />
+      <sub>CI Runners &amp; Caching</sub>
+    </td>
+    <td align="center" width="300">
+      <a href="https://sentry.io/">
+        <img src="docs/badges/btn_sentry.svg" height="32" alt="Error Monitoring By Sentry" />
+      </a>
+      <br />
+      <sub>Error Monitoring</sub>
+    </td>
+  </tr>
+</table>
 
+---
 
 ## Overview
 
@@ -203,7 +239,8 @@ LastWave is made possible thanks to these open-source projects:
 - **[NewPipe](https://github.com/TeamNewPipe/NewPipeExtractor)** — Stream extraction & media URL resolving
 - **[SponsorBlock](https://sponsor.ajay.app/)** — Video segment detection for music video intro skit synchronization
 - **[LRCLIB](https://lrclib.net/)** — Real-time millisecond-synchronized lyrics database
-- **[Kyant](https://github.com/kyant0)** — Jetpack Compose backdrop refraction & shape shaders
+
+[Here are many more who helped us a lot, thankuuuuuuuuu >3333](docs/credits.md)
 
 ---
 
@@ -214,6 +251,26 @@ LastWave wouldn't be possible without our incredible community of contributors. 
 <p align="center">
   <a href="https://github.com/Clash-Projects/LastWave-Native/graphs/contributors">
     <img src="https://contrib.rocks/image?repo=Clash-Projects/LastWave-Native" alt="Contributors" />
+  </a>
+</p>
+
+---
+
+<h2 align="center">Translations</h2>
+
+<p align="center">
+  <a href="https://crowdin.com/project/lastwave-native">
+    <img src="https://lastwave-crowdin-badges.clashgram.workers.dev/badge.svg" alt="Translated" />
+  </a>
+</p>
+
+<p align="center">
+  We use <a href="https://crowdin.com/project/lastwave-native">Crowdin</a> to translate LastWave. <a href="https://crowdin.com/project/lastwave-native">Contribute a translation</a>.
+</p>
+
+<p align="center">
+  <a href="https://crowdin.com/project/lastwave-native">
+    <img src="https://lastwave-crowdin-badges.clashgram.workers.dev/chart.svg" alt="Translation Progress" />
   </a>
 </p>
 

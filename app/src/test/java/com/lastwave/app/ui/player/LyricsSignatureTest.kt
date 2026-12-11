@@ -47,7 +47,7 @@ class LyricsSignatureTest {
         assertThat(lyricsProviderLabel("Apple Music (Line-Sync)")).isEqualTo("Apple Music")
         assertThat(lyricsProviderLabel("LRCLIB (Plain)")).isEqualTo("LRCLIB")
         assertThat(lyricsProviderLabel("Kugou KRC (Word-Sync)")).isEqualTo("Kugou")
-        assertThat(lyricsProviderLabel("Spotify (Musixmatch)")).isEqualTo("Spotify")
+        assertThat(lyricsProviderLabel("Spotify (Line-Sync)")).isEqualTo("Spotify")
     }
 
     @Test

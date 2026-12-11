@@ -4,6 +4,7 @@ import android.content.Context
 import androidx.room.Room
 import androidx.room.migration.Migration
 import com.lastwave.app.data.local.db.AppDatabase
+import com.lastwave.app.data.local.db.COMPANION_PLAYLIST_MIGRATION
 import com.lastwave.app.data.local.db.ArtworkCacheDao
 import com.lastwave.app.data.local.db.SavedPlaylistDao
 import com.lastwave.app.data.local.db.RecommendationExclusionDao
@@ -337,6 +338,8 @@ object DatabaseModule {
                 migration14To15,
                 com.lastwave.app.data.jellyfin.download.MIGRATION_15_16,
                 com.lastwave.app.data.jellyfin.download.MIGRATION_16_17,
+                com.lastwave.app.data.local.db.LISTENING_HISTORY_MIGRATION,
+                COMPANION_PLAYLIST_MIGRATION,
             )
             .build()
 
@@ -367,6 +370,11 @@ object DatabaseModule {
     @Singleton
     fun provideSongPlayStatsDao(database: AppDatabase): com.lastwave.app.data.local.db.SongPlayStatsDao =
         database.songPlayStatsDao()
+
+    @Provides
+    @Singleton
+    fun provideListeningHistoryDao(database: AppDatabase): com.lastwave.app.data.local.db.ListeningHistoryDao =
+        database.listeningHistoryDao()
 
     @Provides
     @Singleton

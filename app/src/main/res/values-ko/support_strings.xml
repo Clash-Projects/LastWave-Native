@@ -1,0 +1,24 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="support_title">LastWave 후원하기</string>
+    <string name="support_eyebrow">LastWave가 마음에 드시나요?</string>
+    <string name="support_headline">LastWave 개발을 응원해 주세요!</string>
+    <string name="support_body">LastWave는 언제나 무료로 제공됩니다. 스타(Star)나 작은 후원이 음악을 계속 이어가는 데 큰 힘이 됩니다. 함께해 주셔서 감사합니다.</string>
+    <string name="support_donate">후원하기</string>
+    <string name="support_star">저장소에 스타 남기기</string>
+    <string name="support_opt_out">다시 보지 않기</string>
+    <string name="support_close">후원 카드 닫기</string>
+    <plurals name="support_close_countdown">
+        <item quantity="other">Close available in %1$d seconds</item>
+    </plurals>
+    <string name="support_expand_short">살펴보기</string>
+    <string name="support_donate_title">음악의 물결을 이어가세요</string>
+    <string name="support_donate_body">LastWave를 후원할 방법을 선택하세요. 작은 정성 하나하나가 큰 힘이 됩니다.</string>
+    <string name="support_back">후원 옵션으로 돌아가기</string>
+    <string name="support_coffee">Buy Me a Coffee</string>
+    <string name="support_crypto">암호화폐</string>
+    <string name="support_crypto_network_hint">USDT 전용입니다. 전송하기 전에 일치하는 네트워크를 선택하세요.</string>
+    <string name="support_usdt_network">USDT · %1$s</string>
+    <string name="support_copy_address">%1$s 주소 복사</string>
+    <string name="support_copied">복사됨</string>
+</resources>

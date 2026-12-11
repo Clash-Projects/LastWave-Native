@@ -23,8 +23,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Timer
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.Timer
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
@@ -82,7 +82,9 @@ fun DraggableSleepTimerOverlay(
 
             // Circle dynamically scales with content length:
             // Expands to 74dp for hours (e.g. 1:15:30) and 64dp for minutes/seconds (e.g. 24:59)
-            val diameterDp = if (hours > 0) 74.dp else 64.dp
+            // Leave enough room for three-part countdowns (for example
+            // 1:15:30) so the value remains fully visible in the ring.
+            val diameterDp = if (hours > 0) 88.dp else 72.dp
             val diameterPx = with(density) { diameterDp.toPx() }
             val screenWidthPx = with(density) { maxWidth.toPx() }
             val screenHeightPx = with(density) { maxHeight.toPx() }
@@ -206,10 +208,10 @@ fun DraggableSleepTimerOverlay(
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
                             horizontalArrangement = Arrangement.Center,
-                            modifier = Modifier.padding(horizontal = 4.dp),
+                            modifier = Modifier.padding(horizontal = 2.dp),
                         ) {
                             Icon(
-                                imageVector = Icons.Filled.Timer,
+                                imageVector = Icons.Rounded.Timer,
                                 contentDescription = "Sleep Timer",
                                 tint = MaterialTheme.colorScheme.primary,
                                 modifier = Modifier.size(if (hours > 0) 12.dp else 14.dp),
@@ -273,7 +275,7 @@ fun DraggableSleepTimerOverlay(
                             contentAlignment = Alignment.Center,
                         ) {
                             Icon(
-                                imageVector = Icons.Filled.Close,
+                                imageVector = Icons.Rounded.Close,
                                 contentDescription = "Cancel sleep timer",
                                 tint = if (hoveringClose) MaterialTheme.colorScheme.onErrorContainer
                                 else MaterialTheme.colorScheme.onSurfaceVariant,

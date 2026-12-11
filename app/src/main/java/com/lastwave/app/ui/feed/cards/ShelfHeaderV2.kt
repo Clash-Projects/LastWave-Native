@@ -18,9 +18,9 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowForwardIos
-import androidx.compose.material.icons.filled.PlayCircle
-import androidx.compose.material.icons.filled.Shuffle
+import androidx.compose.material.icons.automirrored.rounded.ArrowForwardIos
+import androidx.compose.material.icons.rounded.PlayCircle
+import androidx.compose.material.icons.rounded.Shuffle
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Surface
@@ -40,6 +40,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import com.lastwave.app.R
+import com.lastwave.app.ui.common.ExpressiveAddToQueueButton
 import com.lastwave.app.ui.common.ExpressiveShuffleButton
 
 /**
@@ -57,6 +58,7 @@ fun ShelfHeaderV2(
     showMore: Boolean = false,
     onMoreClick: (() -> Unit)? = null,
     onShuffle: (() -> Unit)? = null,
+    onAddToQueue: (() -> Unit)? = null,
     onLongClick: (() -> Unit)? = null,
 ) {
     val haptics = LocalHapticFeedback.current
@@ -121,7 +123,12 @@ fun ShelfHeaderV2(
             }
         }
 
-        if (onShuffle != null) {
+        if (onAddToQueue != null) {
+            ExpressiveAddToQueueButton(
+                onClick = onAddToQueue,
+                contentDescription = stringResource(R.string.feed_add_queue_title_cd, title),
+            )
+        } else if (onShuffle != null) {
             ExpressiveShuffleButton(
                 onClick = onShuffle,
                 contentDescription = stringResource(R.string.feed_shuffle_title_cd, title),
@@ -139,7 +146,7 @@ fun ShelfHeaderV2(
             ) {
                 Box(modifier = Modifier.padding(8.dp), contentAlignment = Alignment.Center) {
                     Icon(
-                        Icons.AutoMirrored.Filled.ArrowForwardIos,
+                        Icons.AutoMirrored.Rounded.ArrowForwardIos,
                         contentDescription = null,
                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
                         modifier = Modifier.size(14.dp),

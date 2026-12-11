@@ -33,6 +33,7 @@ object Diagnostics {
 
             AppLog.install(context)
             CrashHandler.install(context)
+            LogcatRecorder.start(context)
 
             AppLog.i(TAG, "Diagnostics starting (pid=${android.os.Process.myPid()})")
 
@@ -87,9 +88,9 @@ object Diagnostics {
         runCatching { SessionMarker.markClean(context) }
     }
 
-    /** Writes everything queued right now. Called when the app goes to the background. */
+    /** Wakes the log writer to flush queued records off the main thread. */
     fun flush() {
-        runCatching { AppLog.flush() }
+        runCatching { AppLog.flushAsync() }
     }
 
     private fun startAnrWatchdog() {
@@ -107,6 +108,8 @@ object Diagnostics {
                     },
                 )
             }
+            // Separate guard: a failed local crash file must not stop the Sentry report.
+            runCatching { SentryReporting.reportMainThreadStall(stalledMillis, mainStack) }
         }
         watchdog = started
         started.start()

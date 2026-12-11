@@ -23,14 +23,15 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.filled.FormatSize
-import androidx.compose.material.icons.filled.Share
+import androidx.compose.material.icons.rounded.FormatSize
+import androidx.compose.material.icons.rounded.Share
 import com.lastwave.app.ui.player.lyricsshare.ShareLyricsDialog
 import com.lastwave.app.ui.player.lyricsshare.TrackInfo
 import com.lastwave.app.ui.player.lyricsshare.buildLyricsSnapshot
 import kotlin.math.roundToInt
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.gestures.detectTapGestures
 import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.foundation.interaction.DragInteraction
@@ -59,20 +60,20 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowForwardIos
-import androidx.compose.material.icons.filled.Fullscreen
-import androidx.compose.material.icons.filled.FullscreenExit
-import androidx.compose.material.icons.filled.Language
-import androidx.compose.material.icons.filled.Lyrics
-import androidx.compose.material.icons.filled.MoreVert
-import androidx.compose.material.icons.filled.MusicNote
-import androidx.compose.material.icons.filled.MusicOff
-import androidx.compose.material.icons.filled.Refresh
-import androidx.compose.material.icons.filled.SkipNext
-import androidx.compose.material.icons.filled.SkipPrevious
-import androidx.compose.material.icons.filled.SyncDisabled
-import androidx.compose.material.icons.filled.Timer
-import androidx.compose.material.icons.filled.Translate
+import androidx.compose.material.icons.automirrored.rounded.ArrowForwardIos
+import androidx.compose.material.icons.rounded.Fullscreen
+import androidx.compose.material.icons.rounded.FullscreenExit
+import androidx.compose.material.icons.rounded.Language
+import androidx.compose.material.icons.rounded.Lyrics
+import androidx.compose.material.icons.rounded.MoreVert
+import androidx.compose.material.icons.rounded.MusicNote
+import androidx.compose.material.icons.rounded.MusicOff
+import androidx.compose.material.icons.rounded.Refresh
+import androidx.compose.material.icons.rounded.SkipNext
+import androidx.compose.material.icons.rounded.SkipPrevious
+import androidx.compose.material.icons.rounded.SyncDisabled
+import androidx.compose.material.icons.rounded.Timer
+import androidx.compose.material.icons.rounded.Translate
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LocalTextStyle
@@ -88,6 +89,8 @@ import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.CompositionLocalProvider
+import androidx.compose.ui.hapticfeedback.HapticFeedbackType
+import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.key
@@ -162,8 +165,20 @@ import java.util.Locale
 internal fun ModernPlainLyricsView(
     plainLyrics: String,
     lyricsFontScale: Float = 1f,
+    onLongClick: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
 ) {
+    if (LocalLyricsStyleState.current.style == LyricsStyle.OLD) {
+        com.lastwave.app.ui.player.oldlyrics.OldPlainLyricsView(
+            plainLyrics = plainLyrics,
+            lyricsFontScale = lyricsFontScale,
+            modifier = modifier,
+            onLongClick = onLongClick,
+        )
+        return
+    }
+    val playerForeground = LocalPlayerForeground.current
+    val haptic = LocalHapticFeedback.current
     val isRtl = remember(plainLyrics) { isRtlText(plainLyrics) }
     val layoutDirection = if (isRtl) LayoutDirection.Rtl else LayoutDirection.Ltr
     CompositionLocalProvider(LocalLayoutDirection provides layoutDirection) {
@@ -172,6 +187,19 @@ internal fun ModernPlainLyricsView(
             modifier = modifier
                 .lyricsFadingEdge(topFadeDp = 24.dp, bottomFadeDp = 100.dp)
                 .verticalScroll(scrollState)
+                .then(
+                    if (onLongClick != null) {
+                        Modifier.combinedClickable(
+                            interactionSource = remember { MutableInteractionSource() },
+                            indication = null,
+                            onClick = {},
+                            onLongClick = {
+                                haptic.performHapticFeedback(HapticFeedbackType.LongPress)
+                                onLongClick()
+                            },
+                        )
+                    } else Modifier,
+                )
                 .padding(top = 24.dp, bottom = 90.dp, start = 16.dp, end = 16.dp),
         ) {
             Row(
@@ -180,15 +208,15 @@ internal fun ModernPlainLyricsView(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 Icon(
-                    Icons.Filled.SyncDisabled,
+                    Icons.Rounded.SyncDisabled,
                     contentDescription = null,
                     modifier = Modifier.size(16.dp),
-                    tint = Color.White.copy(alpha = 0.90f),
+                    tint = playerForeground.copy(alpha = 0.90f),
                 )
                 Text(
                     stringResource(R.string.ly_not_synced),
                     style = MaterialTheme.typography.labelSmall,
-                    color = Color.White.copy(alpha = 0.70f),
+                    color = playerForeground.copy(alpha = 0.70f),
                 )
             }
 
@@ -206,7 +234,7 @@ internal fun ModernPlainLyricsView(
                     letterSpacing = (-0.3).sp,
                 ),
                 textAlign = if (LocalLyricsAlignment.current.centered) TextAlign.Center else TextAlign.Start,
-                color = Color.White.copy(alpha = 0.94f),
+                color = playerForeground.copy(alpha = 0.94f),
                 modifier = Modifier.fillMaxWidth(),
             )
         }
@@ -220,6 +248,11 @@ internal fun ModernEmptyLyricsView(
     onRetry: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    if (LocalLyricsStyleState.current.style == LyricsStyle.OLD) {
+        com.lastwave.app.ui.player.oldlyrics.OldEmptyLyricsView(isInstrumental, onRetry, modifier)
+        return
+    }
+    val playerForeground = LocalPlayerForeground.current
     Box(
         modifier = modifier.fillMaxSize(),
         contentAlignment = Alignment.Center,
@@ -230,17 +263,17 @@ internal fun ModernEmptyLyricsView(
             modifier = Modifier.padding(horizontal = 32.dp),
         ) {
             Icon(
-                imageVector = if (isInstrumental) Icons.Filled.MusicOff else Icons.Filled.Lyrics,
+                imageVector = if (isInstrumental) Icons.Rounded.MusicOff else Icons.Rounded.Lyrics,
                 contentDescription = null,
                 modifier = Modifier.size(42.dp),
-                tint = Color.White.copy(alpha = 0.90f),
+                tint = playerForeground.copy(alpha = 0.90f),
             )
 
             Text(
                 text = if (isInstrumental) stringResource(R.string.ly_instrumental) else stringResource(R.string.ly_none),
                 style = MaterialTheme.typography.headlineSmall,
                 fontWeight = FontWeight.Bold,
-                color = Color.White,
+                color = playerForeground,
             )
 
             Text(
@@ -250,14 +283,14 @@ internal fun ModernEmptyLyricsView(
                     stringResource(R.string.ly_no_synced)
                 },
                 style = MaterialTheme.typography.bodyMedium,
-                color = Color.White.copy(alpha = 0.70f),
+                color = playerForeground.copy(alpha = 0.70f),
                 textAlign = TextAlign.Center,
             )
 
             if (!isInstrumental) {
                 Spacer(Modifier.height(6.dp))
                 TextButton(onClick = onRetry) {
-                    Icon(Icons.Filled.Refresh, contentDescription = null, Modifier.size(18.dp))
+                    Icon(Icons.Rounded.Refresh, contentDescription = null, Modifier.size(18.dp))
                     Spacer(Modifier.width(8.dp))
                     Text(stringResource(R.string.ly_retry))
                 }

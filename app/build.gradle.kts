@@ -22,6 +22,7 @@ plugins {
     alias(libs.plugins.kotlin.serialization)
     alias(libs.plugins.ksp)
     alias(libs.plugins.hilt)
+    alias(libs.plugins.sentry)
 }
 
 var nativeVaultCertPrefix = "PLACEHOLDER_REPLACE_WITH_YOUR_CERT_SHA256"
@@ -245,10 +246,18 @@ android {
     defaultConfig {
         applicationId = if (vivoOrigin) "com.tencent.qqmusic" else "com.lastwave.app.jelly"
         buildConfigField("boolean", "VIVO_ORIGIN", vivoOrigin.toString())
+        // Sentry project per app: the TV build reports to its own project. SENTRY_DSN overrides.
+        val sentryDsn = System.getenv("SENTRY_DSN")?.takeIf { it.isNotBlank() }
+            ?: if (providers.gradleProperty("androidTv").orNull.toBoolean()) {
+                "https://03cf18e273155a1f625a06645baff5dd@o4512566880501760.ingest.de.sentry.io/4512572920037456"
+            } else {
+                "https://a963185e8e3e4de25d31bff6dc10b1c9@o4512566880501760.ingest.de.sentry.io/4512572919709776"
+            }
+        buildConfigField("String", "SENTRY_DSN", "\"$sentryDsn\"")
         minSdk = (project.findProperty("minSdk") as? String)?.toIntOrNull() ?: 29
         targetSdk = 35
-        versionCode = 34
-        versionName = "5.3.0"
+        versionCode = 41
+        versionName = "5.4.0"
         testInstrumentationRunner = "androidx.test.runner.AndroidJUnitRunner"
 
         (project.findProperty("targetAbis") as? String)?.let { prop ->
@@ -256,11 +265,6 @@ android {
                 abiFilters.addAll(prop.split(",").map { it.trim() }.filter { it.isNotEmpty() })
             }
         }
-
-        val lastWaveLyricsToken = resolveSecret("LASTWAVE_LYRICS_TOKEN")
-        val lastWaveLyricsUrl = resolveSecret("LASTWAVE_LYRICS_URL")
-        buildConfigField("String", "LASTWAVE_LYRICS_TOKEN", "\"$lastWaveLyricsToken\"")
-        buildConfigField("String", "LASTWAVE_LYRICS_URL", "\"$lastWaveLyricsUrl\"")
 
         externalNativeBuild {
             cmake {
@@ -285,7 +289,9 @@ android {
     }
 
     val requestsRelease =
-        gradle.startParameter.taskNames.any { it.contains("Release", ignoreCase = true) }
+        gradle.startParameter.taskNames.any {
+            !it.startsWith("-") && !it.contains('.') && !it.endsWith("Test") && it.contains("Release", ignoreCase = true)
+        }
     val base64Key = resolveSecret("SIGNING_KEY")
     val storeFilePath = resolveSecret("RELEASE_STORE_FILE")
     val storePasswordProp = resolveSecret("RELEASE_STORE_PASSWORD", "KEY_STORE_PASSWORD")
@@ -424,12 +430,30 @@ android {
         ignoreWarnings = true
     }
 
+    // Keep the phone variants and their source graph unchanged unless TV is requested.
+    if (providers.gradleProperty("androidTv").orNull.toBoolean()) {
+        sourceSets {
+            getByName("main") {
+                java.srcDir("src/tv/java")
+                res.srcDir("src/tv/res")
+            }
+            getByName("test").java.srcDir("src/testTv/java")
+            listOf("debug", "release", "rawRelease").forEach { name ->
+                getByName(name).manifest.srcFile("src/tv/AndroidManifest.xml")
+            }
+        }
+    }
+
     testOptions {
         unitTests.isReturnDefaultValues = true
+        unitTests.isIncludeAndroidResources = true
     }
 }
 
 dependencies {
+    implementation(project(":core"))
+    implementation(libs.play.services.wearable)
+    implementation(libs.kotlinx.coroutines.play.services)
     implementation("com.google.android.gms:play-services-cast-framework:22.3.1")
     implementation("com.google.android.gms:play-services-location:21.3.0")
     implementation("org.nanohttpd:nanohttpd:2.3.1")
@@ -447,6 +471,7 @@ dependencies {
     // scrobbler (MediaScrobbleListenerService) already holds.
     implementation("androidx.glance:glance-appwidget:1.1.1")
     implementation("androidx.glance:glance-material3:1.1.1")
+    implementation("androidx.work:work-runtime-ktx:2.10.1")
 
     // Required even in a Compose-only app: Theme.Material3.DayNight.NoActionBar
     // (used as the AndroidManifest/splash theme parent in themes.xml) is an XML
@@ -473,12 +498,14 @@ dependencies {
     implementation(libs.hilt.navigation.compose)
 
     implementation(libs.kotlinx.coroutines.android)
+    implementation(libs.sentry.android)
     implementation(libs.kotlinx.serialization.json)
     implementation(libs.kotlinx.serialization.protobuf)
 
     implementation(libs.retrofit.core)
     implementation(libs.retrofit.kotlinx.serialization)
     implementation(libs.okhttp.core)
+    implementation("com.journeyapps:zxing-android-embedded:4.3.0")
     implementation(libs.okhttp.logging)
     implementation(libs.jsoup)
     // DJ natural voice: unpacks downloaded voice models; the sherpa-onnx AAR is optional (drop it in app/libs/ to enable).
@@ -507,6 +534,9 @@ dependencies {
     // Native in-app audio playback, background service, system media
     // controls, Bluetooth/headset controls and a MediaController-backed UI.
     implementation("androidx.media3:media3-exoplayer:1.9.0")
+    implementation("androidx.media3:media3-session:1.9.0")
+    // CarConnection: is the phone projecting to Android Auto (recent versions no longer set car UI mode).
+    implementation("androidx.car.app:app:1.7.0")
     implementation("androidx.media3:media3-datasource-okhttp:1.9.0")
     implementation("androidx.media3:media3-exoplayer-hls:1.9.0")
     // Segmented provider-module path: DASH chunk source + CDM decryption.
@@ -522,16 +552,12 @@ dependencies {
     // decoders remain as automatic fallbacks.
     implementation("org.jellyfin.media3:media3-ffmpeg-decoder:1.9.0+1")
 
-    // NIO also backports NewPipe's URL encoder/decoder overloads below API 33.
+    // Backports java.time / NIO APIs below API 33.
     coreLibraryDesugaring("com.android.tools:desugar_jdk_libs_nio:2.0.4")
 
     // Low-latency native output. Version 1.10 remains API-compatible with the
     // requested Oboe 1.8+ baseline and exposes its CMake target through Prefab.
     implementation("com.google.oboe:oboe:1.10.0")
-
-    // Metadata/search remains local InnerTube/NewPipe functionality; playback
-    // resolves through InnerTubeX first and retains NewPipe as a fallback.
-    implementation(libs.newpipe.extractor)
 
     // InnerTubeX is invoked through the compatibility adapter because its
     // current release is built with a newer Kotlin metadata version than the
@@ -540,8 +566,8 @@ dependencies {
     // InnerTubeX cipher-context fetches use Ktor's OkHttp engine so TLS follows
     // the same Android trust path as the app's working OkHttp requests. CIO
     // remains a fallback; the Android engine closed streams on cancellation.
-    runtimeOnly("io.ktor:ktor-client-okhttp:3.6.0")
-    runtimeOnly("io.ktor:ktor-client-cio:3.6.0")
+    runtimeOnly("io.ktor:ktor-client-okhttp:3.6.2")
+    runtimeOnly("io.ktor:ktor-client-cio:3.6.2")
 
     // Unit Testing dependencies
     testImplementation("junit:junit:4.13.2")
@@ -580,6 +606,7 @@ configurations.all {
 }
 
 tasks.withType<Test> {
+    systemProperty("robolectric.dependency.repo.url", "https://repo.maven.apache.org/maven2")
     maxHeapSize = "2048m"
     if (System.getenv("CI") != null) {
         javaLauncher.set(project.extensions.getByType<org.gradle.jvm.toolchain.JavaToolchainService>().launcherFor {
@@ -609,5 +636,34 @@ tasks.matching {
     dependsOn(prepareNativeBridge)
 }
 
-
-
+// Sentry: with SENTRY_AUTH_TOKEN (CI secret) each release build uploads its R8 mapping,
+// source context and native symbols so crashes read as real code. Without it nothing uploads.
+sentry {
+    val sentryToken = System.getenv("SENTRY_AUTH_TOKEN")?.takeIf { it.isNotBlank() }
+    org.set("clash-projects")
+    projectName.set(if (providers.gradleProperty("androidTv").orNull.toBoolean()) "lastwave-tv" else "lastwave-android")
+    authToken.set(sentryToken)
+    autoUploadProguardMapping.set(sentryToken != null)
+    includeSourceContext.set(sentryToken != null)
+    uploadNativeSymbols.set(sentryToken != null)
+    if (providers.gradleProperty("androidTv").orNull.toBoolean()) {
+        additionalSourceDirsForSourceContext.set(setOf("src/tv/java"))
+    }
+    autoInstallation { enabled.set(false) }
+    tracingInstrumentation {
+        enabled.set(true)
+        // No FILE_IO: one span per file read would eat the span quota at 50K users.
+        features.set(
+            setOf(
+                io.sentry.android.gradle.extensions.InstrumentationFeature.DATABASE,
+                io.sentry.android.gradle.extensions.InstrumentationFeature.OKHTTP,
+                io.sentry.android.gradle.extensions.InstrumentationFeature.COMPOSE,
+            ),
+        )
+        // Errors only: the app logs warnings constantly, which would fill the 5GB log quota.
+        logcat {
+            enabled.set(true)
+            minLevel.set(io.sentry.android.gradle.instrumentation.logcat.LogcatLevel.ERROR)
+        }
+    }
+}

@@ -22,17 +22,17 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Album
-import androidx.compose.material.icons.filled.CheckCircle
-import androidx.compose.material.icons.filled.Download
-import androidx.compose.material.icons.filled.Folder
-import androidx.compose.material.icons.filled.GraphicEq
-import androidx.compose.material.icons.filled.HighQuality
-import androidx.compose.material.icons.filled.Info
-import androidx.compose.material.icons.filled.MusicNote
-import androidx.compose.material.icons.filled.Person
-import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material.icons.filled.Share
+import androidx.compose.material.icons.rounded.Album
+import androidx.compose.material.icons.rounded.CheckCircle
+import androidx.compose.material.icons.rounded.Download
+import androidx.compose.material.icons.rounded.Folder
+import androidx.compose.material.icons.rounded.GraphicEq
+import androidx.compose.material.icons.rounded.HighQuality
+import androidx.compose.material.icons.rounded.Info
+import androidx.compose.material.icons.rounded.MusicNote
+import androidx.compose.material.icons.rounded.Person
+import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
@@ -91,12 +91,14 @@ import com.lastwave.app.data.canvas.CanvasRepository
 import com.lastwave.app.data.canvas.displayName
 import com.lastwave.app.data.plugin.ModulePlaybackResolver
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.Dispatchers
 
 import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import kotlinx.serialization.json.Json
@@ -220,6 +222,7 @@ class TrackDetailsViewModel @Inject constructor(
     private val genreResolver: GenreResolver,
     private val iTunesSearchClient: ITunesSearchClient,
     private val canvasRepository: CanvasRepository,
+    private val listeningStats: com.lastwave.app.data.scrobbler.TrackListeningStatsRepository,
 ) : ViewModel() {
 
     private val json = Json { ignoreUnknownKeys = true }
@@ -311,7 +314,30 @@ class TrackDetailsViewModel @Inject constructor(
                     }.getOrNull()
                 }
 
-                // 1. Fetch Last.fm Scrobble Stats & History
+                // Publish fast local + cached personal stats immediately (<5ms) without
+                // blocking behind ListenBrainz/MusicBrainz global popularity requests.
+                val fastPersonalDeferred = async {
+                    runCatching { listeningStats.loadFastPersonal(title, artist) }.getOrNull()
+                }
+                val remotePersonalDeferred = async {
+                    runCatching { listeningStats.loadPersonalRemote(title, artist) }.getOrNull()
+                }
+                val popularityDeferred = async {
+                    runCatching { listeningStats.loadGlobalPopularity(title, artist) }.getOrNull()
+                }
+                val fastStats = fastPersonalDeferred.await()
+                kotlinx.coroutines.currentCoroutineContext().ensureActive()
+                if (fastStats != null) {
+                    _specs.update { current ->
+                        current?.copy(
+                            userPlayCount = maxOf(current.userPlayCount, fastStats.first),
+                            lastPlayedText = fastStats.second?.let(::formatRelativeTime)
+                                ?: current.lastPlayedText.takeIf { it != appContext.getString(R.string.details_never) }
+                                ?: appContext.getString(R.string.details_never),
+                            isScrobbleStatsLoaded = true,
+                        )
+                    }
+                }
                 val session = runCatching { sessionPreferences.awaitLoadedSession() }.getOrNull()
                 var wikiSummary: String? = null
                 if (session != null && session.apiKey.isNotBlank()) {
@@ -320,69 +346,86 @@ class TrackDetailsViewModel @Inject constructor(
                     var listeners = 0L
                     var loved = false
 
-                    runCatching {
-                        val params = mutableMapOf(
-                            "method" to "track.getInfo",
-                            "track" to title,
-                            "artist" to artist,
-                            "autocorrect" to "1",
-                            "api_key" to session.apiKey,
-                            "format" to "json",
-                        )
-                        if (session.username.isNotBlank()) {
-                            params["username"] = session.username
-                        }
-                        val response = lastFmApi.get(params)
-                        if (response.isSuccessful) {
-                            val body = response.body()?.string().orEmpty()
-                            val trackObj = json.parseToJsonElement(body).jsonObject["track"]?.jsonObject
-                            userPlays = trackObj?.get("userplaycount")?.jsonPrimitive?.contentOrNull?.toLongOrNull() ?: 0L
-                            globalPlays = trackObj?.get("playcount")?.jsonPrimitive?.contentOrNull?.toLongOrNull() ?: 0L
-                            listeners = trackObj?.get("listeners")?.jsonPrimitive?.contentOrNull?.toLongOrNull() ?: 0L
-                            loved = trackObj?.get("userloved")?.jsonPrimitive?.contentOrNull == "1"
-                            // Extract wiki summary
-                            val wikiObj = trackObj?.get("wiki")?.jsonObject
-                            wikiSummary = wikiObj?.get("summary")?.jsonPrimitive?.contentOrNull
-                                ?.replace(Regex("<[^>]*>"), "")  // strip HTML tags
-                                ?.replace(Regex("Read more on Last\\.fm.*"), "")  // strip footer link
-                                ?.trim()
-                                ?.takeIf { it.isNotBlank() }
+                    val (cleanTitle, cleanArtist) = com.lastwave.app.util.cleanScrobbleMetadata(title, artist)
+                    val primaryArtist = com.lastwave.app.util.ArtistHelper.primaryArtist(cleanArtist).ifBlank { cleanArtist }
+
+                    suspend fun queryLastFmTrackInfo(trackQuery: String, artistQuery: String) {
+                        runCatching {
+                            val params = mutableMapOf(
+                                "method" to "track.getInfo",
+                                "track" to trackQuery,
+                                "artist" to artistQuery,
+                                "autocorrect" to "1",
+                                "api_key" to session.apiKey,
+                                "format" to "json",
+                            )
+                            if (session.username.isNotBlank()) {
+                                params["username"] = session.username
+                            }
+                            val response = lastFmApi.get(params)
+                            if (response.isSuccessful) {
+                                val body = response.body()?.string().orEmpty()
+                                val trackObj = json.parseToJsonElement(body).jsonObject["track"]?.jsonObject
+                                userPlays = maxOf(userPlays, trackObj?.get("userplaycount")?.jsonPrimitive?.contentOrNull?.toLongOrNull() ?: 0L)
+                                globalPlays = maxOf(globalPlays, trackObj?.get("playcount")?.jsonPrimitive?.contentOrNull?.toLongOrNull() ?: 0L)
+                                listeners = maxOf(listeners, trackObj?.get("listeners")?.jsonPrimitive?.contentOrNull?.toLongOrNull() ?: 0L)
+                                loved = loved || (trackObj?.get("userloved")?.jsonPrimitive?.contentOrNull == "1")
+                                if (wikiSummary == null) {
+                                    val wikiObj = trackObj?.get("wiki")?.jsonObject
+                                    wikiSummary = wikiObj?.get("summary")?.jsonPrimitive?.contentOrNull
+                                        ?.replace(Regex("<[^>]*>"), "")  // strip HTML tags
+                                        ?.replace(Regex("Read more on Last\\.fm.*"), "")  // strip footer link
+                                        ?.trim()
+                                        ?.takeIf { it.isNotBlank() }
+                                }
+                            }
                         }
                     }
 
-                    // 2. Fetch Last Played timestamp specifically for this track
-                    val lastPlayed = runCatching {
-                        val trackScrobblesResp = lastFmApi.get(
-                            mapOf(
-                                "method" to "user.gettrackscrobbles",
-                                "user" to session.username,
-                                "artist" to artist,
-                                "track" to title,
-                                "limit" to "1",
-                                "api_key" to session.apiKey,
-                                "format" to "json",
-                            ),
-                        )
-                        if (trackScrobblesResp.isSuccessful) {
-                            val body = trackScrobblesResp.body()?.string().orEmpty()
-                            val root = json.parseToJsonElement(body).jsonObject["trackscrobbles"]?.jsonObject
-                            val trackElem = root?.get("track")
-                            val trackObj = when (trackElem) {
-                                is JsonArray -> trackElem.firstOrNull()?.jsonObject
-                                is JsonObject -> trackElem
-                                else -> null
-                            }
-                            val isNowPlaying = trackObj?.get("@attr")?.jsonObject?.get("nowplaying")?.jsonPrimitive?.contentOrNull == "true"
-                            if (isNowPlaying) {
-                                "Playing now"
-                            } else {
-                                val uts = trackObj?.get("date")?.jsonObject?.get("uts")?.jsonPrimitive?.contentOrNull?.toLongOrNull()
-                                uts?.let { formatRelativeTime(it * 1000L) }
-                            }
-                        } else null
-                    }.getOrNull()
+                    val lastPlayedDeferred = async {
+                        runCatching {
+                            val trackScrobblesResp = lastFmApi.get(
+                                mapOf(
+                                    "method" to "user.gettrackscrobbles",
+                                    "user" to session.username,
+                                    "artist" to primaryArtist,
+                                    "track" to cleanTitle,
+                                    "limit" to "1",
+                                    "api_key" to session.apiKey,
+                                    "format" to "json",
+                                ),
+                            )
+                            if (trackScrobblesResp.isSuccessful) {
+                                val body = trackScrobblesResp.body()?.string().orEmpty()
+                                val root = json.parseToJsonElement(body).jsonObject["trackscrobbles"]?.jsonObject
+                                val trackElem = root?.get("track")
+                                val trackObj = when (trackElem) {
+                                    is JsonArray -> trackElem.firstOrNull()?.jsonObject
+                                    is JsonObject -> trackElem
+                                    else -> null
+                                }
+                                val isNowPlaying = trackObj?.get("@attr")?.jsonObject?.get("nowplaying")?.jsonPrimitive?.contentOrNull == "true"
+                                if (isNowPlaying) {
+                                    "Playing now"
+                                } else {
+                                    val uts = trackObj?.get("date")?.jsonObject?.get("uts")?.jsonPrimitive?.contentOrNull?.toLongOrNull()
+                                    uts?.let { formatRelativeTime(it * 1000L) }
+                                }
+                            } else null
+                        }.getOrNull()
+                    }
+
+                    queryLastFmTrackInfo(title, artist)
+                    if ((userPlays == 0L || globalPlays == 0L) &&
+                        (!cleanTitle.equals(title, ignoreCase = true) || !primaryArtist.equals(artist, ignoreCase = true))
+                    ) {
+                        queryLastFmTrackInfo(cleanTitle, primaryArtist)
+                    }
+
+                    val lastPlayed = lastPlayedDeferred.await()
 
                     // Fallback to recent tracks if gettrackscrobbles had no match
+                    val targetLooseKey = com.lastwave.app.data.local.db.listeningTrackKey(cleanTitle, primaryArtist)
                     val recentFallback = if (lastPlayed == null) {
                         runCatching {
                             val recentResp = lastFmApi.get(
@@ -398,7 +441,8 @@ class TrackDetailsViewModel @Inject constructor(
                                 val body = recentResp.body()?.string().orEmpty()
                                 val parsed = json.decodeFromString<RecentTracksEnvelope>(body)
                                 val match = parsed.recenttracks?.track?.tracks?.firstOrNull {
-                                    it.name.equals(title, ignoreCase = true) && it.artist.displayName.equals(artist, ignoreCase = true)
+                                    (it.name.equals(title, ignoreCase = true) && it.artist.displayName.equals(artist, ignoreCase = true)) ||
+                                        com.lastwave.app.data.local.db.listeningTrackKey(it.name, it.artist.displayName) == targetLooseKey
                                 }
                                 if (match?.isNowPlaying == true) {
                                     "Playing now"
@@ -411,22 +455,55 @@ class TrackDetailsViewModel @Inject constructor(
                         }.getOrNull()
                     } else null
 
+                    val remotePersonal = remotePersonalDeferred.await()
+                    kotlinx.coroutines.currentCoroutineContext().ensureActive()
+                    val combinedLastMs = maxOf(fastStats?.second ?: 0L, remotePersonal?.second ?: 0L).takeIf { it > 0L }
+                    val remoteLastPlayed = combinedLastMs?.let(::formatRelativeTime)
                     val lastPlayedDisplay = when {
                         lastPlayed != null -> lastPlayed
                         recentFallback != null -> recentFallback
+                        remoteLastPlayed != null -> remoteLastPlayed
                         userPlays > 0 -> appContext.getString(R.string.details_in_library)
-                        else -> appContext.getString(R.string.details_never)
+                        else -> _specs.value?.lastPlayedText ?: appContext.getString(R.string.details_never)
                     }
 
-                    _specs.value = _specs.value?.copy(
-                        userPlayCount = userPlays,
-                        globalPlayCount = globalPlays,
-                        listenersCount = listeners,
-                        isLoved = loved,
-                        lastPlayedText = lastPlayedDisplay,
-                        isScrobbleStatsLoaded = true,
-                        wikiSummary = wikiSummary,
-                    )
+                    _specs.update { current ->
+                        current?.copy(
+                            userPlayCount = maxOf(current.userPlayCount, userPlays, remotePersonal?.first ?: 0L),
+                            globalPlayCount = globalPlays.takeIf { it > 0L } ?: current.globalPlayCount,
+                            listenersCount = listeners.takeIf { it > 0L } ?: current.listenersCount,
+                            isLoved = loved,
+                            lastPlayedText = lastPlayedDisplay,
+                            isScrobbleStatsLoaded = true,
+                            wikiSummary = wikiSummary,
+                        )
+                    }
+                } else {
+                    val remotePersonal = remotePersonalDeferred.await()
+                    kotlinx.coroutines.currentCoroutineContext().ensureActive()
+                    val combinedLastMs = maxOf(fastStats?.second ?: 0L, remotePersonal?.second ?: 0L).takeIf { it > 0L }
+                    _specs.update { current ->
+                        current?.copy(
+                            userPlayCount = maxOf(current.userPlayCount, remotePersonal?.first ?: 0L),
+                            lastPlayedText = combinedLastMs?.let(::formatRelativeTime)
+                                ?: current.lastPlayedText.orEmpty().takeIf { it.isNotBlank() }
+                                ?: appContext.getString(R.string.details_never),
+                            isScrobbleStatsLoaded = true,
+                        )
+                    }
+                }
+
+                // Merge MusicBrainz global popularity asynchronously once it resolves
+                launch {
+                    val (gPlays, gListeners) = popularityDeferred.await() ?: return@launch
+                    if (gPlays > 0L || gListeners > 0L) {
+                        _specs.update { current ->
+                            current?.copy(
+                                globalPlayCount = current.globalPlayCount.takeIf { it > 0L } ?: gPlays,
+                                listenersCount = current.listenersCount.takeIf { it > 0L } ?: gListeners,
+                            )
+                        }
+                    }
                 }
 
                 // 3. Independent resolution is only a fallback for tracks that
@@ -691,7 +768,7 @@ fun TrackDetailsSheet(
                         name = title,
                         artist = artist,
                         embeddedUrl = artworkUrl,
-                        fallbackIcon = Icons.Filled.MusicNote,
+                        fallbackIcon = Icons.Rounded.MusicNote,
                         modifier = Modifier.fillMaxSize().clip(RoundedCornerShape(18.dp)),
                     )
                 }
@@ -756,7 +833,7 @@ fun TrackDetailsSheet(
                         ),
                         modifier = Modifier.weight(1f).height(46.dp),
                     ) {
-                        Icon(Icons.Filled.PlayArrow, contentDescription = null, modifier = Modifier.size(20.dp))
+                        Icon(Icons.Rounded.PlayArrow, contentDescription = null, modifier = Modifier.size(20.dp))
                         Spacer(Modifier.width(6.dp))
                         Text(stringResource(R.string.details_play_track), fontWeight = FontWeight.Bold)
                     }
@@ -779,7 +856,7 @@ fun TrackDetailsSheet(
                     modifier = Modifier.weight(1f).height(46.dp),
                 ) {
                     Icon(
-                        if (currentSpecs.downloadedEntity != null) Icons.Filled.CheckCircle else Icons.Filled.Download,
+                        if (currentSpecs.downloadedEntity != null) Icons.Rounded.CheckCircle else Icons.Rounded.Download,
                         contentDescription = null,
                         modifier = Modifier.size(18.dp),
                     )
@@ -854,7 +931,7 @@ fun TrackDetailsSheet(
                 ) {
                     Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            Icon(Icons.Filled.Info, contentDescription = null, tint = MaterialTheme.colorScheme.tertiary, modifier = Modifier.size(20.dp))
+                            Icon(Icons.Rounded.Info, contentDescription = null, tint = MaterialTheme.colorScheme.tertiary, modifier = Modifier.size(20.dp))
                             Spacer(Modifier.width(8.dp))
                             Text(stringResource(R.string.details_track_info), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                         }
@@ -925,7 +1002,7 @@ fun TrackDetailsSheet(
                         verticalArrangement = Arrangement.spacedBy(8.dp),
                     ) {
                         Row(verticalAlignment = Alignment.CenterVertically) {
-                            Icon(Icons.Filled.Album, contentDescription = null, tint = MaterialTheme.colorScheme.tertiary, modifier = Modifier.size(20.dp))
+                            Icon(Icons.Rounded.Album, contentDescription = null, tint = MaterialTheme.colorScheme.tertiary, modifier = Modifier.size(20.dp))
                             Spacer(Modifier.width(8.dp))
                             Text(stringResource(R.string.details_about), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                         }
@@ -957,7 +1034,7 @@ fun TrackDetailsSheet(
             ) {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(Icons.Filled.HighQuality, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp))
+                        Icon(Icons.Rounded.HighQuality, contentDescription = null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(20.dp))
                         Spacer(Modifier.width(8.dp))
                         Text(stringResource(R.string.details_stream_specs), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                     }
@@ -986,7 +1063,7 @@ fun TrackDetailsSheet(
             ) {
                 Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) {
                     Row(verticalAlignment = Alignment.CenterVertically) {
-                        Icon(Icons.Filled.Folder, contentDescription = null, tint = MaterialTheme.colorScheme.secondary, modifier = Modifier.size(20.dp))
+                        Icon(Icons.Rounded.Folder, contentDescription = null, tint = MaterialTheme.colorScheme.secondary, modifier = Modifier.size(20.dp))
                         Spacer(Modifier.width(8.dp))
                         Text(stringResource(R.string.details_offline_storage), style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.Bold)
                     }

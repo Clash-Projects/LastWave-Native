@@ -1,0 +1,404 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- UI text only. Keep brand names and symbolic controls such as +10s unchanged. -->
+    <string name="set_stats_source_sub" formatted="false">"Vælg hvilken kilde der driver fanen Statistik."</string>
+    <string name="set_video_crop_sub" formatted="false">"Beskær musikvideoer til at fylde afspilleren, med en blød sløring under kunstværket"</string>
+    <string name="ui_follows_player_1_s">"Følger Nu Spiller • %1$s"</string>
+    <string name="set_music_video_full_bleed" formatted="false">"Musik Video Til Fuld Skærm"</string>
+    <string name="ui_importing_listening_history" formatted="false">"Importerer lyttehistorik"</string>
+    <string name="listenbrainz_local_history" formatted="false">"ListenBrainz historik på denne enhed"</string>
+    <string name="set_lyrics_rotating_bg" formatted="false">"Sangtekstbaggrund"</string>
+    <string name="ui_resume_import" formatted="false">"Genoptag import"</string>
+    <string name="stats_history_sub" formatted="false">"Gem din komplette lyttehistorik for offline Lokal statistik. Originale datoer bevares. Synkronisering springer igen over dubletter."</string>
+    <string name="set_stats_provider" formatted="false">"Statistik udbyder"</string>
+    <string name="ui_sync_history_to_local" formatted="false">"Synkroniser historik til lokale"</string>
+    <string name="ui_unable_to_read_this_image" formatted="false">"Kan ikke læse dette billede"</string>
+    <string name="set_display_and_offline">"Vis &amp; Offline"</string>
+    <string name="set_bg_and_colors">"Baggrund &amp; Farver"</string>
+    <string name="player_value_selected">"%1$s valgt"</string>
+    <string name="set_library_sub">"%1$s sange hentet • Importér, Hjem layout"</string>
+    <string name="player_value_already_added">"%1$s • Allerede tilføjet"</string>
+    <string name="player_value_checking_contents">"%1$s • Kontrollerer indhold..."</string>
+    <string name="set_aligned_by_singer_side" formatted="false">"Justeret af sangersiden"</string>
+    <string name="set_lyrics_center_alignment_label" formatted="false">"Centrerede sangtekster"</string>
+    <string name="set_centered_on_screen" formatted="false">"Centreret på skærmen"</string>
+    <string name="dl_quality_ask_sub" formatted="false">"Vælg en kvalitet før hver download"</string>
+    <string name="dsd_mode_hint" formatted="false">"Vælg, hvordan 1-bit DSD audio streams til din afspilningsenhed:"</string>
+    <string name="usb_volume_hint" formatted="false">"Vælg, hvordan lydstyrken styres under Eksklusiv USB-afspilning:"</string>
+    <string name="set_classic_bottom_player_card" formatted="false">"Klassisk bund nu afspilles kort"</string>
+    <string name="set_collaboration_and_social" formatted="false">"Samarbejde &amp; Social"</string>
+    <string name="set_collapse_app_icons" formatted="false">"Sammenfold appikoner"</string>
+    <string name="set_collapse_transition_duration" formatted="false">"Fold overgangsvarighed sammen"</string>
+    <string name="set_controls_and_layout" formatted="false">"Styrer &amp; Layout"</string>
+    <string name="set_dsd_output_mode" formatted="false">"DSD Output-tilstand"</string>
+    <string name="set_decimate_to_32_bit_float_pcm" formatted="false">"Dekimér til 32-bit Float PCM"</string>
+    <string name="usb_direct_sub" formatted="false">"Direkte bit-perfekt strøm til USB-DAC'er"</string>
+    <string name="player_exit_fullscreen_lyrics" formatted="false">"Afslut fuldskærm sangtekster"</string>
+    <string name="set_expand_app_icons" formatted="false">"Udvid app-ikoner"</string>
+    <string name="set_expand_transition_duration" formatted="false">"Udvid overgangsperiode"</string>
+    <string name="set_lyrics_button_mode" formatted="false">"Flydende knap tilstand aktiv • Kort skjult"</string>
+    <string name="set_home_and_organization" formatted="false">"Hjem &amp; Organisation"</string>
+    <string name="search_local_match" formatted="false">"LOKAL MATCH"</string>
+    <string name="player_lyrics" formatted="false">"LYRIKTER"</string>
+    <string name="set_line_by_line_synced_lyrics" formatted="false">"Line-by-line synkroniserede sangtekster"</string>
+    <string name="set_lyrics_and_sync" formatted="false">"Sangtekster &amp; Synkroniser"</string>
+    <string name="player_lyrics_size_value_percent">"Sangtekststørrelse: %1$s%%"</string>
+    <string name="player_minimize_player" formatted="false">"Minimér spiller"</string>
+    <string name="set_monet_color_presets" formatted="false">"Monet Farve Forudindstillinger"</string>
+    <string name="set_monet_color" formatted="false">"Monet Dynamisk Farve"</string>
+    <string name="set_mono" formatted="false">"Mono"</string>
+    <string name="common_player_heading" formatted="false">"NU SPILLER"</string>
+    <string name="set_bg_style" formatted="false">"Nu Afspiller Baggrund"</string>
+    <string name="set_output_and_loudness" formatted="false">"Output &amp; Loudness"</string>
+    <string name="player_playing_queue" formatted="false">"SPILLING QUEUE"</string>
+    <string name="set_sync_status">"Spillelister spejl til din konto • synkroniseret %1$s"</string>
+    <string name="set_karaoke_sub" formatted="false">"Real-time stavelse synkronisering &amp; karaoke fremhævning"</string>
+    <string name="player_repeat_all" formatted="false">"Gentag alle"</string>
+    <string name="player_repeat_off" formatted="false">"Gentag fra"</string>
+    <string name="player_repeat_one" formatted="false">"Gentag en"</string>
+    <string name="player_shuffle_off" formatted="false">"Bland fra"</string>
+    <string name="player_shuffle_on" formatted="false">"Bland på"</string>
+    <string name="search_top_album" formatted="false">"TOP ALBUM"</string>
+    <string name="search_top_artist" formatted="false">"TOP ARTIST"</string>
+    <string name="search_top_playlist" formatted="false">"TOP PLAYLISTE"</string>
+    <string name="search_top_podcast" formatted="false">"TOP PODCAST"</string>
+    <string name="search_top_song" formatted="false">"TOP SONG"</string>
+    <string name="set_usb_dac_volume_mode" formatted="false">"USB DAC-lydstyrketilstand"</string>
+    <string name="search_user" formatted="false">"BRUGEREN"</string>
+    <string name="set_about_sub">"v%1$s • Sprog, fællesskab, kildekode"</string>
+    <string name="set_player_design">Knappen Afspilning Stil</string>
+    <string name="profile_picture_change">Skift profilbillede</string>
+    <string name="player_minimize_video_to_16_9">Minimér video til 16:9</string>
+    <string name="set_accent_color_label">Accent farve</string>
+    <string name="set_color_sub">%1$s · forudindstillinger og brugerdefinerede farver</string>
+    <string name="set_value_with_detail">%1$s (%2$s)</string>
+    <string name="set_import_lastfm_sub">Importer Last.fm scrobbles til ListenBrainz</string>
+    <string name="local_duration_hours_min">%1$st %2$sm</string>
+    <string name="local_duration_min">%1$s min.</string>
+    <string name="pl_artist_album_track_count">"%1$s albums • %2$s"</string>
+    <string name="player_value_best_for_smooth_sync">"%1$s • Bedst for problemfri synkronisering"</string>
+    <string name="set_value_lossless_and_youtube">"%1$s • Lossless &amp; YouTube"</string>
+    <string name="pl_value_queued_next">"%1$s i kø næste"</string>
+    <string name="common_value_songs">"%1$s sange"</string>
+    <string name="common_value_tracks">"%1$s spor"</string>
+    <string name="common_1_song" formatted="false">"1 sang"</string>
+    <string name="common_1_track" formatted="false">"1 spor"</string>
+    <string name="set_active_custom_dj_blend_value_s">"Aktiv • Brugerdefineret DJ blanding (%1$ss)"</string>
+    <string name="set_automix_auto" formatted="false">"Aktiv • Udtryk matchet overgang (Auto)"</string>
+    <string name="set_auto_quality_sub" formatted="false">"Tilpas til din forbindelse • Op til din Wi-Fi-kvalitet"</string>
+    <string name="player_add" formatted="false">"Tilføj"</string>
+    <string name="mod_add_server_sub" formatted="false">"Tilføj en anden samtidig streaming addon server"</string>
+    <string name="player_add_another_copy" formatted="false">"Tilføj en anden kopi"</string>
+    <string name="set_add_key" formatted="false">"Tilføj nøgle"</string>
+    <string name="set_add_streaming_addon" formatted="false">"Tilføj Streaming Addon"</string>
+    <string name="player_add_to_value">"Tilføj til %1$s"</string>
+    <string name="player_add_to_youtube_liked" formatted="false">"Føj til YouTube Syntes om"</string>
+    <string name="auth_api_key_hint" formatted="false">"Tilføj din API-nøgle nedenfor først, og tilslut derefter."</string>
+    <string name="pl_added_value_tracks">"Tilføjede %1$s spor"</string>
+    <string name="player_alignment" formatted="false">"Justering"</string>
+    <string name="player_already_liked" formatted="false">"Allerede ønsket"</string>
+    <string name="haptics_native_sub" formatted="false">"Android 12 + hardware HapticGenerator koblet til lyd HAL"</string>
+    <string name="player_android_native_haptics" formatted="false">"Android indfødte haptics"</string>
+    <string name="profile_settings_sub" formatted="false">"Indstillinger for app og lyd"</string>
+    <string name="set_scrobbler_browser_approval_sub" formatted="false">"Godkend i din browser. Du kan afbryde forbindelsen når som helst — Statistik fortsætter med at arbejde lokalt."</string>
+    <string name="set_prefer_canvas_sub" formatted="false">"Spørg først Spotify før Apple Music, Tidal og community grafik"</string>
+    <string name="player_audio_controls" formatted="false">"Lyd kontrol"</string>
+    <string name="set_automix" formatted="false">"AutoMix"</string>
+    <string name="set_autoplay_similar_songs" formatted="false">"Autoplay lignende sange"</string>
+    <string name="player_back_to_player" formatted="false">"Tilbage til spiller"</string>
+    <string name="haptics_medium_sub" formatted="false">"Balanceret 65% puls indstillet til standard rytme"</string>
+    <string name="haptics_balanced_sub" formatted="false">"Balancerede pulser til hverdagslytning."</string>
+    <string name="player_bass_0db_punch" formatted="false">"Bass: 0dB Punch!"</string>
+    <string name="player_bass_0db_unity" formatted="false">"Bass: 0dB Enhed"</string>
+    <string name="player_bass_18db_cut" formatted="false">"Bass: -18dB Klip"</string>
+    <string name="player_bass_18db_duck" formatted="false">"Bass: -18dB Ænder"</string>
+    <string name="set_haptics_mode_bass_and_beats" formatted="false">"Bas &amp; Beats"</string>
+    <string name="player_bass_ducked" formatted="false">"Bass: Anholdt"</string>
+    <string name="set_automix_sub" formatted="false">"Beat-matchede blander når sangene tillader, rene svinder når den ikke"</string>
+    <string name="set_button_player" formatted="false">"Knap spiller nu"</string>
+    <string name="dl_cd_quality" formatted="false">"Cd-tabsfri (16-bit / 44,1 kHz FLAC)"</string>
+    <string name="set_mobile_quality" formatted="false">"Mobilstreaming kvalitet"</string>
+    <string name="player_center" formatted="false">"Centreret"</string>
+    <string name="set_change" formatted="false">"Skift"</string>
+    <string name="player_checking" formatted="false">"Kontrol"</string>
+    <string name="set_checking_github_releases" formatted="false">"Checking GitHub releases..."</string>
+    <string name="player_choose_a_different_video" formatted="false">"Vælg en anden video"</string>
+    <string name="player_choose_a_video" formatted="false">"Vælg en video"</string>
+    <string name="pl_choose" formatted="false">"Vælg en eller flere afspilningslister"</string>
+    <string name="set_quality_hint" formatted="false">"Vælg den foretrukne kvalitet for denne forbindelse"</string>
+    <string name="player_choose_video" formatted="false">"Vælg video"</string>
+    <string name="profile_clashprojects_on_telegram" formatted="false">"\@clashprojects på Telegram"</string>
+    <string name="profile_clashprojects_support" formatted="false">"ClashProjects Support"</string>
+    <string name="player_close_video" formatted="false">"Luk video"</string>
+    <string name="player_close_video_show_album_art" formatted="false">"Luk video, vis albumillustrationer"</string>
+    <string name="profile_community_and_discussions" formatted="false">"Community &amp; diskussioner"</string>
+    <string name="set_connect_an_account_first" formatted="false">"Forbind først en konto"</string>
+    <string name="set_account" formatted="false">"Forbind Spotify Konto"</string>
+    <string name="mod_connect_sub" formatted="false">"Opret forbindelse til din personlige eller brugerdefinerede Addon server URL"</string>
+    <string name="profile_connect_with_us" formatted="false">"Forbind med os"</string>
+    <string name="set_connected" formatted="false">"Forbundet"</string>
+    <string name="set_connected_sp_dc" formatted="false">"Forbundet (sp_dc)"</string>
+    <string name="set_connecting_to_last_fm" formatted="false">"Forbinder til Last.fm…"</string>
+    <string name="player_no_related" formatted="false">"Kunne ikke finde relaterede spor"</string>
+    <string name="player_cue_value_ms">"Cue: +%1$sms"</string>
+    <string name="player_cue_beat_1" formatted="false">"Cue: Beat 1"</string>
+    <string name="set_current_version_value">"Nuværende version: %1$s"</string>
+    <string name="set_data_saver_96_kbps_he_aac" formatted="false">"Datasparefunktion (96 kbps HE-AAC)"</string>
+    <string name="haptics_bass_sub" formatted="false">"Dyb bas &amp; tromme hits · 40–130 Hz"</string>
+    <string name="pl_device_audio" formatted="false">"Enheds Lyd"</string>
+    <string name="set_disabled" formatted="false">"Deaktiveret"</string>
+    <string name="set_disconnect_spotify" formatted="false">"Afbryd Spotify?"</string>
+    <string name="player_dismiss_error" formatted="false">"Afvis fejl"</string>
+    <string name="set_atmos_sub" formatted="false">"Dolby Atmos (Spatial Immersive Audio)"</string>
+    <string name="profile_do_not_show_again" formatted="false">"Vis ikke igen"</string>
+    <string name="common_downloads" formatted="false">"Downloads"</string>
+    <string name="player_echo_freeze_tail" formatted="false">"ECHO FREEZE TAIL"</string>
+    <string name="set_edit_streaming_addon" formatted="false">"Rediger Streaming Addon"</string>
+    <string name="set_enabled" formatted="false">"Aktiveret"</string>
+    <string name="player_engine_routing" formatted="false">"Motor routing"</string>
+    <string name="set_engine_routing" formatted="false">"Motor Routing"</string>
+    <string name="mod_service_url_hint" formatted="false">"Indtast URL'en på din personlige Addon service (f.eks. http://10.0.2.2:8787/a/&lt;token&gt;/ eller brugerdefineret vært):"</string>
+    <string name="player_exit_fullscreen" formatted="false">"Afslut Fuldskærm"</string>
+    <string name="set_canvas_sub" formatted="false">"Hent og afspil Spotifys looping af visuelle videoer i baggrunden"</string>
+    <string name="player_find_the_right_video" formatted="false">"Find den rigtige video"</string>
+    <string name="player_finding_related">"Finder lignende sange for %1$s…"</string>
+    <string name="player_focus_mode" formatted="false">"Fokustilstand"</string>
+    <string name="player_free" formatted="false">"Gratis"</string>
+    <string name="haptics_strong_sub" formatted="false">"Fuld 100% spark for tunge bas dråber &amp; transienter"</string>
+    <string name="player_full_hd" formatted="false">"Fuld HD"</string>
+    <string name="haptics_full_range_sub" formatted="false">"Fuld-range haner og rytmiske teksturer"</string>
+    <string name="haptics_strong_pulses" formatted="false">"Fuld-styrke pulser til bas dråber."</string>
+    <string name="player_fullscreen_lyrics" formatted="false">"Fuldskærm sangtekster"</string>
+    <string name="profile_get_better_recommendations" formatted="false">"Få bedre anbefalinger"</string>
+    <string name="set_community_support_sub" formatted="false">"Få hjælp i realtid, rapportfejl, find nye udgivelser, og forbind dig direkte med udviklerfællesskabet."</string>
+    <string name="set_haptic_mode" formatted="false">"Haptisk Tilstand"</string>
+    <string name="haptics_usb_paused" formatted="false">"Haptics suspenderet, mens Bit-Perfect USB DAC bypass er aktiv"</string>
+    <string name="set_hardware" formatted="false">"Hardware"</string>
+    <string name="haptics_auto_sub" formatted="false">"Hardware HapticGenerator for hele sang; DSP for filtrerede tilstande"</string>
+    <string name="haptics_dsp_fallback" formatted="false">"Hardware utilgængelig · ved hjælp af DSP"</string>
+    <string name="set_hi_res_24_bit_192_khz_flac" formatted="false">"Hi-Res (24-bit / 192 kHz FLAC)"</string>
+    <string name="set_hi_res_24_bit_96_khz_flac" formatted="false">"Hi-Res (24-bit / 96 kHz FLAC)"</string>
+    <string name="set_hi_res_audio" formatted="false">"Hi-Res Lyd"</string>
+    <string name="set_hi_res_audio_max" formatted="false">"Hi-Res Lyd (Maks)"</string>
+    <string name="set_hi_res_lossless" formatted="false">"Hi-Res Tabsfri"</string>
+    <string name="set_hide" formatted="false">"Skjul"</string>
+    <string name="player_high_definition" formatted="false">"Høj Definition"</string>
+    <string name="player_hpf_value_hz_q_1_35">"HPF: %1$sHz (Q=1,35)"</string>
+    <string name="set_http_addon" formatted="false">"HTTP Addon"</string>
+    <string name="set_token" formatted="false">"Importér sp_dc token"</string>
+    <string name="set_import_sub" formatted="false">"Importér dine Spotify-afspilningslister og lignende sange til denne app's bibliotek"</string>
+    <string name="player_in_app_volume" formatted="false">"Lydstyrke I App"</string>
+    <string name="set_jam_session_info">"I Session: #%1$s • %2$s lytter sammen"</string>
+    <string name="player_pitch_sub" formatted="false">"Uafhængig tempo og pitch stretch"</string>
+    <string name="set_india" formatted="false">"Indien"</string>
+    <string name="player_intensity" formatted="false">"Intensitet"</string>
+    <string name="profile_join_support" formatted="false">"Deltag I Support"</string>
+    <string name="set_sync_library_sub" formatted="false">"Hold dit YT Musik bibliotek synkroniseret med LastWave"</string>
+    <string name="player_kick_cue_value_ms">"VIK CUE +%1$sms"</string>
+    <string name="auth_lastfm_password_privacy_sub" formatted="false">"Last.fm tillader kun scrobbling gennem en underskrevet session, og den eneste måde at få en uden en browser er med din adgangskode. Det er sendt én gang, direkte til Last.fm over HTTPS, og aldrig gemt."</string>
+    <string name="set_sync_retry" formatted="false">"Sidste pass fejlede — vil forsøge igen automatisk"</string>
+    <string name="profile_lastwave_discord" formatted="false">"LastWave Discord"</string>
+    <string name="haptics_vocals_sub" formatted="false">"Bly vokal frasering · 300–3.200 Hz"</string>
+    <string name="player_likely_match" formatted="false">" • sandsynlig match"</string>
+    <string name="player_linked" formatted="false">"Linket"</string>
+    <string name="jam_listen_together" formatted="false">"LISTEN YDERLIGERE"</string>
+    <string name="common_listening_stats" formatted="false">"Lytter statistik"</string>
+    <string name="youtube_login_personalization_sub" formatted="false">"Log ind på YouTube Music, eller opret en gratis konto, for at få personlige sange og køer."</string>
+    <string name="set_data_saver_sub" formatted="false">"Lav-bitrate lyd for at reducere brugen af mobildata"</string>
+    <string name="player_lpf_value_hz">"LPF: %1$sHz"</string>
+    <string name="player_lpf_20khz_open" formatted="false">"LPF: 20kHz Open"</string>
+    <string name="player_lyrics_options" formatted="false">"Indstillinger for sangtekster"</string>
+    <string name="common_lyrics_style" formatted="false">"Sangtekst stil"</string>
+    <string name="profile_material_you_apps" formatted="false">"Materiale Dig Apps"</string>
+    <string name="profile_material_you_channel" formatted="false">"Materiale Dig Kanal"</string>
+    <string name="player_minimize_to_player" formatted="false">"Minimér til at spille nu"</string>
+    <string name="set_more_from_us" formatted="false">"Mere fra os"</string>
+    <string name="common_music_haptics" formatted="false">"Musik Haptik"</string>
+    <string name="haptics_native_filters" formatted="false">"Indfødt for hele sang; DSP for filtre"</string>
+    <string name="profile_browser_hint" formatted="false">"Ingen browser tilgængelig til at åbne link"</string>
+    <string name="profile_no_browser" formatted="false">"Ingen browser eller Telegram app tilgængelig"</string>
+    <string name="video_no_match_hint" formatted="false">"Ingen sandsynlige matches fundet. Indsæt det nøjagtige YouTube-link ovenfor."</string>
+    <string name="pl_create_hint" formatted="false">"Ingen afspilningslister endnu. Opret din første afspilningsliste nedenfor."</string>
+    <string name="profile_ok_thanks" formatted="false">"OK, tak"</string>
+    <string name="set_local_stats_sub" formatted="false">"Valgfri • Statistik bruger lokal lytning ved afbrudt forbindelse"</string>
+    <string name="player_origin" formatted="false">"Oprindelse"</string>
+    <string name="set_token_sub" formatted="false">"Indsæt en sessionscookie fra din browser i stedet for at logge ind her"</string>
+    <string name="video_link_hint" formatted="false">"Indsæt et YouTube-link eller et 11-karakter video-ID"</string>
+    <string name="player_pause_on_battery_saver" formatted="false">"Sæt på pause ved batterisparefunktion"</string>
+    <string name="set_pause_on_battery_saver" formatted="false">"Pause ved batterisparefunktion"</string>
+    <string name="haptics_usb_paused_label" formatted="false">"Pauset (USB DAC eksklusiv aktiv)"</string>
+    <string name="set_bit_perfect_paused" formatted="false">"Pause mens Bit-Perfect er aktiveret"</string>
+    <string name="haptics_paused" formatted="false">"Pause mens Bit-Perfect USB DAC bypass er aktiv"</string>
+    <string name="haptics_sub" formatted="false">"Fysisk rytme synkronisering via haptisk motor"</string>
+    <string name="set_haptics_sub" formatted="false">"Fysisk rytme synkronisering via telefonens haptiske motor"</string>
+    <string name="set_haptics_active" formatted="false">"Fysisk rytme synkronisering via telefonens haptiske motor (aktiv)"</string>
+    <string name="video_pick_hint">"Vælg den korrekte upload for %1$s. Dit valg er gemt for denne sang."</string>
+    <string name="player_pitch" formatted="false">"Pitch"</string>
+    <string name="player_play_music" formatted="false">"Afspil musik"</string>
+    <string name="player_playback_speed" formatted="false">"Afspilningshastighed"</string>
+    <string name="set_auto_upgrade_hi_res" formatted="false">"Start afspilning"</string>
+    <string name="set_playback_and_ui" formatted="false">"Afspilning &amp; UI"</string>
+    <string name="pl_playlist_saved" formatted="false">"Spilleliste gemt!"</string>
+    <string name="player_precision_dsp_active" formatted="false">"Præcision DSP aktiv"</string>
+    <string name="set_haptics_dsp" formatted="false">"Præcision Media3 DSP motor aktiv"</string>
+    <string name="haptics_dsp_sub" formatted="false">"Præcision Media3 transitorisk analysator (konsistent på tværs af alle enheder)"</string>
+    <string name="set_prefer_canvas" formatted="false">"Foretræk Spotify Canvas"</string>
+    <string name="haptics_battery_sub" formatted="false">"Bevarer batteriet, når Android Strømsparefunktion er aktiv"</string>
+    <string name="player_quad_hd_2k" formatted="false">"Quad HD 2K"</string>
+    <string name="player_queue_mix_count">"Kø skiftede til en blanding af %1$s sange"</string>
+    <string name="common_quick_actions" formatted="false">"Hurtige Handlinger"</string>
+    <string name="set_rejected_value">"Afvist: %1$s"</string>
+    <string name="player_remove_from_youtube_liked" formatted="false">"Fjern fra YouTube Syntes om"</string>
+    <string name="player_reset_speed_and_pitch" formatted="false">"Nulstil hastighed og hældning"</string>
+    <string name="set_restore_backup" formatted="false">"Gendan sikkerhedskopi?"</string>
+    <string name="set_search_downloaded_albums" formatted="false">"Søg downloadede albums..."</string>
+    <string name="set_search_downloaded_artists" formatted="false">"Søg downloadede kunstnere..."</string>
+    <string name="search_search_for_value">"Søg efter \"%1$s\""</string>
+    <string name="pl_search_playlists" formatted="false">"Søg i afspilningslister..."</string>
+    <string name="set_search_songs_artists_albums" formatted="false">"Søg efter sange, kunstnere, albums..."</string>
+    <string name="player_searching_youtube_for_value">"Søger på YouTube for %1$s…"</string>
+    <string name="set_download_format_sub" formatted="false">"Vælg &amp; bit dybde for lyd offline"</string>
+    <string name="set_sync_playlists_sub" formatted="false">"Valgte afspilningslister spejl til din konto, 24/7"</string>
+    <string name="set_services_and_add_ons" formatted="false">"Tjenester &amp; Tilføjelser"</string>
+    <string name="set_session_token" formatted="false">"Session Token"</string>
+    <string name="set_account_sub" formatted="false">"Log ind for at aktivere officiel Spotify Canvas video loops &amp; bibliotek synkronisering"</string>
+    <string name="set_crossfade_time">"Glat overgang mellem numre • %1$s sek"</string>
+    <string name="set_spatial_audio_sub" formatted="false">"Spatial Immersive Audio • Master Audio"</string>
+    <string name="player_speed_and_pitch" formatted="false">"Hastighed &amp; Pitch"</string>
+    <string name="set_spotify_account" formatted="false">"Spotify Konto"</string>
+    <string name="set_canvas" formatted="false">"Spotify Lærred (Looping baggrundsvideoer)"</string>
+    <string name="set_standard_320_kbps_mp3" formatted="false">"Standard (320 kbps MP3)"</string>
+    <string name="player_standard_definition" formatted="false">"Standard Definition"</string>
+    <string name="set_standard_quality" formatted="false">"Standard Kvalitet"</string>
+    <string name="player_standby_deck_empty" formatted="false">"Standby Deck Tom"</string>
+    <string name="common_statistics" formatted="false">"Statistik"</string>
+    <string name="set_radio_off_sub" formatted="false">"Stop når køen slutter; intet tilføjes automatisk"</string>
+    <string name="profile_stream_to_tv_or_speaker" formatted="false">"Stream til TV eller højttaler"</string>
+    <string name="set_streaming_addons" formatted="false">"Streaming Tilføjelser"</string>
+    <string name="set_haptics_light_sub" formatted="false">"Subtle 35% puls til afslappet lytning"</string>
+    <string name="haptics_light_pulses" formatted="false">"Subtile pulser til afslappet lytter."</string>
+    <string name="haptics_battery_hint" formatted="false">"Suspendér haptics for at spare strøm"</string>
+    <string name="player_sync_offset" formatted="false">"Synkroniser forskydning"</string>
+    <string name="set_sync_playlist_json" formatted="false">"Synkroniser afspilningsliste JSON?"</string>
+    <string name="set_sync_playlist_progress">"Synkroniserer %1$s/%2$s • %3$s"</string>
+    <string name="set_system_and_about" formatted="false">"System &amp; Om"</string>
+    <string name="player_tail_55_freeze" formatted="false">"Hale: 55% Frys"</string>
+    <string name="player_tail_dry" formatted="false">"Hale: Tør"</string>
+    <string name="profile_take_me_to_yt_music_login" formatted="false">"Tag mig til YT Musik login"</string>
+    <string name="mod_parallel_sources_sub" formatted="false">"Tag forespørgsler direkte fra personlige eller community Addon-tjenester. Flere aktiverede tilføjelser forespørgsel sideløbende til den bedste lydstrøm."</string>
+    <string name="set_tap_to_download_value">"Tryk for at downloade %1$s"</string>
+    <string name="set_tap_to_download_new_version" formatted="false">"Tryk for at downloade ny version"</string>
+    <string name="set_tap_to_manage_session" formatted="false">"Tryk for at administrere session"</string>
+    <string name="player_tap_to_retry" formatted="false">"Tryk for at prøve igen"</string>
+    <string name="profile_telegram_support" formatted="false">"Telegram Support"</string>
+    <string name="player_tempo_and_pitch_linked" formatted="false">"Tempo &amp; pitch linket"</string>
+    <string name="player_text_size" formatted="false">"Tekst størrelse"</string>
+    <string name="pl_merge_confirm">"Dette vil flette %1$s afspilningsliste(r) fra den lokale JSON-fil og genoprette automatisk synkronisering."</string>
+    <string name="spotify_disconnect_confirm" formatted="false">"Dette vil fjerne din Spotify-session og logge dig ud. Spotify Canvas loops og synkroniserede spillelister vil blive deaktiveret, indtil du genopretter forbindelse."</string>
+    <string name="set_backup_replace_confirmation">"Dette vil erstatte dine nuværende data med %1$s -afspilningsliste(r) og alle indstillinger fra backupfilen."</string>
+    <string name="player_track_count_unavailable" formatted="false">"Sportælling utilgængelig"</string>
+    <string name="set_transition_duration" formatted="false">"Overgangsvarighed"</string>
+    <string name="player_ultra_hd_4k" formatted="false">"Ultra HD 4K"</string>
+    <string name="haptics_fallback" formatted="false">"Ikke tilgængelig på denne hardware (falder tilbage til DSP)"</string>
+    <string name="pl_unknown_album" formatted="false">"Ukendt Album"</string>
+    <string name="pl_unknown_artist" formatted="false">"Ukendt Kunstner"</string>
+    <string name="set_unreachable_value">"Utilgængelig: %1$s"</string>
+    <string name="dl_hires_quality_sub" formatted="false">"Op til 24-bit / 192 kHz • Lossless FLAC"</string>
+    <string name="dl_studio_quality_sub" formatted="false">"Op til 24-bit / 192 kHz • Studio Master FLAC"</string>
+    <string name="set_up_to_320_kbps_mp3_aac" formatted="false">"Op til 320 kbps • MP3 / AAC"</string>
+    <string name="set_update_available" formatted="false">"Opdatering Tilgængelig!"</string>
+    <string name="set_update_available_value_v_value">"Opdatering tilgængelig (%1$s) • v%2$s"</string>
+    <string name="set_update_ready_value">"Opdatering klar (%1$s)"</string>
+    <string name="player_use_this_link" formatted="false">"Brug dette link"</string>
+    <string name="set_version_value">"Version %1$s"</string>
+    <string name="update_install_ready">"Version %1$s er klar til at installere"</string>
+    <string name="set_vibration_intensity" formatted="false">"Vibrationsintensitet"</string>
+    <string name="player_video" formatted="false">"Video"</string>
+    <string name="player_video_id_value">"Video-ID: %1$s"</string>
+    <string name="player_video_search_failed" formatted="false">"Videosøgning mislykkedes"</string>
+    <string name="player_vocals_only" formatted="false">"Kun vokal"</string>
+    <string name="player_audio_sub" formatted="false">"Volumen, sømløse overgange &amp; hastighed"</string>
+    <string name="auth_browser_wait" formatted="false">"Venter på godkendelse i browseren…"</string>
+    <string name="set_radio_on_sub" formatted="false">"Når køen slutter, fortsætte med at spille lignende sange"</string>
+    <string name="player_whole_song" formatted="false">"Hele sangen"</string>
+    <string name="set_wifi_streaming_quality_label" formatted="false">"Wi-Fi streaming kvalitet"</string>
+    <string name="set_import" formatted="false">"Dine Spotify-afspilningslister"</string>
+    <string name="profile_top_artists_tracks_recaps" formatted="false">"Dine topkunstnere, sporer &amp; recaps"</string>
+    <string name="set_youtube_music_account" formatted="false">"YouTube Musik Konto"</string>
+    <string name="set_download_quality_fallback_sub" formatted="false">"YouTube Music downloads strengt som er (aldrig opgraderinger). Dolby Atmos downloader kun, når det er valgt — ellers aldrig downloader. Atmos falder tilbage til Hi-Res → CD → 320 kbps → YouTube. Hi-Res trin ned til lavere niveauer, så YouTube sidste."</string>
+    <string name="set_streaming_quality_fallback_sub" formatted="false">"YouTube Music spiller strengt som er (aldrig opgraderinger). Dolby Atmos spiller kun når det er valgt - ellers spiller det aldrig. Atmos falder tilbage til Hi-Res → CD → 320 kbps → YouTube. Hi-Res trin ned til lavere tabsfrie niveauer, derefter YouTube sidste."</string>
+    <string name="player_youtube_video_link_or_id" formatted="false">"YouTube video link eller ID"</string>
+    <string name="pl_value_folders">"%1$s mapper"</string>
+    <string name="dl_song_artist_storage_summary">"%1$s sange • %2$s kunstnere • %3$s"</string>
+    <string name="set_20s">"20s"</string>
+    <string name="set_30s">"30s"</string>
+    <string name="addon_active_connected">Aktiv og forbundet</string>
+    <string name="addon_active_connected_info">Aktiv og forbundet • %1$s</string>
+    <string name="lyrics_contribute">Bidrag sangtekster</string>
+    <string name="lyrics_contribute_on">Del synkroniserede sangtekster og sangkoder, som app-fundet med LastWave sangtekster</string>
+    <string name="lyrics_contribute_off">Intet er delt</string>
+    <string name="jiosaavn_enabled_sub">Aktiveret • native JioSaavn fallback</string>
+    <string name="jiosaavn_disabled_sub">Deaktiveret • JioSaavn vil ikke blive brugt</string>
+    <!-- Listening statistics. Translations are managed through Crowdin. -->
+    <string name="stats_refresh">Opdater statistik</string>
+    <string name="stats_loading">Læser din lyttehistorik</string>
+    <string name="stats_retry">Prøv igen</string>
+    <string name="stats_plays">Afspil</string>
+    <string name="stats_recorded_time">Optaget tid</string>
+    <string name="stats_active_days">Aktive dage</string>
+    <string name="stats_syncing">Syncing ListenBrainz history</string>
+    <string name="stats_import_title">ListenBrainz -&gt; Lokale data</string>
+    <string name="stats_import_hint">Importér dine ListenBrainz lytter direkte til lokale statistikker.</string>
+    <string name="stats_empty">Din næste lytning starter historien</string>
+    <string name="stats_empty_local">Afspil musik i LastWave, eller gem din ListenBrainz historie fra Indstillinger -&gt; Scrobblers -&gt; ListenBrainz.</string>
+    <string name="stats_empty_remote">Der er ingen daterede lytter i dette område. Prøv al tid eller vælg en anden kilde.</string>
+    <string name="stats_timeline">Lytter tidslinje</string>
+    <string name="stats_bar_hint">Tryk på en bjælke for at se dens værdi</string>
+    <string name="stats_sessions_title">Session indsigt</string>
+    <string name="stats_sessions">Sessioner</string>
+    <string name="stats_avg_session">Gns session</string>
+    <string name="stats_longest">Længste</string>
+    <string name="stats_best_day">Bedste dag</string>
+    <string name="stats_rotation">Rotations fokus</string>
+    <string name="stats_on_repeat">Ved gentagelse</string>
+    <string name="stats_provider">Vælg statistikudbyder</string>
+    <string name="stats_top_share">Top 3 aktie</string>
+    <string name="stats_records">Personlige journaler</string>
+    <string name="stats_best_week">Bedste uge</string>
+    <string name="stats_best_month">Bedste måned</string>
+    <string name="stats_longest_streak">Længste streak</string>
+    <string name="stats_weekly_rhythm">Ugentlig rytme</string>
+    <string name="stats_weekday_avg">Ugedag gennemsnit</string>
+    <string name="stats_weekend_avg">Weekend gennemsnit</string>
+    <string name="stats_month_compare">Denne måned mod sidste</string>
+    <string name="stats_this_month">Denne måned</string>
+    <string name="stats_last_month">Sidste måned</string>
+    <string name="stats_hourly_rhythm">Time rytme</string>
+    <string name="stats_hourly_hint">Lytter hyppighed efter time på tværs af alle registrerede sessioner.</string>
+    <string name="stats_heatmap">Seneste 12 uger</string>
+    <string name="stats_heatmap_hint">Daglig lytteaktivitet på tværs af de sidste 3 måneder.</string>
+    <string name="stats_less">Mindre</string>
+    <string name="stats_more">Mere</string>
+    <string name="stats_consistency">Rytme &amp; Konsistens</string>
+    <string name="stats_consistency_hint">Søvn tracker inspireret flow analyse</string>
+    <string name="stats_score">Score</string>
+    <string name="stats_avg_session_title">Gns. Session</string>
+    <string name="stats_streak">Streak</string>
+    <string name="stats_active_days_title">Aktive Dage</string>
+    <string name="stats_stages">Lytter Stadie</string>
+    <string name="stats_stages_hint">Dyb fokus vs. daglig flow vs. opdagelse</string>
+    <string name="stats_session_rate">%1$d (%2$s/dag)</string>
+    <string name="stats_rotation_count">%1$d spor · %2$s avg spiller</string>
+    <string name="stats_top_track">Topspor (%1$d%%)</string>
+    <string name="stats_no_songs">Ingen sangplaceringer tilgængelige for dette interval.</string>
+    <string name="stats_no_artists">Ingen kunstnerplaceringer tilgængelige for dette interval.</string>
+    <string name="stats_no_albums">Ingen albumplaceringer tilgængelige for dette interval.</string>
+    <string name="stats_no_genres">Ingen genreplaceringer tilgængelige for dette interval.</string>
+    <!-- Keep mood resources in a source file collected by Crowdin. -->
+    <string name="moods_title">Stemning &amp; genrer</string>
+    <string name="moods_open_all">Gennemse alle stemninger og genrer</string>
+    <string name="moods_load_failed">Kunne ikke indlæse denne side. Prøv igen.</string>
+    <string name="moods_empty">Intet her lige nu. Prøv igen senere.</string>
+    <string name="moods_retry">Forsøg igen</string>
+    <string name="moods_loading">Indlæsning af stemninger og genrer</string>
+</resources>

@@ -7,11 +7,9 @@ import com.lastwave.app.data.generate.GeneratedTrack
 import com.lastwave.app.data.generate.LocalAudioFormats
 import com.lastwave.app.data.localmusic.LocalOfflineRepository
 import com.lastwave.app.data.playlist.PlaylistRepository
-import com.lastwave.app.data.local.SessionPreferences
 import com.lastwave.app.data.local.awaitLoadedSession
 import com.lastwave.app.data.music.InnerTubeMusicApi
 import com.lastwave.app.data.music.YouTubeMusicTrack
-import com.lastwave.app.data.network.LastFmApiService
 import com.lastwave.app.data.repository.RelatedGraphRepository
 import kotlinx.coroutines.CancellationException
 import kotlinx.serialization.json.Json
@@ -27,7 +25,7 @@ import java.net.URLEncoder
 import javax.inject.Inject
 import javax.inject.Singleton
 
-enum class SearchTab { TRACKS, LOCAL, PODCASTS, ARTISTS, ALBUMS, PLAYLISTS, USERS }
+enum class SearchTab { TRACKS, LOCAL, PODCASTS, ARTISTS, ALBUMS, PLAYLISTS }
 
 @Immutable
 data class SearchResultItem(
@@ -50,8 +48,6 @@ data class SearchResultItem(
  */
 @Singleton
 class SearchRepository @Inject constructor(
-    private val api: LastFmApiService,
-    private val sessionPreferences: SessionPreferences,
     private val innerTube: InnerTubeMusicApi,
     private val relatedGraph: RelatedGraphRepository,
     private val http: OkHttpClient,
@@ -160,11 +156,6 @@ class SearchRepository @Inject constructor(
                     showId = episode.showId,
                 )
             }
-            // No shared key: user search needs a personal key, otherwise empty.
-            SearchTab.USERS -> {
-                val key = sessionPreferences.awaitLoadedSession().apiKey
-                if (key.isBlank()) emptyList() else lookupUser(key, trimmed)
-            }
         }.filter { it.name.isNotBlank() }
 
         if (tab != SearchTab.LOCAL && results.isNotEmpty()) {
@@ -239,8 +230,8 @@ class SearchRepository @Inject constructor(
 
     /**
      * Builds playback continuation for a selected search result without
-     * changing the visible search results. Similar tracks come from Last.fm;
-     * an artist search is only a fallback when that graph is unavailable.
+     * changing the visible search results. Similar tracks come from YouTube
+     * Music's radio for the song (found by search when it has no video id).
      * Titles are deliberately unique so covers/remakes of the searched song
      * cannot fill the queue.
      */
@@ -248,8 +239,10 @@ class SearchRepository @Inject constructor(
         withContext(Dispatchers.IO) {
             val seedTitle = item.name.trim()
             val seedArtist = item.artist.orEmpty().trim()
-            val videoId = item.videoId
             if (seedTitle.isBlank()) return@withContext emptyList()
+            val videoId = item.videoId?.takeIf(String::isNotBlank) ?: runCatching {
+                innerTube.searchSongs("$seedTitle $seedArtist".trim()).firstOrNull()?.videoId
+            }.getOrNull()
 
             val related = if (!videoId.isNullOrBlank()) {
                 try {
@@ -261,46 +254,14 @@ class SearchRepository @Inject constructor(
                 emptyList()
             }
 
-            val candidates = if (related.isNotEmpty()) {
-                related.map { track ->
-                    GeneratedTrack(
-                        name = track.title,
-                        artist = track.artist,
-                        artworkUrl = track.artworkUrl,
-                        album = track.album,
-                        url = "https://music.youtube.com/watch?v=${track.videoId}",
-                    )
-                }
-            } else {
-                // No shared key: without a personal key there is no Last.fm
-                // fallback — the YT radio above (empty here) is the result.
-                val apiKey = sessionPreferences.awaitLoadedSession().apiKey
-                if (apiKey.isBlank()) {
-                    emptyList()
-                } else try {
-                    val response = api.get(
-                        mapOf(
-                            "method" to "track.getsimilar",
-                            "track" to seedTitle,
-                            "artist" to seedArtist,
-                            "limit" to (limit * 3).coerceAtMost(100).toString(),
-                            "api_key" to apiKey,
-                            "format" to "json",
-                            "autocorrect" to "1",
-                        ),
-                    )
-                    val body = response.body()?.string()
-                    if (!response.isSuccessful || body.isNullOrBlank()) {
-                        emptyList()
-                    } else {
-                        val root = json.parseToJsonElement(body).jsonObject
-                        GenerateJson.normalise(root["similartracks"]?.jsonObject?.get("track"))
-                    }
-                } catch (error: CancellationException) {
-                    throw error
-                } catch (_: Exception) {
-                    emptyList()
-                }
+            val candidates = related.map { track ->
+                GeneratedTrack(
+                    name = track.title,
+                    artist = track.artist,
+                    artworkUrl = track.artworkUrl,
+                    album = track.album,
+                    url = "https://music.youtube.com/watch?v=${track.videoId}",
+                )
             }
 
             val seedTitleKey = queueTitleKey(seedTitle)
@@ -331,37 +292,6 @@ class SearchRepository @Inject constructor(
                 keep
             }.take(limit)
         }
-
-    private suspend fun lookupUser(key: String, username: String): List<SearchResultItem> {
-        val response = api.get(
-            mapOf(
-                "method" to "user.getinfo",
-                "user" to username.trim(),
-                "api_key" to key,
-                "format" to "json",
-            ),
-        )
-        val body = response.body()?.string() ?: return emptyList()
-        if (!response.isSuccessful) return emptyList()
-        val user = json.parseToJsonElement(body).jsonObject["user"]?.jsonObject ?: return emptyList()
-        val name = (user["name"] as? JsonPrimitive)?.content.orEmpty()
-        if (name.isBlank()) return emptyList()
-        val images = user["image"]?.let { GenerateJson.asObjectList(it) }.orEmpty()
-        val avatarUrl = images.lastOrNull {
-            (it["#text"] as? JsonPrimitive)?.content?.isNotBlank() == true
-        }?.get("#text")?.let { (it as? JsonPrimitive)?.content }
-        val realName = (user["realname"] as? JsonPrimitive)?.content
-        val playcount = (user["playcount"] as? JsonPrimitive)?.content
-        return listOf(
-            SearchResultItem(
-                name = name,
-                artist = realName?.takeIf(String::isNotBlank),
-                url = (user["url"] as? JsonPrimitive)?.content.orEmpty(),
-                listeners = playcount,
-                artworkUrl = avatarUrl,
-            ),
-        )
-    }
 
     private fun queueTitleKey(title: String): String = title
         .lowercase()

@@ -313,7 +313,7 @@ fun LoginScreen(
                     modifier = Modifier.fillMaxWidth().height(52.dp),
                 ) {
                     Icon(
-                        Icons.Filled.PersonOutline,
+                        Icons.Rounded.PersonOutline,
                         contentDescription = null,
                         modifier = Modifier.padding(end = 8.dp),
                     )
@@ -336,7 +336,7 @@ fun LoginScreen(
                         modifier = Modifier.fillMaxWidth().height(48.dp),
                     ) {
                         Icon(
-                            Icons.Filled.CloudDownload,
+                            Icons.Rounded.CloudDownload,
                             contentDescription = null,
                             modifier = Modifier.padding(end = 8.dp),
                         )
@@ -348,7 +348,7 @@ fun LoginScreen(
                     Spacer(Modifier.height(8.dp))
                     TextButton(onClick = onOpenDownloads) {
                         Icon(
-                            imageVector = Icons.Filled.Download,
+                            imageVector = Icons.Rounded.Download,
                             contentDescription = null,
                             modifier = Modifier.padding(end = 6.dp),
                         )

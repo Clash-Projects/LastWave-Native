@@ -16,6 +16,7 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableFloatStateOf
@@ -27,6 +28,7 @@ import kotlinx.coroutines.delay
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.asComposeRenderEffect
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.graphics.drawscope.drawIntoCanvas
@@ -36,6 +38,7 @@ import androidx.compose.ui.graphics.nativeCanvas
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
+import androidx.compose.ui.unit.Constraints
 import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
@@ -180,7 +183,7 @@ private const val TWIST_REACH = 1.0f
 private const val BLUR_FRACTION = 0.18f
 private const val BLUR_SIGMA_MIN = 80f
 private const val BLUR_SIGMA_MAX = 360f
-private const val FLUID_RENDER_SCALE = 4
+private const val FLUID_CANVAS_DP = 100
 
 private const val TEXTURE_PX = 256
 private const val TEXTURE_CACHE = 3
@@ -226,6 +229,36 @@ internal fun fluidBlurSigma(width: Float, height: Float, extraBlur: Boolean = fa
         if (extraBlur) 900f else BLUR_SIGMA_MAX
     )
 }
+
+/**
+ * Draws the content on a ~100 dp canvas blurred by [sigma] (canvas px; gets the full size and the
+ * downscale) and scales it up to fill. Lyra renders its flow the same way: the output is blurred to
+ * colour, so the low resolution never shows, and a full-screen shader + blur at 15 Hz kept a Helio
+ * G85 at 34 ms frames.
+ */
+internal fun Modifier.lowResBlurLayer(sigma: (w: Int, h: Int, scale: Float) -> Float): Modifier =
+    layout { measurable, constraints ->
+        val w = constraints.maxWidth
+        val h = constraints.maxHeight
+        val scale = (maxOf(w, h) / FLUID_CANVAS_DP.dp.toPx()).coerceAtLeast(1f)
+        val sw = (w / scale).toInt().coerceAtLeast(1)
+        val sh = (h / scale).toInt().coerceAtLeast(1)
+        val placeable = measurable.measure(Constraints.fixed(sw, sh))
+        val blur = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
+            val s = sigma(w, h, scale)
+            runCatching { RenderEffect.createBlurEffect(s, s, Shader.TileMode.CLAMP).asComposeRenderEffect() }.getOrNull()
+        } else {
+            null
+        }
+        layout(w, h) {
+            placeable.placeWithLayer(0, 0) {
+                scaleX = w.toFloat() / sw
+                scaleY = h.toFloat() / sh
+                transformOrigin = TransformOrigin(0f, 0f)
+                renderEffect = blur
+            }
+        }
+    }
 
 @RequiresApi(Build.VERSION_CODES.TIRAMISU)
 private class AgslFluidRenderer {
@@ -325,13 +358,15 @@ fun FluidArtworkBackground(
     artworkViewModel: ArtworkViewModel = com.lastwave.app.ui.common.LocalArtworkViewModel.current ?: hiltViewModel(),
     fallback: @Composable () -> Unit,
 ) {
-    // Also switches the analyser off when the setting is turned off: the
-    // beat-sync background that would reset it has left composition by then.
-    LaunchedEffect(fluidBeatSyncEnabled) {
-        com.lastwave.app.playback.rhythm.FluidRhythmEngine.isEnabled = fluidBeatSyncEnabled
-    }
     val fluidSupported = isFluidSupported()
     val isEnabled = if (extraBlur) lyricsRotatingBackgroundEnabled && rotatingBackgroundEnabled else rotatingBackgroundEnabled
+    val beatSyncActive = fluidBeatSyncEnabled && isEnabled && fluidSupported &&
+        Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
+    // Analyse PCM only while a supported beat renderer is present, and stop when it leaves.
+    DisposableEffect(beatSyncActive) {
+        com.lastwave.app.playback.rhythm.FluidRhythmEngine.isEnabled = beatSyncActive
+        onDispose { com.lastwave.app.playback.rhythm.FluidRhythmEngine.isEnabled = false }
+    }
     if (!isEnabled || !fluidSupported) {
         Box(modifier) {
             fallback()
@@ -339,7 +374,7 @@ fun FluidArtworkBackground(
         return
     }
     // Lyra's flow needs AGSL; older devices keep the default fluid.
-    if (fluidBeatSyncEnabled && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+    if (beatSyncActive && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
         BeatSyncFluidArtworkBackground(track, isPlaying, modifier, extraBlur, artworkViewModel, fallback)
         return
     }
@@ -411,8 +446,6 @@ fun FluidArtworkBackground(
 
     var seconds by remember { mutableFloatStateOf(0f) }
     val lyricsBlurLevel by LyricsLook.blur.collectAsStateWithLifecycle()
-    var cachedSigma by remember { mutableFloatStateOf(0f) }
-    var cachedRenderEffect by remember { mutableStateOf<androidx.compose.ui.graphics.RenderEffect?>(null) }
     val windowActive = rememberPlayerWindowActive()
     val motionActive = isPlaying && windowActive
     // Paused or obscured: hold the current pose. Animating the full-screen shader
@@ -441,31 +474,8 @@ fun FluidArtworkBackground(
                 Modifier
                     .fillMaxSize()
                     .graphicsLayer { alpha = appear.value }
-                    .layout { measurable, constraints ->
-                        val w = constraints.maxWidth
-                        val h = constraints.maxHeight
-                        val sw = (w / FLUID_RENDER_SCALE).coerceAtLeast(1)
-                        val sh = (h / FLUID_RENDER_SCALE).coerceAtLeast(1)
-                        val placeable = measurable.measure(androidx.compose.ui.unit.Constraints.fixed(sw, sh))
-                        layout(w, h) {
-                            placeable.placeWithLayer(0, 0) {
-                                scaleX = w.toFloat() / sw
-                                scaleY = h.toFloat() / sh
-                                transformOrigin = androidx.compose.ui.graphics.TransformOrigin(0f, 0f)
-                                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
-                                    // Sigma from the FULL size, then scaled, so the blur matches the old look.
-                                    val sigma = fluidBlurSigma(w.toFloat(), h.toFloat(), extraBlur, lyricsBlurLevel) / FLUID_RENDER_SCALE
-                                    if (sigma != cachedSigma || cachedRenderEffect == null) {
-                                        cachedSigma = sigma
-                                        cachedRenderEffect = runCatching {
-                                            RenderEffect.createBlurEffect(sigma, sigma, Shader.TileMode.CLAMP).asComposeRenderEffect()
-                                        }.getOrNull()
-                                    }
-                                    renderEffect = cachedRenderEffect
-                                }
-                            }
-                        }
-                    }
+                    // Sigma from the FULL size, then scaled, so the blur matches the full-res look.
+                    .lowResBlurLayer { w, h, scale -> fluidBlurSigma(w.toFloat(), h.toFloat(), extraBlur, lyricsBlurLevel) / scale }
                     .drawBehind {
                         val cur = current ?: return@drawBehind
                         val prv = previous ?: cur

@@ -6,36 +6,57 @@ on:
     paths-ignore:
       - '**.md'
       - 'Screenshot/**'
-      - '**.yml'
   pull_request:
     branches: [ main, master ]
     paths-ignore:
       - '**.md'
       - 'Screenshot/**'
-      - '**.yml'
   workflow_dispatch:
+    inputs:
+      build_only:
+        description: Build the APK without running regression tests
+        type: boolean
+        default: false
+
+env:
+  CMAKE_BUILD_PARALLEL_LEVEL: ${{ vars.USE_BLACKSMITH != 'false' && '16' || '4' }}
+  GRADLE_MAX_WORKERS: ${{ vars.USE_BLACKSMITH != 'false' && '16' || '4' }}
+  GRADLE_HEAP: ${{ vars.USE_BLACKSMITH != 'false' && '-Xmx10g' || '-Xmx6g' }}
+  KOTLIN_HEAP: ${{ vars.USE_BLACKSMITH != 'false' && '-Xmx4g' || '-Xmx3g' }}
+  NINJA_STATUS: "[%f/%t %es] "
+  CCACHE_DIR: ${{ github.workspace }}/.ccache
+  CCACHE_MAXSIZE: 500M
+  CCACHE_COMPILERCHECK: content
+  CCACHE_BASEDIR: ${{ github.workspace }}
 
 jobs:
-  build:
-    name: Build Release APK
-    runs-on: ubuntu-latest
-    env:
-      SIGNING_KEY: ${{ secrets.SIGNING_KEY }}
-      ADDON_CLIENT_SECRET: ${{ secrets.ADDON_CLIENT_SECRET }}
-      RELEASE_STORE_PASSWORD: ${{ secrets.KEY_STORE_PASSWORD || secrets.RELEASE_STORE_PASSWORD }}
-      LASTWAVE_LYRICS_TOKEN: ${{ secrets.LASTWAVE_LYRICS_TOKEN }}
-      LASTWAVE_LYRICS_URL: ${{ secrets.LASTWAVE_LYRICS_URL }}
-
+  regression-tests:
+    name: Regression Unit Tests
+    if: ${{ !inputs.build_only && github.ref_name != 'feature/android-tv' && github.head_ref != 'feature/android-tv' && !startsWith(github.ref_name, 'feature/wear-os') && !startsWith(github.head_ref, 'feature/wear-os') }}
+    runs-on: ${{ vars.USE_BLACKSMITH != 'false' && 'blacksmith-16vcpu-ubuntu-2404' || 'ubuntu-latest' }}
     steps:
       - name: Checkout code
-        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 1
 
       - name: Set up JDK 17
         uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           java-version: '17'
           distribution: 'temurin'
-          cache: gradle
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          cache-read-only: ${{ github.event_name == 'pull_request' }}
+
+      - name: Cache Android build cache
+        uses: actions/cache@v4
+        with:
+          path: ~/.android/build-cache
+          key: ${{ runner.os }}-android-build-cache-${{ hashFiles('gradle/libs.versions.toml', '**/build.gradle.kts') }}
+          restore-keys: ${{ runner.os }}-android-build-cache-
 
       - name: Grant Gradle execute permission
         run: chmod +x gradlew
@@ -47,22 +68,71 @@ jobs:
           --tests 'com.lastwave.app.data.download.TrackDownloadTransferTest'
           --tests 'com.lastwave.app.data.download.DownloadPayloadValidationTest'
           --tests 'com.lastwave.app.data.music.AwaitSharedStreamTest'
+          --tests 'com.lastwave.app.data.music.YtMusicRecommendationsTest'
+          --tests 'com.lastwave.app.data.discover.*'
+          --tests 'com.lastwave.app.data.newreleases.*'
+          --tests 'com.lastwave.app.ui.feed.*'
+          --tests 'com.lastwave.app.ui.home.*'
+          --tests 'com.lastwave.app.data.repository.LocalStatsRepositoryTest'
+          --tests 'com.lastwave.app.data.repository.ArtworkAccentPickTest'
+          --tests 'com.lastwave.app.ui.search.*'
+          --tests 'com.lastwave.app.ui.theme.*'
+          --tests 'com.lastwave.app.data.local.*'
+          --tests 'com.lastwave.app.data.queue.*'
+          --tests 'com.lastwave.app.ui.stats.*'
+          --tests 'com.lastwave.app.data.generate.*'
+          --tests 'com.lastwave.app.ui.genres.*'
+          --tests 'com.lastwave.app.ui.player.QueueFeaturesTest'
+          --tests 'com.lastwave.app.playback.QueueDisplayNumbersTest'
+          --tests 'com.lastwave.app.playback.PlayNextOrderTest'
+          --tests 'com.lastwave.app.ui.generate.*'
           --tests 'com.lastwave.app.data.download.ClearAllDownloadsTest'
           --tests 'com.lastwave.app.data.download.AudioRestoreScanTest'
           --tests 'com.lastwave.app.data.download.Mp4FlacRemuxerTest'
           --tests 'com.lastwave.app.data.download.Fmp4IndexBuilderTest'
           --tests 'com.lastwave.app.playback.ChunkedRangeDataSourceTest'
+          --tests 'com.lastwave.app.playback.QualifiedListenTest'
           --tests 'com.lastwave.app.data.music.PlaybackCandidateRaceTest'
           --tests 'com.lastwave.app.playback.automix.*'
           --tests 'com.lastwave.app.data.scrobbler.*'
           --tests 'com.lastwave.app.data.repository.ScrobbleRepositoryTest'
           --tests 'com.lastwave.app.data.backup.BackupScrobblerCredentialsTest'
           --tests 'com.lastwave.app.ui.settings.SettingsClearAllDataTest'
-          --stacktrace
+          --tests 'com.lastwave.app.ui.wrapped.components.WrappedPaletteHueTest'
+          :core:testDebugUnitTest --tests 'com.lastwave.core.*'
+          -Dorg.gradle.jvmargs="${GRADLE_HEAP} -XX:+UseParallelGC -XX:MaxMetaspaceSize=1g"
+          -Dkotlin.daemon.jvmargs="${KOTLIN_HEAP} -XX:+UseParallelGC"
+          --parallel --build-cache --max-workers="${GRADLE_MAX_WORKERS}" --profile --stacktrace
+
+      - name: Print slowest Gradle tasks
+        if: always()
+        run: |
+          python3 - <<'PY'
+          import glob, os, re
+          reports = sorted(glob.glob("build/reports/profile/profile-*.html"))
+          if not reports:
+              raise SystemExit(0)
+          html = open(reports[-1], encoding="utf-8", errors="ignore").read()
+          m = re.search(r"<h2>Task Execution</h2>.*?<table>(.*?)</table>", html, re.S)
+          if not m:
+              raise SystemExit(0)
+          rows = re.findall(r"<tr>\s*<td[^>]*>(.*?)</td>\s*<td class=\"numeric\">(.*?)</td>", m.group(1), re.S)
+          tasks = []
+          for t, d in rows:
+              name = re.sub(r"<[^>]+>", "", t).strip()
+              if name.count(":") >= 2:
+                  tasks.append((name, d.strip()))
+          lines = ["### Top 10 Slowest Gradle Tasks (Tests)", ""] + [f"- `{t}`: **{d}**" for t, d in tasks[:10]]
+          print("\n".join(lines))
+          summary = os.environ.get("GITHUB_STEP_SUMMARY")
+          if summary:
+              with open(summary, "a", encoding="utf-8") as f:
+                  f.write("\n".join(lines) + "\n")
+          PY
 
       - name: Upload regression test results
-        if: always()
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: Download-regression-test-results
           path: |
@@ -71,16 +141,96 @@ jobs:
             app/build/automix-renders/
           if-no-files-found: ignore
 
+  build:
+    name: Build Release APK
+    runs-on: ${{ vars.USE_BLACKSMITH != 'false' && 'blacksmith-16vcpu-ubuntu-2404' || 'ubuntu-latest' }}
+    env:
+      SIGNING_KEY: ${{ secrets.SIGNING_KEY }}
+      SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
+      ADDON_CLIENT_SECRET: ${{ secrets.ADDON_CLIENT_SECRET }}
+      RELEASE_STORE_PASSWORD: ${{ secrets.KEY_STORE_PASSWORD || secrets.RELEASE_STORE_PASSWORD }}
+
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 1
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          java-version: '17'
+          distribution: 'temurin'
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          cache-read-only: ${{ github.event_name == 'pull_request' }}
+
+      - name: Cache Android build cache
+        uses: actions/cache@v4
+        with:
+          path: ~/.android/build-cache
+          key: ${{ runner.os }}-android-build-cache-${{ hashFiles('gradle/libs.versions.toml', '**/build.gradle.kts') }}
+          restore-keys: ${{ runner.os }}-android-build-cache-
+
+      - name: Setup ccache for NDK C/C++
+        uses: hendrikmuhs/ccache-action@v1.2
+        with:
+          key: ${{ runner.os }}-ndk-release
+          max-size: 500M
+          update-package-index: true
+
+      - name: Cache CMake/NDK .cxx build state
+        uses: actions/cache@v4
+        with:
+          path: |
+            app/.cxx
+            audio/decent-usb-audio-driver/.cxx
+          key: ${{ runner.os }}-cxx-release-${{ hashFiles('app/src/main/cpp/CMakeLists.txt', 'app/src/main/cpp/**/*.cpp', 'app/src/main/cpp/**/*.h', 'audio/decent-usb-audio-driver/src/main/jni/**', 'app/build.gradle.kts', 'audio/decent-usb-audio-driver/build.gradle.kts') }}
+
+      - name: Grant Gradle execute permission
+        run: chmod +x gradlew
+
       - name: Build Release APK
         env:
           ADDON_CLIENT_SECRET: ${{ secrets.ADDON_CLIENT_SECRET }}
-          LASTWAVE_LYRICS_TOKEN: ${{ secrets.LASTWAVE_LYRICS_TOKEN }}
-          LASTWAVE_LYRICS_URL: ${{ secrets.LASTWAVE_LYRICS_URL }}
           SIGNING_KEY: ${{ secrets.SIGNING_KEY }}
+          SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
           RELEASE_STORE_PASSWORD: ${{ secrets.KEY_STORE_PASSWORD || secrets.RELEASE_STORE_PASSWORD }}
           RELEASE_KEY_ALIAS: ${{ secrets.ALIAS || secrets.RELEASE_KEY_ALIAS || 'release_key' }}
           RELEASE_KEY_PASSWORD: ${{ secrets.KEY_PASSWORD || secrets.RELEASE_KEY_PASSWORD }}
-        run: ./gradlew assembleRelease --stacktrace
+        run: >-
+          ./gradlew :app:assembleRelease
+          -Dorg.gradle.jvmargs="${GRADLE_HEAP} -XX:+UseParallelGC -XX:MaxMetaspaceSize=1g"
+          -Dkotlin.daemon.jvmargs="${KOTLIN_HEAP} -XX:+UseParallelGC"
+          --parallel --build-cache --max-workers="${GRADLE_MAX_WORKERS}" --profile --stacktrace
+
+      - name: Print slowest Gradle tasks
+        if: always()
+        run: |
+          python3 - <<'PY'
+          import glob, os, re
+          reports = sorted(glob.glob("build/reports/profile/profile-*.html"))
+          if not reports:
+              raise SystemExit(0)
+          html = open(reports[-1], encoding="utf-8", errors="ignore").read()
+          m = re.search(r"<h2>Task Execution</h2>.*?<table>(.*?)</table>", html, re.S)
+          if not m:
+              raise SystemExit(0)
+          rows = re.findall(r"<tr>\s*<td[^>]*>(.*?)</td>\s*<td class=\"numeric\">(.*?)</td>", m.group(1), re.S)
+          tasks = []
+          for t, d in rows:
+              name = re.sub(r"<[^>]+>", "", t).strip()
+              if name.count(":") >= 2:
+                  tasks.append((name, d.strip()))
+          lines = ["### Top 10 Slowest Gradle Tasks (Release APK)", ""] + [f"- `{t}`: **{d}**" for t, d in tasks[:10]]
+          print("\n".join(lines))
+          summary = os.environ.get("GITHUB_STEP_SUMMARY")
+          if summary:
+              with open(summary, "a", encoding="utf-8") as f:
+                  f.write("\n".join(lines) + "\n")
+          PY
 
       - name: Stage Final APK
         id: prep_apk
@@ -100,7 +250,7 @@ jobs:
           fi
           ls -lh final_apk/
 
-      - name: Verify APK signature + publish checksum
+      - name: Verify APK signature
         run: |
           SDKROOT="${ANDROID_HOME:-$ANDROID_SDK_ROOT}"
           APKSIGNER=$(find "$SDKROOT/build-tools" -maxdepth 2 -name apksigner 2>/dev/null | head -n1)
@@ -113,12 +263,113 @@ jobs:
             done
             echo "All APK signatures valid."
           fi
-          (cd final_apk && sha256sum *.apk > SHA256SUMS.txt)
-          cat final_apk/SHA256SUMS.txt
 
       - name: Upload Release APK
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: LastWave-v${{ steps.prep_apk.outputs.version }}-APK
-          path: final_apk/*
+          path: final_apk/*.apk
           if-no-files-found: error
+
+  wear-tests:
+    name: Wear OS Targeted Tests & Emulator APKs
+    if: ${{ !inputs.build_only }}
+    runs-on: ${{ vars.USE_BLACKSMITH != 'false' && 'blacksmith-16vcpu-ubuntu-2404' || 'ubuntu-latest' }}
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 1
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          java-version: '17'
+          distribution: 'temurin'
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          cache-read-only: ${{ github.event_name == 'pull_request' }}
+
+      - name: Grant Gradle execute permission
+        run: chmod +x gradlew
+
+      - name: Run targeted Wear OS, core sync, and phone sync unit tests
+        run: >-
+          ./gradlew
+          :core:testDebugUnitTest --tests 'com.lastwave.core.sync.*'
+          :wear:testDebugUnitTest
+          :app:testDebugUnitTest --tests 'com.lastwave.app.sync.*'
+          -Dorg.gradle.jvmargs="${GRADLE_HEAP} -XX:+UseParallelGC -XX:MaxMetaspaceSize=1g"
+          -Dkotlin.daemon.jvmargs="${KOTLIN_HEAP} -XX:+UseParallelGC"
+          --parallel --build-cache --max-workers="${GRADLE_MAX_WORKERS}" --stacktrace
+
+      - name: Build Wear debug and instrumentation APKs
+        run: >-
+          ./gradlew :wear:assembleDebug :wear:assembleDebugAndroidTest
+          -Dorg.gradle.jvmargs="${GRADLE_HEAP} -XX:+UseParallelGC -XX:MaxMetaspaceSize=1g"
+          -Dkotlin.daemon.jvmargs="${KOTLIN_HEAP} -XX:+UseParallelGC"
+          --parallel --build-cache --max-workers="${GRADLE_MAX_WORKERS}" --stacktrace
+
+      - name: Upload Wear emulator APKs
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: wear-emulator-apks
+          path: |
+            wear/build/outputs/apk/debug/wear-debug.apk
+            wear/build/outputs/apk/androidTest/debug/wear-debug-androidTest.apk
+          if-no-files-found: error
+          retention-days: 1
+
+  wear-smoke:
+    name: Wear OS API 34 Emulator Smoke
+    needs: wear-tests
+    if: ${{ needs.wear-tests.result == 'success' }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 1
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          java-version: '17'
+          distribution: 'temurin'
+
+      - name: Download Wear emulator APKs
+        uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
+        with:
+          name: wear-emulator-apks
+          path: wear-emulator-apks
+
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Run Wear OS emulator smoke test
+        uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2
+        with:
+          api-level: 34
+          target: android-wear
+          arch: x86_64
+          profile: wearos_large_round
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -no-snapshot -no-boot-anim -noaudio
+          script: bash .github/scripts/wear-emulator-smoke.sh
+
+      - name: Upload Wear smoke diagnostics
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: wear-smoke-diagnostics
+          path: |
+            wear-instrumentation.txt
+            wear-logcat.txt
+            wear-window.xml
+          if-no-files-found: ignore

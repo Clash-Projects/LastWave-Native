@@ -6,8 +6,8 @@ import android.os.SystemClock
 import androidx.compose.animation.scaleIn
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.material.icons.filled.FastForward
-import androidx.compose.material.icons.filled.FastRewind
+import androidx.compose.material.icons.rounded.FastForward
+import androidx.compose.material.icons.rounded.FastRewind
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.unit.sp
@@ -16,9 +16,9 @@ import kotlinx.coroutines.Job
 import android.content.ContextWrapper
 import android.util.Log
 import android.view.SurfaceView
-import androidx.compose.material.icons.filled.MusicNote
-import androidx.compose.material.icons.filled.SmartDisplay
-import androidx.compose.material.icons.filled.ExpandMore
+import androidx.compose.material.icons.rounded.MusicNote
+import androidx.compose.material.icons.rounded.SmartDisplay
+import androidx.compose.material.icons.rounded.ExpandMore
 import androidx.compose.runtime.mutableDoubleStateOf
 import android.view.ViewGroup
 import android.widget.FrameLayout
@@ -52,19 +52,18 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Forward10
-import androidx.compose.material.icons.filled.Fullscreen
-import androidx.compose.material.icons.filled.FullscreenExit
-import androidx.compose.material.icons.filled.HighQuality
-import androidx.compose.material.icons.filled.Search
-import androidx.compose.material.icons.filled.Pause
-import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material.icons.filled.Replay10
-import androidx.compose.material.icons.filled.SmartDisplay
+import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.Forward10
+import androidx.compose.material.icons.rounded.Fullscreen
+import androidx.compose.material.icons.rounded.FullscreenExit
+import androidx.compose.material.icons.rounded.HighQuality
+import androidx.compose.material.icons.rounded.Search
+import androidx.compose.material.icons.rounded.Pause
+import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material.icons.rounded.Replay10
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.FilledTonalButton
@@ -137,9 +136,14 @@ import com.lastwave.app.data.video.extractYoutubeVideoId
 import com.lastwave.app.data.video.shouldPreloadVideo
 import com.lastwave.app.playback.MusicPlayer
 import com.lastwave.app.playback.PlayableTrack
+import com.lastwave.app.playback.PlaybackProgressState
 import com.lastwave.app.ui.common.EdgeToEdgeDialogWindow
 import com.lastwave.app.ui.common.ExpressiveLoadingIndicator
+import com.lastwave.app.ui.common.ExpressiveModalSheet
+import com.lastwave.app.ui.common.ExpressiveSegmentedOptionRow
+import com.lastwave.app.ui.common.GroupGap
 import com.lastwave.app.ui.common.adaptiveContentWidth
+import com.lastwave.app.ui.common.groupPositionFor
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -158,19 +162,21 @@ internal fun VideoCandidatePickerDialog(
     viewModel: SyncedVideoViewModel,
     track: PlayableTrack,
 ) {
+    val textContext = LocalContext.current
+
     val state by viewModel.videoPickerState.collectAsStateWithLifecycle()
     var videoLink by remember(track.title, track.artist) { mutableStateOf("") }
     when (val picker = state) {
         VideoPickerUiState.Hidden -> Unit
         VideoPickerUiState.Loading -> AlertDialog(
             onDismissRequest = viewModel::dismissVideoPicker,
-            title = { Text("Find the right video") },
+            title = { Text(textContext.getString(R.string.player_find_the_right_video)) },
             text = {
                 Column {
                     Row(verticalAlignment = Alignment.CenterVertically) {
                         CircularProgressIndicator(modifier = Modifier.size(22.dp), strokeWidth = 2.dp)
                         Spacer(Modifier.width(12.dp))
-                        Text("Searching YouTube for ${track.title}…")
+                        Text(textContext.getString(R.string.player_searching_youtube_for_value, (track.title).toString()))
                     }
                     Spacer(Modifier.height(12.dp))
                     VideoLinkInput(
@@ -180,80 +186,73 @@ internal fun VideoCandidatePickerDialog(
                     )
                 }
             },
-            confirmButton = { TextButton(onClick = viewModel::dismissVideoPicker) { Text("Cancel") } },
+            confirmButton = { TextButton(onClick = viewModel::dismissVideoPicker) { Text(textContext.getString(R.string.common_cancel)) } },
         )
         is VideoPickerUiState.Error -> AlertDialog(
             onDismissRequest = viewModel::dismissVideoPicker,
-            title = { Text("Video search failed") },
+            title = { Text(textContext.getString(R.string.player_video_search_failed)) },
             text = { Text(picker.message) },
-            confirmButton = { TextButton(onClick = viewModel::dismissVideoPicker) { Text("OK") } },
+            confirmButton = { TextButton(onClick = viewModel::dismissVideoPicker) { Text(textContext.getString(R.string.pl_scrobble_auth_ok)) } },
         )
-        is VideoPickerUiState.Results -> AlertDialog(
-            onDismissRequest = viewModel::dismissVideoPicker,
-            title = { Text("Choose a video") },
-            text = {
-                Column {
+        is VideoPickerUiState.Results -> ExpressiveModalSheet(
+            title = textContext.getString(R.string.player_choose_a_video),
+            subtitle = textContext.getString(R.string.video_pick_hint, (track.title).toString()),
+            icon = Icons.Rounded.SmartDisplay,
+            onDismiss = viewModel::dismissVideoPicker,
+        ) {
+            Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+                VideoLinkInput(
+                    videoLink = videoLink,
+                    onVideoLinkChange = { videoLink = it },
+                    onUseLink = { viewModel.selectVideoUrl(videoLink) },
+                )
+                if (picker.candidates.isEmpty()) {
                     Text(
-                        "Pick the correct upload for ${track.title}. Your choice is saved for this song.",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        textContext.getString(R.string.video_no_match_hint),
+                        style = MaterialTheme.typography.bodyMedium,
                     )
-                    Spacer(Modifier.height(10.dp))
-                    VideoLinkInput(
-                        videoLink = videoLink,
-                        onVideoLinkChange = { videoLink = it },
-                        onUseLink = { viewModel.selectVideoUrl(videoLink) },
-                    )
-                    Spacer(Modifier.height(4.dp))
-                    if (picker.candidates.isEmpty()) {
-                        Text(
-                            "No likely matches found. Paste the exact YouTube link above.",
-                            style = MaterialTheme.typography.bodyMedium,
-                        )
-                    } else {
-                        LazyColumn(modifier = Modifier.height(320.dp)) {
-                            items(picker.candidates, key = { it.videoId }) { candidate ->
-                                Surface(
-                                    onClick = { viewModel.selectVideo(candidate) },
-                                    shape = RoundedCornerShape(12.dp),
-                                    color = if (candidate.videoId == picker.savedVideoId) {
-                                        MaterialTheme.colorScheme.secondaryContainer
-                                    } else Color.Transparent,
-                                    modifier = Modifier.fillMaxWidth(),
-                                ) {
-                                    Column(modifier = Modifier.padding(horizontal = 12.dp, vertical = 10.dp)) {
-                                        Text(
-                                            candidate.title,
-                                            style = MaterialTheme.typography.bodyMedium,
-                                            fontWeight = FontWeight.SemiBold,
-                                            maxLines = 2,
-                                            overflow = TextOverflow.Ellipsis,
-                                        )
-                                        Text(
-                                            buildString {
-                                                append(candidate.channel)
-                                                candidate.durationSeconds?.let { append(" • ").append(formatTime(it * 1_000L)) }
-                                                append(" • likely match")
-                                            },
-                                            style = MaterialTheme.typography.bodySmall,
-                                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                            maxLines = 1,
-                                            overflow = TextOverflow.Ellipsis,
-                                        )
-                                    }
-                                }
+                } else {
+                    LazyColumn(
+                        modifier = Modifier.fillMaxWidth().height(320.dp),
+                        verticalArrangement = Arrangement.spacedBy(GroupGap),
+                    ) {
+                        itemsIndexed(picker.candidates, key = { _, it -> it.videoId }) { index, candidate ->
+                            val details = buildString {
+                                append(candidate.channel)
+                                candidate.durationSeconds?.let { append(" • ").append(formatTime(it * 1_000L)) }
+                                append(textContext.getString(R.string.player_likely_match))
                             }
+                            ExpressiveSegmentedOptionRow(
+                                selected = candidate.videoId == picker.savedVideoId,
+                                position = groupPositionFor(index, picker.candidates.size),
+                                title = candidate.title,
+                                subtitle = details,
+                                onClick = { viewModel.selectVideo(candidate) },
+                            )
                         }
                     }
                 }
-            },
-            confirmButton = {
-                Row {
-                    TextButton(onClick = viewModel::clearVideoOverride) { Text("Use automatic") }
-                    TextButton(onClick = viewModel::dismissVideoPicker) { Text("Close") }
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    FilledTonalButton(
+                        onClick = viewModel::clearVideoOverride,
+                        shape = CircleShape,
+                        modifier = Modifier.weight(1f).height(48.dp),
+                    ) {
+                        Text(textContext.getString(R.string.pl_use_automatic))
+                    }
+                    TextButton(
+                        onClick = viewModel::dismissVideoPicker,
+                        shape = CircleShape,
+                        modifier = Modifier.height(48.dp),
+                    ) {
+                        Text(textContext.getString(R.string.common_close))
+                    }
                 }
-            },
-        )
+            }
+        }
     }
 }
 
@@ -263,6 +262,8 @@ internal fun VideoLinkInput(
     onVideoLinkChange: (String) -> Unit,
     onUseLink: () -> Unit,
 ) {
+    val textContext = LocalContext.current
+
     val pastedVideoId = extractYoutubeVideoId(videoLink)
     Column(modifier = Modifier.fillMaxWidth()) {
         OutlinedTextField(
@@ -270,24 +271,23 @@ internal fun VideoLinkInput(
             onValueChange = onVideoLinkChange,
             modifier = Modifier.fillMaxWidth(),
             singleLine = true,
-            label = { Text("YouTube video link or ID") },
+            label = { Text(textContext.getString(R.string.player_youtube_video_link_or_id)) },
             placeholder = { Text("https://youtu.be/…") },
             supportingText = {
-                Text(if (pastedVideoId == null) "Paste a YouTube link or 11-character video ID" else "Video ID: $pastedVideoId")
+                Text(if (pastedVideoId == null) textContext.getString(R.string.video_link_hint) else textContext.getString(R.string.player_video_id_value, (pastedVideoId).toString()))
             },
         )
         TextButton(
             onClick = onUseLink,
             enabled = pastedVideoId != null,
             modifier = Modifier.align(Alignment.End),
-        ) { Text("Use this link") }
+        ) { Text(textContext.getString(R.string.player_use_this_link)) }
     }
 }
 
 @Composable
 internal fun VideoTimelineRow(
-    currentPosition: Long,
-    durationMs: Long,
+    progress: () -> PlaybackProgressState,
     isUserScrubbing: Boolean,
     scrubProgress: Float,
     onScrubChange: (Float) -> Unit,
@@ -295,6 +295,9 @@ internal fun VideoTimelineRow(
     onToggleFullscreen: () -> Unit,
     isFullscreen: Boolean,
 ) {
+    // Read here, not by the caller: the whole video dialog recomposed on every progress tick.
+    val durationMs = progress().durationMs
+    val currentPosition = if (isUserScrubbing) (scrubProgress * durationMs).toLong() else progress().positionMs
     val durationSafe = durationMs.coerceAtLeast(1L)
     val sliderValue = if (isUserScrubbing) scrubProgress else (currentPosition.toFloat() / durationSafe).coerceIn(0f, 1f)
 
@@ -333,7 +336,7 @@ internal fun VideoTimelineRow(
             modifier = Modifier.size(34.dp),
         ) {
             Icon(
-                imageVector = if (isFullscreen) Icons.Filled.FullscreenExit else Icons.Filled.Fullscreen,
+                imageVector = if (isFullscreen) Icons.Rounded.FullscreenExit else Icons.Rounded.Fullscreen,
                 contentDescription = if (isFullscreen) stringResource(R.string.video_exit_fullscreen) else stringResource(R.string.video_enter_fullscreen),
                 tint = if (isFullscreen) Color.White else MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -348,127 +351,56 @@ internal fun VideoQualityDialog(
     onSelectQuality: (Int?) -> Unit,
     onDismiss: () -> Unit,
 ) {
-    Dialog(onDismissRequest = onDismiss) {
-        Surface(
-            shape = RoundedCornerShape(24.dp),
-            color = MaterialTheme.colorScheme.surfaceContainerHigh,
-            tonalElevation = 8.dp,
-            modifier = Modifier
-                .fillMaxWidth(0.92f)
-                .adaptiveContentWidth(maxWidth = 380.dp),
+    val textContext = LocalContext.current
+    val isAutoSelected = selectedHeight == null || selectedHeight <= 0
+    val heights = bundle.availableStreams
+        .mapNotNull { it.height }
+        .distinct()
+        .sortedDescending()
+    val totalCount = 1 + heights.size
+
+    ExpressiveModalSheet(
+        title = stringResource(R.string.video_quality_title),
+        icon = Icons.Rounded.HighQuality,
+        onDismiss = onDismiss,
+    ) {
+        LazyColumn(
+            modifier = Modifier.fillMaxWidth().weight(1f, fill = false),
+            verticalArrangement = Arrangement.spacedBy(GroupGap),
         ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(vertical = 18.dp, horizontal = 18.dp),
-            ) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Icon(
-                        imageVector = Icons.Filled.HighQuality,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.size(24.dp),
-                    )
-                    Spacer(Modifier.width(10.dp))
-                    Text(
-                        text = stringResource(R.string.video_quality_title),
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onSurface,
-                    )
-                }
-
-                Spacer(Modifier.height(14.dp))
-
-                val isAutoSelected = selectedHeight == null || selectedHeight <= 0
-                QualityOptionRow(
-                    label = stringResource(R.string.video_quality_auto_recommended),
-                    subtitle = "${bundle.defaultStream.displayQuality} • Best for smooth sync",
-                    isSelected = isAutoSelected,
+            item(key = "auto") {
+                ExpressiveSegmentedOptionRow(
+                    selected = isAutoSelected,
+                    position = groupPositionFor(0, totalCount),
+                    title = stringResource(R.string.video_quality_auto_recommended),
+                    subtitle = textContext.getString(R.string.player_value_best_for_smooth_sync, (bundle.defaultStream.displayQuality).toString()),
+                    badge = "AUTO",
                     onClick = {
                         onSelectQuality(null)
                         onDismiss()
                     },
                 )
-
-                Spacer(Modifier.height(4.dp))
-
-                val heights = bundle.availableStreams
-                    .mapNotNull { it.height }
-                    .distinct()
-                    .sortedDescending()
-
-                LazyColumn(modifier = Modifier.weight(1f, fill = false)) {
-                    items(heights) { h ->
-                        val isSelected = !isAutoSelected && selectedHeight == h
-                        val stream = bundle.availableStreams.firstOrNull { it.height == h }
-                        val label = stream?.displayQuality ?: "${h}p"
-                        val subtitle = when {
-                            h >= 2160 -> "Ultra HD 4K"
-                            h >= 1440 -> "Quad HD 2K"
-                            h >= 1080 -> "Full HD"
-                            h >= 720 -> "High Definition"
-                            else -> "Standard Definition"
-                        }
-                        QualityOptionRow(
-                            label = label,
-                            subtitle = subtitle,
-                            isSelected = isSelected,
-                            onClick = {
-                                onSelectQuality(h)
-                                onDismiss()
-                            },
-                        )
-                    }
-                }
             }
-        }
-    }
-}
-
-@Composable
-internal fun QualityOptionRow(
-    label: String,
-    subtitle: String? = null,
-    isSelected: Boolean,
-    onClick: () -> Unit,
-) {
-    Surface(
-        onClick = onClick,
-        shape = RoundedCornerShape(14.dp),
-        color = if (isSelected) MaterialTheme.colorScheme.primaryContainer else Color.Transparent,
-        modifier = Modifier.fillMaxWidth(),
-    ) {
-        Row(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 14.dp, vertical = 10.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            Column(modifier = Modifier.weight(1f)) {
-                Text(
-                    text = label,
-                    style = MaterialTheme.typography.bodyMedium,
-                    fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
-                    color = if (isSelected) MaterialTheme.colorScheme.onPrimaryContainer else MaterialTheme.colorScheme.onSurface,
-                )
-                if (subtitle != null) {
-                    Text(
-                        text = subtitle,
-                        style = MaterialTheme.typography.labelSmall,
-                        color = if (isSelected) MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.8f) else MaterialTheme.colorScheme.onSurfaceVariant,
-                    )
+            itemsIndexed(heights, key = { _, h -> h }) { index, h ->
+                val isSelected = !isAutoSelected && selectedHeight == h
+                val stream = bundle.availableStreams.firstOrNull { it.height == h }
+                val label = stream?.displayQuality ?: "${h}p"
+                val subtitle = when {
+                    h >= 2160 -> textContext.getString(R.string.player_ultra_hd_4k)
+                    h >= 1440 -> textContext.getString(R.string.player_quad_hd_2k)
+                    h >= 1080 -> textContext.getString(R.string.player_full_hd)
+                    h >= 720 -> textContext.getString(R.string.player_high_definition)
+                    else -> textContext.getString(R.string.player_standard_definition)
                 }
-            }
-            if (isSelected) {
-                Icon(
-                    imageVector = Icons.Filled.Check,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.size(20.dp),
+                ExpressiveSegmentedOptionRow(
+                    selected = isSelected,
+                    position = groupPositionFor(index + 1, totalCount),
+                    title = label,
+                    subtitle = subtitle,
+                    onClick = {
+                        onSelectQuality(h)
+                        onDismiss()
+                    },
                 )
             }
         }

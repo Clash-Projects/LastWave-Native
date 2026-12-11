@@ -1,77 +1,11 @@
 package com.lastwave.app.ui.settings
 
-import androidx.compose.material3.HorizontalDivider
-
-import androidx.activity.compose.BackHandler
-import androidx.compose.animation.AnimatedContent
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInHorizontally
-import androidx.compose.animation.slideOutHorizontally
-import androidx.compose.animation.togetherWith
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.expandVertically
-import androidx.compose.animation.shrinkVertically
-import androidx.compose.animation.core.FastOutSlowInEasing
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.animation.core.tween
-import androidx.compose.foundation.text.KeyboardActions
-import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Vibration
-import com.lastwave.app.data.local.musicHapticsConfig
-import com.lastwave.app.playback.haptics.MusicHapticsConfig
-import com.lastwave.app.playback.haptics.MusicHapticsEngineMode
-import com.lastwave.app.playback.haptics.MusicHapticsIntensity
-import com.lastwave.app.playback.haptics.MusicHapticsMode
-import com.lastwave.app.ui.player.QualityGlyphs
-import androidx.compose.material.icons.filled.Android
-import androidx.compose.material.icons.filled.Group
-import androidx.compose.material.icons.filled.Search
-import androidx.compose.material.icons.filled.SearchOff
-import androidx.compose.material.icons.filled.FolderOpen
-import com.lastwave.app.ui.jam.LastWaveJamSheet
-import com.lastwave.app.ui.jam.LastWaveJamViewModel
-import androidx.compose.material3.IconButton
-import androidx.compose.material3.OutlinedTextField
-import androidx.compose.material3.OutlinedTextFieldDefaults
-import androidx.compose.runtime.saveable.rememberSaveable
-import androidx.compose.ui.focus.FocusRequester
-import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.platform.LocalFocusManager
-import androidx.compose.ui.text.AnnotatedString
-import androidx.compose.ui.text.SpanStyle
-import androidx.compose.ui.text.buildAnnotatedString
-import androidx.compose.ui.text.input.ImeAction
-import androidx.compose.ui.text.withStyle
-import com.lastwave.app.ui.common.HeaderActionIcon
-import android.content.Intent
-import android.net.Uri
-import androidx.activity.compose.rememberLauncherForActivityResult
-import androidx.activity.result.contract.ActivityResultContracts
-import androidx.compose.animation.animateContentSize
-import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.animateDpAsState
-import androidx.compose.animation.core.animateFloatAsState
-import androidx.compose.animation.core.spring
-import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.LocalIndication
-import androidx.compose.foundation.interaction.MutableInteractionSource
-import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.layout.Arrangement
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.FlowRow
-import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
@@ -81,192 +15,76 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyListState
-import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.lazy.rememberLazyListState
-import androidx.compose.foundation.relocation.BringIntoViewRequester
-import androidx.compose.foundation.relocation.bringIntoViewRequester
-import androidx.compose.ui.composed
-import androidx.compose.ui.graphics.Shape
-import kotlinx.coroutines.delay
-import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowForwardIos
-import androidx.compose.material.icons.automirrored.filled.Send
-import androidx.compose.material.icons.filled.Album
-import androidx.compose.material.icons.filled.ArrowBack
-import androidx.compose.material.icons.filled.Backup
-import androidx.compose.material.icons.filled.Bolt
-import androidx.compose.material.icons.filled.Check
-import com.lastwave.app.util.BatteryOptimizationHelper
-import androidx.compose.material.icons.filled.Code
-import androidx.compose.material.icons.filled.ChevronRight
-import androidx.compose.material.icons.filled.CloudDownload
-import androidx.compose.material.icons.filled.CloudSync
-import androidx.compose.material.icons.filled.Colorize
-import androidx.compose.material.icons.filled.Contrast
-import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.Download
-import androidx.compose.material.icons.filled.Favorite
-import androidx.compose.material.icons.filled.FilterTiltShift
-import androidx.compose.material.icons.filled.KeyboardArrowDown
-import androidx.compose.material.icons.filled.Key
-import androidx.compose.material.icons.filled.Public
-import androidx.compose.material.icons.filled.Apps
-import androidx.compose.material.icons.filled.AutoAwesome
-import androidx.compose.material.icons.filled.BubbleChart
-import androidx.compose.material.icons.filled.GraphicEq
-import androidx.compose.material.icons.filled.Headphones
-import androidx.compose.material.icons.filled.Group
-import androidx.compose.material.icons.filled.Dashboard
-import androidx.compose.material.icons.filled.Lyrics
-import androidx.compose.material.icons.filled.Mic
-import androidx.compose.material.icons.filled.NotificationsActive
-import androidx.compose.material.icons.filled.Waves
-import com.lastwave.app.data.local.LyricsProvider
-import com.lastwave.app.data.local.RecommendationSource
-import com.lastwave.app.ui.player.LyricsOffsetDialog
-import com.lastwave.app.ui.player.LyricsSizeDialog
-import androidx.compose.material.icons.filled.FormatSize
-import kotlin.math.roundToInt
-import androidx.compose.material.icons.filled.Timer
-import androidx.compose.material.icons.filled.Translate
-import androidx.compose.material.icons.filled.Logout
-import androidx.compose.material.icons.filled.Palette
-import androidx.compose.material.icons.filled.RestartAlt
-import androidx.compose.material.icons.filled.HighQuality
-import androidx.compose.material.icons.filled.Tune
-import androidx.compose.material.icons.filled.Usb
-import androidx.compose.material.icons.filled.SpeakerPhone
-import androidx.compose.material.icons.filled.TextFields
-import androidx.compose.material.icons.filled.VolumeUp
-import androidx.compose.material.icons.filled.Language
-import androidx.compose.material.icons.filled.Visibility
-import androidx.compose.material.icons.filled.VisibilityOff
-import androidx.compose.material.icons.filled.PlayCircle
-import androidx.compose.material.icons.filled.SmartDisplay
-import androidx.compose.material.icons.filled.StopCircle
-import androidx.compose.material.icons.filled.SwitchAccount
-import androidx.compose.material.icons.filled.History
-import androidx.compose.material.icons.filled.QueueMusic
-import androidx.compose.material.icons.filled.FileDownload
-import androidx.compose.material.icons.filled.FormatListBulleted
-import androidx.compose.material.icons.filled.Extension
-import androidx.compose.material3.AlertDialog
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Card
-import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.Checkbox
-import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.ExpandMore
+import androidx.compose.material.icons.rounded.GraphicEq
+import androidx.compose.material.icons.rounded.Headphones
+import androidx.compose.material.icons.rounded.RestartAlt
+import androidx.compose.material3.DropdownMenu
+import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
-import androidx.compose.material3.FilterChip
-import androidx.compose.foundation.combinedClickable
-import androidx.compose.foundation.layout.widthIn
-import androidx.compose.material.icons.filled.Info
-import androidx.compose.runtime.CompositionLocalProvider
-import androidx.compose.runtime.staticCompositionLocalOf
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
-import androidx.compose.ui.platform.LocalHapticFeedback
-import androidx.compose.ui.draw.blur
-import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
 import androidx.compose.material3.FilledTonalButton
-import androidx.compose.material3.FilledTonalIconButton
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
-import androidx.compose.material3.OutlinedButton
-import androidx.compose.material3.Slider
 import androidx.compose.material3.Surface
-import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Switch
-import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberUpdatedState
+import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.scale
 import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.vector.ImageVector
-import androidx.compose.ui.graphics.painter.Painter
-import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.colorResource
-import androidx.compose.ui.res.painterResource
-import androidx.compose.ui.res.stringResource
-import com.lastwave.app.data.local.AppLanguage
-import com.lastwave.app.data.local.nativeDisplayName
-import com.lastwave.app.data.lyrics.TRANSLATION_LANGUAGES
-import com.lastwave.app.data.lyrics.translationLanguageName
-import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.text.style.TextOverflow
-import androidx.compose.ui.text.style.TextAlign
-import androidx.compose.ui.unit.dp
-import androidx.compose.ui.unit.sp
-import androidx.hilt.navigation.compose.hiltViewModel
-import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.compose.foundation.gestures.detectVerticalDragGestures
-import androidx.compose.foundation.horizontalScroll
-import androidx.compose.foundation.rememberScrollState
-import androidx.compose.foundation.verticalScroll
-import androidx.compose.foundation.layout.WindowInsets
-import androidx.compose.foundation.layout.statusBars
-import androidx.compose.foundation.layout.statusBarsPadding
-import androidx.compose.foundation.Canvas
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathEffect
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.input.pointer.pointerInput
-import java.util.Locale
-
-import com.lastwave.app.ui.player.LocalMiniPlayerScrollClearance
+import androidx.compose.ui.platform.LocalHapticFeedback
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.ProgressBarRangeInfo
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.disabled
+import androidx.compose.ui.semantics.progressBarRangeInfo
+import androidx.compose.ui.semantics.semantics
+import androidx.compose.ui.semantics.setProgress
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
+import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.lastwave.app.R
-import com.lastwave.app.data.local.AccentMode
-import com.lastwave.app.data.local.ThemeMode
-import com.lastwave.app.data.local.AppIcon
 import com.lastwave.app.data.local.EQ_BAND_FREQS_HZ
 import com.lastwave.app.data.local.EQ_MAX_GAIN_DB
 import com.lastwave.app.data.local.EqualizerPresets
 import com.lastwave.app.data.local.EqualizerSettings
-import com.lastwave.app.playback.ClarityPresets
-import com.lastwave.app.playback.LoudnessMode
 import com.lastwave.app.data.local.eqBandLabel
 import com.lastwave.app.ui.common.ConnectedButtonGroup
 import com.lastwave.app.ui.common.ConnectedButtonItem
-import com.lastwave.app.ui.common.ExpressiveHeader
-import com.lastwave.app.ui.common.safeDrawingBottomPadding
-import com.lastwave.app.ui.common.safeHorizontalContentPadding
 import com.lastwave.app.ui.common.adaptiveContentWidth
-import com.lastwave.app.ui.theme.ExpressivePillShape
-import androidx.compose.material.icons.filled.BrightnessAuto
-import androidx.compose.material.icons.filled.LightMode
-import androidx.compose.material.icons.filled.DarkMode
-import kotlin.math.roundToInt
-import kotlin.math.roundToLong
-
-
-// -- Experimental 15-band equalizer (Settings → Experimental → Equalizer) --
+import com.lastwave.app.ui.common.safeDrawingBottomPadding
 
 internal const val EQ_MAX_DB = EQ_MAX_GAIN_DB
 
@@ -318,7 +136,7 @@ internal fun EqualizerCurveGraph(
                 strokeWidth = 1.5.dp.toPx(),
                 pathEffect = PathEffect.dashPathEffect(floatArrayOf(8f, 8f), 0f),
             )
-            // +8 dB line
+            // Upper gain limit
             drawLine(
                 color = gridColor,
                 start = Offset(paddingX, topY),
@@ -326,7 +144,7 @@ internal fun EqualizerCurveGraph(
                 strokeWidth = 1.dp.toPx(),
                 pathEffect = PathEffect.dashPathEffect(floatArrayOf(4f, 6f), 0f),
             )
-            // -8 dB line
+            // Lower gain limit
             drawLine(
                 color = gridColor,
                 start = Offset(paddingX, bottomY),
@@ -421,14 +239,30 @@ internal fun EqualizerCurveGraph(
     }
 }
 
-/**
- * 100% natural, native Material 3 Equalizer:
- * - Edge-to-edge layout with status bar and navigation bar insets protection
- * - Live dynamic Bézier Spline frequency response visualizer
- * - Hardware acoustic fader board with real-time numeric dB readouts and 0 dB center detent haptics
- * - Standard ISO center frequencies
- */
-@OptIn(ExperimentalMaterial3Api::class, ExperimentalLayoutApi::class)
+@Composable
+internal fun EqualizerDialog(
+    onDismiss: () -> Unit,
+    onOpenAutoEq: () -> Unit,
+    viewModel: SettingsViewModel = hiltViewModel(),
+) {
+    val equalizer by viewModel.equalizer.collectAsStateWithLifecycle()
+    val misc by viewModel.misc.collectAsStateWithLifecycle()
+    EqualizerSheet(
+        eq = equalizer,
+        onDismiss = onDismiss,
+        onSetEnabled = viewModel::setEqualizerEnabled,
+        onPickPreset = viewModel::applyEqPreset,
+        onBandPreview = viewModel::previewEqBandGain,
+        onBandChange = viewModel::setEqBandGain,
+        onOpenAutoEq = onOpenAutoEq,
+        onSavePreset = viewModel::saveEqPreset,
+        onRenamePreset = viewModel::renameEqPreset,
+        onDeletePreset = viewModel::deleteEqPreset,
+        isBitPerfectEnabled = misc.isBitPerfectEnabled,
+    )
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 internal fun EqualizerSheet(
     eq: EqualizerSettings,
@@ -441,365 +275,92 @@ internal fun EqualizerSheet(
     onSavePreset: (String) -> Unit = {},
     onRenamePreset: (String, String) -> Unit = { _, _ -> },
     onDeletePreset: (String) -> Unit = {},
+    isBitPerfectEnabled: Boolean = false,
 ) {
     val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
-    /** Name dialog: null closed, "" saving a new preset, otherwise renaming that preset. */
     var nameDialogFor by remember { mutableStateOf<String?>(null) }
     var deleteConfirmFor by remember { mutableStateOf<String?>(null) }
-    val haptic = androidx.compose.ui.platform.LocalHapticFeedback.current
-
+    var presetMenuOpen by remember { mutableStateOf(false) }
+    var bandGroup by rememberSaveable { mutableStateOf(0) }
     var gains by remember(eq.gainsDb) {
-        mutableStateOf(
-            FloatArray(EQ_BAND_FREQS_HZ.size) { index ->
-                eq.gainsDb.getOrNull(index)
-                    ?.takeIf { it.isFinite() }
-                    ?.coerceIn(-EQ_MAX_DB, EQ_MAX_DB)
-                    ?: 0f
-            },
-        )
+        mutableStateOf(FloatArray(EQ_BAND_FREQS_HZ.size) { index ->
+            eq.gainsDb.getOrNull(index)?.takeIf { it.isFinite() }?.coerceIn(-EQ_MAX_DB, EQ_MAX_DB) ?: 0f
+        })
     }
 
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
-        shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
-        containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
-        dragHandle = {
-            Surface(
-                shape = RoundedCornerShape(50),
-                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f),
-                modifier = Modifier
-                    .padding(top = 12.dp, bottom = 8.dp)
-                    .size(width = 36.dp, height = 4.dp),
-            ) {}
-        },
+        shape = RoundedCornerShape(topStart = 32.dp, topEnd = 32.dp),
+        containerColor = MaterialTheme.colorScheme.surface,
     ) {
         Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .adaptiveContentWidth(maxWidth = 640.dp)
-                .align(Alignment.CenterHorizontally)
-                .statusBarsPadding()
+            modifier = Modifier.fillMaxWidth().adaptiveContentWidth(maxWidth = 640.dp)
+                .align(Alignment.CenterHorizontally).statusBarsPadding()
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = 20.dp)
-                .padding(bottom = 32.dp + safeDrawingBottomPadding()),
-            verticalArrangement = Arrangement.spacedBy(16.dp),
+                .padding(horizontal = 20.dp).padding(bottom = 24.dp + safeDrawingBottomPadding()),
+            verticalArrangement = Arrangement.spacedBy(20.dp),
         ) {
-            // Header Row
-            Row(
-                modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.SpaceBetween,
-            ) {
-                Row(verticalAlignment = Alignment.CenterVertically) {
-                    Box(
-                        modifier = Modifier
-                            .size(44.dp)
-                            .clip(RoundedCornerShape(14.dp))
-                            .background(MaterialTheme.colorScheme.primaryContainer),
-                        contentAlignment = Alignment.Center,
-                    ) {
-                        Icon(
-                            Icons.Filled.GraphicEq,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                            modifier = Modifier.size(24.dp),
-                        )
-                    }
-                    Spacer(Modifier.width(14.dp))
-                    Column {
-                        Text(
-                            "Equalizer",
-                            style = MaterialTheme.typography.titleLarge,
-                            fontWeight = FontWeight.Bold,
-                        )
-                        Text(
-                            "15-band hardware acoustic tuning",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            maxLines = 1,
-                        )
-                    }
+            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
+                Column(Modifier.weight(1f)) {
+                    Text("Equalizer", style = MaterialTheme.typography.headlineMedium, fontWeight = FontWeight.Bold)
+                    Text("Shape your sound", style = MaterialTheme.typography.bodyLarge,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant)
                 }
-
-                TextButton(
-                    onClick = {
-                        haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.ContextClick)
-                        onPickPreset(EqualizerPresets.FLAT.name)
-                    },
-                    enabled = eq.enabled,
-                ) {
-                    Icon(Icons.Filled.RestartAlt, contentDescription = null, modifier = Modifier.size(16.dp))
-                    Spacer(Modifier.width(4.dp))
-                    Text(stringResource(R.string.set_eq_reset), style = MaterialTheme.typography.labelMedium)
-                }
+                Switch(checked = eq.enabled, onCheckedChange = onSetEnabled)
             }
-
-            // Mode Switcher: 15-Band Graphic vs AutoEQ / Parametric EQ
-            Surface(
-                shape = RoundedCornerShape(16.dp),
-                color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                modifier = Modifier.fillMaxWidth(),
-            ) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(4.dp),
-                    horizontalArrangement = Arrangement.spacedBy(4.dp),
-                ) {
-                    Surface(
-                        shape = RoundedCornerShape(12.dp),
-                        color = MaterialTheme.colorScheme.primaryContainer,
-                        modifier = Modifier.weight(1f),
-                    ) {
-                        Row(
-                            modifier = Modifier.padding(vertical = 10.dp, horizontal = 12.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.Center,
-                        ) {
-                            Icon(
-                                Icons.Filled.GraphicEq,
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                                modifier = Modifier.size(16.dp),
-                            )
-                            Spacer(Modifier.width(8.dp))
-                            Text(
-                                "15-Band Graphic",
-                                style = MaterialTheme.typography.labelLarge,
-                                fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.onPrimaryContainer,
-                            )
-                        }
-                    }
-
-                    Surface(
-                        shape = RoundedCornerShape(12.dp),
-                        color = Color.Transparent,
-                        modifier = Modifier
-                            .weight(1f)
-                            .clickable(onClick = {
-                                haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.TextHandleMove)
-                                onOpenAutoEq()
-                            }),
-                    ) {
-                        Row(
-                            modifier = Modifier.padding(vertical = 10.dp, horizontal = 12.dp),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.Center,
-                        ) {
-                            Icon(
-                                Icons.Filled.Headphones,
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                modifier = Modifier.size(16.dp),
-                            )
-                            Spacer(Modifier.width(8.dp))
-                            Text(
-                                "AutoEQ / PEQ",
-                                style = MaterialTheme.typography.labelLarge,
-                                fontWeight = FontWeight.Medium,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        }
-                    }
-                }
+            if (isBitPerfectEnabled) {
+                Text(
+                    "Bit-Perfect Mode bypasses EQ processing. Turn it off in Audio & Playback to hear these adjustments.",
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                )
             }
-
-            // Master On/Off Switch Card
-            Surface(
-                shape = RoundedCornerShape(20.dp),
-                color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                tonalElevation = 2.dp,
-                modifier = Modifier.fillMaxWidth(),
-            ) {
-                Row(
-                    modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp).fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    Column(Modifier.weight(1f)) {
-                        Text(stringResource(R.string.set_eq_enable), style = MaterialTheme.typography.bodyLarge, fontWeight = FontWeight.Medium)
-                        Text(
-                            if (eq.enabled) "Shaping your music in real-time" else "Off \u2014 original audio passes through",
-                            style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            maxLines = 2,
-                        )
-                    }
-                    Switch(
-                        checked = eq.enabled,
-                        onCheckedChange = { enabled ->
-                            haptic.performHapticFeedback(if (enabled) androidx.compose.ui.hapticfeedback.HapticFeedbackType.ToggleOn else androidx.compose.ui.hapticfeedback.HapticFeedbackType.ToggleOff)
-                            onSetEnabled(enabled)
-                        },
-                    )
-                }
-            }
-
-            // Real-Time Frequency Response Visualizer
-            EqualizerCurveGraph(
-                gains = gains,
-                enabled = eq.enabled,
+            ConnectedButtonGroup(
+                items = listOf(ConnectedButtonItem("Equalizer", Icons.Rounded.GraphicEq),
+                    ConnectedButtonItem("Auto EQ", Icons.Rounded.Headphones)),
+                selectedIndex = 0,
+                onSelect = { if (it == 1) onOpenAutoEq() },
             )
-
-            // Presets Horizontal Flow
-            SectionLabel("Presets")
-            FlowRow(
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalArrangement = Arrangement.spacedBy(6.dp),
-                modifier = Modifier.fillMaxWidth(),
-            ) {
-                EqualizerPresets.ALL.forEach { preset ->
-                    FilterChip(
-                        selected = eq.presetName.equals(preset.name, ignoreCase = true),
-                        onClick = {
-                            haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.ContextClick)
-                            onPickPreset(preset.name)
-                        },
-                        label = { Text(preset.name, style = MaterialTheme.typography.labelMedium) },
-                    )
-                }
-                if (eq.presetName == EqualizerPresets.CUSTOM_NAME) {
-                    FilterChip(selected = true, onClick = {}, label = { Text(stringResource(R.string.set_eq_custom), style = MaterialTheme.typography.labelMedium) })
-                }
-            }
-
-            // The listener's own named presets, usable on any output.
-            val canSaveMore = eq.userPresets.size < com.lastwave.app.data.local.MAX_USER_EQ_PRESETS
-            SectionLabel("My presets  ${eq.userPresets.size}/${com.lastwave.app.data.local.MAX_USER_EQ_PRESETS}")
-            FlowRow(
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalArrangement = Arrangement.spacedBy(6.dp),
-                modifier = Modifier.fillMaxWidth(),
-            ) {
-                eq.userPresets.forEach { preset ->
-                    FilterChip(
-                        selected = eq.presetName == preset.name,
-                        onClick = {
-                            haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.ContextClick)
-                            onPickPreset(preset.name)
-                        },
-                        label = { Text(preset.name, style = MaterialTheme.typography.labelMedium) },
-                    )
-                }
-                androidx.compose.material3.AssistChip(
-                    enabled = canSaveMore,
-                    onClick = { nameDialogFor = "" },
-                    leadingIcon = {
-                        androidx.compose.material3.Icon(
-                            androidx.compose.material.icons.Icons.Filled.Add,
-                            contentDescription = null,
-                            modifier = Modifier.size(18.dp),
-                        )
-                    },
-                    label = {
-                        Text(
-                            if (canSaveMore) "Save as preset" else "Limit of ${com.lastwave.app.data.local.MAX_USER_EQ_PRESETS} reached",
-                            style = MaterialTheme.typography.labelMedium,
-                        )
-                    },
+            EqualizerCurveGraph(gains = gains, enabled = eq.enabled)
+            Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                Text("Find your sound", style = MaterialTheme.typography.titleMedium, fontWeight = FontWeight.SemiBold)
+                ConnectedButtonGroup(
+                    items = EqualizerPresets.BASS_PRESETS.map { ConnectedButtonItem(it.name) },
+                    selectedIndex = EqualizerPresets.BASS_PRESETS.indexOfFirst { it.name == eq.presetName },
+                    onSelect = { onPickPreset(EqualizerPresets.BASS_PRESETS[it].name) },
                 )
-            }
-            if (eq.isUserPreset(eq.presetName)) {
-                Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.fillMaxWidth()) {
-                    Text(
-                        "Edits save into “${eq.presetName}” automatically",
-                        style = MaterialTheme.typography.bodySmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.weight(1f),
-                    )
-                    androidx.compose.material3.TextButton(onClick = { nameDialogFor = eq.presetName }) { Text("Rename") }
-                    androidx.compose.material3.TextButton(onClick = { deleteConfirmFor = eq.presetName }) {
-                        Text("Delete", color = MaterialTheme.colorScheme.error)
+                Box {
+                    FilledTonalButton(
+                        onClick = { presetMenuOpen = true },
+                        modifier = Modifier.fillMaxWidth().heightIn(min = 48.dp),
+                    ) {
+                        Text(eq.presetName, modifier = Modifier.weight(1f), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                        Icon(Icons.Rounded.ExpandMore, contentDescription = "Choose a preset")
+                    }
+                    DropdownMenu(expanded = presetMenuOpen, onDismissRequest = { presetMenuOpen = false }) {
+                        (EqualizerPresets.ALL + eq.userPresets).forEach { preset ->
+                            DropdownMenuItem(text = { Text(preset.name) }, onClick = {
+                                presetMenuOpen = false
+                                onPickPreset(preset.name)
+                            })
+                        }
                     }
                 }
             }
-
-            nameDialogFor?.let { renaming ->
-                EqPresetNameDialog(
-                    eq = eq,
-                    renaming = renaming.ifEmpty { null },
-                    onDismiss = { nameDialogFor = null },
-                    onConfirm = { name ->
-                        if (renaming.isEmpty()) onSavePreset(name) else onRenamePreset(renaming, name)
-                        nameDialogFor = null
-                    },
-                )
-            }
-            deleteConfirmFor?.let { name ->
-                androidx.compose.material3.AlertDialog(
-                    onDismissRequest = { deleteConfirmFor = null },
-                    title = { Text("Delete “$name”?") },
-                    text = { Text("The sound keeps playing as Custom until you pick another preset.") },
-                    confirmButton = {
-                        androidx.compose.material3.TextButton(onClick = {
-                            onDeletePreset(name)
-                            deleteConfirmFor = null
-                        }) { Text("Delete", color = MaterialTheme.colorScheme.error) }
-                    },
-                    dismissButton = {
-                        androidx.compose.material3.TextButton(onClick = { deleteConfirmFor = null }) { Text("Cancel") }
-                    },
-                )
-            }
-
-            // Native Equalizer Fader Board
-            Surface(
-                shape = RoundedCornerShape(24.dp),
-                color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                tonalElevation = 2.dp,
-                modifier = Modifier.fillMaxWidth(),
-            ) {
-                val curveAlpha by animateFloatAsState(
-                    targetValue = if (eq.enabled) 1f else 0.38f,
-                    animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
-                    label = "eqCurveAlpha",
-                )
-
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(vertical = 16.dp)
-                        .alpha(curveAlpha),
-                ) {
-                    // Top Scale Label
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .padding(horizontal = 16.dp, vertical = 2.dp),
-                        horizontalArrangement = Arrangement.SpaceBetween,
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        Text(
-                            "+8 dB (Boost)",
-                            fontSize = 11.sp,
-                            fontWeight = FontWeight.SemiBold,
-                            color = MaterialTheme.colorScheme.primary,
-                        )
-                        Text(
-                            "-8 dB (Cut)",
-                            fontSize = 11.sp,
-                            fontWeight = FontWeight.SemiBold,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        )
-                    }
-
-                    Spacer(Modifier.height(10.dp))
-
-                    // Scrollable Horizontal Row of Native Equalizer Faders
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .horizontalScroll(rememberScrollState())
-                            .padding(horizontal = 16.dp),
-                        horizontalArrangement = Arrangement.spacedBy(14.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        EQ_BAND_FREQS_HZ.forEachIndexed { index, hz ->
+            Surface(shape = RoundedCornerShape(28.dp), color = MaterialTheme.colorScheme.surfaceContainerLow) {
+                Column(Modifier.fillMaxWidth().padding(12.dp), verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                    ConnectedButtonGroup(
+                        items = listOf("Bass", "Mids", "Treble").map { ConnectedButtonItem(it) },
+                        selectedIndex = bandGroup,
+                        onSelect = { bandGroup = it },
+                    )
+                    Row(Modifier.fillMaxWidth().alpha(if (eq.enabled) 1f else 0.45f),
+                        horizontalArrangement = Arrangement.SpaceEvenly) {
+                        val startBand = bandGroup * 5
+                        for (index in startBand until startBand + 5) {
                             EqNativeSlider(
-                                gainDb = gains[index],
-                                hz = hz,
-                                enabled = eq.enabled,
+                                gainDb = gains[index], hz = EQ_BAND_FREQS_HZ[index], enabled = eq.enabled,
                                 onGainChange = { value ->
                                     gains = gains.copyOf().also { it[index] = value }
                                     onBandPreview(index, value)
@@ -808,31 +369,53 @@ internal fun EqualizerSheet(
                             )
                         }
                     }
+                    Text("±${EQ_MAX_DB.toInt()} dB • drag a band to fine-tune", style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant, textAlign = TextAlign.Center,
+                        modifier = Modifier.fillMaxWidth())
                 }
             }
-
-            Text(
-                text = when {
-                    !eq.enabled -> "Turn on to apply equalization live"
-                    eq.presetName == EqualizerPresets.CUSTOM_NAME -> "Custom profile \u2022 touch and drag any bar up/down"
-                    else -> "${eq.presetName} preset active \u2022 touch any bar to customize"
-                },
-                style = MaterialTheme.typography.bodySmall,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                textAlign = TextAlign.Center,
-                modifier = Modifier.fillMaxWidth().padding(top = 2.dp),
-            )
+            Row(Modifier.fillMaxWidth(), horizontalArrangement = Arrangement.SpaceBetween) {
+                TextButton(onClick = { onPickPreset(EqualizerPresets.FLAT.name) }) {
+                    Icon(Icons.Rounded.RestartAlt, contentDescription = null, modifier = Modifier.size(18.dp))
+                    Spacer(Modifier.width(6.dp))
+                    Text(stringResource(R.string.set_eq_reset))
+                }
+                if (eq.userPresets.size < com.lastwave.app.data.local.MAX_USER_EQ_PRESETS) {
+                    TextButton(onClick = { nameDialogFor = "" }) {
+                        Icon(Icons.Rounded.Add, contentDescription = null, modifier = Modifier.size(18.dp))
+                        Spacer(Modifier.width(6.dp))
+                        Text("Save preset")
+                    }
+                }
+            }
+            if (eq.isUserPreset(eq.presetName)) {
+                Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+                    Text("Edits save automatically", style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.weight(1f))
+                    TextButton(onClick = { nameDialogFor = eq.presetName }) { Text("Rename") }
+                    TextButton(onClick = { deleteConfirmFor = eq.presetName }) { Text("Delete") }
+                }
+            }
         }
+    }
+    nameDialogFor?.let { renaming ->
+        EqPresetNameDialog(eq = eq, renaming = renaming.ifEmpty { null }, onDismiss = { nameDialogFor = null },
+            onConfirm = { name ->
+                if (renaming.isEmpty()) onSavePreset(name) else onRenamePreset(renaming, name)
+                nameDialogFor = null
+            })
+    }
+    deleteConfirmFor?.let { name ->
+        androidx.compose.material3.AlertDialog(
+            onDismissRequest = { deleteConfirmFor = null },
+            title = { Text("Delete “$name”?") },
+            text = { Text("The current sound stays active as Custom.") },
+            confirmButton = { TextButton(onClick = { onDeletePreset(name); deleteConfirmFor = null }) { Text("Delete") } },
+            dismissButton = { TextButton(onClick = { deleteConfirmFor = null }) { Text("Cancel") } },
+        )
     }
 }
 
-/**
- * Goated native hardware equalizer fader bar:
- * - Vertical capsule track with central 0 dB baseline notch and active level gradient beam
- * - Tactile hardware capsule thumb knob with double grip ridges
- * - Real-time continuous numeric dB badge on top with container coloring
- * - Standard frequency label + band category tag underneath
- */
 /** Name for a new preset (renaming == null) or a new name for [renaming]. */
 @Composable
 private fun EqPresetNameDialog(
@@ -933,8 +516,21 @@ internal fun EqNativeSlider(
 
         Box(
             modifier = Modifier
-                .width(44.dp)
+                .width(48.dp)
                 .height(trackHeight)
+                .semantics {
+                    contentDescription = "$hz hertz"
+                    progressBarRangeInfo = ProgressBarRangeInfo(gainDb, -EQ_MAX_DB..EQ_MAX_DB)
+                    if (!enabled) {
+                        disabled()
+                    } else {
+                        setProgress { value ->
+                            currentOnGainChange(value.coerceIn(-EQ_MAX_DB, EQ_MAX_DB))
+                            currentOnChangeFinished()
+                            true
+                        }
+                    }
+                }
                 .clip(RoundedCornerShape(22.dp))
                 .background(MaterialTheme.colorScheme.surfaceContainerHighest)
                 .pointerInput(enabled) {

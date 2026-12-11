@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="support_title">Support LastWave</string>
+    <string name="support_eyebrow">Enjoying LastWave?</string>
+    <string name="support_headline">Support LastWave\'s development!</string>
+    <string name="support_body">LastWave stays free forever. A star or any donation helps keep the music flowing. Thanks for being here.</string>
+    <string name="support_background_word" translatable="false">LASTWAVE  LASTWAVE  LASTWAVE</string>
+    <string name="support_donate">Donate</string>
+    <string name="support_star">Star the repo</string>
+    <string name="support_opt_out">Don\'t show again</string>
+    <string name="support_close">Close support card</string>
+    <plurals name="support_close_countdown">
+        <item quantity="one">Close available in %1$d second</item>
+        <item quantity="other">Close available in %1$d seconds</item>
+    </plurals>
+    <string name="support_expand_short">Take a look</string>
+    <string name="support_donate_title">Keep the waves coming</string>
+    <string name="support_donate_body">Choose a way to support LastWave. Every little bit means a lot.</string>
+    <string name="support_back">Back to support options</string>
+    <string name="support_coffee">Buy Me a Coffee</string>
+    <string name="support_crypto">Crypto</string>
+    <string name="support_crypto_network_hint">USDT only. Choose the matching network before sending.</string>
+    <string name="support_usdt_network">USDT · %1$s</string>
+    <string name="support_network_aptos" translatable="false">Aptos</string>
+    <string name="support_network_bep20" translatable="false">BEP20 (BNB Smart Chain)</string>
+    <string name="support_network_trc20" translatable="false">TRC20 (Tron)</string>
+    <string name="support_network_solana" translatable="false">Solana</string>
+    <string name="support_network_ton" translatable="false">TON</string>
+    <string name="support_copy_address">Copy %1$s address</string>
+    <string name="support_copied">Copied</string>
+</resources>

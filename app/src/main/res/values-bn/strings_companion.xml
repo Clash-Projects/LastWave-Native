@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="companion_library_description">আপনার পিসির সাথে প্লেলিস্ট, পছন্দের গান এবং শোনার ইতিহাস মার্জ (একত্রিত) করুন। যেকোনো একটি ডিভাইসে থাকা ট্র্যাকগুলো সিঙ্ক করার সময় পুনরায় যোগ করা যাবে।</string>
+    <string name="companion_library_sync">লাইব্রেরি সিঙ্ক করুন</string>
+    <string name="companion_library_syncing">লাইব্রেরি সিঙ্ক হচ্ছে...</string>
+    <string name="companion_library_done">লাইব্রেরি সিঙ্ক সম্পন্ন হয়েছে।</string>
+    <string name="companion_library_disabled">আপনার পিসির ডেস্কটপ রিমোট সেটিংস থেকে লাইব্রেরি সিঙ্ক চালু করুন।</string>
+    <string name="companion_library_too_large">এই সিঙ্কের জন্য লাইব্রেরিটি অনেক বড়।</string>
+    <string name="companion_library_failed">লাইব্রেরি সিঙ্ক করা যায়নি। উভয় অ্যাপ সংযুক্ত হলে আবার চেষ্টা করুন।</string>
+    <string name="companion_title">ডেস্কটপ রিমোট</string>
+    <string name="companion_settings_subtitle">আপনার লোকাল নেটওয়ার্কে LastWave Desktop নিয়ন্ত্রণ করুন</string>
+    <string name="companion_back">ফিরে যান</string>
+    <string name="companion_connected">%1$s-এর সাথে সংযুক্ত</string>
+    <string name="companion_connecting">%1$s-এর সাথে সংযুক্ত হচ্ছে</string>
+    <string name="companion_forget">ডেস্কটপ ভুলে যান</string>
+    <string name="companion_pair_instructions">আপনার কম্পিউটারে LastWave সেটিংস → ইন্টিগ্রেশন → ডেস্কটপ রিমোট-এ যান এবং পেয়ারিং QR কোডটি দেখান। উভয় ডিভাইস একই নেটওয়ার্কে সংযুক্ত করুন।</string>
+    <string name="companion_scan">QR কোড স্ক্যান করুন</string>
+    <string name="companion_scan_prompt">LastWave Desktop-এ দেখানো QR কোডটি স্ক্যান করুন</string>
+    <string name="companion_manual_pair">ম্যানুয়ালি কোড লিখুন</string>
+    <string name="companion_code">পেয়ারিং কোড</string>
+    <string name="companion_pair">পেয়ার করুন</string>
+    <string name="companion_pairing">পেয়ার হচ্ছে...</string>
+    <string name="companion_invalid_code">আপনার ডেস্কটপে দেখানো সম্পূর্ণ পেয়ারিং কোডটি লিখুন।</string>
+    <string name="companion_expired_code">এই কোডটি অবৈধ বা মেয়াদোত্তীর্ণ। আপনার ডেস্কটপে একটি নতুন কোড তৈরি করুন।</string>
+    <string name="companion_pairing_revoked">ডেস্কটপ থেকে এই পেয়ারিংটি বাতিল করা হয়েছে। পুনরায় সংযোগ করতে একটি নতুন পেয়ারিং কোড তৈরি করুন।</string>
+    <string name="companion_desktop_unreachable">LastWave Desktop-এ সংযোগ করা যায়নি। অ্যাপটি খোলা আছে এবং উভয় ডিভাইস একই নেটওয়ার্কে সংযুক্ত আছে কি না তা নিশ্চিত করুন।</string>
+    <string name="companion_certificate_changed">ডেস্কটপের পরিচয় এই পেয়ারিংয়ের সাথে মিলছে না। ঠিকানাটি যাচাই করুন এবং আপনার নিজের ডেস্কটপ থেকে পুনরায় পেয়ার করুন।</string>
+    <string name="companion_selection_changed">ডেস্কটপে এই নির্বাচনটি পরিবর্তিত হয়েছে। আপডেট করা কিউ বা সার্চ থেকে আবার চেষ্টা করুন।</string>
+    <string name="companion_up_next">পরবর্তী</string>
+    <string name="companion_queue_empty">ডেস্কটপ কিউ খালি।</string>
+    <string name="companion_add_tracks">ট্র্যাক যোগ করুন</string>
+    <string name="companion_search_label">ডেস্কটপে ট্র্যাক খুঁজুন</string>
+    <string name="companion_search">খুঁজুন</string>
+    <string name="companion_search_empty">কোন ট্র্যাক পাওয়া যায়নি</string>
+    <string name="companion_queue_add">যোগ করুন</string>
+    <string name="companion_seek">প্লেব্যাক অবস্থান</string>
+    <string name="companion_volume">ডেস্কটপ ভলিউম</string>
+    <string name="companion_no_track">ডেস্কটপে কিছু বাজছে না</string>
+    <string name="companion_buffering">বাফার হচ্ছে…</string>
+    <string name="companion_previous">পূর্বের ট্র্যাক</string>
+    <string name="companion_next">পরবর্তী ট্র্যাক</string>
+    <string name="companion_play">চালান</string>
+    <string name="companion_pause">বিরতি</string>
+</resources>

@@ -54,10 +54,11 @@ internal fun WavyProgressTrack(
     tertiaryColor: Color,
     modifier: Modifier = Modifier,
 ) {
+    val playerForeground = LocalPlayerForeground.current
     val primary = remember(primaryColor) { primaryColor.ensureLuminousForDarkBackground(0.38f) }
     val secondary = remember(secondaryColor) { secondaryColor.ensureLuminousForDarkBackground(0.32f) }
     val tertiary = remember(tertiaryColor) { tertiaryColor.ensureLuminousForDarkBackground(0.28f) }
-    val inactiveColor = Color.White.copy(alpha = if (isTranslucent) 0.24f else 0.22f)
+    val inactiveColor = playerForeground.copy(alpha = if (isTranslucent) 0.24f else 0.22f)
     val layer1 = remember(tertiary, isTranslucent) {
         listOf(
             tertiary.shiftTonal(+0.18f, 0.85f).copy(alpha = if (isTranslucent) 0.44f else 0.40f),
@@ -163,13 +164,13 @@ internal fun WavyProgressTrack(
         val center = Offset(thumbX, centerY)
         drawCircle(thumbColor.copy(alpha = 0.35f), thumbRadius + 3.5.dp.toPx(), center)
         drawCircle(thumbColor, thumbRadius, center)
-        drawCircle(Color.White.copy(alpha = 0.55f), thumbRadius, center, style = Stroke(1.2.dp.toPx()))
+        drawCircle(playerForeground.copy(alpha = 0.55f), thumbRadius, center, style = Stroke(1.2.dp.toPx()))
     }
 }
 
 /** 93.6 s: a whole number of 2.4 s, 1.8 s and 1.3 s periods, so wrapping is seamless. */
 private const val WAVE_CLOCK_WRAP_NANOS = 93_600_000_000L
-private const val WAVE_FRAME_MS = 33L
+internal const val WAVE_FRAME_MS = 33L
 
 private fun wavePhase(seconds: Float, periodSeconds: Float): Float {
     val cycles = seconds / periodSeconds

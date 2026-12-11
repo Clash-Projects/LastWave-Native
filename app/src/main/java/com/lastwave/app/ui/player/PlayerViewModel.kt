@@ -2,8 +2,8 @@
 
 package com.lastwave.app.ui.player
 
-import androidx.compose.material.icons.outlined.AddCircleOutline
-import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.rounded.AddCircleOutline
+import androidx.compose.material.icons.rounded.CheckCircle
 import com.lastwave.app.data.playlist.isLikedIn
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.border
@@ -27,7 +27,7 @@ import com.lastwave.app.playback.haptics.MusicHapticsConfig
 import com.lastwave.app.playback.haptics.MusicHapticsEngineMode
 import com.lastwave.app.playback.haptics.MusicHapticsIntensity
 import com.lastwave.app.playback.haptics.MusicHapticsMode
-import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.animateContentSize
@@ -125,47 +125,45 @@ import coil.compose.AsyncImage
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ArrowBack
-import androidx.compose.material.icons.filled.AllInclusive
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Remove
-import androidx.compose.material.icons.filled.ClearAll
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.DeleteOutline
-import androidx.compose.material.icons.filled.DragHandle
-import androidx.compose.material.icons.filled.ErrorOutline
-import androidx.compose.material.icons.filled.ExpandMore
-import androidx.compose.material.icons.filled.FastForward
-import androidx.compose.material.icons.filled.FastRewind
-import androidx.compose.material.icons.filled.FormatQuote
-import androidx.compose.material.icons.filled.Favorite
-import androidx.compose.material.icons.filled.GraphicEq
-import androidx.compose.material.icons.filled.Headphones
-import androidx.compose.material.icons.filled.MoreVert
-import androidx.compose.material.icons.filled.Lock
-import androidx.compose.material.icons.filled.LockOpen
-import androidx.compose.material.icons.filled.MusicNote
-import androidx.compose.material.icons.filled.Pause
-import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material.icons.filled.PlaylistAdd
-import androidx.compose.material.icons.filled.QueueMusic
-import androidx.compose.material.icons.filled.Repeat
-import androidx.compose.material.icons.filled.RepeatOne
-import androidx.compose.material.icons.filled.Shuffle
-import androidx.compose.material.icons.filled.SkipNext
-import androidx.compose.material.icons.filled.SkipPrevious
-import androidx.compose.material.icons.filled.Timer
-import androidx.compose.material.icons.filled.Visibility
-import androidx.compose.material.icons.filled.Lock
-import androidx.compose.material.icons.filled.LockOpen
-import androidx.compose.material.icons.filled.RestartAlt
-import androidx.compose.material.icons.filled.VolumeMute
-import androidx.compose.material.icons.filled.VolumeUp
-import androidx.compose.material.icons.filled.SmartDisplay
-import androidx.compose.material.icons.filled.AutoAwesome
-import androidx.compose.material.icons.filled.Tune
-import androidx.compose.material.icons.automirrored.filled.ArrowForwardIos
-import androidx.compose.material.icons.outlined.FavoriteBorder
+import androidx.compose.material.icons.rounded.ArrowBack
+import androidx.compose.material.icons.rounded.AllInclusive
+import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.Remove
+import androidx.compose.material.icons.rounded.ClearAll
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.DeleteOutline
+import androidx.compose.material.icons.rounded.DragHandle
+import androidx.compose.material.icons.rounded.ErrorOutline
+import androidx.compose.material.icons.rounded.ExpandMore
+import androidx.compose.material.icons.rounded.FastForward
+import androidx.compose.material.icons.rounded.FastRewind
+import androidx.compose.material.icons.rounded.FormatQuote
+import androidx.compose.material.icons.rounded.Favorite
+import androidx.compose.material.icons.rounded.GraphicEq
+import androidx.compose.material.icons.rounded.Headphones
+import androidx.compose.material.icons.rounded.MoreVert
+import androidx.compose.material.icons.rounded.Lock
+import androidx.compose.material.icons.rounded.LockOpen
+import androidx.compose.material.icons.rounded.MusicNote
+import androidx.compose.material.icons.rounded.Pause
+import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material.icons.rounded.PlaylistAdd
+import androidx.compose.material.icons.rounded.QueueMusic
+import androidx.compose.material.icons.rounded.Repeat
+import androidx.compose.material.icons.rounded.RepeatOne
+import androidx.compose.material.icons.rounded.Shuffle
+import androidx.compose.material.icons.rounded.SkipNext
+import androidx.compose.material.icons.rounded.SkipPrevious
+import androidx.compose.material.icons.rounded.Timer
+import androidx.compose.material.icons.rounded.Visibility
+import androidx.compose.material.icons.rounded.RestartAlt
+import androidx.compose.material.icons.rounded.VolumeMute
+import androidx.compose.material.icons.rounded.VolumeUp
+import androidx.compose.material.icons.rounded.SmartDisplay
+import androidx.compose.material.icons.rounded.AutoAwesome
+import androidx.compose.material.icons.rounded.Tune
+import androidx.compose.material.icons.automirrored.rounded.ArrowForwardIos
+import androidx.compose.material.icons.rounded.FavoriteBorder
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -220,6 +218,8 @@ import androidx.compose.ui.graphics.CompositingStrategy
 import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.graphics.graphicsLayer
+import kotlinx.coroutines.Deferred
+import kotlinx.coroutines.async
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.FlowPreview
 import kotlinx.coroutines.Job
@@ -270,6 +270,7 @@ import coil.request.ImageRequest
 import coil.request.SuccessResult
 import androidx.media3.common.Player
 import com.lastwave.app.data.generate.GeneratedTrack
+import com.lastwave.app.data.generate.sameSongAs
 import com.lastwave.app.data.lyrics.LyricsRepository
 import com.lastwave.app.data.lyrics.LyricsResult
 import com.lastwave.app.data.lyrics.LyricsSyncType
@@ -299,7 +300,6 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.combine
-import androidx.compose.material.icons.filled.Timer
 import com.lastwave.app.ui.common.ExpressiveInlineLoadingIndicator
 import com.lastwave.app.ui.common.ExpressiveMotion
 import com.lastwave.app.ui.common.PlaylistCover
@@ -414,8 +414,6 @@ class PlayerViewModel @Inject constructor(
     private val _toastMessage = MutableSharedFlow<String>()
     val toastMessage = _toastMessage.asSharedFlow()
 
-    val snackbarEvent = player.zeroVolumePlaybackObserver.snackbarEvent
-
     private val _liveLyricsOffsetMs = MutableStateFlow<Long?>(null)
     val liveLyricsOffsetMs: StateFlow<Long> = combine(
         _liveLyricsOffsetMs,
@@ -466,6 +464,7 @@ class PlayerViewModel @Inject constructor(
 
     private var currentTrackLyricsKey: String? = null
     private var lyricsJob: Job? = null
+    private var lyricsPrefetchJob: Job? = null
     private var spotLyricsOverride: Pair<com.lastwave.app.data.local.LyricsProvider?, Set<com.lastwave.app.data.local.LyricsProvider>> = Pair(null, emptySet())
 
     private val _canvasState = MutableStateFlow<com.lastwave.app.data.canvas.CanvasArtwork?>(null)
@@ -477,6 +476,7 @@ class PlayerViewModel @Inject constructor(
         /** Spinner only appears when loading actually takes time; cache
          *  hits resolve well inside this window with no flash. */
         const val LOADING_SPINNER_DELAY_MS = 250L
+        const val LYRICS_PREFETCH_COUNT = 5
         /** Next-track canvas warm-up waits this long after the current track's
          *  lookup resolves. Rapid skips cancel the job inside this window, so a
          *  prefetch never spends network/decoder time on a track the user has
@@ -501,10 +501,11 @@ class PlayerViewModel @Inject constructor(
                 player.chromeState.map { it.current }.distinctUntilChanged(),
                 settingsPreferences.settings.map { it.wordByWordLyrics }.distinctUntilChanged(),
             ) { track, wordByWord -> track to wordByWord }.collect { (track, wordByWord) ->
-                val key = track?.let { "${it.videoId ?: ""}|${it.artist}|${it.title}|$wordByWord" }
+                val songKey = track?.let(::lyricsTrackKey)
+                val key = songKey?.let { "$it|$wordByWord" }
                 if (key != currentTrackLyricsKey) {
                     // Only the last field (word-by-word) differs on a same-song refresh.
-                    val songChanged = key?.substringBeforeLast('|') != currentTrackLyricsKey?.substringBeforeLast('|')
+                    val songChanged = songKey != currentTrackLyricsKey?.substringBeforeLast('|')
                     currentTrackLyricsKey = key
                     spotLyricsOverride = Pair(null, emptySet())
                     probeLyricsJob?.cancel()
@@ -681,6 +682,7 @@ class PlayerViewModel @Inject constructor(
             return
         }
         lyricsJob?.cancel()
+        lyricsPrefetchJob?.cancel()
         lyricsJob = viewModelScope.launch {
             // Lyrics hit other external providers. Starting
             // them in the same moment as youtubei/player steals connections
@@ -698,9 +700,11 @@ class PlayerViewModel @Inject constructor(
                 _lyricsState.value = LyricsUiState.Loading
             }
             try {
-                val durationSeconds = if (player.state.value.durationMs > 0) {
-                    (player.state.value.durationMs / 1000).toInt()
-                } else null
+                // The track's own duration first: it is what upcoming songs are prefetched with, so the
+                // lyrics cache (keyed by duration) hits when one of them starts playing.
+                val durationSeconds = track.durationMs?.takeIf { it > 0 }?.let { (it / 1000).toInt() }
+                    ?: player.state.value.durationMs.takeIf { it > 0 }?.let { (it / 1000).toInt() }
+                val wordByWord = settingsPreferences.settings.first().wordByWordLyrics
 
                 val result = try {
                     val resolvedLocalUrl = com.lastwave.app.data.generate.LocalAudioFormats
@@ -712,10 +716,9 @@ class PlayerViewModel @Inject constructor(
                         title = track.title,
                         artist = track.artist,
                         album = track.album,
-                        durationSeconds = durationSeconds
-                            ?: track.durationMs?.takeIf { it > 0 }?.let { (it / 1000).toInt() },
+                        durationSeconds = durationSeconds,
                         forceRefresh = forceRefresh,
-                        wordByWord = settingsPreferences.settings.first().wordByWordLyrics,
+                        wordByWord = wordByWord,
                         videoId = track.videoId,
                         localLrcPath = resolvedLrc,
                         localAudioUrl = track.playbackUrl.takeIf { track.isLocalTrack() },
@@ -737,8 +740,40 @@ class PlayerViewModel @Inject constructor(
                 if (result is LyricsResult.Success || _lyricsState.value !is LyricsUiState.Success) {
                     publishLyrics(result, wanted = track)
                 }
+                if (!forceRefresh) prefetchUpcomingLyrics(wordByWord)
             } finally {
                 loadingIndicator.cancel()
+            }
+        }
+    }
+
+    /**
+     * Loads the next songs' lyrics one at a time after the current song's, so a skip or the next
+     * song shows them at once from the cache. Restarted (and the old run cancelled) on every track.
+     */
+    private fun prefetchUpcomingLyrics(wordByWord: Boolean) {
+        lyricsPrefetchJob?.cancel()
+        lyricsPrefetchJob = viewModelScope.launch {
+            val state = player.state.value
+            val upcoming = state.queue
+                .drop(state.currentIndex + 1)
+                .take(LYRICS_PREFETCH_COUNT)
+                .filter { it.mediaType != com.lastwave.app.playback.MediaType.PODCAST_EPISODE && !it.isLocalTrack() }
+            for (next in upcoming) {
+                try {
+                    lyricsRepository.getLyrics(
+                        title = next.title,
+                        artist = next.artist,
+                        album = next.album,
+                        durationSeconds = next.durationMs?.takeIf { it > 0 }?.let { (it / 1000).toInt() },
+                        wordByWord = wordByWord,
+                        videoId = next.videoId,
+                    )
+                } catch (error: CancellationException) {
+                    throw error
+                } catch (_: Exception) {
+                    // A miss here just means the song loads its lyrics normally when it plays.
+                }
             }
         }
     }
@@ -752,8 +787,12 @@ class PlayerViewModel @Inject constructor(
             val same = if (!wanted.videoId.isNullOrBlank() || !current?.videoId.isNullOrBlank()) {
                 !wanted.videoId.isNullOrBlank() && wanted.videoId == current?.videoId
             } else {
-                current != null && current.title.equals(wanted.title, ignoreCase = true) &&
-                    current.artist.equals(wanted.artist, ignoreCase = true)
+                val wantedLocal = com.lastwave.app.data.generate.LocalAudioFormats.importedPathOrNull(wanted.playbackUrl)
+                val currentLocal = com.lastwave.app.data.generate.LocalAudioFormats.importedPathOrNull(current?.playbackUrl)
+                current != null &&
+                    current.title.equals(wanted.title, ignoreCase = true) &&
+                    current.artist.equals(wanted.artist, ignoreCase = true) &&
+                    (wantedLocal == null || currentLocal == null || wantedLocal == currentLocal)
             }
             if (!same) return
         }
@@ -792,9 +831,10 @@ class PlayerViewModel @Inject constructor(
                 } else result.lines.filterNot {
                     com.lastwave.app.data.lyrics.LyricsSanitizer.shouldSuppress(it.text)
                 }
+                val resolvedTrack = wanted ?: player.state.value.current
                 if (result.isSynced && !result.isInstrumental) {
                     // The OriginOS music card shows the same lyrics as this screen.
-                    (wanted ?: player.state.value.current)?.let {
+                    resolvedTrack?.let {
                         com.lastwave.app.playback.OriginOsMusicCard.publishPlayerLyrics(it, lines)
                     }
                 }
@@ -805,6 +845,7 @@ class PlayerViewModel @Inject constructor(
                     plainLyrics = com.lastwave.app.data.lyrics.LyricsSanitizer.sanitizePlain(result.plainLyrics),
                     isInstrumental = result.isInstrumental,
                     source = result.source,
+                    trackKey = resolvedTrack?.let(::lyricsTrackKey),
                 )
             }
             is LyricsResult.Empty -> {
@@ -827,35 +868,38 @@ class PlayerViewModel @Inject constructor(
         track: PlayableTrack,
     ) {
         if (playlistIds.isEmpty()) return
+        val move = takeQuickMove(track)
         viewModelScope.launch {
             try {
                 val generatedTrack = track.toGeneratedTrack()
                 var remoteChanged = false
-                var anyAdded = false
+                val addedIds = mutableListOf<Long>()
                 playlistIds.forEach { playlistId ->
                     val allowDuplicate = playlistId in duplicatePlaylistIds
                     try {
                         if (playlistId < 0L) {
                             val added = ytMusicLibraryManager.addTrack(playlistId, generatedTrack, allowDuplicate)
                             remoteChanged = remoteChanged || added
-                            anyAdded = anyAdded || added
+                            if (added) addedIds += playlistId
                         } else {
-                            val res = playlistRepository.addTrack(
+                            val added = playlistRepository.addTrack(
                                 id = playlistId,
                                 track = generatedTrack,
                                 allowDuplicate = allowDuplicate,
                             )
-                            anyAdded = res != null || anyAdded
+                            if (added) addedIds += playlistId
                         }
                     } catch (e: Exception) {
                         android.util.Log.w("PlayerViewModel", "Failed adding track to playlist $playlistId", e)
                     }
                 }
-                if (remoteChanged) {
+                addedIds.forEach { settingsPreferences.recordPlaylistAdd(it) }
+                move?.let { finishQuickMove(it, addedIds.firstOrNull { id -> id != it.playlistId }) }
+                if (remoteChanged || (move?.added == true && move.playlistId < 0L)) {
                     ytMusicLibraryManager.refresh()
                     refreshCustomPlaylists()
                 }
-                _toastMessage.emit(if (anyAdded) "Added to playlist" else "Couldn't add to playlist")
+                _toastMessage.emit(if (addedIds.isNotEmpty()) "Added to playlist" else "Couldn't add to playlist")
             } catch (e: Exception) {
                 android.util.Log.e("PlayerViewModel", "Error adding track to playlists", e)
                 _toastMessage.emit("Couldn't add to playlist")
@@ -887,13 +931,89 @@ class PlayerViewModel @Inject constructor(
 
     fun createPlaylistAndAdd(title: String, track: PlayableTrack) {
         if (title.isBlank()) return
+        val move = takeQuickMove(track)
         viewModelScope.launch {
             runCatching {
                 val playlist = playlistRepository.createCustom(title)
-                playlistRepository.addTrack(playlist.id, track.toGeneratedTrack())
+                if (playlistRepository.addTrack(playlist.id, track.toGeneratedTrack())) {
+                    settingsPreferences.recordPlaylistAdd(playlist.id)
+                }
+                move?.let { finishQuickMove(it, playlist.id) }
                 _toastMessage.emit("Added to playlist")
             }
         }
+    }
+
+    /** One queue swipe: where the song went, and whether it was new there. */
+    data class QuickAdd(val track: PlayableTrack, val playlistId: Long, val title: String, val added: Boolean)
+
+    /** Armed by "Change": the next pick for this song moves it there and makes that the quick playlist. */
+    private var pendingQuickMove: QuickAdd? = null
+
+    /**
+     * Adds [track] to the quick playlist without duplicating it. Resolves to null when
+     * there is no quick playlist yet, it was deleted, or the add failed: the caller
+     * opens the picker. Runs in [viewModelScope] so leaving the queue can't cut the
+     * write off between the insert and its saved count.
+     */
+    fun quickAddToPlaylist(track: PlayableTrack): Deferred<QuickAdd?> = viewModelScope.async {
+        try {
+            // Device files without a videoId only go into offline playlists: let the picker handle them.
+            if (track.videoId.isNullOrBlank() && track.isLocalTrack()) return@async null
+            val id = settingsPreferences.quickPlaylistId() ?: return@async null
+            refreshCustomPlaylists()
+            val playlist = _customPlaylists.value.firstOrNull { it.id == id } ?: return@async null
+            if (findDuplicatePlaylistIds(setOf(id), track).isNotEmpty()) {
+                return@async QuickAdd(track, id, playlist.title, added = false)
+            }
+            val generated = track.toGeneratedTrack()
+            val added = if (id < 0L) ytMusicLibraryManager.addTrack(id, generated) else playlistRepository.addTrack(id, generated)
+            if (!added) {
+                // The repository's videoId check can catch a copy the name check above missed.
+                return@async if (id >= 0L && playlistRepository.getById(id)?.tracks?.any { it.sameSongAs(generated) } == true) {
+                    QuickAdd(track, id, playlist.title, added = false)
+                } else null
+            }
+            settingsPreferences.recordPlaylistAdd(id)
+            QuickAdd(track, id, playlist.title, added = true)
+        } catch (e: CancellationException) {
+            throw e
+        } catch (e: Exception) {
+            android.util.Log.w("PlayerViewModel", "Quick add to playlist failed", e)
+            null
+        }
+    }
+
+    fun beginQuickPlaylistChange(from: QuickAdd) {
+        pendingQuickMove = from
+    }
+
+    fun cancelQuickPlaylistChange() {
+        pendingQuickMove = null
+    }
+
+    private fun takeQuickMove(track: PlayableTrack): QuickAdd? =
+        pendingQuickMove?.takeIf { it.track == track }.also { pendingQuickMove = null }
+
+    /** Picking the old playlist again leaves everything as it was. */
+    private suspend fun finishQuickMove(move: QuickAdd, targetId: Long?) {
+        if (targetId == null || targetId == move.playlistId) return
+        settingsPreferences.setQuickPlaylistId(targetId)
+        // Only undo our own add: a song that was already there before the swipe stays.
+        if (!move.added) return
+        val generated = move.track.toGeneratedTrack()
+        val removed = runCatching {
+            val remote = move.playlistId < 0L
+            val before = (if (remote) ytMusicLibraryManager.loadDetail(move.playlistId) else playlistRepository.getById(move.playlistId))
+                ?.tracks.orEmpty()
+            val index = before.indexOfFirst { it.sameSongAs(generated) }
+            if (index < 0) return@runCatching true // already gone
+            // Both return the unchanged playlist when the removal fails, so compare sizes.
+            val after = if (remote) ytMusicLibraryManager.removeTrack(move.playlistId, index) else playlistRepository.removeTrack(move.playlistId, index)
+            after != null && after.tracks.size < before.size
+        }.onFailure { android.util.Log.w("PlayerViewModel", "Couldn't remove moved song from ${move.playlistId}", it) }
+            .getOrDefault(false)
+        if (!removed) _toastMessage.emit("Couldn't remove it from ${move.title}")
     }
 
     fun addToOfflinePlaylists(playlistIds: Set<String>, track: PlayableTrack) {
@@ -951,4 +1071,10 @@ class PlayerViewModel @Inject constructor(
             }
         }
     }
+}
+
+internal fun lyricsTrackKey(track: PlayableTrack): String {
+    val base = "${track.videoId ?: ""}|${track.artist}|${track.title}"
+    val localPath = com.lastwave.app.data.generate.LocalAudioFormats.importedPathOrNull(track.playbackUrl)
+    return if (localPath != null) "$base|$localPath" else base
 }

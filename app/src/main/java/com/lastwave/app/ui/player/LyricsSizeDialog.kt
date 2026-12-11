@@ -14,8 +14,8 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.FormatSize
-import androidx.compose.material.icons.filled.RestartAlt
+import androidx.compose.material.icons.rounded.FormatSize
+import androidx.compose.material.icons.rounded.RestartAlt
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.Icon
@@ -57,7 +57,7 @@ fun LyricsSizeDialog(
                 horizontalArrangement = Arrangement.spacedBy(8.dp),
             ) {
                 Icon(
-                    Icons.Filled.FormatSize,
+                    Icons.Rounded.FormatSize,
                     contentDescription = null,
                     tint = MaterialTheme.colorScheme.primary,
                 )
@@ -200,7 +200,7 @@ fun LyricsSizeDialog(
                     },
                 ) {
                     Icon(
-                        Icons.Filled.RestartAlt,
+                        Icons.Rounded.RestartAlt,
                         contentDescription = null,
                         modifier = Modifier.size(16.dp),
                     )

@@ -64,6 +64,7 @@ class InternalDirectSignalPathTest {
         // Vendor DSP after the HAL is unverifiable: gold stays USB-only.
         assertThat(report.bitPerfect).isFalse()
         assertThat(report.checks.all { it.passed }).isTrue()
+        assertThat(report.fidelityScore).isEqualTo(95)
     }
 
     @Test
@@ -73,6 +74,8 @@ class InternalDirectSignalPathTest {
         )
         assertThat(report.directToHal).isFalse()
         assertThat(report.clockFallbackResampled).isTrue()
+        assertThat(report.fidelityScore).isEqualTo(85)
+        assertThat(report.outputEngineName).isEqualTo("Direct HAL (AAudio MMAP)")
         assertThat(report.checks.first { it.labelRes == com.lastwave.app.R.string.signal_label_resampler }.passed)
             .isFalse()
     }
@@ -151,6 +154,7 @@ class InternalDirectSignalPathTest {
         val report = evaluateSignalPath(input(trackSession(InternalRoute.WIRED, verified = true)))
         assertThat(report.directToHal).isTrue()
         assertThat(report.bitPerfect).isFalse()
+        assertThat(report.outputEngineName).isEqualTo("Direct PCM (AudioTrack)")
     }
 
     @Test
@@ -159,6 +163,21 @@ class InternalDirectSignalPathTest {
         assertThat(report.directToHal).isFalse()
         assertThat(report.checks.first { it.labelRes == com.lastwave.app.R.string.signal_label_mixer }.passed)
             .isFalse()
+    }
+
+    @Test
+    fun modePillNamesTheOutput() {
+        val direct = evaluateSignalPath(input(trackSession(InternalRoute.WIRED, verified = true)))
+        assertThat(signalMode(direct)).isEqualTo(SignalMode.DIRECT)
+        assertThat(signalMode(direct.copy(parametricEqActive = true))).isEqualTo(SignalMode.DIRECT_EQ)
+        val mixer = evaluateSignalPath(input(trackSession(InternalRoute.WIRED, verified = false)))
+        assertThat(signalMode(mixer)).isEqualTo(SignalMode.MIXER)
+        assertThat(signalMode(mixer.copy(parametricEqActive = true))).isEqualTo(SignalMode.MIXER_EQ)
+        val bt = evaluateSignalPath(input(trackSession(InternalRoute.BLUETOOTH, verified = true)))
+        assertThat(signalMode(bt)).isEqualTo(SignalMode.DIRECT_BLUETOOTH)
+        // USB exclusive with AutoEQ is not bit-perfect but still skips the mixer.
+        val usb = evaluateSignalPath(input(null)).copy(usbExclusiveActive = true, bitPerfect = false, parametricEqActive = true)
+        assertThat(signalMode(usb)).isEqualTo(SignalMode.DIRECT_EQ)
     }
 
     @Test
@@ -265,11 +284,54 @@ class InternalDirectSignalPathTest {
             InternalDirectReason.CHECKING,
             InternalDirectReason.BLUETOOTH,
             InternalDirectReason.USB,
+            InternalDirectReason.ANDROID_AUTO,
             InternalDirectReason.EXCLUSIVE_REFUSED,
             InternalDirectReason.NO_AAUDIO,
             InternalDirectReason.MIXED_BY_ANDROID,
         ).forEach { assertThat(availability(it).canEnable).isTrue() }
         assertThat(availability(InternalDirectReason.ANDROID_TOO_OLD).canEnable).isFalse()
         assertThat(availability(InternalDirectReason.NATIVE_MISSING).canEnable).isFalse()
+    }
+
+    @Test
+    fun qualcommDirectPassesMixerCheckInSignalPath() {
+        val session = session().copy(
+            backend = InternalBackend.QUALCOMM_DIRECT,
+            directVerified = true,
+            mmap = false,
+        )
+        val report = evaluateSignalPath(input(session))
+        val mixerCheck = report.checks.first { it.labelRes == com.lastwave.app.R.string.signal_label_mixer }
+        assertThat(mixerCheck.passed).isTrue()
+        assertThat(mixerCheck.detailRes).isEqualTo(com.lastwave.app.R.string.signal_detail_internal_mixer_qualcomm_direct)
+        assertThat(report.outputEngineName).contains("Qualcomm DIRECT")
+    }
+
+    @Test
+    fun androidAutoRouteDetectsCarModeAndRemoteSubmix() {
+        assertThat(
+            InternalDirectOutput.isAndroidAutoRoute(
+                android.content.res.Configuration.UI_MODE_TYPE_CAR,
+                listOf(android.media.AudioDeviceInfo.TYPE_BUILTIN_SPEAKER),
+            ),
+        ).isTrue()
+        assertThat(
+            InternalDirectOutput.isAndroidAutoRoute(
+                android.content.res.Configuration.UI_MODE_TYPE_NORMAL,
+                listOf(
+                    android.media.AudioDeviceInfo.TYPE_BUILTIN_SPEAKER,
+                    android.media.AudioDeviceInfo.TYPE_REMOTE_SUBMIX,
+                ),
+            ),
+        ).isTrue()
+        assertThat(
+            InternalDirectOutput.isAndroidAutoRoute(
+                android.content.res.Configuration.UI_MODE_TYPE_NORMAL,
+                listOf(
+                    android.media.AudioDeviceInfo.TYPE_BUILTIN_SPEAKER,
+                    android.media.AudioDeviceInfo.TYPE_BLUETOOTH_A2DP,
+                ),
+            ),
+        ).isFalse()
     }
 }

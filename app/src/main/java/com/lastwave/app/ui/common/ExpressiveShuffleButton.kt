@@ -2,6 +2,7 @@ package com.lastwave.app.ui.common
 
 import androidx.compose.foundation.layout.size
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.QueueMusic
 import androidx.compose.material.icons.rounded.Shuffle
 import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.FilledTonalIconButton
@@ -10,17 +11,18 @@ import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.unit.dp
 
 /**
- * Material You Expressive Shuffle Button.
- * Filled tonal icon button with expressive shape-morphing press physics and tactile haptic response.
+ * Shared Material You Expressive header action button (Shuffle / Add to Queue).
  */
 @OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
-fun ExpressiveShuffleButton(
+fun ExpressiveHeaderIconButton(
+    icon: ImageVector,
     onClick: () -> Unit,
     contentDescription: String,
     modifier: Modifier = Modifier,
@@ -40,9 +42,33 @@ fun ExpressiveShuffleButton(
         modifier = modifier.size(38.dp),
     ) {
         Icon(
-            imageVector = Icons.Rounded.Shuffle,
+            imageVector = icon,
             contentDescription = contentDescription,
             modifier = Modifier.size(18.dp),
         )
     }
 }
+
+@Composable
+fun ExpressiveShuffleButton(
+    onClick: () -> Unit,
+    contentDescription: String,
+    modifier: Modifier = Modifier,
+) = ExpressiveHeaderIconButton(
+    icon = Icons.Rounded.Shuffle,
+    onClick = onClick,
+    contentDescription = contentDescription,
+    modifier = modifier,
+)
+
+@Composable
+fun ExpressiveAddToQueueButton(
+    onClick: () -> Unit,
+    contentDescription: String,
+    modifier: Modifier = Modifier,
+) = ExpressiveHeaderIconButton(
+    icon = Icons.AutoMirrored.Rounded.QueueMusic,
+    onClick = onClick,
+    contentDescription = contentDescription,
+    modifier = modifier,
+)

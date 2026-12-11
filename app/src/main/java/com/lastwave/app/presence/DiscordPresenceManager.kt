@@ -49,7 +49,9 @@ import kotlinx.coroutines.sync.withLock
  * (`LastWave-Desktop/lib/features/presence/discord_presence_service.dart`):
  * push on track or play-state change, never on the position ticker; stay silent
  * when Discord is absent, refuses, or rate-limits; clear the card the moment
- * playback stops or the switch is turned off.
+ * playback stops or the switch is turned off. A pause clears it too, unless the
+ * user opted into a "Paused" card, which then expires after
+ * [DiscordPresence.PAUSED_CARD_TTL_MS].
  *
  * Two throttles, both inherited from desktop and both load-bearing:
  * - [DiscordPresence.PUSH_INTERVAL_MS] on a signature of everything the card
@@ -79,13 +81,15 @@ class DiscordPresenceManager @Inject constructor(
     private var started = false
 
     @Volatile private var enabled = true
-    // Only publish after playback actually runs in this process, so a background
-    // cold start restoring a saved session never broadcasts a stale paused track.
-    @Volatile private var hasActiveSession = false
-    @Volatile private var taskRemoved = false
+    @Volatile private var showWhenPaused = false
+    @Volatile private var wasPlaying = false
+    // Elapsed-clock time of the last playing -> paused edge in this process;
+    // null when there is no such pause, so a restored session never publishes.
+    @Volatile private var pausedAtMs: Long? = null
     private var lastAttemptMs = 0L
     @Volatile private var lastKey = ""
     private var lastPushMs = 0L
+    private var lastEndMs = 0L
     private val deferredArtwork = DeferredArtworkLookup(
         scope = applicationScope,
         source = "discord",
@@ -109,12 +113,12 @@ class DiscordPresenceManager @Inject constructor(
             try {
                 combine(
                     musicPlayer.state,
-                    preferences.enabled,
+                    combine(preferences.enabled, preferences.showWhenPaused, ::Pair),
                     artworkRepository.resolved,
-                ) { state, on, resolved ->
-                    Triple(state, on, resolved)
-                }.collect { (state, on, resolved) ->
-                    enabled = on
+                    ::Triple,
+                ).collect { (state, prefs, resolved) ->
+                    enabled = prefs.first
+                    showWhenPaused = prefs.second
                     evaluate(state, resolved)
                 }
             } catch (cancellation: CancellationException) {
@@ -126,7 +130,6 @@ class DiscordPresenceManager @Inject constructor(
         heartbeat = applicationScope.launch(Dispatchers.Default) {
             while (isActive) {
                 delay(DiscordPresence.PUSH_INTERVAL_MS)
-                if (!hasActiveSession) continue
                 val snapshot = musicPlayer.state.value
                 evaluate(snapshot, artworkRepository.resolved.value)
             }
@@ -140,35 +143,18 @@ class DiscordPresenceManager @Inject constructor(
         }
     }
 
-    /** Called when the UI returns to the foreground after a prior task removal. */
-    fun onAppForegrounded() {
-        taskRemoved = false
-    }
-
-    /**
-     * Called when the app is swiped away from Recents.
-     *
-     * When [keepWhilePlaying] is false (paused/stopped or stopping with task),
-     * clears Discord presence and closes the IPC binding immediately so a
-     * removed app never leaves a lingering card behind. When true, keeps
-     * presence alive only while audio continues playing and clears it as soon
-     * as playback pauses or stops.
-     */
-    fun onTaskRemoved(keepWhilePlaying: Boolean) {
-        taskRemoved = true
-        if (!keepWhilePlaying) {
-            clearOnRemoval()
-        }
-    }
-
     /**
      * Synchronous best-effort clear + disconnect for process/service teardown
      * (`onTaskRemoved` / `onDestroy`), where launching a coroutine may race
      * with process death.
      */
     fun clearOnRemoval() {
-        hasActiveSession = false
         lastKey = ""
+        // stopAndClear() keeps the track with isPlaying = false, which reads
+        // exactly like a pause: forget the edge so removal never turns into a
+        // Paused card on the next evaluation.
+        wasPlaying = false
+        pausedAtMs = null
         deferredArtwork.cancel()
         val active = transport
         transport = null
@@ -183,26 +169,20 @@ class DiscordPresenceManager @Inject constructor(
     private suspend fun evaluate(state: MusicPlayerState, resolvedArt: Map<String, String>) {
         val now = SystemClock.elapsedRealtime()
         lock.withLock {
-            // Disabled or unconfigured: hide anything still on the profile.
-            if (!enabled || !DiscordPresence.isConfigured()) {
-                hasActiveSession = false
-                deferredArtwork.cancel()
-                clearAndDisconnectQuiet()
-                return
-            }
             val track = state.current
-            if (track == null || track.title.isBlank()) {
-                hasActiveSession = false
-                deferredArtwork.cancel()
-                clearAndDisconnectQuiet()
-                return
-            }
             val playing = DiscordPresence.isPlayingForPresence(state)
-            if (playing) {
-                hasActiveSession = true
+            pausedAtMs = when {
+                playing || track == null -> null
+                wasPlaying -> now
+                else -> pausedAtMs
             }
-            if (!hasActiveSession || (taskRemoved && !playing)) {
-                hasActiveSession = false
+            wasPlaying = playing
+            // Discord keeps the last activity even after LastWave's process
+            // dies, and OEMs kill or freeze a paused app within minutes, so an
+            // unbounded paused card stayed on profiles for hours.
+            if (!enabled || !DiscordPresence.isConfigured() || track == null || track.title.isBlank() ||
+                !DiscordPresence.shouldShow(state, showWhenPaused, pausedAtMs?.let { now - it })
+            ) {
                 deferredArtwork.cancel()
                 clearAndDisconnectQuiet()
                 return
@@ -228,16 +208,18 @@ class DiscordPresenceManager @Inject constructor(
                     state
                 }
             val key = DiscordPresence.signature(effectiveState)
-            if (key == lastKey && now - lastPushMs < DiscordPresence.PUSH_INTERVAL_MS) {
-                return // Position ticks must not become frames.
+            // Remaining time on the elapsed clock: constant while playing, so it
+            // only moves on a seek, which must repush or the bar stays wrong.
+            // A paused card has no bar, and its endMs drifts with the clock.
+            val endMs = now + DiscordPresence.durationMs(effectiveState) - effectiveState.positionMs
+            val seeked = playing && kotlin.math.abs(endMs - lastEndMs) > SEEK_TOLERANCE_MS
+            // Position ticks must not become frames.
+            if (key == lastKey && !seeked && now - lastPushMs < DiscordPresence.PUSH_INTERVAL_MS) {
+                return
             }
             val active = ensureConnected(now)
             if (active == null) {
                 // ensureConnected already logged why (throttled vs missing).
-                return
-            }
-            if (!hasActiveSession || (taskRemoved && !playing)) {
-                clearAndDisconnectQuiet()
                 return
             }
             val sent = runCatching {
@@ -256,6 +238,7 @@ class DiscordPresenceManager @Inject constructor(
             }
             lastKey = key
             lastPushMs = now
+            lastEndMs = endMs
             // One line per frame actually handed to Discord: a card that never
             // appears is then diagnosable as "no pushes at all" (observer /
             // heartbeat dead), "pushes but refused" (WARN above), or "pushes
@@ -293,26 +276,17 @@ class DiscordPresenceManager @Inject constructor(
         lastKey = ""
         val active = transport ?: return
         transport = null
+        // A deliberate disconnect is not a failed attempt: resuming right
+        // after a pause must reconnect now, not after the retry throttle.
+        lastAttemptMs = 0L
         runCatching { active.clearActivity() }
             .onFailure { Log.d(TAG, "Discord presence clear ignored", it) }
         runCatching { active.close() }
             .onFailure { Log.d(TAG, "Discord transport close ignored", it) }
     }
 
-    /** Best-effort clear + release. Never throws. */
-    suspend fun shutdown() {
-        heartbeat?.cancel()
-        heartbeat = null
-        observer?.cancel()
-        observer = null
-        hasActiveSession = false
-        lock.withLock {
-            clearAndDisconnectQuiet()
-        }
-        started = false
-    }
-
     private companion object {
         const val TAG = "DiscordPresence"
+        const val SEEK_TOLERANCE_MS = 3_000L
     }
 }

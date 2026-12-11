@@ -19,6 +19,7 @@
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MICROPHONE" />
     <uses-permission android:name="android.permission.FOREGROUND_SERVICE_MEDIA_PROJECTION" />
+    <uses-permission android:name="android.permission.FOREGROUND_SERVICE_DATA_SYNC" />
     <uses-permission android:name="android.permission.POST_NOTIFICATIONS" />
     <uses-permission android:name="android.permission.RECORD_AUDIO" />
     <uses-permission android:name="android.permission.ACTIVITY_RECOGNITION" />
@@ -50,12 +51,8 @@
     <uses-permission android:name="android.permission.READ_EXTERNAL_STORAGE"
         android:maxSdkVersion="32" />
     <uses-permission android:name="android.permission.READ_MEDIA_AUDIO" />
-    <!-- WorkManager (pulled in by Glance widgets) adds a boot receiver. LastWave
-         schedules no persistent work and must never start at boot, so drop it:
-         auto-start-at-boot is a key signal antivirus "dropper" heuristics use. -->
-    <uses-permission
-        android:name="android.permission.RECEIVE_BOOT_COMPLETED"
-        tools:node="remove" />
+    <!-- WorkManager reschedules the battery-aware new release check after reboot. -->
+    <uses-permission android:name="android.permission.RECEIVE_BOOT_COMPLETED" />
 
     <uses-feature
         android:name="android.hardware.microphone"
@@ -81,10 +78,15 @@
         android:hardwareAccelerated="true"
         android:largeHeap="true"
         android:enableOnBackInvokedCallback="true">
+        <!-- Sentry starts from the Application so it can honour the Settings switch. -->
+        <meta-data android:name="io.sentry.auto-init" android:value="false" />
 
         <meta-data
             android:name="com.google.android.gms.cast.framework.OPTIONS_PROVIDER_CLASS_NAME"
             android:value="com.lastwave.app.playback.cast.LastWaveCastOptionsProvider" />
+        <meta-data
+            android:name="com.google.android.gms.wearable.WEARABLE_CAPABILITY_RESOURCE"
+            android:resource="@array/android_wear_capabilities" />
         <meta-data
             android:name="com.google.android.gms.car.application"
             android:resource="@xml/automotive_app_desc" />
@@ -186,31 +188,6 @@
                 <data android:mimeType="audio/dff" />
             </intent-filter>
 
-            <!-- Local DSD files by file extension / generic MIME ("Open With" from Files / file managers) -->
-            <intent-filter>
-                <action android:name="android.intent.action.VIEW" />
-                <category android:name="android.intent.category.DEFAULT" />
-                <category android:name="android.intent.category.BROWSABLE" />
-                <data android:scheme="content" />
-                <data android:scheme="file" />
-                <data android:pathSuffix=".dsf" />
-                <data android:pathSuffix=".DSF" />
-                <data android:pathSuffix=".dff" />
-                <data android:pathSuffix=".DFF" />
-            </intent-filter>
-            <intent-filter>
-                <action android:name="android.intent.action.VIEW" />
-                <category android:name="android.intent.category.DEFAULT" />
-                <category android:name="android.intent.category.BROWSABLE" />
-                <data android:scheme="content" />
-                <data android:scheme="file" />
-                <data android:mimeType="*/*" />
-                <data android:pathSuffix=".dsf" />
-                <data android:pathSuffix=".DSF" />
-                <data android:pathSuffix=".dff" />
-                <data android:pathSuffix=".DFF" />
-            </intent-filter>
-
             <!-- Share target for music links & song titles -->
             <intent-filter>
                 <action android:name="android.intent.action.SEND" />
@@ -219,6 +196,30 @@
             </intent-filter>
 
         </activity>
+
+        <activity
+            android:name=".MainShellActivityDesktop"
+            android:exported="false"
+            android:launchMode="singleTask"
+            android:theme="@style/Theme.LastWave.Splash.Desktop"
+            android:configChanges="orientation|screenSize|keyboardHidden|uiMode"
+            android:windowSoftInputMode="adjustResize" />
+
+        <activity
+            android:name=".MainShellActivityWhite"
+            android:exported="false"
+            android:launchMode="singleTask"
+            android:theme="@style/Theme.LastWave.Splash.White"
+            android:configChanges="orientation|screenSize|keyboardHidden|uiMode"
+            android:windowSoftInputMode="adjustResize" />
+
+        <activity
+            android:name=".MainShellActivityBlack"
+            android:exported="false"
+            android:launchMode="singleTask"
+            android:theme="@style/Theme.LastWave.Splash.Black"
+            android:configChanges="orientation|screenSize|keyboardHidden|uiMode"
+            android:windowSoftInputMode="adjustResize" />
 
         <!-- Dynamic App Icon Launcher Aliases -->
         <!-- Legacy launcher alias (.MainActivity): 100% matches existing home screen shortcuts so they never open App Info! -->
@@ -257,7 +258,7 @@
             android:icon="@mipmap/ic_launcher_desktop"
             android:roundIcon="@mipmap/ic_launcher_round_desktop"
             android:label="@string/app_name"
-            android:targetActivity=".MainShellActivity">
+            android:targetActivity=".MainShellActivityDesktop">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
@@ -271,7 +272,7 @@
             android:icon="@mipmap/ic_launcher_white"
             android:roundIcon="@mipmap/ic_launcher_round_white"
             android:label="@string/app_name"
-            android:targetActivity=".MainShellActivity">
+            android:targetActivity=".MainShellActivityWhite">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
@@ -285,7 +286,7 @@
             android:icon="@mipmap/ic_launcher_black"
             android:roundIcon="@mipmap/ic_launcher_round_black"
             android:label="@string/app_name"
-            android:targetActivity=".MainShellActivity">
+            android:targetActivity=".MainShellActivityBlack">
             <intent-filter>
                 <action android:name="android.intent.action.MAIN" />
                 <category android:name="android.intent.category.LAUNCHER" />
@@ -304,6 +305,11 @@
             android:name=".ui.voice.WakeWordService"
             android:exported="false"
             android:foregroundServiceType="microphone" />
+        <!-- Android Auto reads bounded cached artwork through opaque, read-only content URIs. -->
+        <provider
+            android:name=".playback.auto.AndroidAutoArtworkProvider"
+            android:authorities="${applicationId}.auto.artwork"
+            android:exported="true" />
 
         <!-- Native background music player service -->
         <service
@@ -314,12 +320,23 @@
             android:stopWithTask="false"
             android:foregroundServiceType="mediaPlayback">
             <intent-filter>
+                <action android:name="androidx.media3.session.MediaLibraryService" />
                 <action android:name="android.media.browse.MediaBrowserService" />
                 <action android:name="android.intent.action.MEDIA_BUTTON" />
             </intent-filter>
             <!-- OriginOS (vivo / iQOO) music card: heart, loop mode and lists. -->
             <intent-filter>
                 <action android:name="com.vivo.musicwidgetmix.support.service" />
+            </intent-filter>
+        </service>
+
+        <!-- Wearable Data Layer Listener for Wear OS communication -->
+        <service
+            android:name=".sync.PhoneWearableListenerService"
+            android:exported="true">
+            <intent-filter>
+                <action android:name="com.google.android.gms.wearable.MESSAGE_RECEIVED" />
+                <data android:scheme="wear" android:host="*" android:pathPrefix="/lastwave" />
             </intent-filter>
         </service>
 
@@ -331,6 +348,10 @@
 
         <receiver android:name=".data.taste.ActivityReceiver" android:exported="false" />
         <receiver android:name=".data.taste.MoodReceiver" android:exported="false" />
+        <service
+            android:name=".data.scrobbler.LastFmTransferService"
+            android:exported="false"
+            android:foregroundServiceType="dataSync" />
 
         <receiver
             android:name="androidx.media.session.MediaButtonReceiver"
@@ -431,13 +452,6 @@
                 android:name="android.support.FILE_PROVIDER_PATHS"
                 android:resource="@xml/file_paths" />
         </provider>
-
-        <!-- WorkManager's boot/time-change rescheduler (see RECEIVE_BOOT_COMPLETED
-             above). Disabled by default and only toggled by WorkManager, which
-             tolerates the component being absent. -->
-        <receiver
-            android:name="androidx.work.impl.background.systemalarm.RescheduleReceiver"
-            tools:node="remove" />
 
     </application>
 </manifest>

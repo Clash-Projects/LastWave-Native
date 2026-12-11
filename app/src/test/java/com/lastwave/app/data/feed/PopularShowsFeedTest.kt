@@ -87,7 +87,6 @@ class PopularShowsFeedTest {
                 totalPages = 1,
             )
         )
-        coEvery { homeRepository.fetchFriends(any()) } returns Result.success(emptyList())
         coEvery { innerTube.fetchHomePage() } returns HomePage(
             shelves = emptyList(),
             chips = listOf(HomeChip(title = "Podcasts", params = "podcast_params_1")),

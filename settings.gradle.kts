@@ -30,4 +30,6 @@ dependencyResolutionManagement {
 
 rootProject.name = "LastWave"
 include(":app")
+include(":core")
+include(":wear")
 include(":audio:decent-usb-audio-driver")

@@ -25,6 +25,7 @@ package com.lastwave.app.playback
 import android.media.AudioDeviceInfo
 import android.media.AudioFormat
 import android.os.Build
+import android.os.Looper
 import android.util.Log
 import androidx.media3.common.AudioAttributes
 import androidx.media3.common.AuxEffectInfo
@@ -107,6 +108,8 @@ class NativeProcessingAudioSink(
     @Volatile private var usbExclusive = false
     @Volatile private var exclusiveStartFailed = false
     @Volatile private var exclusiveEnded = false
+    @Volatile private var playbackLooper: Looper? = null
+    @Volatile private var pendingAndroidReconfigure = false
     /**
      * Same-family fallback target for exclusive USB (e.g. 44.1 kHz for an
      * 88.2 kHz source whose rate the DAC descriptor lacks), pushed per
@@ -154,6 +157,7 @@ class NativeProcessingAudioSink(
     @Volatile private var internalActive = false
     @Volatile private var internalStartFailed = false
     @Volatile private var internalEnded = false
+    private val internalStall = OutputStallWatch(INTERNAL_STALL_MS)
     /** soxr output waiting for room in the exclusive ring (resampled mode). */
     private var pendingInternalFloat: ByteBuffer? = null
     private var pendingInternalPtsUs = 0L
@@ -266,6 +270,8 @@ class NativeProcessingAudioSink(
     }
 
     override fun configure(format: Format, specifiedBufferSize: Int, outputChannels: IntArray?) {
+        playbackLooper = Looper.myLooper()
+        pendingAndroidReconfigure = false
         loudness?.beginTrack(format)
         if (canReuseNativeProcessing(format, outputChannels)) {
             configuredFormat = format
@@ -629,13 +635,17 @@ class NativeProcessingAudioSink(
 
     override fun play() {
         playing = true
+        // The clock stood still during the pause: measure the stall from now.
+        internalStall.reset()
         if (usbExclusive) {
             exclusiveUsb?.setPaused(false)
             return
         }
         if (internalActive) {
-            internalDirect?.play()
-            return
+            if (internalDirect?.play() == true) return
+            Log.w(TAG, "Internal direct start failed; falling back to the mixer path")
+            internalStartFailed = true
+            leaveInternalDirect(configureAndroid = hasConfigured && configuredFormat != null)
         }
         if (!processingActive) {
             activeDelegate.play()
@@ -703,8 +713,13 @@ class NativeProcessingAudioSink(
         bufferPresentationTimeUs: Long,
         encodedAccessUnitCount: Int,
     ): Boolean {
+        playbackLooper = Looper.myLooper()
         maybeAdoptExclusiveUsb()
         maybeAdoptInternalDirect()
+        if (pendingAndroidReconfigure && !usbExclusive && !internalActive && exclusiveUsb?.isAwaitingTeardown() == true) {
+            return false
+        }
+        maybeReconfigureAndroidOutput()
         var presentationTimeUs = bufferPresentationTimeUs
         if (skipCheckedBuffer !== buffer) {
             skipCheckedBuffer = buffer
@@ -884,7 +899,21 @@ class NativeProcessingAudioSink(
             leaveExclusiveUsb(configureAndroid = true)
         }
         if (internalActive) {
-            if (handleInternalDirectBuffer(buffer, presentationTimeUs)) return true
+            if (handleInternalDirectBuffer(buffer, presentationTimeUs)) {
+                internalStall.reset()
+                return true
+            }
+            val output = internalDirect
+            if (!playing || output == null) {
+                internalStall.reset()
+            } else if (internalActive &&
+                internalStall.stalled(output.getCurrentPositionUs(), android.os.SystemClock.elapsedRealtime())
+            ) {
+                Log.w(TAG, "Internal direct output stopped consuming; back to the mixer path")
+                internalStall.reset()
+                internalStartFailed = true
+                leaveInternalDirect(configureAndroid = true)
+            }
             // Ring full: the endpoint is still playing, Media3 retries later.
             if (internalActive) return false
             // The stream died (route change): the rest of this buffer goes
@@ -1345,6 +1374,13 @@ class NativeProcessingAudioSink(
                 return false
             }
         }
+        if (playing && !output.play()) {
+            Log.w(TAG, "Internal direct start failed on configure; keeping mixer path")
+            runCatching { output.reset() }
+            internalStartFailed = true
+            if (playing) runCatching { activeDelegate.play() }
+            return false
+        }
         internalActive = true
         internalEnded = false
         pendingInternalFloat = null
@@ -1355,7 +1391,6 @@ class NativeProcessingAudioSink(
         activeDelegate = fallbackDelegate
         syncDelegateVolume()
         notifyPlatformEffectsRequired(false)
-        if (playing) output.play()
         Log.i(
             TAG,
             "INTERNAL DIRECT OUTPUT src=${format.sampleRate}Hz enc=${format.pcmEncoding} " +
@@ -1388,6 +1423,21 @@ class NativeProcessingAudioSink(
         clearExclusiveConverter()
         runCatching { internalDirect?.reset() }
         if (!configureAndroid) return
+        val expectedLooper = playbackLooper
+        if (expectedLooper != null && Looper.myLooper() != expectedLooper) {
+            pendingAndroidReconfigure = true
+            return
+        }
+        reconfigureAndroidOutput()
+    }
+
+    private fun maybeReconfigureAndroidOutput() {
+        if (!pendingAndroidReconfigure || usbExclusive || internalActive) return
+        pendingAndroidReconfigure = false
+        reconfigureAndroidOutput()
+    }
+
+    private fun reconfigureAndroidOutput() {
         val format = configuredFormat ?: return
         if (bitPerfectRequested &&
             tryConfigureBitPerfectDirect(format, configuredBufferSize, configuredOutputChannels)
@@ -1608,17 +1658,22 @@ class NativeProcessingAudioSink(
         usbExclusive = false
         exclusiveEnded = false
         clearExclusiveConverter()
-        runCatching { exclusiveUsb?.reset() }
+        val expectedLooper = playbackLooper
+        val onPlaybackThread = expectedLooper != null &&
+            Looper.myLooper() == expectedLooper &&
+            Looper.myLooper() != Looper.getMainLooper()
+        if (onPlaybackThread) {
+            runCatching { exclusiveUsb?.reset() }
+        } else {
+            runCatching { exclusiveUsb?.resetAsync() }
+        }
         if (!configureAndroid) return
-        val format = configuredFormat ?: return
-        if (bitPerfectRequested &&
-            tryConfigureBitPerfectDirect(format, configuredBufferSize, configuredOutputChannels)
-        ) {
-            bitPerfectAtConfigure = true
+        // DefaultAudioSink.configure() throws if called off ExoPlayer's playback looper.
+        if (expectedLooper != null && Looper.myLooper() != expectedLooper) {
+            pendingAndroidReconfigure = true
             return
         }
-        configureFallback(format, configuredBufferSize, configuredOutputChannels)
-        bitPerfectAtConfigure = false
+        reconfigureAndroidOutput()
     }
 
     /**
@@ -2242,6 +2297,8 @@ class NativeProcessingAudioSink(
         const val MICROS_PER_SECOND = 1_000_000L
         const val HI_RES_96K_SAMPLE_RATE_HZ = 96_000
         const val SAFE_FALLBACK_SAMPLE_RATE_HZ = 48_000
+        /** Several times the ~500 ms output buffer: a live output always moves sooner. */
+        const val INTERNAL_STALL_MS = 3_000L
         val SUPPORTED_ENCODINGS = setOf(
             C.ENCODING_PCM_16BIT,
             C.ENCODING_PCM_24BIT,

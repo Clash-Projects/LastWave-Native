@@ -9,10 +9,12 @@ import com.lastwave.app.data.generate.GenerateRepository
 import com.lastwave.app.data.local.AccentMode
 import com.lastwave.app.data.local.ThemeMode
 import com.lastwave.app.data.local.AppIcon
+import com.lastwave.app.data.local.SavedAccentPreset
 import com.lastwave.app.data.local.AppLanguage
 import com.lastwave.app.data.local.EqualizerSettings
 import com.lastwave.app.data.local.MiscSettings
 import com.lastwave.app.data.local.SeekbarStyle
+import com.lastwave.app.playback.usb.UsbExclusivePrefs
 import com.lastwave.app.playback.haptics.MusicHapticsConfig
 import com.lastwave.app.playback.haptics.MusicHapticsEngineMode
 import com.lastwave.app.playback.haptics.MusicHapticsIntensity
@@ -80,7 +82,6 @@ data class SettingsScreenState(
     val misc: MiscSettings = MiscSettings(),
     val recommendationExclusionCount: Int = 0,
     val toastMessage: String? = null,
-    val showColorWheel: Boolean = false,
     val showClearAllConfirm: Boolean = false,
     val showRestoreConfirm: Boolean = false,
     val pendingRestoreContent: String? = null,
@@ -115,6 +116,7 @@ class SettingsViewModel @Inject constructor(
     private val fileExportHelper: FileExportHelper,
     private val scrobblerPreferences: ScrobblerPreferences,
     private val extraScrobblerPreferences: ExtraScrobblerPreferences,
+    private val listenBrainzHistoryImport: com.lastwave.app.data.scrobbler.ListenBrainzHistoryImport,
     private val listenBrainzClient: ListenBrainzClient,
     private val libreFmClient: LibreFmClient,
     private val discordPresencePreferences: com.lastwave.app.presence.DiscordPresencePreferences,
@@ -130,12 +132,43 @@ class SettingsViewModel @Inject constructor(
     val playlistImportManager: com.lastwave.app.data.playlist.PlaylistImportManager,
     val innerTube: com.lastwave.app.data.music.InnerTubeMusicApi,
     val appUpdateManager: com.lastwave.app.data.update.AppUpdateManager,
+    private val phoneWearableBridge: dagger.Lazy<com.lastwave.app.sync.PhoneWearableBridge>,
     private val spotifyPreferences: com.lastwave.app.data.spotify.SpotifyPreferences,
     private val autoMixPreferences: com.lastwave.app.playback.automix.api.AutoMixPreferences,
     @dagger.hilt.android.qualifiers.ApplicationContext private val context: android.content.Context,
 ) : ViewModel() {
 
     private val appContext: android.content.Context get() = context
+
+    val connectedWatches get() = phoneWearableBridge.get().connectedWatches
+    val watchSyncedPlaylistIds by lazy {
+        settingsPreferences.watchSyncedPlaylistIds.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptySet())
+    }
+    val watchSyncedPlaylistIdsSelection by lazy {
+        settingsPreferences.watchSyncedPlaylistIdsSelection.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
+    }
+    private val _availableWatchPlaylists = MutableStateFlow<List<com.lastwave.core.sync.WearPlaylistItem>>(emptyList())
+    val availableWatchPlaylists = _availableWatchPlaylists.asStateFlow()
+
+    fun setAllWatchPlaylistsSynced(ids: Set<String>) {
+        viewModelScope.launch(kotlinx.coroutines.NonCancellable) {
+            settingsPreferences.setWatchSyncedPlaylistIds(ids)
+            phoneWearableBridge.get().pushSyncedPlaylistsToWatch()
+            showToast("Watch playlist selection saved")
+        }
+    }
+
+    fun refreshWatches() {
+        viewModelScope.launch {
+            try {
+                phoneWearableBridge.get().refreshConnectedWatches()
+                _availableWatchPlaylists.value = phoneWearableBridge.get().getAvailableWatchPlaylists()
+            } catch (error: Exception) {
+                kotlinx.coroutines.currentCoroutineContext().ensureActive()
+                showToast("Could not refresh watch playlists")
+            }
+        }
+    }
 
     val authState: StateFlow<com.lastwave.app.data.model.AuthState> = authRepository.authState
     val updateInfo = appUpdateManager.updateInfo
@@ -202,6 +235,12 @@ class SettingsViewModel @Inject constructor(
         }
     }
 
+    fun setStatsProvider(provider: String?) {
+        launchSettingsAction("update statistics provider") {
+            settingsPreferences.setStatsProvider(provider)
+        }
+    }
+
     /** YouTube Music account connection + playlist-sync state (§ YouTube Music). */
     val ytConnection: StateFlow<com.lastwave.app.data.ytmusic.YtConnection> = ytAuthManager.connection
     val ytSyncState: StateFlow<com.lastwave.app.data.ytmusic.YtSyncState> = ytMusicSyncManager.state
@@ -234,6 +273,16 @@ class SettingsViewModel @Inject constructor(
     fun setDiscordPresenceEnabled(enabled: Boolean) {
         launchSettingsAction("update Discord presence") {
             discordPresencePreferences.setEnabled(enabled)
+        }
+    }
+
+    val discordShowWhenPaused: StateFlow<Boolean> = discordPresencePreferences.showWhenPaused
+        .withSettingsFallback("Discord paused card preference", false)
+        .stateIn(viewModelScope, SettingsSharing, false)
+
+    fun setDiscordShowWhenPaused(show: Boolean) {
+        launchSettingsAction("update Discord paused card") {
+            discordPresencePreferences.setShowWhenPaused(show)
         }
     }
     val ytAccountPlaylists = ytMusicLibraryManager.accountPlaylists
@@ -304,6 +353,7 @@ class SettingsViewModel @Inject constructor(
     }
 
     val theme: StateFlow<ThemeUiState> = themeRepository.uiState
+    val savedAccentPresets: StateFlow<List<SavedAccentPreset>> = themeRepository.savedAccentPresets
 
     val misc: StateFlow<MiscSettings> = settingsPreferences.settings
         .withSettingsFallback("misc preferences", MiscSettings())
@@ -433,6 +483,13 @@ class SettingsViewModel @Inject constructor(
 
     fun disconnectScrobbler(service: ExtraService) = runScrobblerAction(service) {
         extraScrobblerPreferences.clear(service)
+        val expected = when (service) {
+            ExtraService.LISTENBRAINZ -> "LISTENBRAINZ"
+            ExtraService.LIBREFM -> "LIBREFM"
+        }
+        if (misc.value.statsProvider == expected) {
+            settingsPreferences.setStatsProvider(null)
+        }
         null
     }
 
@@ -552,6 +609,9 @@ class SettingsViewModel @Inject constructor(
     fun disconnectLastFm() {
         launchSettingsAction("disconnect Last.fm") {
             authRepository.signOut()
+            if (misc.value.statsProvider == "LAST_FM") {
+                settingsPreferences.setStatsProvider(null)
+            }
             _lastFmAuthUrl.value = null
             _uiState.update { it.copy(toastMessage = appContext.getString(com.lastwave.app.R.string.toast_lfm_off)) }
         }
@@ -584,13 +644,12 @@ class SettingsViewModel @Inject constructor(
     fun setUiHaptics(enabled: Boolean) = launchSettingsAction("update Haptic Feedback") { themeRepository.setUiHaptics(enabled) }
     fun setAccentMode(mode: AccentMode) = launchSettingsAction("update accent mode") { themeRepository.setMode(mode) }
     fun setManualAccent(color: Color) = launchSettingsAction("update accent color") { themeRepository.setManualAccent(color) }
-    fun openColorWheel() = _uiState.update { it.copy(showColorWheel = true) }
-    fun dismissColorWheel() = _uiState.update { it.copy(showColorWheel = false) }
-    fun applyCustomColor(color: Color) {
-        setManualAccent(color)
-        dismissColorWheel()
+    fun saveAccentPreset(name: String, hex: String) = launchSettingsAction("save accent preset") {
+        themeRepository.saveAccentPreset(SavedAccentPreset(name.trim(), hex))
     }
-
+    fun deleteAccentPreset(name: String) = launchSettingsAction("delete accent preset") {
+        themeRepository.deleteAccentPreset(name)
+    }
     fun setDynamicNowPlaying(enabled: Boolean) = launchSettingsAction("update dynamic theme") { themeRepository.setDynamicNowPlaying(enabled) }
     fun setUseCustomFont(enabled: Boolean) = launchSettingsAction("update the app font") { settingsPreferences.setUseCustomFont(enabled) }
     fun setUseBoldFont(enabled: Boolean) = launchSettingsAction("update font weight") { settingsPreferences.setUseBoldFont(enabled) }
@@ -611,7 +670,7 @@ class SettingsViewModel @Inject constructor(
                 // Enabling DSP clarity disables Bit-Perfect mode
                 settingsPreferences.setBitPerfectEnabled(false)
                 applyNativeAudio { it.setBitPerfect(false) }
-                com.lastwave.app.playback.usb.UsbExclusivePrefs.setEnabled(context, false)
+                UsbExclusivePrefs.setEnabled(context, false)
             }
         }
     }
@@ -619,7 +678,7 @@ class SettingsViewModel @Inject constructor(
         launchSettingsAction("update Bit-Perfect mode") {
             applyNativeAudio { it.setBitPerfect(enabled) }
             settingsPreferences.setBitPerfectEnabled(enabled)
-            com.lastwave.app.playback.usb.UsbExclusivePrefs.setEnabled(context, enabled)
+            UsbExclusivePrefs.setEnabled(context, enabled)
             if (enabled) {
                 // When Bit-Perfect is turned on, automatically turn off Studio Master Clarity
                 settingsPreferences.setStudioMasterClarity(false)
@@ -649,8 +708,24 @@ class SettingsViewModel @Inject constructor(
         settingsPreferences.setShowAutoEqInVolumePanel(enabled)
     }
 
+    fun setMusicVideoFullBleed(enabled: Boolean) = launchSettingsAction("update music video layout") {
+        settingsPreferences.setMusicVideoFullBleed(enabled)
+    }
+
+    fun setNowPlayingDesign(design: com.lastwave.app.data.local.NowPlayingDesign) = launchSettingsAction("update player design") {
+        settingsPreferences.setNowPlayingDesign(design)
+    }
+
     fun setButtonNowPlayingEnabled(enabled: Boolean) = launchSettingsAction("update button now playing setting") {
         settingsPreferences.setButtonNowPlayingEnabled(enabled)
+    }
+
+    fun setMiniPlayerTimelineEnabled(enabled: Boolean) = launchSettingsAction("update mini player timeline setting") {
+        settingsPreferences.setMiniPlayerTimelineEnabled(enabled)
+    }
+
+    fun setNowPlayingMiniLyricsEnabled(enabled: Boolean) = launchSettingsAction("update mini lyrics setting") {
+        settingsPreferences.setNowPlayingMiniLyricsEnabled(enabled)
     }
 
     // ── Music Haptics (Apple Music-style rhythm synchronization) ──
@@ -695,16 +770,23 @@ class SettingsViewModel @Inject constructor(
     // ── USB exclusive output (direct DAC, default OFF) ──
 
     val usbExclusiveEnabled: StateFlow<Boolean> =
-        com.lastwave.app.playback.usb.UsbExclusivePrefs.enabledFlow(context)
+        UsbExclusivePrefs.enabledFlow(context)
             .withSettingsFallback("USB exclusive output", false)
             .stateIn(viewModelScope, SettingsSharing, false)
+
+    val usbBufferDurationMs = UsbExclusivePrefs.bufferDurationFlow(context)
+        .stateIn(viewModelScope, SettingsSharing, UsbExclusivePrefs.DEFAULT_BUFFER_MS)
+
+    fun setUsbBufferDuration(durationMs: Int) = launchSettingsAction("update USB buffer duration") {
+        UsbExclusivePrefs.setBufferDuration(context, durationMs)
+    }
 
     fun setUsbExclusiveEnabled(enabled: Boolean) = launchSettingsAction("update USB exclusive output") {
         if (enabled && android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.Q) {
             _uiState.update { it.copy(toastMessage = appContext.getString(com.lastwave.app.R.string.toast_usb_old)) }
             return@launchSettingsAction
         }
-        com.lastwave.app.playback.usb.UsbExclusivePrefs.setEnabled(context, enabled)
+        UsbExclusivePrefs.setEnabled(context, enabled)
         if (enabled) {
             applyNativeAudio { it.setBitPerfect(true) }
             settingsPreferences.setBitPerfectEnabled(true)
@@ -721,10 +803,20 @@ class SettingsViewModel @Inject constructor(
             .withSettingsFallback("internal direct output", false)
             .stateIn(viewModelScope, SettingsSharing, false)
 
+    val qualcommDirectEnabled: StateFlow<Boolean> =
+        com.lastwave.app.playback.usb.InternalDirectPrefs.qualcommDirectFlow(context)
+            .withSettingsFallback("qualcomm direct output", false)
+            .stateIn(viewModelScope, SettingsSharing, false)
+
     val forceSoftwareVolume: StateFlow<Boolean> =
         com.lastwave.app.playback.usb.InternalDirectPrefs.forceSoftwareVolumeFlow(context)
             .withSettingsFallback("software volume", false)
             .stateIn(viewModelScope, SettingsSharing, false)
+
+    val usbVolumeMode: StateFlow<com.lastwave.app.playback.usb.UsbVolumeMode> =
+        com.lastwave.app.playback.usb.InternalDirectPrefs.usbVolumeModeFlow(context)
+            .withSettingsFallback("usb volume mode", com.lastwave.app.playback.usb.UsbVolumeMode.AUTO)
+            .stateIn(viewModelScope, SettingsSharing, com.lastwave.app.playback.usb.UsbVolumeMode.AUTO)
 
     /** Collecting this (settings screen visible) lets route changes re-probe the output. */
     val internalDirectAvailability = musicPlayer.internalDirectAvailability
@@ -749,8 +841,17 @@ class SettingsViewModel @Inject constructor(
         musicPlayer.refreshInternalDirectAvailability()
     }
 
+    fun setQualcommDirectEnabled(enabled: Boolean) = launchSettingsAction("update qualcomm direct output") {
+        com.lastwave.app.playback.usb.InternalDirectPrefs.setQualcommDirect(context, enabled)
+        musicPlayer.refreshInternalDirectAvailability()
+    }
+
     fun setForceSoftwareVolume(enabled: Boolean) = launchSettingsAction("update software volume") {
         com.lastwave.app.playback.usb.InternalDirectPrefs.setForceSoftwareVolume(context, enabled)
+    }
+
+    fun setUsbVolumeMode(mode: com.lastwave.app.playback.usb.UsbVolumeMode) = launchSettingsAction("update usb volume mode") {
+        com.lastwave.app.playback.usb.InternalDirectPrefs.setUsbVolumeMode(context, mode)
     }
 
     // ── Clarity output preset + spatial bypass ──
@@ -784,11 +885,28 @@ class SettingsViewModel @Inject constructor(
         launchSettingsAction("update stop playback on recents setting") {
             settingsPreferences.setStopPlaybackOnTaskRemoved(enabled)
         }
-    fun setPauseOnZeroVolume(enabled: Boolean) =
-        launchSettingsAction("update pause on zero volume setting") {
-            settingsPreferences.setPauseOnZeroVolume(enabled)
+    val persistentShuffle: StateFlow<Boolean> = settingsPreferences.settings
+        .map { it.persistentShuffle }
+        .withSettingsFallback("persistent shuffle", false)
+        .stateIn(viewModelScope, SettingsSharing, false)
+
+    fun setPersistentShuffle(enabled: Boolean) =
+        launchSettingsAction("update persistent shuffle setting") {
+            settingsPreferences.setPersistentShuffle(enabled)
         }
+
+    fun setAutoSaveLikedOnPlay(enabled: Boolean) =
+        launchSettingsAction("update auto-save liked songs setting") {
+            settingsPreferences.setAutoSaveLikedOnPlay(enabled)
+        }
+
+    fun setAutoSaveLikedQuality(quality: Int) =
+        launchSettingsAction("update auto-save liked songs quality") {
+            settingsPreferences.setAutoSaveLikedQuality(quality)
+        }
+
     fun setWordByWordLyrics(enabled: Boolean) = launchSettingsAction("update word-by-word lyrics") { settingsPreferences.setWordByWordLyrics(enabled) }
+    fun setContributeLyrics(enabled: Boolean) = launchSettingsAction("update contribute lyrics") { settingsPreferences.setContributeLyrics(enabled) }
     fun setLyricsProvider(provider: com.lastwave.app.data.local.LyricsProvider) = launchSettingsAction("update lyrics provider") { settingsPreferences.setLyricsProvider(provider) }
     fun setLyricsOffsetMs(offsetMs: Long) = launchSettingsAction("update lyrics sync offset") {
         settingsPreferences.setLyricsOffsetMs(offsetMs.coerceIn(-10000L, 10000L))
@@ -847,6 +965,29 @@ class SettingsViewModel @Inject constructor(
     fun setRotatingBackgroundEnabled(enabled: Boolean) = launchSettingsAction("update rotating background") {
         settingsPreferences.setRotatingBackgroundEnabled(enabled)
     }
+    fun setNowPlayingBackgroundStyle(style: com.lastwave.app.data.local.NowPlayingBackgroundStyle) =
+        launchSettingsAction("update now playing background") {
+            settingsPreferences.setNowPlayingBackgroundStyle(style)
+        }
+    fun setNowPlayingMonetMode(mode: com.lastwave.app.data.local.NowPlayingMonetMode) =
+        launchSettingsAction("update now playing monet color") {
+            settingsPreferences.setNowPlayingMonetMode(mode)
+        }
+    fun setNowPlayingMediaGlassEnabled(enabled: Boolean) = launchSettingsAction("update now playing media glass") {
+        settingsPreferences.setNowPlayingMediaGlassEnabled(enabled)
+    }
+    fun setNowPlayingMonetColorHex(hex: String) =
+        launchSettingsAction("update now playing custom monet color") {
+            settingsPreferences.setNowPlayingMonetColorHex(hex)
+        }
+    fun setLyricsStyle(style: com.lastwave.app.ui.player.LyricsStyle) =
+        launchSettingsAction("update lyrics style") {
+            settingsPreferences.setLyricsStyle(style)
+        }
+    fun setLyricsCentered(centered: Boolean) =
+        launchSettingsAction("update lyrics alignment") {
+            settingsPreferences.setLyricsCentered(centered)
+        }
     fun setLyricsRotatingBackgroundEnabled(enabled: Boolean) = launchSettingsAction("update lyrics rotating background") {
         settingsPreferences.setLyricsRotatingBackgroundEnabled(enabled)
     }
@@ -962,6 +1103,7 @@ class SettingsViewModel @Inject constructor(
             discoverRepository.clearRecommendationExclusions()
             podcastProgressStore.clear()
             playlistRepository.clearAll()
+            listenBrainzHistoryImport.clear()
             runCatching { ytAuthManager.signOut() }
             // Screen-exit authentication can still be saving; reset must win that race.
             scrobblerActionJobs.values.toList().forEach { it.join() }
@@ -1007,6 +1149,8 @@ class SettingsViewModel @Inject constructor(
             }
         }
     }
+
+    val matchProgress = playlistImportManager.matchProgress
 
     fun handleCsvPicked(uri: android.net.Uri) {
         viewModelScope.launch(kotlinx.coroutines.Dispatchers.IO) {
@@ -1181,8 +1325,24 @@ class SettingsViewModel @Inject constructor(
         sb.appendLine(readCrashReports())
         sb.appendLine("---- startup trail (how far the last launches got) ----")
         sb.appendLine(runCatching { com.lastwave.app.StartupTrail.readTail(context) }.getOrDefault("(startup trail unavailable)"))
-        sb.appendLine("---- logcat (this process) ----")
-        sb.append(readOwnLogcat())
+        // Kept in memory for the whole process, unlike the phone's small logcat buffer,
+        // so a mid-song stop/reload still shows here minutes later.
+        sb.appendLine("---- playback journal (stalls, errors, re-resolves, stream swaps) ----")
+        sb.appendLine(
+            com.lastwave.app.playback.PlaybackDiagnostics.snapshot().joinToString("\n").ifBlank { "(no playback events)" },
+        )
+        val recorded = com.lastwave.app.diagnostics.LogcatRecorder.files(context)
+        if (recorded.isEmpty()) {
+            sb.appendLine("---- logcat (this process) ----")
+            sb.append(readOwnLogcat())
+        } else {
+            // Recorded continuously, so nothing has rotated out of the phone's small buffer.
+            sb.appendLine("---- logcat (recorded continuously, oldest first, earlier launches included) ----")
+            recorded.forEach { file ->
+                sb.appendLine("=== ${file.name} ===")
+                sb.appendLine(runCatching { file.readText(Charsets.UTF_8) }.getOrElse { "(unreadable: ${it.message})" })
+            }
+        }
         sb.appendLine("---- end ----")
         sb.toString()
     }

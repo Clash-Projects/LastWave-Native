@@ -15,6 +15,7 @@ import com.lastwave.app.data.local.MiscSettings
 import com.lastwave.app.data.local.SettingsPreferences
 import com.lastwave.app.data.local.ThemePreferences
 import com.lastwave.app.data.local.ThemePrefs
+import com.lastwave.app.data.local.SavedAccentPreset
 import com.lastwave.app.ui.theme.Md3SchemeBuilder
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CancellationException
@@ -249,7 +250,7 @@ class ThemeRepository @Inject constructor(
         val isAmoled = prefs.amoled
         val isGlass = prefs.liquidGlass
         val isLastWave = prefs.lastWaveTheme
-        val useLegacy = prefs.useLegacyColors
+        val useLegacy = true
         val nowPlayingActive = misc.dynamicNowPlayingEnabled && nowPlaying != null && !isLastWave
         // Real wallpaper Monet on S+. Built here (not only in LastWaveTheme)
         // so widgets and the media notification use the same colors as the UI.
@@ -286,7 +287,7 @@ class ThemeRepository @Inject constructor(
         // The cover owns the palette while there is one: blended 40% into the
         // wallpaper theme and muted, every song ended up the same generic tint.
         val (darkScheme, lightScheme) = if (nowPlayingActive) {
-            Md3SchemeBuilder.buildArtworkSchemes(nowPlaying!!.seed, nowPlaying.second, isAmoled, useLegacy)
+            Md3SchemeBuilder.buildArtworkSchemes(nowPlaying!!.seed, amoled = isAmoled, useLegacyColors = useLegacy)
         } else {
             baseDark to baseLight
         }
@@ -330,6 +331,11 @@ class ThemeRepository @Inject constructor(
         ),
     )
 
+    val savedAccentPresets: StateFlow<List<SavedAccentPreset>> = themePreferences.prefs
+        .map { it.savedAccentPresets }
+        .distinctUntilChanged()
+        .stateIn(applicationScope, SharingStarted.Eagerly, emptyList())
+
     suspend fun setThemeMode(mode: ThemeMode) {
         themePreferences.setThemeMode(mode)
     }
@@ -354,6 +360,14 @@ class ThemeRepository @Inject constructor(
     suspend fun setManualAccent(color: Color) {
         val hex = color.toHex()
         themePreferences.setManualAccent(hex, hex)
+    }
+
+    suspend fun saveAccentPreset(preset: SavedAccentPreset) {
+        themePreferences.saveAccentPreset(preset)
+    }
+
+    suspend fun deleteAccentPreset(name: String) {
+        themePreferences.deleteAccentPreset(name)
     }
 
     suspend fun setMode(mode: AccentMode) {

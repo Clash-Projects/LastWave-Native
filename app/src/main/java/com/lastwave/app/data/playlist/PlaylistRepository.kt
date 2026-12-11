@@ -382,18 +382,21 @@ class PlaylistRepository @Inject constructor(
      * Appends a track, serialized through [saveMutex] like [moveTrack]: the
      * duplicate check reads the just-written row, so a double-tap (or a
      * confirm dialog tapped twice) can never stack the same track twice.
+     *
+     * Returns true only when the track was actually inserted: callers that undo
+     * the add later must not delete a copy that was already there.
      */
     suspend fun addTrack(
         id: Long,
         track: GeneratedTrack,
         allowDuplicate: Boolean = false,
-    ): SavedPlaylist? {
+    ): Boolean {
         awaitStartupSync()
         return saveMutex.withLock {
-            val entity = dao.getById(id) ?: return@withLock null
+            val entity = dao.getById(id) ?: return@withLock false
             val playlist = entity.toDomain()
-            if (playlist.mode != "custom" && playlist.mode != LIKED_SONGS_MODE) return@withLock playlist
-            if ((playlist.mode == LIKED_SONGS_MODE || !allowDuplicate) && playlist.tracks.any { it.sameSongAs(track) }) return@withLock playlist
+            if (playlist.mode != "custom" && playlist.mode != LIKED_SONGS_MODE) return@withLock false
+            if ((playlist.mode == LIKED_SONGS_MODE || !allowDuplicate) && playlist.tracks.any { it.sameSongAs(track) }) return@withLock false
             // An imported file is playable by definition (it is on disk). If unpinned, try to resolve YouTube ID, but always keep the track.
             val trackToAdd = if (!track.isLocalFile() && track.youtubeVideoIdOrNull() == null) {
                 runCatching {
@@ -416,6 +419,7 @@ class PlaylistRepository @Inject constructor(
                 playlist.tracks + trackToAdd
             }
             persist(entity.withTracks(updatedTracks))
+            true
         }
     }
 
@@ -670,6 +674,11 @@ class PlaylistRepository @Inject constructor(
 
     private fun syncPublicMirrorInBackground() {
         mirrorRequests.trySend(Unit)
+    }
+
+    internal fun notifyCompanionLibraryChanged() {
+        syncPublicMirrorInBackground()
+        _changes.tryEmit(Unit)
     }
 
     private fun SavedPlaylistEntity.toDomain(): SavedPlaylist {

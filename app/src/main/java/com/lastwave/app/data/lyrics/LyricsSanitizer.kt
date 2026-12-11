@@ -42,14 +42,14 @@ object LyricsSanitizer {
     /** Rows that are nothing but a provider / service watermark. */
     private val PROVIDER_ROW = Regex(
         """^(?:(?:lyrics|synced lyrics|lrc)\s*(?:from|via|by|on)?\s*)?""" +
-            """(?:musixmatch|lrclib|genius|kugou|netease|qq\s*music|spotify|apple\s*music|binilyrics|paxsenix|lyricsplus|megalobiz|unison|betterlyrics|lyricfind|petitlyrics|azlyrics|youtube\s*music)""" +
+            """(?:lrclib|genius|kugou|netease|qq\s*music|spotify|apple\s*music|binilyrics|paxsenix|lyricsplus|megalobiz|unison|betterlyrics|lyricfind|petitlyrics|azlyrics|youtube\s*music)""" +
             """(?:\.com)?\s*(?:lyrics)?\s*$""",
         IC,
     )
 
-    /** "Lyrics powered by Musixmatch", "Synced via LRCLIB", copyright footers. */
+    /** "Synced via LRCLIB", copyright footers. */
     private val PROVIDER_MENTION = Regex(
-        """^.*\b(?:musixmatch|lrclib|lyricfind|paxsenix|binilyrics|lyricsplus|megalobiz|betterlyrics|petitlyrics)\b.*$""",
+        """^.*\b(?:lrclib|lyricfind|paxsenix|binilyrics|lyricsplus|megalobiz|betterlyrics|petitlyrics)\b.*$""",
         IC,
     )
     private val COPYRIGHT_ROW = Regex("""^(?:©|\(c\)|copyright\b|℗|all rights reserved).*$""", IC)

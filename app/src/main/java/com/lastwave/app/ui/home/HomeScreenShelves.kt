@@ -1,14 +1,8 @@
 package com.lastwave.app.ui.home
 
 import androidx.compose.foundation.border
-import androidx.compose.material.icons.filled.Download
-import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.material.icons.rounded.Download
 import androidx.compose.ui.graphics.Brush
-import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.animation.core.animateFloat
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
@@ -42,19 +36,19 @@ import com.lastwave.app.R
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowForward
-import androidx.compose.material.icons.filled.BarChart
-import androidx.compose.material.icons.filled.CalendarMonth
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.DateRange
-import androidx.compose.material.icons.filled.ExpandMore
-import androidx.compose.material.icons.filled.GraphicEq
-import androidx.compose.material.icons.filled.Group
-import androidx.compose.material.icons.filled.Headset
-import androidx.compose.material.icons.filled.MusicNote
-import androidx.compose.material.icons.filled.Schedule
-import androidx.compose.material.icons.filled.Album
-import androidx.compose.material.icons.automirrored.filled.Sort
+import androidx.compose.material.icons.automirrored.rounded.ArrowForward
+import androidx.compose.material.icons.rounded.BarChart
+import androidx.compose.material.icons.rounded.CalendarMonth
+import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.DateRange
+import androidx.compose.material.icons.rounded.ExpandMore
+import androidx.compose.material.icons.rounded.GraphicEq
+import androidx.compose.material.icons.rounded.Group
+import androidx.compose.material.icons.rounded.Headset
+import androidx.compose.material.icons.rounded.MusicNote
+import androidx.compose.material.icons.rounded.Schedule
+import androidx.compose.material.icons.rounded.Album
+import androidx.compose.material.icons.automirrored.rounded.Sort
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
@@ -89,21 +83,23 @@ import com.lastwave.app.ui.theme.StatPillShape
 import com.lastwave.app.ui.theme.TrackRowShape
 import androidx.compose.material3.pulltorefresh.PullToRefreshBox
 import androidx.compose.material3.Scaffold
-import androidx.compose.material.icons.filled.Explore
-import androidx.compose.material.icons.filled.Search
-import androidx.compose.material.icons.filled.AccountCircle
-import androidx.compose.material.icons.filled.People
-import androidx.compose.material.icons.filled.MoreVert
-import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material.icons.filled.AutoAwesome
+import androidx.compose.material.icons.rounded.Explore
+import androidx.compose.material.icons.rounded.Search
+import androidx.compose.material.icons.rounded.AccountCircle
+import androidx.compose.material.icons.rounded.People
+import androidx.compose.material.icons.rounded.MoreVert
+import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.foundation.interaction.collectIsPressedAsState
-import androidx.compose.animation.core.tween
 import androidx.compose.animation.expandVertically
 
 import androidx.compose.animation.fadeIn
@@ -112,15 +108,12 @@ import androidx.compose.animation.core.spring
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
-import androidx.compose.runtime.State
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableFloatStateOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.runtime.snapshotFlow
-import com.lastwave.app.ui.common.LocalAmbientAnimationsActive
 import androidx.compose.ui.Alignment
 
 import androidx.compose.ui.Modifier
@@ -131,6 +124,7 @@ import androidx.lifecycle.Lifecycle
 import androidx.lifecycle.repeatOnLifecycle
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.layout.layout
@@ -205,7 +199,7 @@ internal fun TrackRow(
                     name = track.name,
                     artist = com.lastwave.app.util.ArtistHelper.primaryArtist(track.artist),
                     embeddedUrl = track.artworkUrl,
-                    fallbackIcon = if (isNowPlaying) Icons.Filled.GraphicEq else Icons.Filled.MusicNote,
+                    fallbackIcon = if (isNowPlaying) Icons.Rounded.GraphicEq else Icons.Rounded.MusicNote,
                     modifier = Modifier.fillMaxSize(),
                 )
                 if (isNowPlaying) {
@@ -237,41 +231,32 @@ internal fun TrackRow(
             }
             Spacer(Modifier.width(8.dp))
             if (isNowPlaying) {
-                val active = LocalAmbientAnimationsActive.current
-                val pulseScale: State<Float>
-                val dotAlpha: State<Float>
-                if (active) {
-                    val infiniteTransition = rememberInfiniteTransition(label = "nowPlayingPulse")
-                    pulseScale = infiniteTransition.animateFloat(
-                        initialValue = 1.0f,
-                        targetValue = 1.06f,
-                        animationSpec = infiniteRepeatable(
-                            animation = tween(1200, easing = LinearEasing),
-                            repeatMode = RepeatMode.Reverse,
-                        ),
-                        label = "pulseScale",
-                    )
-                    dotAlpha = infiniteTransition.animateFloat(
-                        initialValue = 0.45f,
-                        targetValue = 1f,
-                        animationSpec = infiniteRepeatable(
-                            animation = tween(800, easing = LinearEasing),
-                            repeatMode = RepeatMode.Reverse,
-                        ),
-                        label = "dotAlpha",
-                    )
-                } else {
-                    pulseScale = remember { mutableFloatStateOf(1f) }
-                    dotAlpha = remember { mutableFloatStateOf(1f) }
-                }
+                val pulseScale by com.lastwave.app.ui.common.rememberAmbientFloat(
+                    initialValue = 1f,
+                    targetValue = 1.06f,
+                    animationSpec = infiniteRepeatable(
+                        animation = tween(1200, easing = FastOutSlowInEasing),
+                        repeatMode = RepeatMode.Reverse,
+                    ),
+                    label = "nowPlayingPulse",
+                )
+                val dotAlpha by com.lastwave.app.ui.common.rememberAmbientFloat(
+                    initialValue = 0.45f,
+                    targetValue = 1f,
+                    animationSpec = infiniteRepeatable(
+                        animation = tween(800, easing = FastOutSlowInEasing),
+                        repeatMode = RepeatMode.Reverse,
+                    ),
+                    label = "nowPlayingDot",
+                )
                 Surface(
                     shape = BadgePillShape,
                     color = MaterialTheme.colorScheme.primary,
                     tonalElevation = 4.dp,
                     shadowElevation = 2.dp,
                     modifier = Modifier.graphicsLayer {
-                        scaleX = pulseScale.value
-                        scaleY = pulseScale.value
+                        scaleX = pulseScale
+                        scaleY = pulseScale
                     },
                 ) {
                     Row(
@@ -281,7 +266,7 @@ internal fun TrackRow(
                         Box(
                             modifier = Modifier
                                 .size(6.dp)
-                                .graphicsLayer { alpha = dotAlpha.value }
+                                .graphicsLayer { alpha = dotAlpha }
                                 .background(MaterialTheme.colorScheme.onPrimary, CircleShape),
                         )
                         Spacer(Modifier.width(6.dp))
@@ -368,7 +353,7 @@ internal fun HomeNowPlayingBanner(
                 }
                 IconButton(onClick = onMenuClick, modifier = Modifier.size(28.dp)) {
                     Icon(
-                        Icons.Filled.MoreVert,
+                        Icons.Rounded.MoreVert,
                         contentDescription = stringResource(R.string.home_menu_cd),
                         tint = MaterialTheme.colorScheme.onPrimaryContainer,
                         modifier = Modifier.size(18.dp),
@@ -392,7 +377,7 @@ internal fun HomeNowPlayingBanner(
                         name = track.name,
                         artist = track.artist,
                         embeddedUrl = track.artworkUrl,
-                        fallbackIcon = Icons.Filled.GraphicEq,
+                        fallbackIcon = Icons.Rounded.GraphicEq,
                         modifier = Modifier.fillMaxSize(),
                     )
                 }
@@ -429,7 +414,7 @@ internal fun HomeNowPlayingBanner(
                     shape = BadgePillShape,
                     contentPadding = PaddingValues(horizontal = 12.dp, vertical = 0.dp),
                 ) {
-                    Icon(Icons.Filled.PlayArrow, contentDescription = null, modifier = Modifier.size(16.dp))
+                    Icon(Icons.Rounded.PlayArrow, contentDescription = null, modifier = Modifier.size(16.dp))
                     Spacer(Modifier.width(6.dp))
                     Text(stringResource(R.string.home_play), style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
                 }
@@ -439,7 +424,7 @@ internal fun HomeNowPlayingBanner(
                     shape = BadgePillShape,
                     contentPadding = PaddingValues(horizontal = 12.dp, vertical = 0.dp),
                 ) {
-                    Icon(Icons.Filled.AutoAwesome, contentDescription = null, modifier = Modifier.size(15.dp))
+                    Icon(Icons.Rounded.AutoAwesome, contentDescription = null, modifier = Modifier.size(15.dp))
                     Spacer(Modifier.width(6.dp))
                     Text(stringResource(R.string.home_mix), style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
                 }
@@ -471,7 +456,7 @@ internal fun AlbumRow(
                     name = album.name,
                     artist = album.artist,
                     embeddedUrl = album.artworkUrl,
-                    fallbackIcon = Icons.Filled.Album,
+                    fallbackIcon = Icons.Rounded.Album,
                     modifier = Modifier.fillMaxSize(),
                 )
             }
@@ -493,6 +478,17 @@ internal fun AlbumRow(
                         color = MaterialTheme.colorScheme.onSurfaceVariant,
                         maxLines = 1,
                         overflow = TextOverflow.Ellipsis,
+                    )
+                }
+            }
+            if (badge != null) {
+                Spacer(Modifier.width(8.dp))
+                Surface(shape = BadgePillShape, color = MaterialTheme.colorScheme.surfaceContainerHigh) {
+                    Text(
+                        badge,
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
                     )
                 }
             }
@@ -523,7 +519,7 @@ internal fun ArtistRow(
                     name = "artist:${artist.name}",
                     artist = artist.name,
                     embeddedUrl = artist.artworkUrl,
-                    fallbackIcon = Icons.Filled.People,
+                    fallbackIcon = Icons.Rounded.People,
                     modifier = Modifier.fillMaxSize(),
                 )
             }
@@ -536,6 +532,17 @@ internal fun ArtistRow(
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis,
                 )
+            }
+            if (badge != null) {
+                Spacer(Modifier.width(8.dp))
+                Surface(shape = BadgePillShape, color = MaterialTheme.colorScheme.surfaceContainerHigh) {
+                    Text(
+                        badge,
+                        style = MaterialTheme.typography.labelMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp),
+                    )
+                }
             }
         }
     }

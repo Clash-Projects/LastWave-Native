@@ -7,6 +7,8 @@ import io.mockk.mockk
 import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.collect
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.test.TestScope
 import kotlinx.coroutines.test.runCurrent
 import kotlinx.coroutines.test.runTest
@@ -43,6 +45,25 @@ class ExtraScrobblersTest {
             }
         }
         val manager = ExtraScrobblers(prefs, listOf(listenBrainz, libreFm), scope.backgroundScope)
+    }
+
+    @Test fun successfulSubmissionsEmitOnlyTheirProviderOnce() = runTest {
+        val fixture = Fixture(this)
+        val events = mutableListOf<ExtraService>()
+        backgroundScope.launch(kotlinx.coroutines.test.UnconfinedTestDispatcher(testScheduler)) {
+            fixture.manager.scrobbleEvents.collect { events += it }
+        }
+        fixture.listenBrainz.accepts = false
+        val listen = Listen("Artist", "Song", startedAtSec = 1_800_000_000)
+        fixture.manager.submit(listen)
+        runCurrent()
+        assertThat(events).containsExactly(ExtraService.LIBREFM)
+        fixture.listenBrainz.accepts = true
+        fixture.manager.submit(listen)
+        runCurrent()
+        fixture.manager.submit(listen)
+        runCurrent()
+        assertThat(events).containsExactly(ExtraService.LIBREFM, ExtraService.LISTENBRAINZ).inOrder()
     }
 
     @Test fun stalledServiceDoesNotDelayOtherProvider() = runTest {

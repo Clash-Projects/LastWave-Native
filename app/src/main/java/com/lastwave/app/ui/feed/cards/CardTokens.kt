@@ -43,7 +43,7 @@ object CardTokens {
     val cardGap: Dp = 12.dp
 
     /** Reduced vertical gap between feed sections (legacy 40dp, then 16dp). */
-    val sectionGap: Dp = 12.dp
+    val sectionGap: Dp = 16.dp
 
     /** Vertical gap between cover artwork and text container. */
     val coverToTextGap: Dp = 8.dp

@@ -51,6 +51,7 @@ class InnerTubeXStreamExtractor @Inject constructor(
         visitorData: String?,
         authScope: String,
         maxBitrateBps: Int? = null,
+        premium: Boolean = false,
     ): YouTubeAudioStream? = withContext(Dispatchers.IO) {
         val stack = runtime ?: return@withContext null
         try {
@@ -59,22 +60,16 @@ class InnerTubeXStreamExtractor @Inject constructor(
             setProperty(stack.innerTube, "Cookie", ytAuth.cookieHeaderValue())
             setProperty(stack.innerTube, "UseLoginForBrowse", connection.isConnected)
 
-            val hints = newInstance("com.metrolist.innertubex.extraction.ContentHints")
-            val withCapabilities = hints.javaClass.methods.firstOrNull {
-                it.name == "withStreamCapabilities" && it.parameterCount == 3
-            } ?: return@withContext null
-            // (allowHls, allowSabr, allowBoundedRange). The Media3 graph consumes
-            // HTTP/HLS URLs, so SABR stays off. Bounded ranges are ON, as in
-            // Metrolist: ChunkedRangeDataSource fetches every googlevideo URL in
-            // <=512 KB ranges, which is exactly what the token-free ANDROID_VR
-            // clients need to play a whole song. With it off, InnerTubeX
-            // skipped those clients entirely.
-            val constrainedHints = withCapabilities.invoke(hints, true, false, true)
+            val constrainedHints = innerTubeXContentHints(premium) ?: return@withContext null
             // AUTO ranks Opus (webm) first, then the best of it; HIGH is a plain
             // max-by-listed-bitrate that kept landing on AAC 128 (itag 140) when
             // YouTube listed it a few kbps above Opus. HIGH only matters for
-            // InnerTubeX's Premium path, which is not used here.
-            val quality = if (maxBitrateBps == null) "AUTO" else "LOW"
+            // InnerTubeX's Premium path, used only by the premium-first attempt.
+            val quality = when {
+                premium -> "HIGH"
+                maxBitrateBps == null -> "AUTO"
+                else -> "LOW"
+            }
             val audioQuality = enumValue("com.metrolist.innertubex.extraction.AudioQuality", quality)
             val now = System.currentTimeMillis()
             failedProfilesUntil.entries.removeIf { it.value <= now }
@@ -260,7 +255,10 @@ class InnerTubeXStreamExtractor @Inject constructor(
         val mime = readString(this, "getMimeType")?.substringBefore(';')?.trim().orEmpty()
         val isHls = mime.equals("application/x-mpegurl", true) || url.substringBefore('?').endsWith(".m3u8", true)
         if (!isHls && !mime.startsWith("audio/", true)) return null
-        if (!isHls && mime.lowercase() !in setOf("audio/webm", "audio/mp4", "audio/m4a", "audio/ogg", "audio/mpeg")) return null
+        val lowerMime = mime.lowercase()
+        if (!isHls && lowerMime !in setOf("audio/webm", "audio/mp4", "audio/m4a", "audio/mpeg")) return null
+        val rawCodec = if (isHls) "hls" else readString(this, "getCodecs")
+        if (!isHls && rawCodec?.contains("vorbis", ignoreCase = true) == true) return null
         if (!url.startsWith("https://", true)) return null
 
         val rawHeaders = (readValue(this, "getHeaders") as? Map<*, *>)
@@ -273,9 +271,9 @@ class InnerTubeXStreamExtractor @Inject constructor(
             .orEmpty()
         val clientName = readString(this, "getClientName").orEmpty()
         val profileId = readString(this, "getProfileId").orEmpty()
-        // Apple-family direct URLs (iOS, iPadOS, visionOS) need an Apple-attested
-        // GVS token we cannot supply: they stop with 403 about a minute in.
-        // Excluded up front in [resolve]; never accept one that slips through.
+        // iOS/iPadOS direct URLs need an Apple-attested GVS token we cannot
+        // supply (they stop with 403 about a minute in). VISIONOS plays the
+        // full file over bounded ranges, so only IOS/IPADOS/SABR stay excluded.
         if (APPLE_CLIENT_PREFIXES.any { clientName.startsWith(it, ignoreCase = true) }) return null
         val headers = rawHeaders.toMutableMap().apply {
             if (keys.none { it.equals("User-Agent", ignoreCase = true) }) {
@@ -288,12 +286,17 @@ class InnerTubeXStreamExtractor @Inject constructor(
             ?.let { readLong(it, "getDurationSeconds") }
             ?.times(1_000L)
         val profile = profileId.ifBlank { clientName.ifBlank { "INNERTUBEX" } }
+        val resolvedUserAgent = headers.entries
+            .firstOrNull { it.key.equals("User-Agent", ignoreCase = true) }
+            ?.value
+            ?.takeIf(String::isNotBlank)
+            ?: WEB_USER_AGENT
         return YouTubeAudioStream(
             videoId = videoId,
             url = url,
             itag = readInt(this, "getItag"),
             mimeType = mime.ifBlank { null },
-            codec = if (isHls) "hls" else readString(this, "getCodecs"),
+            codec = rawCodec,
             bitrate = readInt(this, "getBitrate") ?: 0,
             sampleRateHz = readInt(this, "getSampleRate"),
             durationMs = durationMs,
@@ -303,6 +306,7 @@ class InnerTubeXStreamExtractor @Inject constructor(
             authScope = authScope,
             requestHeaders = headers,
             expiresAtEpochMs = expiresAt ?: (System.currentTimeMillis() + UNKNOWN_STREAM_EXPIRY_TTL_MS),
+            userAgent = resolvedUserAgent,
             isDrc = isDrcAudioUrl(url),
         )
     }
@@ -660,18 +664,41 @@ class InnerTubeXStreamExtractor @Inject constructor(
         val cipher: Any,
     )
 
-    private companion object {
+    internal companion object {
+        /**
+         * InnerTubeX's ContentHints for audio playback, built by reflection.
+         * withStreamCapabilities(allowHls, allowSabr, allowBoundedRange, allowProgressive,
+         * allowWebmVideo) as of 0.14.0; a changed arity returns null, which disables InnerTubeX.
+         * The Media3 graph consumes HTTP/HLS URLs, so SABR stays off. Bounded ranges are ON, as in
+         * Metrolist: ChunkedRangeDataSource fetches every googlevideo URL in <=512 KB ranges, which
+         * is exactly what the token-free ANDROID_VR clients need to play a whole song. Progressive
+         * is InnerTubeX's muxed last resort (IOS_PRODUCER); Apple clients are excluded anyway.
+         * The premium hint routes InnerTubeX to its authenticated clients that list itag 141/774.
+         */
+        internal fun innerTubeXContentHints(premium: Boolean): Any? {
+            val hints = Class.forName("com.metrolist.innertubex.extraction.ContentHints")
+                .getDeclaredConstructor().newInstance()
+            val withCapabilities = hints.javaClass.methods.firstOrNull {
+                it.name == "withStreamCapabilities" && it.parameterCount == 5
+            } ?: return null
+            val capabilityHints = withCapabilities.invoke(hints, true, false, true, false, true)
+            if (!premium) return capabilityHints
+            return capabilityHints.javaClass.methods.firstOrNull {
+                it.name == "withPremium" && it.parameterCount == 1
+            }?.invoke(capabilityHints, true)
+        }
+
         const val TAG = "InnerTubeXStreamExtractor"
         const val UNKNOWN_STREAM_EXPIRY_TTL_MS = 5 * 60 * 1_000L
         /** Long enough to outlast the song it failed on: at 60 s a client that
          *  died a minute in was allowed straight back for the retry. */
         const val CLIENT_FAILURE_COOLDOWN_MS = 5 * 60_000L
-        /** InnerTubeX catalogue ids/client names of the Apple family; it matches either. */
+        /** InnerTubeX catalogue ids/client names of iOS/iPadOS/SABR clients to exclude. */
         val APPLE_CLIENTS = setOf(
-            "VISIONOS", "VISIONOS_0_1", "VISIONOS_SABR",
+            "VISIONOS_SABR",
             "IOS", "IOS_SABR", "IOS_MUSIC", "IPADOS",
         )
-        val APPLE_CLIENT_PREFIXES = listOf("IOS", "IPADOS", "VISIONOS")
+        val APPLE_CLIENT_PREFIXES = listOf("IOS", "IPADOS")
         const val PLAYER_CONFIG_PREFS = "innertubex_player_config"
         const val PLAYER_CONFIG_URL =
             "https://raw.githubusercontent.com/MetrolistGroup/faraday/master/registry/player_configs.json"

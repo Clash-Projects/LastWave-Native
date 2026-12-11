@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="release_notifications_channel">Új zenei megjelenések</string>
+    <string name="release_notifications_description">Friss zenék a YouTube Music új megjelenések hírfolyamából</string>
+    <string name="release_notifications_title">Új zene jelent meg</string>
+</resources>

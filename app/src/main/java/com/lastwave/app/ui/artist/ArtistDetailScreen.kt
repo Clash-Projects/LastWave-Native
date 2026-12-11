@@ -38,25 +38,25 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.foundation.horizontalScroll
 import androidx.compose.foundation.rememberScrollState
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.automirrored.filled.Sort
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.automirrored.rounded.Sort
 import androidx.compose.material3.DropdownMenu
 import androidx.compose.material3.DropdownMenuItem
-import androidx.compose.material.icons.filled.Album
-import androidx.compose.material.icons.filled.ExpandLess
-import androidx.compose.material.icons.filled.ExpandMore
-import androidx.compose.material.icons.filled.Fullscreen
-import androidx.compose.material.icons.filled.GraphicEq
-import androidx.compose.material.icons.filled.Image
-import androidx.compose.material.icons.filled.MoreVert
-import androidx.compose.material.icons.filled.MusicNote
-import androidx.compose.material.icons.filled.Pause
-import androidx.compose.material.icons.filled.Person
-import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material.icons.filled.Radio
-import androidx.compose.material.icons.filled.Shuffle
-import androidx.compose.material.icons.filled.SmartDisplay
-import androidx.compose.material.icons.filled.Verified
+import androidx.compose.material.icons.rounded.Album
+import androidx.compose.material.icons.rounded.ExpandLess
+import androidx.compose.material.icons.rounded.ExpandMore
+import androidx.compose.material.icons.rounded.Fullscreen
+import androidx.compose.material.icons.rounded.GraphicEq
+import androidx.compose.material.icons.rounded.Image
+import androidx.compose.material.icons.rounded.MoreVert
+import androidx.compose.material.icons.rounded.MusicNote
+import androidx.compose.material.icons.rounded.Pause
+import androidx.compose.material.icons.rounded.Person
+import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material.icons.rounded.Radio
+import androidx.compose.material.icons.rounded.Shuffle
+import androidx.compose.material.icons.rounded.SmartDisplay
+import androidx.compose.material.icons.rounded.Verified
 import androidx.compose.ui.window.Dialog
 import androidx.compose.ui.window.DialogProperties
 import com.lastwave.app.data.canvas.CanvasSource
@@ -268,7 +268,7 @@ fun ArtistDetailScreen(
                     ) {
                         Box(contentAlignment = Alignment.Center) {
                             Icon(
-                                Icons.Filled.Person,
+                                Icons.Rounded.Person,
                                 contentDescription = null,
                                 tint = MaterialTheme.colorScheme.primary,
                                 modifier = Modifier.size(112.dp),
@@ -376,7 +376,7 @@ fun ArtistDetailScreen(
                                         )
                                         Spacer(Modifier.width(8.dp))
                                         Icon(
-                                            Icons.Filled.Verified,
+                                            Icons.Rounded.Verified,
                                             contentDescription = stringResource(R.string.art_verified_cd),
                                             tint = MaterialTheme.colorScheme.primary,
                                             modifier = Modifier.size(26.dp),
@@ -440,7 +440,7 @@ fun ArtistDetailScreen(
                                         modifier = Modifier.size(48.dp),
                                     ) {
                                         Icon(
-                                            Icons.Filled.Shuffle,
+                                            Icons.Rounded.Shuffle,
                                             contentDescription = stringResource(R.string.art_shuffle_cd),
                                             modifier = Modifier.size(22.dp),
                                             tint = MaterialTheme.colorScheme.primary,
@@ -459,7 +459,7 @@ fun ArtistDetailScreen(
                                         modifier = Modifier.size(48.dp),
                                     ) {
                                         Icon(
-                                            Icons.Filled.Radio,
+                                            Icons.Rounded.Radio,
                                             contentDescription = stringResource(R.string.art_radio_cd),
                                             modifier = Modifier.size(22.dp),
                                             tint = MaterialTheme.colorScheme.primary,
@@ -482,7 +482,7 @@ fun ArtistDetailScreen(
                                     modifier = Modifier.size(56.dp),
                                 ) {
                                     Icon(
-                                        if (isArtistPlaying) Icons.Filled.Pause else Icons.Filled.PlayArrow,
+                                        if (isArtistPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
                                         contentDescription = stringResource(R.string.art_play_cd),
                                         modifier = Modifier.size(30.dp),
                                     )
@@ -610,7 +610,7 @@ fun ArtistDetailScreen(
                                             horizontalArrangement = Arrangement.spacedBy(6.dp),
                                         ) {
                                             Icon(
-                                                Icons.AutoMirrored.Filled.Sort,
+                                                Icons.AutoMirrored.Rounded.Sort,
                                                 contentDescription = "Sort songs",
                                                 modifier = Modifier.size(16.dp),
                                                 tint = MaterialTheme.colorScheme.primary,
@@ -626,7 +626,7 @@ fun ArtistDetailScreen(
                                                 color = MaterialTheme.colorScheme.onSurface,
                                             )
                                             Icon(
-                                                Icons.Filled.ExpandMore,
+                                                Icons.Rounded.ExpandMore,
                                                 contentDescription = null,
                                                 modifier = Modifier.size(14.dp),
                                                 tint = MaterialTheme.colorScheme.onSurfaceVariant,
@@ -702,7 +702,7 @@ fun ArtistDetailScreen(
                                                     name = track.title,
                                                     artist = com.lastwave.app.util.ArtistHelper.primaryArtist(track.artist),
                                                     embeddedUrl = track.artworkUrl,
-                                                    fallbackIcon = Icons.Filled.MusicNote,
+                                                    fallbackIcon = Icons.Rounded.MusicNote,
                                                     modifier = Modifier.fillMaxSize(),
                                                 )
                                                 if (isPlayingThis) {
@@ -724,7 +724,7 @@ fun ArtistDetailScreen(
                                                 modifier = Modifier.size(36.dp),
                                             ) {
                                                 Icon(
-                                                    Icons.Filled.MoreVert,
+                                                    Icons.Rounded.MoreVert,
                                                     contentDescription = stringResource(R.string.dl_options_cd),
                                                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                                                     modifier = Modifier.size(20.dp),
@@ -765,7 +765,7 @@ fun ArtistDetailScreen(
                                                 color = MaterialTheme.colorScheme.primary,
                                             )
                                             Icon(
-                                                imageVector = if (showAllSongs) Icons.Filled.ExpandLess else Icons.Filled.ExpandMore,
+                                                imageVector = if (showAllSongs) Icons.Rounded.ExpandLess else Icons.Rounded.ExpandMore,
                                                 contentDescription = null,
                                                 tint = MaterialTheme.colorScheme.primary,
                                                 modifier = Modifier.size(20.dp),
@@ -947,7 +947,7 @@ fun ArtistDetailScreen(
                         ),
                 ) {
                     Icon(
-                        Icons.AutoMirrored.Filled.ArrowBack,
+                        Icons.AutoMirrored.Rounded.ArrowBack,
                         contentDescription = stringResource(R.string.pd_back_cd),
                         tint = if (showScrolledHeader || uiState !is ArtistUiState.Success) MaterialTheme.colorScheme.onSurface else Color.White,
                         modifier = Modifier.size(22.dp),
@@ -979,7 +979,7 @@ fun ArtistDetailScreen(
                                         color = MaterialTheme.colorScheme.surfaceContainerHighest,
                                         modifier = Modifier.fillMaxSize(),
                                     ) {
-                                        Icon(Icons.Filled.Person, contentDescription = null, modifier = Modifier.padding(4.dp))
+                                        Icon(Icons.Rounded.Person, contentDescription = null, modifier = Modifier.padding(4.dp))
                                     }
                                 }
                             }
@@ -1015,7 +1015,7 @@ fun ArtistDetailScreen(
                                         modifier = Modifier.size(42.dp),
                                     ) {
                                         Icon(
-                                            Icons.Filled.Fullscreen,
+                                            Icons.Rounded.Fullscreen,
                                             contentDescription = "Expand Fullscreen",
                                             tint = if (showScrolledHeader) MaterialTheme.colorScheme.onSurface else Color.White,
                                             modifier = Modifier.size(22.dp),
@@ -1030,7 +1030,7 @@ fun ArtistDetailScreen(
                                     modifier = Modifier.size(42.dp),
                                 ) {
                                     Icon(
-                                        imageVector = if (showHeaderVideo) Icons.Filled.SmartDisplay else Icons.Filled.Image,
+                                        imageVector = if (showHeaderVideo) Icons.Rounded.SmartDisplay else Icons.Rounded.Image,
                                         contentDescription = if (showHeaderVideo) "Show Photo" else "Show Motion Video",
                                         tint = if (showHeaderVideo) MaterialTheme.colorScheme.primary else if (showScrolledHeader) MaterialTheme.colorScheme.onSurface else Color.White,
                                         modifier = Modifier.size(20.dp),
@@ -1056,7 +1056,7 @@ fun ArtistDetailScreen(
                             ),
                             modifier = Modifier.size(38.dp),
                         ) {
-                            Icon(Icons.Filled.PlayArrow, contentDescription = stringResource(R.string.dl_play_cd), modifier = Modifier.size(22.dp))
+                            Icon(Icons.Rounded.PlayArrow, contentDescription = stringResource(R.string.dl_play_cd), modifier = Modifier.size(22.dp))
                         }
                     }
                 }
@@ -1117,7 +1117,7 @@ fun ArtistDetailScreen(
                         modifier = Modifier.size(44.dp),
                     ) {
                         Icon(
-                            Icons.AutoMirrored.Filled.ArrowBack,
+                            Icons.AutoMirrored.Rounded.ArrowBack,
                             contentDescription = "Back",
                             tint = Color.White,
                             modifier = Modifier.size(24.dp),
@@ -1176,7 +1176,7 @@ fun ArtistDetailScreen(
                                     )
                                     Spacer(Modifier.width(8.dp))
                                     Icon(
-                                        Icons.Filled.Verified,
+                                        Icons.Rounded.Verified,
                                         contentDescription = null,
                                         tint = MaterialTheme.colorScheme.primary,
                                         modifier = Modifier.size(22.dp),
@@ -1211,7 +1211,7 @@ fun ArtistDetailScreen(
                                     modifier = Modifier.size(48.dp),
                                 ) {
                                     Icon(
-                                        Icons.Filled.Shuffle,
+                                        Icons.Rounded.Shuffle,
                                         contentDescription = stringResource(R.string.art_shuffle_cd),
                                         tint = Color.White,
                                         modifier = Modifier.size(22.dp),
@@ -1232,7 +1232,7 @@ fun ArtistDetailScreen(
                                 ) {
                                     Box(contentAlignment = Alignment.Center) {
                                         Icon(
-                                            if (isCurrentlyPlaying) Icons.Filled.Pause else Icons.Filled.PlayArrow,
+                                            if (isCurrentlyPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
                                             contentDescription = stringResource(R.string.art_play_cd),
                                             tint = MaterialTheme.colorScheme.onPrimary,
                                             modifier = Modifier.size(30.dp),
@@ -1299,7 +1299,7 @@ private fun ArtistAlbumCard(
                     name = item.title,
                     artist = com.lastwave.app.util.ArtistHelper.primaryArtist(artist),
                     embeddedUrl = item.artworkUrl,
-                    fallbackIcon = Icons.Filled.Album,
+                    fallbackIcon = Icons.Rounded.Album,
                     modifier = Modifier.fillMaxSize(),
                 )
                 if (!item.year.isNullOrBlank()) {
@@ -1379,7 +1379,7 @@ private fun SimilarArtistCard(
                         modifier = Modifier.fillMaxSize(),
                     ) {
                         Box(contentAlignment = Alignment.Center) {
-                            Icon(Icons.Filled.Person, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
+                            Icon(Icons.Rounded.Person, contentDescription = null, tint = MaterialTheme.colorScheme.primary)
                         }
                     }
                 }

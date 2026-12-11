@@ -9,64 +9,50 @@ on:
 permissions:
   contents: read
 
-jobs:
-  build:
-    name: Build ${{ matrix.variant }} APK
-    runs-on: ubuntu-latest
-    strategy:
-      fail-fast: false
-      matrix:
-        include:
-          - variant: universal
-            task: assembleRelease
-            arguments: ''
-            output: release/app-release.apk
-            package: com.lastwave.app
-            min_sdk: '29'
-          - variant: universal-uncompressed
-            task: assembleRawRelease
-            arguments: ''
-            output: rawRelease/app-rawRelease.apk
-            package: com.lastwave.app
-            min_sdk: '29'
-          - variant: android7
-            task: assembleRelease
-            arguments: '-PminSdk=24'
-            output: release/app-release.apk
-            package: com.lastwave.app
-            min_sdk: '24'
-          - variant: vivo-origin
-            task: assembleRelease
-            arguments: '-PvivoOrigin=true'
-            output: release/app-release.apk
-            package: com.tencent.qqmusic
-            min_sdk: '29'
-    env:
-      SIGNING_KEY: ${{ secrets.SIGNING_KEY }}
-      ADDON_CLIENT_SECRET: ${{ secrets.ADDON_CLIENT_SECRET }}
-      RELEASE_STORE_PASSWORD: ${{ secrets.KEY_STORE_PASSWORD || secrets.RELEASE_STORE_PASSWORD }}
-      RELEASE_KEY_ALIAS: ${{ secrets.ALIAS || secrets.RELEASE_KEY_ALIAS || 'release_key' }}
-      RELEASE_KEY_PASSWORD: ${{ secrets.KEY_PASSWORD || secrets.RELEASE_KEY_PASSWORD }}
-      LASTWAVE_LYRICS_TOKEN: ${{ secrets.LASTWAVE_LYRICS_TOKEN }}
-      LASTWAVE_LYRICS_URL: ${{ secrets.LASTWAVE_LYRICS_URL }}
-      EXPECTED_CERT_SHA256: ${{ secrets.EXPECTED_CERT_SHA256 }}
+env:
+  CMAKE_BUILD_PARALLEL_LEVEL: ${{ vars.USE_BLACKSMITH != 'false' && '16' || '4' }}
+  GRADLE_MAX_WORKERS: ${{ vars.USE_BLACKSMITH != 'false' && '16' || '4' }}
+  GRADLE_HEAP: ${{ vars.USE_BLACKSMITH != 'false' && '-Xmx10g' || '-Xmx6g' }}
+  KOTLIN_HEAP: ${{ vars.USE_BLACKSMITH != 'false' && '-Xmx4g' || '-Xmx3g' }}
+  NINJA_STATUS: "[%f/%t %es] "
+  CCACHE_DIR: ${{ github.workspace }}/.ccache
+  CCACHE_MAXSIZE: 500M
+  CCACHE_COMPILERCHECK: content
+  CCACHE_BASEDIR: ${{ github.workspace }}
 
+jobs:
+  regression-tests:
+    name: Patch Regression Tests
+    if: ${{ !startsWith(github.ref_name, 'feature/wear-os') && !startsWith(github.head_ref, 'feature/wear-os') }}
+    runs-on: ${{ vars.USE_BLACKSMITH != 'false' && 'blacksmith-16vcpu-ubuntu-2404' || 'ubuntu-latest' }}
     steps:
       - name: Checkout release preparation
-        uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 1
 
       - name: Set up JDK 17
         uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           java-version: '17'
-          distribution: temurin
-          cache: gradle
+          distribution: 'temurin'
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          cache-read-only: ${{ github.event_name == 'pull_request' }}
+
+      - name: Cache Android build cache
+        uses: actions/cache@v4
+        with:
+          path: ~/.android/build-cache
+          key: ${{ runner.os }}-android-build-cache-${{ hashFiles('gradle/libs.versions.toml', '**/build.gradle.kts') }}
+          restore-keys: ${{ runner.os }}-android-build-cache-
 
       - name: Grant Gradle execute permission
         run: chmod +x gradlew
 
       - name: Verify patch regressions
-        if: matrix.variant == 'universal'
         run: >-
           ./gradlew :app:testDebugUnitTest
           --tests 'com.lastwave.app.data.download.YouTubeDownloadResolverTest'
@@ -87,11 +73,39 @@ jobs:
           --tests 'com.lastwave.app.ui.player.ScrollCollapseTrackerTest'
           --tests 'com.lastwave.app.ui.playlist.PlaylistTrackRowsTest'
           --tests 'com.lastwave.app.data.music.YouTubeProbeSelectionTest'
-          --stacktrace
+          -Dorg.gradle.jvmargs="${GRADLE_HEAP} -XX:+UseParallelGC -XX:MaxMetaspaceSize=1g"
+          -Dkotlin.daemon.jvmargs="${KOTLIN_HEAP} -XX:+UseParallelGC"
+          --parallel --build-cache --max-workers="${GRADLE_MAX_WORKERS}" --profile --stacktrace
+
+      - name: Print slowest Gradle tasks
+        if: always()
+        run: |
+          python3 - <<'PY'
+          import glob, os, re
+          reports = sorted(glob.glob("build/reports/profile/profile-*.html"))
+          if not reports:
+              raise SystemExit(0)
+          html = open(reports[-1], encoding="utf-8", errors="ignore").read()
+          m = re.search(r"<h2>Task Execution</h2>.*?<table>(.*?)</table>", html, re.S)
+          if not m:
+              raise SystemExit(0)
+          rows = re.findall(r"<tr>\s*<td[^>]*>(.*?)</td>\s*<td class=\"numeric\">(.*?)</td>", m.group(1), re.S)
+          tasks = []
+          for t, d in rows:
+              name = re.sub(r"<[^>]+>", "", t).strip()
+              if name.count(":") >= 2:
+                  tasks.append((name, d.strip()))
+          lines = ["### Top 10 Slowest Gradle Tasks (Tests)", ""] + [f"- `{t}`: **{d}**" for t, d in tasks[:10]]
+          print("\n".join(lines))
+          summary = os.environ.get("GITHUB_STEP_SUMMARY")
+          if summary:
+              with open(summary, "a", encoding="utf-8") as f:
+                  f.write("\n".join(lines) + "\n")
+          PY
 
       - name: Upload regression test results
-        if: ${{ always() && matrix.variant == 'universal' }}
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: LastWave-regression-test-results
           path: |
@@ -99,12 +113,143 @@ jobs:
             app/build/test-results/testDebugUnitTest/
           if-no-files-found: ignore
 
+  build:
+    name: Build ${{ matrix.variant }} APK
+    runs-on: ${{ vars.USE_BLACKSMITH != 'false' && 'blacksmith-16vcpu-ubuntu-2404' || 'ubuntu-latest' }}
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - variant: universal
+            task: :app:assembleRelease
+            arguments: ''
+            output: app/build/outputs/apk/release/app-release.apk
+            package: com.lastwave.app
+            min_sdk: '29'
+          - variant: universal-uncompressed
+            task: :app:assembleRawRelease
+            arguments: ''
+            output: app/build/outputs/apk/rawRelease/app-rawRelease.apk
+            package: com.lastwave.app
+            min_sdk: '29'
+          - variant: android7
+            task: :app:assembleRelease
+            arguments: '-PminSdk=24'
+            output: app/build/outputs/apk/release/app-release.apk
+            package: com.lastwave.app
+            min_sdk: '24'
+          - variant: tv
+            task: :app:assembleRelease
+            arguments: '-PandroidTv=true'
+            output: app/build/outputs/apk/release/app-release.apk
+            package: com.lastwave.app
+            min_sdk: '29'
+          - variant: vivo-origin
+            task: :app:assembleRelease
+            arguments: '-PvivoOrigin=true'
+            output: app/build/outputs/apk/release/app-release.apk
+            package: com.tencent.qqmusic
+            min_sdk: '29'
+          - variant: wear
+            task: :wear:assembleRelease
+            arguments: ''
+            output: wear/build/outputs/apk/release/wear-release.apk
+            package: com.lastwave.app
+            min_sdk: '30'
+          - variant: wear-vivo-origin
+            task: :wear:assembleRelease
+            arguments: '-PvivoOrigin=true'
+            output: wear/build/outputs/apk/release/wear-release.apk
+            package: com.tencent.qqmusic
+            min_sdk: '30'
+    env:
+      SIGNING_KEY: ${{ secrets.SIGNING_KEY }}
+      SENTRY_AUTH_TOKEN: ${{ secrets.SENTRY_AUTH_TOKEN }}
+      ADDON_CLIENT_SECRET: ${{ secrets.ADDON_CLIENT_SECRET }}
+      RELEASE_STORE_PASSWORD: ${{ secrets.KEY_STORE_PASSWORD || secrets.RELEASE_STORE_PASSWORD }}
+      RELEASE_KEY_ALIAS: ${{ secrets.ALIAS || secrets.RELEASE_KEY_ALIAS || 'release_key' }}
+      RELEASE_KEY_PASSWORD: ${{ secrets.KEY_PASSWORD || secrets.RELEASE_KEY_PASSWORD }}
+      EXPECTED_CERT_SHA256: ${{ secrets.EXPECTED_CERT_SHA256 }}
+
+    steps:
+      - name: Checkout release preparation
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 1
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          java-version: '17'
+          distribution: 'temurin'
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          cache-read-only: ${{ github.event_name == 'pull_request' }}
+
+      - name: Cache Android build cache
+        uses: actions/cache@v4
+        with:
+          path: ~/.android/build-cache
+          key: ${{ runner.os }}-android-build-cache-${{ hashFiles('gradle/libs.versions.toml', '**/build.gradle.kts') }}
+          restore-keys: ${{ runner.os }}-android-build-cache-
+
+      - name: Setup ccache for NDK C/C++
+        if: startsWith(matrix.task, ':app:')
+        uses: hendrikmuhs/ccache-action@v1.2
+        with:
+          key: ${{ runner.os }}-ndk-${{ matrix.variant }}
+          max-size: 500M
+          update-package-index: true
+
+      - name: Cache CMake/NDK .cxx build state
+        if: startsWith(matrix.task, ':app:')
+        uses: actions/cache@v4
+        with:
+          path: |
+            app/.cxx
+            audio/decent-usb-audio-driver/.cxx
+          key: ${{ runner.os }}-cxx-${{ matrix.variant }}-${{ hashFiles('app/src/main/cpp/CMakeLists.txt', 'app/src/main/cpp/**/*.cpp', 'app/src/main/cpp/**/*.h', 'audio/decent-usb-audio-driver/src/main/jni/**', 'app/build.gradle.kts', 'audio/decent-usb-audio-driver/build.gradle.kts') }}
+
+      - name: Grant Gradle execute permission
+        run: chmod +x gradlew
+
       - name: Build signed APK
         env:
           BUILD_TASK: ${{ matrix.task }}
           BUILD_ARGUMENTS: ${{ matrix.arguments }}
         run: |
-          ./gradlew "$BUILD_TASK" $BUILD_ARGUMENTS --stacktrace
+          ./gradlew "$BUILD_TASK" $BUILD_ARGUMENTS \
+            -Dorg.gradle.jvmargs="${GRADLE_HEAP} -XX:+UseParallelGC -XX:MaxMetaspaceSize=1g" \
+            -Dkotlin.daemon.jvmargs="${KOTLIN_HEAP} -XX:+UseParallelGC" \
+            --parallel --build-cache --max-workers="${GRADLE_MAX_WORKERS}" --profile --stacktrace
+
+      - name: Print slowest Gradle tasks
+        if: always()
+        run: |
+          python3 - <<'PY'
+          import glob, os, re
+          reports = sorted(glob.glob("build/reports/profile/profile-*.html"))
+          if not reports:
+              raise SystemExit(0)
+          html = open(reports[-1], encoding="utf-8", errors="ignore").read()
+          m = re.search(r"<h2>Task Execution</h2>.*?<table>(.*?)</table>", html, re.S)
+          if not m:
+              raise SystemExit(0)
+          rows = re.findall(r"<tr>\s*<td[^>]*>(.*?)</td>\s*<td class=\"numeric\">(.*?)</td>", m.group(1), re.S)
+          tasks = []
+          for t, d in rows:
+              name = re.sub(r"<[^>]+>", "", t).strip()
+              if name.count(":") >= 2:
+                  tasks.append((name, d.strip()))
+          lines = ["### Top 10 Slowest Gradle Tasks (${{ matrix.variant }})", ""] + [f"- `{t}`: **{d}**" for t, d in tasks[:10]]
+          print("\n".join(lines))
+          summary = os.environ.get("GITHUB_STEP_SUMMARY")
+          if summary:
+              with open(summary, "a", encoding="utf-8") as f:
+                  f.write("\n".join(lines) + "\n")
+          PY
 
       - name: Stage and verify release APK
         env:
@@ -117,8 +262,16 @@ jobs:
           VERSION=$(grep 'versionName = ' app/build.gradle.kts | head -n1 | sed -E 's/.*"([^"]+)".*/\1/')
           VERSION_CODE=$(grep 'versionCode = ' app/build.gradle.kts | head -n1 | sed -E 's/.*=[[:space:]]*([0-9]+).*/\1/')
           mkdir -p final_apk
-          APK="final_apk/LastWave-v${VERSION}-${VARIANT}.apk"
-          cp "app/build/outputs/apk/${APK_OUTPUT}" "$APK"
+          if [ "$VARIANT" = tv ]; then
+            APK="final_apk/LastWave-tv-v${VERSION}.apk"
+          elif [ "$VARIANT" = wear ]; then
+            APK="final_apk/LastWave-wear-v${VERSION}.apk"
+          elif [ "$VARIANT" = wear-vivo-origin ]; then
+            APK="final_apk/LastWave-wear-v${VERSION}-vivo-origin.apk"
+          else
+            APK="final_apk/LastWave-v${VERSION}-${VARIANT}.apk"
+          fi
+          cp "$APK_OUTPUT" "$APK"
           SDKROOT="${ANDROID_HOME:-$ANDROID_SDK_ROOT}"
           BUILD_TOOLS=$(find "$SDKROOT/build-tools" -mindepth 1 -maxdepth 1 -type d | sort -V | tail -n1)
           APKSIGNER="$BUILD_TOOLS/apksigner"
@@ -138,7 +291,7 @@ jobs:
           grep -Fx "sdkVersion:'${EXPECTED_MIN_SDK}'" badging.txt
 
       - name: Upload verified APK
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: LastWave-${{ matrix.variant }}-verified
           path: final_apk/*.apk
@@ -147,10 +300,11 @@ jobs:
 
   collect:
     name: Package all release assets
-    needs: build
-    runs-on: ubuntu-latest
+    needs: [regression-tests, build]
+    if: ${{ !cancelled() && (needs.regression-tests.result == 'success' || needs.regression-tests.result == 'skipped') && needs.build.result == 'success' }}
+    runs-on: ${{ vars.USE_BLACKSMITH != 'false' && 'blacksmith-16vcpu-ubuntu-2404' || 'ubuntu-latest' }}
     steps:
-      - name: Download four verified APKs
+      - name: Download seven verified APKs
         uses: actions/download-artifact@d3f86a106a0bac45b974a628896c90dbdf5c8093 # v4
         with:
           pattern: LastWave-*-verified
@@ -161,13 +315,13 @@ jobs:
         working-directory: final_apk
         run: |
           set -euo pipefail
-          test "$(find . -maxdepth 1 -name '*.apk' | wc -l)" -eq 4
+          test "$(find . -maxdepth 1 -name '*.apk' | wc -l)" -eq 7
           sha256sum *.apk > SHA256SUMS.txt
           sha256sum --check SHA256SUMS.txt
           ls -lh
 
       - name: Upload complete release assets
-        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
         with:
           name: LastWave-release-assets
           path: final_apk/*

@@ -1,6 +1,14 @@
 package com.lastwave.app.data.lyrics
 
 import com.google.common.truth.Truth.assertThat
+import com.lastwave.app.data.music.asObject
+import com.lastwave.app.data.music.parseDescriptionShelfLyrics
+import com.lastwave.app.data.music.parseTimedLyricsPayload
+import com.lastwave.app.data.music.string
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.jsonObject
 import okhttp3.OkHttpClient
 import org.junit.Test
 
@@ -131,5 +139,111 @@ class NewLyricsProvidersTest {
     fun genius_stripArtifacts_removesTrailingEmbed() {
         val api = GeniusLyricsApi(client)
         assertThat(api.stripArtifacts("Line one\nLine two\n12Embed")).isEqualTo("Line one\nLine two")
+    }
+
+    // --- YouTube Music Lyrics Tab ---
+
+    @Test
+    fun youtubeMusic_parsesTimedLyricsChronologicallyAndComputesDuration() {
+        val payload = Json.parseToJsonElement(
+            """
+            {
+              "contents": {
+                "sectionListRenderer": {
+                  "contents": [
+                    {
+                      "elementRenderer": {
+                        "newElement": {
+                          "type": {
+                            "componentType": {
+                              "model": {
+                                "timedLyricsModel": {
+                                  "lyricsData": {
+                                    "timedLyricsData": [
+                                      {
+                                        "lyricLine": "  Second phrase  ",
+                                        "cueRange": {
+                                          "startTimeMilliseconds": "5200",
+                                          "endTimeMilliseconds": "8100"
+                                        }
+                                      },
+                                      {
+                                        "lyricLine": "",
+                                        "cueRange": {
+                                          "startTimeMilliseconds": "4500",
+                                          "endTimeMilliseconds": "5000"
+                                        }
+                                      },
+                                      {
+                                        "lyricLine": "First phrase",
+                                        "cueRange": {
+                                          "startTimeMilliseconds": 1000,
+                                          "endTimeMilliseconds": 4000
+                                        }
+                                      },
+                                      {
+                                        "lyricLine": "Ignored negative",
+                                        "cueRange": {
+                                          "startTimeMilliseconds": "-100",
+                                          "endTimeMilliseconds": "500"
+                                        }
+                                      }
+                                    ]
+                                  }
+                                }
+                              }
+                            }
+                          }
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+            """.trimIndent(),
+        ).jsonObject
+
+        val entries = parseTimedLyricsPayload(payload)
+        assertThat(entries.map { it.line }).containsExactly("First phrase", "Second phrase").inOrder()
+        assertThat(entries[0].startMs).isEqualTo(1000L)
+        assertThat(entries[0].durationMs).isEqualTo(3000L)
+        assertThat(entries[1].startMs).isEqualTo(5200L)
+        assertThat(entries[1].durationMs).isEqualTo(2900L)
+    }
+
+    @Test
+    fun youtubeMusic_extractsPlainShelfWhenTimedMissing() {
+        val payload = Json.parseToJsonElement(
+            """
+            {
+              "contents": {
+                "sectionListRenderer": {
+                  "contents": [
+                    {
+                      "musicDescriptionShelfRenderer": {
+                        "description": {
+                          "runs": [
+                            { "text": "Line A\n" },
+                            { "text": "Line B" }
+                          ]
+                        }
+                      }
+                    }
+                  ]
+                }
+              }
+            }
+            """.trimIndent(),
+        ).jsonObject
+
+        assertThat(parseTimedLyricsPayload(payload)).isEmpty()
+        val text = parseDescriptionShelfLyrics(payload) { el ->
+            el?.asObject()?.get("runs")?.let { runs ->
+                (runs as? kotlinx.serialization.json.JsonArray)
+                    ?.joinToString("") { (it as? kotlinx.serialization.json.JsonObject)?.string("text").orEmpty() }
+            } ?: (el as? JsonPrimitive)?.contentOrNull
+        }
+        assertThat(text).isEqualTo("Line A\nLine B")
     }
 }

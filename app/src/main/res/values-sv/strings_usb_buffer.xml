@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="set_usb_buffer_title">USB-buffert</string>
+    <string name="set_usb_buffer_ms">%1$d ms</string>
+    <string name="set_usb_buffer_reset">Återställ till standard</string>
+    <string name="set_usb_buffer_description">Styr hur mycket ljud LastWave köer för USB Exklusiv utgång. En större buffert kan bidra till att förhindra avbrott, men paus och sökning kan svara långsammare. Standard är %1$d ms.</string>
+</resources>

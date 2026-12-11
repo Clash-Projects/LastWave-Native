@@ -7,18 +7,46 @@ import javax.inject.Singleton
 
 /**
  * Lyrics tied to the exact playing video rather than to a name: the
- * YouTube Music "Lyrics" tab (plain text) and the video's timed captions
- * (transcript). Neither can return the wrong edit — they are the video.
+ * YouTube Music "Lyrics" tab (timed cues when available, plain text fallback)
+ * and the video's timed captions (transcript).
  */
+data class YouTubeMusicTabResult(
+    val syncedLines: List<LyricLine> = emptyList(),
+    val plainText: String? = null,
+)
+
 @Singleton
 class YouTubeLyricsApi @Inject constructor(
     private val innerTube: InnerTubeMusicApi,
 ) {
-    /** Plain lyrics from the playing video's Lyrics tab, when it has one. */
-    suspend fun fetchMusicTabLyrics(videoId: String?): String? {
+    private val tabCache = object : LinkedHashMap<String, YouTubeMusicTabResult>(16, 0.75f, true) {
+        override fun removeEldestEntry(
+            eldest: MutableMap.MutableEntry<String, YouTubeMusicTabResult>?,
+        ): Boolean = size > 16
+    }
+
+    /** Timed or plain lyrics from the playing video's Lyrics tab, when present. */
+    suspend fun fetchMusicTabLyrics(videoId: String?): YouTubeMusicTabResult? {
         val id = videoId?.trim()?.takeIf { it.isNotBlank() } ?: return null
+        synchronized(tabCache) {
+            tabCache[id]?.let { return it }
+        }
         return try {
-            innerTube.fetchLyricsTabText(id)
+            val content = innerTube.fetchLyricsTabContent(id) ?: return null
+            val lines = content.timedEntries.map { entry ->
+                LyricLine(
+                    timeMs = entry.startMs,
+                    durationMs = entry.durationMs,
+                    text = entry.line,
+                )
+            }
+            val plain = content.untimedText?.trim()?.takeIf { it.isNotEmpty() }
+            if (lines.isEmpty() && plain == null) return null
+            val result = YouTubeMusicTabResult(syncedLines = lines, plainText = plain)
+            synchronized(tabCache) {
+                tabCache[id] = result
+            }
+            result
         } catch (cancellation: CancellationException) {
             throw cancellation
         } catch (_: Exception) {

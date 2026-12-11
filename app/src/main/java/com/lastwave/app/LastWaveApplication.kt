@@ -36,12 +36,12 @@ class LastWaveApplication : Application(), ImageLoaderFactory {
     @Inject lateinit var themeRepository: dagger.Lazy<ThemeRepository>
     @Inject lateinit var applicationScope: CoroutineScope
     @Inject lateinit var okHttpClient: dagger.Lazy<okhttp3.OkHttpClient>
-    @Inject lateinit var streamExtractor: dagger.Lazy<com.lastwave.app.data.music.YouTubeStreamExtractor>
     @Inject lateinit var innerTubeMusicApi: dagger.Lazy<com.lastwave.app.data.music.InnerTubeMusicApi>
     @Inject lateinit var ytMusicSyncManager: dagger.Lazy<com.lastwave.app.data.ytmusic.YtMusicSyncManager>
     @Inject lateinit var ytMusicHistorySyncManager: dagger.Lazy<com.lastwave.app.data.ytmusic.YtMusicHistorySyncManager>
     @Inject lateinit var likedSongsManager: dagger.Lazy<com.lastwave.app.data.playlist.LikedSongsManager>
     @Inject lateinit var trackDownloadManager: dagger.Lazy<com.lastwave.app.data.download.TrackDownloadManager>
+    @Inject lateinit var autoSaveLikedManager: dagger.Lazy<com.lastwave.app.data.download.AutoSaveLikedManager>
     @Inject lateinit var discordPresenceManager: dagger.Lazy<com.lastwave.app.presence.DiscordPresenceManager>
     @Inject lateinit var appLocaleManager: dagger.Lazy<com.lastwave.app.util.AppLocaleManager>
     @Inject lateinit var settingsPreferences: SettingsPreferences
@@ -67,6 +67,8 @@ class LastWaveApplication : Application(), ImageLoaderFactory {
     override fun onCreate() {
         super.onCreate()
         StartupTrail.mark("app.onCreate.start")
+        // After Diagnostics (attachBaseContext): Sentry's crash handler chains to its recorder.
+        runCatching { com.lastwave.app.diagnostics.SentryReporting.start(this) }
         runCatching { com.lastwave.app.util.AppVisibility.install(this) }
         // Sync per-app locale (Settings -> Language) before any UI is drawn.
         // AppCompat restores the last requested locale itself; the collector
@@ -78,7 +80,7 @@ class LastWaveApplication : Application(), ImageLoaderFactory {
         // On-demand lyric translation/romanization keeps its bounded result
         // cache under the app cache directory so Android may reclaim it.
         runCatching { com.lastwave.app.data.lyrics.LyricsTranslation.cacheDir = cacheDir }
-        // First-song OPUS warmup: visitorData + NewPipe + BotGuard must be
+        // First-song OPUS warmup: visitorData + BotGuard must be
         // ready before the first tap, not 2.5s after. Immediate and never
         // throws; the delayed block below keeps the rest lazy.
         // Duplicate launcher icons after an update or icon change: make sure only
@@ -87,9 +89,6 @@ class LastWaveApplication : Application(), ImageLoaderFactory {
             runCatching { themeRepository.get().reconcileAppIcon() }
         }
         applicationScope.launch(Dispatchers.IO) {
-            // NewPipe is optional fallback infrastructure. A broken extractor
-            // install must not escape an application-scope coroutine.
-            runCatching { streamExtractor.get().preWarm() }
             // Warm the InnerTube web config (visitor data) so the first
             // playback's direct-URL fast path can attach it immediately.
             runCatching { innerTubeMusicApi.get().preWarmPlayback() }
@@ -133,6 +132,11 @@ class LastWaveApplication : Application(), ImageLoaderFactory {
             runCatching { ytMusicHistorySyncManager.get().start() }
                 .onFailure { com.lastwave.app.diagnostics.AppLog.e("LastWaveStartup", "YT history sync startup disabled", it) }
         }
+        applicationScope.launch(Dispatchers.IO) {
+            delay(OPTIONAL_STARTUP_DELAY_MS)
+            runCatching { com.lastwave.app.data.newreleases.NewReleaseNotifications.schedule(this@LastWaveApplication) }
+                .onFailure { com.lastwave.app.diagnostics.AppLog.e("LastWaveStartup", "New release notifications unavailable", it) }
+        }
         // Reconcile public download directory & MediaStore with local database
         // asynchronously on startup so offline playback works immediately.
         applicationScope.launch(Dispatchers.IO) {
@@ -140,6 +144,12 @@ class LastWaveApplication : Application(), ImageLoaderFactory {
             runCatching { trackDownloadManager.get().restoreDownloadsAfterReinstall() }
             runCatching { trackDownloadManager.get().syncDownloadsFromStorage() }
                 .onFailure { com.lastwave.app.diagnostics.AppLog.e("LastWaveStartup", "Download sync startup failed", it) }
+        }
+        // Auto-save liked songs on play (no-ops unless the switch is on).
+        applicationScope.launch {
+            delay(OPTIONAL_STARTUP_DELAY_MS)
+            runCatching { autoSaveLikedManager.get().start() }
+                .onFailure { com.lastwave.app.diagnostics.AppLog.e("LastWaveStartup", "Auto-save liked startup disabled", it) }
         }
         // Discord Rich Presence (no-ops unless the switch is on AND the Discord
         // app is installed and signed in). Observes playback state only; it can

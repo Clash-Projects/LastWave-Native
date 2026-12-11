@@ -33,19 +33,19 @@ import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Vibration
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.Vibration
 import com.lastwave.app.data.local.musicHapticsConfig
 import com.lastwave.app.playback.haptics.MusicHapticsConfig
 import com.lastwave.app.playback.haptics.MusicHapticsEngineMode
 import com.lastwave.app.playback.haptics.MusicHapticsIntensity
 import com.lastwave.app.playback.haptics.MusicHapticsMode
 import com.lastwave.app.ui.player.QualityGlyphs
-import androidx.compose.material.icons.filled.Android
-import androidx.compose.material.icons.filled.Group
-import androidx.compose.material.icons.filled.Search
-import androidx.compose.material.icons.filled.SearchOff
-import androidx.compose.material.icons.filled.FolderOpen
+import androidx.compose.material.icons.rounded.Android
+import androidx.compose.material.icons.rounded.Group
+import androidx.compose.material.icons.rounded.Search
+import androidx.compose.material.icons.rounded.SearchOff
+import androidx.compose.material.icons.rounded.FolderOpen
 import com.lastwave.app.ui.jam.LastWaveJamSheet
 import com.lastwave.app.ui.jam.LastWaveJamViewModel
 import androidx.compose.material3.IconButton
@@ -106,67 +106,66 @@ import kotlinx.coroutines.delay
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowForwardIos
-import androidx.compose.material.icons.automirrored.filled.Send
-import androidx.compose.material.icons.filled.Album
-import androidx.compose.material.icons.filled.ArrowBack
-import androidx.compose.material.icons.filled.Backup
-import androidx.compose.material.icons.filled.Bolt
-import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.automirrored.rounded.ArrowForwardIos
+import androidx.compose.material.icons.automirrored.rounded.Send
+import androidx.compose.material.icons.rounded.Album
+import androidx.compose.material.icons.rounded.ArrowBack
+import androidx.compose.material.icons.rounded.Backup
+import androidx.compose.material.icons.rounded.Bolt
+import androidx.compose.material.icons.rounded.Check
 import com.lastwave.app.util.BatteryOptimizationHelper
-import androidx.compose.material.icons.filled.Code
-import androidx.compose.material.icons.filled.ChevronRight
-import androidx.compose.material.icons.filled.CloudDownload
-import androidx.compose.material.icons.filled.CloudSync
-import androidx.compose.material.icons.filled.Colorize
-import androidx.compose.material.icons.filled.Contrast
-import androidx.compose.material.icons.filled.Delete
-import androidx.compose.material.icons.filled.Download
-import androidx.compose.material.icons.filled.Favorite
-import androidx.compose.material.icons.filled.FilterTiltShift
-import androidx.compose.material.icons.filled.KeyboardArrowDown
-import androidx.compose.material.icons.filled.Key
-import androidx.compose.material.icons.filled.Public
-import androidx.compose.material.icons.filled.Apps
-import androidx.compose.material.icons.filled.AutoAwesome
-import androidx.compose.material.icons.filled.BubbleChart
-import androidx.compose.material.icons.filled.GraphicEq
-import androidx.compose.material.icons.filled.Headphones
-import androidx.compose.material.icons.filled.Group
-import androidx.compose.material.icons.filled.Dashboard
-import androidx.compose.material.icons.filled.Lyrics
-import androidx.compose.material.icons.filled.Mic
-import androidx.compose.material.icons.filled.NotificationsActive
-import androidx.compose.material.icons.filled.Waves
+import androidx.compose.material.icons.rounded.Code
+import androidx.compose.material.icons.rounded.ChevronRight
+import androidx.compose.material.icons.rounded.CloudDownload
+import androidx.compose.material.icons.rounded.CloudSync
+import androidx.compose.material.icons.rounded.Colorize
+import androidx.compose.material.icons.rounded.Contrast
+import androidx.compose.material.icons.rounded.Delete
+import androidx.compose.material.icons.rounded.Download
+import androidx.compose.material.icons.rounded.Favorite
+import androidx.compose.material.icons.rounded.FilterTiltShift
+import androidx.compose.material.icons.rounded.KeyboardArrowDown
+import androidx.compose.material.icons.rounded.Key
+import androidx.compose.material.icons.rounded.Public
+import androidx.compose.material.icons.rounded.Apps
+import androidx.compose.material.icons.rounded.AutoAwesome
+import androidx.compose.material.icons.rounded.BubbleChart
+import androidx.compose.material.icons.rounded.GraphicEq
+import androidx.compose.material.icons.rounded.Headphones
+import androidx.compose.material.icons.rounded.Dashboard
+import androidx.compose.material.icons.rounded.Lyrics
+import androidx.compose.material.icons.rounded.Mic
+import androidx.compose.material.icons.rounded.NotificationsActive
+import androidx.compose.material.icons.rounded.Waves
 import com.lastwave.app.data.local.LyricsProvider
 import com.lastwave.app.data.local.RecommendationSource
 import com.lastwave.app.ui.player.LyricsOffsetDialog
 import com.lastwave.app.ui.player.LyricsSizeDialog
-import androidx.compose.material.icons.filled.FormatSize
+import androidx.compose.material.icons.rounded.FormatSize
 import kotlin.math.roundToInt
-import androidx.compose.material.icons.filled.Timer
-import androidx.compose.material.icons.filled.Translate
-import androidx.compose.material.icons.filled.Logout
-import androidx.compose.material.icons.filled.Palette
-import androidx.compose.material.icons.filled.RestartAlt
-import androidx.compose.material.icons.filled.HighQuality
-import androidx.compose.material.icons.filled.Tune
-import androidx.compose.material.icons.filled.Usb
-import androidx.compose.material.icons.filled.SpeakerPhone
-import androidx.compose.material.icons.filled.TextFields
-import androidx.compose.material.icons.filled.VolumeUp
-import androidx.compose.material.icons.filled.Language
-import androidx.compose.material.icons.filled.Visibility
-import androidx.compose.material.icons.filled.VisibilityOff
-import androidx.compose.material.icons.filled.PlayCircle
-import androidx.compose.material.icons.filled.SmartDisplay
-import androidx.compose.material.icons.filled.StopCircle
-import androidx.compose.material.icons.filled.SwitchAccount
-import androidx.compose.material.icons.filled.History
-import androidx.compose.material.icons.filled.QueueMusic
-import androidx.compose.material.icons.filled.FileDownload
-import androidx.compose.material.icons.filled.FormatListBulleted
-import androidx.compose.material.icons.filled.Extension
+import androidx.compose.material.icons.rounded.Timer
+import androidx.compose.material.icons.rounded.Translate
+import androidx.compose.material.icons.rounded.Logout
+import androidx.compose.material.icons.rounded.Palette
+import androidx.compose.material.icons.rounded.RestartAlt
+import androidx.compose.material.icons.rounded.HighQuality
+import androidx.compose.material.icons.rounded.Tune
+import androidx.compose.material.icons.rounded.Usb
+import androidx.compose.material.icons.rounded.SpeakerPhone
+import androidx.compose.material.icons.rounded.TextFields
+import androidx.compose.material.icons.rounded.VolumeUp
+import androidx.compose.material.icons.rounded.Language
+import androidx.compose.material.icons.rounded.Visibility
+import androidx.compose.material.icons.rounded.VisibilityOff
+import androidx.compose.material.icons.rounded.PlayCircle
+import androidx.compose.material.icons.rounded.SmartDisplay
+import androidx.compose.material.icons.rounded.StopCircle
+import androidx.compose.material.icons.rounded.SwitchAccount
+import androidx.compose.material.icons.rounded.History
+import androidx.compose.material.icons.rounded.QueueMusic
+import androidx.compose.material.icons.rounded.FileDownload
+import androidx.compose.material.icons.rounded.FormatListBulleted
+import androidx.compose.material.icons.rounded.Extension
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -178,7 +177,7 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilterChip
 import androidx.compose.foundation.combinedClickable
 import androidx.compose.foundation.layout.widthIn
-import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.rounded.Info
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
@@ -195,7 +194,6 @@ import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Slider
 import androidx.compose.material3.Surface
-import androidx.compose.material3.RadioButton
 import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
@@ -268,13 +266,18 @@ import com.lastwave.app.data.local.eqBandLabel
 import com.lastwave.app.ui.common.ConnectedButtonGroup
 import com.lastwave.app.ui.common.ConnectedButtonItem
 import com.lastwave.app.ui.common.ExpressiveHeader
+import com.lastwave.app.ui.common.ExpressiveModalSheet
+import com.lastwave.app.ui.common.ExpressiveSegmentedGroup
+import com.lastwave.app.ui.common.ExpressiveSegmentedOptionRow
+import com.lastwave.app.ui.common.groupPositionFor
 import com.lastwave.app.ui.common.safeDrawingBottomPadding
 import com.lastwave.app.ui.common.safeHorizontalContentPadding
 import com.lastwave.app.ui.common.adaptiveContentWidth
 import com.lastwave.app.ui.theme.ExpressivePillShape
-import androidx.compose.material.icons.filled.BrightnessAuto
-import androidx.compose.material.icons.filled.LightMode
-import androidx.compose.material.icons.filled.DarkMode
+import androidx.compose.material.icons.rounded.BarChart
+import androidx.compose.material.icons.rounded.BrightnessAuto
+import androidx.compose.material.icons.rounded.LightMode
+import androidx.compose.material.icons.rounded.DarkMode
 import kotlin.math.roundToInt
 import kotlin.math.roundToLong
 
@@ -289,52 +292,27 @@ internal fun LyricsProviderDialog(
     onSelect: (LyricsProvider) -> Unit,
     onDismiss: () -> Unit,
 ) {
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.settings_lyrics_provider)) },
-        text = {
-            Column(
-                modifier = Modifier.verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(4.dp),
-            ) {
-                Text(
-                    stringResource(R.string.settings_lyrics_provider_desc),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+    val providers = LyricsProvider.entries
+    ExpressiveModalSheet(
+        title = stringResource(R.string.settings_lyrics_provider),
+        subtitle = stringResource(R.string.settings_lyrics_provider_desc),
+        icon = Icons.Rounded.Lyrics,
+        onDismiss = onDismiss,
+        scrollable = true,
+    ) {
+        ExpressiveSegmentedGroup {
+            providers.forEachIndexed { index, provider ->
+                ExpressiveSegmentedOptionRow(
+                    selected = provider == current,
+                    position = groupPositionFor(index, providers.size),
+                    title = provider.title,
+                    subtitle = provider.subtitle,
+                    badge = if (provider == LyricsProvider.AUTO) "Auto" else null,
+                    onClick = { onSelect(provider) },
                 )
-                Spacer(Modifier.height(4.dp))
-                LyricsProvider.entries.forEach { provider ->
-                    val selected = provider == current
-                    Row(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clip(RoundedCornerShape(12.dp))
-                            .clickable { onSelect(provider) }
-                            .padding(vertical = 6.dp),
-                        verticalAlignment = Alignment.CenterVertically,
-                    ) {
-                        RadioButton(selected = selected, onClick = { onSelect(provider) })
-                        Spacer(Modifier.width(8.dp))
-                        Column(Modifier.weight(1f)) {
-                            Text(
-                                provider.title,
-                                style = MaterialTheme.typography.bodyMedium,
-                                fontWeight = if (selected) FontWeight.Bold else FontWeight.SemiBold,
-                            )
-                            Text(
-                                provider.subtitle,
-                                style = MaterialTheme.typography.bodySmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            )
-                        }
-                    }
-                }
             }
-        },
-        confirmButton = {
-            TextButton(onClick = onDismiss) { Text(stringResource(R.string.common_done)) }
-        },
-    )
+        }
+    }
 }
 
 @Composable
@@ -343,38 +321,30 @@ internal fun LyricsAutoHideDialog(
     onSelect: (Int) -> Unit,
     onDismiss: () -> Unit,
 ) {
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.set_lyrics_autohide_title)) },
-        text = {
-            Column(
-                modifier = Modifier.verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(4.dp),
-            ) {
-                Text(
-                    stringResource(R.string.set_lyrics_autohide_desc),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                )
-                Spacer(Modifier.height(4.dp))
-                SettingsRadioOption(
-                    label = stringResource(R.string.set_lyrics_autohide_never),
-                    selected = currentSeconds == 0,
-                    onClick = { onSelect(0) },
-                )
-                for (seconds in 2..10) {
-                    SettingsRadioOption(
-                        label = stringResource(R.string.set_lyrics_autohide_seconds, seconds),
-                        selected = currentSeconds == seconds,
-                        onClick = { onSelect(seconds) },
-                    )
+    val options = remember { listOf(0) + (2..10).toList() }
+    ExpressiveModalSheet(
+        title = stringResource(R.string.set_lyrics_autohide_title),
+        subtitle = stringResource(R.string.set_lyrics_autohide_desc),
+        icon = Icons.Rounded.Timer,
+        onDismiss = onDismiss,
+        scrollable = true,
+    ) {
+        ExpressiveSegmentedGroup {
+            options.forEachIndexed { index, seconds ->
+                val label = if (seconds == 0) {
+                    stringResource(R.string.set_lyrics_autohide_never)
+                } else {
+                    stringResource(R.string.set_lyrics_autohide_seconds, seconds)
                 }
+                ExpressiveSegmentedOptionRow(
+                    selected = currentSeconds == seconds,
+                    position = groupPositionFor(index, options.size),
+                    title = label,
+                    onClick = { onSelect(seconds) },
+                )
             }
-        },
-        confirmButton = {
-            TextButton(onClick = onDismiss) { Text(stringResource(R.string.common_done)) }
-        },
-    )
+        }
+    }
 }
 
 @Composable
@@ -384,73 +354,85 @@ internal fun RecommendationSourceDialog(
     onSelect: (RecommendationSource) -> Unit,
     onDismiss: () -> Unit,
 ) {
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.settings_recommendations_title)) },
-        text = {
-            Column(verticalArrangement = Arrangement.spacedBy(4.dp)) {
-                Text(
-                    stringResource(R.string.settings_recommendations_dialog_desc),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+    val sources = RecommendationSource.entries
+    ExpressiveModalSheet(
+        title = stringResource(R.string.settings_recommendations_title),
+        subtitle = stringResource(R.string.settings_recommendations_dialog_desc),
+        icon = Icons.Rounded.AutoAwesome,
+        onDismiss = onDismiss,
+    ) {
+        ExpressiveSegmentedGroup {
+            sources.forEachIndexed { index, source ->
+                val needsSpotify = source == RecommendationSource.SPOTIFY && !spotifyConnected
+                ExpressiveSegmentedOptionRow(
+                    selected = source == current,
+                    position = groupPositionFor(index, sources.size),
+                    title = stringResource(source.titleRes),
+                    subtitle = if (needsSpotify) {
+                        stringResource(R.string.settings_recommendations_connect_first)
+                    } else {
+                        stringResource(source.subtitleRes)
+                    },
+                    icon = if (source == RecommendationSource.SPOTIFY) Icons.Rounded.GraphicEq else Icons.Rounded.PlayCircle,
+                    enabled = !needsSpotify,
+                    onClick = { if (!needsSpotify) onSelect(source) },
                 )
-                Spacer(Modifier.height(4.dp))
-                RecommendationSource.entries.forEach { source ->
-                    val needsSpotify = source == RecommendationSource.SPOTIFY && !spotifyConnected
-                    SettingsRadioOption(
-                        label = stringResource(source.titleRes),
-                        selected = source == current,
-                        onClick = { if (!needsSpotify) onSelect(source) },
-                        enabled = !needsSpotify,
-                        subtitle = if (needsSpotify) {
-                            stringResource(R.string.settings_recommendations_connect_first)
-                        } else {
-                            stringResource(source.subtitleRes)
-                        },
-                    )
-                }
             }
-        },
-        confirmButton = {
-            TextButton(onClick = onDismiss) { Text(stringResource(R.string.common_done)) }
-        },
-    )
+        }
+    }
 }
 
 @Composable
-internal fun SettingsRadioOption(
-    label: String,
-    selected: Boolean,
-    onClick: () -> Unit,
-    enabled: Boolean = true,
-    subtitle: String? = null,
+internal fun StatsProviderDialog(
+    current: com.lastwave.app.ui.home.HomeStatsSource,
+    lastFmConnected: Boolean,
+    lastFmUsername: String,
+    listenBrainzConnected: Boolean,
+    listenBrainzUsername: String,
+    libreFmConnected: Boolean,
+    libreFmUsername: String,
+    onSelect: (com.lastwave.app.ui.home.HomeStatsSource) -> Unit,
+    onDismiss: () -> Unit,
 ) {
-    Row(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(12.dp))
-            .clickable(enabled = enabled) { onClick() }
-            .padding(vertical = 6.dp),
-        verticalAlignment = Alignment.CenterVertically,
+    val textContext = LocalContext.current
+    val options = listOf(
+        Triple(
+            com.lastwave.app.ui.home.HomeStatsSource.LOCAL,
+            true,
+            "Plays recorded on this device",
+        ),
+        Triple(
+            com.lastwave.app.ui.home.HomeStatsSource.LAST_FM,
+            lastFmConnected,
+            if (lastFmConnected) textContext.getString(R.string.set_scrobbler_connected, lastFmUsername) else "Connect Last.fm below to use",
+        ),
+        Triple(
+            com.lastwave.app.ui.home.HomeStatsSource.LISTENBRAINZ,
+            listenBrainzConnected,
+            if (listenBrainzConnected) textContext.getString(R.string.set_scrobbler_connected, listenBrainzUsername) else "Connect ListenBrainz below to use",
+        ),
+        Triple(
+            com.lastwave.app.ui.home.HomeStatsSource.LIBREFM,
+            libreFmConnected,
+            if (libreFmConnected) textContext.getString(R.string.set_scrobbler_connected, libreFmUsername) else "Connect Libre.fm below to use",
+        ),
+    )
+
+    ExpressiveModalSheet(
+        title = textContext.getString(R.string.set_stats_provider),
+        subtitle = textContext.getString(R.string.set_stats_source_sub),
+        icon = Icons.Rounded.BarChart,
+        onDismiss = onDismiss,
     ) {
-        RadioButton(selected = selected, onClick = onClick, enabled = enabled)
-        Spacer(Modifier.width(8.dp))
-        Column(Modifier.weight(1f)) {
-            Text(
-                label,
-                style = MaterialTheme.typography.bodyMedium,
-                fontWeight = if (selected) FontWeight.Bold else FontWeight.SemiBold,
-                color = if (enabled) {
-                    MaterialTheme.colorScheme.onSurface
-                } else {
-                    MaterialTheme.colorScheme.onSurfaceVariant
-                },
-            )
-            subtitle?.let {
-                Text(
-                    it,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+        ExpressiveSegmentedGroup {
+            options.forEachIndexed { index, (source, enabled, subtitle) ->
+                ExpressiveSegmentedOptionRow(
+                    selected = source == current,
+                    position = groupPositionFor(index, options.size),
+                    title = source.label,
+                    subtitle = subtitle,
+                    enabled = enabled,
+                    onClick = { if (enabled) onSelect(source) },
                 )
             }
         }
@@ -465,38 +447,32 @@ internal fun TranslationLanguageDialog(
 ) {
     val locale = remember { Locale.getDefault() }
     val languages = remember { TRANSLATION_LANGUAGES }
-    AlertDialog(
-        onDismissRequest = onDismiss,
-        title = { Text(stringResource(R.string.set_translation_language_title)) },
-        text = {
-            Column(
-                modifier = Modifier.verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(4.dp),
-            ) {
-                Text(
-                    stringResource(R.string.set_translation_language_desc),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+    val totalCount = 1 + languages.size
+
+    ExpressiveModalSheet(
+        title = stringResource(R.string.set_translation_language_title),
+        subtitle = stringResource(R.string.set_translation_language_desc),
+        icon = Icons.Rounded.Translate,
+        onDismiss = onDismiss,
+        scrollable = true,
+    ) {
+        ExpressiveSegmentedGroup {
+            ExpressiveSegmentedOptionRow(
+                selected = current.isBlank(),
+                position = groupPositionFor(0, totalCount),
+                title = stringResource(R.string.set_translation_language_app),
+                onClick = { onSelect("") },
+            )
+            languages.forEachIndexed { index, language ->
+                ExpressiveSegmentedOptionRow(
+                    selected = current.equals(language.code, ignoreCase = true),
+                    position = groupPositionFor(index + 1, totalCount),
+                    title = translationLanguageName(language.code, locale),
+                    onClick = { onSelect(language.code) },
                 )
-                Spacer(Modifier.height(4.dp))
-                SettingsRadioOption(
-                    label = stringResource(R.string.set_translation_language_app),
-                    selected = current.isBlank(),
-                    onClick = { onSelect("") },
-                )
-                for (language in languages) {
-                    SettingsRadioOption(
-                        label = translationLanguageName(language.code, locale),
-                        selected = current.equals(language.code, ignoreCase = true),
-                        onClick = { onSelect(language.code) },
-                    )
-                }
             }
-        },
-        confirmButton = {
-            TextButton(onClick = onDismiss) { Text(stringResource(R.string.common_done)) }
-        },
-    )
+        }
+    }
 }
 
 /**
@@ -519,103 +495,87 @@ internal fun SeekbarStyleDialog(
     val secondaryColor = MaterialTheme.colorScheme.secondary
     val tertiaryColor = MaterialTheme.colorScheme.tertiary
 
-    BasicAlertDialog(
-        onDismissRequest = onDismiss,
+    ExpressiveModalSheet(
+        title = stringResource(R.string.settings_seekbar_style),
+        icon = Icons.Rounded.Waves,
+        onDismiss = onDismiss,
+        scrollable = true,
     ) {
-        Surface(
-            shape = RoundedCornerShape(28.dp),
-            color = MaterialTheme.colorScheme.surfaceContainerHigh,
-            tonalElevation = 6.dp,
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 8.dp),
+        Column(
+            modifier = Modifier.fillMaxWidth(),
+            verticalArrangement = Arrangement.spacedBy(10.dp),
         ) {
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(20.dp)
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
             ) {
-                Text(
-                    text = stringResource(R.string.settings_seekbar_style),
-                    style = MaterialTheme.typography.headlineSmall,
-                    fontWeight = FontWeight.SemiBold,
-                    color = MaterialTheme.colorScheme.onSurface,
+                SeekbarStyleLiveCard(
+                    style = SeekbarStyle.DEFAULT,
+                    title = stringResource(R.string.settings_seekbar_style_default),
+                    selected = selectedStyle == SeekbarStyle.DEFAULT,
+                    onSelect = { selectedStyle = SeekbarStyle.DEFAULT },
+                    primaryColor = primaryColor,
+                    secondaryColor = secondaryColor,
+                    tertiaryColor = tertiaryColor,
+                    modifier = Modifier.weight(1f),
                 )
-                Spacer(Modifier.height(18.dp))
+                SeekbarStyleLiveCard(
+                    style = SeekbarStyle.WAVY,
+                    title = stringResource(R.string.settings_seekbar_style_wavy),
+                    selected = selectedStyle == SeekbarStyle.WAVY,
+                    onSelect = { selectedStyle = SeekbarStyle.WAVY },
+                    primaryColor = primaryColor,
+                    secondaryColor = secondaryColor,
+                    tertiaryColor = tertiaryColor,
+                    modifier = Modifier.weight(1f),
+                )
+            }
 
-                // Top row: 2 cards side by side (Default and Wavy)
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+            Box(
+                modifier = Modifier.fillMaxWidth(),
+                contentAlignment = Alignment.Center,
+            ) {
+                SeekbarStyleLiveCard(
+                    style = SeekbarStyle.WAVEFORM,
+                    title = stringResource(R.string.settings_seekbar_style_waveform),
+                    selected = selectedStyle == SeekbarStyle.WAVEFORM,
+                    onSelect = { selectedStyle = SeekbarStyle.WAVEFORM },
+                    primaryColor = primaryColor,
+                    secondaryColor = secondaryColor,
+                    tertiaryColor = tertiaryColor,
+                    modifier = Modifier.fillMaxWidth(0.70f),
+                )
+            }
+
+            Spacer(Modifier.height(6.dp))
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                verticalAlignment = Alignment.CenterVertically,
+            ) {
+                FilledTonalButton(
+                    onClick = onDismiss,
+                    shape = CircleShape,
+                    modifier = Modifier.weight(1f).height(48.dp),
                 ) {
-                    SeekbarStyleLiveCard(
-                        style = SeekbarStyle.DEFAULT,
-                        title = stringResource(R.string.settings_seekbar_style_default),
-                        selected = selectedStyle == SeekbarStyle.DEFAULT,
-                        onSelect = { selectedStyle = SeekbarStyle.DEFAULT },
-                        primaryColor = primaryColor,
-                        secondaryColor = secondaryColor,
-                        tertiaryColor = tertiaryColor,
-                        modifier = Modifier.weight(1f),
-                    )
-                    SeekbarStyleLiveCard(
-                        style = SeekbarStyle.WAVY,
-                        title = stringResource(R.string.settings_seekbar_style_wavy),
-                        selected = selectedStyle == SeekbarStyle.WAVY,
-                        onSelect = { selectedStyle = SeekbarStyle.WAVY },
-                        primaryColor = primaryColor,
-                        secondaryColor = secondaryColor,
-                        tertiaryColor = tertiaryColor,
-                        modifier = Modifier.weight(1f),
-                    )
-                }
-
-                Spacer(Modifier.height(10.dp))
-
-                // Bottom row: 1 card centered (Waveform)
-                Box(
-                    modifier = Modifier.fillMaxWidth(),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    SeekbarStyleLiveCard(
-                        style = SeekbarStyle.WAVEFORM,
-                        title = stringResource(R.string.settings_seekbar_style_waveform),
-                        selected = selectedStyle == SeekbarStyle.WAVEFORM,
-                        onSelect = { selectedStyle = SeekbarStyle.WAVEFORM },
-                        primaryColor = primaryColor,
-                        secondaryColor = secondaryColor,
-                        tertiaryColor = tertiaryColor,
-                        modifier = Modifier.fillMaxWidth(0.70f),
+                    Text(
+                        text = stringResource(R.string.common_cancel),
+                        fontWeight = FontWeight.SemiBold,
                     )
                 }
-
-                Spacer(Modifier.height(20.dp))
-
-                // Action buttons: Cancel and Apply
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.End,
-                    verticalAlignment = Alignment.CenterVertically,
+                Button(
+                    onClick = {
+                        onSelect(selectedStyle)
+                        onDismiss()
+                    },
+                    shape = CircleShape,
+                    modifier = Modifier.weight(1f).height(48.dp),
                 ) {
-                    TextButton(onClick = onDismiss) {
-                        Text(
-                            text = stringResource(R.string.common_cancel),
-                            style = MaterialTheme.typography.labelLarge,
-                        )
-                    }
-                    Spacer(Modifier.width(8.dp))
-                    Button(
-                        onClick = {
-                            onSelect(selectedStyle)
-                            onDismiss()
-                        },
-                        shape = RoundedCornerShape(12.dp),
-                    ) {
-                        Text(
-                            text = stringResource(R.string.common_apply),
-                            style = MaterialTheme.typography.labelLarge,
-                        )
-                    }
+                    Text(
+                        text = stringResource(R.string.common_apply),
+                        fontWeight = FontWeight.Bold,
+                    )
                 }
             }
         }
@@ -875,5 +835,179 @@ private fun LiveWaveformSeekbarPreview(
             enabled = true,
             modifier = Modifier.fillMaxSize(),
         )
+    }
+}
+
+@Composable
+internal fun NowPlayingBackgroundDialog(
+    current: com.lastwave.app.data.local.NowPlayingBackgroundStyle,
+    onSelect: (com.lastwave.app.data.local.NowPlayingBackgroundStyle) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    val textContext = LocalContext.current
+    val styles = com.lastwave.app.data.local.NowPlayingBackgroundStyle.entries
+
+    ExpressiveModalSheet(
+        title = textContext.getString(R.string.set_bg_style),
+        icon = Icons.Rounded.Palette,
+        onDismiss = onDismiss,
+        scrollable = true,
+    ) {
+        ExpressiveSegmentedGroup {
+            styles.forEachIndexed { index, style ->
+                val styleIcon = when (style) {
+                    com.lastwave.app.data.local.NowPlayingBackgroundStyle.FLUID -> Icons.Rounded.Waves
+                    com.lastwave.app.data.local.NowPlayingBackgroundStyle.STATIC_BLUR -> Icons.Rounded.FilterTiltShift
+                    com.lastwave.app.data.local.NowPlayingBackgroundStyle.MONET_DYNAMIC -> Icons.Rounded.AutoAwesome
+                    com.lastwave.app.data.local.NowPlayingBackgroundStyle.SOLID -> Icons.Rounded.Contrast
+                    com.lastwave.app.data.local.NowPlayingBackgroundStyle.MONET_COLORS -> Icons.Rounded.Palette
+                }
+                ExpressiveSegmentedOptionRow(
+                    selected = current == style,
+                    position = groupPositionFor(index, styles.size),
+                    title = style.title,
+                    subtitle = style.subtitle,
+                    icon = styleIcon,
+                    badge = if (style == com.lastwave.app.data.local.NowPlayingBackgroundStyle.MONET_COLORS) "Dark" else null,
+                    onClick = { onSelect(style) },
+                )
+            }
+        }
+    }
+}
+
+@Composable
+internal fun NowPlayingMonetDialog(
+    currentMode: com.lastwave.app.data.local.NowPlayingMonetMode,
+    currentHex: String,
+    onSelectMode: (com.lastwave.app.data.local.NowPlayingMonetMode) -> Unit,
+    onSelectCustomHex: (String) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    val textContext = LocalContext.current
+    val modes = com.lastwave.app.data.local.NowPlayingMonetMode.entries
+
+    ExpressiveModalSheet(
+        title = textContext.getString(R.string.set_monet_color),
+        icon = Icons.Rounded.Colorize,
+        onDismiss = onDismiss,
+        scrollable = true,
+    ) {
+        Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+            ExpressiveSegmentedGroup {
+                modes.forEachIndexed { index, mode ->
+                    val modeIcon = when (mode) {
+                        com.lastwave.app.data.local.NowPlayingMonetMode.ARTWORK -> Icons.Rounded.Album
+                        com.lastwave.app.data.local.NowPlayingMonetMode.WALLPAPER -> Icons.Rounded.Android
+                        com.lastwave.app.data.local.NowPlayingMonetMode.CUSTOM -> Icons.Rounded.Palette
+                    }
+                    ExpressiveSegmentedOptionRow(
+                        selected = currentMode == mode,
+                        position = groupPositionFor(index, modes.size),
+                        title = mode.title,
+                        subtitle = mode.subtitle,
+                        icon = modeIcon,
+                        onClick = { onSelectMode(mode) },
+                    )
+                }
+            }
+
+            Surface(
+                shape = RoundedCornerShape(22.dp),
+                color = MaterialTheme.colorScheme.surfaceContainerHigh,
+                modifier = Modifier.fillMaxWidth(),
+            ) {
+                Column(
+                    modifier = Modifier.padding(16.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp),
+                ) {
+                    Text(
+                        textContext.getString(R.string.set_monet_color_presets),
+                        style = MaterialTheme.typography.labelLarge,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.primary,
+                    )
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        ACCENT_PRESETS.take(3).forEach { preset ->
+                            ColorTile(
+                                label = preset.name,
+                                selected = currentMode == com.lastwave.app.data.local.NowPlayingMonetMode.CUSTOM &&
+                                    currentHex.equals(preset.hex, ignoreCase = true),
+                                modifier = Modifier.weight(1f),
+                                onClick = { onSelectCustomHex(preset.hex) },
+                            ) {
+                                PaletteTilePreview(preset.hex)
+                            }
+                        }
+                    }
+                    Row(
+                        horizontalArrangement = Arrangement.spacedBy(10.dp),
+                        modifier = Modifier.fillMaxWidth(),
+                    ) {
+                        ACCENT_PRESETS.drop(3).forEach { preset ->
+                            ColorTile(
+                                label = preset.name,
+                                selected = currentMode == com.lastwave.app.data.local.NowPlayingMonetMode.CUSTOM &&
+                                    currentHex.equals(preset.hex, ignoreCase = true),
+                                modifier = Modifier.weight(1f),
+                                onClick = { onSelectCustomHex(preset.hex) },
+                            ) {
+                                PaletteTilePreview(preset.hex)
+                            }
+                        }
+                    }
+                }
+            }
+
+            Button(
+                onClick = onDismiss,
+                shape = CircleShape,
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(48.dp),
+            ) {
+                Text(stringResource(R.string.common_done), fontWeight = FontWeight.Bold)
+            }
+        }
+    }
+}
+
+@Composable
+internal fun NowPlayingDesignDialog(
+    current: com.lastwave.app.data.local.NowPlayingDesign,
+    onSelect: (com.lastwave.app.data.local.NowPlayingDesign) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    val textContext = LocalContext.current
+    val designs = com.lastwave.app.data.local.NowPlayingDesign.entries
+
+    ExpressiveModalSheet(
+        title = textContext.getString(R.string.set_player_design),
+        icon = Icons.Rounded.Dashboard,
+        onDismiss = onDismiss,
+        scrollable = true,
+    ) {
+        ExpressiveSegmentedGroup {
+            designs.forEachIndexed { index, design ->
+                val designIcon = when (design) {
+                    com.lastwave.app.data.local.NowPlayingDesign.CLASSIC -> Icons.Rounded.PlayCircle
+                    com.lastwave.app.data.local.NowPlayingDesign.ORBIT -> Icons.Rounded.FilterTiltShift
+                    com.lastwave.app.data.local.NowPlayingDesign.MOSAIC -> Icons.Rounded.Dashboard
+                    com.lastwave.app.data.local.NowPlayingDesign.FOCUS -> Icons.Rounded.GraphicEq
+                    com.lastwave.app.data.local.NowPlayingDesign.GALLERY -> Icons.Rounded.Apps
+                }
+                ExpressiveSegmentedOptionRow(
+                    selected = current == design,
+                    position = groupPositionFor(index, designs.size),
+                    title = design.title,
+                    subtitle = design.subtitle,
+                    icon = designIcon,
+                    onClick = { onSelect(design) },
+                )
+            }
+        }
     }
 }

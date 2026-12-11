@@ -3,22 +3,34 @@ package com.lastwave.app.ui.player
 import android.app.Activity
 import android.content.pm.ActivityInfo
 import android.os.SystemClock
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
+import androidx.compose.animation.togetherWith
+import androidx.compose.animation.core.Animatable
+import androidx.compose.animation.core.spring
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.interaction.collectIsPressedAsState
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.material.icons.filled.FastForward
-import androidx.compose.material.icons.filled.FastRewind
+import androidx.compose.foundation.layout.requiredSize
+import androidx.compose.material.icons.rounded.FastForward
+import androidx.compose.material.icons.rounded.FastRewind
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.runtime.rememberCoroutineScope
+import androidx.compose.ui.draw.clipToBounds
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.unit.sp
 import com.lastwave.app.ui.common.ExpressiveMotion
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.launch
 import android.content.ContextWrapper
 import android.util.Log
 import android.view.SurfaceView
-import androidx.compose.material.icons.filled.MusicNote
-import androidx.compose.material.icons.filled.SmartDisplay
-import androidx.compose.material.icons.filled.ExpandMore
+import android.view.TextureView
+import androidx.compose.material.icons.rounded.MusicNote
+import androidx.compose.material.icons.rounded.SmartDisplay
+import androidx.compose.material.icons.rounded.ExpandMore
 import androidx.compose.runtime.mutableDoubleStateOf
 import android.view.ViewGroup
 import android.widget.FrameLayout
@@ -54,17 +66,16 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.Forward10
-import androidx.compose.material.icons.filled.Fullscreen
-import androidx.compose.material.icons.filled.FullscreenExit
-import androidx.compose.material.icons.filled.HighQuality
-import androidx.compose.material.icons.filled.Search
-import androidx.compose.material.icons.filled.Pause
-import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material.icons.filled.Replay10
-import androidx.compose.material.icons.filled.SmartDisplay
+import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.Forward10
+import androidx.compose.material.icons.rounded.Fullscreen
+import androidx.compose.material.icons.rounded.FullscreenExit
+import androidx.compose.material.icons.rounded.HighQuality
+import androidx.compose.material.icons.rounded.Search
+import androidx.compose.material.icons.rounded.Pause
+import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material.icons.rounded.Replay10
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.FilledTonalButton
@@ -161,13 +172,16 @@ fun SyncedVideoPlayerDialog(
     onDismiss: () -> Unit,
     viewModel: SyncedVideoViewModel = hiltViewModel(),
 ) {
+    val textContext = LocalContext.current
+
     val context = LocalContext.current
     val view = LocalView.current
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
     val playerState by musicPlayer.stateWithoutProgress.collectAsStateWithLifecycle()
     val progressState by musicPlayer.progressState.collectAsStateWithLifecycle()
 
-    var isFullscreen by remember { mutableStateOf(false) }
+    var fullscreenMode by remember { mutableStateOf(DialogFullscreenMode.NONE) }
+    val isFullscreen = fullscreenMode != DialogFullscreenMode.NONE
     var controlsVisible by remember { mutableStateOf(true) }
     var isRendered by remember { mutableStateOf(false) }
     var isUserScrubbing by remember { mutableStateOf(false) }
@@ -209,7 +223,7 @@ fun SyncedVideoPlayerDialog(
     // Back button exits fullscreen first, then dismisses
     BackHandler {
         if (isFullscreen) {
-            isFullscreen = false
+            fullscreenMode = DialogFullscreenMode.NONE
         } else {
             onDismiss()
         }
@@ -220,7 +234,7 @@ fun SyncedVideoPlayerDialog(
             .setDefaultRequestProperties(
                 mapOf(
                     "User-Agent" to "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/120.0.0.0 Safari/537.36",
-                    "Origin" to "https://www.youtube.com",
+                    textContext.getString(R.string.player_origin) to "https://www.youtube.com",
                     "Referer" to "https://www.youtube.com",
                 )
             )
@@ -255,6 +269,8 @@ fun SyncedVideoPlayerDialog(
             }
     }
 
+    var portraitTexture by remember { mutableStateOf<TextureView?>(null) }
+    val letterboxBar = rememberLetterboxBar(portraitTexture, (uiState as? SyncedVideoUiState.Ready)?.activeStream)
     var videoAspectRatio by remember(uiState) {
         val stream = (uiState as? SyncedVideoUiState.Ready)?.activeStream
         val initial = videoAspectRatio(videoPlayer.videoSize)
@@ -381,15 +397,9 @@ fun SyncedVideoPlayerDialog(
         label = "videoFade",
     )
 
-    val currentPosition = if (isUserScrubbing) {
-        (scrubProgress * progressState.durationMs).toLong()
-    } else {
-        progressState.positionMs
-    }
-
     Dialog(
         onDismissRequest = {
-            if (isFullscreen) isFullscreen = false else onDismiss()
+            if (isFullscreen) fullscreenMode = DialogFullscreenMode.NONE else onDismiss()
         },
         properties = DialogProperties(
             usePlatformDefaultWidth = false,
@@ -452,7 +462,7 @@ fun SyncedVideoPlayerDialog(
                                 contentAlignment = Alignment.Center,
                             ) {
                                 Icon(
-                                    Icons.Filled.SmartDisplay,
+                                    Icons.Rounded.SmartDisplay,
                                     contentDescription = null,
                                     tint = MaterialTheme.colorScheme.onPrimaryContainer,
                                     modifier = Modifier.size(20.dp),
@@ -490,7 +500,7 @@ fun SyncedVideoPlayerDialog(
                                             text = if (uiState is SyncedVideoUiState.Ready) {
                                                 (uiState as SyncedVideoUiState.Ready).currentQualityLabel
                                             } else {
-                                                "Auto"
+                                                textContext.getString(R.string.video_quality_auto)
                                             },
                                             style = MaterialTheme.typography.labelSmall,
                                             fontWeight = FontWeight.Bold,
@@ -504,8 +514,8 @@ fun SyncedVideoPlayerDialog(
                                 modifier = Modifier.size(36.dp),
                             ) {
                                 Icon(
-                                    Icons.Filled.Search,
-                                    contentDescription = "Choose a different video",
+                                    Icons.Rounded.Search,
+                                    contentDescription = textContext.getString(R.string.player_choose_a_different_video),
                                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                                 )
                             }
@@ -514,17 +524,17 @@ fun SyncedVideoPlayerDialog(
                                 modifier = Modifier.size(36.dp),
                             ) {
                                 Icon(
-                                    Icons.Filled.HighQuality,
+                                    Icons.Rounded.HighQuality,
                                     contentDescription = stringResource(R.string.video_quality),
                                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                                 )
                             }
                             IconButton(
-                                onClick = { isFullscreen = true },
+                                onClick = { fullscreenMode = DialogFullscreenMode.LANDSCAPE_16_9 },
                                 modifier = Modifier.size(36.dp),
                             ) {
                                 Icon(
-                                    Icons.Filled.Fullscreen,
+                                    Icons.Rounded.Fullscreen,
                                     contentDescription = stringResource(R.string.video_enter_fullscreen),
                                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                                 )
@@ -534,7 +544,7 @@ fun SyncedVideoPlayerDialog(
                                 modifier = Modifier.size(36.dp),
                             ) {
                                 Icon(
-                                    Icons.Filled.Close,
+                                    Icons.Rounded.Close,
                                     contentDescription = stringResource(R.string.common_cancel),
                                     tint = MaterialTheme.colorScheme.onSurfaceVariant,
                                 )
@@ -567,22 +577,71 @@ fun SyncedVideoPlayerDialog(
                             ),
                         contentAlignment = Alignment.Center,
                     ) {
-                        // Media3 ExoPlayer SurfaceView
-                        AndroidView(
-                            modifier = Modifier.aspectRatio(videoAspectRatio),
-                            factory = { viewContext ->
-                                SurfaceView(viewContext).apply {
-                                    layoutParams = FrameLayout.LayoutParams(
-                                        ViewGroup.LayoutParams.MATCH_PARENT,
-                                        ViewGroup.LayoutParams.MATCH_PARENT,
-                                    )
-                                    videoPlayer.setVideoSurfaceView(this)
+                        if (fullscreenMode == DialogFullscreenMode.PORTRAIT_9_16) {
+                            // Portrait 9:16 full-bleed stage matching Settings -> Now Playing -> Full Screen Music Video.
+                            BoxWithConstraints(
+                                modifier = Modifier.fillMaxSize(),
+                                contentAlignment = Alignment.Center,
+                            ) {
+                                val containerModifier = if (maxWidth > maxHeight) {
+                                    Modifier.fillMaxHeight().aspectRatio(9f / 16f).clipToBounds()
+                                } else {
+                                    Modifier.fillMaxSize().clipToBounds()
                                 }
-                            },
-                            update = { surfaceView ->
-                                videoPlayer.setVideoSurfaceView(surfaceView)
-                            },
-                        )
+                                BoxWithConstraints(
+                                    modifier = containerModifier,
+                                    contentAlignment = Alignment.Center,
+                                ) {
+                                    // Fill with the picture inside any baked-in black bars (see rememberLetterboxBar).
+                                    val contentAspect = videoAspectRatio / (1f - 2f * letterboxBar)
+                                    val cropWidth = maxOf(this.maxWidth, this.maxHeight * contentAspect)
+                                    val cropHeight = cropWidth / videoAspectRatio
+                                    AndroidView(
+                                        modifier = Modifier.requiredSize(cropWidth, cropHeight),
+                                        factory = { viewContext ->
+                                            TextureView(viewContext).also {
+                                                videoPlayer.setVideoTextureView(it)
+                                                portraitTexture = it
+                                            }
+                                        },
+                                        update = videoPlayer::setVideoTextureView,
+                                        onRelease = { textureView ->
+                                            videoPlayer.clearVideoTextureView(textureView)
+                                        },
+                                    )
+                                }
+                            }
+                            Box(
+                                Modifier.fillMaxSize().background(
+                                    Brush.verticalGradient(
+                                        0f to Color.Black.copy(alpha = 0.30f),
+                                        0.30f to Color.Transparent,
+                                        0.65f to Color.Transparent,
+                                        1f to Color.Black.copy(alpha = 0.65f),
+                                    )
+                                )
+                            )
+                        } else {
+                            // 16:9 ratio stage (used both in dialog and top fullscreen button)
+                            AndroidView(
+                                modifier = Modifier.aspectRatio(videoAspectRatio),
+                                factory = { viewContext ->
+                                    SurfaceView(viewContext).apply {
+                                        layoutParams = FrameLayout.LayoutParams(
+                                            ViewGroup.LayoutParams.MATCH_PARENT,
+                                            ViewGroup.LayoutParams.MATCH_PARENT,
+                                        )
+                                        videoPlayer.setVideoSurfaceView(this)
+                                    }
+                                },
+                                update = { surfaceView ->
+                                    videoPlayer.setVideoSurfaceView(surfaceView)
+                                },
+                                onRelease = { surfaceView ->
+                                    videoPlayer.clearVideoSurfaceView(surfaceView)
+                                },
+                            )
+                        }
 
                         // Loading State
                         if (uiState is SyncedVideoUiState.Loading || (!isRendered && uiState is SyncedVideoUiState.Ready)) {
@@ -675,9 +734,9 @@ fun SyncedVideoPlayerDialog(
                                         .padding(horizontal = 16.dp, vertical = 20.dp),
                                     verticalAlignment = Alignment.CenterVertically,
                                 ) {
-                                    IconButton(onClick = { isFullscreen = false }) {
+                                    IconButton(onClick = { fullscreenMode = DialogFullscreenMode.NONE }) {
                                         Icon(
-                                            Icons.Filled.FullscreenExit,
+                                            Icons.Rounded.FullscreenExit,
                                             contentDescription = stringResource(R.string.video_exit_fullscreen),
                                             tint = Color.White,
                                         )
@@ -725,7 +784,7 @@ fun SyncedVideoPlayerDialog(
                                     IconButton(
                                         onClick = { viewModel.openVideoPicker(track.title, track.artist, track.videoId, track.durationMs) },
                                     ) {
-                                        Icon(Icons.Filled.Search, contentDescription = "Choose a different video", tint = Color.White)
+                                        Icon(Icons.Rounded.Search, contentDescription = textContext.getString(R.string.player_choose_a_different_video), tint = Color.White)
                                     }
                                     Spacer(Modifier.width(4.dp))
                                     // Fullscreen Quality Pill
@@ -738,7 +797,7 @@ fun SyncedVideoPlayerDialog(
                                             .padding(horizontal = 9.dp, vertical = 4.dp),
                                     ) {
                                         Icon(
-                                            Icons.Filled.HighQuality,
+                                            Icons.Rounded.HighQuality,
                                             contentDescription = stringResource(R.string.video_quality),
                                             tint = Color.White,
                                             modifier = Modifier.size(14.dp),
@@ -748,7 +807,7 @@ fun SyncedVideoPlayerDialog(
                                             text = if (uiState is SyncedVideoUiState.Ready) {
                                                 (uiState as SyncedVideoUiState.Ready).currentQualityLabel
                                             } else {
-                                                "Auto"
+                                                textContext.getString(R.string.video_quality_auto)
                                             },
                                             style = MaterialTheme.typography.labelSmall,
                                             fontWeight = FontWeight.Bold,
@@ -758,7 +817,7 @@ fun SyncedVideoPlayerDialog(
                                     Spacer(Modifier.width(8.dp))
                                     IconButton(onClick = onDismiss) {
                                         Icon(
-                                            Icons.Filled.Close,
+                                            Icons.Rounded.Close,
                                             contentDescription = stringResource(R.string.common_cancel),
                                             tint = Color.White,
                                         )
@@ -774,6 +833,22 @@ fun SyncedVideoPlayerDialog(
                             exit = fadeOut(),
                             modifier = Modifier.align(Alignment.Center),
                         ) {
+                            val transportScope = rememberCoroutineScope()
+                            val rewindInteraction = remember { MutableInteractionSource() }
+                            val rewindPressed by rewindInteraction.collectIsPressedAsState()
+                            val rewindScale by animateFloatAsState(if (rewindPressed) 0.86f else 1f, ExpressiveMotion.spatialSpring(), label = "vidRewScale")
+                            val rewindNudge = remember { Animatable(0f) }
+
+                            val playInteraction = remember { MutableInteractionSource() }
+                            val playPressed by playInteraction.collectIsPressedAsState()
+                            val playScale by animateFloatAsState(if (playPressed) 0.88f else 1f, ExpressiveMotion.spatialSpring(), label = "vidPlayScale")
+                            val playPulse = remember { Animatable(1f) }
+
+                            val forwardInteraction = remember { MutableInteractionSource() }
+                            val forwardPressed by forwardInteraction.collectIsPressedAsState()
+                            val forwardScale by animateFloatAsState(if (forwardPressed) 0.86f else 1f, ExpressiveMotion.spatialSpring(), label = "vidFwdScale")
+                            val forwardNudge = remember { Animatable(0f) }
+
                             Row(
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.spacedBy(24.dp),
@@ -781,57 +856,87 @@ fun SyncedVideoPlayerDialog(
                                 // -10s
                                 IconButton(
                                     onClick = {
+                                        transportScope.launch {
+                                            rewindNudge.snapTo(-8f)
+                                            rewindNudge.animateTo(0f, ExpressiveMotion.spatialFast())
+                                        }
                                         val newPos = (musicPlayer.currentPositionMs() - 10_000L).coerceAtLeast(0L)
                                         musicPlayer.seekTo(newPos)
                                         videoPlayer.seekTo(newPos)
                                     },
+                                    interactionSource = rewindInteraction,
                                     modifier = Modifier
                                         .size(48.dp)
+                                        .graphicsLayer { scaleX = rewindScale; scaleY = rewindScale }
                                         .clip(CircleShape)
                                         .background(Color.Black.copy(alpha = 0.5f)),
                                 ) {
                                     Icon(
-                                        Icons.Filled.Replay10,
+                                        Icons.Rounded.Replay10,
                                         contentDescription = "-10s",
                                         tint = Color.White,
-                                        modifier = Modifier.size(26.dp),
+                                        modifier = Modifier.size(26.dp).graphicsLayer { translationX = rewindNudge.value },
                                     )
                                 }
 
                                 // Play / Pause Master Button
                                 IconButton(
-                                    onClick = { musicPlayer.togglePlayPause() },
+                                    onClick = {
+                                        transportScope.launch {
+                                            playPulse.snapTo(0.92f)
+                                            playPulse.animateTo(1f, spring(dampingRatio = 0.55f, stiffness = 480f))
+                                        }
+                                        musicPlayer.togglePlayPause()
+                                    },
+                                    interactionSource = playInteraction,
                                     modifier = Modifier
                                         .size(64.dp)
+                                        .graphicsLayer {
+                                            val s = playScale * playPulse.value
+                                            scaleX = s
+                                            scaleY = s
+                                        }
                                         .clip(CircleShape)
                                         .background(MaterialTheme.colorScheme.primary),
                                 ) {
-                                    Icon(
-                                        imageVector = if (playerState.isPlaying) Icons.Filled.Pause else Icons.Filled.PlayArrow,
-                                        contentDescription = if (playerState.isPlaying) "Pause" else "Play",
-                                        tint = MaterialTheme.colorScheme.onPrimary,
-                                        modifier = Modifier.size(36.dp),
-                                    )
+                                    AnimatedContent(
+                                        targetState = playerState.isPlaying,
+                                        transitionSpec = { (fadeIn() + scaleIn(initialScale = 0.82f)) togetherWith (fadeOut() + scaleOut(targetScale = 0.82f)) },
+                                        label = "videoDialogPlayPause",
+                                    ) { isPlaying ->
+                                        Icon(
+                                            imageVector = if (isPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
+                                            contentDescription = if (isPlaying) textContext.getString(R.string.wave_widget_pause) else textContext.getString(R.string.wave_widget_play),
+                                            tint = MaterialTheme.colorScheme.onPrimary,
+                                            modifier = Modifier.size(36.dp),
+                                        )
+                                    }
                                 }
 
                                 // +10s
                                 IconButton(
                                     onClick = {
+                                        transportScope.launch {
+                                            forwardNudge.snapTo(8f)
+                                            forwardNudge.animateTo(0f, ExpressiveMotion.spatialFast())
+                                        }
                                         val newPos = (musicPlayer.currentPositionMs() + 10_000L)
                                             .coerceAtMost(progressState.durationMs.coerceAtLeast(1L))
                                         musicPlayer.seekTo(newPos)
                                         videoPlayer.seekTo(newPos)
                                     },
+                                    interactionSource = forwardInteraction,
                                     modifier = Modifier
                                         .size(48.dp)
+                                        .graphicsLayer { scaleX = forwardScale; scaleY = forwardScale }
                                         .clip(CircleShape)
                                         .background(Color.Black.copy(alpha = 0.5f)),
                                 ) {
                                     Icon(
-                                        Icons.Filled.Forward10,
+                                        Icons.Rounded.Forward10,
                                         contentDescription = "+10s",
                                         tint = Color.White,
-                                        modifier = Modifier.size(26.dp),
+                                        modifier = Modifier.size(26.dp).graphicsLayer { translationX = forwardNudge.value },
                                     )
                                 }
                             }
@@ -861,8 +966,7 @@ fun SyncedVideoPlayerDialog(
                                         .padding(horizontal = 20.dp, vertical = 18.dp),
                                 ) {
                                     VideoTimelineRow(
-                                        currentPosition = currentPosition,
-                                        durationMs = progressState.durationMs,
+                                        progress = { progressState },
                                         isUserScrubbing = isUserScrubbing,
                                         scrubProgress = scrubProgress,
                                         onScrubChange = {
@@ -875,7 +979,7 @@ fun SyncedVideoPlayerDialog(
                                             musicPlayer.seekTo(target)
                                             videoPlayer.seekTo(target)
                                         },
-                                        onToggleFullscreen = { isFullscreen = false },
+                                        onToggleFullscreen = { fullscreenMode = DialogFullscreenMode.NONE },
                                         isFullscreen = true,
                                     )
                                 }
@@ -887,8 +991,7 @@ fun SyncedVideoPlayerDialog(
                     if (!isFullscreen) {
                         Spacer(Modifier.height(10.dp))
                         VideoTimelineRow(
-                            currentPosition = currentPosition,
-                            durationMs = progressState.durationMs,
+                            progress = { progressState },
                             isUserScrubbing = isUserScrubbing,
                             scrubProgress = scrubProgress,
                             onScrubChange = {
@@ -901,7 +1004,7 @@ fun SyncedVideoPlayerDialog(
                                 musicPlayer.seekTo(target)
                                 videoPlayer.seekTo(target)
                             },
-                            onToggleFullscreen = { isFullscreen = true },
+                            onToggleFullscreen = { fullscreenMode = DialogFullscreenMode.PORTRAIT_9_16 },
                             isFullscreen = false,
                         )
                     }
@@ -923,3 +1026,5 @@ fun SyncedVideoPlayerDialog(
     }
     VideoCandidatePickerDialog(viewModel, track)
 }
+
+private enum class DialogFullscreenMode { NONE, LANDSCAPE_16_9, PORTRAIT_9_16 }

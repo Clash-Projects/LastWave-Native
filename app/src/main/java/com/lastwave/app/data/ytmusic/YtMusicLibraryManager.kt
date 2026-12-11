@@ -110,6 +110,8 @@ class YtMusicLibraryManager @Inject constructor(
     private val artworkRetryAfter = ConcurrentHashMap<String, Long>()
     private val artworkRequestLimiter = Semaphore(4)
     private val refreshMutex = Mutex()
+    /** Last library written to disk: the 60 s poll usually fetches the same one. */
+    private var savedLibraryCache: List<YtCachedLibraryPlaylist>? = null
 
     init {
         applicationScope.launch(Dispatchers.IO) {
@@ -134,8 +136,9 @@ class YtMusicLibraryManager @Inject constructor(
             handleConnection(persistedConnection)
             auth.connection.dropWhile { it == persistedConnection }.collect(::handleConnection)
         }
-        // InnerTube has no push subscription. Short foreground-process polling
-        // gives connected playlists near-real-time behavior without importing.
+        // InnerTube has no push subscription. Foreground-process polling keeps
+        // connected playlists fresh without importing; edits made in the app
+        // refresh immediately, so a slow poll only delays changes made elsewhere.
         // Only while a screen is shown: polling in a UI-less background
         // process got the app killed for excessive CPU.
         applicationScope.launch {
@@ -168,6 +171,7 @@ class YtMusicLibraryManager @Inject constructor(
         knownArtworkByRemoteId.clear()
         artworkRetryAfter.clear()
         _accountPlaylists.value = emptyList()
+        savedLibraryCache = null
         clearDiskCache()
         _libraryReady.value = true
     }
@@ -182,8 +186,11 @@ class YtMusicLibraryManager @Inject constructor(
                 // a structurally valid but empty page while auth/config is
                 // settling, so never replace the last visible snapshot with it.
                 if (fetched.isEmpty()) return@withContext
-                val stablePlaylists = publish(fetched)
-                preferences.setCachedLibraryPlaylists(stablePlaylists.map { it.toCache() })
+                val cache = publish(fetched).map { it.toCache() }
+                if (cache != savedLibraryCache) {
+                    preferences.setCachedLibraryPlaylists(cache)
+                    savedLibraryCache = cache
+                }
             } catch (error: CancellationException) {
                 throw error
             } catch (_: Exception) {
@@ -511,13 +518,11 @@ class YtMusicLibraryManager @Inject constructor(
             ?: _accountPlaylists.value.firstOrNull { stableRemoteId(it.id) == localId }?.id
             ?: return@withContext false
         val exactVideoId = track.youtubeVideoIdOrNull()
-        val videoId = exactVideoId ?: runCatching {
-            innerTube.findBestMatchOrNull(track.name, track.artist, prefetchStreams = false)?.videoId
-        }.getOrNull() ?: return@withContext false
+        val videoId = exactVideoId ?: return@withContext false
         val match: YouTubeMusicTrack? = null
         if (!allowDuplicate) {
             val playlist = cachedPlaylist?.takeIf { it.tracks.isNotEmpty() } ?: loadDetail(localId)
-            if (playlist != null && playlist.tracks.any { it.matches(track, match) }) return@withContext true
+            if (playlist != null && playlist.tracks.any { it.matches(track, match) }) return@withContext false
         }
         val added = innerTube.addVideosToRemotePlaylist(remoteId, listOf(videoId))
         if (added) {
@@ -786,7 +791,7 @@ class YtMusicLibraryManager @Inject constructor(
 const val LIKED_MUSIC_ARTWORK =
     "https://www.gstatic.com/youtube/media/ytm/images/pbg/liked-songs-delhi-1200.png"
         const val PLAYLIST_CONTENT_VERSION = 2
-        const val REALTIME_REFRESH_MS = 8_000L
+        const val REALTIME_REFRESH_MS = 60_000L
         const val ARTWORK_RETRY_DELAY_MS = 5 * 60 * 1000L
         const val OWNED_PLAYLIST_CACHE_TTL_MS = 10 * 60 * 1000L
     }

@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="companion_library_description">Mesclar listas de reprodução, curtidas e histórico de músicas com o seu PC. Faixas que existem em qualquer dispositivo podem ser adicionadas novamente durante uma sincronização.</string>
+    <string name="companion_library_sync">Sincronizar a biblioteca</string>
+    <string name="companion_library_syncing">Sincronizando biblioteca…</string>
+    <string name="companion_library_done">Bibliotecas sincronizadas.</string>
+    <string name="companion_library_disabled">Ativar sincronização de biblioteca nas configurações da área de trabalho remota no seu PC.</string>
+    <string name="companion_library_too_large">A biblioteca é grande demais para esta sincronização.</string>
+    <string name="companion_library_failed">Não é possível sincronizar a biblioteca. Tente novamente quando ambos os aplicativos estiverem conectados.</string>
+    <string name="companion_title">Controle remoto</string>
+    <string name="companion_settings_subtitle">Controle a LastWave Desktop na sua rede local</string>
+    <string name="companion_back">Anterior</string>
+    <string name="companion_connected">Conectado a %1$s</string>
+    <string name="companion_connecting">Conectando a %1$s</string>
+    <string name="companion_forget">Esquecer área de trabalho</string>
+    <string name="companion_pair_instructions">No seu computador, abra as configurações do LastWave → Integrações → Controle remoto do computador e mostre o código QR emparelhando. Conecte ambos os dispositivos à mesma rede.</string>
+    <string name="companion_scan">Scan QR code</string>
+    <string name="companion_scan_prompt">Escanear o código QR mostrado na última onda na área de trabalho</string>
+    <string name="companion_manual_pair">Digite o código manualmente</string>
+    <string name="companion_code">Pairing code</string>
+    <string name="companion_pair">Emparelhar</string>
+    <string name="companion_pairing">Pairing…</string>
+    <string name="companion_invalid_code">Digite todo o código de pareamento mostrado na sua área de trabalho.</string>
+    <string name="companion_expired_code">Este código é inválido ou expirou. Crie um novo em sua área de trabalho.</string>
+    <string name="companion_pairing_revoked">A área de trabalho revogou este pareamento. Crie um novo código de emparelhamento para reconectar.</string>
+    <string name="companion_desktop_unreachable">Não foi possível acessar a LastWave Desktop. Certifique-se que está aberta e que ambos os dispositivos estão na mesma rede.</string>
+    <string name="companion_certificate_changed">A identidade do computador não corresponde ao pareamento. Verifique o endereço e o pareamento novamente a partir de sua própria área de trabalho.</string>
+    <string name="companion_selection_changed">Esta seleção foi alterada na área de trabalho. Tente novamente da fila ou pesquisa atualizada.</string>
+    <string name="companion_up_next">A seguir</string>
+    <string name="companion_queue_empty">A fila do desktop está vazia.</string>
+    <string name="companion_add_tracks">Adicionar faixas</string>
+    <string name="companion_search_label">Pesquisar faixas no desktop</string>
+    <string name="companion_search">Pesquisa</string>
+    <string name="companion_search_empty">Nenhuma faixa encontrada.</string>
+    <string name="companion_queue_add">Adicionar</string>
+    <string name="companion_seek">Posição de reprodução</string>
+    <string name="companion_volume">Volume da área</string>
+    <string name="companion_no_track">Nada reproduzindo no desktop</string>
+    <string name="companion_buffering">Armazenando…</string>
+    <string name="companion_previous">Faixa anterior</string>
+    <string name="companion_next">Faixa seguinte</string>
+    <string name="companion_play">Reproduzir</string>
+    <string name="companion_pause">Suspender</string>
+</resources>

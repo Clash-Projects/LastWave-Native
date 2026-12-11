@@ -16,6 +16,22 @@ class LogQueueTest {
         LogRecord(0L, LogLevel.WARN, "T", "main", message)
 
     @Test
+    fun `awaitRecords parks until a record is offered`() {
+        val queue = LogQueue(capacity = 2)
+        val woke = java.util.concurrent.CountDownLatch(1)
+        val waiter = Thread {
+            queue.awaitRecords()
+            woke.countDown()
+        }.apply { start() }
+
+        assertFalse(woke.await(100, java.util.concurrent.TimeUnit.MILLISECONDS))
+        queue.offer(record("a"))
+        assertTrue(woke.await(2, java.util.concurrent.TimeUnit.SECONDS))
+        assertEquals(listOf("a"), queue.drain(Int.MAX_VALUE).map { it.message })
+        waiter.join(1_000)
+    }
+
+    @Test
     fun `accepts a record while below capacity`() {
         val queue = LogQueue(capacity = 2)
 

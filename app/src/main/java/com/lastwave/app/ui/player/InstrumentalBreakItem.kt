@@ -2,17 +2,11 @@ package com.lastwave.app.ui.player
 
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.Spring
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.geometry.Offset
@@ -25,6 +19,7 @@ import androidx.compose.ui.graphics.drawscope.withTransform
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.PathParser
 import androidx.compose.ui.unit.dp
+import com.lastwave.app.ui.common.rememberAmbientFloat
 
 /**
  * Instrumental break icon: music-note filled bottom-to-top over the instrumental gap.
@@ -32,13 +27,14 @@ import androidx.compose.ui.unit.dp
 @Composable
 fun InstrumentalBreakItem(
     durationMs: Long,
-    currentPositionMs: Long,
+    currentPositionMs: () -> Long,
     startTimeMs: Long,
     textColor: Color,
     inactiveAlpha: Float,
     drawOutline: Boolean = false,
     useBreathingPulse: Boolean = false,
     isActive: Boolean = false,
+    isPlaying: Boolean = false,
     modifier: Modifier = Modifier,
 ) {
     val musicNotePath = remember {
@@ -51,28 +47,10 @@ fun InstrumentalBreakItem(
             .toPath()
     }
 
-    val targetFillFraction = when {
-        durationMs <= 0L -> 0f
-        currentPositionMs <= startTimeMs -> 0f
-        currentPositionMs >= startTimeMs + durationMs -> 1f
-        else ->
-            ((currentPositionMs - startTimeMs).toDouble() / durationMs.toDouble())
-                .toFloat()
-                .coerceIn(0f, 1f)
-    }
-
-    val fillFraction by animateFloatAsState(
-        targetValue = targetFillFraction,
-        animationSpec = spring(
-            stiffness = Spring.StiffnessHigh,
-            dampingRatio = Spring.DampingRatioNoBouncy,
-        ),
-        label = "instrumentalFill",
-    )
-
-    val pulseScale = if (useBreathingPulse && isActive) {
-        val infiniteTransition = rememberInfiniteTransition(label = "instrumentalPulse")
-        val scale by infiniteTransition.animateFloat(
+    // Position and pulse are read in draw/layer lambdas: read here, every
+    // instrumental row recomposed on every lyrics frame.
+    val pulse = if (useBreathingPulse && isActive && isPlaying) {
+        rememberAmbientFloat(
             initialValue = 1.0f,
             targetValue = 0.90f,
             animationSpec = infiniteRepeatable(
@@ -81,17 +59,17 @@ fun InstrumentalBreakItem(
             ),
             label = "pulseScale",
         )
-        scale
     } else {
-        1.0f
+        null
     }
 
     Canvas(
         modifier = modifier
             .size(48.dp)
             .graphicsLayer {
-                scaleX = pulseScale
-                scaleY = pulseScale
+                val scale = pulse?.value ?: 1f
+                scaleX = scale
+                scaleY = scale
                 transformOrigin = TransformOrigin.Center
             }
     ) {
@@ -106,6 +84,8 @@ fun InstrumentalBreakItem(
             drawPath(path = musicNotePath, color = textColor.copy(alpha = inactiveAlpha), style = drawStyle)
         }
 
+        val fillFraction = if (durationMs <= 0L) 0f else
+            ((currentPositionMs() - startTimeMs).toFloat() / durationMs).coerceIn(0f, 1f)
         if (fillFraction > 0f) {
             val clipTop = size.height * (1f - fillFraction)
             clipRect(

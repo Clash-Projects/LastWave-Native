@@ -17,6 +17,7 @@ import kotlinx.coroutines.flow.flow
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.Job
 import com.lastwave.app.data.lossless.LosslessMusicApi
 import com.lastwave.app.data.lossless.NativeSecrets
 import javax.inject.Inject
@@ -53,17 +54,23 @@ class ModulesViewModel @Inject constructor(
     val addonName: StateFlow<String?> = settingsPreferences.addonName
     val addonEnabled: StateFlow<Boolean> = settingsPreferences.addonEnabled
     val httpAddons: StateFlow<List<com.lastwave.app.data.local.HttpAddonConfig>> = settingsPreferences.httpAddons
+    val jioSaavnEnabled: StateFlow<Boolean> = settingsPreferences.jioSaavnEnabled
 
     private val _addonHealth = MutableStateFlow<com.lastwave.app.data.addon.AddonHealth?>(null)
     val addonHealth: StateFlow<com.lastwave.app.data.addon.AddonHealth?> = _addonHealth.asStateFlow()
 
     private val _addonHealthMap = MutableStateFlow<Map<String, com.lastwave.app.data.addon.AddonHealth>>(emptyMap())
     val addonHealthMap: StateFlow<Map<String, com.lastwave.app.data.addon.AddonHealth>> = _addonHealthMap.asStateFlow()
+    private var addonStatusRefreshJob: Job? = null
 
     fun setPreferModules(enabled: Boolean) {
         viewModelScope.launch {
             runCatching { settingsPreferences.setPreferProviderModules(enabled) }
         }
+    }
+
+    fun setJioSaavnEnabled(enabled: Boolean) {
+        viewModelScope.launch { settingsPreferences.setJioSaavnEnabled(enabled) }
     }
 
     fun setAddonEnabled(enabled: Boolean) {
@@ -133,6 +140,16 @@ class ModulesViewModel @Inject constructor(
         }
     }
 
+    val addonRace: StateFlow<Boolean> = settingsPreferences.addonRace
+
+    fun setAddonRace(enabled: Boolean) {
+        viewModelScope.launch { settingsPreferences.setAddonRace(enabled) }
+    }
+
+    fun moveAddon(id: String, offset: Int) {
+        viewModelScope.launch { settingsPreferences.moveHttpAddon(id, offset) }
+    }
+
     fun removeAddon(id: String) {
         viewModelScope.launch {
             settingsPreferences.removeHttpAddon(id)
@@ -168,12 +185,28 @@ class ModulesViewModel @Inject constructor(
                 _addonHealthMap.value = _addonHealthMap.value + (id to health)
                 _addonHealth.value = health
                 _notice.value = when (health) {
-                    is com.lastwave.app.data.addon.AddonHealth.Ok -> "${addon.name}: Active and reachable"
+                    is com.lastwave.app.data.addon.AddonHealth.Ok -> "${addon.name}: ${health.info ?: "Active and reachable"}"
                     is com.lastwave.app.data.addon.AddonHealth.Unreachable -> "${addon.name}: Unreachable (${health.reason})"
                     is com.lastwave.app.data.addon.AddonHealth.Rejected -> "${addon.name}: Rejected (${health.reason})"
                 }
             } finally {
                 _busy.value = false
+            }
+        }
+    }
+
+    /** Refresh addon health after returning to Provider Modules. */
+    fun refreshAddonStatuses() {
+        if (addonStatusRefreshJob?.isActive == true) return
+        addonStatusRefreshJob = viewModelScope.launch {
+            val enabledAddons = httpAddons.value.filter { it.enabled && it.url.isNotBlank() }
+            val enabledIds = enabledAddons.mapTo(mutableSetOf()) { it.id }
+            _addonHealthMap.value = _addonHealthMap.value.filterKeys { it in enabledIds }
+            for (addon in enabledAddons) {
+                val health = runCatching {
+                    com.lastwave.app.data.addon.AddonClient(addon.url, nativeSecrets = nativeSecrets).health()
+                }.getOrNull() ?: continue
+                _addonHealthMap.value = _addonHealthMap.value + (addon.id to health)
             }
         }
     }

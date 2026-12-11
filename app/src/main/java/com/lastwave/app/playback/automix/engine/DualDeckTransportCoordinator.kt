@@ -167,6 +167,21 @@ class DualDeckTransportCoordinator @Inject constructor(
         session?.takeIf { it.incoming === player && it.plan.beatLocked }?.userParameters
             ?: tempoOwned?.takeIf { it.first === player }?.second
 
+    /**
+     * The host ticker only needs its fine cadence from just before the planned
+     * blend start until the blend ends; the rest of the song a coarse tick
+     * decides and cues just as well.
+     */
+    fun needsFineTicks(positionMs: Long): Boolean =
+        session != null || (decision as? MixPlan)?.let { positionMs >= it.startOutAtMs() - FINE_TICK_LEAD_MS } == true
+
+    /** Where the incoming deck starts: a beat-locked plan leads in silently to lock phase. */
+    private fun MixPlan.startInMs(): Long =
+        (cueInMs - (if (beatLocked) LOCK_LEAD_MS * tempoRatio else 0f).toLong()).coerceAtLeast(0L)
+
+    /** Outgoing position at which [startInMs] must begin playing. */
+    private fun MixPlan.startOutAtMs(): Long = cueOutMs - ((cueInMs - startInMs()) / tempoRatio).toLong()
+
     fun onTick(tick: Tick) {
         if (session != null) return
         if (!isEnabled || hardwareBypass || jamActive) {
@@ -225,8 +240,7 @@ class DualDeckTransportCoordinator @Inject constructor(
         val plan = decision as? MixPlan ?: return
         val standby = tick.standby ?: return
         if (standby.currentMediaItem?.mediaId != nextItem.mediaId) return
-        val startIn = (plan.cueInMs - (if (plan.beatLocked) LOCK_LEAD_MS * plan.tempoRatio else 0f).toLong())
-            .coerceAtLeast(0L)
+        val startIn = plan.startInMs()
         // Cue the standby while it is still idle so it is buffered at the cue point, not at 0:00.
         if (cuedStandbyFor != pair && !standby.isPlaying) {
             if (abs(standby.currentPosition - startIn) > CUE_TOLERANCE_MS) standby.seekTo(startIn)
@@ -236,8 +250,7 @@ class DualDeckTransportCoordinator @Inject constructor(
             if (plan.beatLocked) armedKicks = deckSink?.invoke(tick.primary)?.kicks?.also { it.enabled = true }
         }
         if (transportPaused || !tick.primary.playWhenReady || standby.playbackState != Player.STATE_READY) return
-        val startOutAt = plan.cueOutMs - ((plan.cueInMs - startIn) / plan.tempoRatio).toLong()
-        if (tick.positionMs < startOutAt) return
+        if (tick.positionMs < plan.startOutAtMs()) return
         val runPlan = if (tick.positionMs > plan.cueOutMs + LATE_START_TOLERANCE_MS) {
             latePlan(plan, tick.positionMs) ?: return
         } else {
@@ -715,6 +728,7 @@ class DualDeckTransportCoordinator @Inject constructor(
         private const val DECIDE_BY_REMAINING_MS = 35_000L
         /** Beat-locked mixes start the silent incoming deck early to settle the lock. */
         private const val LOCK_LEAD_MS = 3_000L
+        private const val FINE_TICK_LEAD_MS = 3_000L
         private const val CUE_TOLERANCE_MS = 40L
         private const val LATE_START_TOLERANCE_MS = 1_000L
         private const val MIN_LATE_FADE_MS = 2_000L

@@ -31,8 +31,13 @@ class AddonClient(
         .build(),
     private val clientSecret: String? = null,
     private val nativeSecrets: NativeSecrets? = null,
+    configuredDisplayName: String = "",
 ) {
     val baseUrl: String = normalizeBase(rawBaseUrl)
+    val displayName: String = configuredDisplayName.trim().ifBlank { "HTTP Addon" }
+
+    /** HTTP status of the last manifest or search answer, shown by the Test button. */
+    @Volatile private var lastStatus: Int? = null
 
     private val json = Json {
         isLenient = true
@@ -78,6 +83,7 @@ class AddonClient(
             signRequest(url, "GET", reqBuilder)
             val req = reqBuilder.build()
             client.newCall(req).awaitAddonResponse().let { res ->
+                lastStatus = res.code
                 Log.i("LastWaveAddonHttp", "operation=manifest elapsedMs=${res.elapsedMs} cache=${res.cacheState ?: "UNKNOWN"} timings=${res.timingMs}")
                 if (!res.isSuccessful) {
                     return@withContext Result.failure(Exception("Manifest request failed (HTTP ${res.code})"))
@@ -117,6 +123,7 @@ class AddonClient(
             signRequest(url, "GET", reqBuilder)
             val req = reqBuilder.build()
             client.newCall(req).awaitAddonResponse().let { res ->
+                lastStatus = res.code
                 Log.i("LastWaveAddonHttp", "operation=search elapsedMs=${res.elapsedMs} cache=${res.cacheState ?: "UNKNOWN"} timings=${res.timingMs}")
                 if (!res.isSuccessful) {
                     return@withContext Result.failure(Exception("Search failed (HTTP ${res.code})"))
@@ -261,17 +268,18 @@ class AddonClient(
         if (baseUrl.isBlank()) return@withContext AddonHealth.Rejected("Addon URL cannot be empty")
         manifest().fold(
             onSuccess = { m ->
-                val info = listOfNotNull(
+                val name = listOfNotNull(
                     m.displayName.takeIf { it.isNotBlank() },
                     m.version.takeIf { it.isNotBlank() }?.let { "v$it" }
                 ).joinToString(" ").ifBlank { null }
-                AddonHealth.Ok(info)
+                AddonHealth.Ok(listOfNotNull(lastStatus?.let { "HTTP $it" }, name).joinToString(" · ").ifBlank { null })
             },
             onFailure = { err ->
                 if (probeSearch().isSuccess) {
-                    AddonHealth.Ok("Connected (search active)")
+                    AddonHealth.Ok("HTTP $lastStatus · search works, no manifest")
                 } else {
-                    AddonHealth.Unreachable(err.message ?: "Could not connect to addon")
+                    // No status at all means the server never answered (DNS, timeout, TLS).
+                    AddonHealth.Unreachable(err.message ?: err.javaClass.simpleName)
                 }
             }
         )

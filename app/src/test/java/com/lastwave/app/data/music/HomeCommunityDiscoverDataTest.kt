@@ -11,7 +11,7 @@ import org.junit.Test
 /** Display-only excerpts from the two 2026-10-25 captures; negative mutations are explicit. */
 class HomeCommunityDiscoverDataTest {
     private val api = InnerTubeMusicApi(
-        http = mockk(relaxed = true), streamExtractor = mockk(relaxed = true),
+        http = mockk(relaxed = true),
         innerTubeXExtractor = mockk(relaxed = true), ytAuth = mockk(relaxed = true),
         settingsPreferences = mockk(relaxed = true),
         appContext = mockk(relaxed = true),

@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="companion_library_description">Îmbinați listele de redare, melodiile apreciate și istoricul de ascultare cu PC-ul dvs. Urmele care există pe oricare dispozitiv pot fi adăugate înapoi în timpul unei sincronizări.</string>
+    <string name="companion_library_sync">Sincronizează biblioteca</string>
+    <string name="companion_library_syncing">Se sincronizează biblioteca…</string>
+    <string name="companion_library_done">Biblioteci sincronizate.</string>
+    <string name="companion_library_disabled">Activează sincronizarea bibliotecii în setările de la distanță Desktop pe PC-ul tău.</string>
+    <string name="companion_library_too_large">Biblioteca este prea mare pentru această sincronizare.</string>
+    <string name="companion_library_failed">Nu s-a putut sincroniza biblioteca. Încercați din nou când ambele aplicații sunt conectate.</string>
+    <string name="companion_title">Telecomandă desktop</string>
+    <string name="companion_settings_subtitle">Control LastWave Desktop pe rețeaua locală</string>
+    <string name="companion_back">Înapoi</string>
+    <string name="companion_connected">Conectat la %1$s</string>
+    <string name="companion_connecting">Conectare la %1$s</string>
+    <string name="companion_forget">Uită desktop-ul</string>
+    <string name="companion_pair_instructions">Pe calculatorul tău, deschide Setările LastWave → Integrări → Telecomandă pentru desktop și afișează codul QR pereche. Conectează ambele dispozitive la aceeași rețea.</string>
+    <string name="companion_scan">Scan QR code</string>
+    <string name="companion_scan_prompt">Scanați codul QR afișat pe desktop-ul LastWave</string>
+    <string name="companion_manual_pair">Introduceți codul manual</string>
+    <string name="companion_code">Pairing code</string>
+    <string name="companion_pair">Asociază</string>
+    <string name="companion_pairing">Pairing…</string>
+    <string name="companion_invalid_code">Introdu tot codul de împerechere afișat pe desktop.</string>
+    <string name="companion_expired_code">Acest cod nu este valid sau a expirat. Creați unul nou pe desktop.</string>
+    <string name="companion_pairing_revoked">desktop-ul a revocat această împerechere. Creează un nou cod de asociere pentru reconectare.</string>
+    <string name="companion_desktop_unreachable">Nu s-a putut ajunge la LastWave Desktop. Asigurați-vă că este deschis și că ambele dispozitive sunt în aceeași rețea.</string>
+    <string name="companion_certificate_changed">Identitatea desktop-ului nu se potrivește cu perechea. Verifică adresa și asociază din nou de pe propriul desktop.</string>
+    <string name="companion_selection_changed">Această selecție a fost schimbată pe desktop. Încercați din nou din lista de așteptare sau căutare.</string>
+    <string name="companion_up_next">Următor sus</string>
+    <string name="companion_queue_empty">Lista de așteptare pentru desktop este goală.</string>
+    <string name="companion_add_tracks">Adaugă piese</string>
+    <string name="companion_search_label">Caută piese pe desktop</string>
+    <string name="companion_search">Caută</string>
+    <string name="companion_search_empty">Nici o melodie găsită.</string>
+    <string name="companion_queue_add">Adăugare</string>
+    <string name="companion_seek">Poziția de redare</string>
+    <string name="companion_volume">Volum desktop</string>
+    <string name="companion_no_track">Nimic nu joacă pe desktop</string>
+    <string name="companion_buffering">Tamponare…</string>
+    <string name="companion_previous">Piesa precedentă</string>
+    <string name="companion_next">Următoarea piesă</string>
+    <string name="companion_play">Redare</string>
+    <string name="companion_pause">Întrerupeți</string>
+</resources>

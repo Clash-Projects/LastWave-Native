@@ -7,18 +7,19 @@ import com.lastwave.app.data.feed.FeedMix
 import com.lastwave.app.data.feed.FeedRepository
 import com.lastwave.app.data.generate.GeneratedTrack
 import com.lastwave.app.data.generate.GenresRepository
+import com.lastwave.app.data.generate.TasteProfileProvider
 import com.lastwave.app.data.local.db.RecommendationExclusionEntity
 import com.lastwave.app.data.local.SessionData
 import com.lastwave.app.data.local.SessionPreferences
 import com.lastwave.app.data.local.SettingsPreferences
+import com.lastwave.app.data.local.db.SongPlayStatsDao
+import com.lastwave.app.data.local.db.SongPlayStatsEntity
 import com.lastwave.app.data.music.HomeChip
 import com.lastwave.app.data.music.HomePage
 import com.lastwave.app.data.music.HomeShelf
 import com.lastwave.app.data.music.HomeShelfItem
 import com.lastwave.app.data.music.InnerTubeMusicApi
 import com.lastwave.app.data.music.YouTubeMusicTrack
-import com.lastwave.app.data.repository.HomeRepository
-import com.lastwave.app.data.repository.HomeStats
 import com.lastwave.app.data.recommend.RecommendationRepository
 import com.lastwave.app.data.ytmusic.YtConnection
 import com.lastwave.app.data.ytmusic.YtMusicAuthManager
@@ -30,6 +31,7 @@ import kotlinx.coroutines.CompletableDeferred
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.test.UnconfinedTestDispatcher
 import kotlinx.coroutines.test.resetMain
 import kotlinx.coroutines.test.setMain
@@ -56,9 +58,10 @@ class FeedViewModelChipsAndPaginationTest {
     private val innerTube: InnerTubeMusicApi = mockk(relaxed = true)
     private val recommendationRepository: RecommendationRepository = mockk(relaxed = true)
     private val ytAuth: YtMusicAuthManager = mockk(relaxed = true)
-    private val homeRepository: HomeRepository = mockk(relaxed = true)
     private val discoverRepository: DiscoverRepository = mockk(relaxed = true)
     private val genresRepository: GenresRepository = mockk(relaxed = true)
+    private val songPlayStatsDao: SongPlayStatsDao = mockk(relaxed = true)
+    private val tasteProfileProvider: TasteProfileProvider = mockk(relaxed = true)
     private val previewQueueRepository: com.lastwave.app.data.queue.PreviewQueueRepository = mockk(relaxed = true)
 
     private fun createShelf(title: String, videoId: String): HomeShelf {
@@ -92,7 +95,18 @@ class FeedViewModelChipsAndPaginationTest {
         coEvery { sessionPreferences.session } returns MutableStateFlow(SessionData(username = "test_user"))
         coEvery { settingsPreferences.settings } returns MutableStateFlow(mockk(relaxed = true))
         coEvery { context.getString(any()) } returns "An error occurred"
-        coEvery { homeRepository.fetchStats() } returns Result.failure(Exception("no stats"))
+        coEvery { songPlayStatsDao.getAll() } returns emptyList()
+        coEvery { discoverRepository.heardLocalDiscoverySignals() } returns (emptySet<String>() to emptySet())
+        val shownKeys = mutableSetOf<String>()
+        coEvery { discoverRepository.shownRecommendationKeys() } answers { shownKeys.toSet() }
+        coEvery { discoverRepository.rememberShownRecommendations(any()) } coAnswers {
+            firstArg<List<GeneratedTrack>>().forEach {
+                shownKeys += com.lastwave.app.util.normalizedDiscoveryKey(it.name, it.artist)
+            }
+        }
+        coEvery { innerTube.findBestMatchOrNull(any(), any(), any(), any()) } coAnswers {
+            YouTubeMusicTrack("catalog1234", firstArg(), secondArg())
+        }
     }
 
     @After
@@ -110,11 +124,39 @@ class FeedViewModelChipsAndPaginationTest {
             innerTube,
             recommendationRepository,
             ytAuth,
-            homeRepository,
             discoverRepository,
             genresRepository,
+            songPlayStatsDao,
+            tasteProfileProvider,
             previewQueueRepository,
         )
+    }
+
+    @Test
+    fun activeQueueComesFirstAndItsSavedDuplicateIsHidden() = kotlinx.coroutines.runBlocking<Unit> {
+        val tracks = (1..40).map { com.lastwave.app.playback.PlayableTrack("Song $it", "Artist", videoId = "id$it") }
+        val saved = com.lastwave.app.data.queue.PreviewQueue("saved", "My playlist", 1L, tracks, currentIndex = 25)
+        val other = saved.copy(id = "other", title = "Other queue", tracks = tracks.reversed())
+        coEvery { previewQueueRepository.previewQueues } returns MutableStateFlow(listOf(saved, other))
+        coEvery { musicPlayer.state } returns MutableStateFlow(
+            com.lastwave.app.playback.MusicPlayerState(queue = tracks, current = tracks[25], currentIndex = 25),
+        )
+        val vm = createViewModel()
+        val queues = kotlinx.coroutines.withTimeout(5_000) {
+            vm.previewQueues.first { it.isNotEmpty() }
+        }
+        assertThat(queues.map { it.id }).containsExactly(com.lastwave.app.data.queue.NOW_PLAYING_QUEUE_ID, "other").inOrder()
+        assertThat(queues[0].currentIndex).isEqualTo(25)
+        assertThat(queues[0].tracks).hasSize(40)
+    }
+
+    @Test
+    fun previewQueueResumesAtTheSavedTrackWithoutTrimmingEarlierSongs() {
+        val tracks = (1..40).map { com.lastwave.app.playback.PlayableTrack("Song $it", "Artist") }
+        val queue = com.lastwave.app.data.queue.PreviewQueue("saved", "My playlist", 1L, tracks, currentIndex = 25)
+        val vm = createViewModel()
+        vm.playPreviewQueue(queue)
+        coVerify(exactly = 1) { musicPlayer.resumeQueue(tracks, 25, "My playlist") }
     }
 
     @Test
@@ -350,19 +392,16 @@ class FeedViewModelChipsAndPaginationTest {
     }
 
     @Test
-    fun refreshFinishesWithoutWaitingForProfileStats() {
+    fun refreshFinishesAfterFeedArrives() {
         val feed = FeedData(nativeShelves = listOf(createShelf("Home", "video")))
-        val stats = CompletableDeferred<Result<HomeStats>>()
         coEvery { feedRepository.getCachedFeed(any(), any()) } returns feed
         coEvery { feedRepository.loadFeed(any(), any()) } returns feed
-        coEvery { homeRepository.fetchStats() } coAnswers { stats.await() }
 
         val vm = createViewModel()
         vm.refresh()
 
         assertThat(vm.uiState.value.feedData).isEqualTo(feed)
         assertThat(vm.uiState.value.isRefreshing).isFalse()
-        stats.complete(Result.failure(Exception("no stats")))
     }
 
     @Test
@@ -552,6 +591,124 @@ class FeedViewModelChipsAndPaginationTest {
         val stateAfterDeselect = vm.uiState.value
         assertThat(stateAfterDeselect.selectedChip).isNull()
         assertThat(stateAfterDeselect.chipBackgroundUrl).isNull()
+    }
+
+    @Test
+    fun homeChips_insertsMusicImmediatelyAfterPodcasts() {
+        val chips = listOf(HomeChip("Chill", "chill"), HomeChip("Podcasts", "podcasts"), HomeChip("Focus", "focus"))
+
+        assertThat(FeedUiState(feedData = FeedData(homeChips = chips)).homeChips.map { it.title })
+            .containsExactly("Chill", "Podcasts", "Music", "Focus").inOrder()
+    }
+
+    @Test
+    fun selectMusicChip_showsOnlyUnheardYouTubeSongRows() {
+        val chip = HomeChip("Music")
+        val heard = YouTubeMusicTrack("heard123456", "Already Heard", "Artist")
+        val fresh = YouTubeMusicTrack("fresh123456", "New Song", "Artist")
+        val episode = HomeShelfItem.PodcastEpisode(videoId = "episode1234", title = "Episode")
+        coEvery { songPlayStatsDao.getAll() } returns listOf(
+            SongPlayStatsEntity(trackKey = "already heard|artist", title = "Already Heard", artist = "Artist"),
+        )
+        coEvery { innerTube.fetchHomePage() } returns HomePage(
+            shelves = listOf(
+                HomeShelf(
+                    title = "For you",
+                    items = listOf(HomeShelfItem.Track(heard), HomeShelfItem.Track(fresh), episode),
+                ),
+            ),
+            continuationToken = "music-next",
+        )
+
+        val vm = createViewModel()
+        vm.selectChip(chip)
+        waitFor { !vm.uiState.value.isChipLoading }
+
+        assertThat(vm.uiState.value.chipShelves.flatMap { it.items })
+            .containsExactly(HomeShelfItem.Track(fresh))
+        assertThat(vm.uiState.value.chipContinuationToken).isNotNull()
+        coVerify(exactly = 1) { innerTube.fetchHomePage() }
+    }
+
+    @Test
+    fun loadMoreMusicRecommendations_filtersListenedAndPreviouslyLoadedSongs() {
+        val chip = HomeChip("Music")
+        val first = YouTubeMusicTrack("first123456", "First Song", "Artist")
+        val heard = YouTubeMusicTrack("heard123456", "Already Heard", "Artist")
+        val duplicate = YouTubeMusicTrack("other123456", "First Song", "Artist")
+        val fresh = YouTubeMusicTrack("fresh123456", "Next Song", "Artist")
+        coEvery { innerTube.fetchHomePage() } returns HomePage(
+            shelves = listOf(HomeShelf("For you", items = listOf(HomeShelfItem.Track(first)))),
+            continuationToken = "music-next",
+        )
+        coEvery { innerTube.fetchHomeContinuation("music-next") } returns HomePage(
+            shelves = listOf(
+                HomeShelf("More", items = listOf(HomeShelfItem.Track(heard), HomeShelfItem.Track(duplicate), HomeShelfItem.Track(fresh))),
+            ),
+            continuationToken = "music-next-2",
+        )
+        coEvery { songPlayStatsDao.getAll() } returns listOf(
+            SongPlayStatsEntity(trackKey = "already heard|artist", title = "Already Heard", artist = "Artist"),
+        )
+
+        val vm = createViewModel()
+        vm.selectChip(chip)
+        waitFor { !vm.uiState.value.isChipLoading }
+        vm.loadMoreHomeShelves()
+        waitFor { !vm.uiState.value.isLoadingMore }
+
+        assertThat(vm.uiState.value.chipShelves.flatMap { it.items })
+            .containsExactly(HomeShelfItem.Track(first), HomeShelfItem.Track(fresh)).inOrder()
+        assertThat(vm.uiState.value.chipContinuationToken).isNotNull()
+    }
+
+    @Test
+    fun backgroundHomeReloadDoesNotCancelAnActiveMusicRequest() {
+        coEvery { feedRepository.loadFeed(any(), any()) } returns FeedData()
+        val response = CompletableDeferred<HomePage>()
+        val started = AtomicBoolean(false)
+        coEvery { innerTube.fetchHomePage() } coAnswers {
+            started.set(true)
+            response.await()
+        }
+        val vm = createViewModel()
+        waitFor { !vm.uiState.value.isLoading }
+        vm.selectChip(HomeChip("Music"))
+        waitFor { started.get() }
+
+        vm.loadFeed()
+        val fresh = YouTubeMusicTrack("fresh", "Fresh Song", "Artist")
+        response.complete(HomePage(shelves = listOf(HomeShelf("Music", items = listOf(HomeShelfItem.Track(fresh))))))
+        waitFor { !vm.uiState.value.isChipLoading }
+
+        assertThat(vm.uiState.value.isChipLoading).isFalse()
+        assertThat(vm.uiState.value.isMusicChipActive).isTrue()
+        assertThat(vm.uiState.value.chipShelves.flatMap { it.items }).containsExactly(HomeShelfItem.Track(fresh))
+    }
+
+    @Test
+    fun refreshingMusicKeepsTheChipAndRotatesPastAlreadyShownSongs() {
+        val chip = HomeChip("Music")
+        val first = YouTubeMusicTrack("first", "First Song", "Artist")
+        val fresh = YouTubeMusicTrack("fresh", "Fresh Song", "Artist")
+        coEvery { innerTube.fetchHomePage() } returns HomePage(
+            shelves = listOf(HomeShelf("For you", items = listOf(HomeShelfItem.Track(first)))),
+            continuationToken = "next",
+        )
+        coEvery { innerTube.fetchHomeContinuation("next") } returns HomePage(
+            shelves = listOf(HomeShelf("More", items = listOf(HomeShelfItem.Track(first), HomeShelfItem.Track(fresh)))),
+        )
+        val vm = createViewModel()
+        vm.selectChip(chip)
+        waitFor { !vm.uiState.value.isChipLoading }
+
+        vm.refresh()
+        waitFor { !vm.uiState.value.isChipLoading }
+
+        assertThat(vm.uiState.value.selectedChip).isEqualTo(chip)
+        assertThat(vm.uiState.value.isRefreshing).isFalse()
+        assertThat(vm.uiState.value.isRefreshIndicatorVisible).isFalse()
+        assertThat(vm.uiState.value.chipShelves.flatMap { it.items }).containsExactly(HomeShelfItem.Track(fresh))
     }
 
     @Test

@@ -35,6 +35,7 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.BlendMode
@@ -72,14 +73,58 @@ import com.kyant.backdrop.effects.blur
 import com.kyant.backdrop.effects.colorControls
 import com.kyant.backdrop.effects.lens
 import com.kyant.backdrop.highlight.Highlight
+import io.github.fletchmckee.liquid.LiquidState
+import io.github.fletchmckee.liquid.liquid
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.launch
 import kotlin.math.sign
 import androidx.compose.foundation.interaction.MutableInteractionSource
 import com.kyant.backdrop.backdrops.layerBackdrop as nativeBackdrop
 
+/** Which physical screen edge has its horizontal glass rim masked. */
+enum class GlassEdge { Top, Bottom }
+
+/**
+ * Masks only the horizontal highlight at the phone's outer edge while retaining
+ * the side rails and the inner edge of the glass surface.
+ */
+fun Modifier.hideGlassEdgeRim(edge: GlassEdge, backgroundColor: Color): Modifier =
+    drawWithContent {
+        drawContent()
+        val edgeMask = 2.dp.toPx()
+        // Mask the horizontal rim at the physical edge only.
+        drawRect(
+            color = backgroundColor,
+            topLeft = Offset(0f, if (edge == GlassEdge.Top) 0f else size.height - edgeMask),
+            size = Size(size.width, edgeMask),
+        )
+        // Keep both vertical rails and let them extend into screen content.
+        val sideRim = Color.White.copy(alpha = 0.20f)
+        val extension = 112.dp.toPx()
+        val yStart = if (edge == GlassEdge.Top) 0f else -extension
+        val yEnd = if (edge == GlassEdge.Top) size.height + extension else size.height
+        drawLine(
+            color = sideRim,
+            start = Offset(0f, yStart),
+            end = Offset(0f, yEnd),
+            strokeWidth = 1.dp.toPx(),
+        )
+        drawLine(
+            color = sideRim,
+            start = Offset(size.width, yStart),
+            end = Offset(size.width, yEnd),
+            strokeWidth = 1.dp.toPx(),
+        )
+    }
+
 /** Shared opt-in flag for Settings > Experimental > Liquid Glass. */
 val LocalLiquidGlass = staticCompositionLocalOf { false }
+
+/** Floating player controls keep the live media visible through the lens. */
+val LocalLiquidGlassClearControls = staticCompositionLocalOf { false }
+
+/** Moving media stays visible beneath glass without capturing every video frame. */
+val LocalLiquidGlassMediaBackdrop = compositionLocalOf { false }
 
 /** Shared toggle for classic Material 3 full-width bottom navigation bar. */
 val LocalMd3NavBar = staticCompositionLocalOf { false }
@@ -357,7 +402,7 @@ fun LiquidGlassSurface(
 
 // ── Interactive liquid glass core ──────────────────────────────────────────────
 // No custom RuntimeShader, no ambient infiniteTransition, no haptics,
-// no progressive blur, no always-on chromatic aberration.
+// no progressive blur or chromatic dispersion over moving media.
 // Effect stack is drawInteractiveGlass.
 
 @Composable
@@ -393,7 +438,7 @@ fun liquidGlassContainerColor(
     enabled: Boolean = LocalLiquidGlass.current,
     backdrop: Backdrop? = LocalLiquidGlassBackdrop.current,
 ): Color = if (enabled && isLiquidGlassBackdropSupported() && backdrop != null) {
-    if (color.isSpecified && color.alpha < 0.95f) color else Color.Transparent
+    if (!LocalLiquidGlassClearControls.current && color.isSpecified && color.alpha < 0.95f) color else Color.Transparent
 } else color
 
 @Composable
@@ -476,6 +521,8 @@ fun Modifier.drawInteractiveGlass(
     blurScale: Float = 1f,
     minScrim: Float = GlassRecipe.MIN_SCRIM,
     maxScrim: Float = GlassRecipe.MAX_SCRIM,
+    chromaticAberration: Boolean = false,
+    backdropAlpha: Float = 1f,
 ): Modifier =
     this
         .drawBackdrop(
@@ -511,11 +558,21 @@ fun Modifier.drawInteractiveGlass(
                     size.minDimension / GlassRecipe.LENS_DIVISOR +
                         GlassRecipe.PRESS_BLUR_DP.dp.toPx() * press,
                     size.minDimension / 2f,
-                    false,
+                    depthEffect = false,
+                    chromaticAberration = chromaticAberration,
                 )
             },
             onDrawBackdrop = { drawBackdrop ->
                 drawBackdrop()
+                if (backdropAlpha < 1f) {
+                    // This dedicated layer contains only the sampled backdrop, never the icons.
+                    drawRect(
+                        color = Color.White.copy(alpha = backdropAlpha),
+                        topLeft = Offset(-size.width, -size.height),
+                        size = Size(size.width * 3f, size.height * 3f),
+                        blendMode = BlendMode.DstIn,
+                    )
+                }
             },
             onDrawSurface = {
                 val darken = lerp(minScrim, maxScrim, ((luminanceAnimation - 0.3f) / 0.5f).coerceIn(0f, 1f))
@@ -621,6 +678,41 @@ private object HeaderGlassRecipe {
 }
 
 /**
+ * Translucent rail tint used by the floating navigation bar's frosted glass section.
+ */
+internal fun navigationRailTint(
+    isDark: Boolean,
+    alpha: Float = if (isDark) 0.32f else 0.30f,
+): Color = if (isDark) Color(0xFF111319).copy(alpha = alpha) else Color.White.copy(alpha = alpha)
+
+/**
+ * Frosted liquid-glass recipe shared between the floating navigation bar's frosted rail
+ * (behind Stats and Playlists) and Card 09 Glass Archive, powered by fletchmckee.liquid.
+ */
+internal fun Modifier.frostedNavigationGlass(
+    state: LiquidState,
+    shape: Shape = CircleShape,
+    tint: Color,
+    blurRadius: Dp = 12.dp,
+    refraction: Float = 0.07f,
+    curve: Float = 0.12f,
+    edge: Float = 0.012f,
+    saturation: Float = 1.1f,
+    dispersion: Float = 0.01f,
+    contrast: Float = 1f,
+): Modifier = liquid(state) {
+    this.shape = shape
+    frost = blurRadius
+    this.refraction = refraction
+    this.curve = curve
+    this.edge = edge
+    this.saturation = saturation
+    this.dispersion = dispersion
+    this.contrast = contrast
+    this.tint = tint
+}
+
+/**
  * lens-safe shape guard: kyant's lens effect (used by every interactive
  * glass surface) only accepts corner-based shapes — its SDF shader throws
  * "Only RoundedRectangularShape or CornerBasedShape is supported" for a
@@ -639,6 +731,8 @@ fun Modifier.liquidGlass(
     interactive: Boolean = true,
     highlight: Highlight = Highlight.Default,
     forceDark: Boolean = false,
+    clear: Boolean = false,
+    mediaBackdrop: Boolean = false,
 ): Modifier {
     if (!LocalLiquidGlass.current) {
         return this
@@ -659,6 +753,12 @@ fun Modifier.liquidGlass(
         shape = shape,
         interaction = if (interactive) interaction else null,
         highlight = highlight,
+        blurScale = if (clear) 0.45f else 1f,
+        minScrim = if (mediaBackdrop) 0.06f else if (clear) 0.03f else GlassRecipe.MIN_SCRIM,
+        maxScrim = if (mediaBackdrop) 0.12f else if (clear) 0.08f else GlassRecipe.MAX_SCRIM,
+        chromaticAberration = false,
+        // A translucent static lens lets video show through without re-blurring it every frame.
+        backdropAlpha = if (mediaBackdrop) 0.18f else 1f,
     )
 }
 
@@ -840,7 +940,7 @@ fun Modifier.liquidGlassChrome(
     backdrop: Backdrop? = LocalLiquidGlassBackdrop.current,
     interactionSource: MutableInteractionSource? = null,
     exportedBackdrop: LayerBackdrop? = null,
-    ambientMotion: Boolean = false,
+    ambientMotion: Boolean = LocalLiquidGlassMediaBackdrop.current,
     contentBrightness: Float = 0f,
     onPointerPosition: ((Offset?) -> Unit)? = null,
     forceDark: Boolean = false,
@@ -848,17 +948,18 @@ fun Modifier.liquidGlassChrome(
     if (!enabled || !preset.isGlassTarget() || backdrop == null || !isLiquidGlassBackdropSupported()) {
         return this
     }
-    // PlayerControls and FloatingControls in Now Playing always use dark-glass
-    // styling matching dark mode so they remain crisp and legible against immersive media backdrops.
-    val shouldForceDark = forceDark ||
-        preset == LiquidGlassPreset.PlayerControls ||
+    val playerControls = preset == LiquidGlassPreset.PlayerControls ||
         preset == LiquidGlassPreset.FloatingControls
+    val clear = LocalLiquidGlassClearControls.current && playerControls
+    val shouldForceDark = forceDark || playerControls
     return this.liquidGlass(
         backdrop = backdrop,
         shape = shape,
         interactive = preset != LiquidGlassPreset.BottomNavigation && preset != LiquidGlassPreset.Header,
         highlight = Highlight.Default,
         forceDark = shouldForceDark,
+        clear = clear,
+        mediaBackdrop = playerControls && ambientMotion,
     )
 }
 

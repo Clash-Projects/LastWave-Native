@@ -2,8 +2,8 @@
 
 package com.lastwave.app.ui.player
 
-import androidx.compose.material.icons.outlined.AddCircleOutline
-import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.rounded.AddCircleOutline
+import androidx.compose.material.icons.rounded.CheckCircle
 import com.lastwave.app.data.playlist.isLikedIn
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.border
@@ -27,7 +27,7 @@ import com.lastwave.app.playback.haptics.MusicHapticsConfig
 import com.lastwave.app.playback.haptics.MusicHapticsEngineMode
 import com.lastwave.app.playback.haptics.MusicHapticsIntensity
 import com.lastwave.app.playback.haptics.MusicHapticsMode
-import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.rounded.Info
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.animateContentSize
@@ -77,7 +77,6 @@ import androidx.compose.foundation.rememberScrollState
 import kotlin.math.roundToInt
 import androidx.compose.foundation.gestures.awaitEachGesture
 import androidx.compose.foundation.gestures.awaitFirstDown
-import androidx.compose.foundation.gestures.detectDragGestures
 import androidx.compose.foundation.gestures.detectDragGesturesAfterLongPress
 import androidx.compose.foundation.gestures.detectVerticalDragGestures
 import androidx.compose.foundation.gestures.scrollBy
@@ -125,47 +124,44 @@ import coil.compose.AsyncImage
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.ArrowBack
-import androidx.compose.material.icons.filled.AllInclusive
-import androidx.compose.material.icons.filled.Add
-import androidx.compose.material.icons.filled.Remove
-import androidx.compose.material.icons.filled.ClearAll
-import androidx.compose.material.icons.filled.Close
-import androidx.compose.material.icons.filled.DeleteOutline
-import androidx.compose.material.icons.filled.DragHandle
-import androidx.compose.material.icons.filled.ErrorOutline
-import androidx.compose.material.icons.filled.ExpandMore
-import androidx.compose.material.icons.filled.FastForward
-import androidx.compose.material.icons.filled.FastRewind
-import androidx.compose.material.icons.filled.FormatQuote
-import androidx.compose.material.icons.filled.Favorite
-import androidx.compose.material.icons.filled.GraphicEq
-import androidx.compose.material.icons.filled.Headphones
-import androidx.compose.material.icons.filled.MoreVert
-import androidx.compose.material.icons.filled.Lock
-import androidx.compose.material.icons.filled.LockOpen
-import androidx.compose.material.icons.filled.MusicNote
-import androidx.compose.material.icons.filled.Pause
-import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material.icons.filled.PlaylistAdd
-import androidx.compose.material.icons.filled.QueueMusic
-import androidx.compose.material.icons.filled.Repeat
-import androidx.compose.material.icons.filled.RepeatOne
-import androidx.compose.material.icons.filled.Shuffle
-import androidx.compose.material.icons.filled.SkipNext
-import androidx.compose.material.icons.filled.SkipPrevious
-import androidx.compose.material.icons.filled.Timer
-import androidx.compose.material.icons.filled.Visibility
-import androidx.compose.material.icons.filled.Lock
-import androidx.compose.material.icons.filled.LockOpen
-import androidx.compose.material.icons.filled.RestartAlt
-import androidx.compose.material.icons.filled.VolumeMute
-import androidx.compose.material.icons.filled.VolumeUp
-import androidx.compose.material.icons.filled.SmartDisplay
-import androidx.compose.material.icons.filled.AutoAwesome
-import androidx.compose.material.icons.filled.Tune
-import androidx.compose.material.icons.automirrored.filled.ArrowForwardIos
-import androidx.compose.material.icons.outlined.FavoriteBorder
+import androidx.compose.material.icons.rounded.ArrowBack
+import androidx.compose.material.icons.rounded.AllInclusive
+import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.Remove
+import androidx.compose.material.icons.rounded.ClearAll
+import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.DeleteOutline
+import androidx.compose.material.icons.rounded.DragHandle
+import androidx.compose.material.icons.rounded.ErrorOutline
+import androidx.compose.material.icons.rounded.ExpandMore
+import androidx.compose.material.icons.rounded.FastForward
+import androidx.compose.material.icons.rounded.FastRewind
+import androidx.compose.material.icons.rounded.FormatQuote
+import androidx.compose.material.icons.rounded.Favorite
+import androidx.compose.material.icons.rounded.GraphicEq
+import androidx.compose.material.icons.rounded.Headphones
+import androidx.compose.material.icons.rounded.MoreVert
+import androidx.compose.material.icons.rounded.Lock
+import androidx.compose.material.icons.rounded.LockOpen
+import androidx.compose.material.icons.rounded.MusicNote
+import androidx.compose.material.icons.rounded.Pause
+import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material.icons.rounded.PlaylistAdd
+import androidx.compose.material.icons.rounded.QueueMusic
+import androidx.compose.material.icons.rounded.Repeat
+import androidx.compose.material.icons.rounded.RepeatOne
+import androidx.compose.material.icons.rounded.Shuffle
+import androidx.compose.material.icons.rounded.SkipPrevious
+import androidx.compose.material.icons.rounded.Timer
+import androidx.compose.material.icons.rounded.Visibility
+import androidx.compose.material.icons.rounded.RestartAlt
+import androidx.compose.material.icons.rounded.VolumeMute
+import androidx.compose.material.icons.rounded.VolumeUp
+import androidx.compose.material.icons.rounded.SmartDisplay
+import androidx.compose.material.icons.rounded.AutoAwesome
+import androidx.compose.material.icons.rounded.Tune
+import androidx.compose.material.icons.automirrored.rounded.ArrowForwardIos
+import androidx.compose.material.icons.rounded.FavoriteBorder
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -173,7 +169,11 @@ import androidx.compose.material3.Switch
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Checkbox
 import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material.icons.rounded.SkipNext
 import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
+import androidx.compose.material3.FilledTonalIconButton
+import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.FilterChip
 import androidx.compose.material3.FilterChipDefaults
 import androidx.compose.material3.LinearProgressIndicator
@@ -240,6 +240,9 @@ import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
 import androidx.compose.ui.input.pointer.pointerInput
+import androidx.compose.ui.input.pointer.positionChange
+import androidx.compose.ui.input.pointer.util.VelocityTracker
+import androidx.compose.ui.input.pointer.util.addPointerInputChange
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalHapticFeedback
@@ -296,7 +299,6 @@ import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.combine
-import androidx.compose.material.icons.filled.Timer
 import com.lastwave.app.ui.common.ExpressiveInlineLoadingIndicator
 import com.lastwave.app.ui.common.ExpressiveMotion
 import com.lastwave.app.ui.common.PlaylistCover
@@ -334,7 +336,71 @@ import kotlin.time.Duration.Companion.seconds
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject
 import kotlin.math.abs
+import kotlin.math.hypot
 import kotlin.math.roundToInt
+import kotlin.math.sign
+
+internal enum class MiniPlayerDragAxis {
+    HORIZONTAL,
+    VERTICAL,
+}
+
+internal enum class MiniPlayerSwipeAction {
+    NONE,
+    DISMISS,
+    EXPAND,
+    NEXT,
+    PREVIOUS,
+}
+
+internal data class MiniPlayerSwipeThresholds(
+    val dismissDistancePx: Float,
+    val dismissFlingDistancePx: Float,
+    val dismissFlingVelocityPxPerSec: Float,
+    val cancelReverseVelocityPxPerSec: Float,
+    val actionDistancePx: Float,
+)
+
+internal fun miniPlayerSwipeThresholds(density: androidx.compose.ui.unit.Density): MiniPlayerSwipeThresholds =
+    with(density) {
+        MiniPlayerSwipeThresholds(
+            // Near the bottom inset there is limited room below the bar before hitting
+            // system navigation, so downward dismiss needs a shorter distance than expand.
+            dismissDistancePx = 24.dp.toPx(),
+            dismissFlingDistancePx = 14.dp.toPx(),
+            dismissFlingVelocityPxPerSec = 360.dp.toPx(),
+            cancelReverseVelocityPxPerSec = 240.dp.toPx(),
+            actionDistancePx = 72.dp.toPx(),
+        )
+    }
+
+internal fun miniPlayerDragAxis(dx: Float, dy: Float): MiniPlayerDragAxis =
+    if (abs(dy) >= abs(dx)) MiniPlayerDragAxis.VERTICAL else MiniPlayerDragAxis.HORIZONTAL
+
+internal fun resolveMiniPlayerSwipe(
+    axis: MiniPlayerDragAxis?,
+    dragX: Float,
+    dragY: Float,
+    velocityY: Float,
+    thresholds: MiniPlayerSwipeThresholds,
+): MiniPlayerSwipeAction = when (axis) {
+    MiniPlayerDragAxis.VERTICAL -> when {
+        // Require either a deliberate downward pull (without an upward cancel flick)
+        // or a crisp downward flick past the minimum fling distance.
+        dragY > thresholds.dismissDistancePx &&
+            velocityY > -thresholds.cancelReverseVelocityPxPerSec -> MiniPlayerSwipeAction.DISMISS
+        dragY >= thresholds.dismissFlingDistancePx &&
+            velocityY >= thresholds.dismissFlingVelocityPxPerSec -> MiniPlayerSwipeAction.DISMISS
+        dragY < -thresholds.actionDistancePx -> MiniPlayerSwipeAction.EXPAND
+        else -> MiniPlayerSwipeAction.NONE
+    }
+    MiniPlayerDragAxis.HORIZONTAL -> when {
+        dragX < -thresholds.actionDistancePx -> MiniPlayerSwipeAction.NEXT
+        dragX > thresholds.actionDistancePx -> MiniPlayerSwipeAction.PREVIOUS
+        else -> MiniPlayerSwipeAction.NONE
+    }
+    null -> MiniPlayerSwipeAction.NONE
+}
 
 
 @Composable
@@ -342,22 +408,29 @@ internal fun AnimatedPlayPauseIcon(isPlaying: Boolean, modifier: Modifier = Modi
     AnimatedContent(
         targetState = isPlaying,
         transitionSpec = {
-            (fadeIn(tween(ExpressiveMotion.Quick)) +
-                scaleIn(ExpressiveMotion.spatialSpring(), initialScale = 0.7f)) togetherWith
-                (fadeOut(tween(ExpressiveMotion.Quick)) +
-                    scaleOut(tween(ExpressiveMotion.Quick), targetScale = 0.7f))
+            (fadeIn(tween(220)) +
+                scaleIn(spring(dampingRatio = 0.55f, stiffness = 420f), initialScale = 0.55f)) togetherWith
+                (fadeOut(tween(150)) +
+                    scaleOut(tween(150), targetScale = 0.55f))
         },
         label = "playPauseIcon",
         modifier = modifier,
     ) { playing ->
+        val spin = remember(playing) { androidx.compose.animation.core.Animatable(if (playing) -22f else 22f) }
+        androidx.compose.runtime.LaunchedEffect(playing) {
+            spin.animateTo(0f, spring(dampingRatio = 0.62f, stiffness = 460f))
+        }
         Icon(
-            if (playing) Icons.Filled.Pause else Icons.Filled.PlayArrow,
+            if (playing) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
             contentDescription = stringResource(com.lastwave.app.R.string.player_play_pause_cd),
-            modifier = Modifier.fillMaxSize(),
+            modifier = Modifier
+                .fillMaxSize()
+                .graphicsLayer { rotationZ = spin.value },
         )
     }
 }
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 internal fun MiniPlayer(
     state: PlaybackChromeState,
@@ -369,6 +442,7 @@ internal fun MiniPlayer(
     onClose: () -> Unit,
     bottomPadding: androidx.compose.ui.unit.Dp,
     edgeToEdge: Boolean,
+    timelineEnabled: Boolean = false,
     backdrop: Backdrop? = LocalLiquidGlassBackdrop.current,
     /** Root bounds of the visible card (after padding), for the open/close morph. */
     onCardBounds: ((androidx.compose.ui.geometry.Rect) -> Unit)? = null,
@@ -391,6 +465,10 @@ internal fun MiniPlayer(
     val onExpand: () -> Unit = { miniHaptic.performHapticFeedback(HapticFeedbackType.ContextClick); onExpand() }
     @Suppress("NAME_SHADOWING")
     val onClose: () -> Unit = { miniHaptic.performHapticFeedback(HapticFeedbackType.GestureEnd); onClose() }
+    val latestOnExpand by rememberUpdatedState(onExpand)
+    val latestOnPrevious by rememberUpdatedState(onPrevious)
+    val latestOnNext by rememberUpdatedState(onNext)
+    val latestOnClose by rememberUpdatedState(onClose)
     // MiniPlayer: single glass card sampling sibling feed content.
     // Luminance loop (5x5 avg, 0.3..0.8, tween 500, 1s).
     val liquidGlass = LocalLiquidGlass.current
@@ -406,7 +484,8 @@ internal fun MiniPlayer(
         dragScope.launch { dragX.animateTo(0f, ExpressiveMotion.spatialDefault()) }
         dragScope.launch { dragY.animateTo(0f, ExpressiveMotion.spatialDefault()) }
     }
-    val threshold = with(LocalDensity.current) { 72.dp.toPx() }
+    val density = LocalDensity.current
+    val swipeThresholds = remember(density) { miniPlayerSwipeThresholds(density) }
     val isTablet = isTabletOrWideScreen()
     val shape = if (edgeToEdge && !isTablet) RoundedCornerShape(topStart = 32.dp, topEnd = 32.dp) else RoundedCornerShape(100)
     val positionedModifier = if (isGlass && edgeToEdge && !isTablet) {
@@ -430,30 +509,92 @@ internal fun MiniPlayer(
                     Modifier
                 },
             )
+            .pointerInput(track.videoId, track.title, swipeThresholds) {
+                awaitEachGesture {
+                    val down = awaitFirstDown(requireUnconsumed = false)
+                    val velocityTracker = VelocityTracker()
+                    velocityTracker.addPointerInputChange(down)
+                    val touchSlop = viewConfiguration.touchSlop
+                    var totalDx = 0f
+                    var totalDy = 0f
+                    var lockedAxis: MiniPlayerDragAxis? = null
+                    var currentX = 0f
+                    var currentY = 0f
+                    var completed = false
+                    try {
+                        while (true) {
+                            val event = awaitPointerEvent()
+                            val change = event.changes.firstOrNull { it.id == down.id } ?: break
+                            if (change.isConsumed) break
+                            if (!change.pressed) {
+                                completed = true
+                                break
+                            }
+                            velocityTracker.addPointerInputChange(change)
+                            val delta = change.positionChange()
+                            if (lockedAxis == null) {
+                                totalDx += delta.x
+                                totalDy += delta.y
+                                if (hypot(totalDx, totalDy) >= touchSlop) {
+                                    val axis = miniPlayerDragAxis(totalDx, totalDy)
+                                    lockedAxis = axis
+                                    when (axis) {
+                                        MiniPlayerDragAxis.VERTICAL -> {
+                                            currentY = totalDy - sign(totalDy) * minOf(abs(totalDy), touchSlop)
+                                            dragScope.launch(start = CoroutineStart.UNDISPATCHED) { dragY.snapTo(currentY) }
+                                        }
+                                        MiniPlayerDragAxis.HORIZONTAL -> {
+                                            currentX = totalDx - sign(totalDx) * minOf(abs(totalDx), touchSlop)
+                                            dragScope.launch(start = CoroutineStart.UNDISPATCHED) { dragX.snapTo(currentX) }
+                                        }
+                                    }
+                                    change.consume()
+                                }
+                            } else {
+                                change.consume()
+                                when (lockedAxis) {
+                                    MiniPlayerDragAxis.VERTICAL -> {
+                                        currentY += delta.y
+                                        dragScope.launch(start = CoroutineStart.UNDISPATCHED) { dragY.snapTo(currentY) }
+                                    }
+                                    MiniPlayerDragAxis.HORIZONTAL -> {
+                                        currentX += delta.x
+                                        dragScope.launch(start = CoroutineStart.UNDISPATCHED) { dragX.snapTo(currentX) }
+                                    }
+                                }
+                            }
+                        }
+                    } finally {
+                        if (completed && lockedAxis != null) {
+                            val velocity = velocityTracker.calculateVelocity()
+                            when (
+                                resolveMiniPlayerSwipe(
+                                    axis = lockedAxis,
+                                    dragX = currentX,
+                                    dragY = currentY,
+                                    velocityY = velocity.y,
+                                    thresholds = swipeThresholds,
+                                )
+                            ) {
+                                MiniPlayerSwipeAction.DISMISS -> latestOnClose()
+                                MiniPlayerSwipeAction.EXPAND -> latestOnExpand()
+                                MiniPlayerSwipeAction.NEXT -> latestOnNext()
+                                MiniPlayerSwipeAction.PREVIOUS -> latestOnPrevious()
+                                MiniPlayerSwipeAction.NONE -> Unit
+                            }
+                        }
+                        if (lockedAxis != null) {
+                            settleDrag()
+                        }
+                    }
+                }
+            }
             .graphicsLayer {
                 translationX = dragX.value
                 translationY = dragY.value.coerceAtLeast(0f)
-                alpha = (1f - (abs(dragX.value) + dragY.value.coerceAtLeast(0f)) / (threshold * 4f)).coerceIn(0.55f, 1f)
-            }
-            .pointerInput(track.videoId, track.title) {
-                detectDragGestures(
-                    onDragCancel = { settleDrag() },
-                    onDragEnd = {
-                        when {
-                            dragY.value > threshold -> onClose()
-                            dragY.value < -threshold -> onExpand()
-                            dragX.value < -threshold -> onNext()
-                            dragX.value > threshold -> onPrevious()
-                        }
-                        settleDrag()
-                    },
-                ) { change, amount ->
-                    change.consume()
-                    val x = dragX.value + amount.x
-                    val y = dragY.value + amount.y
-                    if (abs(x) > abs(y)) dragScope.launch(start = CoroutineStart.UNDISPATCHED) { dragX.snapTo(x) }
-                    else dragScope.launch(start = CoroutineStart.UNDISPATCHED) { dragY.snapTo(y) }
-                }
+                val xProgress = abs(dragX.value) / (swipeThresholds.actionDistancePx * 4f)
+                val yProgress = dragY.value.coerceAtLeast(0f) / (swipeThresholds.dismissDistancePx * 4f)
+                alpha = (1f - xProgress - yProgress).coerceIn(0.55f, 1f)
             },
         contentAlignment = Alignment.Center,
     ) {
@@ -482,14 +623,12 @@ internal fun MiniPlayer(
                 ) {
                     Row(
                         Modifier.fillMaxWidth().padding(horizontal = 10.dp)
-                            .collapseVerticalPadding(10.dp, 2.5.dp, compactProgress),
+                            .collapseVerticalPadding(6.dp, 2.5.dp, compactProgress),
                         verticalAlignment = Alignment.CenterVertically,
                     ) {
-                        Box(Modifier.collapseSquare(60.dp, 40.dp, compactProgress)) {
+                        Box(Modifier.collapseSquare(56.dp, 40.dp, compactProgress)) {
                             Surface(
-                                // Capsule bar: a circle with the same 10dp gap on every side is
-                                // concentric with the bar's end cap.
-                                shape = if (edgeToEdge && !isTablet) RoundedCornerShape(18.dp) else CircleShape,
+                                shape = CircleShape,
                                 color = MaterialTheme.colorScheme.surfaceContainerHighest,
                                 tonalElevation = 2.dp,
                                 modifier = Modifier.fillMaxSize(),
@@ -529,7 +668,7 @@ internal fun MiniPlayer(
                             shape = CircleShape,
                             color = MaterialTheme.colorScheme.primary,
                             contentColor = MaterialTheme.colorScheme.onPrimary,
-                            modifier = Modifier.size(48.dp).collapseScale(0.85f, compactProgress),
+                            modifier = Modifier.size(46.dp).collapseScale(0.85f, compactProgress),
                         ) {
                             Box(contentAlignment = Alignment.Center) {
                                 if (state.isBuffering) {
@@ -543,21 +682,25 @@ internal fun MiniPlayer(
                                 }
                             }
                         }
-                        IconButton(
+                        FilledTonalIconButton(
                             onClick = onNext,
                             enabled = state.queueSize > 1,
+                            shapes = IconButtonDefaults.shapes(),
+                            colors = IconButtonDefaults.filledTonalIconButtonColors(
+                                containerColor = MaterialTheme.colorScheme.secondaryContainer,
+                                contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                                disabledContainerColor = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.45f),
+                                disabledContentColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f),
+                            ),
                             modifier = Modifier
                                 .padding(start = 8.dp)
-                                .size(44.dp)
-                                .collapseScale(0.85f, compactProgress)
-                                .clip(CircleShape)
-                                .background(MaterialTheme.colorScheme.secondaryContainer),
+                                .size(46.dp)
+                                .collapseScale(0.85f, compactProgress),
                         ) {
                             Icon(
-                                Icons.Filled.SkipNext,
-                                "Next",
-                                tint = if (state.queueSize > 1) MaterialTheme.colorScheme.onSecondaryContainer
-                                else MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f),
+                                Icons.Rounded.SkipNext,
+                                contentDescription = "Next",
+                                modifier = Modifier.size(24.dp),
                             )
                         }
                     }
@@ -566,10 +709,11 @@ internal fun MiniPlayer(
             }
         } else {
             // Material 3 (non-Liquid Glass) Mini-Player
-            val m3ArtworkCornerPercent by animateIntAsState(
-                targetValue = if (state.isPlaying) 50 else 28,
+            val timelineTrackKey = track.videoId ?: track.internalTrackId ?: "${track.title}:${track.artist}"
+            val m3ArtworkScale = animateFloatAsState(
+                targetValue = if (state.isPlaying) 1f else 0.92f,
                 animationSpec = ExpressiveMotion.spatialDefault(),
-                label = "m3MiniArtworkCorner",
+                label = "m3MiniArtworkScale",
             )
             val m3PlayPauseCornerPercent by animateIntAsState(
                 targetValue = if (state.isPlaying) 32 else 50,
@@ -579,25 +723,31 @@ internal fun MiniPlayer(
 
             Surface(
                 shape = CircleShape,
-                color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                tonalElevation = 3.dp,
+                color = MaterialTheme.colorScheme.primaryContainer,
+                contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+                tonalElevation = 0.dp,
                 shadowElevation = 6.dp,
                 modifier = Modifier
                     .fillMaxWidth()
-                    .collapseHeight(72.dp, 56.dp, compactProgress)
+                    .collapseHeight(68.dp, 56.dp, compactProgress)
                     .clickable(interactionSource = barInteraction, indication = null, onClick = onExpand),
             ) {
                 Row(
                     modifier = Modifier
                         .fillMaxSize()
-                        .padding(start = 10.dp, end = 14.dp),
+                        .padding(start = 10.dp, end = 12.dp),
                     verticalAlignment = Alignment.CenterVertically,
                 ) {
-                    // Concentric Left Geometry: 54.dp artwork nesting inside the 72.dp capsule curve
+                    // Keep the classic non-glass pill compact; the larger 80dp
+                    // variant made the restored Material You tray feel oversized.
                     Box(
                         modifier = Modifier
                             .collapseSquare(54.dp, 40.dp, compactProgress)
-                            .clip(RoundedCornerShape(percent = m3ArtworkCornerPercent))
+                            .graphicsLayer {
+                                scaleX = m3ArtworkScale.value
+                                scaleY = scaleX
+                            }
+                            .clip(CircleShape)
                             .background(MaterialTheme.colorScheme.surfaceContainerHighest),
                         contentAlignment = Alignment.Center,
                     ) {
@@ -608,7 +758,7 @@ internal fun MiniPlayer(
                         )
                     }
 
-                    // Typography Hierarchy: 15.sp bold title (-0.2.sp letterSpacing) + 13.sp medium artist (0.78 alpha) + 1.dp space
+                    // Typography Hierarchy: 15.sp bold title (-0.2.sp letterSpacing) + 13.sp medium artist + 1.dp space
                     Column(
                         modifier = Modifier
                             .weight(1f)
@@ -620,7 +770,7 @@ internal fun MiniPlayer(
                             fontSize = 15.sp,
                             fontWeight = FontWeight.Bold,
                             letterSpacing = (-0.2).sp,
-                            color = MaterialTheme.colorScheme.onSurface,
+                            color = MaterialTheme.colorScheme.onPrimaryContainer,
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                             modifier = Modifier.fillMaxWidth().playingMarquee(state.isPlaying && windowActive),
@@ -630,58 +780,71 @@ internal fun MiniPlayer(
                             text = track.artist,
                             fontSize = 13.sp,
                             fontWeight = FontWeight.Medium,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.78f),
+                            color = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.80f),
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                             modifier = Modifier.fillMaxWidth().playingMarquee(state.isPlaying && windowActive),
                         )
                     }
 
-                    // Clean solid play/pause button without outer progress indicator
-                    Surface(
-                        onClick = onToggle,
-                        shape = RoundedCornerShape(percent = m3PlayPauseCornerPercent),
-                        color = MaterialTheme.colorScheme.secondaryContainer,
-                        contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                    // Solid vibrant play/pause button matching the theme primary color
+                    Box(
                         modifier = Modifier.size(42.dp).collapseScale(0.9f, compactProgress),
+                        contentAlignment = Alignment.Center,
                     ) {
-                        Box(contentAlignment = Alignment.Center) {
-                            if (state.isBuffering) {
-                                ExpressiveInlineLoadingIndicator(
-                                    size = 20.dp,
-                                    color = MaterialTheme.colorScheme.onSecondaryContainer,
-                                    strokeWidth = 2.dp,
-                                )
-                            } else {
-                                AnimatedPlayPauseIcon(state.isPlaying, Modifier.size(22.dp))
+                        Surface(
+                            onClick = onToggle,
+                            shape = RoundedCornerShape(percent = m3PlayPauseCornerPercent),
+                            color = MaterialTheme.colorScheme.primary,
+                            contentColor = MaterialTheme.colorScheme.onPrimary,
+                            modifier = Modifier.fillMaxSize(),
+                        ) {
+                            Box(contentAlignment = Alignment.Center) {
+                                if (state.isBuffering) {
+                                    ExpressiveInlineLoadingIndicator(
+                                        size = 20.dp,
+                                        color = MaterialTheme.colorScheme.onPrimary,
+                                        strokeWidth = 2.dp,
+                                    )
+                                } else {
+                                    AnimatedPlayPauseIcon(state.isPlaying, Modifier.size(24.dp))
+                                }
                             }
                         }
                     }
 
-                    // Skip Next IconButton with an outline stroke
-                    IconButton(
+                    // Material You Expressive Next button with morphing shapes and rounded SkipNext icon
+                    FilledTonalIconButton(
                         onClick = onNext,
                         enabled = state.queueSize > 1,
+                        shapes = IconButtonDefaults.shapes(),
+                        colors = IconButtonDefaults.filledTonalIconButtonColors(
+                            containerColor = MaterialTheme.colorScheme.secondaryContainer,
+                            contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
+                            disabledContainerColor = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.45f),
+                            disabledContentColor = MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.38f),
+                        ),
                         modifier = Modifier
                             .padding(start = 6.dp)
-                            .size(40.dp)
-                            .collapseScale(0.9f, compactProgress)
-                            .border(
-                                width = 1.2.dp,
-                                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.7f),
-                                shape = CircleShape,
-                            )
-                            .clip(CircleShape),
+                            .size(42.dp)
+                            .collapseScale(0.9f, compactProgress),
                     ) {
                         Icon(
-                            Icons.Filled.SkipNext,
+                            Icons.Rounded.SkipNext,
                             contentDescription = "Next",
-                            modifier = Modifier.size(22.dp),
-                            tint = if (state.queueSize > 1) MaterialTheme.colorScheme.onSurfaceVariant
-                            else MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.38f),
+                            modifier = Modifier.size(24.dp),
                         )
                     }
                 }
+            }
+            if (timelineEnabled) {
+                MiniPlayerTimeline(
+                    progressState = progressState,
+                    trackKey = timelineTrackKey,
+                    fallbackDurationMs = track.durationMs ?: 0L,
+                    isPlaying = state.isPlaying && !state.isBuffering,
+                    modifier = Modifier.matchParentSize(),
+                )
             }
         }
     }

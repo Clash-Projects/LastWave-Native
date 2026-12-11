@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="support_title">Podpora LastWave</string>
+    <string name="support_eyebrow">Líbí se vám LastWave?</string>
+    <string name="support_headline">Podpořte vývoj LastWave!</string>
+    <string name="support_body">LastWave zůstává navždy zdarma. Hvězda nebo jakýkoli dar pomáhá udržet hudbu v pohybu. Děkujeme, že jste tady.</string>
+    <string name="support_donate">Přispět</string>
+    <string name="support_star">Označit repozitář</string>
+    <string name="support_opt_out">Znovu nezobrazovat</string>
+    <string name="support_close">Zavřít kartu podpory</string>
+    <plurals name="support_close_countdown">
+        <item quantity="one">Zavřít dostupné v %1$d s</item>
+        <item quantity="few">Zavřít dostupné v %1$d sekund</item>
+        <item quantity="many">Zavřít dostupné v %1$d sekund</item>
+        <item quantity="other">Zavřít dostupné v %1$d sekund</item>
+    </plurals>
+    <string name="support_expand_short">Podívejte se</string>
+    <string name="support_donate_title">Zachovat nadcházející vlny</string>
+    <string name="support_donate_body">Vyberte způsob, jak podpořit LastWave. Každý kousek znamená hodně.</string>
+    <string name="support_back">Zpět na možnosti podpory</string>
+    <string name="support_coffee">Koupit mi kávu</string>
+    <string name="support_crypto">Crypto</string>
+    <string name="support_crypto_network_hint">Pouze USDT. Před odesláním vyberte odpovídající síť.</string>
+    <string name="support_usdt_network">USDT · %1$s</string>
+    <string name="support_copy_address">Kopírovat adresu %1$s</string>
+    <string name="support_copied">Zkopírováno</string>
+</resources>

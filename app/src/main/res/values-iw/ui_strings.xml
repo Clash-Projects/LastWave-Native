@@ -1,0 +1,404 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- UI text only. Keep brand names and symbolic controls such as +10s unchanged. -->
+    <string name="set_stats_source_sub" formatted="false">"בחר איזה מקור מפעיל את הכרטיסייה סטטיסטיקה."</string>
+    <string name="set_video_crop_sub" formatted="false">"חתוך סרטוני מוזיקה כדי למלא את הנגן, עם טשטוש רך מתחת לגרפיקה"</string>
+    <string name="ui_follows_player_1_s">"עוקב כעת פועל • %1$s"</string>
+    <string name="set_music_video_full_bleed" formatted="false">"סרטון מוזיקה במסך מלא"</string>
+    <string name="ui_importing_listening_history" formatted="false">"ייבוא היסטוריית האזנה"</string>
+    <string name="listenbrainz_local_history" formatted="false">"היסטוריית ListenBrainz במכשיר זה"</string>
+    <string name="set_lyrics_rotating_bg" formatted="false">"רקע מילות השיר"</string>
+    <string name="ui_resume_import" formatted="false">"המשך ייבוא"</string>
+    <string name="stats_history_sub" formatted="false">"שמור את היסטוריית ההאזנה המלאה שלך לסטטיסטיקה מקומית לא מקוונת. תאריכים מקוריים נשמרים; סנכרון שוב מדלג על כפילויות."</string>
+    <string name="set_stats_provider" formatted="false">"ספק סטטיסטיקה"</string>
+    <string name="ui_sync_history_to_local" formatted="false">"סנכרן היסטוריה למקומית"</string>
+    <string name="ui_unable_to_read_this_image" formatted="false">"לא ניתן לקרוא את התמונה הזו"</string>
+    <string name="set_display_and_offline">"הצג את &amp; במצב לא מקוון"</string>
+    <string name="set_bg_and_colors">"צבעי רקע &amp;"</string>
+    <string name="player_value_selected">"נבחרה %1$s"</string>
+    <string name="set_library_sub">"הורדת שירים %1$s • יבוא, פריסת בית"</string>
+    <string name="player_value_already_added">"%1$s • כבר נוסף"</string>
+    <string name="player_value_checking_contents">"%1$s • בודק תוכן..."</string>
+    <string name="set_aligned_by_singer_side" formatted="false">"מיושר לצד הזמר"</string>
+    <string name="set_lyrics_center_alignment_label" formatted="false">"מילים מיושרות למרכז"</string>
+    <string name="set_centered_on_screen" formatted="false">"מרוכז על המסך"</string>
+    <string name="dl_quality_ask_sub" formatted="false">"בחר איכות לפני כל הורדה"</string>
+    <string name="dsd_mode_hint" formatted="false">"בחר כיצד שמע DSD 1-bit זורם למכשיר ההשמעה שלך:"</string>
+    <string name="usb_volume_hint" formatted="false">"בחר כיצד נשלט עוצמת הקול במהלך הפעלת USB בלעדי:"</string>
+    <string name="set_classic_bottom_player_card" formatted="false">"תחתית קלאסית עכשיו משחק קלף"</string>
+    <string name="set_collaboration_and_social" formatted="false">"שיתוף פעולה &amp; חברתי"</string>
+    <string name="set_collapse_app_icons" formatted="false">"כווץ סמלי אפליקציה"</string>
+    <string name="set_collapse_transition_duration" formatted="false">"כיווץ משך המעבר"</string>
+    <string name="set_controls_and_layout" formatted="false">"שולט בפריסת &amp;"</string>
+    <string name="set_dsd_output_mode" formatted="false">"מצב פלט DSD"</string>
+    <string name="set_decimate_to_32_bit_float_pcm" formatted="false">"הסר ל-32-bit Float PCM"</string>
+    <string name="usb_direct_sub" formatted="false">"ישיר זרם סיביות מושלם ל-USB DACs"</string>
+    <string name="player_exit_fullscreen_lyrics" formatted="false">"צא ממילות השיר במסך מלא"</string>
+    <string name="set_expand_app_icons" formatted="false">"הרחב את סמלי האפליקציה"</string>
+    <string name="set_expand_transition_duration" formatted="false">"הרחב את משך המעבר"</string>
+    <string name="set_lyrics_button_mode" formatted="false">"מצב כפתור צף פעיל • כרטיס מוסתר"</string>
+    <string name="set_home_and_organization" formatted="false">"בית &amp; ארגון"</string>
+    <string name="search_local_match" formatted="false">"התאמה מקומית"</string>
+    <string name="player_lyrics" formatted="false">"מילות השיר"</string>
+    <string name="set_line_by_line_synced_lyrics" formatted="false">"מילים מסונכרנות שורה אחר שורה"</string>
+    <string name="set_lyrics_and_sync" formatted="false">"מילים &amp; Sync"</string>
+    <string name="player_lyrics_size_value_percent">"גודל המילים: %1$s%%"</string>
+    <string name="player_minimize_player" formatted="false">"צמצם את השחקן"</string>
+    <string name="set_monet_color_presets" formatted="false">"הגדרות קבועות מראש של צבעי Monet"</string>
+    <string name="set_monet_color" formatted="false">"Monet צבע דינמי"</string>
+    <string name="set_mono" formatted="false">"מונו"</string>
+    <string name="common_player_heading" formatted="false">"משחק עכשיו"</string>
+    <string name="set_bg_style" formatted="false">"כעת משחק רקע"</string>
+    <string name="set_output_and_loudness" formatted="false">"עוצמת פלט &amp;"</string>
+    <string name="player_playing_queue" formatted="false">"תור משחק"</string>
+    <string name="set_sync_status">"רשימות השמעה משקפות את החשבון שלך • מסונכרנים %1$s"</string>
+    <string name="set_karaoke_sub" formatted="false">"סנכרון הברה בזמן אמת &amp; הדגשת קריוקי"</string>
+    <string name="player_repeat_all" formatted="false">"חזור על הכל"</string>
+    <string name="player_repeat_off" formatted="false">"חזור על הפעולה"</string>
+    <string name="player_repeat_one" formatted="false">"חזור על אחד"</string>
+    <string name="player_shuffle_off" formatted="false">"לערבב"</string>
+    <string name="player_shuffle_on" formatted="false">"ערבב הלאה"</string>
+    <string name="search_top_album" formatted="false">"אלבום עליון"</string>
+    <string name="search_top_artist" formatted="false">"אמן מוביל"</string>
+    <string name="search_top_playlist" formatted="false">"פלייליסט מוביל"</string>
+    <string name="search_top_podcast" formatted="false">"פודקסט מוביל"</string>
+    <string name="search_top_song" formatted="false">"שיר מוביל"</string>
+    <string name="set_usb_dac_volume_mode" formatted="false">"מצב עוצמת הקול USB DAC"</string>
+    <string name="search_user" formatted="false">"USER"</string>
+    <string name="set_about_sub">"v%1$s • שפה, קהילה, קוד מקור"</string>
+    <string name="set_player_design">סגנון לחצן השמעה</string>
+    <string name="profile_picture_change">שנה תמונת פרופיל</string>
+    <string name="player_minimize_video_to_16_9">צמצם את הסרטון ל-16:9</string>
+    <string name="set_accent_color_label">צבע מבטא</string>
+    <string name="set_color_sub">%1$s · הגדרות קבועות מראש וצבעים מותאמים אישית</string>
+    <string name="set_value_with_detail">%1$s (%2$s)</string>
+    <string name="set_import_lastfm_sub">ייבוא Last.fm scrobbles לתוך ListenBrainz</string>
+    <string name="local_duration_hours_min">%1$sh %2$sm</string>
+    <string name="local_duration_min">%1$s min</string>
+    <string name="pl_artist_album_track_count">"אלבומי %1$s • %2$s"</string>
+    <string name="player_value_best_for_smooth_sync">"%1$s • הטוב ביותר לסנכרון חלק"</string>
+    <string name="set_value_lossless_and_youtube">"%1$s • &amp; YouTube ללא אובדן"</string>
+    <string name="pl_value_queued_next">"%1$s בתור הבא"</string>
+    <string name="common_value_songs">"שירי %1$s"</string>
+    <string name="common_value_tracks">"רצועות %1$s"</string>
+    <string name="common_1_song" formatted="false">"שיר 1"</string>
+    <string name="common_1_track" formatted="false">"רצועה 1"</string>
+    <string name="set_active_custom_dj_blend_value_s">"פעיל • תערובת DJ מותאמת אישית (%1$ss)"</string>
+    <string name="set_automix_auto" formatted="false">"פעיל • מעבר בהתאמה לביטוי (אוטומטי)"</string>
+    <string name="set_auto_quality_sub" formatted="false">"מתאים לחיבור שלך • עד לאיכות ה-Wi-Fi שלך"</string>
+    <string name="player_add" formatted="false">"הוסף"</string>
+    <string name="mod_add_server_sub" formatted="false">"הוסף שרת נוסף של זרימה במקביל"</string>
+    <string name="player_add_another_copy" formatted="false">"הוסף עותק נוסף"</string>
+    <string name="set_add_key" formatted="false">"הוסף מפתח"</string>
+    <string name="set_add_streaming_addon" formatted="false">"הוסף תוסף סטרימינג"</string>
+    <string name="player_add_to_value">"הוסף ל-%1$s"</string>
+    <string name="player_add_to_youtube_liked" formatted="false">"הוסף ליוטיוב 'אהבתי'"</string>
+    <string name="auth_api_key_hint" formatted="false">"הוסף תחילה את מפתח ה-API שלך למטה, ולאחר מכן התחבר."</string>
+    <string name="pl_added_value_tracks">"נוספו רצועות %1$s"</string>
+    <string name="player_alignment" formatted="false">"יישור"</string>
+    <string name="player_already_liked" formatted="false">"כבר אהב"</string>
+    <string name="haptics_native_sub" formatted="false">"אנדרואיד 12+ חומרה HapticGenerator משולב לשמע HAL"</string>
+    <string name="player_android_native_haptics" formatted="false">"הפטיקה מקורית של אנדרואיד"</string>
+    <string name="profile_settings_sub" formatted="false">"העדפות אפליקציה ואפשרויות שמע"</string>
+    <string name="set_scrobbler_browser_approval_sub" formatted="false">"אשר בדפדפן שלך. אתה יכול להתנתק בכל עת - הנתונים הסטטיסטיים ממשיכים לעבוד באופן מקומי."</string>
+    <string name="set_prefer_canvas_sub" formatted="false">"שאל את Spotify תחילה, לפני יצירות אמנות של Apple Music, Tidal וקהילה"</string>
+    <string name="player_audio_controls" formatted="false">"בקרות אודיו"</string>
+    <string name="set_automix" formatted="false">"AutoMix"</string>
+    <string name="set_autoplay_similar_songs" formatted="false">"הפעלה אוטומטית של שירים דומים"</string>
+    <string name="player_back_to_player" formatted="false">"חזרה לנגן"</string>
+    <string name="haptics_medium_sub" formatted="false">"65% pulse מאוזן מכוון לקצב סטנדרטי"</string>
+    <string name="haptics_balanced_sub" formatted="false">"פולסים מאוזנים להאזנה יומיומית."</string>
+    <string name="player_bass_0db_punch" formatted="false">"בס: 0dB פאנץ'!"</string>
+    <string name="player_bass_0db_unity" formatted="false">"בס: 0dB Unity"</string>
+    <string name="player_bass_18db_cut" formatted="false">"בס: חיתוך -18dB"</string>
+    <string name="player_bass_18db_duck" formatted="false">"בס: -18dB Duck"</string>
+    <string name="set_haptics_mode_bass_and_beats" formatted="false">"פעימות בס &amp;"</string>
+    <string name="player_bass_ducked" formatted="false">"בס: ברווז"</string>
+    <string name="set_automix_sub" formatted="false">"מיקסים מותאמים לביט כשהשירים מאפשרים, נקי מתפוגג כשלא"</string>
+    <string name="set_button_player" formatted="false">"כפתור פועל כעת"</string>
+    <string name="dl_cd_quality" formatted="false">"CD Lossless (16 סיביות / 44.1 קילו-הרץ FLAC)"</string>
+    <string name="set_mobile_quality" formatted="false">"איכות סטרימינג סלולרית"</string>
+    <string name="player_center" formatted="false">"מרכז"</string>
+    <string name="set_change" formatted="false">"שנה"</string>
+    <string name="player_checking" formatted="false">"בודק"</string>
+    <string name="set_checking_github_releases" formatted="false">"בודק מהדורות של GitHub..."</string>
+    <string name="player_choose_a_different_video" formatted="false">"בחר סרטון אחר"</string>
+    <string name="player_choose_a_video" formatted="false">"בחר סרטון"</string>
+    <string name="pl_choose" formatted="false">"בחר פלייליסט אחד או יותר"</string>
+    <string name="set_quality_hint" formatted="false">"בחר את האיכות המועדפת עבור חיבור זה"</string>
+    <string name="player_choose_video" formatted="false">"בחר סרטון"</string>
+    <string name="profile_clashprojects_on_telegram" formatted="false">"\@clashprojects בטלגרם"</string>
+    <string name="profile_clashprojects_support" formatted="false">"תמיכה ב-ClashProjects"</string>
+    <string name="player_close_video" formatted="false">"סגור סרטון"</string>
+    <string name="player_close_video_show_album_art" formatted="false">"סגור סרטון, הצג את תמונת האלבום"</string>
+    <string name="profile_community_and_discussions" formatted="false">"דיוני &amp; בקהילה"</string>
+    <string name="set_connect_an_account_first" formatted="false">"תחילה חבר חשבון"</string>
+    <string name="set_account" formatted="false">"חבר חשבון Spotify"</string>
+    <string name="mod_connect_sub" formatted="false">"התחבר לכתובת ה-URL האישית או המותאמת אישית של שרת Addon שלך"</string>
+    <string name="profile_connect_with_us" formatted="false">"התחבר אלינו"</string>
+    <string name="set_connected" formatted="false">"מחובר"</string>
+    <string name="set_connected_sp_dc" formatted="false">"מחובר (sp_dc)"</string>
+    <string name="set_connecting_to_last_fm" formatted="false">"מתחבר ל-Last.fm..."</string>
+    <string name="player_no_related" formatted="false">"לא ניתן היה למצוא רצועות קשורות"</string>
+    <string name="player_cue_value_ms">"רמז: +%1$sms"</string>
+    <string name="player_cue_beat_1" formatted="false">"רמז: קצב 1"</string>
+    <string name="set_current_version_value">"גרסה נוכחית: %1$s"</string>
+    <string name="set_data_saver_96_kbps_he_aac" formatted="false">"חיסכון נתונים (96 kbps HE-AAC)"</string>
+    <string name="haptics_bass_sub" formatted="false">"להיטי תופים של &amp; בס עמוק · 40–130 הרץ"</string>
+    <string name="pl_device_audio" formatted="false">"אודיו של מכשיר"</string>
+    <string name="set_disabled" formatted="false">"מושבת"</string>
+    <string name="set_disconnect_spotify" formatted="false">"לנתק את Spotify?"</string>
+    <string name="player_dismiss_error" formatted="false">"בטל שגיאה"</string>
+    <string name="set_atmos_sub" formatted="false">"Dolby Atmos (Spatial Immersive Audio)"</string>
+    <string name="profile_do_not_show_again" formatted="false">"אל תראה שוב"</string>
+    <string name="common_downloads" formatted="false">"הורדות"</string>
+    <string name="player_echo_freeze_tail" formatted="false">"ECHO FREEZE TAIL"</string>
+    <string name="set_edit_streaming_addon" formatted="false">"ערוך תוסף סטרימינג"</string>
+    <string name="set_enabled" formatted="false">"מופעל"</string>
+    <string name="player_engine_routing" formatted="false">"ניתוב מנוע"</string>
+    <string name="set_engine_routing" formatted="false">"ניתוב מנוע"</string>
+    <string name="mod_service_url_hint" formatted="false">"הזן את כתובת האתר של שירות ההוספה האישי שלך (למשל http://10.0.2.2:8787/a/&lt;token&gt;/ או מארח מותאם אישית):"</string>
+    <string name="player_exit_fullscreen" formatted="false">"צא ממסך מלא"</string>
+    <string name="set_canvas_sub" formatted="false">"אחזר והפעל את סרטוני הווידאו החזותיים הלוהתיים של Spotify ברקע"</string>
+    <string name="player_find_the_right_video" formatted="false">"מצא את הסרטון המתאים"</string>
+    <string name="player_finding_related">"מוצא שירים דומים עבור %1$s..."</string>
+    <string name="player_focus_mode" formatted="false">"מצב פוקוס"</string>
+    <string name="player_free" formatted="false">"חינם"</string>
+    <string name="haptics_strong_sub" formatted="false">"100% kick מלא עבור טיפות בס כבדות &amp; ארעיות"</string>
+    <string name="player_full_hd" formatted="false">"Full HD"</string>
+    <string name="haptics_full_range_sub" formatted="false">"ברזים בטווח מלא וטקסטורות קצביות"</string>
+    <string name="haptics_strong_pulses" formatted="false">"פולסים בעוצמה מלאה עבור טיפות בס."</string>
+    <string name="player_fullscreen_lyrics" formatted="false">"מילים במסך מלא"</string>
+    <string name="profile_get_better_recommendations" formatted="false">"קבל המלצות טובות יותר"</string>
+    <string name="set_community_support_sub" formatted="false">"קבל סיוע בזמן אמת, דווח על באגים, גלה מהדורות חדשות והתחבר ישירות לקהילת המפתחים."</string>
+    <string name="set_haptic_mode" formatted="false">"מצב הפטי"</string>
+    <string name="haptics_usb_paused" formatted="false">"Haptics מושעה בזמן מעקף Bit-Perfect USB DAC פעיל"</string>
+    <string name="set_hardware" formatted="false">"חומרה"</string>
+    <string name="haptics_auto_sub" formatted="false">"חומרה HapticGenerator עבור כל השיר; DSP למצבי סינון"</string>
+    <string name="haptics_dsp_fallback" formatted="false">"חומרה לא זמינה · באמצעות DSP"</string>
+    <string name="set_hi_res_24_bit_192_khz_flac" formatted="false">"Hi-Res (24 סיביות / 192 קילו-הרץ FLAC)"</string>
+    <string name="set_hi_res_24_bit_96_khz_flac" formatted="false">"Hi-Res (24 סיביות / 96 קילו-הרץ FLAC)"</string>
+    <string name="set_hi_res_audio" formatted="false">"Hi-Res אודיו"</string>
+    <string name="set_hi_res_audio_max" formatted="false">"אודיו Hi-Res (מקסימום)"</string>
+    <string name="set_hi_res_lossless" formatted="false">"Hi-Res Lossless"</string>
+    <string name="set_hide" formatted="false">"הסתר"</string>
+    <string name="player_high_definition" formatted="false">"High Definition"</string>
+    <string name="player_hpf_value_hz_q_1_35">"HPF: %1$sHz (Q=1.35)"</string>
+    <string name="set_http_addon" formatted="false">"תוסף HTTP"</string>
+    <string name="set_token" formatted="false">"ייבוא אסימון sp_dc"</string>
+    <string name="set_import_sub" formatted="false">"ייבא את רשימות ההשמעה של Spotify ושירי אהבתי שלך לספריית האפליקציה הזו"</string>
+    <string name="player_in_app_volume" formatted="false">"נפח בתוך האפליקציה"</string>
+    <string name="set_jam_session_info">"בהפעלה: #%1$s • %2$s מאזינים יחד"</string>
+    <string name="player_pitch_sub" formatted="false">"קצב ומתיחת גובה עצמאיים"</string>
+    <string name="set_india" formatted="false">"הודו"</string>
+    <string name="player_intensity" formatted="false">"אינטנסיביות"</string>
+    <string name="profile_join_support" formatted="false">"הצטרף לתמיכה"</string>
+    <string name="set_sync_library_sub" formatted="false">"שמור את ספריית YT Music שלך מסונכרנת עם LastWave"</string>
+    <string name="player_kick_cue_value_ms">"KICK CUE +%1$sms"</string>
+    <string name="auth_lastfm_password_privacy_sub" formatted="false">"Last.fm מאפשר רק סרבול דרך סשן חתום, והדרך היחידה להשיג אחד ללא דפדפן היא באמצעות הסיסמה שלך. הוא נשלח פעם אחת, ישירות אל Last.fm באמצעות HTTPS, ולעולם לא מאוחסן."</string>
+    <string name="set_sync_retry" formatted="false">"המעבר האחרון נכשל - ינסה שוב אוטומטית"</string>
+    <string name="profile_lastwave_discord" formatted="false">"LastWave Discord"</string>
+    <string name="haptics_vocals_sub" formatted="false">"ניסוח ווקאלי מוביל · 300–3,200 הרץ"</string>
+    <string name="player_likely_match" formatted="false">" • התאמה סביר"</string>
+    <string name="player_linked" formatted="false">"מקושר"</string>
+    <string name="jam_listen_together" formatted="false">"האזינו ביחד"</string>
+    <string name="common_listening_stats" formatted="false">"סטטיסטיקת האזנה"</string>
+    <string name="youtube_login_personalization_sub" formatted="false">"היכנס ל-YouTube Music, או צור חשבון בחינם, כדי לקבל שירים ותורים מותאמים אישית."</string>
+    <string name="set_data_saver_sub" formatted="false">"אודיו בקצב סיביות נמוך להפחתת השימוש בנתונים ניידים"</string>
+    <string name="player_lpf_value_hz">"LPF: %1$sHz"</string>
+    <string name="player_lpf_20khz_open" formatted="false">"LPF: 20kHz פתוח"</string>
+    <string name="player_lyrics_options" formatted="false">"אפשרויות מילות השיר"</string>
+    <string name="common_lyrics_style" formatted="false">"סגנון מילים"</string>
+    <string name="profile_material_you_apps" formatted="false">"חומר You Apps"</string>
+    <string name="profile_material_you_channel" formatted="false">"ערוץ החומר You"</string>
+    <string name="player_minimize_to_player" formatted="false">"מזעור למשחק כעת"</string>
+    <string name="set_more_from_us" formatted="false">"עוד מאיתנו"</string>
+    <string name="common_music_haptics" formatted="false">"מוזיקה הפטיקה"</string>
+    <string name="haptics_native_filters" formatted="false">"מקורי לשיר שלם; DSP למסננים"</string>
+    <string name="profile_browser_hint" formatted="false">"אין דפדפן זמין לפתיחת קישור"</string>
+    <string name="profile_no_browser" formatted="false">"אין דפדפן או אפליקציית טלגרם זמינה"</string>
+    <string name="video_no_match_hint" formatted="false">"לא נמצאו התאמות סבירות. הדבק את הקישור המדויק ליוטיוב למעלה."</string>
+    <string name="pl_create_hint" formatted="false">"אין עדיין רשימות השמעה. צור את רשימת ההשמעה הראשונה שלך למטה."</string>
+    <string name="profile_ok_thanks" formatted="false">"בסדר, תודה"</string>
+    <string name="set_local_stats_sub" formatted="false">"אופציונלי • סטטיסטיקה משתמשת בהאזנה מקומית כאשר היא מנותקת"</string>
+    <string name="player_origin" formatted="false">"מוצא"</string>
+    <string name="set_token_sub" formatted="false">"הדבק קובץ Cookie של הפעלה מהדפדפן שלך במקום להיכנס כאן"</string>
+    <string name="video_link_hint" formatted="false">"הדבק קישור YouTube או מזהה וידאו בן 11 תווים"</string>
+    <string name="player_pause_on_battery_saver" formatted="false">"השהה על חיסכון בסוללה"</string>
+    <string name="set_pause_on_battery_saver" formatted="false">"השהה על חיסכון בסוללה"</string>
+    <string name="haptics_usb_paused_label" formatted="false">"מושהה (אקסקלוסיבי USB DAC פעיל)"</string>
+    <string name="set_bit_perfect_paused" formatted="false">"מושהה כאשר Bit-Perfect מופעל"</string>
+    <string name="haptics_paused" formatted="false">"מושהה כאשר Bit-Perfect USB DAC מעקף פעיל"</string>
+    <string name="haptics_sub" formatted="false">"סנכרון קצב פיזי באמצעות מנוע הפטי"</string>
+    <string name="set_haptics_sub" formatted="false">"סנכרון קצב פיזי באמצעות המנוע ההפטי של הטלפון"</string>
+    <string name="set_haptics_active" formatted="false">"סנכרון קצב פיזי באמצעות המנוע ההפטי של הטלפון (פעיל)"</string>
+    <string name="video_pick_hint">"בחר את ההעלאה הנכונה עבור %1$s. הבחירה שלך נשמרת עבור השיר הזה."</string>
+    <string name="player_pitch" formatted="false">"מגרש"</string>
+    <string name="player_play_music" formatted="false">"השמעת מוזיקה"</string>
+    <string name="player_playback_speed" formatted="false">"מהירות השמעה"</string>
+    <string name="set_auto_upgrade_hi_res" formatted="false">"התחלת השמעה"</string>
+    <string name="set_playback_and_ui" formatted="false">"השמעה &amp; UI"</string>
+    <string name="pl_playlist_saved" formatted="false">"הפלייליסט נשמר!"</string>
+    <string name="player_precision_dsp_active" formatted="false">"Precision DSP פעיל"</string>
+    <string name="set_haptics_dsp" formatted="false">"מנוע Precision Media3 DSP פעיל"</string>
+    <string name="haptics_dsp_sub" formatted="false">"Precision Media3 מנתח חולף (עקבי בכל המכשירים)"</string>
+    <string name="set_prefer_canvas" formatted="false">"העדיפו Spotify Canvas"</string>
+    <string name="haptics_battery_sub" formatted="false">"שומר על הסוללה כאשר חיסכון החשמל של Android פעיל"</string>
+    <string name="player_quad_hd_2k" formatted="false">"Quad HD 2K"</string>
+    <string name="player_queue_mix_count">"התור עבר למיקס של שירים %1$s"</string>
+    <string name="common_quick_actions" formatted="false">"פעולות מהירות"</string>
+    <string name="set_rejected_value">"נדחה: %1$s"</string>
+    <string name="player_remove_from_youtube_liked" formatted="false">"הסר מיוטיוב 'אהבתי'"</string>
+    <string name="player_reset_speed_and_pitch" formatted="false">"אפס את המהירות והגובה"</string>
+    <string name="set_restore_backup" formatted="false">"לשחזר גיבוי?"</string>
+    <string name="set_search_downloaded_albums" formatted="false">"חפש באלבומים שהורדת..."</string>
+    <string name="set_search_downloaded_artists" formatted="false">"חפש אמנים שהורדת..."</string>
+    <string name="search_search_for_value">"חפש \"%1$s\""</string>
+    <string name="pl_search_playlists" formatted="false">"חפש בפלייליסטים..."</string>
+    <string name="set_search_songs_artists_albums" formatted="false">"חפש שירים, אמנים, אלבומים..."</string>
+    <string name="player_searching_youtube_for_value">"מחפש ב-YouTube את %1$s..."</string>
+    <string name="set_download_format_sub" formatted="false">"בחר ברזולוציית שמע לא מקוונת &amp; עומק סיביות"</string>
+    <string name="set_sync_playlists_sub" formatted="false">"רשימות השמעה נבחרות משקפות את החשבון שלך, 24/7"</string>
+    <string name="set_services_and_add_ons" formatted="false">"שירותים &amp; תוספות"</string>
+    <string name="set_session_token" formatted="false">"אסימון הפעלה"</string>
+    <string name="set_account_sub" formatted="false">"היכנס כדי להפעיל את סנכרון ספריית Spotify Canvas רשמי של לולאות וידאו &amp;"</string>
+    <string name="set_crossfade_time">"מעבר חלק בין רצועות • %1$s שניות"</string>
+    <string name="set_spatial_audio_sub" formatted="false">"אודיו סוחף מרחבי • אודיו מאסטר"</string>
+    <string name="player_speed_and_pitch" formatted="false">"מהירות &amp; Pitch"</string>
+    <string name="set_spotify_account" formatted="false">"חשבון Spotify"</string>
+    <string name="set_canvas" formatted="false">"Spotify Canvas (סרטוני רקע בלולאה)"</string>
+    <string name="set_standard_320_kbps_mp3" formatted="false">"סטנדרטי (320 kbps MP3)"</string>
+    <string name="player_standard_definition" formatted="false">"הגדרה סטנדרטית"</string>
+    <string name="set_standard_quality" formatted="false">"איכות סטנדרטית"</string>
+    <string name="player_standby_deck_empty" formatted="false">"סיפון המתנה ריק"</string>
+    <string name="common_statistics" formatted="false">"סטטיסטיקה"</string>
+    <string name="set_radio_off_sub" formatted="false">"עצור כאשר התור מסתיים; שום דבר לא מתווסף אוטומטית"</string>
+    <string name="profile_stream_to_tv_or_speaker" formatted="false">"סטרימינג לטלוויזיה או לרמקול"</string>
+    <string name="set_streaming_addons" formatted="false">"תוספות סטרימינג"</string>
+    <string name="set_haptics_light_sub" formatted="false">"35% pulse עדין להאזנה נינוחה"</string>
+    <string name="haptics_light_pulses" formatted="false">"פולסים עדינים להאזנה נינוחה."</string>
+    <string name="haptics_battery_hint" formatted="false">"השעיית הפטיקה כדי לחסוך בחשמל"</string>
+    <string name="player_sync_offset" formatted="false">"היסט סנכרון"</string>
+    <string name="set_sync_playlist_json" formatted="false">"לסנכרן את הפלייליסט JSON?"</string>
+    <string name="set_sync_playlist_progress">"סנכרון %1$s/%2$s • %3$s"</string>
+    <string name="set_system_and_about" formatted="false">"מערכת &amp; אודות"</string>
+    <string name="player_tail_55_freeze" formatted="false">"זנב: 55% Freeze"</string>
+    <string name="player_tail_dry" formatted="false">"זנב: יבש"</string>
+    <string name="profile_take_me_to_yt_music_login" formatted="false">"קח אותי לכניסה ל-YT Music"</string>
+    <string name="mod_parallel_sources_sub" formatted="false">"קח בקשות ישירות משירותי Addon אישיים או קהילתיים. תוספים מרובים מופעלים שאילתות בו-זמנית לזרם האודיו הטוב ביותר."</string>
+    <string name="set_tap_to_download_value">"הקש כדי להוריד את %1$s"</string>
+    <string name="set_tap_to_download_new_version" formatted="false">"הקש כדי להוריד גרסה חדשה"</string>
+    <string name="set_tap_to_manage_session" formatted="false">"הקש כדי לנהל את ההפעלה"</string>
+    <string name="player_tap_to_retry" formatted="false">"הקש כדי לנסות שוב"</string>
+    <string name="profile_telegram_support" formatted="false">"תמיכה בטלגרם"</string>
+    <string name="player_tempo_and_pitch_linked" formatted="false">"טמפו &amp; מגרש מקושר"</string>
+    <string name="player_text_size" formatted="false">"גודל טקסט"</string>
+    <string name="pl_merge_confirm">"פעולה זו תמזג רשימות השמעה של %1$s מקובץ ה-JSON המקומי ותחבר מחדש את הסנכרון האוטומטי."</string>
+    <string name="spotify_disconnect_confirm" formatted="false">"פעולה זו תסיר את הפעלת Spotify שלך ותנתק אותך. לולאות Spotify Canvas ורשימות השמעה מסונכרנות יושבתו עד שתתחבר מחדש."</string>
+    <string name="set_backup_replace_confirmation">"זה יחליף את הנתונים הנוכחיים שלך ברשימות השמעה של %1$s וכל ההגדרות מקובץ הגיבוי."</string>
+    <string name="player_track_count_unavailable" formatted="false">"ספירת המסלולים אינה זמינה"</string>
+    <string name="set_transition_duration" formatted="false">"משך המעבר"</string>
+    <string name="player_ultra_hd_4k" formatted="false">"Ultra HD 4K"</string>
+    <string name="haptics_fallback" formatted="false">"לא זמין בחומרה זו (נופל חזרה ל-DSP)"</string>
+    <string name="pl_unknown_album" formatted="false">"אלבום לא ידוע"</string>
+    <string name="pl_unknown_artist" formatted="false">"אמן לא ידוע"</string>
+    <string name="set_unreachable_value">"לא ניתן להגיע: %1$s"</string>
+    <string name="dl_hires_quality_sub" formatted="false">"עד 24 סיביות / 192 קילו-הרץ • FLAC ללא אובדן"</string>
+    <string name="dl_studio_quality_sub" formatted="false">"עד 24 סיביות / 192 קילו-הרץ • Studio Master FLAC"</string>
+    <string name="set_up_to_320_kbps_mp3_aac" formatted="false">"עד 320 kbps • MP3 / AAC"</string>
+    <string name="set_update_available" formatted="false">"עדכון זמין!"</string>
+    <string name="set_update_available_value_v_value">"עדכון זמין (%1$s) • v%2$s"</string>
+    <string name="set_update_ready_value">"עדכון מוכן (%1$s)"</string>
+    <string name="player_use_this_link" formatted="false">"השתמש בקישור הזה"</string>
+    <string name="set_version_value">"גרסה %1$s"</string>
+    <string name="update_install_ready">"גרסה %1$s מוכנה להתקנה"</string>
+    <string name="set_vibration_intensity" formatted="false">"עוצמת רטט"</string>
+    <string name="player_video" formatted="false">"וידאו"</string>
+    <string name="player_video_id_value">"מזהה וידאו: %1$s"</string>
+    <string name="player_video_search_failed" formatted="false">"חיפוש וידאו נכשל"</string>
+    <string name="player_vocals_only" formatted="false">"שירה בלבד"</string>
+    <string name="player_audio_sub" formatted="false">"נפח, מעברים חלקים במהירות &amp;"</string>
+    <string name="auth_browser_wait" formatted="false">"ממתין לאישור בדפדפן..."</string>
+    <string name="set_radio_on_sub" formatted="false">"כשהתור מסתיים, המשיכו לנגן שירים דומים"</string>
+    <string name="player_whole_song" formatted="false">"שיר שלם"</string>
+    <string name="set_wifi_streaming_quality_label" formatted="false">"איכות הזרמת Wi-Fi"</string>
+    <string name="set_import" formatted="false">"רשימות ההשמעה שלך Spotify"</string>
+    <string name="profile_top_artists_tracks_recaps" formatted="false">"האמנים המובילים שלך, עוקבים אחר תקצירי &amp;"</string>
+    <string name="set_youtube_music_account" formatted="false">"חשבון YouTube Music"</string>
+    <string name="set_download_quality_fallback_sub" formatted="false">"הורדות YouTube Music רק כפי שהן (לעולם לא משדרגות). Dolby Atmos מוריד רק כאשר נבחר - אחרת הוא אף פעם לא מוריד. Atmos נופל בחזרה ל-Hi-Res → CD → 320 kbps → YouTube. Hi-Res יורד לשכבות נמוכות יותר, ואז YouTube האחרון."</string>
+    <string name="set_streaming_quality_fallback_sub" formatted="false">"YouTube Music מנגן אך ורק כפי שהוא (לעולם לא משדרג). Dolby Atmos פועל רק כאשר נבחר - אחרת הוא אף פעם לא מופעל. Atmos נופל בחזרה ל-Hi-Res → CD → 320 kbps → YouTube. Hi-Res יורד לרמות נמוכות יותר ללא הפסדים, ואז YouTube האחרון."</string>
+    <string name="player_youtube_video_link_or_id" formatted="false">"קישור לסרטון YouTube או מזהה"</string>
+    <string name="pl_value_folders">"תיקיות %1$s"</string>
+    <string name="dl_song_artist_storage_summary">"שירים %1$s • %2$s אמנים • %3$s"</string>
+    <string name="set_20s">"שנות ה-20"</string>
+    <string name="set_30s">"שנות ה-30"</string>
+    <string name="addon_active_connected">פעיל ומחובר</string>
+    <string name="addon_active_connected_info">פעיל ומחובר • %1$s</string>
+    <string name="lyrics_contribute">תרום מילים</string>
+    <string name="lyrics_contribute_on">שתף מילים מסונכרנות וקודי שירים שהאפליקציה מוצאת עם מילות LastWave</string>
+    <string name="lyrics_contribute_off">שום דבר לא משותף</string>
+    <string name="jiosaavn_enabled_sub">מופעל • Native JioSaavn fallback</string>
+    <string name="jiosaavn_disabled_sub">מושבת • JioSaavn לא יהיה בשימוש</string>
+    <!-- Listening statistics. Translations are managed through Crowdin. -->
+    <string name="stats_refresh">רענן סטטיסטיקה</string>
+    <string name="stats_loading">קורא את היסטוריית ההאזנה שלך</string>
+    <string name="stats_retry">נסה שוב</string>
+    <string name="stats_plays">מחזות</string>
+    <string name="stats_recorded_time">זמן מוקלט</string>
+    <string name="stats_active_days">ימים פעילים</string>
+    <string name="stats_syncing">מסנכרן היסטוריית ListenBrainz</string>
+    <string name="stats_import_title">ListenBrainz -&gt; נתונים מקומיים</string>
+    <string name="stats_import_hint">ייבא את האזנות ListenBrainz שלך ישירות לסטטיסטיקה מקומית.</string>
+    <string name="stats_empty">ההאזנה הבאה שלך מתחילה את הסיפור</string>
+    <string name="stats_empty_local">הפעל מוזיקה ב-LastWave, או שמור את היסטוריית ListenBrainz שלך מהגדרות -&gt; Scrobblers -&gt; ListenBrainz.</string>
+    <string name="stats_empty_remote">אין האזנות מתארכות בטווח הזה. נסה את כל הזמנים או בחר מקור אחר.</string>
+    <string name="stats_timeline">ציר זמן האזנה</string>
+    <string name="stats_bar_hint">הקש על פס כדי לראות את ערכו</string>
+    <string name="stats_sessions_title">תובנות מושב</string>
+    <string name="stats_sessions">הפעלות</string>
+    <string name="stats_avg_session">מפגש ממוצע</string>
+    <string name="stats_longest">הכי ארוך</string>
+    <string name="stats_best_day">היום הכי טוב</string>
+    <string name="stats_rotation">מיקוד סיבוב</string>
+    <string name="stats_on_repeat">על חזרה</string>
+    <string name="stats_provider">בחר ספק סטטיסטיקה</string>
+    <string name="stats_top_share">חלק 3 המובילים</string>
+    <string name="stats_records">שיאים אישיים</string>
+    <string name="stats_best_week">השבוע הכי טוב</string>
+    <string name="stats_best_month">החודש הכי טוב</string>
+    <string name="stats_longest_streak">הרצף הארוך ביותר</string>
+    <string name="stats_weekly_rhythm">קצב שבועי</string>
+    <string name="stats_weekday_avg">ממוצע יום חול</string>
+    <string name="stats_weekend_avg">ממוצע סוף שבוע</string>
+    <string name="stats_month_compare">החודש לעומת האחרון</string>
+    <string name="stats_this_month">החודש הזה</string>
+    <string name="stats_last_month">בחודש שעבר</string>
+    <string name="stats_hourly_rhythm">קצב שעתי</string>
+    <string name="stats_hourly_hint">תדירות האזנה לפי שעה בכל ההפעלות המוקלטות.</string>
+    <string name="stats_heatmap">12 השבועות האחרונים</string>
+    <string name="stats_heatmap_hint">פעילות האזנה יומית במהלך 3 החודשים האחרונים.</string>
+    <string name="stats_less">פחות</string>
+    <string name="stats_more">עוד</string>
+    <string name="stats_consistency">קצב &amp; עקביות</string>
+    <string name="stats_consistency_hint">ניתוח זרימה בהשראת מעקב שינה</string>
+    <string name="stats_score">ציון</string>
+    <string name="stats_avg_session_title">ממוצע מושב</string>
+    <string name="stats_streak">פס</string>
+    <string name="stats_active_days_title">ימים פעילים</string>
+    <string name="stats_stages">שלבי האזנה</string>
+    <string name="stats_stages_hint">מיקוד עמוק מול זרימה יומיומית מול גילוי</string>
+    <string name="stats_session_rate">%1$d (%2$s ליום)</string>
+    <string name="stats_rotation_count">רצועות %1$d · השמעות ממוצעות של %2$s</string>
+    <string name="stats_top_track">רצועה מובילה (%1$d%%)</string>
+    <string name="stats_no_songs">אין דירוגי שירים זמינים עבור טווח זה.</string>
+    <string name="stats_no_artists">אין דירוגי אמנים זמינים עבור טווח זה.</string>
+    <string name="stats_no_albums">אין דירוגי אלבומים זמינים עבור טווח זה.</string>
+    <string name="stats_no_genres">אין דירוג ז\'אנר זמין עבור טווח זה.</string>
+    <!-- Keep mood resources in a source file collected by Crowdin. -->
+    <string name="moods_title">מצבי רוח &amp; ז\'אנרים</string>
+    <string name="moods_open_all">עיין בכל מצבי הרוח והז\'אנרים</string>
+    <string name="moods_load_failed">לא ניתן היה לטעון את הדף הזה. נסה שוב.</string>
+    <string name="moods_empty">שום דבר כאן כרגע. נסה שוב מאוחר יותר.</string>
+    <string name="moods_retry">נסה שוב</string>
+    <string name="moods_loading">טוען מצבי רוח וז\'אנרים</string>
+</resources>

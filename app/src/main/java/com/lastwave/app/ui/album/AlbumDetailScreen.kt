@@ -36,14 +36,14 @@ import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowBack
-import androidx.compose.material.icons.filled.Album
-import androidx.compose.material.icons.filled.BookmarkAdd
-import androidx.compose.material.icons.filled.Check
-import androidx.compose.material.icons.filled.MoreVert
-import androidx.compose.material.icons.filled.Pause
-import androidx.compose.material.icons.filled.PlayArrow
-import androidx.compose.material.icons.filled.Shuffle
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.rounded.Album
+import androidx.compose.material.icons.rounded.BookmarkAdd
+import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.MoreVert
+import androidx.compose.material.icons.rounded.Pause
+import androidx.compose.material.icons.rounded.PlayArrow
+import androidx.compose.material.icons.rounded.Shuffle
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
@@ -167,7 +167,7 @@ fun AlbumDetailScreen(
                     name = albumData.title,
                     artist = albumData.artist,
                     embeddedUrl = albumData.artworkUrl ?: albumData.tracks.firstNotNullOfOrNull { it.artworkUrl?.takeIf(String::isNotBlank) },
-                    fallbackIcon = Icons.Filled.Album,
+                    fallbackIcon = Icons.Rounded.Album,
                     alignment = Alignment.TopCenter,
                     modifier = Modifier.fillMaxSize(),
                 )
@@ -342,7 +342,7 @@ fun AlbumDetailScreen(
                                         modifier = Modifier.size(50.dp),
                                     ) {
                                         Icon(
-                                            Icons.Filled.Shuffle,
+                                            Icons.Rounded.Shuffle,
                                             contentDescription = stringResource(R.string.alb_shuffle_cd),
                                             modifier = Modifier.size(22.dp),
                                             tint = MaterialTheme.colorScheme.primary,
@@ -362,7 +362,7 @@ fun AlbumDetailScreen(
                                         modifier = Modifier.size(50.dp),
                                     ) {
                                         Icon(
-                                            if (saveState.savedToLibrary) Icons.Filled.Check else Icons.Filled.BookmarkAdd,
+                                            if (saveState.savedToLibrary) Icons.Rounded.Check else Icons.Rounded.BookmarkAdd,
                                             contentDescription = if (saveState.savedToLibrary) "Saved to library" else "Save album to library",
                                             modifier = Modifier.size(22.dp),
                                             tint = if (saveState.savedToLibrary) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSecondaryContainer,
@@ -385,7 +385,7 @@ fun AlbumDetailScreen(
                                     modifier = Modifier.size(56.dp),
                                 ) {
                                     Icon(
-                                        if (isAlbumPlaying) Icons.Filled.Pause else Icons.Filled.PlayArrow,
+                                        if (isAlbumPlaying) Icons.Rounded.Pause else Icons.Rounded.PlayArrow,
                                         contentDescription = stringResource(R.string.alb_play_cd),
                                         modifier = Modifier.size(30.dp),
                                     )
@@ -477,7 +477,7 @@ fun AlbumDetailScreen(
                                         name = track.title,
                                         artist = track.artist.takeIf { !com.lastwave.app.util.ArtistHelper.isPlayCountOrStat(it) && it.isNotBlank() } ?: data.artist,
                                         embeddedUrl = track.artworkUrl ?: data.artworkUrl,
-                                        fallbackIcon = Icons.Filled.Album,
+                                        fallbackIcon = Icons.Rounded.Album,
                                         modifier = Modifier.fillMaxSize(),
                                     )
                                     if (isPlayingThis) {
@@ -499,7 +499,7 @@ fun AlbumDetailScreen(
                                     modifier = Modifier.size(36.dp),
                                 ) {
                                     Icon(
-                                        Icons.Filled.MoreVert,
+                                        Icons.Rounded.MoreVert,
                                         contentDescription = stringResource(R.string.dl_options_cd),
                                         tint = MaterialTheme.colorScheme.onSurfaceVariant,
                                         modifier = Modifier.size(20.dp),
@@ -616,7 +616,7 @@ fun AlbumDetailScreen(
                         ),
                 ) {
                     Icon(
-                        Icons.AutoMirrored.Filled.ArrowBack,
+                        Icons.AutoMirrored.Rounded.ArrowBack,
                         contentDescription = stringResource(R.string.pd_back_cd),
                         tint = if (showScrolledHeader || uiState !is AlbumUiState.Success) MaterialTheme.colorScheme.onSurface else Color.White,
                         modifier = Modifier.size(22.dp),
@@ -640,7 +640,7 @@ fun AlbumDetailScreen(
                                     name = albumData?.title ?: albumTitle,
                                     artist = albumData?.artist ?: artistName,
                                     embeddedUrl = albumData?.artworkUrl,
-                                    fallbackIcon = Icons.Filled.Album,
+                                    fallbackIcon = Icons.Rounded.Album,
                                     modifier = Modifier.fillMaxSize(),
                                 )
                             }
@@ -672,7 +672,7 @@ fun AlbumDetailScreen(
                         ),
                         modifier = Modifier.size(38.dp),
                     ) {
-                        Icon(Icons.Filled.PlayArrow, contentDescription = stringResource(R.string.dl_play_cd), modifier = Modifier.size(22.dp))
+                        Icon(Icons.Rounded.PlayArrow, contentDescription = stringResource(R.string.dl_play_cd), modifier = Modifier.size(22.dp))
                     }
                 }
             }
@@ -716,7 +716,7 @@ private fun AlbumCard(
                     name = item.title,
                     artist = com.lastwave.app.util.ArtistHelper.primaryArtist(artist),
                     embeddedUrl = item.artworkUrl,
-                    fallbackIcon = Icons.Filled.Album,
+                    fallbackIcon = Icons.Rounded.Album,
                     modifier = Modifier.fillMaxSize(),
                 )
                 if (!item.year.isNullOrBlank()) {

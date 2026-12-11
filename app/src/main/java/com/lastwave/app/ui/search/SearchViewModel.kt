@@ -231,7 +231,7 @@ class SearchViewModel @Inject constructor(
                 val selected = item.toPlayableTrack(podcast = true)
                 musicPlayer.playPodcastQueue(listOf(selected), startIndex = 0, sourceLabel = "Search")
             }
-            SearchTab.PLAYLISTS, SearchTab.USERS -> Unit
+            SearchTab.PLAYLISTS -> Unit
         }
     }
 

@@ -1,0 +1,7 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="set_usb_buffer_title">USB緩衝器</string>
+    <string name="set_usb_buffer_ms">%1$d 毫秒</string>
+    <string name="set_usb_buffer_reset">重設為預設值</string>
+    <string name="set_usb_buffer_description">控制 USB 獨佔輸出的音訊 LastWave 佇列數量。較大的緩衝區可以幫助防止遺失，但暫停和搜尋可能會響應較慢。預設值為 %1$d 毫秒。</string>
+</resources>

@@ -7,7 +7,6 @@ import android.app.PendingIntent
 import android.content.Context
 import android.content.Intent
 import android.content.pm.ServiceInfo
-import android.net.wifi.WifiManager
 import android.os.PowerManager
 import android.graphics.Bitmap
 import android.graphics.Canvas
@@ -90,6 +89,38 @@ internal fun MusicPlaybackService.setCurrentTrackLiked(liked: Boolean) {
         }
     }
 
+// shortcut: car mode stands for "projecting", same as InternalDirectOutput.currentRoute.
+internal fun MusicPlaybackService.isCarMode(): Boolean = carConnected ||
+    (getSystemService(android.content.Context.UI_MODE_SERVICE) as? android.app.UiModeManager)?.currentModeType ==
+        android.content.res.Configuration.UI_MODE_TYPE_CAR
+
+/** Loads the synced lines of [track] once; the car tick then shows the line being sung. */
+internal fun MusicPlaybackService.loadCarLyrics(track: PlayableTrack, durationMs: Long) {
+    val key = track.videoId ?: "${track.title}|${track.artist}"
+    if (key == carLyricsKey) return
+    carLyricsKey = key
+    carLyricsLines = emptyList()
+    carLyricsJob?.cancel()
+    carLyricsJob = scope.launch {
+        val result = runCatching {
+            lyricsRepository.getLyrics(
+                title = track.title,
+                artist = track.artist,
+                album = track.album,
+                durationSeconds = (durationMs.takeIf { it > 0 } ?: track.durationMs)?.let { (it / 1000).toInt() },
+                wordByWord = false,
+                videoId = track.videoId,
+                localLrcPath = com.lastwave.app.data.generate.LocalAudioFormats
+                    .importedPathOrNull(track.playbackUrl)
+                    ?.let(com.lastwave.app.data.generate.LocalAudioFormats::lrcPathFor),
+            )
+        }.getOrNull() as? com.lastwave.app.data.lyrics.LyricsResult.Success
+        if (carLyricsKey == key) {
+            carLyricsLines = result?.takeIf { it.isSynced && !it.isInstrumental }?.lines.orEmpty()
+        }
+    }
+}
+
 internal fun MusicPlaybackService.setOriginOsLoopMode(loopMode: Int) {
         val (shuffleEnabled, repeatMode) = OriginOsMusicCard.playModesOf(loopMode) ?: return
         musicPlayer.setShuffleEnabled(shuffleEnabled)
@@ -97,7 +128,7 @@ internal fun MusicPlaybackService.setOriginOsLoopMode(loopMode: Int) {
     }
 
 internal fun MusicPlaybackService.notifyChildrenChangedSafely(parentId: String) {
-        runCatching { notifyChildrenChanged(parentId) }
+        runCatching { mediaLibrarySession?.notifyChildrenChanged(parentId, Int.MAX_VALUE, null) }
     }
 
 
@@ -153,9 +184,13 @@ internal fun MusicPlaybackService.publishOriginOsLyrics(state: MusicPlayerState)
                 // Never setExtras with an empty bundle: that wipes what the card has.
                 if (value == null) return@collectLatest
                 val extras = OriginOsMusicCard.lyricsExtras(mediaId, value)
+                runCatching { mediaLibrarySession?.setSessionExtras(extras) }
                 while (isActive) {
-                    runCatching { mediaSession?.setExtras(extras) }
                     delay(OriginOsMusicCard.LYRICS_RESEND_INTERVAL_MS)
+                    // Paused, nothing on the island moves: resend on resume
+                    // instead of pushing the whole LRC over binder every 4 s.
+                    musicPlayer.state.first { it.isPlaying }
+                    runCatching { mediaLibrarySession?.setSessionExtras(extras) }
                 }
             }
         }
@@ -167,7 +202,7 @@ internal fun MusicPlaybackService.publishOriginOsLyrics(state: MusicPlayerState)
      * providers pick the version of the song by it, and without it some
      * return another cut (one with only half the song, for example).
      */
-private suspend fun MusicPlaybackService.fetchOriginOsLrc(track: PlayableTrack): String? {
+internal suspend fun MusicPlaybackService.fetchOriginOsLrc(track: PlayableTrack): String? {
         val durationMs = withTimeoutOrNull(ORIGIN_OS_DURATION_WAIT_MS) {
             musicPlayer.state.first { state ->
                 state.current?.let(OriginOsMusicCard::trackKeyOf) == OriginOsMusicCard.trackKeyOf(track) &&
@@ -264,14 +299,15 @@ internal fun MusicPlaybackService.resolveCarSearchQuery(query: String?, extras: 
         ).map { it.trim() }.filter { it.isNotEmpty() }.joinToString(" ")
     }
 
+@androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
 internal fun MusicPlaybackService.publishCarPlaybackError(message: String) {
         systemStateSignature = ""
         runCatching {
-            mediaSession?.setPlaybackState(
-                PlaybackStateCompat.Builder()
-                    .setState(PlaybackStateCompat.STATE_ERROR, musicPlayer.state.value.positionMs, 0f)
-                    .setErrorMessage(message)
-                    .build(),
+            mediaLibrarySession?.sendError(
+                androidx.media3.session.SessionError(
+                    androidx.media3.session.SessionError.ERROR_UNKNOWN,
+                    message,
+                ),
             )
         }
     }
@@ -288,7 +324,7 @@ internal fun MusicPlaybackService.publishCarBrowseState(state: MusicPlayerState)
 
 internal fun MusicPlaybackService.notifyCarLibraryChanged(parentId: String) {
         runCatching {
-            notifyChildrenChanged(AndroidAutoMediaLibrary.ROOT_ID)
-            notifyChildrenChanged(parentId)
+            mediaLibrarySession?.notifyChildrenChanged(AndroidAutoMediaLibrary.ROOT_ID, Int.MAX_VALUE, null)
+            mediaLibrarySession?.notifyChildrenChanged(parentId, Int.MAX_VALUE, null)
         }
     }

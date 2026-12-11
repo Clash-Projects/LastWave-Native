@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="release_notifications_channel">Uudet musiikin julkaisut</string>
+    <string name="release_notifications_description">Tuoretta musiikkia YouTube-musiikkistasi uusista tiedotteista</string>
+    <string name="release_notifications_title">Uusi musiikki on poissa</string>
+</resources>

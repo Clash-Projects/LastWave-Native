@@ -1,0 +1,44 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="companion_library_description">Combina llistes de reproducció, cançons que t\'agraden i l\'historial d\'escolta amb el teu ordinador. Les pistes que existeixen a qualsevol dispositiu es poden tornar a afegir durant una sincronització.</string>
+    <string name="companion_library_sync">Sincronitza la biblioteca</string>
+    <string name="companion_library_syncing">S\'està sincronitzant la biblioteca...</string>
+    <string name="companion_library_done">Biblioteques sincronitzades.</string>
+    <string name="companion_library_disabled">Activeu la sincronització de la biblioteca a la configuració remota de l\'escriptori del vostre PC.</string>
+    <string name="companion_library_too_large">La biblioteca és massa gran per a aquesta sincronització.</string>
+    <string name="companion_library_failed">No s\'ha pogut sincronitzar la biblioteca. Torna-ho a provar quan les dues aplicacions estiguin connectades.</string>
+    <string name="companion_title">Control remot d\'escriptori</string>
+    <string name="companion_settings_subtitle">Controla l\'escriptori LastWave a la teva xarxa local</string>
+    <string name="companion_back">Enrere</string>
+    <string name="companion_connected">Connectat a %1$s</string>
+    <string name="companion_connecting">S\'està connectant a %1$s</string>
+    <string name="companion_forget">Oblida\'t de l\'escriptori</string>
+    <string name="companion_pair_instructions">A l\'ordinador, obriu Configuració LastWave → Integracions → Control remot de l\'escriptori i mostra el codi QR de vinculació. Connecteu els dos dispositius a la mateixa xarxa.</string>
+    <string name="companion_scan">Escaneja el codi QR</string>
+    <string name="companion_scan_prompt">Escaneja el codi QR que es mostra a l\'escriptori LastWave</string>
+    <string name="companion_manual_pair">Introduïu el codi manualment</string>
+    <string name="companion_code">Codi d\'aparellament</string>
+    <string name="companion_pair">Parella</string>
+    <string name="companion_pairing">S\'està emparellant…</string>
+    <string name="companion_invalid_code">Introduïu tot el codi de vinculació que es mostra a l\'escriptori.</string>
+    <string name="companion_expired_code">Aquest codi no és vàlid o ha caducat. Creeu-ne un de nou al vostre escriptori.</string>
+    <string name="companion_pairing_revoked">L\'escriptori ha revocat aquesta vinculació. Creeu un codi de vinculació nou per tornar a connectar-vos.</string>
+    <string name="companion_desktop_unreachable">No s\'ha pogut arribar a l\'escriptori LastWave. Assegureu-vos que estigui obert i que els dos dispositius estiguin a la mateixa xarxa.</string>
+    <string name="companion_certificate_changed">La identitat de l\'escriptori no coincideix amb l\'aparellament. Comproveu l\'adreça i torneu a emparellar-vos des del vostre propi escriptori.</string>
+    <string name="companion_selection_changed">Aquesta selecció ha canviat a l\'escriptori. Torna-ho a provar des de la cua actualitzada o cerca.</string>
+    <string name="companion_up_next">A continuació</string>
+    <string name="companion_queue_empty">La cua de l\'escriptori està buida.</string>
+    <string name="companion_add_tracks">Afegeix pistes</string>
+    <string name="companion_search_label">Cerca pistes a l\'escriptori</string>
+    <string name="companion_search">Cerca</string>
+    <string name="companion_search_empty">No s\'han trobat pistes.</string>
+    <string name="companion_queue_add">Afegeix</string>
+    <string name="companion_seek">Posició de reproducció</string>
+    <string name="companion_volume">Volum de l\'escriptori</string>
+    <string name="companion_no_track">No es reprodueix res a l\'escriptori</string>
+    <string name="companion_buffering">S\'està guardant la memòria intermèdia…</string>
+    <string name="companion_previous">Pista anterior</string>
+    <string name="companion_next">Pista següent</string>
+    <string name="companion_play">Jugar</string>
+    <string name="companion_pause">Pausa</string>
+</resources>

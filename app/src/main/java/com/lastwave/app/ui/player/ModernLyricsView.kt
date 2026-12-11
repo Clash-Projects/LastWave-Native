@@ -23,8 +23,8 @@ import androidx.compose.animation.fadeOut
 import androidx.compose.animation.shrinkVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.shape.RoundedCornerShape
-import androidx.compose.material.icons.filled.FormatSize
-import androidx.compose.material.icons.filled.Share
+import androidx.compose.material.icons.rounded.FormatSize
+import androidx.compose.material.icons.rounded.Share
 import com.lastwave.app.ui.player.lyricsshare.ShareLyricsDialog
 import com.lastwave.app.ui.player.lyricsshare.TrackInfo
 import com.lastwave.app.ui.player.lyricsshare.buildLyricsSnapshot
@@ -59,20 +59,20 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.automirrored.filled.ArrowForwardIos
-import androidx.compose.material.icons.filled.Fullscreen
-import androidx.compose.material.icons.filled.FullscreenExit
-import androidx.compose.material.icons.filled.Language
-import androidx.compose.material.icons.filled.Lyrics
-import androidx.compose.material.icons.filled.MoreVert
-import androidx.compose.material.icons.filled.MusicNote
-import androidx.compose.material.icons.filled.MusicOff
-import androidx.compose.material.icons.filled.Refresh
-import androidx.compose.material.icons.filled.SkipNext
-import androidx.compose.material.icons.filled.SkipPrevious
-import androidx.compose.material.icons.filled.SyncDisabled
-import androidx.compose.material.icons.filled.Timer
-import androidx.compose.material.icons.filled.Translate
+import androidx.compose.material.icons.automirrored.rounded.ArrowForwardIos
+import androidx.compose.material.icons.rounded.Fullscreen
+import androidx.compose.material.icons.rounded.FullscreenExit
+import androidx.compose.material.icons.rounded.Language
+import androidx.compose.material.icons.rounded.Lyrics
+import androidx.compose.material.icons.rounded.MoreVert
+import androidx.compose.material.icons.rounded.MusicNote
+import androidx.compose.material.icons.rounded.MusicOff
+import androidx.compose.material.icons.rounded.Refresh
+import androidx.compose.material.icons.rounded.SkipNext
+import androidx.compose.material.icons.rounded.SkipPrevious
+import androidx.compose.material.icons.rounded.SyncDisabled
+import androidx.compose.material.icons.rounded.Timer
+import androidx.compose.material.icons.rounded.Translate
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LocalTextStyle
@@ -84,6 +84,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.material3.Slider
 import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.mutableFloatStateOf
+import androidx.compose.runtime.mutableIntStateOf
 import androidx.compose.runtime.mutableLongStateOf
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
@@ -192,9 +193,11 @@ fun ModernLyricsPanel(
     onTryAnotherLyricsSource: (() -> Unit)? = null,
     resolvedArtworkUrl: String? = null,
 ) {
+    val playerForeground = LocalPlayerForeground.current
     val track = state.current ?: return
 
     var showShareDialog by rememberSaveable { mutableStateOf(false) }
+    var shareLineIndex by rememberSaveable { mutableIntStateOf(-1) }
     val canShareLyrics = lyricsState is LyricsUiState.Success &&
         !lyricsState.isInstrumental &&
         (lyricsState.lines.any { it.text.isNotBlank() } || !lyricsState.plainLyrics.isNullOrBlank())
@@ -504,8 +507,8 @@ fun ModernLyricsPanel(
                                     ) {
                                         Surface(
                                             shape = CircleShape,
-                                            color = liquidGlassContainerColor(Color.White.copy(alpha = 0.16f)),
-                                            contentColor = Color.White.copy(alpha = 0.92f),
+                                            color = liquidGlassContainerColor(playerForeground.copy(alpha = 0.16f)),
+                                            contentColor = playerForeground.copy(alpha = 0.92f),
                                         ) {
                                             Text(
                                                 text = syncLabel,
@@ -527,11 +530,16 @@ fun ModernLyricsPanel(
                                         subReveal = { subReveal.value },
                                         displayMode = displayMode,
                                         progressFlow = progressFlow,
-                                        progressInitial = progressInitial,
                                         state = state,
                                         player = player,
                                         lyricsOffsetMs = lyricsOffsetMs,
                                         lyricsStyle = lyricsStyle,
+                                        onLongClickLine = if (canShareLyrics) {
+                                            { lineIndex ->
+                                                shareLineIndex = lineIndex
+                                                showShareDialog = true
+                                            }
+                                        } else null,
                                         modifier = Modifier
                                             .weight(1f)
                                             .fillMaxWidth(),
@@ -542,6 +550,12 @@ fun ModernLyricsPanel(
                             ModernPlainLyricsView(
                                 plainLyrics = targetState.plainLyrics,
                                 lyricsFontScale = effectiveFontScale,
+                                onLongClick = if (canShareLyrics) {
+                                    {
+                                        shareLineIndex = -1
+                                        showShareDialog = true
+                                    }
+                                } else null,
                                 modifier = Modifier.fillMaxSize(),
                             )
                         } else {
@@ -602,7 +616,10 @@ fun ModernLyricsPanel(
             secondaryColor = secondaryColor,
             tertiaryColor = tertiaryColor,
             canShareLyrics = canShareLyrics,
-            onShareLyrics = { showShareDialog = true },
+            onShareLyrics = {
+                shareLineIndex = -1
+                showShareDialog = true
+            },
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(horizontal = 16.dp)
@@ -643,17 +660,20 @@ fun ModernLyricsPanel(
                 resolvedArtworkUrl = resolvedArtworkUrl,
             )
             val lines = (lyricsState as? LyricsUiState.Success)?.lines.orEmpty()
-            val activeIndex = if (lines.isNotEmpty()) {
-                activeLineIndex(lines, progressFlow.value.positionMs + lyricsOffsetMs)
-            } else {
-                -1
+            val activeIndex = when {
+                shareLineIndex >= 0 -> shareLineIndex
+                lines.isNotEmpty() -> activeLineIndex(lines, progressFlow.value.positionMs + lyricsOffsetMs)
+                else -> -1
             }
             buildLyricsSnapshot(lyricsState, trackInfo, activeIndex)
         }
         if (snapshot != null) {
             ShareLyricsDialog(
                 snapshot = snapshot,
-                onDismiss = { showShareDialog = false },
+                onDismiss = {
+                    showShareDialog = false
+                    shareLineIndex = -1
+                },
                 primaryColor = primaryColor,
             )
         }
