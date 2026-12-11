@@ -19,7 +19,6 @@ import com.lastwave.app.data.generate.GeneratedTrack
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import java.io.ByteArrayOutputStream
 import java.io.File
 import java.io.IOException
 import javax.inject.Inject
@@ -32,7 +31,7 @@ import javax.inject.Singleton
  * manager either way) and/or opens a system share sheet for it via
  * FileProvider — matching the original's Save + Share export actions.
  */
-private const val MAX_READ_TEXT_BYTES = 16 * 1024 * 1024
+private class FileTooLargeException(message: String) : IllegalArgumentException(message)
 
 @Singleton
 class FileExportHelper @Inject constructor(
@@ -127,8 +126,14 @@ class FileExportHelper @Inject constructor(
         bytes.size.toLong()
     }
 
-    /** Reads raw text content from a SAF Uri on Dispatchers.IO (capped at 16 MB). */
+    /** Reads raw text content from a SAF Uri on Dispatchers.IO with a dynamic heap guard. */
     suspend fun readTextFromUri(uri: Uri): String? = withContext(Dispatchers.IO) {
+        val runtime = Runtime.getRuntime()
+        val usedHeap = (runtime.totalMemory() - runtime.freeMemory()).coerceAtLeast(0L)
+        val freeHeap = (runtime.maxMemory() - usedHeap).coerceAtLeast(32L * 1024 * 1024)
+        // UTF-16 String storage takes ~2 bytes/char; cap at 1/4 of free heap (min 32M chars)
+        // so valid large library backups still fit while multi-hundred-MB files fail cleanly.
+        val maxChars = (freeHeap / 8L).coerceIn(16L * 1024 * 1024, 64L * 1024 * 1024).toInt()
         try {
             runCatching {
                 context.contentResolver.takePersistableUriPermission(
@@ -136,20 +141,33 @@ class FileExportHelper @Inject constructor(
                     Intent.FLAG_GRANT_READ_URI_PERMISSION,
                 )
             }
-            context.contentResolver.openInputStream(uri)?.use { input ->
-                val out = ByteArrayOutputStream()
-                val buf = ByteArray(16 * 1024)
-                var total = 0
-                while (true) {
-                    val read = input.read(buf)
-                    if (read <= 0) break
-                    total += read
-                    if (total > MAX_READ_TEXT_BYTES) return@withContext null
-                    out.write(buf, 0, read)
-                }
-                out.toByteArray().toString(Charsets.UTF_8)
+            val declaredSize = runCatching {
+                context.contentResolver.openAssetFileDescriptor(uri, "r")?.use { it.length }
+            }.getOrNull() ?: -1L
+            if (declaredSize > maxChars.toLong() * 4L) {
+                throw FileTooLargeException("Selected file is too large for available memory.")
             }
-        } catch (e: Exception) {
+            context.contentResolver.openInputStream(uri)?.use { input ->
+                val reader = input.bufferedReader(Charsets.UTF_8)
+                val sb = StringBuilder(
+                    declaredSize.takeIf { it in 1L..(8L * 1024 * 1024) }?.toInt() ?: 8192,
+                )
+                val buf = CharArray(16 * 1024)
+                while (true) {
+                    val read = reader.read(buf)
+                    if (read <= 0) break
+                    if (sb.length + read > maxChars) {
+                        throw FileTooLargeException("Selected file is too large for available memory.")
+                    }
+                    sb.append(buf, 0, read)
+                }
+                sb.toString()
+            }
+        } catch (e: FileTooLargeException) {
+            throw e
+        } catch (_: OutOfMemoryError) {
+            throw FileTooLargeException("Selected file is too large for available memory.")
+        } catch (_: Exception) {
             null
         }
     }
