@@ -243,6 +243,7 @@ class MusicPlaybackService : MediaLibraryService() {
     internal var carBrowseQueueSignature = ""
     @Volatile internal var isPlaybackForeground = false
     @Volatile internal var isServiceDestroyed = false
+    internal val notificationOwnerId = nextNotificationOwnerId()
     internal var artworkRequestKey = ""
     internal var notificationPalette = NotificationPalette.default()
     internal var wavePlaylistShortcuts: List<WavePlaylistShortcut> = emptyList()
@@ -539,7 +540,9 @@ class MusicPlaybackService : MediaLibraryService() {
             }
         }.isSuccess
         isPlaybackForeground = promoted
-        if (!promoted) {
+        if (promoted) {
+            markNotificationOwnerActive(notificationOwnerId)
+        } else {
             android.util.Log.w("MusicPlaybackService", "Foreground promotion refused by system")
         }
         return promoted

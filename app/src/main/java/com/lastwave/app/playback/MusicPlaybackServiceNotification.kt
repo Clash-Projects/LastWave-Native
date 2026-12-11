@@ -77,6 +77,7 @@ import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import java.util.concurrent.atomic.AtomicLong
 import java.util.concurrent.atomic.AtomicReference
 import javax.inject.Inject
 import kotlin.math.abs
@@ -84,18 +85,38 @@ import kotlin.math.abs
 
 import android.app.Service
 
+private data class PendingNotification(
+    val ownerId: Long,
+    val notification: Notification,
+)
+
+private val notificationOwnerCounter = AtomicLong(0L)
 private val notificationMutex = Mutex()
 private val notificationIoScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
-private val pendingNotification = AtomicReference<Notification?>(null)
+private val pendingNotification = AtomicReference<PendingNotification?>(null)
+@Volatile private var lastNotifiedOwnerId = 0L
+
+internal fun nextNotificationOwnerId(): Long = notificationOwnerCounter.incrementAndGet()
+
+internal fun markNotificationOwnerActive(ownerId: Long) {
+    lastNotifiedOwnerId = ownerId
+}
 
 internal fun MusicPlaybackService.cancelNotificationOrdered() {
     notificationSignature = ""
-    pendingNotification.set(null)
+    val ownerId = notificationOwnerId
+    val cur = pendingNotification.get()
+    if (cur?.ownerId == ownerId) {
+        pendingNotification.compareAndSet(cur, null)
+    }
     val appCtx = applicationContext
     notificationIoScope.launch {
         notificationMutex.withLock {
-            if (pendingNotification.get() == null && (isServiceDestroyed || !isPlaybackForeground)) {
+            val currentPending = pendingNotification.get()
+            val ownsActiveNotification = lastNotifiedOwnerId == ownerId || lastNotifiedOwnerId == 0L
+            if (currentPending == null && ownsActiveNotification && (isServiceDestroyed || !isPlaybackForeground)) {
                 runCatching { appCtx.getSystemService(NotificationManager::class.java)?.cancel(NOTIFICATION_ID) }
+                lastNotifiedOwnerId = 0L
             }
         }
     }
@@ -161,14 +182,18 @@ internal fun MusicPlaybackService.publishNotification(state: MusicPlayerState, f
         // Dispatch NotificationManager.notify() off the main thread so slow Binder IPC
         // to NotificationManagerService cannot stall the main looper (LASTWAVE-ANDROID-1R).
         notificationSignature = signature
-        pendingNotification.set(notification)
+        val ownerId = notificationOwnerId
+        pendingNotification.set(PendingNotification(ownerId, notification))
         val appCtx = applicationContext
         notificationIoScope.launch {
             notificationMutex.withLock {
-                val next = pendingNotification.getAndSet(null) ?: return@withLock
+                val next = pendingNotification.get() ?: return@withLock
+                if (next.ownerId != ownerId) return@withLock
+                pendingNotification.compareAndSet(next, null)
                 if (isServiceDestroyed || !isPlaybackForeground) return@withLock
                 runCatching {
-                    appCtx.getSystemService(NotificationManager::class.java)?.notify(NOTIFICATION_ID, next)
+                    lastNotifiedOwnerId = ownerId
+                    appCtx.getSystemService(NotificationManager::class.java)?.notify(NOTIFICATION_ID, next.notification)
                 }.onFailure { error ->
                     // Some OEMs throw from notify() for transient binder failures;
                     // clearing signature allows subsequent state emissions to retry.
