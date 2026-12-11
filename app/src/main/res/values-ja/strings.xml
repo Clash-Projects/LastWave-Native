@@ -462,8 +462,6 @@
     <string name="signal_detail_usb_sysvol_unused">USB 専用 — Android ミキサーボリュームは未使用</string>
     <string name="signal_detail_route_unverified">DAC ルーティングが要求されました。実際の出力ルートは検証されていません</string>
     <string name="signal_detail_exclusive_failed">排他が失敗しました: %1$s — 共有ミキサーを使用しています</string>
-    <string name="settings_bit_perfect_on_detail">DSP はバイパスされます。 USB DAC は専用の usbdevfs を使用します (DAC クロックが一致する場合のみ金色のバッジ)</string>
-    <string name="settings_bit_perfect_off_detail">DSP をバイパスし、USB DAC を使用して、排他的な usbdevfs をデバイスにストリーミングします</string>
     <string name="signal_detail_mixer_src">%1$d Hz → %2$d Hz にリサンプル</string>
     <string name="signal_detail_mixer_unreadable">ミキサーレート読み取り不可</string>
     <string name="signal_detail_no_dac">USB DAC 未接続</string>
@@ -599,10 +597,8 @@
     <string name="badge_mode_direct">直接</string>
     <string name="badge_mode_mixer">ミキサー</string>
     <string name="settings_internal_direct">内部ダイレクト出力</string>
-    <string name="settings_internal_direct_on">Android ミキサー (スピーカー、ジャック、Bluetooth) をバイパスします。 • Bit-Perfect をオンにします。</string>
     <string name="settings_internal_direct_off">オフ • UAPP HiRes Direct と同様、USB DAC なし</string>
     <string name="settings_internal_direct_inactive">オン、ここでは非アクティブ — %1$s</string>
-    <string name="settings_internal_direct_enabled_toast">内部ダイレクト出力オン - Bit-Perfect も有効</string>
     <string name="settings_qualcomm_direct">Direct Qualcomm (実験的)</string>
     <string name="settings_qualcomm_direct_on">Android のプライベート C++ AudioTrack API (DIRECT フラグ、ソースレートで 24 ビット) を使用します。</string>
     <string name="settings_qualcomm_direct_off">Off • Qualcomm direct_pcm_out の実験的なプライベートパス (Android 10+)</string>
@@ -1085,10 +1081,7 @@
     <string name="set_sys_fx_on">外部エフェクトがアクティブ、アプリ内 EQ がバイパス</string>
     <string name="set_sys_fx_off">ドルビー/イコライザーアプリに再生処理を任せる</string>
     <string name="set_clarity_row">%1$s • %2$s</string>
-    <string name="set_usb_title">USB専用出力</string>
     <string name="set_usb_old">Android 10以降が必要です</string>
-    <string name="set_usb_on">usbdevfs を DAC に直接接続します。 • Bit-Perfect がこれを自動的に実行します。</string>
-    <string name="set_usb_off">オフ • USB DAC と Bit-Perfect (またはこのトグル) が必要です</string>
     <string name="set_yt_hist_on">オン • LastWave で聴いた曲 (ロスレスやダウンロードを含む) が YouTube Music の履歴に表示されます。</string>
     <string name="set_yt_hist_off">オフ • LastWave でのリスニングは YouTube Music 履歴から除外されます</string>
     <string name="set_discord_title">Discord Rich Presence</string>
@@ -1132,7 +1125,6 @@
     <string name="toast_yt_off">YouTube Music が切断されました</string>
     <string name="toast_yt_channels_fail">YouTube チャンネルを読み込めませんでした。もう一度試してください。</string>
     <string name="toast_yt_switched">%1$s に切り替え — ライブラリを更新中…</string>
-    <string name="toast_usb_on">USB 排他オン — DAC が許可されている場合、Bit-Perfect は usbdevfs を使用します</string>
     <string name="toast_usb_old">USB専用にはAndroid 10以降が必要です</string>
     <string name="toast_backup_ok">バックアップが正常に保存されました (%1$d KB)</string>
     <string name="toast_backup_fail">バックアップに失敗しました: %1$s</string>
