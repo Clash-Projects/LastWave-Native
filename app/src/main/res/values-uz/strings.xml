@@ -462,8 +462,6 @@
     <string name="signal_detail_usb_sysvol_unused">Eksklyuziv USB — Android miksher tovushi ishlatilmaydi</string>
     <string name="signal_detail_route_unverified">DAC ga yo‘naltirish so‘raldi; haqiqiy chiqish yo‘li tasdiqlanmagan</string>
     <string name="signal_detail_exclusive_failed">Eksklyuziv rejim ishlamadi: %1$s — umumiy miksher ishlatilmoqda</string>
-    <string name="settings_bit_perfect_on_detail">DSP chetlab o‘tiladi; USB DAC qurilmalari eksklyuziv usbdevfs dan foydalanadi (oltin nishon faqat DAC takt chastotasi mos kelganda ko‘rinadi)</string>
-    <string name="settings_bit_perfect_off_detail">DSP ni chetlab o‘tish va USB DAC ulanganda qurilmaga eksklyuziv usbdevfs orqali uzatish</string>
     <string name="signal_detail_mixer_src">Qayta diskretlash: %1$d Hz → %2$d Hz</string>
     <string name="signal_detail_mixer_unreadable">Miksher chastotasini o‘qib bo‘lmaydi</string>
     <string name="signal_detail_no_dac">USB DAC ulanmagan</string>
@@ -600,10 +598,8 @@
     <string name="badge_mode_direct">Bevosita</string>
     <string name="badge_mode_mixer">Mikser</string>
     <string name="settings_internal_direct">Ichki to‘g‘ridan-to‘g‘ri chiqish</string>
-    <string name="settings_internal_direct_on">Android mikserini chetlab o‘tadi (dinamik, ulagich, Bluetooth) • Bit-Perfect rejimini yoqadi</string>
     <string name="settings_internal_direct_off">O‘chiq • USB DAC siz UAPP HiRes Direct kabi</string>
     <string name="settings_internal_direct_inactive">Yoqilgan, bu yerda faol emas — %1$s</string>
-    <string name="settings_internal_direct_enabled_toast">Ichki to‘g‘ridan-to‘g‘ri chiqish yoqildi — Bit-Perfect ham yoqildi</string>
     <string name="settings_qualcomm_direct">To‘g‘ridan-to‘g‘ri Qualcomm (eksperimental)</string>
     <string name="settings_qualcomm_direct_on">Avtomatik zaxira o‘tish bilan Android’ning xususiy C++ AudioTrack API sidan foydalanadi (DIRECT bayrog‘i, manba chastotasida 24-bit)</string>
     <string name="settings_qualcomm_direct_off">O‘chiq • Qualcomm direct_pcm_out uchun eksperimental xususiy yo‘l (Android 10+)</string>
@@ -1086,10 +1082,7 @@
     <string name="set_sys_fx_on">Tashqi effektlar faol • ilova ichidagi EQ chetlab o\'tildi</string>
     <string name="set_sys_fx_off">Dolby / ekvalayzer ilovalariga ijroni qayta ishlashga ruxsat bering</string>
     <string name="set_clarity_row">%1$s • %2$s</string>
-    <string name="set_usb_title">USB eksklyuziv chiqishi</string>
     <string name="set_usb_old">Android 10 yoki undan yangiroq versiyasini talab qiladi</string>
-    <string name="set_usb_on">DAC ga to\'g\'ridan-to\'g\'ri usbdevfs • Bit-Perfect buni avtomatik ravishda amalga oshiradi</string>
-    <string name="set_usb_off">Oʻchiq • USB DAC va Bit-Perfect (yoki bu almashtirish) kerak</string>
     <string name="set_yt_hist_on">• LastWave da tinglagan qoʻshiqlar, jumladan, yoʻqolmagan &amp; yuklab olishlar YouTube Music tarixida paydo boʻladi.</string>
     <string name="set_yt_hist_off">Oʻchiq • LastWave-da tinglash YouTube Music tarixidan tashqarida qoladi</string>
     <string name="set_discord_title">Discord Rich Presence</string>
@@ -1133,7 +1126,6 @@
     <string name="toast_yt_off">YouTube Music uzildi</string>
     <string name="toast_yt_channels_fail">YouTube kanallarini yuklab bo‘lmadi. Iltimos, qayta urinib koʻring.</string>
     <string name="toast_yt_switched">%1$s ga almashtirildi — kutubxona yangilanmoqda…</string>
-    <string name="toast_usb_on">USB eksklyuziv yoqilgan — Bit-Perfect DAC berilganda usbdevf-lardan foydalanadi</string>
     <string name="toast_usb_old">USB eksklyuziv uchun Android 10 yoki undan yangiroq versiya kerak</string>
     <string name="toast_backup_ok">Zaxira nusxasi muvaffaqiyatli saqlandi (%1$d KB)</string>
     <string name="toast_backup_fail">Zaxiralash amalga oshmadi: %1$s</string>
