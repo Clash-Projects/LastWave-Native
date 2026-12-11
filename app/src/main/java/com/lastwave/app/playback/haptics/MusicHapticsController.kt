@@ -51,8 +51,10 @@ class MusicHapticsController @Inject constructor(
     private val powerManager = context.getSystemService(Context.POWER_SERVICE) as? PowerManager
 
     @Volatile private var hapticThreadStarted = false
+    @Volatile private var hapticThread: HandlerThread? = null
     private val hapticHandler: Handler by lazy {
         val thread = HandlerThread("LastWave-MusicHaptics", Thread.NORM_PRIORITY).apply { start() }
+        hapticThread = thread
         hapticThreadStarted = true
         Handler(thread.looper)
     }
@@ -416,9 +418,14 @@ class MusicHapticsController @Inject constructor(
         sessionStabilizeJob?.cancel()
         setDspActive(false)
         releaseHardwareGenerator()
-        runCatching { vibrator?.cancel() }
+        if (vibratorMayBeActive && hapticThreadStarted) {
+            vibratorMayBeActive = false
+            hapticHandler.post { runCatching { vibrator?.cancel() } }
+        }
         runCatching { context.unregisterReceiver(powerSaveReceiver) }
-        hapticThread.quitSafely()
+        if (hapticThreadStarted) {
+            hapticThread?.quitSafely()
+        }
     }
 
     private companion object {
