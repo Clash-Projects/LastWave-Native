@@ -23,7 +23,10 @@ import com.lastwave.app.playback.MusicPlayer
 
 @Composable
 internal fun TvPlayerCastDialog(player: MusicPlayer, onDismiss: () -> Unit) {
-    val available = remember(player) { player.initializeCast() }
+    var available by remember(player) { mutableStateOf(player.isCastInitialized) }
+    LaunchedEffect(player) {
+        if (!available) available = player.initializeCastAsync()
+    }
     var routeButton by remember { mutableStateOf<MediaRouteButton?>(null) }
     TvPlayerDialog("Cast audio", onDismiss) {
         item {

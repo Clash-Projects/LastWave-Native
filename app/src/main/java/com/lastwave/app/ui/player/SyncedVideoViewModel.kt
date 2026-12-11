@@ -214,6 +214,7 @@ class SyncedVideoViewModel @Inject constructor(
 
     private var currentKey: String? = null
     private var loadJob: kotlinx.coroutines.Job? = null
+    private var preloadJob: kotlinx.coroutines.Job? = null
     private var openedAwaitingLoad = false
 
     /** Shared HTTP factory for video streams – reused across cover and fullscreen players. */
@@ -244,7 +245,10 @@ class SyncedVideoViewModel @Inject constructor(
         openedAwaitingLoad = active
         _isVideoActive.value = active
         if (active) {
-            videoPrefs.edit().putLong(PREF_VIDEO_LAST_USED_MS, System.currentTimeMillis()).apply()
+            val nowMs = System.currentTimeMillis()
+            viewModelScope.launch(kotlinx.coroutines.Dispatchers.IO) {
+                videoPrefs.edit().putLong(PREF_VIDEO_LAST_USED_MS, nowMs).apply()
+            }
             startAlignmentIfNeeded()
         }
     }
@@ -265,11 +269,20 @@ class SyncedVideoViewModel @Inject constructor(
 
     /** Readies the video before the tap, only for people likely to want one. */
     fun preloadVideo(title: String, artist: String, videoId: String?, durationMs: Long? = null) {
-        val lastUsedMs = videoPrefs.getLong(PREF_VIDEO_LAST_USED_MS, -1L).takeIf { it >= 0L }
-        val batterySaverOn = appContext.getSystemService(android.os.PowerManager::class.java)?.isPowerSaveMode == true
-        val preload = shouldPreloadVideo(lastUsedMs, System.currentTimeMillis(), batterySaverOn)
-        Log.i(TAG, "Preload ${if (preload) "started" else "skipped"} for '$title' (lastUsed=$lastUsedMs batterySaver=$batterySaverOn)")
-        if (preload) loadVideo(title, artist, videoId, durationMs)
+        preloadJob?.cancel()
+        preloadJob = viewModelScope.launch(kotlinx.coroutines.Dispatchers.IO) {
+            val lastUsedMs = videoPrefs.getLong(PREF_VIDEO_LAST_USED_MS, -1L).takeIf { it >= 0L }
+            val batterySaverOn = appContext.getSystemService(android.os.PowerManager::class.java)?.isPowerSaveMode == true
+            val preload = shouldPreloadVideo(lastUsedMs, System.currentTimeMillis(), batterySaverOn)
+            Log.i(TAG, "Preload ${if (preload) "started" else "skipped"} for '$title' (lastUsed=$lastUsedMs batterySaver=$batterySaverOn)")
+            if (preload) {
+                kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Main) {
+                    if (kotlin.coroutines.coroutineContext[kotlinx.coroutines.Job]?.isActive == true) {
+                        loadVideo(title, artist, videoId, durationMs)
+                    }
+                }
+            }
+        }
     }
 
     /** Downloads a few MB, so it waits for an open video unless the network is unmetered. */
@@ -293,6 +306,7 @@ class SyncedVideoViewModel @Inject constructor(
     }
 
     fun loadVideo(title: String, artist: String, videoId: String?, durationMs: Long? = null) {
+        preloadJob?.cancel()
         val selectedVideoId = savedVideoOverride(title, artist)
         val key = videoRequestKey(title, artist, videoId, durationMs, selectedVideoId)
         // The video view only calls this once shown, so opening it on a new song also

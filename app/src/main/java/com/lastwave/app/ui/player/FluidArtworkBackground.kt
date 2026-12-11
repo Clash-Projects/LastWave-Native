@@ -196,7 +196,7 @@ private val textureCache = LinkedHashMap<String, Bitmap>()
 internal suspend fun loadTexture(context: Context, url: String, preBlur: Boolean = false): Bitmap? = withContext(Dispatchers.IO) {
     val cacheKey = if (preBlur) "$url-preblurred" else url
     synchronized(textureCache) {
-        textureCache.remove(cacheKey)?.also { textureCache[cacheKey] = it }
+        textureCache.remove(cacheKey)?.takeUnless { it.isRecycled }?.also { textureCache[cacheKey] = it }
     }?.let { return@withContext it }
 
     val request = ImageRequest.Builder(context)
@@ -206,7 +206,9 @@ internal suspend fun loadTexture(context: Context, url: String, preBlur: Boolean
         .build()
     val loader = context.imageLoader
     val result = runCatching { loader.execute(request) }.getOrNull()
-    var bitmap = ((result as? SuccessResult)?.drawable as? BitmapDrawable)?.bitmap ?: return@withContext null
+    var bitmap = ((result as? SuccessResult)?.drawable as? BitmapDrawable)?.bitmap
+        ?.takeUnless { it.isRecycled }
+        ?: return@withContext null
 
     if (preBlur) {
         bitmap = FastBlur.blurArtwork(bitmap, radius = 18, maxDimension = 64)

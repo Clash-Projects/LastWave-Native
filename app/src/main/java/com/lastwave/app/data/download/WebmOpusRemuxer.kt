@@ -127,16 +127,29 @@ internal object WebmOpusRemuxer {
                 }
 
                 while (true) {
-                    val reportedSize = extractor.sampleSize
-                    if (reportedSize < 0L) break
-                    if (reportedSize > MAX_PACKET_BYTES) {
-                        throw IllegalArgumentException("Opus packet is unexpectedly large: $reportedSize bytes")
+                    val reportedSize = if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.P) {
+                        extractor.sampleSize
+                    } else {
+                        null
                     }
-                    if (reportedSize > sampleBuffer.capacity()) {
-                        sampleBuffer = ByteBuffer.allocateDirect(reportedSize.toInt())
+                    if (reportedSize != null) {
+                        if (reportedSize < 0L) break
+                        if (reportedSize > MAX_PACKET_BYTES) {
+                            throw IllegalArgumentException("Opus packet is unexpectedly large: $reportedSize bytes")
+                        }
+                        if (reportedSize > sampleBuffer.capacity()) {
+                            sampleBuffer = ByteBuffer.allocateDirect(reportedSize.toInt())
+                        }
                     }
-                    sampleBuffer.clear()
-                    val read = extractor.readSampleData(sampleBuffer, 0)
+                    val read = try {
+                        sampleBuffer.clear()
+                        extractor.readSampleData(sampleBuffer, 0)
+                    } catch (tooSmall: IllegalArgumentException) {
+                        // MediaExtractor.getSampleSize() was added in API 28; grow on demand on older Android.
+                        if (reportedSize != null || sampleBuffer.capacity() >= MAX_PACKET_BYTES) throw tooSmall
+                        sampleBuffer = ByteBuffer.allocateDirect((sampleBuffer.capacity() * 2).coerceAtMost(MAX_PACKET_BYTES))
+                        continue
+                    }
                     if (read < 0) break
                     if (read == 0) {
                         if (!extractor.advance()) break
