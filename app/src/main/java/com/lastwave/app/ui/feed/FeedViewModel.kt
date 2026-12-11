@@ -33,6 +33,7 @@ import com.lastwave.app.data.ytmusic.YtMusicAuthManager
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.withContext
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
@@ -462,18 +463,25 @@ class FeedViewModel @Inject constructor(
 
         chipJob = viewModelScope.launch(Dispatchers.IO) {
             try {
-                val session = if (isMusicChip) {
-                    MusicRecommendationSession(
-                        api = innerTube,
-                        chip = chip,
-                        previouslyShown = discoverRepository.shownRecommendationKeys(),
-                        batchSize = 12,
-                    ).also { created ->
-                        ensureActive()
-                        if (requestGeneration != currentGen || _uiState.value.selectedChip != chip) return@launch
-                        musicSession = created
-                    }
-                } else null
+                    val session = if (isMusicChip) {
+                        val created = MusicRecommendationSession(
+                            api = innerTube,
+                            chip = chip,
+                            previouslyShown = discoverRepository.shownRecommendationKeys(),
+                            batchSize = 12,
+                        )
+                        val assigned = withContext(Dispatchers.Main.immediate) {
+                            ensureActive()
+                            if (requestGeneration != currentGen || _uiState.value.selectedChip != chip) {
+                                false
+                            } else {
+                                musicSession = created
+                                true
+                            }
+                        }
+                        if (!assigned) return@launch
+                        created
+                    } else null
                 if (session != null) {
                     val cachedHome = _uiState.value.feedData.takeIf {
                         !refreshing && chip.params.isNullOrBlank() && chip.browseId.isNullOrBlank() && it.nativeShelves.isNotEmpty()
