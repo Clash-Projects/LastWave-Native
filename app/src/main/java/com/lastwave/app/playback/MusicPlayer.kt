@@ -275,8 +275,10 @@ class MusicPlayer @Inject constructor(
     }
     internal var castPlayback: com.lastwave.app.playback.cast.CastPlayback? = null
     internal val isCasting: Boolean get() = castPlayback?.active == true || _state.value.isCasting
+    val isCastInitialized: Boolean get() = castPlayback != null
 
     fun initializeCast(): Boolean = initializeCastImpl()
+    suspend fun initializeCastAsync(): Boolean = initializeCastAsyncImpl()
     fun requestUsbPermission() = usbDacMonitor.requestPermission()
 
     /** Re-engage Exclusive USB mode when a permitted USB DAC is attached. */
