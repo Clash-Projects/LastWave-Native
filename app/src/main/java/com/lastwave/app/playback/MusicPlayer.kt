@@ -483,6 +483,8 @@ class MusicPlayer @Inject constructor(
     private var inaudibleSinceMs = 0L
     private var lastAdvancingPositionMs = -1L
     private var lastMusicActiveCheckMs = 0L
+    private var usbSilentSinceMs = 0L
+    private var lastUsbFramesWritten = -1L
     @Volatile
     private var cachedMusicActive = true
     private val musicActiveRefreshInFlight = java.util.concurrent.atomic.AtomicBoolean(false)
@@ -2333,6 +2335,7 @@ class MusicPlayer @Inject constructor(
                         // currentPosition read froze the seek bar after the
                         // first buffer and left drift on "measuringâ€¦".
                         publishExclusiveDrift()
+                        checkExclusiveUsbStall(SystemClock.elapsedRealtime(), usbAlive)
                         cadenceMs = if (exclusiveUsbOutput.isPaused()) 250L else 60L
                     } else if (isCasting) {
                         val remaining = sleepTimerDeadlineMs?.minus(SystemClock.elapsedRealtime())
@@ -5705,6 +5708,45 @@ class MusicPlayer @Inject constructor(
         lastAdvancingPositionMs = -1L
         lastMusicActiveCheckMs = 0L
         cachedMusicActive = true
+        usbSilentSinceMs = 0L
+        lastUsbFramesWritten = -1L
+    }
+
+    /**
+     * Silence watchdog for the exclusive USB branch, which cannot call
+     * [updateRenderStallWatchdog] without contending on ExoPlayer's lock.
+     */
+    @MainThread
+    private fun checkExclusiveUsbStall(nowMs: Long, usbAlive: Boolean) {
+        val snapshot = _state.value
+        val monitor = bitPerfectEnabled &&
+            snapshot.current != null &&
+            snapshot.isPlaying &&
+            !snapshot.isBuffering &&
+            snapshot.error == null &&
+            !exclusiveUsbOutput.isPaused() &&
+            playRequest?.isActive != true &&
+            unavailableSkipJob?.isActive != true
+        if (!monitor) {
+            usbSilentSinceMs = 0L
+            lastUsbFramesWritten = -1L
+            return
+        }
+        val frames = exclusiveUsbOutput.framesWritten()
+        val progressed = usbAlive || (lastUsbFramesWritten >= 0L && frames != lastUsbFramesWritten)
+        lastUsbFramesWritten = frames
+        if (progressed) {
+            usbSilentSinceMs = 0L
+            return
+        }
+        if (usbSilentSinceMs == 0L) {
+            usbSilentSinceMs = nowMs
+            return
+        }
+        if (nowMs - usbSilentSinceMs < INAUDIBLE_TIMEOUT_MS) return
+        usbSilentSinceMs = 0L
+        lastUsbFramesWritten = -1L
+        fallBackFromBitPerfectOutput(snapshot.positionMs.coerceAtLeast(0L))
     }
 
     /**

@@ -339,6 +339,7 @@ class UacFeatureVolume(
     private fun parseFeatureUnitTopology(): Pair<List<Int>, List<Int>> {
         val raw = connection.rawDescriptors ?: return Pair(emptyList(), emptyList())
         val allFeatureUnits = mutableListOf<Int>()
+        val inputTerminals = mutableMapOf<Int, Int>() // terminalId -> wTerminalType
         val outputTerminals = mutableListOf<Pair<Int, Int>>() // Pair(terminalType, sourceId)
         val unitSources = mutableMapOf<Int, List<Int>>() // unitId -> upstream unit/terminal IDs
 
@@ -357,7 +358,13 @@ class UacFeatureVolume(
                 val subtype = raw[i + 2].toInt() and 0xFF
                 val unitId = raw[i + 3].toInt() and 0xFF
                 when (subtype) {
-                    AC_HEADER_SUBTYPE, INPUT_TERMINAL_SUBTYPE -> Unit // no upstream audio unit
+                    AC_HEADER_SUBTYPE -> Unit // no upstream audio unit
+                    INPUT_TERMINAL_SUBTYPE -> {
+                        if (length >= 6) {
+                            val termType = (raw[i + 4].toInt() and 0xFF) or ((raw[i + 5].toInt() and 0xFF) shl 8)
+                            inputTerminals[unitId] = termType
+                        }
+                    }
                     FEATURE_UNIT_SUBTYPE -> {
                         allFeatureUnits += unitId
                         if (length >= 5) {
@@ -390,29 +397,60 @@ class UacFeatureVolume(
             i += length
         }
 
+        fun collectUpstreamFus(startSrcId: Int): List<Int> {
+            val found = mutableListOf<Int>()
+            val queue = ArrayDeque<Int>()
+            val visited = mutableSetOf<Int>()
+            queue.addLast(startSrcId)
+            while (queue.isNotEmpty()) {
+                val curr = queue.removeFirst()
+                if (!visited.add(curr)) continue
+                if (curr in allFeatureUnits) {
+                    found += curr
+                    continue
+                }
+                unitSources[curr]?.forEach { queue.addLast(it) }
+            }
+            return found
+        }
+
+        fun feedsFromHostPlayback(fuId: Int): Boolean {
+            val queue = ArrayDeque<Int>()
+            val visited = mutableSetOf<Int>()
+            queue.addLast(fuId)
+            while (queue.isNotEmpty()) {
+                val curr = queue.removeFirst()
+                if (!visited.add(curr)) continue
+                // Input Terminal 0x0101 is USB Streaming (playback audio from host -> DAC).
+                if (inputTerminals[curr] == USB_STREAMING_TERMINAL_TYPE) return true
+                unitSources[curr]?.forEach { queue.addLast(it) }
+            }
+            return false
+        }
+
         // Trace backwards from playback-capable Output Terminals:
         // 0x03xx Speaker/Headphones, 0x04xx Bidirectional Headset/Handset,
-        // 0x06xx External Audio (Line Connector / S/PDIF / Digital Out).
+        // 0x06xx External Audio (Line Connector / S/PDIF / Digital Out),
+        // while tracking capture FUs upstream of 0x0101 USB Streaming OUT (mic path).
         val playbackFus = mutableListOf<Int>()
+        val captureFus = mutableSetOf<Int>()
         for ((termType, srcId) in outputTerminals) {
             val highByte = termType and 0xFF00
-            if (highByte == 0x0300 || highByte == 0x0400 || highByte == 0x0600) {
-                val queue = ArrayDeque<Int>()
-                val visited = mutableSetOf<Int>()
-                queue.addLast(srcId)
-                while (queue.isNotEmpty()) {
-                    val curr = queue.removeFirst()
-                    if (!visited.add(curr)) continue
-                    if (curr in allFeatureUnits) {
-                        playbackFus += curr
-                        continue
-                    }
-                    unitSources[curr]?.forEach { queue.addLast(it) }
-                }
+            if (termType == USB_STREAMING_TERMINAL_TYPE) {
+                captureFus += collectUpstreamFus(srcId)
+            } else if (highByte == 0x0300 || highByte == 0x0400 || highByte == 0x0600) {
+                playbackFus += collectUpstreamFus(srcId)
             }
         }
 
-        return Pair(playbackFus.distinct(), allFeatureUnits.distinct())
+        // Only consider non-capture FUs fed from host USB Streaming (0x0101) IN as playback-safe.
+        val verifiedPlaybackFus = playbackFus.ifEmpty {
+            allFeatureUnits.filter { it !in captureFus && feedsFromHostPlayback(it) }
+        }
+        val safeAllFus = allFeatureUnits.filter { it !in captureFus && (it in playbackFus || feedsFromHostPlayback(it)) }
+            .ifEmpty { verifiedPlaybackFus }
+
+        return Pair(verifiedPlaybackFus.distinct(), safeAllFus.distinct())
     }
 
     companion object {
@@ -423,6 +461,7 @@ class UacFeatureVolume(
         const val MIXER_UNIT_SUBTYPE = 0x04
         const val SELECTOR_UNIT_SUBTYPE = 0x05
         const val FEATURE_UNIT_SUBTYPE = 0x06
+        const val USB_STREAMING_TERMINAL_TYPE = 0x0101
         const val VOLUME_WVALUE = 0x0200
         const val MUTE_WVALUE = 0x0100
         const val TIMEOUT_MS = 80

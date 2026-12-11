@@ -456,7 +456,9 @@ class CsvPlaylistImporter @Inject constructor(
         val hasHeader = first.size >= 2 &&
             !first.any { it.trim().all(Char::isDigit) && it.trim().isNotEmpty() } &&
             (titleIndex >= 0 || artistIndex >= 0 || albumIndex >= 0 || urlIndex >= 0)
-        if (first.size == 1 && !hasHeader) return cleanedLines.map(::parseTextTrack)
+        if (first.size == 1 && !hasHeader) {
+            return cleanedText.lineSequence().map(::parseTextTrack).toList()
+        }
 
         val titleColumn = if (hasHeader && titleIndex >= 0) {
             titleIndex
