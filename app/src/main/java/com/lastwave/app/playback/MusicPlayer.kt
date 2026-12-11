@@ -5045,7 +5045,9 @@ class MusicPlayer @Inject constructor(
                 if (count <= 0) break
                 remaining -= count
             }
-        } catch (_: java.io.IOException) {
+        } catch (error: CancellationException) {
+            throw error
+        } catch (_: Exception) {
             // A speculative prefix may fail while the stream remains usable.
         } finally {
             runCatching { source.close() }
