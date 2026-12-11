@@ -462,8 +462,6 @@
     <string name="signal_detail_usb_sysvol_unused">USB độc quyền — không dùng âm lượng bộ trộn Android</string>
     <string name="signal_detail_route_unverified">Đã yêu cầu định tuyến DAC; chưa xác minh đường đầu ra thực tế</string>
     <string name="signal_detail_exclusive_failed">Chế độ độc quyền thất bại: %1$s — dùng bộ trộn chung</string>
-    <string name="settings_bit_perfect_on_detail">Bỏ qua DSP; DAC USB dùng usbdevfs độc quyền (chỉ hiện huy hiệu vàng khi xung nhịp DAC khớp)</string>
-    <string name="settings_bit_perfect_off_detail">Bỏ qua DSP và, với DAC USB, truyền độc quyền qua usbdevfs đến thiết bị</string>
     <string name="signal_detail_mixer_src">Lấy mẫu lại %1$d Hz → %2$d Hz</string>
     <string name="signal_detail_mixer_unreadable">Không đọc được tần số bộ trộn</string>
     <string name="signal_detail_no_dac">Chưa kết nối DAC USB</string>
@@ -599,10 +597,8 @@
     <string name="badge_mode_direct">Trực tiếp</string>
     <string name="badge_mode_mixer">Bộ trộn</string>
     <string name="settings_internal_direct">Đầu ra trực tiếp nội bộ</string>
-    <string name="settings_internal_direct_on">Bỏ qua bộ trộn Android (loa, giắc cắm, Bluetooth) • đồng thời bật Bit-Perfect</string>
     <string name="settings_internal_direct_off">Tắt • Giống UAPP HiRes Direct, không cần DAC USB</string>
     <string name="settings_internal_direct_inactive">Đã bật, không hoạt động ở đây — %1$s</string>
-    <string name="settings_internal_direct_enabled_toast">Đã bật đầu ra trực tiếp nội bộ — Bit-Perfect cũng được bật</string>
     <string name="settings_qualcomm_direct">Qualcomm trực tiếp (thử nghiệm)</string>
     <string name="settings_qualcomm_direct_on">Sử dụng API AudioTrack C++ riêng tư của Android (cờ DIRECT, 24-bit ở tần số gốc) với dự phòng tự động</string>
     <string name="settings_qualcomm_direct_off">Tắt • Đường dẫn riêng tư thử nghiệm cho Qualcomm direct_pcm_out (Android 10+)</string>
@@ -1085,10 +1081,7 @@
     <string name="set_sys_fx_on">Hiệu ứng bên ngoài đang bật • bỏ qua EQ trong ứng dụng</string>
     <string name="set_sys_fx_off">Để Dolby / ứng dụng equalizer xử lý âm thanh phát</string>
     <string name="set_clarity_row">%1$s • %2$s</string>
-    <string name="set_usb_title">Đầu ra USB độc quyền</string>
     <string name="set_usb_old">Yêu cầu Android 10 trở lên</string>
-    <string name="set_usb_on">usbdevfs trực tiếp đến DAC • Bit-Perfect tự động kích hoạt chế độ này</string>
-    <string name="set_usb_off">Tắt • Cần DAC USB và Bit-Perfect (hoặc bật mục này)</string>
     <string name="set_yt_hist_on">Bật • các bài bạn nghe trong LastWave, kể cả lossless &amp; bản tải xuống, sẽ xuất hiện trong lịch sử YouTube Music</string>
     <string name="set_yt_hist_off">Tắt • việc nghe trong LastWave không xuất hiện trong lịch sử YouTube Music</string>
     <string name="set_discord_title">Discord Rich Presence</string>
@@ -1132,7 +1125,6 @@
     <string name="toast_yt_off">Đã ngắt kết nối YouTube Music</string>
     <string name="toast_yt_channels_fail">Không thể tải các kênh YouTube. Vui lòng thử lại.</string>
     <string name="toast_yt_switched">Đã chuyển sang %1$s — đang làm mới thư viện…</string>
-    <string name="toast_usb_on">Đã bật USB độc quyền — Bit-Perfect sẽ dùng usbdevfs khi DAC được cấp quyền</string>
     <string name="toast_usb_old">USB độc quyền yêu cầu Android 10 trở lên</string>
     <string name="toast_backup_ok">Đã lưu sao lưu thành công (%1$d KB)</string>
     <string name="toast_backup_fail">Sao lưu thất bại: %1$s</string>
