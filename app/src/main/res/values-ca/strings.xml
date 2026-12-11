@@ -462,8 +462,6 @@
     <string name="signal_detail_usb_sysvol_unused">USB exclusiu — volum del mesclador d\'Android no utilitzat</string>
     <string name="signal_detail_route_unverified">Encaminament al DAC sol·licitat; la ruta de sortida real no està verificada</string>
     <string name="signal_detail_exclusive_failed">Ha fallat el mode exclusiu: %1$s — s\'utilitza el mesclador compartit</string>
-    <string name="settings_bit_perfect_on_detail">DSP omès; els DAC USB utilitzen usbdevfs exclusiu (insígnia daurada només quan coincideix el rellotge del DAC)</string>
-    <string name="settings_bit_perfect_off_detail">Omet el DSP i, amb un DAC USB, transmet usbdevfs exclusiu al dispositiu</string>
     <string name="signal_detail_mixer_src">Remostreja %1$d Hz → %2$d Hz</string>
     <string name="signal_detail_mixer_unreadable">Freqüència del mesclador il·legible</string>
     <string name="signal_detail_no_dac">Cap DAC USB connectat</string>
@@ -600,10 +598,8 @@
     <string name="badge_mode_direct">Directe</string>
     <string name="badge_mode_mixer">Mesclador</string>
     <string name="settings_internal_direct">Sortida directa interna</string>
-    <string name="settings_internal_direct_on">Omet el mesclador d\'Android (altaveu, connector, Bluetooth) • activa Bit-Perfect</string>
     <string name="settings_internal_direct_off">Desactivat • Com UAPP HiRes Direct, sense un DAC USB</string>
     <string name="settings_internal_direct_inactive">Activat, inactiu aquí — %1$s</string>
-    <string name="settings_internal_direct_enabled_toast">Sortida directa interna activada — també s\'ha activat Bit-Perfect</string>
     <string name="settings_qualcomm_direct">Qualcomm directe (experimental)</string>
     <string name="settings_qualcomm_direct_on">Utilitza l\'API privada C++ AudioTrack d\'Android (marca DIRECT, 24 bits a freqüència d\'origen) amb alternativa automàtica</string>
     <string name="settings_qualcomm_direct_off">Desactivat • Camí privat experimental per a Qualcomm direct_pcm_out (Android 10+)</string>
@@ -1086,10 +1082,7 @@
     <string name="set_sys_fx_on">Efectes externs actius • EQ de l\'aplicació omès</string>
     <string name="set_sys_fx_off">Permet que Dolby o aplicacions d\'equalitzador processin la reproducció</string>
     <string name="set_clarity_row">%1$s • %2$s</string>
-    <string name="set_usb_title">Sortida USB exclusiva</string>
     <string name="set_usb_old">Requereix Android 10 o posterior</string>
-    <string name="set_usb_on">usbdevfs directe al DAC • Bit-Perfect l\'activa automàticament</string>
-    <string name="set_usb_off">Desactivat • Requereix un USB DAC i Bit-Perfect (o aquest interruptor)</string>
     <string name="set_yt_hist_on">Activat • les cançons que escoltes a LastWave, inclosos àudio sense pèrdua &amp; baixades, apareixen al teu historial de YouTube Music</string>
     <string name="set_yt_hist_off">Desactivat • el que escoltes a LastWave no s\'afegeix al teu historial de YouTube Music</string>
     <string name="set_discord_title">Discord Rich Presence</string>
@@ -1133,7 +1126,6 @@
     <string name="toast_yt_off">YouTube Music desconnectat</string>
     <string name="toast_yt_channels_fail">No s\'han pogut carregar els canals de YouTube. Torna-ho a provar.</string>
     <string name="toast_yt_switched">Canviat a %1$s — s\'està actualitzant la biblioteca…</string>
-    <string name="toast_usb_on">Mode USB exclusiu activat — Bit-Perfect utilitzarà usbdevfs quan es concedeixi accés a un DAC</string>
     <string name="toast_usb_old">El mode USB exclusiu requereix Android 10 o posterior</string>
     <string name="toast_backup_ok">Còpia de seguretat desada correctament (%1$d KB)</string>
     <string name="toast_backup_fail">Error en fer la còpia de seguretat: %1$s</string>
