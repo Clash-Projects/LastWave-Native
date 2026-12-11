@@ -61,11 +61,11 @@
     <string name="settings_language_system">システムのデフォルト</string>
     <string name="settings_language_system_sub">デバイスの言語に従う</string>
     <string name="settings_language_applied">言語を適用しました</string>
-    <string name="settings_section_youtube">YouTube音楽</string>
+    <string name="settings_section_youtube">YouTube Music</string>
     <string name="playback_vpn_youtube_login_required">VPN 再生には接続済みの YouTube Music アカウントが必要です。設定からサインインしてもう一度お試しください。</string>
     <string name="settings_connect_yt">YouTube Music に接続</string>
     <string name="settings_connect_yt_sub">ログインしてすべてのプレイリストを表示・同期</string>
-    <string name="settings_cookie_login">YouTube音楽のクッキーログイン</string>
+    <string name="settings_cookie_login">YouTube MusicのCookieログイン</string>
     <string name="settings_cookie_login_sub">エクスポートされたセッションCookieでサインイン</string>
     <string name="cookie_login_instructions">music.youtube.com（生のクッキーヘッダー、Netscape cookies.txt、または JSON 配列）からセッションクッキーを貼り付けます。SAPISIDまたは__Secure-3PAPISIDを含む必要があります。</string>
     <string name="cookie_login_placeholder">SID=...; __Secure-3PAPISID=...; SAPISID=...</string>
@@ -85,7 +85,7 @@
     <string name="settings_downloads_sub_structured_custom">%1$d 曲 • %2$s • %3$s • %4$s</string>
     <string name="settings_downloads_empty">オフライン曲がありません</string>
     <string name="settings_connectors">コネクタ</string>
-    <string name="settings_connectors_sub">YouTube音楽、Spotifyは &amp; Scrobblers</string>
+    <string name="settings_connectors_sub">YouTube Music、Spotify &amp; Scrobblers</string>
     <string name="settings_modules_title">プロバイダーモジュール</string>
     <string name="settings_modules_sub">アドオンと一緒にクエリされる追加のソース</string>
     <string name="settings_modules_query_title">再生中にモジュールをクエリする</string>
@@ -785,7 +785,7 @@
     <string name="pd_play">遊ぶ</string>
     <string name="pd_playing">遊ぶ</string>
     <string name="pd_yt_subtitle">%1$s 曲 • YouTube Music</string>
-    <string name="pd_yt_only">YouTube音楽</string>
+    <string name="pd_yt_only">YouTube Music</string>
     <string name="pd_subtitle_local">%1$d 曲 • %2$s</string>
     <string name="pd_track_count">%1$d トラック</string>
     <string name="pd_tracks_label">トラック</string>
@@ -1091,7 +1091,7 @@
     <string name="set_usb_off">オフ • USB DAC と Bit-Perfect (またはこのトグル) が必要です</string>
     <string name="set_yt_hist_on">オン • LastWave で聴いた曲 (ロスレスやダウンロードを含む) が YouTube Music の履歴に表示されます。</string>
     <string name="set_yt_hist_off">オフ • LastWave でのリスニングは YouTube Music 履歴から除外されます</string>
-    <string name="set_discord_title">Discord のリッチなプレゼンス</string>
+    <string name="set_discord_title">Discord Rich Presence</string>
     <string name="set_discord_on">オン • トラック、品質、カバーが Discord プロフィールに表示されます</string>
     <string name="set_discord_off">オフ • LastWave は Discord プロフィールから除外されます</string>
     <string name="set_discord_paused_title">一時停止時に表示</string>
@@ -1223,7 +1223,7 @@
     <string name="ytimp_title">プレイリストをインポートする</string>
     <string name="ytimp_sub">YouTube Music、リンクと CSV ファイル</string>
     <string name="ytimp_tab_library">あなたのライブラリ</string>
-    <string name="ytimp_tab_search">YouTube音楽</string>
+    <string name="ytimp_tab_search">YouTube Music</string>
     <string name="ytimp_tab_link">直接リンク</string>
     <string name="ytimp_tab_csv">CSVファイル</string>
     <string name="ytimp_select_all">すべて選択</string>
@@ -1416,7 +1416,7 @@
     <string name="settings_podcasts_sub_on">ポッドキャストの棚、表示ページ、エピソード検索を表示</string>
     <string name="settings_podcasts_sub_off">Podcast は非表示です。保存された進行状況は保持されます</string>
     <string name="podcasts_title">ポッドキャスト</string>
-    <string name="podcasts_subtitle">YouTube音楽の番組とエピソード</string>
+    <string name="podcasts_subtitle">YouTube Musicの番組とエピソード</string>
     <string name="podcasts_search_hint">エピソードを検索</string>
     <string name="podcasts_search_empty">エピソードが見つかりません</string>
     <string name="podcasts_searching">Searching episodes…</string>
@@ -1500,7 +1500,7 @@
     <string name="settings_recommendations_sub_disconnected">YouTube Music • Spotify を連携すると Spotify からおすすめを生成します</string>
     <string name="settings_recommendations_dialog_desc">ホーム、ラジオ、見つける、ミックスのおすすめ曲を選択します。どちらを選んでも再生は YouTube Music で行われます。</string>
     <string name="settings_recommendations_connect_first">先に Spotify を連携してください</string>
-    <string name="recommendation_source_yt_music">YouTube音楽</string>
+    <string name="recommendation_source_yt_music">YouTube Music</string>
     <string name="recommendation_source_yt_music_sub">YouTube Music によるおすすめ</string>
     <string name="recommendation_source_spotify">Spotify</string>
     <string name="recommendation_source_spotify_sub">Spotify によるおすすめ、YouTube Music で再生</string>
