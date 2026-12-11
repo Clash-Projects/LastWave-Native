@@ -462,8 +462,6 @@
     <string name="signal_detail_usb_sysvol_unused">Wyłącznie USB — nieużywana głośność miksera Androida</string>
     <string name="signal_detail_route_unverified">Żądana trasa DAC; rzeczywista trasa wyjścia nie jest weryfikowana</string>
     <string name="signal_detail_exclusive_failed">Ekskluzywne nie powiodło się: %1$s — przy użyciu wspólnego miksera</string>
-    <string name="settings_bit_perfect_on_detail">Pominięto DSP; USB DAC używają ekskluzywnych usbdevf (złota odznaka tylko wtedy, gdy zegar DAC pasuje)</string>
-    <string name="settings_bit_perfect_off_detail">Obejmij DSP i, za pomocą USB DAC, strumień ekskluzywny usbdevf na urządzenie</string>
     <string name="signal_detail_mixer_src">Wznów %1$d Hz → %2$d Hz</string>
     <string name="signal_detail_mixer_unreadable">Prędkość miksera nieczytelna</string>
     <string name="signal_detail_no_dac">Brak podłączenia USB DAC</string>
@@ -602,10 +600,8 @@
     <string name="badge_mode_direct">Bezpośredni</string>
     <string name="badge_mode_mixer">Mieszacz</string>
     <string name="settings_internal_direct">Wewnętrzne bezpośrednie wyjście</string>
-    <string name="settings_internal_direct_on">Obejmie mikser Androida (głośnik, kurz, Bluetooth) • włącza Bit-Perfect</string>
     <string name="settings_internal_direct_off">Wyłącz • Polub UAPP HiRes Direct, bez USB DAC</string>
     <string name="settings_internal_direct_inactive">Włączone, nieaktywne tutaj — %1$s</string>
-    <string name="settings_internal_direct_enabled_toast">Wewnętrzne wyjście bezpośrednie włączone — również włączone Bit-Perfect</string>
     <string name="settings_qualcomm_direct">Bezpośredni Qualcomm (eksperymentalny)</string>
     <string name="settings_qualcomm_direct_on">Używa prywatnego API C++ AudioTrack Androida (DIRECT flag, 24-bitowe przy szybkości źródłowej) z automatyczną rezerwą awaryjną</string>
     <string name="settings_qualcomm_direct_off">Wył. • Eksperymentalna prywatna ścieżka dla Qualcomm direct_pcm_out (Android 10+)</string>
@@ -1088,10 +1084,7 @@
     <string name="set_sys_fx_on">Efekty zewnętrzne aktywne • w aplikacji EQ ominięto</string>
     <string name="set_sys_fx_off">Pozwól aplikacji Dolby / equalizer procesowi odtwarzania</string>
     <string name="set_clarity_row">%1$s • %2$s</string>
-    <string name="set_usb_title">Ekskluzywne wyjście USB</string>
     <string name="set_usb_old">Wymaga Androida 10 lub nowszego</string>
-    <string name="set_usb_on">Bezpośredni usbdevf do DAC • Bit-Perfect powoduje to automatycznie</string>
-    <string name="set_usb_off">Wyłączony • Potrzebuje USB DAC i Bit-Perfect (lub tego przełącznika)</string>
     <string name="set_yt_hist_on">Włącz: • utwory, które słuchasz w LastWave, w tym bezstratne pobieranie &amp; pojawiają się w historii muzyki YouTube</string>
     <string name="set_yt_hist_off">Wyłączony • słuchanie LastWave pozostaje poza historią muzyki YouTube</string>
     <string name="set_discord_title">Wzbogacona obecność Discorda</string>
@@ -1135,7 +1128,6 @@
     <string name="toast_yt_off">Muzyka YouTube odłączona</string>
     <string name="toast_yt_channels_fail">Nie można załadować kanałów YouTube. Spróbuj ponownie.</string>
     <string name="toast_yt_switched">Przełączono na %1$s — odświeżanie biblioteki…</string>
-    <string name="toast_usb_on">USB wyłączony — Bit-Perfect będzie używał usbdevfs, gdy DAC zostanie przyznany</string>
     <string name="toast_usb_old">USB potrzebuje Androida 10 lub nowszego</string>
     <string name="toast_backup_ok">Kopia zapasowa zapisana pomyślnie (%1$d KB)</string>
     <string name="toast_backup_fail">Kopia zapasowa nie powiodła się: %1$s</string>
