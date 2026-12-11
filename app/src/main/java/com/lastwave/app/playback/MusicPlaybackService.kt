@@ -242,6 +242,7 @@ class MusicPlaybackService : MediaLibraryService() {
     internal var sessionQueueSignature = ""
     internal var carBrowseQueueSignature = ""
     @Volatile internal var isPlaybackForeground = false
+    @Volatile internal var isServiceDestroyed = false
     internal var artworkRequestKey = ""
     internal var notificationPalette = NotificationPalette.default()
     internal var wavePlaylistShortcuts: List<WavePlaylistShortcut> = emptyList()
@@ -611,6 +612,7 @@ class MusicPlaybackService : MediaLibraryService() {
     }
 
     override fun onDestroy() {
+        isServiceDestroyed = true
         carConnection.type.removeObserver(carConnectionObserver)
         // Safety net: if the service is torn down while the singleton player is
         // still producing audio (an OEM stop, a system-initiated service stop
@@ -640,7 +642,7 @@ class MusicPlaybackService : MediaLibraryService() {
             else @Suppress("DEPRECATION") stopForeground(true)
             isPlaybackForeground = false
         }
-        getSystemService(NotificationManager::class.java)?.cancel(NOTIFICATION_ID)
+        cancelNotificationOrdered()
         val releasedToken = platformSessionToken
         runCatching { mediaLibrarySession?.release() }
         mediaLibrarySession = null

@@ -85,7 +85,21 @@ import kotlin.math.abs
 import android.app.Service
 
 private val notificationMutex = Mutex()
+private val notificationIoScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 private val pendingNotification = AtomicReference<Notification?>(null)
+
+internal fun MusicPlaybackService.cancelNotificationOrdered() {
+    notificationSignature = ""
+    pendingNotification.set(null)
+    val appCtx = applicationContext
+    notificationIoScope.launch {
+        notificationMutex.withLock {
+            if (pendingNotification.get() == null && (isServiceDestroyed || !isPlaybackForeground)) {
+                runCatching { appCtx.getSystemService(NotificationManager::class.java)?.cancel(NOTIFICATION_ID) }
+            }
+        }
+    }
+}
 
 internal fun MusicPlaybackService.publishWidget(state: MusicPlayerState) {
         val track = state.current ?: return
@@ -111,22 +125,15 @@ internal fun MusicPlaybackService.publishWidget(state: MusicPlayerState) {
     }
 
 internal fun MusicPlaybackService.publishNotification(state: MusicPlayerState, force: Boolean = false) {
+        if (isServiceDestroyed) return
         val track = state.current
         if (track == null) {
-            notificationSignature = ""
-            pendingNotification.set(null)
             if (isPlaybackForeground) {
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) stopForeground(Service.STOP_FOREGROUND_REMOVE)
                 else @Suppress("DEPRECATION") stopForeground(true)
                 isPlaybackForeground = false
             }
-            scope.launch(Dispatchers.IO) {
-                notificationMutex.withLock {
-                    if (pendingNotification.get() == null && !isPlaybackForeground) {
-                        runCatching { getSystemService(NotificationManager::class.java)?.cancel(NOTIFICATION_ID) }
-                    }
-                }
-            }
+            cancelNotificationOrdered()
             return
         }
         // A loaded track keeps the media-playback foreground service alive even
@@ -155,12 +162,13 @@ internal fun MusicPlaybackService.publishNotification(state: MusicPlayerState, f
         // to NotificationManagerService cannot stall the main looper (LASTWAVE-ANDROID-1R).
         notificationSignature = signature
         pendingNotification.set(notification)
-        scope.launch(Dispatchers.IO) {
+        val appCtx = applicationContext
+        notificationIoScope.launch {
             notificationMutex.withLock {
                 val next = pendingNotification.getAndSet(null) ?: return@withLock
-                if (!isPlaybackForeground) return@withLock
+                if (isServiceDestroyed || !isPlaybackForeground) return@withLock
                 runCatching {
-                    getSystemService(NotificationManager::class.java)?.notify(NOTIFICATION_ID, next)
+                    appCtx.getSystemService(NotificationManager::class.java)?.notify(NOTIFICATION_ID, next)
                 }.onFailure { error ->
                     // Some OEMs throw from notify() for transient binder failures;
                     // clearing signature allows subsequent state emissions to retry.
