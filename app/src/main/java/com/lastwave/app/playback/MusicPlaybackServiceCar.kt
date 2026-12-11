@@ -271,6 +271,7 @@ internal fun MusicPlaybackService.demoteIfIdle() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) stopForeground(Service.STOP_FOREGROUND_REMOVE)
         else @Suppress("DEPRECATION") stopForeground(true)
         isPlaybackForeground = false
+        cancelNotificationOrdered()
     }
 
 internal fun MusicPlaybackService.resolveCarSearchQuery(query: String?, extras: Bundle?): String {

@@ -18,6 +18,9 @@ import androidx.media3.common.SimpleBasePlayer
 import androidx.media3.common.util.UnstableApi
 import com.google.common.util.concurrent.Futures
 import com.google.common.util.concurrent.ListenableFuture
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
 import java.io.ByteArrayOutputStream
 import kotlin.math.roundToInt
 
@@ -35,6 +38,7 @@ internal class PlaybackSessionPlayer(
     private val engine: MusicPlayer get() = service.musicPlayer
     private var lastArtSource: Bitmap? = null
     private var lastArtBytes: ByteArray? = null
+    private var encodingArtSource: Bitmap? = null
 
     fun publish() = invalidateState()
 
@@ -46,11 +50,27 @@ internal class PlaybackSessionPlayer(
         val error = state.error?.let {
             PlaybackException(it, null, PlaybackException.ERROR_CODE_UNSPECIFIED)
         }
+        // Hoist service-wide IPC/state reads out of the per-queue-item loop (LASTWAVE-ANDROID-S).
+        val inCar = service.isCarMode()
+        val likedKeys = service.trackLikeController.likedTrackKeys.value
+        val loopMode = OriginOsMusicCard.loopModeOf(state.shuffleEnabled, state.repeatMode).toLong()
+        val colorOsSupported = ColorOsLyrics.isSupportedDevice()
         val playlist = queue.mapIndexed { itemIndex, track ->
             val current = itemIndex == index
             val duration = if (current) state.durationMs else (track.durationMs ?: 0L)
             MediaItemData.Builder("${itemIndex}:${track.mediaIdKey()}")
-                .setMediaItem(sessionItem(track, itemIndex, current, state))
+                .setMediaItem(
+                    sessionItem(
+                        track = track,
+                        index = itemIndex,
+                        isCurrent = current,
+                        state = state,
+                        inCar = inCar,
+                        likedKeys = likedKeys,
+                        loopMode = loopMode,
+                        colorOsSupported = colorOsSupported,
+                    ),
+                )
                 .setDurationUs(if (duration > 0L) duration * 1_000L else C.TIME_UNSET)
                 .setIsSeekable(true)
                 .build()
@@ -87,8 +107,9 @@ internal class PlaybackSessionPlayer(
             }
         }.build()
 
+        // Media3 SimpleBasePlayer.State.Builder rejects a non-null playerError outside STATE_IDLE.
         val playbackState = when {
-            queue.isEmpty() -> STATE_IDLE
+            queue.isEmpty() || error != null -> STATE_IDLE
             state.isBuffering -> STATE_BUFFERING
             else -> STATE_READY
         }
@@ -107,7 +128,7 @@ internal class PlaybackSessionPlayer(
             .setCurrentMediaItemIndex(index)
             .setPlaybackState(playbackState)
             .setPlayWhenReady(
-                state.isPlaying || state.isBuffering || suppressed,
+                error == null && (state.isPlaying || state.isBuffering || suppressed),
                 PLAY_WHEN_READY_CHANGE_REASON_USER_REQUEST,
             )
             .setPlaybackSuppressionReason(
@@ -137,9 +158,12 @@ internal class PlaybackSessionPlayer(
         index: Int,
         isCurrent: Boolean,
         state: MusicPlayerState,
+        inCar: Boolean,
+        likedKeys: Set<String>,
+        loopMode: Long,
+        colorOsSupported: Boolean,
     ): MediaItem {
-        val liked = service.trackLikeController.isLiked(track)
-        val inCar = service.isCarMode()
+        val liked = service.trackLikeController.isLiked(track, likedKeys)
         val carSubtitle = if (isCurrent && inCar) {
             if (service.carLyricsOn) service.loadCarLyrics(track, state.durationMs)
             carSubtitle(
@@ -153,11 +177,8 @@ internal class PlaybackSessionPlayer(
         val artBytes = if (isCurrent) currentArtworkBytes() else null
         val extras = Bundle().apply {
             putLong(OriginOsMusicCard.KEY_SUPPORT_EVENT, OriginOsMusicCard.SUPPORTED_EVENTS)
-            putLong(
-                OriginOsMusicCard.KEY_LOOP_MODE,
-                OriginOsMusicCard.loopModeOf(state.shuffleEnabled, state.repeatMode).toLong(),
-            )
-            if (isCurrent && ColorOsLyrics.isSupportedDevice()) {
+            putLong(OriginOsMusicCard.KEY_LOOP_MODE, loopMode)
+            if (isCurrent && colorOsSupported) {
                 putString(ColorOsLyrics.KEY, service.colorLyrics.payload(track, service.packageName))
             }
         }
@@ -197,23 +218,39 @@ internal class PlaybackSessionPlayer(
     private fun currentArtworkBytes(): ByteArray? {
         val rawArt = service.artworkBitmap?.takeIf { !it.isRecycled } ?: return null
         if (lastArtSource === rawArt && lastArtBytes != null) return lastArtBytes
-        val limit = service.sessionArtworkLimitPx
-        val scaled = if (rawArt.width > limit || rawArt.height > limit) {
-            val scale = limit.toFloat() / maxOf(rawArt.width, rawArt.height)
-            Bitmap.createScaledBitmap(
-                rawArt,
-                (rawArt.width * scale).toInt().coerceAtLeast(1),
-                (rawArt.height * scale).toInt().coerceAtLeast(1),
-                true,
-            )
-        } else rawArt
-        val bytes = ByteArrayOutputStream().use { out ->
-            scaled.compress(Bitmap.CompressFormat.JPEG, 90, out)
-            out.toByteArray()
+        if (encodingArtSource !== rawArt) {
+            encodingArtSource = rawArt
+            val limit = service.sessionArtworkLimitPx
+            service.scope.launch(Dispatchers.Default) {
+                val bytes = runCatching {
+                    if (rawArt.isRecycled) return@runCatching null
+                    val scaled = if (rawArt.width > limit || rawArt.height > limit) {
+                        val scale = limit.toFloat() / maxOf(rawArt.width, rawArt.height)
+                        Bitmap.createScaledBitmap(
+                            rawArt,
+                            (rawArt.width * scale).toInt().coerceAtLeast(1),
+                            (rawArt.height * scale).toInt().coerceAtLeast(1),
+                            true,
+                        )
+                    } else rawArt
+                    ByteArrayOutputStream().use { out ->
+                        scaled.compress(Bitmap.CompressFormat.JPEG, 90, out)
+                        out.toByteArray()
+                    }
+                }.getOrNull()
+                withContext(Dispatchers.Main) {
+                    if (encodingArtSource === rawArt) {
+                        encodingArtSource = null
+                    }
+                    if (bytes != null && service.artworkBitmap === rawArt) {
+                        lastArtSource = rawArt
+                        lastArtBytes = bytes
+                        publish()
+                    }
+                }
+            }
         }
-        lastArtSource = rawArt
-        lastArtBytes = bytes
-        return bytes
+        return null
     }
 
     override fun handleSetPlayWhenReady(playWhenReady: Boolean): ListenableFuture<*> {

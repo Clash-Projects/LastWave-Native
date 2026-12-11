@@ -74,12 +74,53 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import java.util.concurrent.atomic.AtomicLong
+import java.util.concurrent.atomic.AtomicReference
 import javax.inject.Inject
 import kotlin.math.abs
 
 
 import android.app.Service
+
+private data class PendingNotification(
+    val ownerId: Long,
+    val notification: Notification,
+)
+
+private val notificationOwnerCounter = AtomicLong(0L)
+private val notificationMutex = Mutex()
+private val notificationIoScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+private val pendingNotification = AtomicReference<PendingNotification?>(null)
+@Volatile private var lastNotifiedOwnerId = 0L
+
+internal fun nextNotificationOwnerId(): Long = notificationOwnerCounter.incrementAndGet()
+
+internal fun markNotificationOwnerActive(ownerId: Long) {
+    lastNotifiedOwnerId = ownerId
+}
+
+internal fun MusicPlaybackService.cancelNotificationOrdered() {
+    notificationSignature = ""
+    val ownerId = notificationOwnerId
+    val cur = pendingNotification.get()
+    if (cur?.ownerId == ownerId) {
+        pendingNotification.compareAndSet(cur, null)
+    }
+    val appCtx = applicationContext
+    notificationIoScope.launch {
+        notificationMutex.withLock {
+            val currentPending = pendingNotification.get()
+            val ownsActiveNotification = lastNotifiedOwnerId == ownerId || lastNotifiedOwnerId == 0L
+            if (currentPending == null && ownsActiveNotification && (isServiceDestroyed || !isPlaybackForeground)) {
+                runCatching { appCtx.getSystemService(NotificationManager::class.java)?.cancel(NOTIFICATION_ID) }
+                lastNotifiedOwnerId = 0L
+            }
+        }
+    }
+}
 
 internal fun MusicPlaybackService.publishWidget(state: MusicPlayerState) {
         val track = state.current ?: return
@@ -105,15 +146,15 @@ internal fun MusicPlaybackService.publishWidget(state: MusicPlayerState) {
     }
 
 internal fun MusicPlaybackService.publishNotification(state: MusicPlayerState, force: Boolean = false) {
+        if (isServiceDestroyed) return
         val track = state.current
         if (track == null) {
-            notificationSignature = ""
             if (isPlaybackForeground) {
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) stopForeground(Service.STOP_FOREGROUND_REMOVE)
                 else @Suppress("DEPRECATION") stopForeground(true)
                 isPlaybackForeground = false
             }
-            getSystemService(NotificationManager::class.java)?.cancel(NOTIFICATION_ID)
+            cancelNotificationOrdered()
             return
         }
         // A loaded track keeps the media-playback foreground service alive even
@@ -131,20 +172,35 @@ internal fun MusicPlaybackService.publishNotification(state: MusicPlayerState, f
         }
         val signature = "${track.title}|${track.artist}|${track.album}|${state.isPlaying}|${state.isBuffering}|${state.shuffleEnabled}|${state.repeatMode}|${trackLikeController.isLiked(track)}|$artworkUrl|${artworkBitmap != null}"
         if (!force && signature == notificationSignature) return
-        val success = runCatching {
-            getSystemService(NotificationManager::class.java)
-                ?.notify(NOTIFICATION_ID, buildNotification(state, artworkBitmap))
-            true
+        val notification = runCatching {
+            buildNotification(state, artworkBitmap)
         }.onFailure { error ->
-            // Some OEMs throw from notify() for transient binder failures;
-            // clearing signature allows subsequent state emissions to retry.
-            android.util.Log.w("MusicPlaybackService", "Notification publish failed", error)
-        }.getOrDefault(false)
-
-        if (success) {
-            notificationSignature = signature
-        } else {
+            android.util.Log.w("MusicPlaybackService", "Notification build failed", error)
             notificationSignature = ""
+        }.getOrNull() ?: return
+
+        // Dispatch NotificationManager.notify() off the main thread so slow Binder IPC
+        // to NotificationManagerService cannot stall the main looper (LASTWAVE-ANDROID-1R).
+        notificationSignature = signature
+        val ownerId = notificationOwnerId
+        pendingNotification.set(PendingNotification(ownerId, notification))
+        val appCtx = applicationContext
+        notificationIoScope.launch {
+            notificationMutex.withLock {
+                val next = pendingNotification.get() ?: return@withLock
+                if (next.ownerId != ownerId) return@withLock
+                pendingNotification.compareAndSet(next, null)
+                if (isServiceDestroyed || !isPlaybackForeground) return@withLock
+                runCatching {
+                    lastNotifiedOwnerId = ownerId
+                    appCtx.getSystemService(NotificationManager::class.java)?.notify(NOTIFICATION_ID, next.notification)
+                }.onFailure { error ->
+                    // Some OEMs throw from notify() for transient binder failures;
+                    // clearing signature allows subsequent state emissions to retry.
+                    notificationSignature = ""
+                    android.util.Log.w("MusicPlaybackService", "Notification publish failed", error)
+                }
+            }
         }
     }
 
@@ -562,25 +618,38 @@ internal fun MusicPlaybackService.serviceAction(action: String, requestCode: Int
         PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
     )
 
+@Volatile private var notificationChannelEnsured = false
+@Volatile private var legacyChannelsDeleted = false
+
 internal fun MusicPlaybackService.createNotificationChannel() {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
-        runCatching {
-            val nm = getSystemService(NotificationManager::class.java) ?: return
-            // Lockscreen media cards on Vivo/Chinese ROMs are suppressed on
-            // LOW importance. Importance is immutable once created, so v3
-            // (DEFAULT without sound/vibration) replaces earlier channels outright.
-            runCatching { nm.deleteNotificationChannel(LEGACY_CHANNEL_ID) }
-            runCatching { nm.deleteNotificationChannel(LEGACY_CHANNEL_ID_V1) }
-            nm.createNotificationChannel(
-                NotificationChannel(CHANNEL_ID, "Music playback", NotificationManager.IMPORTANCE_DEFAULT).apply {
-                    description = "Native LastWave playback controls"
-                    setShowBadge(false)
-                    setSound(null, null)
-                    enableVibration(false)
-                },
-            )
-        }.onFailure { error ->
-            android.util.Log.w("MusicPlaybackService", "Notification channel unavailable", error)
+        if (!notificationChannelEnsured) {
+            val created = runCatching {
+                val nm = getSystemService(NotificationManager::class.java) ?: return
+                // Lockscreen media cards on Vivo/Chinese ROMs are suppressed on
+                // LOW importance. Importance is immutable once created, so v3
+                // (DEFAULT without sound/vibration) replaces earlier channels outright.
+                nm.createNotificationChannel(
+                    NotificationChannel(CHANNEL_ID, "Music playback", NotificationManager.IMPORTANCE_DEFAULT).apply {
+                        description = "Native LastWave playback controls"
+                        setShowBadge(false)
+                        setSound(null, null)
+                        enableVibration(false)
+                    },
+                )
+                true
+            }.onFailure { error ->
+                android.util.Log.w("MusicPlaybackService", "Notification channel unavailable", error)
+            }.getOrDefault(false)
+            if (created) notificationChannelEnsured = true
+        }
+        if (!legacyChannelsDeleted) {
+            legacyChannelsDeleted = true
+            scope.launch(Dispatchers.IO) {
+                val nm = getSystemService(NotificationManager::class.java) ?: return@launch
+                runCatching { nm.deleteNotificationChannel(LEGACY_CHANNEL_ID) }
+                runCatching { nm.deleteNotificationChannel(LEGACY_CHANNEL_ID_V1) }
+            }
         }
     }
 

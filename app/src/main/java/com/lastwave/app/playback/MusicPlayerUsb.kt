@@ -514,6 +514,48 @@ internal fun MusicPlayer.persistVolumeSession(saved: Int, managed: Boolean) {
         }
     }
 
+    /** Queries AudioManager/AudioTrack Binder IPC off the main thread so AudioService locks
+     *  never stall updateSignalPath() (LASTWAVE-ANDROID-20). */
+    private fun MusicPlayer.refreshPlatformAudioCacheAsync() {
+        val manager = audioManager ?: return
+        if (!audioStateRefreshInFlight.compareAndSet(false, true)) return
+        applicationScope.launch(Dispatchers.IO) {
+            var changed = false
+            try {
+                val rate = runCatching { manager.mixerRateHz() }.getOrNull() ?: 0
+                if (rate > 0 && rate != cachedMixerRateHz) {
+                    cachedMixerRateHz = rate
+                    changed = true
+                }
+                if (cachedSysMaxVolume <= 0) {
+                    val max = runCatching { manager.getStreamMaxVolume(AudioManager.STREAM_MUSIC) }.getOrNull()
+                    if (max != null && max > 0) {
+                        cachedSysMaxVolume = max
+                        changed = true
+                    }
+                }
+                val vol = runCatching { manager.getStreamVolume(AudioManager.STREAM_MUSIC) }.getOrNull()
+                if (vol != null && vol != lastCachedSysVolume) {
+                    lastCachedSysVolume = vol
+                    changed = true
+                }
+                if (cachedSysFixedVolume == null) {
+                    val fixed = runCatching { manager.isVolumeFixed() }.getOrNull()
+                    if (fixed != null) {
+                        cachedSysFixedVolume = fixed
+                        changed = true
+                    }
+                }
+                lastSysVolumeCheckMs = SystemClock.elapsedRealtime()
+            } finally {
+                audioStateRefreshInFlight.set(false)
+            }
+            if (changed && _state.value.current != null) {
+                onMain { updateSignalPath() }
+            }
+        }
+    }
+
     /** Rebuilds the verified signal-path report; main thread (reads player). */
 internal fun MusicPlayer.updateSignalPath() {
         val snapshot = _state.value
@@ -557,7 +599,12 @@ internal fun MusicPlayer.updateSignalPath() {
         ) {
             _state.update { it.copy(samplingRateKHz = sourceRateHz!! / 1000.0) }
         }
-        val platformRateHz = runCatching { audioManager?.mixerRateHz() }.getOrNull() ?: 0
+        val nowMs = SystemClock.elapsedRealtime()
+        if (lastSysVolumeCheckMs == 0L || nowMs - lastSysVolumeCheckMs >= 2500L) {
+            lastSysVolumeCheckMs = nowMs
+            refreshPlatformAudioCacheAsync()
+        }
+        val platformRateHz = cachedMixerRateHz
         val speed = if (initialized) {
             runCatching { player.playbackParameters.speed }.getOrDefault(snapshot.speed)
         } else {
@@ -583,23 +630,9 @@ internal fun MusicPlayer.updateSignalPath() {
         } else {
             1f
         }
-        val sysMax = if (cachedSysMaxVolume > 0) cachedSysMaxVolume else {
-            runCatching {
-                audioManager?.getStreamMaxVolume(AudioManager.STREAM_MUSIC)
-            }.getOrNull()?.also { if (it > 0) cachedSysMaxVolume = it } ?: 0
-        }
-        val nowMs = SystemClock.elapsedRealtime()
-        val sysVol = if (nowMs - lastSysVolumeCheckMs < 2500L) {
-            lastCachedSysVolume
-        } else {
-            lastSysVolumeCheckMs = nowMs
-            runCatching {
-                audioManager?.getStreamVolume(AudioManager.STREAM_MUSIC)
-            }.getOrNull()?.also { lastCachedSysVolume = it } ?: lastCachedSysVolume
-        }
-        val sysFixed = cachedSysFixedVolume ?: runCatching {
-            audioManager?.isVolumeFixed()
-        }.getOrNull().also { cachedSysFixedVolume = it } ?: false
+        val sysMax = cachedSysMaxVolume.coerceAtLeast(0)
+        val sysVol = lastCachedSysVolume
+        val sysFixed = cachedSysFixedVolume ?: false
         val dac = usbDacMonitor.state.value.dac
         val srcLabel = snapshot.audioCodec
             ?: if (snapshot.isLossless) "LOSSLESS" else "Audio"
