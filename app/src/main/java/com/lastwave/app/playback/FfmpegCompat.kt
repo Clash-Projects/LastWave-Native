@@ -48,14 +48,18 @@ object FfmpegCompat {
      * Plain `audio/eac3`/`audio/ac3` codecs are often video-passthrough blocks that
      * fail music JOC manifests unless FFmpeg handles the E-AC-3 core.
      */
-    fun hasPlatformAtmosDecoder(): Boolean = runCatching {
-        val codecList = MediaCodecList(MediaCodecList.ALL_CODECS)
-        codecList.codecInfos.any { info ->
-            !info.isEncoder && info.supportedTypes.any { type ->
-                type.lowercase() in PLATFORM_ATMOS_MIMES
+    private val platformAtmosDecoderAvailable: Boolean by lazy {
+        runCatching {
+            val codecList = MediaCodecList(MediaCodecList.ALL_CODECS)
+            codecList.codecInfos.any { info ->
+                !info.isEncoder && info.supportedTypes.any { type ->
+                    type.lowercase() in PLATFORM_ATMOS_MIMES
+                }
             }
-        }
-    }.getOrDefault(false)
+        }.getOrDefault(false)
+    }
+
+    fun hasPlatformAtmosDecoder(): Boolean = platformAtmosDecoderAvailable
 
     fun isAtmosCapable(): Boolean =
         isAtmosCapable(
