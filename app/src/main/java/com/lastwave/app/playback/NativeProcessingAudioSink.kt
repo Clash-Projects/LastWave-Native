@@ -362,6 +362,26 @@ class NativeProcessingAudioSink(
             bitPerfectAtConfigure = true
             return
         }
+        // When Bit-Perfect uses Android 14+ platform mixer on a USB DAC, prefer it
+        // over InternalDirect so both features coexist cleanly without InternalDirect
+        // hijacking the USB DAC route.
+        if (bitPerfectRequested && !exclusiveWanted && usbOutput?.isUsbTargetAttached() == true) {
+            if (internalDirect?.hasOpenStream() == true) {
+                internalActive = false
+                runCatching { internalDirect?.reset() }
+            }
+            if (tryConfigureBitPerfectDirect(format, specifiedBufferSize, outputChannels)) {
+                if (usbOutput.isConfigured()) {
+                    internalActive = false
+                    bitPerfectAtConfigure = true
+                    return
+                }
+                directOutputEncoding = 0
+                depthCopySource = null
+                mixerIgnoresVolume = false
+                usbOutput.setFormat(null)
+            }
+        }
         // A previous item may have run direct; this one renegotiates below.
         internalActive = false
         if (tryConfigureInternalDirect(format)) {
@@ -1486,6 +1506,7 @@ class NativeProcessingAudioSink(
      */
     private fun maybeAdoptInternalDirect() {
         if (!internalWanted || internalActive || internalStartFailed || usbExclusive || !hasConfigured) return
+        if (bitPerfectRequested && !exclusiveWanted && usbOutput?.isConfigured() == true) return
         if (pendingOutput != null || endOfStreamQueued) return
         val format = configuredFormat ?: return
         if (tryConfigureInternalDirect(format)) {

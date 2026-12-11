@@ -867,11 +867,6 @@ class SettingsViewModel @Inject constructor(
     fun setInternalDirectEnabled(enabled: Boolean) = launchSettingsAction("update internal direct output") {
         com.lastwave.app.playback.usb.InternalDirectPrefs.setEnabled(context, enabled)
         if (enabled) {
-            // Same contract as USB exclusive: Bit-Perfect is what turns the DSP off.
-            applyNativeAudio { it.setBitPerfect(true) }
-            settingsPreferences.setBitPerfectEnabled(true)
-            settingsPreferences.setStudioMasterClarity(false)
-            applyNativeAudio { it.setStudioMasterClarity(false) }
             _uiState.update {
                 it.copy(toastMessage = context.getString(com.lastwave.app.R.string.settings_internal_direct_enabled_toast))
             }

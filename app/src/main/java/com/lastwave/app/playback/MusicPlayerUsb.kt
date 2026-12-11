@@ -278,14 +278,13 @@ internal fun MusicPlayer.checkExclusiveHealth(driftPpm: Double?) {
 
     /**
      * Fork: direct output without usbdevfs (direct AudioTrack, then AAudio
-     * MMAP). Bit-Perfect must be on (it is what turns the DSP off). Every route,
-     * Bluetooth and USB included: on a USB DAC the sink tries usbdevfs
-     * exclusive FIRST and only falls back to this when it does not engage
-     * (permission not granted yet, driver refused, â€¦).
+     * MMAP). Independent of Bit-Perfect Mode so speaker/jack/BT users don't
+     * need USB Bit-Perfect on. On a USB DAC, usbdevfs and Android 14+ Bit-Perfect
+     * Mixer both take priority when enabled; internal direct acts as fallback.
      */
 internal fun MusicPlayer.internalDirectWanted(): Boolean {
         if (isTvAudioOnly || isCasting) return false
-        if (!bitPerfectEnabled || !internalDirectPrefEnabled) return false
+        if (!internalDirectPrefEnabled) return false
         return !isSpatialAudioCodec(_state.value.audioCodec)
     }
 
@@ -656,8 +655,11 @@ internal fun MusicPlayer.updateSignalPath() {
         val sinkStale = !exclusive && audioSinks.any { sink ->
             runCatching { sink.isBitPerfectConfigStale() }.getOrDefault(false)
         }
+        val internalSession = internalDirectOutput.session.value?.takeIf {
+            audioSinks.any { sink -> runCatching { sink.isInternalDirectActive() }.getOrDefault(false) }
+        }
         val dspBypassActuallyActive = !clockFallback &&
-            (exclusive || (bitPerfectEnabled && nativeBitPerfectApplied && sinkDirect && !sinkStale))
+            (exclusive || internalSession != null || (bitPerfectEnabled && nativeBitPerfectApplied && sinkDirect && !sinkStale))
         val mixerBypassGranted = audioSinks.any {
             runCatching { it.isPlatformBitPerfectConfigured() }.getOrDefault(false)
         }
@@ -666,10 +668,7 @@ internal fun MusicPlayer.updateSignalPath() {
         val hardwareVolume = exclusive && exclusiveUsbOutput.usesHardwareVolume()
         val exclusiveAppVolume = if (exclusive) exclusiveUsbOutput.softwareGain() else appVolume
         exclusiveUsbOutput.syncListeningGain()
-        val internalSession = internalDirectOutput.session.value?.takeIf {
-            audioSinks.any { sink -> runCatching { sink.isInternalDirectActive() }.getOrDefault(false) }
-        }
-        val internalPrefOn = bitPerfectEnabled && internalDirectPrefEnabled
+        val internalPrefOn = !isTvAudioOnly && internalDirectPrefEnabled
         val internalFailure = if (!internalPrefOn || internalSession != null || exclusive) {
             null
         } else {

@@ -2744,12 +2744,6 @@ class MusicPlayer @Inject constructor(
                     if (usbExclusivePrefEnabled) {
                         usbExclusivePrefEnabled = false
                     }
-                    internalDirectPrefEnabled = false
-                    applicationScope.launch {
-                        runCatching {
-                            com.lastwave.app.playback.usb.InternalDirectPrefs.setEnabled(appContext, false)
-                        }
-                    }
                 }
                 onMain {
                     applyDacRoutingFor(currentSourceRateHz())

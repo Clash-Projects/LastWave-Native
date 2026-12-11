@@ -75,6 +75,13 @@ class UsbBitPerfectOutput(private val manager: AudioManager?) {
     }
 
     @Synchronized
+    fun isUsbTargetAttached(): Boolean =
+        enabled && Build.VERSION.SDK_INT >= 34 &&
+            device?.let {
+                it.type == AudioDeviceInfo.TYPE_USB_DEVICE || it.type == AudioDeviceInfo.TYPE_USB_HEADSET
+            } == true
+
+    @Synchronized
     fun isConfigured(): Boolean {
         if (Build.VERSION.SDK_INT < 34 || !enabled || attributesRevoked) return false
         val target = requestedDevice ?: return false
