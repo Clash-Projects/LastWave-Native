@@ -30,7 +30,10 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import java.util.concurrent.atomic.AtomicLong
 import kotlinx.serialization.Serializable
 import kotlinx.serialization.builtins.MapSerializer
 import kotlinx.serialization.builtins.serializer
@@ -101,6 +104,9 @@ class AutoEqController @Inject constructor(
     val busy: StateFlow<Boolean> = _busy.asStateFlow()
 
     private val audioManager = context.getSystemService(AudioManager::class.java)
+    private val deviceRefreshMutex = Mutex()
+    private val deviceRefreshGen = AtomicLong(0L)
+    @Volatile private var appliedProfileDeviceKey: String? = null
 
     init {
         scope.launch {
@@ -113,14 +119,16 @@ class AutoEqController @Inject constructor(
                 ?.let { raw -> runCatching { json.decodeFromString(MapSerializer(String.serializer(), String.serializer()), raw) }.getOrNull() }
                 ?: emptyMap()
         }
-        runCatching {
-            audioManager?.registerAudioDeviceCallback(
-                object : AudioDeviceCallback() {
-                    override fun onAudioDevicesAdded(addedDevices: Array<out AudioDeviceInfo>?) = refreshDevice()
-                    override fun onAudioDevicesRemoved(removedDevices: Array<out AudioDeviceInfo>?) = refreshDevice()
-                },
-                Handler(Looper.getMainLooper()),
-            )
+        scope.launch(Dispatchers.IO) {
+            runCatching {
+                audioManager?.registerAudioDeviceCallback(
+                    object : AudioDeviceCallback() {
+                        override fun onAudioDevicesAdded(addedDevices: Array<out AudioDeviceInfo>?) = refreshDevice()
+                        override fun onAudioDevicesRemoved(removedDevices: Array<out AudioDeviceInfo>?) = refreshDevice()
+                    },
+                    Handler(Looper.getMainLooper()),
+                )
+            }
         }
         refreshDevice()
     }
@@ -282,19 +290,35 @@ class AutoEqController @Inject constructor(
     }
 
     private fun refreshDevice() {
-        val device = runCatching { pickOutput() }.getOrNull()
-        val previous = _currentDevice.value
-        _currentDevice.value = device
-        if (device == null || device.key == previous?.key) return
-        scope.launch {
-            store.edit { prefs ->
-                if (prefs[KEY_AUTO_DEVICE] == false || currentDevice.value?.key != device.key) return@edit
-                val profiles = prefs[KEY_DEVICES]?.let { raw ->
-                    runCatching { json.decodeFromString(deviceMapSerializer, raw) }.getOrNull()
-                }.orEmpty()
-                val saved = profiles[device.key] ?: return@edit
-                Log.i(TAG, "Output ${device.label}: applying its AutoEQ profile")
-                prefs[KEY_STATE] = json.encodeToString(AutoEqState.serializer(), saved)
+        val generation = deviceRefreshGen.incrementAndGet()
+        scope.launch(Dispatchers.IO) {
+            deviceRefreshMutex.withLock {
+                if (generation != deviceRefreshGen.get()) return@withLock
+                val device = runCatching { pickOutput() }.getOrNull()
+                if (generation != deviceRefreshGen.get()) return@withLock
+                val previous = _currentDevice.value
+                _currentDevice.value = device
+                if (device == null) {
+                    appliedProfileDeviceKey = null
+                    return@withLock
+                }
+                if (device.key == previous?.key && device.key == appliedProfileDeviceKey) return@withLock
+                store.edit { prefs ->
+                    if (generation != deviceRefreshGen.get()) return@edit
+                    if (prefs[KEY_AUTO_DEVICE] == false || currentDevice.value?.key != device.key) {
+                        appliedProfileDeviceKey = device.key
+                        return@edit
+                    }
+                    val profiles = prefs[KEY_DEVICES]?.let { raw ->
+                        runCatching { json.decodeFromString(deviceMapSerializer, raw) }.getOrNull()
+                    }.orEmpty()
+                    val saved = profiles[device.key]
+                    if (saved != null) {
+                        Log.i(TAG, "Output ${device.label}: applying its AutoEQ profile")
+                        prefs[KEY_STATE] = json.encodeToString(AutoEqState.serializer(), saved)
+                    }
+                    appliedProfileDeviceKey = device.key
+                }
             }
         }
     }

@@ -295,9 +295,10 @@ class ExclusiveUsbOutput @Inject constructor(
 
     fun lastHardwareRateHz(): Int = lastHardwareRate
 
-    fun supportedHardwareRatesHz(): List<Int> = usbAudio.querySupportedSampleRates()
+    fun supportedHardwareRatesHz(): List<Int> = cachedHwRatesHz
 
     @Volatile private var platformRatesHz: List<Int> = emptyList()
+    @Volatile private var cachedHwRatesHz: List<Int> = emptyList()
 
     /** Platform-reported USB DAC rates (`AudioDeviceInfo.sampleRates`), used when descriptor queries are empty. */
     fun setPlatformSupportedRatesHz(rates: List<Int>) {
@@ -656,14 +657,16 @@ class ExclusiveUsbOutput @Inject constructor(
 
         stopStreamLocked()
         usbAudio.closeDevice()
+        cachedHwRatesHz = emptyList()
         connection = null
         currentDeviceKey = deviceKey
         val info = usbAudio.openDevice(usbDevice)
             ?: return failLocked("openDevice failed" + (usbAudio.lastOpenError?.let { ": $it" } ?: ""))
         val hwRates = if (isDsd) {
+            cachedHwRatesHz = emptyList()
             usbAudio.queryRawSupportedSampleRates()
         } else {
-            usbAudio.querySupportedSampleRates()
+            usbAudio.querySupportedSampleRates().also { cachedHwRatesHz = it }
         }
         val knownRates = hwRates.ifEmpty { platformRatesHz }
 
@@ -1295,6 +1298,7 @@ class ExclusiveUsbOutput @Inject constructor(
         // The writer thread is now guaranteed dead, so releasing native state is
         // safe. Releasing it while the writer was still alive was a use-after-free.
         running?.release(usbAudio::closeDevice)
+        if (running != null) cachedHwRatesHz = emptyList()
         stream = null
         isDsdStream = false
         synchronized(stateLock) {
@@ -1307,6 +1311,7 @@ class ExclusiveUsbOutput @Inject constructor(
         if (closeDevice) {
             runCatching { featureVolume?.setNormalized(1.0f) }
             runCatching { usbAudio.closeDevice() }
+            cachedHwRatesHz = emptyList()
             connection = null
         }
         synchronized(stateLock) {
