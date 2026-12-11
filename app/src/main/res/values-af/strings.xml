@@ -23,7 +23,7 @@
     <string name="wave_widget_no_recent">Jou gespeelde musiek verskyn hier</string>
     <string name="wave_widget_preview_time">1:15 / 3:42</string>
     <string name="wave_widget_unlike">Verwyder laaik</string>
-    <string name="wave_widget_shuffle_on">Skakel shuffle af</string>
+    <string name="wave_widget_shuffle_on">Skakel skommel af</string>
     <string name="wave_widget_nothing_playing">Skakel shuffle af</string>
     <string name="wave_widget_tap_to_open">Kliek om iets te speel</string>
     <string name="wave_widget_play">Speel</string>
@@ -463,8 +463,6 @@
     <string name="signal_detail_usb_sysvol_unused">USB eksklusief — Android-mengervolume ongebruik</string>
     <string name="signal_detail_route_unverified">DAC-roetering versoek; werklike uitvoerroete is nie geverifieer nie</string>
     <string name="signal_detail_exclusive_failed">Eksklusief het misluk: %1$s — gebruik gedeelde menger</string>
-    <string name="settings_bit_perfect_on_detail">DSP omseil; USB DAC\'s gebruik eksklusiewe usbdevfs (goue kenteken slegs wanneer die DAC-klok ooreenstem)</string>
-    <string name="settings_bit_perfect_off_detail">Omseil DSP en, met \'n USB DAC, stroom eksklusiewe usbdevfs na die toestel</string>
     <string name="signal_detail_mixer_src">Hermonster %1$d Hz → %2$d Hz</string>
     <string name="signal_detail_mixer_unreadable">Mengertempo onleesbaar</string>
     <string name="signal_detail_no_dac">Geen USB DAC gekoppel nie</string>
@@ -601,10 +599,8 @@
     <string name="badge_mode_direct">Direk</string>
     <string name="badge_mode_mixer">Menger</string>
     <string name="settings_internal_direct">Interne direkte uitvoer</string>
-    <string name="settings_internal_direct_on">Omseil die Android-menger (luidspreker, aansluiting, Bluetooth) • skakel Bit-Perfek aan</string>
     <string name="settings_internal_direct_off">Af • Soos UAPP HiRes Direct, sonder \'n USB DAC</string>
     <string name="settings_internal_direct_inactive">Aan, onaktief hier — %1$s</string>
-    <string name="settings_internal_direct_enabled_toast">Interne direkte uitvoer aan — Bit-Perfek ook geaktiveer</string>
     <string name="settings_qualcomm_direct">Direkte Qualcomm (eksperimenteel)</string>
     <string name="settings_qualcomm_direct_on">Gebruik Android se private C++ AudioTrack-API (DIRECT-vlag, 24-bis teen brontempo) met outomatiese terugval</string>
     <string name="settings_qualcomm_direct_off">Af • Eksperimentele privaat pad vir Qualcomm direct_pcm_out (Android 10+)</string>
@@ -1087,10 +1083,7 @@
     <string name="set_sys_fx_on">Eksterne effekte aktief • in-app EQ omseil</string>
     <string name="set_sys_fx_off">Laat Dolby / gelykmaker-apps afspeel verwerk</string>
     <string name="set_clarity_row">%1$s • %2$s</string>
-    <string name="set_usb_title">USB-eksklusiewe uitset</string>
     <string name="set_usb_old">Vereis Android 10 of nuwer</string>
-    <string name="set_usb_on">Rig usbdevfs na die DAC • Bit-Perfect betrek dit outomaties</string>
-    <string name="set_usb_off">Af • Benodig \'n USB DAC en Bit-Perfect (of hierdie skakelaar)</string>
     <string name="set_yt_hist_on">Op • liedjies waarna jy in LastWave luister, insluitend verlieslose &amp;-aflaaie, verskyn in jou YouTube Music-geskiedenis</string>
     <string name="set_yt_hist_off">Af • luister in LastWave bly buite jou YouTube Music-geskiedenis</string>
     <string name="set_discord_title">Discord Ryk Teenwoordigheid</string>
@@ -1134,7 +1127,6 @@
     <string name="toast_yt_off">YouTube Music ontkoppel</string>
     <string name="toast_yt_channels_fail">Kon nie YouTube-kanale laai nie. Probeer asseblief weer.</string>
     <string name="toast_yt_switched">Oorgeskakel na %1$s – verfris biblioteek…</string>
-    <string name="toast_usb_on">USB eksklusief aan — Bit-Perfect sal usbdevfs gebruik wanneer \'n DAC toegestaan word</string>
     <string name="toast_usb_old">Eksklusiewe USB benodig Android 10 of nuwer</string>
     <string name="toast_backup_ok">Rugsteun suksesvol gestoor (%1$d KB)</string>
     <string name="toast_backup_fail">Rugsteun het misluk: %1$s</string>
