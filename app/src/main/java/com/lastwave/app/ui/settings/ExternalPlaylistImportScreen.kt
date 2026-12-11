@@ -369,7 +369,7 @@ fun ExternalPlaylistImportScreen(
                             }
 
                             // 2. User Playlists (Vertical List items)
-                            items(userPlaylists, key = { it.id }) { pl ->
+                            itemsIndexed(userPlaylists, key = { index, pl -> "${pl.id}_$index" }) { _, pl ->
                                 Card(
                                     onClick = {
                                         haptic.performHapticFeedback(HapticFeedbackType.ContextClick)
