@@ -565,12 +565,30 @@ class MusicPlaybackService : MediaLibraryService() {
             MediaStore.INTENT_ACTION_MEDIA_PLAY_FROM_SEARCH -> playAndroidAutoSearch(
                 intent.getStringExtra(android.app.SearchManager.QUERY).orEmpty(), intent.extras,
             )
-            ACTION_PREVIOUS -> musicPlayer.previous()
-            ACTION_TOGGLE -> musicPlayer.togglePlayPause()
-            ACTION_NEXT -> musicPlayer.next()
-            ACTION_LIKE -> toggleNotificationLike()
-            ACTION_SHUFFLE -> musicPlayer.toggleShuffle()
-            ACTION_REPEAT, ACTION_TOGGLE_REPEAT -> musicPlayer.cycleRepeatMode()
+            ACTION_PREVIOUS -> {
+                musicPlayer.previous()
+                demoteIfIdle()
+            }
+            ACTION_TOGGLE -> {
+                musicPlayer.togglePlayPause()
+                demoteIfIdle()
+            }
+            ACTION_NEXT -> {
+                musicPlayer.next()
+                demoteIfIdle()
+            }
+            ACTION_LIKE -> {
+                toggleNotificationLike()
+                demoteIfIdle()
+            }
+            ACTION_SHUFFLE -> {
+                musicPlayer.toggleShuffle()
+                demoteIfIdle()
+            }
+            ACTION_REPEAT, ACTION_TOGGLE_REPEAT -> {
+                musicPlayer.cycleRepeatMode()
+                demoteIfIdle()
+            }
             ACTION_STOP -> {
                 musicPlayer.stopAndClear()
                 demoteIfIdle()
