@@ -462,8 +462,6 @@
     <string name="signal_detail_usb_sysvol_unused">Exkluzivní USB – Android mixer hlasitost nepoužívaná</string>
     <string name="signal_detail_route_unverified">Požadovaná směrování DAC; skutečná výstupní trasa není ověřena</string>
     <string name="signal_detail_exclusive_failed">Exkluzivní selhalo: %1$s — pomocí sdíleného mixeru</string>
-    <string name="settings_bit_perfect_on_detail">DSP je obejet; USB DAC používají exkluzivní usbdevfs (zlatý odznak pouze v případě, že se hodina DAC shoduje)</string>
-    <string name="settings_bit_perfect_off_detail">Obejít DSP a s USB DAC streamovat exkluzivní usbdevfs do zařízení</string>
     <string name="signal_detail_mixer_src">Rezistence %1$d Hz → %2$d Hz</string>
     <string name="signal_detail_mixer_unreadable">Míra mixeru je nečitelná</string>
     <string name="signal_detail_no_dac">Není připojen žádný USB DAC</string>
@@ -602,10 +600,8 @@
     <string name="badge_mode_direct">Přímé</string>
     <string name="badge_mode_mixer">Směšovač</string>
     <string name="settings_internal_direct">Vnitřní přímý výstup</string>
-    <string name="settings_internal_direct_on">Obejí mixer Android (reproduktor, jack, Bluetooth) • zapne Bit-Perfect</string>
     <string name="settings_internal_direct_off">Vypnuto • Jako UAPP HiRes přímo, bez USB DAC</string>
     <string name="settings_internal_direct_inactive">Zap, neaktivní zde – %1$s</string>
-    <string name="settings_internal_direct_enabled_toast">Interní přímý výstup zapnut - je také povoleno Bit-Perfect</string>
     <string name="settings_qualcomm_direct">Přímý Qualcomm (experimentální)</string>
     <string name="settings_qualcomm_direct_on">Používá soukromou verzi C++ AudioTrack API (DIRECT, 24-bit se zdrojovým tempem) s automatickým záložním režimem</string>
     <string name="settings_qualcomm_direct_off">Vypnuto • Experimentální soukromá cesta pro Qualcomm direct_pcm_out (Android 10+)</string>
@@ -1088,10 +1084,7 @@
     <string name="set_sys_fx_on">Externí efekty aktivní • EQ v aplikaci je obcházeno</string>
     <string name="set_sys_fx_off">Umožnit zpracování přehrávání aplikací Dolby / ekvalizéru</string>
     <string name="set_clarity_row">%1$s • %2$s</string>
-    <string name="set_usb_title">Exkluzivní výstup USB</string>
     <string name="set_usb_old">Vyžaduje Android 10 nebo novější</string>
-    <string name="set_usb_on">Přímé usbdevfs k DAC • Bit-Perfect toto automaticky zapíše</string>
-    <string name="set_usb_off">Vypnuto • Potřebuje USB DAC a Bit-Perfect (nebo tento přepínač)</string>
     <string name="set_yt_hist_on">Na • písničkách, které posloucháte v LastWave, včetně bezztrátových &amp; stahování, se zobrazí ve vaší YouTube hudební historii</string>
     <string name="set_yt_hist_off">Vypnuto • poslouchání LastWave zůstává mimo vaši YouTube hudební historii</string>
     <string name="set_discord_title">Discord Rich Presence</string>
@@ -1135,7 +1128,6 @@
     <string name="toast_yt_off">YouTube Music odpojeno</string>
     <string name="toast_yt_channels_fail">Kanály YouTube se nepodařilo načíst. Zkuste to prosím znovu.</string>
     <string name="toast_yt_switched">Přepnuto do %1$s — obnovuji knihovnu…</string>
-    <string name="toast_usb_on">USB exkluzivní na - Bit-Perfect bude používat usbdevfs při udělení DAC</string>
     <string name="toast_usb_old">Exkluzivní USB potřebuje Android 10 nebo novější</string>
     <string name="toast_backup_ok">Záloha úspěšně uložena (%1$d KB)</string>
     <string name="toast_backup_fail">Zálohování selhalo: %1$s</string>
