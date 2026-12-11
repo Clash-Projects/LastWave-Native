@@ -462,8 +462,6 @@
     <string name="signal_detail_usb_sysvol_unused">USB yksinomainen – Android mikseri määrä käyttämätön</string>
     <string name="signal_detail_route_unverified">Pyydetyt DAC-reititykset; todellista lähdön reittiä ei ole varmennettu</string>
     <string name="signal_detail_exclusive_failed">Yksinomainen epäonnistui: %1$s — käytetään jaettua mikseria</string>
-    <string name="settings_bit_perfect_on_detail">DSP ohitettu; USB DACs käyttää yksinomainen usbdevfs (kulta merkki vain kun DAC kello ottelut)</string>
-    <string name="settings_bit_perfect_off_detail">Bypass DSP ja USB DAC, suoratoistaa yksinomainen usbdevfs laitteeseen</string>
     <string name="signal_detail_mixer_src">Resamples %1$d Hz → %2$d Hz</string>
     <string name="signal_detail_mixer_unreadable">Sekoitusnopeutta ei voi lukea</string>
     <string name="signal_detail_no_dac">USB DAC ei yhdistetty</string>
@@ -600,10 +598,8 @@
     <string name="badge_mode_direct">Suora</string>
     <string name="badge_mode_mixer">Mikseri</string>
     <string name="settings_internal_direct">Sisäinen suora ulostulo</string>
-    <string name="settings_internal_direct_on">Ohittaa Android mikseri (kaiutin, jack, Bluetooth) • kääntää Bit-Perfect päälle</string>
     <string name="settings_internal_direct_off">Pois päältä • Kuten UAPP HiRes suora, ilman USB DAC</string>
     <string name="settings_internal_direct_inactive">On, ei aktiivinen tässä — %1$s</string>
-    <string name="settings_internal_direct_enabled_toast">Sisäinen suora ulostulo – Bit-Perfect käytössä liian</string>
     <string name="settings_qualcomm_direct">Direct Qualcomm (kokeellinen)</string>
     <string name="settings_qualcomm_direct_on">Käyttää Androidin yksityistä C++ AudioTrack API (DIRECT lippu, 24-bittinen lähdehinta) automaattisella varmistuksella</string>
     <string name="settings_qualcomm_direct_off">Pois päältä • Kokeellinen yksityinen polku Qualcomm direct_pcm_out (Android 10+)</string>
@@ -1086,10 +1082,7 @@
     <string name="set_sys_fx_on">Ulkoiset efektit aktiivinen • sovelluksen sisällä ohitettu EQ</string>
     <string name="set_sys_fx_off">Anna Dolby / taajuuskorjain sovellusten käsitellä toistoa</string>
     <string name="set_clarity_row">%1$s • %2$s</string>
-    <string name="set_usb_title">Usb Exclusive Ulostulo</string>
     <string name="set_usb_old">Vaatii Android 10 tai uudemman</string>
-    <string name="set_usb_on">Suora usbdevfs DAC • Bit-Perfect ottaa tämän automaattisesti</string>
-    <string name="set_usb_off">Pois päältä • Tarvitsee USB DAC ja Bit-Perfect (tai tämä vaihtaa)</string>
     <string name="set_yt_hist_on">On • kappaleita kuuntelet LastWave, mukaan lukien häviötön &amp; lataukset, näkyvät YouTube Musiikin historiassa</string>
     <string name="set_yt_hist_off">Pois • kuunteleminen LastWavessa pysyy pois YouTube-musiikin historiastasi</string>
     <string name="set_discord_title">Discord Rich Presence</string>
@@ -1133,7 +1126,6 @@
     <string name="toast_yt_off">YouTube Musiikki katkaistu</string>
     <string name="toast_yt_channels_fail">YouTube-kanavia ei voitu ladata. Yritä uudelleen.</string>
     <string name="toast_yt_switched">Vaihdettu %1$s – päivitetään kirjastoa…</string>
-    <string name="toast_usb_on">USB-yksinoikeudella — Bit-Perfect käyttää usbdevfs kun DAC on myönnetty</string>
     <string name="toast_usb_old">USB yksinoikeudella tarvitsee Android 10 tai uudemmat</string>
     <string name="toast_backup_ok">Varmuuskopio tallennettu onnistuneesti (%1$d KB)</string>
     <string name="toast_backup_fail">Varmuuskopiointi epäonnistui: %1$s</string>
