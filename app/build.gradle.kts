@@ -188,6 +188,8 @@ abstract class PrepareNativeBridgeTask : DefaultTask() {
     }
 }
 
+val androidTv = providers.gradleProperty("androidTv").orNull.toBoolean()
+
 android {
     namespace = "com.lastwave.app"
     compileSdk = 37
@@ -242,7 +244,6 @@ android {
     // on many phones, while com.tencent.qqmusic is user-confirmed to show on the
     // island and is almost never already installed outside China.
     val vivoOrigin = (project.findProperty("vivoOrigin") as? String)?.toBoolean() == true
-    val androidTv = providers.gradleProperty("androidTv").orNull.toBoolean()
 
     defaultConfig {
         applicationId = if (vivoOrigin) "com.tencent.qqmusic" else "com.lastwave.app"

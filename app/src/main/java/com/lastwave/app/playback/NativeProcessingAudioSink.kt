@@ -832,7 +832,15 @@ class NativeProcessingAudioSink(
                 val fmt = configuredFormat
                 if (fmt != null && !downmixToStereo && activateStereoDownmix(fmt)) {
                     activeRouted = prepareRoutedBuffer(buffer)
+                } else if (!processingActive && activeDelegate === enhancedDelegate && switchDirectEnhancedToPcm16(error)) {
+                    activeRouted = prepareRoutedBuffer(buffer)
                 } else if (fmt != null && rateRetries++ < 2 && recoverUnsupportedSampleRate(error)) {
+                    activeRouted = prepareRoutedBuffer(buffer)
+                } else {
+                    throw error
+                }
+            } catch (error: LinkageError) {
+                if (!processingActive && activeDelegate === enhancedDelegate && switchDirectEnhancedToPcm16(error)) {
                     activeRouted = prepareRoutedBuffer(buffer)
                 } else {
                     throw error
@@ -1082,15 +1090,7 @@ class NativeProcessingAudioSink(
         } else if (!needsGain && lastGainBuffer !== buffer) {
             lastDirectGain = 1f
         }
-        return try {
-            activeDelegate.handleBuffer(buffer, presentationTimeUs, encodedAccessUnitCount)
-        } catch (error: Exception) {
-            if (activeDelegate !== enhancedDelegate || !switchDirectEnhancedToPcm16(error)) throw error
-            fallbackDelegate.handleBuffer(buffer, presentationTimeUs, encodedAccessUnitCount)
-        } catch (error: LinkageError) {
-            if (activeDelegate !== enhancedDelegate || !switchDirectEnhancedToPcm16(error)) throw error
-            fallbackDelegate.handleBuffer(buffer, presentationTimeUs, encodedAccessUnitCount)
-        }
+        return activeDelegate.handleBuffer(buffer, presentationTimeUs, encodedAccessUnitCount)
     }
 
     private fun switchDirectEnhancedToPcm16(error: Throwable): Boolean {
@@ -1099,18 +1099,29 @@ class NativeProcessingAudioSink(
         safeFlush(enhancedDelegate)
         directOutputEncoding = 0
         depthCopySource = null
+        lastGainBuffer = null
+        lastDirectGain = 1f
         return try {
             fallbackDelegate.flush()
             fallbackDelegate.configure(format, 0, if (downmixToStereo) null else configuredOutputChannels)
             activeDelegate = fallbackDelegate
             bitPerfectAtConfigure = false
             configureUsbOutput(format, format.pcmEncoding, if (downmixToStereo) null else configuredOutputChannels)
+            val usbConfigured = usbOutput?.isConfigured() == true &&
+                media3EncodingFor(usbOutput.activeAndroidEncoding) == format.pcmEncoding
+            if (!usbConfigured && usbOutput?.isConfigured() == true) {
+                usbOutput.setFormat(null)
+            }
+            mixerIgnoresVolume = usbConfigured
             syncDelegateVolume()
             notifyPlatformEffectsRequired(true)
             if (playing) fallbackDelegate.play()
             true
         } catch (fallbackError: Exception) {
             Log.e(TAG, "Direct PCM16 fallback configuration failed", fallbackError)
+            false
+        } catch (fallbackError: LinkageError) {
+            Log.e(TAG, "Direct PCM16 fallback linkage failed", fallbackError)
             false
         }
     }

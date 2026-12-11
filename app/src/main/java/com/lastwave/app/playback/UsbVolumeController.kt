@@ -160,6 +160,7 @@ internal class UsbVolumeController(
         val volumeControl = UacFeatureVolume(connection, controlInterfaceId)
         val attached: Boolean
         synchronized(stateLock) {
+            lastAppliedListening = Float.NaN
             when {
                 fixedBitPerfectVolume -> {
                     featureVolume = null
@@ -380,15 +381,24 @@ internal class UsbVolumeController(
             }
             if (audioDevices.isEmpty()) return null
             val hint = productNameHint?.trim()?.takeIf { it.isNotEmpty() }
-            val ordered = if (hint != null) {
-                audioDevices.sortedByDescending { dev ->
-                    dev.productName?.trim()?.equals(hint, ignoreCase = true) == true
-                }
-            } else {
-                audioDevices
+            if (audioDevices.size == 1) {
+                val only = audioDevices[0]
+                val name = only.productName?.trim()?.takeIf { it.isNotEmpty() }
+                val matches = hint == null || name == null || productMatchesHint(name, hint)
+                return only.takeIf { matches && usbManager.hasPermission(it) }
             }
-            return ordered.firstOrNull { dev -> usbManager.hasPermission(dev) }
+            if (hint == null) return null
+            val matching = audioDevices.filter { dev ->
+                val name = dev.productName?.trim()?.takeIf { it.isNotEmpty() }
+                name != null && productMatchesHint(name, hint)
+            }
+            return matching.singleOrNull()?.takeIf { usbManager.hasPermission(it) }
         }
+
+        private fun productMatchesHint(deviceName: String, hint: String): Boolean =
+            deviceName.equals(hint, ignoreCase = true) ||
+                hint.startsWith(deviceName, ignoreCase = true) ||
+                deviceName.startsWith(hint, ignoreCase = true)
     }
 }
 

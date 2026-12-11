@@ -397,7 +397,7 @@ class UsbBitPerfectOutput(
 
     private fun clear(
         revokePreferred: Boolean = true,
-        parkUac: Boolean = !enabled || attributesRevoked || device == null,
+        parkUac: Boolean = true,
         unregisterVolume: Boolean = !enabled || attributesRevoked || device == null,
     ) {
         val previous = requestedDevice
