@@ -18,6 +18,7 @@ import com.lastwave.app.data.ytmusic.YtMusicAuthManager
 import com.lastwave.app.util.normalizedDiscoveryKey
 import com.lastwave.app.util.ArtistHelper
 import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.awaitAll
@@ -25,6 +26,7 @@ import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import java.util.ArrayDeque
@@ -76,10 +78,31 @@ class DiscoverRepository @Inject constructor(
 
     private val mutex = Mutex()
     private var queue: MutableList<GeneratedTrack> = mutableListOf()
-    private val discoveryPreferences = context.getSharedPreferences("discovery_history", Context.MODE_PRIVATE)
+    private val discoveryPreferences by lazy { context.getSharedPreferences("discovery_history", Context.MODE_PRIVATE) }
     private val shownHistoryLock = Any()
-    @Volatile private var shownKeys: Set<String> = discoveryPreferences.getString("shown_keys", "").orEmpty()
-        .lineSequence().filter(String::isNotBlank).take(MAX_SHOWN_KEYS).toSet()
+    @Volatile private var shownKeysReset = false
+    @Volatile private var shownKeys: Set<String> = emptySet()
+
+    init {
+        CoroutineScope(Dispatchers.IO).launch {
+            val persisted = runCatching {
+                discoveryPreferences.getString("shown_keys", "").orEmpty()
+                    .lineSequence()
+                    .filter(String::isNotBlank)
+                    .take(MAX_SHOWN_KEYS)
+                    .toSet()
+            }.getOrDefault(emptySet())
+            if (persisted.isEmpty()) return@launch
+            synchronized(shownHistoryLock) {
+                if (shownKeysReset) return@synchronized
+                val merged = LinkedHashSet<String>(persisted.size + shownKeys.size)
+                merged.addAll(persisted)
+                merged.addAll(shownKeys)
+                while (merged.size > MAX_SHOWN_KEYS) merged.remove(merged.first())
+                shownKeys = merged
+            }
+        }
+    }
     private val explorationSeeds = ArrayDeque<GeneratedTrack>()
     private val _feed = MutableStateFlow<List<GeneratedTrack>>(emptyList())
     val feed: StateFlow<List<GeneratedTrack>> = _feed.asStateFlow()
@@ -453,6 +476,7 @@ class DiscoverRepository @Inject constructor(
     suspend fun reset(clearShown: Boolean = true) = mutex.withLock {
         queue = mutableListOf()
         if (clearShown) synchronized(shownHistoryLock) {
+            shownKeysReset = true
             shownKeys = emptySet()
             discoveryPreferences.edit().remove("shown_keys").apply()
         }
