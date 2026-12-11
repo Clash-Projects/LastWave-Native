@@ -478,7 +478,7 @@ class PlayerViewModel @Inject constructor(
     }
 
     init {
-        player.restoreSessionIfNeeded()
+        player.restoreSessionAsyncIfNeeded()
         viewModelScope.launch {
             playlistRepository.changes.collect {
                 if (customPlaylistsLoaded) refreshCustomPlaylists()
