@@ -462,8 +462,6 @@
     <string name="signal_detail_usb_sysvol_unused">यूएसबी एक्सक्लूसिव - एंड्रॉइड मिक्सर वॉल्यूम अप्रयुक्त</string>
     <string name="signal_detail_route_unverified">डीएसी रूटिंग का अनुरोध किया गया; वास्तविक आउटपुट मार्ग सत्यापित नहीं है</string>
     <string name="signal_detail_exclusive_failed">विशिष्ट विफल: %1$s — साझा मिक्सर का उपयोग करना</string>
-    <string name="settings_bit_perfect_on_detail">डीएसपी को किया दरकिनार; यूएसबी डीएसी विशेष usbdevfs का उपयोग करते हैं (गोल्ड बैज केवल तभी जब डीएसी घड़ी मेल खाती है)</string>
-    <string name="settings_bit_perfect_off_detail">डीएसपी को बायपास करें और, यूएसबी डीएसी के साथ, डिवाइस पर विशेष usbdevfs स्ट्रीम करें</string>
     <string name="signal_detail_mixer_src">%1$d Hz → %2$d Hz रीसैंपल करता है</string>
     <string name="signal_detail_mixer_unreadable">मिक्सर दर अपठनीय</string>
     <string name="signal_detail_no_dac">कोई USB DAC जुड़ा नहीं</string>
@@ -600,10 +598,8 @@
     <string name="badge_mode_direct">प्रत्यक्ष</string>
     <string name="badge_mode_mixer">मिक्सर</string>
     <string name="settings_internal_direct">आंतरिक प्रत्यक्ष आउटपुट</string>
-    <string name="settings_internal_direct_on">एंड्रॉइड मिक्सर (स्पीकर, जैक, ब्लूटूथ) को बायपास करता है • Bit-Perfect को चालू करता है</string>
     <string name="settings_internal_direct_off">बंद • UAPP HiRes Direct की तरह, USB DAC के बिना</string>
     <string name="settings_internal_direct_inactive">चालू, यहां निष्क्रिय - %1$s</string>
-    <string name="settings_internal_direct_enabled_toast">आंतरिक प्रत्यक्ष आउटपुट - Bit-Perfect भी सक्षम है</string>
     <string name="settings_qualcomm_direct">डायरेक्ट Qualcomm (प्रायोगिक)</string>
     <string name="settings_qualcomm_direct_on">ऑटोमैटिक फ़ॉलबैक के साथ Android के निजी C++ AudioTrack API (DIRECT फ़्लैग, सोर्स रेट पर 24-बिट) का उपयोग करता है</string>
     <string name="settings_qualcomm_direct_off">बंद • Qualcomm direct_pcm_out के लिए प्रायोगिक निजी पाथ (Android 10+)</string>
@@ -1086,10 +1082,7 @@
     <string name="set_sys_fx_on">बाहरी प्रभाव सक्रिय • इन-ऐप ईक्यू बायपास</string>
     <string name="set_sys_fx_off">डॉल्बी/इक्वलाइज़र ऐप्स को प्लेबैक प्रोसेस करने दें</string>
     <string name="set_clarity_row">%1$s • %2$s</string>
-    <string name="set_usb_title">यूएसबी एक्सक्लूसिव आउटपुट</string>
     <string name="set_usb_old">Android 10 या नए संस्करण की आवश्यकता है</string>
-    <string name="set_usb_on">usbdevfs को DAC पर निर्देशित करें • Bit-Perfect इसे स्वचालित रूप से संलग्न करता है</string>
-    <string name="set_usb_off">बंद • USB DAC और Bit-Perfect (या यह टॉगल) की आवश्यकता है</string>
     <string name="set_yt_hist_on">LastWave में आपके द्वारा सुने जाने वाले • गाने, दोषरहित और डाउनलोड सहित, आपके YouTube Music इतिहास में दिखाई देते हैं</string>
     <string name="set_yt_hist_off">बंद • LastWave में सुनना आपके YouTube Music इतिहास से बाहर रहता है</string>
     <string name="set_discord_title">कलह समृद्ध उपस्थिति</string>
@@ -1133,7 +1126,6 @@
     <string name="toast_yt_off">YouTube Music डिस्कनेक्ट हो गया</string>
     <string name="toast_yt_channels_fail">यूट्यूब चैनल लोड नहीं किये जा सके. कृपया पुन: प्रयास करें।</string>
     <string name="toast_yt_switched">%1$s पर स्विच किया गया - ताज़ा लाइब्रेरी...</string>
-    <string name="toast_usb_on">USB एक्सक्लूसिव ऑन - Bit-Perfect DAC दिए जाने पर usbdevfs का उपयोग करेगा</string>
     <string name="toast_usb_old">USB एक्सक्लूसिव के लिए Android 10 या नए संस्करण की आवश्यकता है</string>
     <string name="toast_backup_ok">बैकअप सफलतापूर्वक सहेजा गया (%1$d KB)</string>
     <string name="toast_backup_fail">बैकअप विफल: %1$s</string>
