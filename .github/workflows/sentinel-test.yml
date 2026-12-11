@@ -1,0 +1,41 @@
+name: Sentinel Test
+
+on:
+  workflow_dispatch:
+    inputs:
+      outcome:
+        description: Expected build outcome
+        required: true
+        default: success
+        type: choice
+        options:
+          - success
+          - failure
+
+permissions:
+  contents: read
+
+jobs:
+  test-build:
+    name: Simulated LastWave Build
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Initialize build
+        run: echo "Initializing LastWave Sentinel test"
+
+      - name: Simulate compilation
+        run: |
+          echo "Simulating APK compilation..."
+          sleep 30
+
+      - name: Simulate build result
+        env:
+          OUTCOME: ${{ inputs.outcome }}
+        run: |
+          if [ "$OUTCOME" = "failure" ]; then
+            echo "Simulated build failure"
+            exit 1
+          fi
+
+          echo "Build completed successfully"
