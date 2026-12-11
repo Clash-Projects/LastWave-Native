@@ -1039,7 +1039,7 @@ class ExclusiveUsbOutput @Inject constructor(
     /** Writer thread only: applies the current software gain, then hands the chunk to USB. */
     private fun writeScaled(target: UsbAudioStream, chunk: QueuedPcm) {
         val rawBytes = chunk.raw
-        if ((isDsdStream || fixedBitPerfectVolume) && rawBytes != null) {
+        if ((isDsdStream || volumeController.fixedBitPerfectVolume) && rawBytes != null) {
             target.writeRaw(rawBytes, chunk.encoding)
             return
         }

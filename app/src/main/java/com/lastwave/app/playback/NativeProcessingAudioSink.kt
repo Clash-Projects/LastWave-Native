@@ -2162,6 +2162,7 @@ class NativeProcessingAudioSink(
         directEqBuffer = null
         eqCopySource = null
         downmixCopySource = null
+        depthCopySource = null
         lastGainBuffer = null
         lastDirectGain = 1f
         hapticsBuffer = null
