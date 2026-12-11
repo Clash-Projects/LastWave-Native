@@ -462,8 +462,6 @@
     <string name="signal_detail_usb_sysvol_unused">حصريًا عبر USB - وحدة تخزين خلاط Android غير مستخدمة</string>
     <string name="signal_detail_route_unverified">تم طلب توجيه DAC؛ لم يتم التحقق من مسار الإخراج الفعلي</string>
     <string name="signal_detail_exclusive_failed">فشل الحصري: %1$s — استخدام الخلاط المشترك</string>
-    <string name="settings_bit_perfect_on_detail">تم تجاوز DSP؛ تستخدم أجهزة USB DAC usbdevfs الحصرية (الشارة الذهبية فقط عندما تتطابق ساعة DAC)</string>
-    <string name="settings_bit_perfect_off_detail">تجاوز DSP، وباستخدام USB DAC، قم ببث usbdevfs الحصري إلى الجهاز</string>
     <string name="signal_detail_mixer_src">يعيد التشفير %1$d Hz → %2$d Hz</string>
     <string name="signal_detail_mixer_unreadable">معدل الخلاط غير مقروء</string>
     <string name="signal_detail_no_dac">لا DAC USB متصل</string>
@@ -604,10 +602,8 @@
     <string name="badge_mode_direct">مباشر</string>
     <string name="badge_mode_mixer">خلاط</string>
     <string name="settings_internal_direct">الإخراج المباشر الداخلي</string>
-    <string name="settings_internal_direct_on">يتجاوز خلاط Android (مكبر الصوت، والمقبس، والبلوتوث) • يقوم بتشغيل Bit-Perfect</string>
     <string name="settings_internal_direct_off">مطفأ • مثل UAPP HiRes Direct، بدون USB DAC</string>
     <string name="settings_internal_direct_inactive">قيد التشغيل، غير نشط هنا — %1$s</string>
-    <string name="settings_internal_direct_enabled_toast">تم تمكين الإخراج المباشر الداخلي — Bit-Perfect أيضًا</string>
     <string name="settings_qualcomm_direct">كوالكوم مباشر (تجريبي)</string>
     <string name="settings_qualcomm_direct_on">يستخدم واجهة AudioTrack الخاصة بلغة C++ في اندرويد (علامة DIRECT، بدقة 24 بت بمعدل المصدر) مع رجوع تلقائي</string>
     <string name="settings_qualcomm_direct_off">متوقف • مسار خاص تجريبي لـ direct_pcm_out من كوالكوم (اندرويد 10+)</string>
@@ -1090,10 +1086,7 @@
     <string name="set_sys_fx_on">التأثيرات الخارجية نشطة • تم تجاوز EQ داخل التطبيق</string>
     <string name="set_sys_fx_off">اسمح لتطبيقات Dolby / Equalizer بمعالجة التشغيل</string>
     <string name="set_clarity_row">%1$s • %2$s</string>
-    <string name="set_usb_title">مخرج USB حصري</string>
     <string name="set_usb_old">يتطلب أندرويد 10 أو أحدث</string>
-    <string name="set_usb_on">قم بتوجيه usbdevfs إلى DAC • يقوم Bit-Perfect بتشغيل هذا تلقائيًا</string>
-    <string name="set_usb_off">متوقف • يحتاج إلى USB DAC وBit-Perfect (أو هذا التبديل)</string>
     <string name="set_yt_hist_on">في • الأغاني التي تستمع إليها في LastWave، بما في ذلك الأغاني التي لا تفقد البيانات والتنزيلات، تظهر في سجل YouTube Music الخاص بك</string>
     <string name="set_yt_hist_off">متوقف • يبقى الاستماع في LastWave خارج سجل YouTube Music الخاص بك</string>
     <string name="set_discord_title">وجود الخلاف الغني</string>
@@ -1137,7 +1130,6 @@
     <string name="toast_yt_off">YouTube Music غير متصل</string>
     <string name="toast_yt_channels_fail">تعذر تحميل قنوات YouTube. يرجى المحاولة مرة أخرى.</string>
     <string name="toast_yt_switched">تم التبديل إلى %1$s — تحديث المكتبة...</string>
-    <string name="toast_usb_on">USB حصريًا على — Bit-Perfect سيستخدم usbdevfs عند منح DAC</string>
     <string name="toast_usb_old">يحتاج USB الحصري إلى نظام التشغيل Android 10 أو الأحدث</string>
     <string name="toast_backup_ok">تم حفظ النسخة الاحتياطية بنجاح (%1$d كيلوبايت)</string>
     <string name="toast_backup_fail">فشل النسخ الاحتياطي: %1$s</string>
