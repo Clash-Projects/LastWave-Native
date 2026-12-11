@@ -5,6 +5,7 @@ import com.lastwave.app.data.generate.youtubeVideoIdOrNull
 import com.lastwave.app.data.music.InnerTubeMusicApi
 import com.lastwave.app.data.music.TextMatch
 import com.lastwave.app.data.music.YouTubeMusicTrack
+import java.io.ByteArrayOutputStream
 import java.io.InputStream
 import java.nio.ByteBuffer
 import java.nio.charset.CodingErrorAction
@@ -23,6 +24,7 @@ import kotlinx.coroutines.sync.withPermit
 import kotlinx.coroutines.withContext
 
 private const val TAG = "CsvImport"
+private const val MAX_IMPORT_BYTES = 16 * 1024 * 1024
 
 data class CsvRawTrack(
     val title: String,
@@ -349,7 +351,7 @@ class CsvPlaylistImporter @Inject constructor(
     }
 
     private fun decodeText(inputStream: InputStream): String {
-        val bytes = inputStream.readBytes()
+        val bytes = readBoundedBytes(inputStream, MAX_IMPORT_BYTES)
         if (bytes.size >= 2 && bytes[0] == 0xff.toByte() && bytes[1] == 0xfe.toByte()) {
             return String(bytes, Charsets.UTF_16LE).removePrefix("\uFEFF")
         }
@@ -365,6 +367,22 @@ class CsvPlaylistImporter @Inject constructor(
             null
         }
         return (utf8String ?: String(bytes, Charsets.ISO_8859_1)).removePrefix("\uFEFF")
+    }
+
+    private fun readBoundedBytes(inputStream: InputStream, maxBytes: Int): ByteArray {
+        val out = ByteArrayOutputStream()
+        val buf = ByteArray(16 * 1024)
+        var total = 0
+        while (true) {
+            val read = inputStream.read(buf)
+            if (read <= 0) break
+            total += read
+            require(total <= maxBytes) {
+                "Playlist file is too large to import (max ${maxBytes / (1024 * 1024)} MB)."
+            }
+            out.write(buf, 0, read)
+        }
+        return out.toByteArray()
     }
 
     internal fun parseTracks(text: String, filename: String): List<CsvRawTrack> {
