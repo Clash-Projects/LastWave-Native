@@ -25,6 +25,9 @@ class BlurTransformation(
 
 object FastBlur {
     fun blurArtwork(source: Bitmap, radius: Int = 22, maxDimension: Int = 100): Bitmap {
+        if (source.isRecycled || source.width <= 0 || source.height <= 0) {
+            return Bitmap.createBitmap(1, 1, Bitmap.Config.ARGB_8888)
+        }
         val width = source.width
         val height = source.height
         val scale = if (width > height) {
@@ -46,6 +49,9 @@ object FastBlur {
      * StackBlur by Mario Klingemann.
      */
     fun stackBlur(sentBitmap: Bitmap, radius: Int, canReuseInBitmap: Boolean = false): Bitmap {
+        if (sentBitmap.isRecycled || sentBitmap.width <= 0 || sentBitmap.height <= 0) {
+            return Bitmap.createBitmap(1, 1, Bitmap.Config.ARGB_8888)
+        }
         if (radius < 1) return sentBitmap
         val bitmap = if (canReuseInBitmap) {
             sentBitmap

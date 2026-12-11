@@ -155,6 +155,7 @@ internal object WidgetTheme {
     }
 
     private fun roundedCorners(src: Bitmap, radiusFraction: Float): Bitmap {
+        if (src.isRecycled) return src
         val w = src.width
         val h = src.height
         if (w <= 0 || h <= 0) return src
@@ -167,7 +168,9 @@ internal object WidgetTheme {
         val radius = side * radiusFraction
         canvas.drawRoundRect(RectF(0f, 0f, side.toFloat(), side.toFloat()), radius, radius, paint)
         paint.xfermode = PorterDuffXfermode(PorterDuff.Mode.SRC_IN)
-        val drawable = if (src.config == Bitmap.Config.HARDWARE) {
+        val drawable = if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.O &&
+            src.config == Bitmap.Config.HARDWARE
+        ) {
             src.copy(Bitmap.Config.ARGB_8888, false) ?: return src
         } else src
         canvas.drawBitmap(drawable, (side - w) / 2f, (side - h) / 2f, paint)
