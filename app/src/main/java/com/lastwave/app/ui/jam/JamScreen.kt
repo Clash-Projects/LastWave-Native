@@ -30,6 +30,7 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.lazy.rememberLazyListState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
@@ -817,7 +818,10 @@ fun JamScreen(
                                             }
                                         }
                                     } else {
-                                        items(chatMessages, key = { it.id.ifEmpty { it.timestamp.toString() + it.userId } }) { msg ->
+                                        itemsIndexed(
+                                            chatMessages,
+                                            key = { index, it -> "${index}_${it.id.ifEmpty { "${it.timestamp}_${it.userId}" }}" },
+                                        ) { _, msg ->
                                             val isMe = msg.userId == uiState.myUserId
                                             Column(
                                                 modifier = Modifier.fillMaxWidth(),
