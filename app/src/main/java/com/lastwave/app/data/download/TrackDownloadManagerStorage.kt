@@ -1102,5 +1102,25 @@ internal fun TrackDownloadManager.validateDownloadedAudio(file: File): String {
     return container
 }
 
-internal fun TrackDownloadManager.sanitizeFilename(title: String): String =
-        title.replace(Regex("[\\\\/:*?\"<>|]"), "_").trim().ifBlank { "track" }
+private const val MAX_FILENAME_STEM_BYTES = 180
+
+internal fun TrackDownloadManager.sanitizeFilename(title: String): String {
+    val cleaned = title.replace(Regex("[\\\\/:*?\"<>|\\u0000-\\u001F]"), "_").trim()
+    if (cleaned.isEmpty()) return "track"
+    // Truncate by UTF-8 bytes at code-point boundaries so 4-byte emoji/math chars never exceed 255B ext4 limits.
+    var byteCount = 0
+    var cutIndex = 0
+    while (cutIndex < cleaned.length) {
+        val codePoint = cleaned.codePointAt(cutIndex)
+        val charBytes = when {
+            codePoint <= 0x7F -> 1
+            codePoint <= 0x7FF -> 2
+            codePoint <= 0xFFFF -> 3
+            else -> 4
+        }
+        if (byteCount + charBytes > MAX_FILENAME_STEM_BYTES) break
+        byteCount += charBytes
+        cutIndex += Character.charCount(codePoint)
+    }
+    return cleaned.substring(0, cutIndex).trimEnd('.', ' ').ifBlank { "track" }
+}
