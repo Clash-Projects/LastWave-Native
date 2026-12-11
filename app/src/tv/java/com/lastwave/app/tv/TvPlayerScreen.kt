@@ -159,7 +159,6 @@ fun TvNowPlayingScreen(
                             TvButton("Volume −", { viewModel.player.setAppVolume(state.appVolume - 0.1f) })
                             TvButton("Volume +", { viewModel.player.setAppVolume(state.appVolume + 0.1f) })
                             TvButton("Audio settings", { onNavigate("tv_audio_settings") })
-                            TvButton("Signal path / USB DAC", { output = "signal" })
                             TvButton("Cast", { output = "cast" })
                             if (preferences.musicVideoEnabled) TvButton("Music video", { video = track })
                         }
@@ -174,7 +173,6 @@ fun TvNowPlayingScreen(
     playlist?.let { track -> TvAddToPlaylistDialog(track, { playlist = null }, viewModel) }
     options?.let { track -> TvTrackActions(track, { options = null }, viewModel) }
     if (output == "cast") TvPlayerCastDialog(viewModel.player, { output = null })
-    if (output == "signal") TvPlayerSignalPathDialog(viewModel.player, { output = null })
     video?.let { track -> TvPlayerVideoDialog(track, viewModel.player, { video = null }) }
 }
 

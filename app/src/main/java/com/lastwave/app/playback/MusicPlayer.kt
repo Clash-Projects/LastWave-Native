@@ -315,6 +315,13 @@ class MusicPlayer @Inject constructor(
     }
     fun usbDiagnosticReport(): String = exclusiveUsbOutput.diagnosticReport()
 
+    internal val isTvAudioOnly: Boolean by lazy {
+        com.lastwave.app.BuildConfig.ANDROID_TV ||
+            runCatching {
+                appContext.packageManager.hasSystemFeature(android.content.pm.PackageManager.FEATURE_LEANBACK)
+            }.getOrDefault(false)
+    }
+
     internal val playbackPreferences = appContext.getSharedPreferences(
         PLAYBACK_PREFERENCES_NAME,
         Context.MODE_PRIVATE,
@@ -1892,7 +1899,15 @@ class MusicPlayer @Inject constructor(
                 context: Context,
                 enableFloatOutput: Boolean,
                 enableAudioTrackPlaybackParams: Boolean,
-            ): androidx.media3.exoplayer.audio.AudioSink {
+            ): androidx.media3.exoplayer.audio.AudioSink? {
+                if (isTvAudioOnly) {
+                    effects.setFallbackRequired(true)
+                    return super.buildAudioSink(
+                        context,
+                        enableFloatOutput,
+                        enableAudioTrackPlaybackParams,
+                    )
+                }
                 val bufferSizing = OutputBufferSizing { userPlaybackSpeed }
                 fun pcmSink(floatOutput: Boolean) = DefaultAudioSink.Builder(context)
                     .setEnableFloatOutput(floatOutput)
@@ -2713,12 +2728,12 @@ class MusicPlayer @Inject constructor(
                 val wasBitPerfect = bitPerfectEnabled
                 // Every settings write lands here: only a real toggle retries after a silent-output fallback.
                 if (settings.isBitPerfectEnabled != previousPlaybackSettings.isBitPerfectEnabled) bitPerfectOutputFailed = false
-                bitPerfectEnabled = settings.isBitPerfectEnabled && !bitPerfectOutputFailed
+                bitPerfectEnabled = !isTvAudioOnly && settings.isBitPerfectEnabled && !bitPerfectOutputFailed
                 systemEffectsModePref = settings.systemEffectsMode
                 onMain { updateBitPerfectState() }
                 recomputeUsbExclusivePref()
-                if (settings.isBitPerfectEnabled && settings.isStudioMasterClarityEnabled) {
-                    // Self-heal: both must never be on â€” Bit-Perfect wins.
+                if (!isTvAudioOnly && settings.isBitPerfectEnabled && settings.isStudioMasterClarityEnabled) {
+                    // Self-heal: both must never be on — Bit-Perfect wins.
                     settingsPreferences.setStudioMasterClarity(false)
                 }
                 if (bitPerfectEnabled && !wasBitPerfect) {

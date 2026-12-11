@@ -176,7 +176,7 @@ import kotlin.random.Random
      * No peripheral / already granted / toggle off = silent no-op.
      */
 internal fun MusicPlayer.maybeRequestUsbPermission() {
-        if (!bitPerfectEnabled || !usbExclusivePrefEnabled) return
+        if (isTvAudioOnly || !bitPerfectEnabled || !usbExclusivePrefEnabled) return
         val dac = usbDacMonitor.state.value.dac ?: run {
             usbPermissionPromptedKey = null
             return
@@ -207,7 +207,7 @@ internal fun MusicPlayer.applyDacRoutingFor(resolved: ResolvedStream) {
 }
 
 internal fun MusicPlayer.exclusiveUsbWanted(streamCodec: String? = null): Boolean {
-        if (isCasting) return false
+        if (isTvAudioOnly || isCasting) return false
         if (android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.Q) return false
         if (!bitPerfectEnabled || !usbExclusivePrefEnabled || usbReleasedWhilePaused) return false
         val dac = usbDacMonitor.state.value.dac
@@ -284,7 +284,7 @@ internal fun MusicPlayer.checkExclusiveHealth(driftPpm: Double?) {
      * (permission not granted yet, driver refused, â€¦).
      */
 internal fun MusicPlayer.internalDirectWanted(): Boolean {
-        if (isCasting) return false
+        if (isTvAudioOnly || isCasting) return false
         if (!bitPerfectEnabled || !internalDirectPrefEnabled) return false
         return !isSpatialAudioCodec(_state.value.audioCodec)
     }
@@ -357,6 +357,7 @@ internal fun MusicPlayer.setupSpatializerListener() {
      * LastWave resampler runs when the route accepts the source format.
      */
 internal fun MusicPlayer.applyDacRoutingFor(sourceRateHz: Int?, streamCodec: String? = null) {
+        if (isTvAudioOnly) return
         val isSpatial = isSpatialAudioCodec(streamCodec) || isSpatialAudioCodec(_state.value.audioCodec)
         val effectiveRateHz = if (isSpatial) 48000 else sourceRateHz
         val dac = usbDacMonitor.state.value.dac
