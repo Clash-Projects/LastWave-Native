@@ -693,12 +693,12 @@ internal fun FullPlayer(
         label = "playerAmbientColor",
     )
     val ambientCompanion by animateColorAsState(
-        targetValue = swipeFx.mix(ambientSecondary ?: androidx.compose.ui.graphics.lerp(MaterialTheme.colorScheme.tertiary, ambientColor, 0.42f), 1, shownArtworkX, isArtworkDragging),
+        targetValue = swipeFx.mix(androidx.compose.ui.graphics.lerp(MaterialTheme.colorScheme.tertiary, ambientColor, 0.42f), 1, shownArtworkX, isArtworkDragging),
         animationSpec = tween(if (isArtworkDragging) 150 else 700),
         label = "playerAmbientCompanion",
     )
     val ambientDeep by animateColorAsState(
-        targetValue = swipeFx.mix(ambientTertiary ?: androidx.compose.ui.graphics.lerp(MaterialTheme.colorScheme.secondary, ambientColor, 0.25f), 2, shownArtworkX, isArtworkDragging),
+        targetValue = swipeFx.mix(androidx.compose.ui.graphics.lerp(MaterialTheme.colorScheme.secondary, ambientColor, 0.25f), 2, shownArtworkX, isArtworkDragging),
         animationSpec = tween(if (isArtworkDragging) 150 else 700),
         label = "playerAmbientDeep",
     )

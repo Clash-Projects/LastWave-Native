@@ -126,6 +126,7 @@ import androidx.compose.foundation.shape.CornerSize
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.ArrowBack
+import androidx.compose.material.icons.rounded.Devices
 import androidx.compose.material.icons.rounded.AllInclusive
 import androidx.compose.material.icons.rounded.Add
 import androidx.compose.material.icons.rounded.Remove
@@ -695,7 +696,7 @@ internal fun PlayerUtilityControls(
             PlayerModeButton(
                 active = remoteOn,
                 description = "Jelly Connect",
-                icon = androidx.compose.material.icons.Icons.Rounded.Devices,
+                icon = Icons.Rounded.Devices,
                 onClick = { com.lastwave.app.ui.connect.ConnectUi.open() },
                 background = segmentColor,
                 foreground = pillForeground,

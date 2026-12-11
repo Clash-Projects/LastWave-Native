@@ -154,7 +154,7 @@ private suspend fun loadCover(context: Context, fx: SwipeFx, t: PlayableTrack?):
                     val d = palette.darkVibrantSwatch ?: palette.darkMutedSwatch ?: palette.dominantSwatch
                     if (p != null) ambientPaletteCache.put(
                         url,
-                        Triple(Color(p.rgb), s?.let { Color(it.rgb) } ?: Color.Transparent, d?.let { Color(it.rgb) } ?: Color.Transparent),
+                        Color(p.rgb),
                     )
                 }
             }
@@ -189,13 +189,13 @@ internal fun SwipeFxEffects(fx: SwipeFx, player: com.lastwave.app.playback.Music
         // Show whatever is already cached straight away so a stale neighbour never lingers.
         fx.nextBmp = urlOf(ahead.getOrNull(0))?.let { fx.bitmaps.get(it) }
         fx.prevBmp = urlOf(back)?.let { fx.bitmaps.get(it) }
-        fx.nextPal = urlOf(ahead.getOrNull(0))?.let { ambientPaletteCache.get(it) }
-        fx.prevPal = urlOf(back)?.let { ambientPaletteCache.get(it) }
+        fx.nextPal = urlOf(ahead.getOrNull(0))?.let { ambientPaletteCache.get(it)?.let { c -> Triple(c, c, c) } }
+        fx.prevPal = urlOf(back)?.let { ambientPaletteCache.get(it)?.let { c -> Triple(c, c, c) } }
         loadCover(context, fx, track)
         loadCover(context, fx, ahead.getOrNull(0))?.let { fx.nextBmp = it }
-        fx.nextPal = urlOf(ahead.getOrNull(0))?.let { ambientPaletteCache.get(it) }
+        fx.nextPal = urlOf(ahead.getOrNull(0))?.let { ambientPaletteCache.get(it)?.let { c -> Triple(c, c, c) } }
         loadCover(context, fx, back)?.let { fx.prevBmp = it }
-        fx.prevPal = urlOf(back)?.let { ambientPaletteCache.get(it) }
+        fx.prevPal = urlOf(back)?.let { ambientPaletteCache.get(it)?.let { c -> Triple(c, c, c) } }
         // A few more ahead, so a quick run of skips stays smooth.
         for (t in ahead.drop(1)) loadCover(context, fx, t)
     }
