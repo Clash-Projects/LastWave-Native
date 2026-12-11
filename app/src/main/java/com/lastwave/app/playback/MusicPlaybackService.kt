@@ -497,8 +497,11 @@ class MusicPlaybackService : MediaLibraryService() {
         }
     }
 
-    internal fun promoteForPlayback(): Boolean {
-        if (isPlaybackForeground) return true
+    internal fun promoteForPlayback(forceForeground: Boolean = false): Boolean {
+        if (isPlaybackForeground && !forceForeground) return true
+        // Channel creation is one-time and fast; ensuring it here prevents BadNotification
+        // if startForeground runs before or after a channel reset.
+        createNotificationChannel()
         // Browse-only Android Auto connections stay notification-free. A
         // started playback request promotes the already-bound service here.
         val notification = buildNotification(musicPlayer.state.value, artworkBitmap)
@@ -543,26 +546,16 @@ class MusicPlaybackService : MediaLibraryService() {
 
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
-        // Promote to foreground only when playback is actually active. A
-        // pause/stop/no-op command must not force a media-playback FGS; when an
-        // action such as PLAY starts playback the state collector promotes the
-        // service on the isPlaying edge. If we do promote while active and the
-        // system refuses, bail with START_NOT_STICKY as before.
-        val state = musicPlayer.state.value
+        // Any startForegroundService() call (including Media3 MediaSessionService self-starts,
+        // widget/notification actions, voice search, or media buttons — even when Media3
+        // internally called stopForeground behind isPlaybackForeground) requires startForeground()
+        // within Android's 5s window. Force promotion on start commands; ACTION_STOP demotes below.
         val fromWaveWidget = intent?.getBooleanExtra(
             WaveWidgetActionReceiver.EXTRA_WAVE_WIDGET,
             false,
         ) == true
-        // Voice search (Google Assistant / Gemini "play X on LastWave") and
-        // media buttons arrive through startForegroundService while nothing
-        // plays yet. Not promoting them crashed the app ~5s later with
-        // ForegroundServiceDidNotStartInTimeException; if nothing ends up
-        // playing, demoteIfIdle() drops the notification again.
-        val startsPlayback = intent?.action == MediaStore.INTENT_ACTION_MEDIA_PLAY_FROM_SEARCH ||
-            intent?.action == Intent.ACTION_MEDIA_BUTTON
-        if (state.isPlaying || state.isBuffering || intent?.action == null || startsPlayback || state.current != null || fromWaveWidget) {
-            if (!promoteForPlayback()) return START_NOT_STICKY
-        }
+        val promoted = promoteForPlayback(forceForeground = true)
+        if (!promoted && intent?.action == null) return START_NOT_STICKY
         when (intent?.action) {
             Intent.ACTION_MEDIA_BUTTON -> {
                 if (fromWaveWidget) handleWaveWidgetMediaButton(intent)
@@ -577,7 +570,10 @@ class MusicPlaybackService : MediaLibraryService() {
             ACTION_LIKE -> toggleNotificationLike()
             ACTION_SHUFFLE -> musicPlayer.toggleShuffle()
             ACTION_REPEAT, ACTION_TOGGLE_REPEAT -> musicPlayer.cycleRepeatMode()
-            ACTION_STOP -> musicPlayer.stopAndClear()
+            ACTION_STOP -> {
+                musicPlayer.stopAndClear()
+                demoteIfIdle()
+            }
             else -> super.onStartCommand(intent, flags, startId)
         }
         return START_NOT_STICKY

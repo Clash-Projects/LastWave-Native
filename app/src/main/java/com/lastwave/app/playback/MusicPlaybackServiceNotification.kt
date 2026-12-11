@@ -562,25 +562,38 @@ internal fun MusicPlaybackService.serviceAction(action: String, requestCode: Int
         PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
     )
 
+@Volatile private var notificationChannelEnsured = false
+@Volatile private var legacyChannelsDeleted = false
+
 internal fun MusicPlaybackService.createNotificationChannel() {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.O) return
-        runCatching {
-            val nm = getSystemService(NotificationManager::class.java) ?: return
-            // Lockscreen media cards on Vivo/Chinese ROMs are suppressed on
-            // LOW importance. Importance is immutable once created, so v3
-            // (DEFAULT without sound/vibration) replaces earlier channels outright.
-            runCatching { nm.deleteNotificationChannel(LEGACY_CHANNEL_ID) }
-            runCatching { nm.deleteNotificationChannel(LEGACY_CHANNEL_ID_V1) }
-            nm.createNotificationChannel(
-                NotificationChannel(CHANNEL_ID, "Music playback", NotificationManager.IMPORTANCE_DEFAULT).apply {
-                    description = "Native LastWave playback controls"
-                    setShowBadge(false)
-                    setSound(null, null)
-                    enableVibration(false)
-                },
-            )
-        }.onFailure { error ->
-            android.util.Log.w("MusicPlaybackService", "Notification channel unavailable", error)
+        if (!notificationChannelEnsured) {
+            val created = runCatching {
+                val nm = getSystemService(NotificationManager::class.java) ?: return
+                // Lockscreen media cards on Vivo/Chinese ROMs are suppressed on
+                // LOW importance. Importance is immutable once created, so v3
+                // (DEFAULT without sound/vibration) replaces earlier channels outright.
+                nm.createNotificationChannel(
+                    NotificationChannel(CHANNEL_ID, "Music playback", NotificationManager.IMPORTANCE_DEFAULT).apply {
+                        description = "Native LastWave playback controls"
+                        setShowBadge(false)
+                        setSound(null, null)
+                        enableVibration(false)
+                    },
+                )
+                true
+            }.onFailure { error ->
+                android.util.Log.w("MusicPlaybackService", "Notification channel unavailable", error)
+            }.getOrDefault(false)
+            if (created) notificationChannelEnsured = true
+        }
+        if (!legacyChannelsDeleted) {
+            legacyChannelsDeleted = true
+            scope.launch(Dispatchers.IO) {
+                val nm = getSystemService(NotificationManager::class.java) ?: return@launch
+                runCatching { nm.deleteNotificationChannel(LEGACY_CHANNEL_ID) }
+                runCatching { nm.deleteNotificationChannel(LEGACY_CHANNEL_ID_V1) }
+            }
         }
     }
 
