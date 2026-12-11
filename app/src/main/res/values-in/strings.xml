@@ -462,8 +462,6 @@
     <string name="signal_detail_usb_sysvol_unused">Eksklusif USB — Volume mixer Android tidak digunakan</string>
     <string name="signal_detail_route_unverified">Perutean DAC diminta; rute keluaran sebenarnya tidak diverifikasi</string>
     <string name="signal_detail_exclusive_failed">Eksklusif gagal: %1$s — menggunakan mixer bersama</string>
-    <string name="settings_bit_perfect_on_detail">DSP dilewati; DAC USB menggunakan usbdevfs eksklusif (lencana emas hanya jika jam DAC cocok)</string>
-    <string name="settings_bit_perfect_off_detail">Lewati DSP dan, dengan USB DAC, streaming usbdevfs eksklusif ke perangkat</string>
     <string name="signal_detail_mixer_src">Meresample %1$d Hz → %2$d Hz</string>
     <string name="signal_detail_mixer_unreadable">Laju mixer tak terbaca</string>
     <string name="signal_detail_no_dac">Tidak ada DAC USB tersambung</string>
@@ -599,10 +597,8 @@
     <string name="badge_mode_direct">Langsung</string>
     <string name="badge_mode_mixer">pengaduk</string>
     <string name="settings_internal_direct">Keluaran langsung internal</string>
-    <string name="settings_internal_direct_on">Melewati mixer Android (speaker, jack, Bluetooth) • menyalakan Bit-Perfect</string>
     <string name="settings_internal_direct_off">Mati • Seperti UAPP HiRes Direct, tanpa USB DAC</string>
     <string name="settings_internal_direct_inactive">Aktif, tidak aktif di sini — %1$s</string>
-    <string name="settings_internal_direct_enabled_toast">Output langsung internal aktif — Bit-Perfect juga diaktifkan</string>
     <string name="settings_qualcomm_direct">Direct Qualcomm (eksperimental)</string>
     <string name="settings_qualcomm_direct_on">Menggunakan API AudioTrack C++ privat Android (flag DIRECT, 24-bit pada laju sampel sumber) dengan fallback otomatis</string>
     <string name="settings_qualcomm_direct_off">Nonaktif • Jalur privat eksperimental untuk Qualcomm direct_pcm_out (Android 10+)</string>
@@ -1085,10 +1081,7 @@
     <string name="set_sys_fx_on">Efek eksternal aktif • EQ dalam aplikasi dilewati</string>
     <string name="set_sys_fx_off">Biarkan aplikasi Dolby/equalizer memproses pemutaran</string>
     <string name="set_clarity_row">%1$s • %2$s</string>
-    <string name="set_usb_title">Keluaran Eksklusif USB</string>
     <string name="set_usb_old">Membutuhkan Android 10 atau lebih baru</string>
-    <string name="set_usb_on">Arahkan usbdevfs ke DAC • Bit-Perfect mengaktifkan ini secara otomatis</string>
-    <string name="set_usb_off">Mati • Membutuhkan USB DAC dan Bit-Perfect (atau tombol ini)</string>
     <string name="set_yt_hist_on">Pada • lagu yang Anda dengarkan di LastWave, termasuk lossless &amp; unduhan, muncul di riwayat YouTube Music Anda</string>
     <string name="set_yt_hist_off">Nonaktif • mendengarkan di LastWave tetap berada di luar riwayat YouTube Music Anda</string>
     <string name="set_discord_title">Kehadiran Kaya Perselisihan</string>
@@ -1132,7 +1125,6 @@
     <string name="toast_yt_off">YouTube Music terputus</string>
     <string name="toast_yt_channels_fail">Tidak dapat memuat saluran YouTube. Silakan coba lagi.</string>
     <string name="toast_yt_switched">Beralih ke %1$s — menyegarkan perpustakaan…</string>
-    <string name="toast_usb_on">USB eksklusif aktif — Bit-Perfect akan menggunakan usbdevfs ketika DAC diberikan</string>
     <string name="toast_usb_old">Eksklusif USB memerlukan Android 10 atau lebih baru</string>
     <string name="toast_backup_ok">Cadangan berhasil disimpan (%1$d KB)</string>
     <string name="toast_backup_fail">Pencadangan gagal: %1$s</string>
