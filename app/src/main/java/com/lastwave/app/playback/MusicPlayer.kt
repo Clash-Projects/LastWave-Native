@@ -2731,7 +2731,6 @@ class MusicPlayer @Inject constructor(
                     }
                     internalDirectPrefEnabled = false
                     applicationScope.launch {
-                        runCatching { UsbExclusivePrefs.setEnabled(appContext, false) }
                         runCatching {
                             com.lastwave.app.playback.usb.InternalDirectPrefs.setEnabled(appContext, false)
                         }

@@ -949,3 +949,52 @@ internal fun UsbVolumeModeDialog(
         }
     }
 }
+
+@Composable
+internal fun BitPerfectDriverDialog(
+    current: com.lastwave.app.playback.usb.UsbBitPerfectDriver,
+    onSelect: (com.lastwave.app.playback.usb.UsbBitPerfectDriver) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    val textContext = LocalContext.current
+    val drivers = com.lastwave.app.playback.usb.UsbBitPerfectDriver.entries
+    val supportsAndroidMixer = android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.UPSIDE_DOWN_CAKE
+    val supportsUsbDevfs = android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.Q
+
+    ExpressiveModalSheet(
+        title = textContext.getString(R.string.set_usb_driver_title),
+        subtitle = textContext.getString(R.string.usb_driver_dialog_hint),
+        icon = Icons.Rounded.Usb,
+        onDismiss = onDismiss,
+        scrollable = true,
+    ) {
+        ExpressiveSegmentedGroup {
+            drivers.forEachIndexed { index, driver ->
+                val supported = when (driver) {
+                    com.lastwave.app.playback.usb.UsbBitPerfectDriver.USB_DEVFS -> supportsUsbDevfs
+                    com.lastwave.app.playback.usb.UsbBitPerfectDriver.ANDROID_MIXER -> supportsAndroidMixer
+                }
+                val subtitle = when {
+                    driver == com.lastwave.app.playback.usb.UsbBitPerfectDriver.USB_DEVFS && !supportsUsbDevfs ->
+                        textContext.getString(R.string.set_usb_old)
+                    driver == com.lastwave.app.playback.usb.UsbBitPerfectDriver.ANDROID_MIXER && !supportsAndroidMixer ->
+                        textContext.getString(R.string.toast_usb_android_mixer_old)
+                    else -> driver.subtitle
+                }
+                val badge = when (driver) {
+                    com.lastwave.app.playback.usb.UsbBitPerfectDriver.USB_DEVFS -> "DEFAULT"
+                    com.lastwave.app.playback.usb.UsbBitPerfectDriver.ANDROID_MIXER -> "ANDROID 14+"
+                }
+                ExpressiveSegmentedOptionRow(
+                    selected = driver == current,
+                    position = groupPositionFor(index, drivers.size),
+                    title = driver.title,
+                    subtitle = subtitle,
+                    badge = badge,
+                    enabled = supported,
+                    onClick = { onSelect(driver) },
+                )
+            }
+        }
+    }
+}

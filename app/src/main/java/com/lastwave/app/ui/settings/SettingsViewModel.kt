@@ -14,6 +14,7 @@ import com.lastwave.app.data.local.AppLanguage
 import com.lastwave.app.data.local.EqualizerSettings
 import com.lastwave.app.data.local.MiscSettings
 import com.lastwave.app.data.local.SeekbarStyle
+import com.lastwave.app.playback.usb.UsbBitPerfectDriver
 import com.lastwave.app.playback.usb.UsbExclusivePrefs
 import com.lastwave.app.playback.haptics.MusicHapticsConfig
 import com.lastwave.app.playback.haptics.MusicHapticsEngineMode
@@ -670,7 +671,6 @@ class SettingsViewModel @Inject constructor(
                 // Enabling DSP clarity disables Bit-Perfect mode
                 settingsPreferences.setBitPerfectEnabled(false)
                 applyNativeAudio { it.setBitPerfect(false) }
-                UsbExclusivePrefs.setEnabled(context, false)
             }
         }
     }
@@ -679,12 +679,10 @@ class SettingsViewModel @Inject constructor(
             applyNativeAudio { it.setBitPerfect(enabled) }
             settingsPreferences.setBitPerfectEnabled(enabled)
             if (enabled) {
-                // Keep USB Exclusive (usbdevfs) opt-in so Android 14+ users can use
-                // the platform Bit-Perfect Mixer without forcibly detaching snd-usb-audio.
+                // Keep the selected USB driver preference intact; usbdevfs is the default
+                // and Android 14+ Bit-Perfect Mixer stays available as an explicit choice.
                 settingsPreferences.setStudioMasterClarity(false)
                 applyNativeAudio { it.setStudioMasterClarity(false) }
-            } else {
-                UsbExclusivePrefs.setEnabled(context, false)
             }
         }
     }
@@ -769,18 +767,56 @@ class SettingsViewModel @Inject constructor(
         musicPlayer.hapticsController.triggerPreviewPulse(intensity)
     }
 
-    // ── USB exclusive output (direct DAC, default OFF) ──
+    // ── Bit-Perfect USB driver (Direct USB usbdevfs by default, or Android 14+ Mixer) ──
+
+    val bitPerfectDriver: StateFlow<UsbBitPerfectDriver> =
+        UsbExclusivePrefs.driverFlow(context)
+            .withSettingsFallback("Bit-Perfect USB driver", UsbBitPerfectDriver.USB_DEVFS)
+            .stateIn(viewModelScope, SettingsSharing, UsbBitPerfectDriver.USB_DEVFS)
 
     val usbExclusiveEnabled: StateFlow<Boolean> =
         UsbExclusivePrefs.enabledFlow(context)
-            .withSettingsFallback("USB exclusive output", false)
-            .stateIn(viewModelScope, SettingsSharing, false)
+            .withSettingsFallback("USB exclusive output", true)
+            .stateIn(viewModelScope, SettingsSharing, true)
 
     val usbBufferDurationMs = UsbExclusivePrefs.bufferDurationFlow(context)
         .stateIn(viewModelScope, SettingsSharing, UsbExclusivePrefs.DEFAULT_BUFFER_MS)
 
     fun setUsbBufferDuration(durationMs: Int) = launchSettingsAction("update USB buffer duration") {
         UsbExclusivePrefs.setBufferDuration(context, durationMs)
+    }
+
+    fun setBitPerfectDriver(driver: UsbBitPerfectDriver) = launchSettingsAction("update Bit-Perfect USB driver") {
+        if (driver == UsbBitPerfectDriver.USB_DEVFS &&
+            android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.Q
+        ) {
+            _uiState.update { it.copy(toastMessage = appContext.getString(com.lastwave.app.R.string.toast_usb_old)) }
+            return@launchSettingsAction
+        }
+        if (driver == UsbBitPerfectDriver.ANDROID_MIXER &&
+            android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.UPSIDE_DOWN_CAKE
+        ) {
+            _uiState.update { it.copy(toastMessage = appContext.getString(com.lastwave.app.R.string.toast_usb_android_mixer_old)) }
+            return@launchSettingsAction
+        }
+        UsbExclusivePrefs.setDriver(context, driver)
+    }
+
+    fun enableBitPerfectWithDriver(driver: UsbBitPerfectDriver) = launchSettingsAction("enable Bit-Perfect with driver") {
+        val selected = when {
+            driver == UsbBitPerfectDriver.ANDROID_MIXER &&
+                android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.UPSIDE_DOWN_CAKE ->
+                UsbBitPerfectDriver.USB_DEVFS
+            driver == UsbBitPerfectDriver.USB_DEVFS &&
+                android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.Q ->
+                UsbBitPerfectDriver.ANDROID_MIXER
+            else -> driver
+        }
+        UsbExclusivePrefs.setDriver(context, selected)
+        applyNativeAudio { it.setBitPerfect(true) }
+        settingsPreferences.setBitPerfectEnabled(true)
+        settingsPreferences.setStudioMasterClarity(false)
+        applyNativeAudio { it.setStudioMasterClarity(false) }
     }
 
     fun setUsbExclusiveEnabled(enabled: Boolean) = launchSettingsAction("update USB exclusive output") {

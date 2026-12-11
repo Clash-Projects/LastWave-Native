@@ -429,18 +429,18 @@ object SettingsSearchIndex {
             add(
                 SettingsEntry(
                     id = "audio.usb_exclusive",
-                    title = "USB Exclusive Output",
-                    subtitle = "Direct usbdevfs communication with external USB DACs (Android 10+)",
+                    title = "Bit-Perfect USB Driver",
+                    subtitle = "Choose Direct USB (usbdevfs) or Android 14+ Bit-Perfect Mixer",
                     keywords = listOf(
-                        "usb", "dac", "exclusive", "usb exclusive", "usbdevfs", "external dac",
-                        "hardware volume", "headphone amp", "dongle dac"
+                        "usb", "dac", "driver", "exclusive", "usb exclusive", "usbdevfs", "external dac",
+                        "android mixer", "bit-perfect mixer", "hardware volume", "headphone amp", "dongle dac"
                     ),
                     icon = Icons.Rounded.Usb,
                     iconContainer = { MaterialTheme.colorScheme.primaryContainer },
                     iconTint = { MaterialTheme.colorScheme.onPrimaryContainer },
                     parentTab = SettingsTab.AUDIO,
                     section = "Output & Loudness",
-                    type = EntryType.TOGGLE,
+                    type = EntryType.ACTION,
                 )
             )
             add(

@@ -481,10 +481,9 @@
     <string name="signal_detail_usb_sysvol_unused">USB exclusive — Android mixer volume unused</string>
     <string name="signal_detail_route_unverified">DAC routing requested; actual output route is not verified</string>
     <string name="signal_detail_exclusive_failed">Exclusive failed: %1$s — using shared mixer</string>
-    <string name="settings_bit_perfect_on_detail">DSP bypassed; USB DACs use Android 14+ Bit-Perfect Mixer (turn on USB Exclusive below for usbdevfs)</string>
-    <string name="settings_bit_perfect_on_usb_exclusive">DSP bypassed; USB DACs use exclusive usbdevfs (gold badge only when the DAC clock matches)</string>
-    <string name="settings_bit_perfect_on_legacy">DSP bypassed; turn on USB Exclusive below to stream usbdevfs directly to a USB DAC</string>
-    <string name="settings_bit_perfect_off_detail">Bypass DSP &amp; EQ; use Android 14+ Bit-Perfect Mixer or opt in to exclusive usbdevfs</string>
+    <string name="settings_bit_perfect_on_detail">DSP bypassed; USB DACs use Android 14+ Bit-Perfect Mixer</string>
+    <string name="settings_bit_perfect_on_usb_exclusive">DSP bypassed; USB DACs try exclusive usbdevfs first, then Android fallback</string>
+    <string name="settings_bit_perfect_off_detail">Bypass DSP &amp; EQ; choose Direct USB (usbdevfs) or Android Bit-Perfect Mixer when enabled</string>
     <string name="signal_detail_mixer_src">Resamples %1$d Hz → %2$d Hz</string>
     <string name="signal_detail_mixer_unreadable">Mixer rate unreadable</string>
     <string name="signal_detail_no_dac">No USB DAC connected</string>
@@ -1124,11 +1123,10 @@
     <string name="set_sys_fx_on">External effects active • in-app EQ bypassed</string>
     <string name="set_sys_fx_off">Let Dolby / equalizer apps process playback</string>
     <string name="set_clarity_row">%1$s • %2$s</string>
-    <string name="set_usb_title">USB Exclusive Output</string>
+    <string name="set_usb_driver_title">Bit-Perfect USB Driver</string>
+    <string name="usb_driver_dialog_hint">Choose how USB DACs stream in Bit-Perfect Mode</string>
+    <string name="toast_usb_android_mixer_old">Android Bit-Perfect Mixer requires Android 14 or newer</string>
     <string name="set_usb_old">Requires Android 10 or newer</string>
-    <string name="set_usb_on">Direct usbdevfs driver active (bypasses Android audio stack)</string>
-    <string name="set_usb_off">Off • Turn on to use direct usbdevfs instead of Android audio routing</string>
-    <string name="set_usb_off_android_mixer">Off • Using Android 14+ Bit-Perfect Mixer (turn on for direct usbdevfs)</string>
     <string name="set_yt_hist_on">On • songs you listen to in LastWave, including lossless &amp; downloads, appear in your YouTube Music history</string>
     <string name="set_yt_hist_off">Off • listening in LastWave stays out of your YouTube Music history</string>
     <string name="set_discord_title">Discord Rich Presence</string>
@@ -1172,7 +1170,7 @@
     <string name="toast_yt_off">YouTube Music disconnected</string>
     <string name="toast_yt_channels_fail">Couldn\'t load YouTube channels. Please try again.</string>
     <string name="toast_yt_switched">Switched to %1$s — refreshing library…</string>
-    <string name="toast_usb_on">USB exclusive (usbdevfs) on — turn off anytime to use Android Bit-Perfect Mixer</string>
+    <string name="toast_usb_on">Direct USB (usbdevfs) selected</string>
     <string name="toast_usb_old">USB exclusive needs Android 10 or newer</string>
     <string name="toast_backup_ok">Backup saved successfully (%1$d KB)</string>
     <string name="toast_backup_fail">Backup failed: %1$s</string>
