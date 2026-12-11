@@ -205,6 +205,7 @@ class FeedViewModel @Inject constructor(
     private var feedJob: Job? = null
     private var chipJob: Job? = null
     private var loadMoreJob: Job? = null
+    @Volatile
     private var musicSession: MusicRecommendationSession? = null
     private var requestGeneration: Long = 0L
     private var lastLoadedMillis: Long = 0L
@@ -441,15 +442,8 @@ class FeedViewModel @Inject constructor(
             return
         }
 
-        val session = if (chip.title.equals("Music", ignoreCase = true)) {
-            MusicRecommendationSession(
-                api = innerTube,
-                chip = chip,
-                previouslyShown = discoverRepository.shownRecommendationKeys(),
-                batchSize = 12,
-            )
-        } else null
-        musicSession = session
+        val isMusicChip = chip.title.equals("Music", ignoreCase = true)
+        musicSession = null
         cachedSessionHeardSignals = null
         _uiState.update {
             it.copy(
@@ -468,6 +462,18 @@ class FeedViewModel @Inject constructor(
 
         chipJob = viewModelScope.launch(Dispatchers.IO) {
             try {
+                val session = if (isMusicChip) {
+                    MusicRecommendationSession(
+                        api = innerTube,
+                        chip = chip,
+                        previouslyShown = discoverRepository.shownRecommendationKeys(),
+                        batchSize = 12,
+                    ).also { created ->
+                        ensureActive()
+                        if (requestGeneration != currentGen || _uiState.value.selectedChip != chip) return@launch
+                        musicSession = created
+                    }
+                } else null
                 if (session != null) {
                     val cachedHome = _uiState.value.feedData.takeIf {
                         !refreshing && chip.params.isNullOrBlank() && chip.browseId.isNullOrBlank() && it.nativeShelves.isNotEmpty()
@@ -505,7 +511,7 @@ class FeedViewModel @Inject constructor(
                 if (requestGeneration == currentGen) {
                     _uiState.update {
                         it.copy(
-                            selectedChip = if (refreshing || session != null) it.selectedChip else null,
+                            selectedChip = if (refreshing || isMusicChip) it.selectedChip else null,
                             isChipLoading = false,
                             isRefreshing = false,
                             isRefreshIndicatorVisible = false,

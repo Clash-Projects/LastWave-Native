@@ -106,6 +106,7 @@ class AutoEqController @Inject constructor(
     private val audioManager = context.getSystemService(AudioManager::class.java)
     private val deviceRefreshMutex = Mutex()
     private val deviceRefreshGen = AtomicLong(0L)
+    @Volatile private var appliedProfileDeviceKey: String? = null
 
     init {
         scope.launch {
@@ -297,16 +298,26 @@ class AutoEqController @Inject constructor(
                 if (generation != deviceRefreshGen.get()) return@withLock
                 val previous = _currentDevice.value
                 _currentDevice.value = device
-                if (device == null || device.key == previous?.key) return@withLock
+                if (device == null) {
+                    appliedProfileDeviceKey = null
+                    return@withLock
+                }
+                if (device.key == previous?.key && device.key == appliedProfileDeviceKey) return@withLock
                 store.edit { prefs ->
                     if (generation != deviceRefreshGen.get()) return@edit
-                    if (prefs[KEY_AUTO_DEVICE] == false || currentDevice.value?.key != device.key) return@edit
+                    if (prefs[KEY_AUTO_DEVICE] == false || currentDevice.value?.key != device.key) {
+                        appliedProfileDeviceKey = device.key
+                        return@edit
+                    }
                     val profiles = prefs[KEY_DEVICES]?.let { raw ->
                         runCatching { json.decodeFromString(deviceMapSerializer, raw) }.getOrNull()
                     }.orEmpty()
-                    val saved = profiles[device.key] ?: return@edit
-                    Log.i(TAG, "Output ${device.label}: applying its AutoEQ profile")
-                    prefs[KEY_STATE] = json.encodeToString(AutoEqState.serializer(), saved)
+                    val saved = profiles[device.key]
+                    if (saved != null) {
+                        Log.i(TAG, "Output ${device.label}: applying its AutoEQ profile")
+                        prefs[KEY_STATE] = json.encodeToString(AutoEqState.serializer(), saved)
+                    }
+                    appliedProfileDeviceKey = device.key
                 }
             }
         }
