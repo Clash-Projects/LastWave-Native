@@ -462,8 +462,6 @@
     <string name="signal_detail_usb_sysvol_unused">USB בלעדי — עוצמת המיקסר של Android אינה בשימוש</string>
     <string name="signal_detail_route_unverified">התבקש ניתוב ל-DAC; נתיב הפלט בפועל לא אומת</string>
     <string name="signal_detail_exclusive_failed">גישה בלעדית נכשלה: %1$s — נעשה שימוש במיקסר משותף</string>
-    <string name="settings_bit_perfect_on_detail">עיבוד DSP נעקף; התקני USB DAC משתמשים ב-usbdevfs בלעדי (תג זהב מופיע רק כאשר שעון ה-DAC תואם)</string>
-    <string name="settings_bit_perfect_off_detail">עקיפת DSP, ובשימוש עם USB DAC, הזרמה בלעדית דרך usbdevfs אל ההתקן</string>
     <string name="signal_detail_mixer_src">דוגם מחדש %1$d Hz → %2$d Hz</string>
     <string name="signal_detail_mixer_unreadable">קצב המיקסר לא ניתן לקריאה</string>
     <string name="signal_detail_no_dac">לא מחובר USB DAC</string>
@@ -601,10 +599,8 @@
     <string name="badge_mode_direct">ישיר</string>
     <string name="badge_mode_mixer">מיקסר</string>
     <string name="settings_internal_direct">פלט ישיר פנימי</string>
-    <string name="settings_internal_direct_on">עוקף את המיקסר של Android (רמקול, שקע שמע, Bluetooth) • מפעיל מצב Bit-Perfect</string>
     <string name="settings_internal_direct_off">כבוי • כמו UAPP HiRes Direct, ללא USB DAC</string>
     <string name="settings_internal_direct_inactive">מופעל, לא פעיל כאן — %1$s</string>
-    <string name="settings_internal_direct_enabled_toast">פלט ישיר פנימי מופעל — גם Bit-Perfect הופעל</string>
     <string name="settings_qualcomm_direct">Qualcomm ישיר (ניסיוני)</string>
     <string name="settings_qualcomm_direct_on">משתמש ב-API הפרטי של Android מסוג C++ AudioTrack (דגל DIRECT, 24 סיביות בקצב המקור) עם חזרה אוטומטית</string>
     <string name="settings_qualcomm_direct_off">כבוי • נתיב פרטי ניסיוני עבור Qualcomm direct_pcm_out (Android 10+)</string>
@@ -1087,10 +1083,7 @@
     <string name="set_sys_fx_on">אפקטים חיצוניים פעילים • EQ בתוך האפליקציה עקף</string>
     <string name="set_sys_fx_off">אפשר לאפליקציות Dolby / אקולייזר לעבד את ההשמעה</string>
     <string name="set_clarity_row">%1$s • %2$s</string>
-    <string name="set_usb_title">יציאת USB בלעדית</string>
     <string name="set_usb_old">דורש אנדרואיד 10 ומעלה</string>
-    <string name="set_usb_on">הפנה usbdevfs ל-DAC • Bit-Perfect מפעיל זאת באופן אוטומטי</string>
-    <string name="set_usb_off">כבוי • צריך USB DAC ו-Bit-Perfect (או החלפת מצב זה)</string>
     <string name="set_yt_hist_on">ב- • שירים שאתה מאזין להם ב-LastWave, כולל הורדות &amp; ללא הפסדים, יופיעו בהיסטוריית YouTube Music שלך</string>
     <string name="set_yt_hist_off">כבוי • האזנה ב-LastWave נשארת מחוץ להיסטוריית YouTube Music שלך</string>
     <string name="set_discord_title">Discord נוכחות עשירה</string>
@@ -1134,7 +1127,6 @@
     <string name="toast_yt_off">YouTube Music מנותק</string>
     <string name="toast_yt_channels_fail">לא ניתן לטעון ערוצי YouTube. אנא נסה שוב.</string>
     <string name="toast_yt_switched">עבר ל-%1$s - מרענן את הספרייה...</string>
-    <string name="toast_usb_on">USB בלעדי מופעל - Bit-Perfect ישתמש ב-usbdevfs כאשר DAC מוענק</string>
     <string name="toast_usb_old">USB בלעדי צריך אנדרואיד 10 ומעלה</string>
     <string name="toast_backup_ok">הגיבוי נשמר בהצלחה (%1$d KB)</string>
     <string name="toast_backup_fail">הגיבוי נכשל: %1$s</string>
