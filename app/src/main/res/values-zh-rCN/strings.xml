@@ -462,8 +462,6 @@
     <string name="signal_detail_usb_sysvol_unused">USB 独占 — Android 混音器音量未使用</string>
     <string name="signal_detail_route_unverified">DAC 路由请求；实际输出路径未验证</string>
     <string name="signal_detail_exclusive_failed">独占失败：%1$s — 使用共享混音器</string>
-    <string name="settings_bit_perfect_on_detail">DSP 被绕过； USB DAC 使用专有的 usbdevfs（仅当 DAC 时钟匹配时才具有金色徽章）</string>
-    <string name="settings_bit_perfect_off_detail">绕过 DSP，并通过 USB DAC 将独占的 usbdevfs 流式传输到设备</string>
     <string name="signal_detail_mixer_src">重采样 %1$d Hz → %2$d Hz</string>
     <string name="signal_detail_mixer_unreadable">混音器采样率不可读</string>
     <string name="signal_detail_no_dac">未连接 USB DAC</string>
@@ -599,10 +597,8 @@
     <string name="badge_mode_direct">直接</string>
     <string name="badge_mode_mixer">混音器</string>
     <string name="settings_internal_direct">内部直接输出</string>
-    <string name="settings_internal_direct_on">绕过 Android 混音器（扬声器、插孔、蓝牙） • 打开 Bit-Perfect</string>
     <string name="settings_internal_direct_off">关闭 • 与 UAPP HiRes Direct 类似，不带 USB DAC</string>
     <string name="settings_internal_direct_inactive">开启，此处不活动 — %1$s</string>
-    <string name="settings_internal_direct_enabled_toast">内部直接输出开启 — Bit-Perfect 也启用</string>
     <string name="settings_qualcomm_direct">高通音频直出（实验性）</string>
     <string name="settings_qualcomm_direct_on">使用 Android 的私有 C++ AudioTrack API（DIRECT 标志，按音源采样率以 24 位输出），支持自动回退</string>
     <string name="settings_qualcomm_direct_off">关闭 • 高通 direct_pcm_out 实验性私有输出路径（Android 10 及以上）</string>
@@ -1085,10 +1081,7 @@
     <string name="set_sys_fx_on">外部效果处于活动状态 • 应用内均衡器被旁路</string>
     <string name="set_sys_fx_off">让杜比/均衡器应用程序处理播放</string>
     <string name="set_clarity_row">%1$s • %2$s</string>
-    <string name="set_usb_title">USB专用输出</string>
     <string name="set_usb_old">需要 Android 10 或更高版本</string>
-    <string name="set_usb_on">将usbdevfs 直接连接到DAC • Bit-Perfect 自动启用此功能</string>
-    <string name="set_usb_off">关 • 需要 USB DAC 和 Bit-Perfect（或此切换）</string>
     <string name="set_yt_hist_on">• 您在LastWave 中收听的歌曲（包括无损歌曲和下载歌曲）会出现在您的YouTube Music 历史记录中</string>
     <string name="set_yt_hist_off">关闭 • 在 LastWave 中收听不会出现在您的 YouTube Music 历史记录中</string>
     <string name="set_discord_title">不和谐丰富的存在</string>
@@ -1132,7 +1125,6 @@
     <string name="toast_yt_off">YouTube Music 已断开连接</string>
     <string name="toast_yt_channels_fail">无法加载 YouTube 频道。请再试一次。</string>
     <string name="toast_yt_switched">已切换到 %1$s，正在刷新曲库…</string>
-    <string name="toast_usb_on">当授予 DAC 时，USB 独占 — Bit-Perfect 将使用 usbdevfs</string>
     <string name="toast_usb_old">USB 独占需要 Android 10 或更高版本</string>
     <string name="toast_backup_ok">备份已成功保存 (%1$d KB)</string>
     <string name="toast_backup_fail">备份失败：%1$s</string>
