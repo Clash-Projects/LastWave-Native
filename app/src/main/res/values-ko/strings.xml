@@ -462,8 +462,6 @@
     <string name="signal_detail_usb_sysvol_unused">USB 전용 — Android 믹서 볼륨 미사용</string>
     <string name="signal_detail_route_unverified">DAC 라우팅이 요청되었습니다. 실제 출력 경로는 확인되지 않음</string>
     <string name="signal_detail_exclusive_failed">독점 실패: %1$s — 공유 믹서 사용</string>
-    <string name="settings_bit_perfect_on_detail">DSP 우회; USB DAC는 독점적인 usbdevfs을 사용합니다(DAC 클럭이 일치하는 경우에만 골드 배지).</string>
-    <string name="settings_bit_perfect_off_detail">DSP를 우회하고 USB DAC를 사용하여 독점 usbdevfs을 장치로 스트리밍합니다.</string>
     <string name="signal_detail_mixer_src">%1$d Hz → %2$d Hz 리샘플</string>
     <string name="signal_detail_mixer_unreadable">믹서 레이트를 읽을 수 없음</string>
     <string name="signal_detail_no_dac">연결된 USB DAC 없음</string>
@@ -599,10 +597,8 @@
     <string name="badge_mode_direct">직접</string>
     <string name="badge_mode_mixer">믹서</string>
     <string name="settings_internal_direct">내부 직접 출력</string>
-    <string name="settings_internal_direct_on">Android 믹서(스피커, 잭, 블루투스)를 우회합니다. • Bit-Perfect을 켭니다.</string>
     <string name="settings_internal_direct_off">끄기 • USB DAC가 없는 UAPP HiRes Direct와 같습니다.</string>
     <string name="settings_internal_direct_inactive">켜짐, 여기서는 비활성 — %1$s</string>
-    <string name="settings_internal_direct_enabled_toast">내부 직접 출력 켜짐 — Bit-Perfect도 활성화됨</string>
     <string name="settings_qualcomm_direct">Qualcomm 다이렉트 (실험적)</string>
     <string name="settings_qualcomm_direct_on">Android 비공개 C++ AudioTrack API(DIRECT 플래그, 원본 샘플레이트 24비트)를 사용하며 자동 폴백을 지원합니다</string>
     <string name="settings_qualcomm_direct_off">꺼짐 • Qualcomm direct_pcm_out용 실험적 비공개 경로 (Android 10+)</string>
@@ -1085,10 +1081,7 @@
     <string name="set_sys_fx_on">외부 효과 활성화됨 • 인앱 EQ 우회됨</string>
     <string name="set_sys_fx_off">Dolby/이퀄라이저 앱이 재생을 처리하도록 허용</string>
     <string name="set_clarity_row">%1$s • %2$s</string>
-    <string name="set_usb_title">USB 전용 출력</string>
     <string name="set_usb_old">Android 10 이상이 필요합니다.</string>
-    <string name="set_usb_on">usbdevfs을 DAC에 직접 연결 • Bit-Perfect은 이를 자동으로 실행합니다.</string>
-    <string name="set_usb_off">꺼짐 • USB DAC 및 Bit-Perfect(또는 이 토글)이 필요합니다.</string>
     <string name="set_yt_hist_on">켜기 • 무손실 및 다운로드를 포함하여 LastWave에서 듣는 노래가 YouTube Music 기록에 표시됩니다.</string>
     <string name="set_yt_hist_off">꺼짐 • LastWave에서 듣는 것은 YouTube Music 기록에 남지 않습니다.</string>
     <string name="set_discord_title">불일치의 풍부한 존재</string>
@@ -1132,7 +1125,6 @@
     <string name="toast_yt_off">YouTube Music 연결이 끊어졌습니다.</string>
     <string name="toast_yt_channels_fail">YouTube 채널을 로드할 수 없습니다. 다시 시도해 주세요.</string>
     <string name="toast_yt_switched">%1$s(으)로 전환됨 — 라이브러리 새로 고침…</string>
-    <string name="toast_usb_on">USB 독점 사용 — DAC가 승인되면 Bit-Perfect은 usbdevfs을 사용합니다.</string>
     <string name="toast_usb_old">USB 전용에는 Android 10 이상이 필요합니다.</string>
     <string name="toast_backup_ok">백업이 성공적으로 저장되었습니다(%1$dKB).</string>
     <string name="toast_backup_fail">백업 실패: %1$s</string>
