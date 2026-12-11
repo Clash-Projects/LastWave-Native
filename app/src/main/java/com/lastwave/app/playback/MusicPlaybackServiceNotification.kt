@@ -74,12 +74,18 @@ import kotlinx.coroutines.flow.first
 import kotlinx.coroutines.flow.onEach
 import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.sync.Mutex
+import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
+import java.util.concurrent.atomic.AtomicReference
 import javax.inject.Inject
 import kotlin.math.abs
 
 
 import android.app.Service
+
+private val notificationMutex = Mutex()
+private val pendingNotification = AtomicReference<Notification?>(null)
 
 internal fun MusicPlaybackService.publishWidget(state: MusicPlayerState) {
         val track = state.current ?: return
@@ -108,12 +114,19 @@ internal fun MusicPlaybackService.publishNotification(state: MusicPlayerState, f
         val track = state.current
         if (track == null) {
             notificationSignature = ""
+            pendingNotification.set(null)
             if (isPlaybackForeground) {
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.N) stopForeground(Service.STOP_FOREGROUND_REMOVE)
                 else @Suppress("DEPRECATION") stopForeground(true)
                 isPlaybackForeground = false
             }
-            getSystemService(NotificationManager::class.java)?.cancel(NOTIFICATION_ID)
+            scope.launch(Dispatchers.IO) {
+                notificationMutex.withLock {
+                    if (pendingNotification.get() == null && !isPlaybackForeground) {
+                        runCatching { getSystemService(NotificationManager::class.java)?.cancel(NOTIFICATION_ID) }
+                    }
+                }
+            }
             return
         }
         // A loaded track keeps the media-playback foreground service alive even
@@ -131,20 +144,30 @@ internal fun MusicPlaybackService.publishNotification(state: MusicPlayerState, f
         }
         val signature = "${track.title}|${track.artist}|${track.album}|${state.isPlaying}|${state.isBuffering}|${state.shuffleEnabled}|${state.repeatMode}|${trackLikeController.isLiked(track)}|$artworkUrl|${artworkBitmap != null}"
         if (!force && signature == notificationSignature) return
-        val success = runCatching {
-            getSystemService(NotificationManager::class.java)
-                ?.notify(NOTIFICATION_ID, buildNotification(state, artworkBitmap))
-            true
+        val notification = runCatching {
+            buildNotification(state, artworkBitmap)
         }.onFailure { error ->
-            // Some OEMs throw from notify() for transient binder failures;
-            // clearing signature allows subsequent state emissions to retry.
-            android.util.Log.w("MusicPlaybackService", "Notification publish failed", error)
-        }.getOrDefault(false)
-
-        if (success) {
-            notificationSignature = signature
-        } else {
+            android.util.Log.w("MusicPlaybackService", "Notification build failed", error)
             notificationSignature = ""
+        }.getOrNull() ?: return
+
+        // Dispatch NotificationManager.notify() off the main thread so slow Binder IPC
+        // to NotificationManagerService cannot stall the main looper (LASTWAVE-ANDROID-1R).
+        notificationSignature = signature
+        pendingNotification.set(notification)
+        scope.launch(Dispatchers.IO) {
+            notificationMutex.withLock {
+                val next = pendingNotification.getAndSet(null) ?: return@withLock
+                if (!isPlaybackForeground) return@withLock
+                runCatching {
+                    getSystemService(NotificationManager::class.java)?.notify(NOTIFICATION_ID, next)
+                }.onFailure { error ->
+                    // Some OEMs throw from notify() for transient binder failures;
+                    // clearing signature allows subsequent state emissions to retry.
+                    notificationSignature = ""
+                    android.util.Log.w("MusicPlaybackService", "Notification publish failed", error)
+                }
+            }
         }
     }
 
