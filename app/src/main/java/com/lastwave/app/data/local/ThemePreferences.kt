@@ -5,6 +5,8 @@ import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
 import androidx.datastore.preferences.core.stringPreferencesKey
+import com.lastwave.app.data.themeplugin.InstalledThemePlugin
+import com.lastwave.app.ui.theme.LiquidGlassStyle
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.map
 import kotlinx.serialization.Serializable
@@ -58,6 +60,10 @@ data class ThemePrefs(
     val useLegacyColors: Boolean = true,
     val appIcon: AppIcon = AppIcon.DEFAULT,
     val savedAccentPresets: List<SavedAccentPreset> = emptyList(),
+    val liquidGlassStyle: LiquidGlassStyle = LiquidGlassStyle.REGULAR,
+    val installedThemePlugins: List<InstalledThemePlugin> = emptyList(),
+    val activeThemePluginId: String? = null,
+    val activeThemeVariantId: String? = null,
 )
 
 @Singleton
@@ -78,6 +84,10 @@ class ThemePreferences @Inject constructor(
         val USE_LEGACY_COLORS = booleanPreferencesKey("lw_useLegacyColors")
         val APP_ICON = stringPreferencesKey("lw_app_icon")
         val SAVED_ACCENT_PRESETS = stringPreferencesKey("lw_saved_accent_presets")
+        val LIQUID_GLASS_STYLE = stringPreferencesKey("lw_liquid_glass_style")
+        val INSTALLED_THEME_PLUGINS = stringPreferencesKey("lw_installed_theme_plugins")
+        val ACTIVE_THEME_PLUGIN_ID = stringPreferencesKey("lw_active_theme_plugin_id")
+        val ACTIVE_THEME_VARIANT_ID = stringPreferencesKey("lw_active_theme_variant_id")
     }
 
     val prefs: Flow<ThemePrefs> = dataStore.data
@@ -101,6 +111,14 @@ class ThemePreferences @Inject constructor(
                         p.readSafely(Keys.SAVED_ACCENT_PRESETS).orEmpty(),
                     )
                 }.getOrDefault(emptyList()),
+                liquidGlassStyle = LiquidGlassStyle.fromStorage(p.readSafely(Keys.LIQUID_GLASS_STYLE)),
+                installedThemePlugins = runCatching {
+                    Json.decodeFromString<List<InstalledThemePlugin>>(
+                        p.readSafely(Keys.INSTALLED_THEME_PLUGINS).orEmpty(),
+                    )
+                }.getOrDefault(emptyList()),
+                activeThemePluginId = p.readSafely(Keys.ACTIVE_THEME_PLUGIN_ID)?.takeIf { it.isNotBlank() },
+                activeThemeVariantId = p.readSafely(Keys.ACTIVE_THEME_VARIANT_ID)?.takeIf { it.isNotBlank() },
             )
         }
 
@@ -114,6 +132,8 @@ class ThemePreferences @Inject constructor(
             it[Keys.ACCENT_LIGHT] = light
             it[Keys.ACCENT_MODE] = AccentMode.MANUAL.storageValue
             it[Keys.LASTWAVE_THEME] = false
+            it.remove(Keys.ACTIVE_THEME_PLUGIN_ID)
+            it.remove(Keys.ACTIVE_THEME_VARIANT_ID)
         }
     }
 
@@ -148,6 +168,8 @@ class ThemePreferences @Inject constructor(
             it[Keys.ACCENT_MODE] = mode.storageValue
             if (mode == AccentMode.DYNAMIC || mode == AccentMode.MONOCHROME) {
                 it[Keys.LASTWAVE_THEME] = false
+                it.remove(Keys.ACTIVE_THEME_PLUGIN_ID)
+                it.remove(Keys.ACTIVE_THEME_VARIANT_ID)
             }
         }
     }
@@ -183,11 +205,64 @@ class ThemePreferences @Inject constructor(
                 it[Keys.ACCENT_COLOR] = "#C9FB00"
                 it[Keys.ACCENT_LIGHT] = "#C9FB00"
                 it[Keys.ACCENT_MODE] = AccentMode.MANUAL.storageValue
+                it.remove(Keys.ACTIVE_THEME_PLUGIN_ID)
+                it.remove(Keys.ACTIVE_THEME_VARIANT_ID)
             }
         }
     }
 
     suspend fun setAppIcon(icon: AppIcon) {
         dataStore.edit { it[Keys.APP_ICON] = icon.id }
+    }
+
+    suspend fun setLiquidGlassStyle(style: LiquidGlassStyle) {
+        dataStore.edit { it[Keys.LIQUID_GLASS_STYLE] = style.storageValue }
+    }
+
+    suspend fun upsertInstalledThemePlugin(plugin: InstalledThemePlugin) {
+        dataStore.edit { prefs ->
+            val current = runCatching {
+                Json.decodeFromString<List<InstalledThemePlugin>>(
+                    prefs[Keys.INSTALLED_THEME_PLUGINS].orEmpty(),
+                )
+            }.getOrDefault(emptyList())
+            prefs[Keys.INSTALLED_THEME_PLUGINS] = Json.encodeToString(
+                current.filterNot { it.id == plugin.id } + plugin,
+            )
+        }
+    }
+
+    suspend fun removeInstalledThemePlugin(pluginId: String) {
+        dataStore.edit { prefs ->
+            val current = runCatching {
+                Json.decodeFromString<List<InstalledThemePlugin>>(
+                    prefs[Keys.INSTALLED_THEME_PLUGINS].orEmpty(),
+                )
+            }.getOrDefault(emptyList())
+            prefs[Keys.INSTALLED_THEME_PLUGINS] = Json.encodeToString(
+                current.filterNot { it.id == pluginId },
+            )
+            if (prefs[Keys.ACTIVE_THEME_PLUGIN_ID] == pluginId) {
+                prefs.remove(Keys.ACTIVE_THEME_PLUGIN_ID)
+                prefs.remove(Keys.ACTIVE_THEME_VARIANT_ID)
+            }
+        }
+    }
+
+    suspend fun setActiveThemePlugin(pluginId: String?, variantId: String?) {
+        dataStore.edit { prefs ->
+            if (pluginId.isNullOrBlank()) {
+                prefs.remove(Keys.ACTIVE_THEME_PLUGIN_ID)
+                prefs.remove(Keys.ACTIVE_THEME_VARIANT_ID)
+            } else {
+                prefs[Keys.ACTIVE_THEME_PLUGIN_ID] = pluginId
+                if (variantId.isNullOrBlank()) {
+                    prefs.remove(Keys.ACTIVE_THEME_VARIANT_ID)
+                } else {
+                    prefs[Keys.ACTIVE_THEME_VARIANT_ID] = variantId
+                }
+                prefs[Keys.LASTWAVE_THEME] = false
+            }
+        }
     }
 }

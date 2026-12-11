@@ -655,7 +655,7 @@ object SettingsSearchIndex {
                     subtitle = "Dynamic translucent frosted glass backgrounds and blur effects",
                     keywords = listOf(
                         "liquid glass", "glassmorphism", "blur", "frosted glass", "translucent",
-                        "acrylic", "transparency", "visual effect"
+                        "acrylic", "transparency", "visual effect", "ios", "apple"
                     ),
                     icon = Icons.Rounded.BubbleChart,
                     iconContainer = { MaterialTheme.colorScheme.primaryContainer },
@@ -663,6 +663,23 @@ object SettingsSearchIndex {
                     parentTab = SettingsTab.APPEARANCE,
                     section = "Appearance",
                     type = EntryType.TOGGLE,
+                )
+            )
+            add(
+                SettingsEntry(
+                    id = "appearance.liquid_glass_style",
+                    title = "Liquid Glass Style",
+                    subtitle = "Regular, Clear, Obsidian, or Frost optical finish",
+                    keywords = listOf(
+                        "liquid glass style", "regular", "clear", "obsidian", "frost", "glass preset",
+                        "glass variant", "apple liquid glass"
+                    ),
+                    icon = Icons.Rounded.BlurOn,
+                    iconContainer = { MaterialTheme.colorScheme.primaryContainer },
+                    iconTint = { MaterialTheme.colorScheme.onPrimaryContainer },
+                    parentTab = SettingsTab.APPEARANCE,
+                    section = "Appearance",
+                    type = EntryType.ACTION,
                 )
             )
             add(
@@ -765,6 +782,23 @@ object SettingsSearchIndex {
                     parentTab = SettingsTab.APPEARANCE,
                     section = "Accent Color",
                     type = EntryType.ACCENT_PICKER,
+                )
+            )
+            add(
+                SettingsEntry(
+                    id = "appearance.theme_plugins",
+                    title = "Theme Plugins & Store",
+                    subtitle = "Install & apply community themes, Apple Liquid Glass, and JSON/ZIP bundles",
+                    keywords = listOf(
+                        "plugin", "plugins", "theme plugin", "theme store", "lastwave-plugins",
+                        "apple liquid glass", "install theme", "import theme", "json theme", "skins"
+                    ),
+                    icon = Icons.Rounded.Extension,
+                    iconContainer = { MaterialTheme.colorScheme.primaryContainer },
+                    iconTint = { MaterialTheme.colorScheme.onPrimaryContainer },
+                    parentTab = SettingsTab.APPEARANCE,
+                    section = "Accent Color",
+                    type = EntryType.ACTION,
                 )
             )
             add(

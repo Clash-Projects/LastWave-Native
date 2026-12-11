@@ -384,6 +384,13 @@ enum class SettingsTab(
         subtitle = "Presets and custom color controls",
         icon = Icons.Rounded.ColorLens,
     ),
+    THEME_PLUGINS(
+        titleRes = R.string.settings_theme_plugins,
+        subtitleRes = R.string.settings_theme_plugins_sub,
+        title = "Theme Plugins",
+        subtitle = "Community themes, Apple Liquid Glass, and imports",
+        icon = Icons.Rounded.Extension,
+    ),
     CONNECTORS(
         titleRes = R.string.settings_connectors,
         subtitleRes = R.string.settings_connectors_sub,
@@ -572,6 +579,7 @@ fun SettingsScreen(
     var showNowPlayingDesignDialog by remember { mutableStateOf(false) }
     var showNowPlayingBackgroundDialog by remember { mutableStateOf(false) }
     var showNowPlayingMonetDialog by remember { mutableStateOf(false) }
+    var showLiquidGlassStyleDialog by remember { mutableStateOf(false) }
     var showLyricsStyleDialog by remember { mutableStateOf(false) }
     var showLyricsProviderDialog by remember { mutableStateOf(false) }
     var showLyricsOffsetDialog by remember { mutableStateOf(false) }
@@ -654,7 +662,7 @@ fun SettingsScreen(
                 activeTab = SettingsTab.CONNECTORS
             } else if (activeTab == SettingsTab.LYRICS || activeTab == SettingsTab.NOW_PLAYING) {
                 activeTab = SettingsTab.APPEARANCE
-            } else if (activeTab == SettingsTab.ACCENT) {
+            } else if (activeTab == SettingsTab.ACCENT || activeTab == SettingsTab.THEME_PLUGINS) {
                 activeTab = SettingsTab.APPEARANCE
             } else if (activeTab != null) {
                 activeTab = null
@@ -754,11 +762,11 @@ fun SettingsScreen(
                 val isForward = (initialTab == null && targetTab != null) ||
                     (initialTab == SettingsTab.CONNECTORS && targetTab in connectorSettingsTabs) ||
                     (initialTab == SettingsTab.SCROBBLERS && targetTab == SettingsTab.SCROBBLERS && initialScrobbler == null && targetScrobbler != null) ||
-                    (initialTab == SettingsTab.APPEARANCE && (targetTab == SettingsTab.LYRICS || targetTab == SettingsTab.NOW_PLAYING || targetTab == SettingsTab.ACCENT))
+                    (initialTab == SettingsTab.APPEARANCE && (targetTab == SettingsTab.LYRICS || targetTab == SettingsTab.NOW_PLAYING || targetTab == SettingsTab.ACCENT || targetTab == SettingsTab.THEME_PLUGINS))
                 val isBack = (initialTab != null && targetTab == null) ||
                     (initialTab in connectorSettingsTabs && targetTab == SettingsTab.CONNECTORS) ||
                     (initialTab == SettingsTab.SCROBBLERS && targetTab == SettingsTab.SCROBBLERS && initialScrobbler != null && targetScrobbler == null) ||
-                    ((initialTab == SettingsTab.LYRICS || initialTab == SettingsTab.NOW_PLAYING || initialTab == SettingsTab.ACCENT) && targetTab == SettingsTab.APPEARANCE)
+                    ((initialTab == SettingsTab.LYRICS || initialTab == SettingsTab.NOW_PLAYING || initialTab == SettingsTab.ACCENT || initialTab == SettingsTab.THEME_PLUGINS) && targetTab == SettingsTab.APPEARANCE)
                 if (isForward) {
                     (slideInHorizontally(tween(180)) { width -> width / 5 } + fadeIn(tween(180))).togetherWith(
                         slideOutHorizontally(tween(180)) { width -> -width / 5 } + fadeOut(tween(150)),
@@ -1471,7 +1479,7 @@ fun SettingsScreen(
                         item {
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     SectionLabel(stringResource(R.string.settings_section_appearance))
-                    SettingsGroup(rowCount = 10) { index, position ->
+                    SettingsGroup(rowCount = 11) { index, position ->
                         when (index) {
                             0 -> ThemeModeSelectorCard(
                                 currentThemeMode = theme?.themeMode ?: ThemeMode.SYSTEM,
@@ -1535,7 +1543,18 @@ fun SettingsScreen(
                                 position = position,
                                 isHighlighted = (highlightedSettingId == "appearance.liquid_glass"),
                             )
-                            6 -> SettingsToggleCard(
+                            6 -> SettingsActionCard(
+                                icon = Icons.Rounded.BlurOn,
+                                iconContainer = MaterialTheme.colorScheme.primaryContainer,
+                                iconTint = MaterialTheme.colorScheme.onPrimaryContainer,
+                                title = stringResource(R.string.settings_liquid_glass_style),
+                                subtitle = theme?.liquidGlassStyle?.displayName
+                                    ?: com.lastwave.app.ui.theme.LiquidGlassStyle.REGULAR.displayName,
+                                onClick = { showLiquidGlassStyleDialog = true },
+                                position = position,
+                                isHighlighted = (highlightedSettingId == "appearance.liquid_glass_style"),
+                            )
+                            7 -> SettingsToggleCard(
                                 icon = Icons.Rounded.Apps,
                                 iconContainer = MaterialTheme.colorScheme.tertiaryContainer,
                                 iconTint = MaterialTheme.colorScheme.onTertiaryContainer,
@@ -1546,7 +1565,7 @@ fun SettingsScreen(
                                 position = position,
                                 isHighlighted = (highlightedSettingId == "appearance.md3_nav_bar"),
                             )
-                            7 -> SettingsToggleCard(
+                            8 -> SettingsToggleCard(
                                 icon = Icons.Rounded.VisibilityOff,
                                 iconContainer = MaterialTheme.colorScheme.secondaryContainer,
                                 iconTint = MaterialTheme.colorScheme.onSecondaryContainer,
@@ -1557,7 +1576,7 @@ fun SettingsScreen(
                                 position = position,
                                 isHighlighted = (highlightedSettingId == "appearance.hide_nav_tabs"),
                             )
-                            8 -> SettingsToggleCard(
+                            9 -> SettingsToggleCard(
                                 icon = Icons.Rounded.TextFields,
                                 iconContainer = MaterialTheme.colorScheme.secondaryContainer,
                                 iconTint = MaterialTheme.colorScheme.onSecondaryContainer,
@@ -1568,7 +1587,7 @@ fun SettingsScreen(
                                 position = position,
                                 isHighlighted = (highlightedSettingId == "appearance.app_font"),
                             )
-                            9 -> SettingsToggleCard(
+                            10 -> SettingsToggleCard(
                                 icon = Icons.Rounded.Vibration,
                                 iconContainer = MaterialTheme.colorScheme.primaryContainer,
                                 iconTint = MaterialTheme.colorScheme.onPrimaryContainer,
@@ -1587,17 +1606,30 @@ fun SettingsScreen(
                         item {
                             Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                                 SectionLabel(stringResource(R.string.settings_section_accent))
-                                SettingsGroup(rowCount = 1) { _, position ->
-                                    SettingsActionCard(
-                                        icon = Icons.Rounded.ColorLens,
-                                        iconContainer = MaterialTheme.colorScheme.primaryContainer,
-                                        iconTint = MaterialTheme.colorScheme.onPrimaryContainer,
-                                        title = textContext.getString(R.string.set_accent_color_label),
-                                        subtitle = textContext.getString(R.string.set_color_sub, (theme?.accentColorHex ?: "#006B58").toString()),
-                                        onClick = { activeTab = SettingsTab.ACCENT },
-                                        position = position,
-                                        isHighlighted = highlightedSettingId == "appearance.accent_preset",
-                                    )
+                                SettingsGroup(rowCount = 2) { index, position ->
+                                    when (index) {
+                                        0 -> SettingsActionCard(
+                                            icon = Icons.Rounded.ColorLens,
+                                            iconContainer = MaterialTheme.colorScheme.primaryContainer,
+                                            iconTint = MaterialTheme.colorScheme.onPrimaryContainer,
+                                            title = textContext.getString(R.string.set_accent_color_label),
+                                            subtitle = textContext.getString(R.string.set_color_sub, (theme?.accentColorHex ?: "#006B58").toString()),
+                                            onClick = { activeTab = SettingsTab.ACCENT },
+                                            position = position,
+                                            isHighlighted = highlightedSettingId == "appearance.accent_preset",
+                                        )
+                                        else -> SettingsActionCard(
+                                            icon = Icons.Rounded.Extension,
+                                            iconContainer = MaterialTheme.colorScheme.tertiaryContainer,
+                                            iconTint = MaterialTheme.colorScheme.onTertiaryContainer,
+                                            title = stringResource(R.string.settings_theme_plugins),
+                                            subtitle = theme?.activeThemePluginId?.let { "Active: $it" }
+                                                ?: stringResource(R.string.settings_theme_plugins_sub),
+                                            onClick = { activeTab = SettingsTab.THEME_PLUGINS },
+                                            position = position,
+                                            isHighlighted = highlightedSettingId == "appearance.theme_plugins",
+                                        )
+                                    }
                                 }
                             }
                         }
@@ -1675,6 +1707,12 @@ fun SettingsScreen(
                                 onSavePreset = viewModel::saveAccentPreset,
                                 onDeletePreset = viewModel::deleteAccentPreset,
                             )
+                        }
+                    }
+
+                    SettingsTab.THEME_PLUGINS -> {
+                        item {
+                            ThemePluginsPage()
                         }
                     }
 
@@ -3203,6 +3241,71 @@ fun SettingsScreen(
         LastWaveJamSheet(
             viewModel = jamViewModel,
             onDismiss = { showJamSheet = false },
+        )
+    }
+
+    if (showLiquidGlassStyleDialog) {
+        val currentStyle = theme?.liquidGlassStyle ?: com.lastwave.app.ui.theme.LiquidGlassStyle.REGULAR
+        AlertDialog(
+            onDismissRequest = { showLiquidGlassStyleDialog = false },
+            title = { Text(stringResource(R.string.settings_liquid_glass_style)) },
+            text = {
+                Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
+                    com.lastwave.app.ui.theme.LiquidGlassStyle.entries.forEach { style ->
+                        val selected = style == currentStyle
+                        val desc = when (style) {
+                            com.lastwave.app.ui.theme.LiquidGlassStyle.REGULAR -> "Balanced iOS 26 blur, vibrant tint & specular rim"
+                            com.lastwave.app.ui.theme.LiquidGlassStyle.CLEAR -> "Ultra-clear lens letting artwork shine through"
+                            com.lastwave.app.ui.theme.LiquidGlassStyle.OBSIDIAN -> "Smoked dark glass with crisp silver edge"
+                            com.lastwave.app.ui.theme.LiquidGlassStyle.FROST -> "Soft milky frost for maximum legibility"
+                        }
+                        Surface(
+                            onClick = {
+                                viewModel.setLiquidGlassStyle(style)
+                                if (theme?.liquidGlass != true) viewModel.setLiquidGlass(true)
+                                showLiquidGlassStyleDialog = false
+                            },
+                            shape = RoundedCornerShape(16.dp),
+                            color = if (selected) MaterialTheme.colorScheme.primaryContainer
+                            else MaterialTheme.colorScheme.surfaceContainerHighest,
+                            modifier = Modifier.fillMaxWidth(),
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(horizontal = 14.dp, vertical = 12.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                            ) {
+                                Column(Modifier.weight(1f)) {
+                                    Text(
+                                        style.displayName,
+                                        style = MaterialTheme.typography.titleSmall,
+                                        fontWeight = FontWeight.Bold,
+                                        color = if (selected) MaterialTheme.colorScheme.onPrimaryContainer
+                                        else MaterialTheme.colorScheme.onSurface,
+                                    )
+                                    Text(
+                                        desc,
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = if (selected) MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.85f)
+                                        else MaterialTheme.colorScheme.onSurfaceVariant,
+                                    )
+                                }
+                                if (selected) {
+                                    Icon(
+                                        Icons.Rounded.Check,
+                                        contentDescription = null,
+                                        tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                                    )
+                                }
+                            }
+                        }
+                    }
+                }
+            },
+            confirmButton = {
+                TextButton(onClick = { showLiquidGlassStyleDialog = false }) {
+                    Text(stringResource(android.R.string.cancel))
+                }
+            },
         )
     }
 

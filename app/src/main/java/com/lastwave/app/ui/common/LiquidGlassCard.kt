@@ -17,10 +17,15 @@ import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.isSpecified
 import androidx.compose.ui.semantics.Role
 import androidx.compose.ui.unit.dp
+import com.lastwave.app.ui.theme.LocalIsDarkTheme
+import com.lastwave.app.ui.theme.LocalLiquidGlass
+import com.lastwave.app.ui.theme.LocalLiquidGlassConfig
+import com.lastwave.app.ui.theme.liquidGlassSpecularRim
 
 
 /**
- * Keeps content composition stable when Liquid Glass is toggled.
+ * Card container that adapts smoothly between Material 3 and Apple Liquid Glass
+ * surfaces without triggering backdrop self-capture inside scrolling lists.
  */
 @Composable
 fun LiquidGlassCard(
@@ -37,17 +42,31 @@ fun LiquidGlassCard(
     } else {
         MaterialTheme.colorScheme.onSurface
     }
+    val glassActive = enabled || LocalLiquidGlass.current
+    val isDark = LocalIsDarkTheme.current
+    val glassConfig = LocalLiquidGlassConfig.current
 
-    val baseColor = if (tintColor.isSpecified) tintColor else MaterialTheme.colorScheme.surfaceContainer
+    val baseColor = when {
+        tintColor.isSpecified -> if (glassActive) tintColor.copy(alpha = 0.78f) else tintColor
+        glassActive -> MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = if (isDark) 0.72f else 0.80f)
+        else -> MaterialTheme.colorScheme.surfaceContainer
+    }
     val clickModifier = if (onClick != null) {
         Modifier.clickable(
             role = Role.Button,
             onClick = onClick,
         )
     } else Modifier
+    val rimModifier = if (glassActive) {
+        Modifier.liquidGlassSpecularRim(
+            shape = shape,
+            isDark = isDark,
+            strength = glassConfig.specularStrength * 0.68f,
+        )
+    } else Modifier
 
     Card(
-        modifier = modifier.then(clickModifier),
+        modifier = modifier.then(rimModifier).then(clickModifier),
         shape = shape,
         colors = CardDefaults.cardColors(
             containerColor = baseColor,

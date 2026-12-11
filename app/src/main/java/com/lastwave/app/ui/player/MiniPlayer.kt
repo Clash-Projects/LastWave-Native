@@ -315,7 +315,9 @@ import com.lastwave.app.ui.theme.LiquidGlassSurface
 import com.lastwave.app.ui.theme.liquidGlass
 import com.lastwave.app.ui.theme.liquidGlassChrome
 import com.lastwave.app.ui.theme.liquidGlassContainerColor
+import com.lastwave.app.ui.theme.liquidGlassFallbackSurface
 import com.lastwave.app.ui.theme.liquidGlassSource
+import com.lastwave.app.ui.theme.liquidGlassSpecularRim
 import com.lastwave.app.ui.theme.isLiquidGlassBackdropSupported
 import com.lastwave.app.ui.theme.LocalLiquidGlassBackdrop
 import com.lastwave.app.ui.theme.LocalLiquidGlassOverlayBackdrop
@@ -598,17 +600,20 @@ internal fun MiniPlayer(
             },
         contentAlignment = Alignment.Center,
     ) {
-        if (isGlass) {
+        if (isGlass || liquidGlass) {
+            val isDark = LocalIsDarkTheme.current
             Surface(
                 shape = shape,
-                // Transparent card when glass (glass draws scrim), 95% primaryContainer otherwise to match theme color.
+                // Transparent card when live backdrop refraction is active; specular frosted fallback otherwise.
                 color = Color.Transparent,
                 tonalElevation = 0.dp,
                 shadowElevation = 0.dp,
                 modifier = Modifier.fillMaxWidth().then(
-                    if (backdrop != null) {
+                    if (isGlass && backdrop != null) {
                         Modifier.liquidGlass(backdrop, luminance, shape)
-                    } else Modifier
+                    } else {
+                        Modifier.liquidGlassFallbackSurface(shape = shape, isDark = isDark)
+                    }
                 )
                 .clickable(interactionSource = barInteraction, indication = null, onClick = onExpand),
             ) {
@@ -687,15 +692,16 @@ internal fun MiniPlayer(
                             enabled = state.queueSize > 1,
                             shapes = IconButtonDefaults.shapes(),
                             colors = IconButtonDefaults.filledTonalIconButtonColors(
-                                containerColor = MaterialTheme.colorScheme.secondaryContainer,
-                                contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
-                                disabledContainerColor = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.45f),
-                                disabledContentColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.38f),
+                                containerColor = if (isDark) Color.White.copy(alpha = 0.14f) else Color.Black.copy(alpha = 0.09f),
+                                contentColor = if (isDark) Color.White else Color.Black,
+                                disabledContainerColor = if (isDark) Color.White.copy(alpha = 0.06f) else Color.Black.copy(alpha = 0.04f),
+                                disabledContentColor = (if (isDark) Color.White else Color.Black).copy(alpha = 0.35f),
                             ),
                             modifier = Modifier
                                 .padding(start = 8.dp)
                                 .size(46.dp)
-                                .collapseScale(0.85f, compactProgress),
+                                .collapseScale(0.85f, compactProgress)
+                                .liquidGlassSpecularRim(CircleShape, isDark, 0.55f),
                         ) {
                             Icon(
                                 Icons.Rounded.SkipNext,

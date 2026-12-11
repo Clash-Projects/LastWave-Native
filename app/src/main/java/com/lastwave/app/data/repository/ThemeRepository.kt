@@ -16,6 +16,10 @@ import com.lastwave.app.data.local.SettingsPreferences
 import com.lastwave.app.data.local.ThemePreferences
 import com.lastwave.app.data.local.ThemePrefs
 import com.lastwave.app.data.local.SavedAccentPreset
+import com.lastwave.app.data.themeplugin.InstalledThemePlugin
+import com.lastwave.app.data.themeplugin.ThemePluginParser
+import com.lastwave.app.ui.theme.LiquidGlassOpticalConfig
+import com.lastwave.app.ui.theme.LiquidGlassStyle
 import com.lastwave.app.ui.theme.Md3SchemeBuilder
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CancellationException
@@ -69,6 +73,10 @@ data class ThemeUiState(
     val isLastWaveTheme: Boolean = false,
     val useLegacyColors: Boolean = true,
     val appIcon: AppIcon = AppIcon.DEFAULT,
+    val liquidGlassStyle: LiquidGlassStyle = LiquidGlassStyle.REGULAR,
+    val liquidGlassConfig: LiquidGlassOpticalConfig = LiquidGlassOpticalConfig(),
+    val activeThemePluginId: String? = null,
+    val activeThemeVariantId: String? = null,
 )
 
 @Singleton
@@ -252,10 +260,44 @@ class ThemeRepository @Inject constructor(
         val isLastWave = prefs.lastWaveTheme
         val useLegacy = true
         val nowPlayingActive = misc.dynamicNowPlayingEnabled && nowPlaying != null && !isLastWave
+        val builtInGlassPlugin = ThemePluginParser.builtInAppleLiquidGlassPlugin()
+        val allPlugins = if (prefs.installedThemePlugins.any { it.id == builtInGlassPlugin.id }) {
+            prefs.installedThemePlugins
+        } else {
+            listOf(builtInGlassPlugin) + prefs.installedThemePlugins
+        }
+        val activePlugin = prefs.activeThemePluginId?.let { activeId ->
+            allPlugins.firstOrNull { it.id == activeId }
+        }?.takeIf { !isLastWave }
+        val activeVariant = activePlugin?.resolveVariant(prefs.activeThemeVariantId)
+        val resolvedGlassStyle = activePlugin?.resolvedStyle(prefs.activeThemeVariantId, prefs.liquidGlassStyle)
+            ?: prefs.liquidGlassStyle
+        val tintColorOverride = activeVariant?.tintHex?.let { hex ->
+            runCatching { Color(android.graphics.Color.parseColor(hex)) }.getOrNull()
+        } ?: activePlugin?.tokens?.tintHex?.let { hex ->
+            runCatching { Color(android.graphics.Color.parseColor(hex)) }.getOrNull()
+        } ?: Color.Unspecified
+        val resolvedGlassConfig = LiquidGlassOpticalConfig.forStyle(
+            style = resolvedGlassStyle,
+            tintOverride = tintColorOverride,
+            blurOverrideDp = activeVariant?.blurDp ?: activePlugin?.tokens?.blurDp,
+            saturationOverride = activeVariant?.saturation ?: activePlugin?.tokens?.saturation,
+            tintAlphaOverride = activeVariant?.tintAlpha ?: activePlugin?.tokens?.tintAlpha,
+        )
         // Real wallpaper Monet on S+. Built here (not only in LastWaveTheme)
         // so widgets and the media notification use the same colors as the UI.
-        val systemDynamic = if (prefs.accentMode == AccentMode.DYNAMIC && !isLastWave) systemDynamicSchemes(isAmoled, useLegacy) else null
+        val systemDynamic = if (activePlugin == null && prefs.accentMode == AccentMode.DYNAMIC && !isLastWave) {
+            systemDynamicSchemes(isAmoled, useLegacy)
+        } else null
         val (baseDark, baseLight) = when {
+            activePlugin != null -> {
+                Md3SchemeBuilder.buildPluginSchemes(
+                    plugin = activePlugin,
+                    variantId = activeVariant?.id ?: prefs.activeThemeVariantId,
+                    amoled = isAmoled,
+                    useLegacyColors = useLegacy,
+                )
+            }
             isLastWave -> {
                 val dark = Md3SchemeBuilder.buildLastWaveDarkScheme(isAmoled, isGlass, useLegacy)
                 val light = Md3SchemeBuilder.buildLastWaveLightScheme(isGlass)
@@ -268,11 +310,6 @@ class ThemeRepository @Inject constructor(
                 dark to light
             }
             prefs.accentMode == AccentMode.DYNAMIC -> {
-                // Wallpaper seed for the data layer. On S+ the real Monet
-                // dynamic scheme is applied in LastWaveTheme (composable);
-                // here we only need a wallpaper-derived fallback so pre-S
-                // and cold-start frames already show the wallpaper accent
-                // instead of the default red or monochrome.
                 val seed = dynamic ?: getSystemWallpaperColorHex() ?: prefs.accentColor
                 val dark = Md3SchemeBuilder.buildDarkScheme(seed, isAmoled, isGlass, useLegacy)
                 val light = Md3SchemeBuilder.buildLightScheme(seed, isGlass)
@@ -291,6 +328,9 @@ class ThemeRepository @Inject constructor(
         } else {
             baseDark to baseLight
         }
+        val effectiveAccentHex = activeVariant?.accentHex
+            ?: activePlugin?.tokens?.accentHex
+            ?: if (isLastWave) "#C9FB00" else prefs.accentColor
         ThemeUiState(
             darkColorScheme = darkScheme,
             lightColorScheme = lightScheme,
@@ -298,7 +338,7 @@ class ThemeRepository @Inject constructor(
             colorScheme = darkScheme,
             amoled = isAmoled,
             mode = prefs.accentMode,
-            accentColorHex = if (isLastWave) "#C9FB00" else prefs.accentColor,
+            accentColorHex = effectiveAccentHex,
             useCustomFont = misc.useCustomFont,
             useBoldFont = misc.useBoldFont,
             liquidGlass = isGlass,
@@ -309,6 +349,10 @@ class ThemeRepository @Inject constructor(
             isLastWaveTheme = isLastWave,
             useLegacyColors = useLegacy,
             appIcon = prefs.appIcon,
+            liquidGlassStyle = resolvedGlassStyle,
+            liquidGlassConfig = resolvedGlassConfig,
+            activeThemePluginId = activePlugin?.id,
+            activeThemeVariantId = activeVariant?.id ?: prefs.activeThemeVariantId,
         )
     }.stateIn(
         applicationScope,
@@ -378,6 +422,8 @@ class ThemeRepository @Inject constructor(
     suspend fun setAmoled(enabled: Boolean) = themePreferences.setAmoled(enabled)
 
     suspend fun setLiquidGlass(enabled: Boolean) = themePreferences.setLiquidGlass(enabled)
+
+    suspend fun setLiquidGlassStyle(style: LiquidGlassStyle) = themePreferences.setLiquidGlassStyle(style)
 
     suspend fun setMd3NavBar(enabled: Boolean) = themePreferences.setMd3NavBar(enabled)
     suspend fun setHideNavTabs(enabled: Boolean) = themePreferences.setHideNavTabs(enabled)

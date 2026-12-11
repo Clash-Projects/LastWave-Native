@@ -62,7 +62,9 @@ import androidx.compose.ui.unit.IntOffset
 import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 import com.lastwave.app.ui.theme.LocalIsDarkTheme
+import com.lastwave.app.ui.theme.LocalLiquidGlassConfig
 import com.lastwave.app.ui.theme.frostedNavigationGlass
+import com.lastwave.app.ui.theme.liquidGlassSpecularRim
 import com.lastwave.app.ui.theme.navigationRailTint
 import io.github.fletchmckee.liquid.LiquidState
 import io.github.fletchmckee.liquid.liquefiable
@@ -149,7 +151,13 @@ private fun LiquidNavigationBarContent(
     val neutralInk = ink.copy(alpha = 0.92f)
     val pageColor = MaterialTheme.colorScheme.background
     val surfaceColor = MaterialTheme.colorScheme.surface
-    val railTint = navigationRailTint(isDark)
+    val glassConfig = LocalLiquidGlassConfig.current
+    val railTint = navigationRailTint(
+        isDark = isDark,
+        alpha = if (isDark) glassConfig.darkTintAlpha else glassConfig.lightTintAlpha,
+    )
+    val railBlur = (glassConfig.blurDp * 0.85f).coerceIn(8f, 22f).dp
+    val railSaturation = glassConfig.saturation.coerceIn(1.25f, 1.8f)
     val railState = rememberLiquidState()
     val railHeight = if (compact) 60.dp else 64.dp
     val pressedScale = railHeight.value / (railHeight.value - 8f)
@@ -208,16 +216,40 @@ private fun LiquidNavigationBarContent(
                     }
                     .padding(20.dp),
             ) {
-                Box(Modifier.matchParentSize().background(surfaceColor, CircleShape)
-                    .frostedNavigationGlass(pageState, CircleShape, railTint, blurRadius = 1.5.dp))
+                Box(
+                    Modifier.matchParentSize()
+                        .background(surfaceColor.copy(alpha = if (isDark) 0.12f else 0.16f), CircleShape)
+                        .frostedNavigationGlass(
+                            state = pageState,
+                            shape = CircleShape,
+                            tint = railTint.copy(alpha = (railTint.alpha * 0.55f).coerceIn(0.06f, 0.25f)),
+                            blurRadius = 2.dp,
+                            saturation = railSaturation,
+                        ),
+                )
                 NavigationGlyphs(
                     items, selectedIndex, captionIndex, compact, ink, ink,
                     captured = true, onSelect = {}, modifier = Modifier.fillMaxSize().padding(4.dp),
                 )
             }
-            // A has an opaque theme background. This covers the clearer source copy
-            // completely, including the antialiased edges of text and icons.
-            Box(Modifier.matchParentSize().background(surfaceColor, CircleShape).frostedNavigationGlass(pageState, CircleShape, railTint))
+            // Translucent frosted rail: lets the blurred scrolling feed show cleanly
+            // beneath the navigation bar instead of blocking it with an opaque background.
+            Box(
+                Modifier.matchParentSize()
+                    .background(surfaceColor.copy(alpha = if (isDark) 0.18f else 0.24f), CircleShape)
+                    .frostedNavigationGlass(
+                        state = pageState,
+                        shape = CircleShape,
+                        tint = railTint,
+                        blurRadius = railBlur,
+                        saturation = railSaturation,
+                    )
+                    .liquidGlassSpecularRim(
+                        shape = CircleShape,
+                        isDark = isDark,
+                        strength = glassConfig.specularStrength * 0.88f,
+                    ),
+            )
             Box(
                 Modifier.fillMaxSize().padding(4.dp).selectableGroup()
                     .pointerInput(count, isRtl, lensPx, tabPx) {
@@ -328,10 +360,18 @@ internal fun LiquidNavigationPill(
     modifier: Modifier = Modifier,
 ) {
     val isDark = LocalIsDarkTheme.current
+    val glassConfig = LocalLiquidGlassConfig.current
     Box(
         modifier.railShadow()
-            .background(MaterialTheme.colorScheme.surface, CircleShape)
-            .frostedNavigationGlass(liquidState, CircleShape, navigationRailTint(isDark))
+            .background(MaterialTheme.colorScheme.surface.copy(alpha = if (isDark) 0.22f else 0.28f), CircleShape)
+            .frostedNavigationGlass(
+                state = liquidState,
+                shape = CircleShape,
+                tint = navigationRailTint(isDark),
+                blurRadius = (glassConfig.blurDp * 0.85f).coerceIn(8f, 22f).dp,
+                saturation = glassConfig.saturation,
+            )
+            .liquidGlassSpecularRim(CircleShape, isDark, glassConfig.specularStrength * 0.9f)
             .clip(CircleShape)
             .clickable(onClick = onClick),
         contentAlignment = Alignment.Center,

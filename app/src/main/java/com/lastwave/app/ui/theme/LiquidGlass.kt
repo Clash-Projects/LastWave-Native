@@ -35,8 +35,11 @@ import androidx.compose.runtime.staticCompositionLocalOf
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.RoundRect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
@@ -46,6 +49,9 @@ import androidx.compose.ui.graphics.Outline
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.Shape
+import androidx.compose.ui.graphics.drawOutline
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.AwaitPointerEventScope
@@ -85,40 +91,114 @@ import com.kyant.backdrop.backdrops.layerBackdrop as nativeBackdrop
 enum class GlassEdge { Top, Bottom }
 
 /**
- * Masks only the horizontal highlight at the phone's outer edge while retaining
- * the side rails and the inner edge of the glass surface.
+ * Masks only the outer horizontal highlight at the screen's physical edge cleanly
+ * without drawing artificial vertical side borders down into scrolling content.
  */
 fun Modifier.hideGlassEdgeRim(edge: GlassEdge, backgroundColor: Color): Modifier =
     drawWithContent {
         drawContent()
-        val edgeMask = 2.dp.toPx()
-        // Mask the horizontal rim at the physical edge only.
+        val edgeMask = 1.5.dp.toPx()
         drawRect(
             color = backgroundColor,
             topLeft = Offset(0f, if (edge == GlassEdge.Top) 0f else size.height - edgeMask),
             size = Size(size.width, edgeMask),
         )
-        // Keep both vertical rails and let them extend into screen content.
-        val sideRim = Color.White.copy(alpha = 0.20f)
-        val extension = 112.dp.toPx()
-        val yStart = if (edge == GlassEdge.Top) 0f else -extension
-        val yEnd = if (edge == GlassEdge.Top) size.height + extension else size.height
-        drawLine(
-            color = sideRim,
-            start = Offset(0f, yStart),
-            end = Offset(0f, yEnd),
-            strokeWidth = 1.dp.toPx(),
-        )
-        drawLine(
-            color = sideRim,
-            start = Offset(size.width, yStart),
-            end = Offset(size.width, yEnd),
-            strokeWidth = 1.dp.toPx(),
-        )
     }
 
-/** Shared opt-in flag for Settings > Experimental > Liquid Glass. */
+/** Apple Liquid Glass surface material presets, usable standalone or from Theme Plugins. */
+enum class LiquidGlassStyle(
+    val storageValue: String,
+    val displayName: String,
+) {
+    REGULAR("regular", "Regular"),
+    CLEAR("clear", "Clear"),
+    OBSIDIAN("obsidian", "Obsidian"),
+    FROST("frost", "Frost");
+
+    companion object {
+        fun fromStorage(value: String?): LiquidGlassStyle =
+            entries.firstOrNull { it.storageValue.equals(value, ignoreCase = true) } ?: REGULAR
+    }
+}
+
+/** Optical tuning tokens for Liquid Glass surfaces, driven by [LiquidGlassStyle] or active plugins. */
+data class LiquidGlassOpticalConfig(
+    val style: LiquidGlassStyle = LiquidGlassStyle.REGULAR,
+    val blurDp: Float = 16f,
+    val saturation: Float = 1.55f,
+    val brightnessDark: Float = 0.02f,
+    val brightnessLight: Float = 0.04f,
+    val darkTintAlpha: Float = 0.22f,
+    val lightTintAlpha: Float = 0.14f,
+    val specularStrength: Float = 0.90f,
+    val tintOverride: Color = Color.Unspecified,
+) {
+    companion object {
+        fun forStyle(
+            style: LiquidGlassStyle,
+            tintOverride: Color = Color.Unspecified,
+            blurOverrideDp: Float? = null,
+            saturationOverride: Float? = null,
+            tintAlphaOverride: Float? = null,
+        ): LiquidGlassOpticalConfig {
+            val base = when (style) {
+                LiquidGlassStyle.REGULAR -> LiquidGlassOpticalConfig(
+                    style = style,
+                    blurDp = 16f,
+                    saturation = 1.55f,
+                    brightnessDark = 0.02f,
+                    brightnessLight = 0.04f,
+                    darkTintAlpha = 0.22f,
+                    lightTintAlpha = 0.14f,
+                    specularStrength = 0.90f,
+                )
+                LiquidGlassStyle.CLEAR -> LiquidGlassOpticalConfig(
+                    style = style,
+                    blurDp = 10f,
+                    saturation = 1.68f,
+                    brightnessDark = 0.03f,
+                    brightnessLight = 0.05f,
+                    darkTintAlpha = 0.11f,
+                    lightTintAlpha = 0.09f,
+                    specularStrength = 1.0f,
+                )
+                LiquidGlassStyle.OBSIDIAN -> LiquidGlassOpticalConfig(
+                    style = style,
+                    blurDp = 18f,
+                    saturation = 1.45f,
+                    brightnessDark = -0.01f,
+                    brightnessLight = 0.02f,
+                    darkTintAlpha = 0.34f,
+                    lightTintAlpha = 0.22f,
+                    specularStrength = 0.85f,
+                )
+                LiquidGlassStyle.FROST -> LiquidGlassOpticalConfig(
+                    style = style,
+                    blurDp = 22f,
+                    saturation = 1.38f,
+                    brightnessDark = 0.03f,
+                    brightnessLight = 0.06f,
+                    darkTintAlpha = 0.30f,
+                    lightTintAlpha = 0.26f,
+                    specularStrength = 0.78f,
+                )
+            }
+            return base.copy(
+                blurDp = (blurOverrideDp ?: base.blurDp).coerceIn(4f, 32f),
+                saturation = (saturationOverride ?: base.saturation).coerceIn(1f, 2f),
+                darkTintAlpha = (tintAlphaOverride ?: base.darkTintAlpha).coerceIn(0.05f, 0.45f),
+                lightTintAlpha = (tintAlphaOverride ?: base.lightTintAlpha).coerceIn(0.05f, 0.38f),
+                tintOverride = tintOverride,
+            )
+        }
+    }
+}
+
+/** Shared opt-in flag for Settings > Appearance > Liquid Glass. */
 val LocalLiquidGlass = staticCompositionLocalOf { false }
+
+/** Active optical configuration for Apple Liquid Glass across chrome and controls. */
+val LocalLiquidGlassConfig = staticCompositionLocalOf { LiquidGlassOpticalConfig() }
 
 /** Floating player controls keep the live media visible through the lens. */
 val LocalLiquidGlassClearControls = staticCompositionLocalOf { false }
@@ -409,6 +489,7 @@ fun LiquidGlassSurface(
 fun isDeviceGlassCapable(): Boolean {
     val view = LocalView.current
     if (view.isInEditMode) return false
+    // RenderEffect backdrop blur requires Android 12+ (API 31) and hardware acceleration.
     if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return false
     if (!view.isHardwareAccelerated) return false
     val context = LocalContext.current
@@ -418,6 +499,11 @@ fun isDeviceGlassCapable(): Boolean {
     if (am?.isLowRamDevice == true) return false
     return true
 }
+
+/** True only on Android 13+ (API 33) hardware-accelerated devices capable of AGSL RuntimeShader refraction. */
+@Composable
+fun isDeviceAgslGlassCapable(): Boolean =
+    isDeviceGlassCapable() && Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU
 
 @Composable
 fun isLiquidGlassBackdropSupported(): Boolean =
@@ -489,21 +575,77 @@ fun rememberGlassInteraction(): GlassInteraction {
  * buttons all funnel through [drawInteractiveGlass], so the frost level is
  * defined here once and cannot drift between the two [liquidGlass] overloads.
  */
+/**
+ * Apple Liquid Glass optical defaults. Values scale from [LiquidGlassOpticalConfig]
+ * while keeping light-mode highlights clean and dark-mode smoke translucent rather
+ * than opaque black/white slabs.
+ */
 private object GlassRecipe {
-    const val BLUR_BASE_DP = 12f
-    const val BLUR_BRIGHT_DP = 20f
-    const val BLUR_DARK_DP = 6f
-
-    const val BRIGHTNESS = 0.05f
-    const val CONTRAST = 1f
-    const val SATURATION = 1.1f
-
-    const val LENS_DIVISOR = 6f
-
-    const val MIN_SCRIM = 0.18f
-    const val MAX_SCRIM = 0.56f
-
+    const val LENS_DIVISOR = 5.5f
+    const val MIN_SCRIM = 0.12f
+    const val MAX_SCRIM = 0.28f
     const val PRESS_BLUR_DP = 2f
+}
+
+/**
+ * Directional 135-degree Apple Liquid Glass specular rim + subtle inner top sheen.
+ * Safe across all Android API levels (24+) and any Compose [Shape].
+ */
+fun Modifier.liquidGlassSpecularRim(
+    shape: Shape,
+    isDark: Boolean,
+    strength: Float = 0.90f,
+    strokeDp: Dp = 0.85.dp,
+): Modifier = drawWithCache {
+    if (size.width <= 0f || size.height <= 0f || strength <= 0f) {
+        onDrawWithContent { drawContent() }
+    } else {
+        val outline = shape.createOutline(size, layoutDirection, this)
+        val strokePx = strokeDp.toPx().coerceAtLeast(1f)
+        val rimBrush = Brush.linearGradient(
+            0f to Color.White.copy(alpha = ((if (isDark) 0.42f else 0.72f) * strength).coerceIn(0f, 1f)),
+            0.30f to Color.White.copy(alpha = ((if (isDark) 0.16f else 0.30f) * strength).coerceIn(0f, 1f)),
+            0.55f to Color.White.copy(alpha = 0.02f),
+            0.82f to Color.White.copy(alpha = ((if (isDark) 0.08f else 0.14f) * strength).coerceIn(0f, 1f)),
+            1f to Color.White.copy(alpha = ((if (isDark) 0.22f else 0.34f) * strength).coerceIn(0f, 1f)),
+            start = Offset.Zero,
+            end = Offset(size.width, size.height),
+        )
+        val sheenBrush = Brush.verticalGradient(
+            0f to Color.White.copy(alpha = ((if (isDark) 0.07f else 0.18f) * strength).coerceIn(0f, 1f)),
+            0.42f to Color.Transparent,
+            endY = size.height,
+        )
+        val rimStroke = Stroke(width = strokePx)
+        onDrawWithContent {
+            drawContent()
+            drawOutline(outline = outline, brush = sheenBrush)
+            drawOutline(outline = outline, brush = rimBrush, style = rimStroke)
+        }
+    }
+}
+
+/**
+ * Zero-shader fallback surface for API 24-30, low-RAM, or software-rendered views
+ * when Liquid Glass is enabled. Preserves crisp Apple specular rim and legibility.
+ */
+@Composable
+fun Modifier.liquidGlassFallbackSurface(
+    shape: Shape,
+    isDark: Boolean = LocalIsDarkTheme.current,
+    config: LiquidGlassOpticalConfig = LocalLiquidGlassConfig.current,
+): Modifier {
+    val base = if (config.tintOverride.isSpecified) {
+        config.tintOverride.copy(alpha = if (isDark) 0.80f else 0.84f)
+    } else if (isDark) {
+        Color(0xFF141519).copy(alpha = (0.72f + config.darkTintAlpha * 0.4f).coerceIn(0.68f, 0.90f))
+    } else {
+        Color(0xFFF6F7FA).copy(alpha = (0.76f + config.lightTintAlpha * 0.4f).coerceIn(0.72f, 0.92f))
+    }
+    return this
+        .clip(shape)
+        .background(base)
+        .liquidGlassSpecularRim(shape = shape, isDark = isDark, strength = config.specularStrength * 0.85f)
 }
 
 /**
@@ -516,13 +658,14 @@ fun Modifier.drawInteractiveGlass(
     luminanceAnimation: Float,
     shape: Shape,
     interaction: GlassInteraction?,
-    pressedScale: Float = 1.12f,
+    pressedScale: Float = 1.07f,
     highlight: Highlight = Highlight.Default,
     blurScale: Float = 1f,
     minScrim: Float = GlassRecipe.MIN_SCRIM,
     maxScrim: Float = GlassRecipe.MAX_SCRIM,
-    chromaticAberration: Boolean = false,
+    chromaticAberration: Boolean = true,
     backdropAlpha: Float = 1f,
+    config: LiquidGlassOpticalConfig = LiquidGlassOpticalConfig(),
 ): Modifier =
     this
         .drawBackdrop(
@@ -532,35 +675,32 @@ fun Modifier.drawInteractiveGlass(
             effects = {
                 val l = (luminanceAnimation * 2f - 1f).let { sign(it) * it * it }
                 val press = interaction?.pressProgress ?: 0f
+                val baseBlur = config.blurDp
                 colorControls(
-                    brightness = GlassRecipe.BRIGHTNESS,
-                    contrast = GlassRecipe.CONTRAST,
-                    saturation = GlassRecipe.SATURATION,
+                    brightness = if (isDark) config.brightnessDark else config.brightnessLight,
+                    contrast = 1.03f,
+                    saturation = config.saturation,
                 )
                 blur(
                     (
                         if (l > 0f) {
-                            lerp(
-                                GlassRecipe.BLUR_BASE_DP.dp.toPx(),
-                                GlassRecipe.BLUR_BRIGHT_DP.dp.toPx(),
-                                l,
-                            )
+                            lerp(baseBlur.dp.toPx(), (baseBlur * 1.25f).dp.toPx(), l)
                         } else {
-                            lerp(
-                                GlassRecipe.BLUR_BASE_DP.dp.toPx(),
-                                GlassRecipe.BLUR_DARK_DP.dp.toPx(),
-                                -l,
-                            )
+                            lerp(baseBlur.dp.toPx(), (baseBlur * 0.72f).dp.toPx(), -l)
                         }
                     ) * blurScale + GlassRecipe.PRESS_BLUR_DP.dp.toPx() * press,
                 )
-                lens(
-                    size.minDimension / GlassRecipe.LENS_DIVISOR +
-                        GlassRecipe.PRESS_BLUR_DP.dp.toPx() * press,
-                    size.minDimension / 2f,
-                    depthEffect = false,
-                    chromaticAberration = chromaticAberration,
-                )
+                // AGSL RuntimeShader lens refraction requires API 33+ (TIRAMISU);
+                // API 31-32 keeps RenderEffect blur + colorControls + specular rim cleanly.
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                    lens(
+                        size.minDimension / GlassRecipe.LENS_DIVISOR +
+                            GlassRecipe.PRESS_BLUR_DP.dp.toPx() * press,
+                        size.minDimension / 2f,
+                        depthEffect = false,
+                        chromaticAberration = chromaticAberration,
+                    )
+                }
             },
             onDrawBackdrop = { drawBackdrop ->
                 drawBackdrop()
@@ -575,18 +715,35 @@ fun Modifier.drawInteractiveGlass(
                 }
             },
             onDrawSurface = {
-                val darken = lerp(minScrim, maxScrim, ((luminanceAnimation - 0.3f) / 0.5f).coerceIn(0f, 1f))
-                drawRect((if (isDark) Color.Black else Color.White).copy(alpha = darken))
+                val baseAlpha = if (isDark) config.darkTintAlpha else config.lightTintAlpha
+                val dynamicScrim = lerp(
+                    minOf(minScrim, baseAlpha),
+                    minOf(maxScrim, baseAlpha + 0.08f),
+                    ((luminanceAnimation - 0.3f) / 0.5f).coerceIn(0f, 1f),
+                )
+                val tintColor = when {
+                    config.tintOverride.isSpecified -> config.tintOverride.copy(alpha = dynamicScrim)
+                    isDark -> Color(0xFF101218).copy(alpha = dynamicScrim)
+                    else -> Color.White.copy(alpha = dynamicScrim)
+                }
+                drawRect(tintColor)
+                // Inner top gleam matching iOS 26 curved lens reflection
+                drawRect(
+                    brush = Brush.verticalGradient(
+                        0f to Color.White.copy(alpha = (if (isDark) 0.08f else 0.20f) * config.specularStrength),
+                        0.48f to Color.Transparent,
+                    ),
+                )
                 val press = interaction?.pressProgress ?: 0f
                 if (press > 0f) {
                     drawRect(
                         brush = Brush.radialGradient(
                             colors = listOf(
-                                Color.White.copy(alpha = 0.18f * press),
+                                Color.White.copy(alpha = 0.22f * press),
                                 Color.Transparent,
                             ),
                             center = interaction?.touchPosition ?: Offset(size.width / 2f, size.height / 2f),
-                            radius = size.minDimension * 1.2f,
+                            radius = size.minDimension * 1.25f,
                         ),
                         blendMode = BlendMode.Plus,
                     )
@@ -602,7 +759,13 @@ fun Modifier.drawInteractiveGlass(
                 } else {
                     null
                 },
-        ).then(
+        )
+        .liquidGlassSpecularRim(
+            shape = lensSafeGlassShape(shape),
+            isDark = isDark,
+            strength = config.specularStrength,
+        )
+        .then(
             if (interaction != null) {
                 Modifier.pointerInput(interaction) { interaction.detectPress(this) }
             } else {
@@ -611,15 +774,8 @@ fun Modifier.drawInteractiveGlass(
         )
 
 /**
- * Top app bar glass. The pill recipe above is tuned for small floating
- * controls (heavy 18-56% scrim, press scaling); stretched across a
- * full-width bar it read as a flat tinted slab. Bars want what iOS/visionOS
- * bars do: a deep frost so text stays legible over busy covers, boosted
- * saturation so the colours behind glow through (vibrancy), a light tint
- * instead of a scrim, a soft sheen on top and a thin bright rim along the
- * curved bottom edge, plus a gentle lens so that edge bends the content
- * passing under it. Static: no pointer input, no animation, no per-frame
- * state, so it costs one blur pass like the nav bar.
+ * Top app bar glass. Uses vibrant RenderEffect blur, subtle adaptive wash,
+ * inner top sheen, directional specular rim, and edge lens on API 33+.
  *
  * Element MUST be a sibling of the backdrop source, never inside it.
  */
@@ -630,50 +786,52 @@ fun Modifier.headerLiquidGlass(
 ): Modifier {
     if (!LocalLiquidGlass.current || !isLiquidGlassBackdropSupported()) return this
     val isDark = LocalIsDarkTheme.current
+    val config = LocalLiquidGlassConfig.current
     return this.drawBackdrop(
         backdrop = backdrop,
         shape = { lensSafeGlassShape(shape) },
         highlight = { HeaderGlassRecipe.RIM },
         effects = {
             colorControls(
-                brightness = if (isDark) HeaderGlassRecipe.BRIGHTNESS_DARK else HeaderGlassRecipe.BRIGHTNESS_LIGHT,
-                contrast = 1f,
-                saturation = HeaderGlassRecipe.SATURATION,
+                brightness = if (isDark) config.brightnessDark else config.brightnessLight,
+                contrast = 1.03f,
+                saturation = config.saturation.coerceAtLeast(1.45f),
             )
-            blur(HeaderGlassRecipe.BLUR_DP.dp.toPx())
-            lens(
-                HeaderGlassRecipe.LENS_HEIGHT_DP.dp.toPx().coerceAtMost(size.minDimension / 3f),
-                HeaderGlassRecipe.LENS_AMOUNT_DP.dp.toPx().coerceAtMost(size.minDimension / 2f),
-                false,
-            )
+            blur((config.blurDp + 4f).coerceIn(12f, 28f).dp.toPx())
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU) {
+                lens(
+                    HeaderGlassRecipe.LENS_HEIGHT_DP.dp.toPx().coerceAtMost(size.minDimension / 3f),
+                    HeaderGlassRecipe.LENS_AMOUNT_DP.dp.toPx().coerceAtMost(size.minDimension / 2f),
+                    false,
+                )
+            }
         },
         onDrawBackdrop = { drawBackdrop -> drawBackdrop() },
         onDrawSurface = {
-            drawRect(
-                (if (isDark) Color.Black else Color.White).copy(
-                    alpha = if (isDark) HeaderGlassRecipe.TINT_DARK else HeaderGlassRecipe.TINT_LIGHT,
-                ),
-            )
-            // Sheen: light catching the top of the pane.
+            val alpha = if (isDark) config.darkTintAlpha else config.lightTintAlpha
+            val tint = when {
+                config.tintOverride.isSpecified -> config.tintOverride.copy(alpha = alpha)
+                isDark -> Color(0xFF0E1016).copy(alpha = alpha)
+                else -> Color.White.copy(alpha = (alpha + 0.08f).coerceAtMost(0.34f))
+            }
+            drawRect(tint)
             drawRect(
                 brush = Brush.verticalGradient(
-                    0f to Color.White.copy(alpha = if (isDark) 0.07f else 0.16f),
+                    0f to Color.White.copy(alpha = (if (isDark) 0.07f else 0.16f) * config.specularStrength),
                     0.55f to Color.Transparent,
                 ),
             )
         },
+    ).liquidGlassSpecularRim(
+        shape = lensSafeGlassShape(shape),
+        isDark = isDark,
+        strength = config.specularStrength * 0.72f,
     )
 }
 
 private object HeaderGlassRecipe {
-    const val BLUR_DP = 24f
-    const val SATURATION = 1.6f
-    const val BRIGHTNESS_DARK = 0f
-    const val BRIGHTNESS_LIGHT = 0.04f
-    const val TINT_DARK = 0.30f
-    const val TINT_LIGHT = 0.46f
     const val LENS_HEIGHT_DP = 14f
-    const val LENS_AMOUNT_DP = 28f
+    const val LENS_AMOUNT_DP = 24f
     val RIM = Highlight(width = 1.dp)
 }
 
@@ -682,7 +840,7 @@ private object HeaderGlassRecipe {
  */
 internal fun navigationRailTint(
     isDark: Boolean,
-    alpha: Float = if (isDark) 0.32f else 0.30f,
+    alpha: Float = if (isDark) 0.22f else 0.18f,
 ): Color = if (isDark) Color(0xFF111319).copy(alpha = alpha) else Color.White.copy(alpha = alpha)
 
 /**
@@ -739,12 +897,12 @@ fun Modifier.liquidGlass(
             .clip(shape)
             .background(MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.8f))
     }
-    if (!isLiquidGlassBackdropSupported()) {
-        return this
-            .clip(shape)
-            .background(MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.8f))
-    }
+    val config = LocalLiquidGlassConfig.current
     val isDark = forceDark || LocalIsDarkTheme.current
+    if (!isLiquidGlassBackdropSupported()) {
+        return this.liquidGlassFallbackSurface(shape = shape, isDark = isDark, config = config)
+    }
+    val effectiveClear = clear || config.style == LiquidGlassStyle.CLEAR
     val interaction = rememberGlassInteraction()
     return this.drawInteractiveGlass(
         isDark = isDark,
@@ -753,12 +911,13 @@ fun Modifier.liquidGlass(
         shape = shape,
         interaction = if (interactive) interaction else null,
         highlight = highlight,
-        blurScale = if (clear) 0.45f else 1f,
-        minScrim = if (mediaBackdrop) 0.06f else if (clear) 0.03f else GlassRecipe.MIN_SCRIM,
-        maxScrim = if (mediaBackdrop) 0.12f else if (clear) 0.08f else GlassRecipe.MAX_SCRIM,
-        chromaticAberration = false,
+        blurScale = if (effectiveClear) 0.55f else 1f,
+        minScrim = if (mediaBackdrop) 0.06f else if (effectiveClear) 0.05f else GlassRecipe.MIN_SCRIM,
+        maxScrim = if (mediaBackdrop) 0.12f else if (effectiveClear) 0.10f else GlassRecipe.MAX_SCRIM,
+        chromaticAberration = !mediaBackdrop,
         // A translucent static lens lets video show through without re-blurring it every frame.
         backdropAlpha = if (mediaBackdrop) 0.18f else 1f,
+        config = config,
     )
 }
 
@@ -774,12 +933,16 @@ fun Modifier.liquidGlass(
     maxScrim: Float = GlassRecipe.MAX_SCRIM,
     forceDark: Boolean = false,
 ): Modifier {
-    if (!LocalLiquidGlass.current || !isLiquidGlassBackdropSupported()) {
+    if (!LocalLiquidGlass.current) {
         return this
             .clip(shape)
             .background(MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.8f))
     }
+    val config = LocalLiquidGlassConfig.current
     val isDark = forceDark || LocalIsDarkTheme.current
+    if (!isLiquidGlassBackdropSupported()) {
+        return this.liquidGlassFallbackSurface(shape = shape, isDark = isDark, config = config)
+    }
     val interaction = rememberGlassInteraction()
     return this.drawInteractiveGlass(
         isDark = isDark,
@@ -788,9 +951,10 @@ fun Modifier.liquidGlass(
         shape = shape,
         interaction = if (interactive) interaction else null,
         pressedScale = 1.04f,
-        blurScale = blurScale,
+        blurScale = if (config.style == LiquidGlassStyle.CLEAR) blurScale * 0.6f else blurScale,
         minScrim = minScrim,
         maxScrim = maxScrim,
+        config = config,
     )
 }
 

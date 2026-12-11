@@ -464,6 +464,26 @@ fun ModulesScreen(
                     onRemove = { viewModel.remove(module.manifest.id) },
                 )
             }
+            item {
+                Card(
+                    shape = RoundedCornerShape(18.dp),
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
+                    modifier = Modifier.fillMaxWidth().padding(top = 8.dp),
+                ) {
+                    Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(4.dp)) {
+                        Text(
+                            text = "Looking for visual & Liquid Glass plugins?",
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.Bold,
+                        )
+                        Text(
+                            text = "Audio source addons live here. Community themes, Apple Liquid Glass styles, and JSON/ZIP theme imports are in Settings -> Appearance -> Theme Plugins & Store.",
+                            style = MaterialTheme.typography.bodySmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        )
+                    }
+                }
+            }
             item { Spacer(Modifier.height(24.dp)) }
         }
     }

@@ -172,7 +172,9 @@ import com.lastwave.app.ui.theme.liquidGlassContainerColor
 import com.lastwave.app.ui.theme.LayerBackdrop
 import com.lastwave.app.ui.theme.SquircleShape
 import com.lastwave.app.ui.theme.rememberLayerBackdrop
+import com.lastwave.app.ui.theme.isDeviceAgslGlassCapable
 import com.lastwave.app.ui.theme.isLiquidGlassBackdropSupported
+import com.lastwave.app.ui.theme.liquidGlassFallbackSurface
 import com.lastwave.app.ui.theme.liquidGlassSource
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.launch
@@ -415,8 +417,7 @@ fun MainShell(
 
     val backgroundColor = MaterialTheme.colorScheme.background
     val hideNavTabs = com.lastwave.app.ui.theme.LocalHideNavTabs.current
-    val useLiquidNavigation = Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
-        LocalLiquidGlass.current && !hideNavTabs
+    val useLiquidNavigation = isDeviceAgslGlassCapable() && LocalLiquidGlass.current && !hideNavTabs
     val navigationLiquidState = if (useLiquidNavigation) rememberLiquidState() else null
     // Only one renderer records the pager for navigation. The bar is hosted by
     // PlayerHost as a sibling, never below its own liquefiable source.
@@ -1003,18 +1004,23 @@ private fun FloatingNavBar(
             }
             return
         }
-        val navContainerColor = liquidGlassContainerColor(
-            MaterialTheme.colorScheme.surfaceContainer,
-            enabled = liquidGlass,
-            backdrop = backdrop,
-        )
+        val navGlassSupported = isLiquidGlassBackdropSupported() && backdrop != null
+        val navContainerColor = if (liquidGlass && !navGlassSupported) {
+            Color.Transparent
+        } else {
+            liquidGlassContainerColor(
+                MaterialTheme.colorScheme.surfaceContainer,
+                enabled = liquidGlass,
+                backdrop = backdrop,
+            )
+        }
         Surface(
             modifier = modifier
                 .fillMaxWidth()
                 // Let the vertical glass rails extend into the screen above the dock.
                 .graphicsLayer { clip = false }
                 .then(
-                    if (liquidGlass) {
+                    if (liquidGlass && navGlassSupported) {
                         // Zero-radius CornerBasedShape, NOT RectangleShape: the
                         // glass lens SDF only accepts corner-based shapes and
                         // crashes the render pass for a plain rectangle.
@@ -1025,12 +1031,14 @@ private fun FloatingNavBar(
                             backdrop,
                             interactionSource = dockInteraction,
                         )
+                    } else if (liquidGlass) {
+                        Modifier.liquidGlassFallbackSurface(RoundedCornerShape(0.dp))
                     } else {
                         Modifier
                     }
                 )
                 .then(
-                    if (liquidGlass) {
+                    if (liquidGlass && navGlassSupported) {
                         Modifier.hideGlassEdgeRim(GlassEdge.Bottom, navContainerColor)
                     } else {
                         Modifier
