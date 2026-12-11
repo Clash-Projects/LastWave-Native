@@ -461,31 +461,38 @@ class MusicPlaybackService : MediaLibraryService() {
         val title = track?.title.orEmpty()
         val artist = track?.artist.orEmpty()
         val album = track?.album.orEmpty()
-        val extras = { intent: Intent ->
-            intent
-                .putExtra("track", title)
-                .putExtra("artist", artist)
-                .putExtra("album", album)
-                .putExtra("playing", playing)
-                .putExtra("isPlaying", playing)
-                .putExtra("duration", state.durationMs)
-                .putExtra("position", state.positionMs)
-                .putExtra("package", packageName)
-        }
-        runCatching {
-            if (track != null) {
-                sendBroadcast(
-                    extras(Intent("com.android.music.metachanged"))
-                        .putExtra("id", state.currentIndex.toLong()),
-                )
-                sendBroadcast(extras(Intent("com.htc.music.metachanged")))
-            } else {
-                sendBroadcast(Intent("com.android.music.playbackcomplete"))
+        val durationMs = state.durationMs
+        val positionMs = state.positionMs
+        val currentIndex = state.currentIndex
+        val pkg = packageName
+        val appCtx = applicationContext
+        scope.launch(Dispatchers.IO) {
+            val extras = { intent: Intent ->
+                intent
+                    .putExtra("track", title)
+                    .putExtra("artist", artist)
+                    .putExtra("album", album)
+                    .putExtra("playing", playing)
+                    .putExtra("isPlaying", playing)
+                    .putExtra("duration", durationMs)
+                    .putExtra("position", positionMs)
+                    .putExtra("package", pkg)
             }
-            sendBroadcast(extras(Intent("com.android.music.playstatechanged")))
-            sendBroadcast(extras(Intent("com.htc.music.playstatechanged")))
-        }.onFailure { error ->
-            android.util.Log.w("MusicPlaybackService", "Legacy player broadcast failed", error)
+            runCatching {
+                if (track != null) {
+                    appCtx.sendBroadcast(
+                        extras(Intent("com.android.music.metachanged"))
+                            .putExtra("id", currentIndex.toLong()),
+                    )
+                    appCtx.sendBroadcast(extras(Intent("com.htc.music.metachanged")))
+                } else {
+                    appCtx.sendBroadcast(Intent("com.android.music.playbackcomplete"))
+                }
+                appCtx.sendBroadcast(extras(Intent("com.android.music.playstatechanged")))
+                appCtx.sendBroadcast(extras(Intent("com.htc.music.playstatechanged")))
+            }.onFailure { error ->
+                android.util.Log.w("MusicPlaybackService", "Legacy player broadcast failed", error)
+            }
         }
     }
 
