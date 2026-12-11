@@ -203,7 +203,7 @@
     <string name="player_linked" formatted="false">"リンク"</string>
     <string name="jam_listen_together" formatted="false">"トーゲザーを再生"</string>
     <string name="common_listening_stats" formatted="false">"統計を聴いています"</string>
-    <string name="youtube_login_personalization_sub" formatted="false">"YouTubeの音楽にログインするか、無料のアカウントを作成して、パーソナライズされた曲やキューを取得します。"</string>
+    <string name="youtube_login_personalization_sub" formatted="false">"YouTube Musicにログインするか、無料のアカウントを作成して、パーソナライズされた曲やキューを取得します。"</string>
     <string name="set_data_saver_sub" formatted="false">"モバイルデータ使用量を減らすための低ビットレートオーディオ"</string>
     <string name="player_lpf_value_hz">"LPF: %1$sHz"</string>
     <string name="player_lpf_20khz_open" formatted="false">"LPF: 20kHz Open"</string>
@@ -212,7 +212,7 @@
     <string name="profile_material_you_apps" formatted="false">"あなたのアプリの素材"</string>
     <string name="profile_material_you_channel" formatted="false">"自分のチャンネルの素材"</string>
     <string name="player_minimize_to_player" formatted="false">"再生中に最小化する"</string>
-    <string name="set_more_from_us" formatted="false">"私たちからもっと見る"</string>
+    <string name="set_more_from_us" formatted="false">"開発者の他のアプリ"</string>
     <string name="common_music_haptics" formatted="false">"音楽ハプティックス"</string>
     <string name="haptics_native_filters" formatted="false">"全曲用ネイティブ; フィルタ用 DSP"</string>
     <string name="profile_browser_hint" formatted="false">"リンクを開くためのブラウザがありません"</string>
@@ -324,9 +324,9 @@
     <string name="set_wifi_streaming_quality_label" formatted="false">"Wi-Fiストリーミングの品質"</string>
     <string name="set_import" formatted="false">"Spotifyのプレイリスト"</string>
     <string name="profile_top_artists_tracks_recaps" formatted="false">"あなたのトップアーティストは、 &amp; リキャップを追跡します"</string>
-    <string name="set_youtube_music_account" formatted="false">"YouTube音楽アカウント"</string>
+    <string name="set_youtube_music_account" formatted="false">"YouTube Musicアカウント"</string>
     <string name="set_download_quality_fallback_sub" formatted="false">"YouTubeの音楽は、厳密にそのままダウンロードされます(アップグレードはありません)。Dolby Atmosが選択されたときにのみダウンロードされます。そうでなければ、ダウンロードされません。 AtmosはHi-Resに戻る → CD → 320 kbps→YouTube。 Hi-Resは下位階層に、そしてYouTubeが続きます。"</string>
-    <string name="set_streaming_quality_fallback_sub" formatted="false">"YouTubeの音楽は厳密にはそのまま再生されます(アップグレードはありません)。ドルビーアトモスは選択されたときにのみ再生されます。そうでなければ再生されません。 AtmosはHi-Resに戻る → CD → 320 kbps→YouTube。Hi-Resは低ロスレス層へ、そしてYouTubeは長続きします。"</string>
+    <string name="set_streaming_quality_fallback_sub" formatted="false">"YouTube Musicは、厳密にはそのまま再生されます(アップグレードはありません)。ドルビーアトモスは選択されたときにのみ再生されます。そうでなければ再生されません。 AtmosはHi-Resに戻る → CD → 320 kbps→YouTube。Hi-Resは低ロスレス層へ、そしてYouTubeは長続きします。"</string>
     <string name="player_youtube_video_link_or_id" formatted="false">"YouTube ビデオリンクまたは ID"</string>
     <string name="pl_value_folders">"%1$s フォルダ"</string>
     <string name="dl_song_artist_storage_summary">"%1$s 曲 • %2$s アーティスト • %3$s"</string>
