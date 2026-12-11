@@ -259,6 +259,9 @@ class MusicPlaybackService : MediaLibraryService() {
     internal var lastWaveObservedAtMs = 0L
     internal var playbackWakeLock: PowerManager.WakeLock? = null
     internal var wakeLockReleaseJob: Job? = null
+    private val legacyBroadcastExecutor = java.util.concurrent.Executors.newSingleThreadExecutor { runnable ->
+        Thread(runnable, "LastWave-LegacyBroadcast").apply { isDaemon = true }
+    }
 
     override fun onCreate() {
         super.onCreate()
@@ -464,34 +467,38 @@ class MusicPlaybackService : MediaLibraryService() {
         val durationMs = state.durationMs
         val positionMs = state.positionMs
         val currentIndex = state.currentIndex
+        if (isServiceDestroyed) return
         val pkg = packageName
         val appCtx = applicationContext
-        scope.launch(Dispatchers.IO) {
-            val extras = { intent: Intent ->
-                intent
-                    .putExtra("track", title)
-                    .putExtra("artist", artist)
-                    .putExtra("album", album)
-                    .putExtra("playing", playing)
-                    .putExtra("isPlaying", playing)
-                    .putExtra("duration", durationMs)
-                    .putExtra("position", positionMs)
-                    .putExtra("package", pkg)
-            }
-            runCatching {
-                if (track != null) {
-                    appCtx.sendBroadcast(
-                        extras(Intent("com.android.music.metachanged"))
-                            .putExtra("id", currentIndex.toLong()),
-                    )
-                    appCtx.sendBroadcast(extras(Intent("com.htc.music.metachanged")))
-                } else {
-                    appCtx.sendBroadcast(Intent("com.android.music.playbackcomplete"))
+        runCatching {
+            legacyBroadcastExecutor.execute {
+                if (isServiceDestroyed) return@execute
+                val extras = { intent: Intent ->
+                    intent
+                        .putExtra("track", title)
+                        .putExtra("artist", artist)
+                        .putExtra("album", album)
+                        .putExtra("playing", playing)
+                        .putExtra("isPlaying", playing)
+                        .putExtra("duration", durationMs)
+                        .putExtra("position", positionMs)
+                        .putExtra("package", pkg)
                 }
-                appCtx.sendBroadcast(extras(Intent("com.android.music.playstatechanged")))
-                appCtx.sendBroadcast(extras(Intent("com.htc.music.playstatechanged")))
-            }.onFailure { error ->
-                android.util.Log.w("MusicPlaybackService", "Legacy player broadcast failed", error)
+                runCatching {
+                    if (track != null) {
+                        appCtx.sendBroadcast(
+                            extras(Intent("com.android.music.metachanged"))
+                                .putExtra("id", currentIndex.toLong()),
+                        )
+                        appCtx.sendBroadcast(extras(Intent("com.htc.music.metachanged")))
+                    } else {
+                        appCtx.sendBroadcast(Intent("com.android.music.playbackcomplete"))
+                    }
+                    appCtx.sendBroadcast(extras(Intent("com.android.music.playstatechanged")))
+                    appCtx.sendBroadcast(extras(Intent("com.htc.music.playstatechanged")))
+                }.onFailure { error ->
+                    android.util.Log.w("MusicPlaybackService", "Legacy player broadcast failed", error)
+                }
             }
         }
     }
@@ -692,8 +699,14 @@ class MusicPlaybackService : MediaLibraryService() {
         runCatching { mediaLibrarySession?.release() }
         mediaLibrarySession = null
         sessionPlayer = null
-        // Let KWGT-style listeners clear their cached track on service death.
-        runCatching { sendBroadcast(Intent("com.android.music.playbackcomplete")) }
+        // Let KWGT-style listeners clear their cached track after queued broadcasts drain.
+        val appCtx = applicationContext
+        runCatching {
+            legacyBroadcastExecutor.execute {
+                runCatching { appCtx.sendBroadcast(Intent("com.android.music.playbackcomplete")) }
+            }
+            legacyBroadcastExecutor.shutdown()
+        }
         platformSessionToken = null
         ownController?.let { controller -> ActiveMediaSessionHolder.clear(controller) }
         ActiveMediaSessionHolder.clearToken(releasedToken)
