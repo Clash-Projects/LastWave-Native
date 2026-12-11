@@ -557,7 +557,7 @@ internal fun MusicPlaybackService.glassBackground(widthDp: Int, heightDp: Int, p
         // transaction limit. The ImageView stretches this small gradient.
         val width = widthDp.coerceAtLeast(1)
         val height = heightDp.coerceAtLeast(1)
-        val key = "$width:$height:${palette.surface}:${palette.primary}:${palette.tertiary}"
+        val key = "$width:$height:${palette.surface}:${palette.primary}:${palette.tertiary}:${palette.onSurface}"
         synchronized(cachedGlassBackgrounds) {
             cachedGlassBackgrounds[key]?.takeUnless { it.isRecycled }?.let { return it }
         }

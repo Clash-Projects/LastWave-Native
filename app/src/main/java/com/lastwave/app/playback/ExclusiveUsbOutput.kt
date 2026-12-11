@@ -132,6 +132,10 @@ class ExclusiveUsbOutput @Inject constructor(
         appContext.getSystemService(Context.AUDIO_SERVICE) as? AudioManager
     private val volumePrefs =
         appContext.getSharedPreferences("lastwave_exclusive_usb", Context.MODE_PRIVATE)
+    @Volatile private var cachedMaxVolume = -1
+    @Volatile private var lastKnownStreamGain: Float = 1f
+    @Volatile private var lastStreamGainReadMs = 0L
+    private val streamGainRefreshQueued = java.util.concurrent.atomic.AtomicBoolean(false)
 
     init {
         clearBlockedDevices()
@@ -1077,11 +1081,6 @@ class ExclusiveUsbOutput @Inject constructor(
         runCatching { appContext.unregisterReceiver(volumeReceiver) }
         volumeReceiverRegistered = false
     }
-
-    @Volatile private var cachedMaxVolume = -1
-    @Volatile private var lastKnownStreamGain: Float = 1f
-    @Volatile private var lastStreamGainReadMs = 0L
-    private val streamGainRefreshQueued = java.util.concurrent.atomic.AtomicBoolean(false)
 
     private fun refreshStreamMusicGainAsync() {
         if (!streamGainRefreshQueued.compareAndSet(false, true)) return
