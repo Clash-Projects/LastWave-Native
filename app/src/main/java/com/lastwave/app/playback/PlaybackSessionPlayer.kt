@@ -87,8 +87,9 @@ internal class PlaybackSessionPlayer(
             }
         }.build()
 
+        // Media3 SimpleBasePlayer.State.Builder rejects a non-null playerError outside STATE_IDLE.
         val playbackState = when {
-            queue.isEmpty() -> STATE_IDLE
+            queue.isEmpty() || error != null -> STATE_IDLE
             state.isBuffering -> STATE_BUFFERING
             else -> STATE_READY
         }
@@ -107,7 +108,7 @@ internal class PlaybackSessionPlayer(
             .setCurrentMediaItemIndex(index)
             .setPlaybackState(playbackState)
             .setPlayWhenReady(
-                state.isPlaying || state.isBuffering || suppressed,
+                error == null && (state.isPlaying || state.isBuffering || suppressed),
                 PLAY_WHEN_READY_CHANGE_REASON_USER_REQUEST,
             )
             .setPlaybackSuppressionReason(
