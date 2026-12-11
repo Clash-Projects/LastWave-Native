@@ -10,7 +10,6 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
-import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
@@ -49,13 +48,9 @@ internal fun TvHistoryScreen(onNavigate: (String) -> Unit, viewModel: HomeViewMo
     LaunchedEffect(lifecycle, viewModel) {
         lifecycle.repeatOnLifecycle(Lifecycle.State.STARTED) { viewModel.pollWhileActive() }
     }
-    val queue = remember(rows) { rows.mapNotNull { (it as? HomeRow.Track)?.track?.historyPlayable() } }
-    val queueIndices = remember(rows) {
-        var next = 0
-        IntArray(rows.size) { index -> if (rows[index] is HomeRow.Track) next++ else -1 }
-    }
-    val rowKeys = remember(rows) {
+    val keyedRows = remember(rows) {
         val occurrences = mutableMapOf<String, Int>()
+        var nextQueueIndex = 0
         rows.map { row ->
             val base = when (row) {
                 is HomeRow.DateHeader -> "date:${row.label}"
@@ -65,9 +60,11 @@ internal fun TvHistoryScreen(onNavigate: (String) -> Unit, viewModel: HomeViewMo
             }
             val occurrence = occurrences[base] ?: 0
             occurrences[base] = occurrence + 1
-            "$base:$occurrence"
+            val queueIndex = if (row is HomeRow.Track) nextQueueIndex++ else -1
+            HistoryRowItem(row = row, key = "$base:$occurrence", queueIndex = queueIndex)
         }
     }
+    val queue = remember(rows) { rows.mapNotNull { (it as? HomeRow.Track)?.track?.historyPlayable() } }
     LazyColumn(
         Modifier.fillMaxSize().focusRestorer(),
         verticalArrangement = Arrangement.spacedBy(16.dp),
@@ -107,24 +104,26 @@ internal fun TvHistoryScreen(onNavigate: (String) -> Unit, viewModel: HomeViewMo
                     }
                 }
             }
-            if (rows.isEmpty()) item("empty") { TvMessage("No music in this list yet.") }
-            itemsIndexed(rows, key = { index, _ -> rowKeys[index] }, contentType = { _, row ->
-                when (row) {
+            if (keyedRows.isEmpty()) item("empty") { TvMessage("No music in this list yet.") }
+            items(keyedRows, key = { it.key }, contentType = { item ->
+                when (item.row) {
                     is HomeRow.DateHeader -> "date"
                     is HomeRow.Track -> "track"
                     is HomeRow.Album -> "album"
                     is HomeRow.Artist -> "artist"
                 }
-            }) { index, row ->
-                when (row) {
+            }) { item ->
+                when (val row = item.row) {
                     is HomeRow.DateHeader -> TvHeading(row.label)
                     is HomeRow.Track -> TvTrackRow(
                         (if (row.track.isNowPlaying) "Now playing · " else "") + row.track.name,
                         listOfNotNull(row.track.artist, row.badge).joinToString(" · "),
                         row.track.artworkUrl,
                         {
-                            player.playQueue(queue, queueIndices[index], sourceLabel = "Home")
-                            onNavigate("tv_player")
+                            if (item.queueIndex in queue.indices) {
+                                player.playQueue(queue, item.queueIndex, sourceLabel = "Home")
+                                onNavigate("tv_player")
+                            }
                         },
                         trailing = { TvTrackActionsButton(row.track.historyPlayable()) },
                     )
@@ -148,6 +147,12 @@ private fun TvHistoryTimer(baseSeconds: Long, viewModel: HomeViewModel) {
     val elapsed by viewModel.listenElapsedSeconds.collectAsStateWithLifecycle()
     Text("Estimated lifetime listening · ${formatTimer(baseSeconds + elapsed)}", style = MaterialTheme.typography.bodyLarge)
 }
+
+private data class HistoryRowItem(
+    val row: HomeRow,
+    val key: String,
+    val queueIndex: Int,
+)
 
 private fun HomeTrack.historyPlayable() = PlayableTrack(name, artist, artworkUrl = artworkUrl, videoId = videoId)
 

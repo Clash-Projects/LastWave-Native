@@ -312,7 +312,8 @@ internal fun MusicPlaybackService.fetchArtwork(url: String) {
     }
 
 
-internal fun MusicPlaybackService.openAppPendingIntent(): PendingIntent = PendingIntent.getActivity(
+internal fun MusicPlaybackService.openAppPendingIntent(): PendingIntent =
+    cachedOpenAppPendingIntent ?: PendingIntent.getActivity(
         this,
         0,
         // ColorOS opens the activity from the MediaSession's sessionActivity
@@ -328,7 +329,7 @@ internal fun MusicPlaybackService.openAppPendingIntent(): PendingIntent = Pendin
                 Intent.FLAG_ACTIVITY_SINGLE_TOP,
         ),
         PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
-    )
+    ).also { cachedOpenAppPendingIntent = it }
 
 internal fun MusicPlaybackService.useSystemMediaStyle(): Boolean =
         Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU || isChineseOemSkin()
@@ -556,6 +557,19 @@ internal fun MusicPlaybackService.glassBackground(widthDp: Int, heightDp: Int, p
         // transaction limit. The ImageView stretches this small gradient.
         val width = widthDp.coerceAtLeast(1)
         val height = heightDp.coerceAtLeast(1)
+        val key = "$width:$height:${palette.surface}:${palette.primary}:${palette.tertiary}:${palette.onSurface}"
+        synchronized(cachedGlassBackgrounds) {
+            cachedGlassBackgrounds[key]?.takeUnless { it.isRecycled }?.let { return it }
+        }
+        return renderGlassBackground(width, height, palette).also { rendered ->
+            synchronized(cachedGlassBackgrounds) {
+                if (cachedGlassBackgrounds.size >= 4) cachedGlassBackgrounds.clear()
+                cachedGlassBackgrounds[key] = rendered
+            }
+        }
+    }
+
+private fun renderGlassBackground(width: Int, height: Int, palette: NotificationPalette): Bitmap {
         val radius = 30f
         val bitmap = Bitmap.createBitmap(width, height, Bitmap.Config.ARGB_8888)
         val canvas = Canvas(bitmap)
@@ -611,12 +625,13 @@ internal fun MusicPlaybackService.scaledBitmap(source: Bitmap?, maxEdge: Int): B
         )
     }
 
-internal fun MusicPlaybackService.serviceAction(action: String, requestCode: Int): PendingIntent = PendingIntent.getService(
+internal fun MusicPlaybackService.serviceAction(action: String, requestCode: Int): PendingIntent =
+    cachedServiceActions[action] ?: PendingIntent.getService(
         this,
         requestCode,
         Intent(this, MusicPlaybackService::class.java).setAction(action),
         PendingIntent.FLAG_UPDATE_CURRENT or PendingIntent.FLAG_IMMUTABLE,
-    )
+    ).also { cachedServiceActions.putIfAbsent(action, it) }
 
 @Volatile private var notificationChannelEnsured = false
 @Volatile private var legacyChannelsDeleted = false

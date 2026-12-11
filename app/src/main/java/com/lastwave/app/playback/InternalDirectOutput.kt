@@ -22,7 +22,6 @@
 
 package com.lastwave.app.playback
 
-import android.app.UiModeManager
 import android.content.Context
 import android.content.res.Configuration
 import android.media.AudioAttributes
@@ -148,7 +147,6 @@ class InternalDirectOutput @Inject constructor(
 ) {
     private val appContext = context.applicationContext
     private val audioManager = appContext.getSystemService(Context.AUDIO_SERVICE) as? AudioManager
-    private val uiModeManager = appContext.getSystemService(Context.UI_MODE_SERVICE) as? UiModeManager
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.Default)
     private val openLock = Any()
 
@@ -206,10 +204,12 @@ class InternalDirectOutput @Inject constructor(
     }
 
     init {
-        runCatching { audioManager?.registerAudioDeviceCallback(deviceCallback, Handler(Looper.getMainLooper())) }
-        // Route only: the MMAP endpoint is probed lazily (settings open or
-        // feature enabled), never at app start for users who keep it off.
-        refreshAvailability(probe = false)
+        scope.launch(Dispatchers.IO) {
+            runCatching { audioManager?.registerAudioDeviceCallback(deviceCallback, Handler(Looper.getMainLooper())) }
+            // Route only: the MMAP endpoint is probed lazily (settings open or
+            // feature enabled), never at app start for users who keep it off.
+            refreshAvailability(probe = false)
+        }
     }
 
     fun setWanted(enabled: Boolean) {
@@ -272,7 +272,7 @@ class InternalDirectOutput @Inject constructor(
     }
 
     fun isAndroidAutoActive(): Boolean {
-        val uiMode = uiModeManager?.currentModeType ?: Configuration.UI_MODE_TYPE_NORMAL
+        val uiMode = appContext.resources.configuration.uiMode and Configuration.UI_MODE_TYPE_MASK
         val outTypes = runCatching {
             audioManager?.getDevices(AudioManager.GET_DEVICES_OUTPUTS)?.map { it.type }
         }.getOrNull().orEmpty()
