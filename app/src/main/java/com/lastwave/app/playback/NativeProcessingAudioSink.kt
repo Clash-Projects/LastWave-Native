@@ -26,6 +26,7 @@ import android.media.AudioDeviceInfo
 import android.media.AudioFormat
 import android.os.Build
 import android.os.Looper
+import android.os.SystemClock
 import android.util.Log
 import androidx.media3.common.AudioAttributes
 import androidx.media3.common.AuxEffectInfo
@@ -103,6 +104,13 @@ class NativeProcessingAudioSink(
     // software gain lands behind the whole AudioTrack buffer (4.6 s on a
     // shared mixer), so a fade or mute was heard seconds late.
     @Volatile private var mixerIgnoresVolume = false
+    @Volatile private var directOutputEncoding = 0
+    @Volatile private var lastMixerVerifyMs = 0L
+    var onPlatformBitPerfectLost: (() -> Unit)? = null
+
+    init {
+        usbOutput?.onAttributesLost = { onPlatformBitPerfectLost?.invoke() }
+    }
     @Volatile private var hasConfigured = false
     @Volatile private var exclusiveWanted = false
     @Volatile private var usbExclusive = false
@@ -141,6 +149,8 @@ class NativeProcessingAudioSink(
     // Buffer already gain-scaled for the current direct-passthrough buffer
     // (see handleDirectPassthrough). Renderer thread only.
     private var lastGainBuffer: ByteBuffer? = null
+    private var depthCopySource: ByteBuffer? = null
+    private var depthCopy: ByteBuffer? = null
     private var pendingPresentationTimeUs = 0L
     private var pendingAccessUnitCount = 0
     private var pendingOutputFrameCount = 0
@@ -412,22 +422,39 @@ class NativeProcessingAudioSink(
         if (!usbExclusive && routedRates.isNotEmpty() && format.sampleRate !in routedRates) {
             return false
         }
+        directOutputEncoding = 0
+        depthCopySource = null
         return try {
-            if (format.pcmEncoding == C.ENCODING_PCM_FLOAT) {
+            safeResetProcessor()
+            // Negotiate BIT_PERFECT mixer format before opening AudioTrack so we can
+            // widen container depth (e.g. 16 -> 24/32-bit) losslessly when required.
+            configureUsbOutput(format, format.pcmEncoding, outputChannels)
+            val usbConfigured = usbOutput?.isConfigured() == true
+            val targetEncoding = if (usbConfigured) {
+                media3EncodingFor(usbOutput?.activeAndroidEncoding ?: 0)
+                    .takeIf { it in SUPPORTED_ENCODINGS }
+                    ?: format.pcmEncoding
+            } else {
+                format.pcmEncoding
+            }
+            val delegateFormat = if (targetEncoding == format.pcmEncoding) {
+                format
+            } else {
+                format.buildUpon().setPcmEncoding(targetEncoding).build()
+            }
+            if (targetEncoding == C.ENCODING_PCM_FLOAT) {
                 // Float sources need a Float AudioTrack to stay bit-exact;
                 // the PCM16-only fallback would quantize them.
                 if (floatOutputDisabled ||
-                    enhancedDelegate.getFormatSupport(format) == AudioSink.SINK_FORMAT_UNSUPPORTED
+                    enhancedDelegate.getFormatSupport(delegateFormat) == AudioSink.SINK_FORMAT_UNSUPPORTED
                 ) {
+                    usbOutput?.setFormat(null)
                     return false
                 }
-                safeResetProcessor()
-                // Platform BIT_PERFECT preference must be active BEFORE the
-                // AudioTrack opens — setting it after configure() leaves the
-                // first track on the shared mixer (192k -> 48k hijack).
-                configureUsbOutput(format, format.pcmEncoding, outputChannels)
-                mixerIgnoresVolume = usbOutput?.isConfigured() == true
-                enhancedDelegate.configure(format, specifiedBufferSize, outputChannels)
+                mixerIgnoresVolume = usbConfigured
+                directOutputEncoding = targetEncoding
+                lastMixerVerifyMs = 0L
+                enhancedDelegate.configure(delegateFormat, specifiedBufferSize, outputChannels)
                 if (activeDelegate !== enhancedDelegate) safeFlush(fallbackDelegate)
                 activeDelegate = enhancedDelegate
                 processingActive = false
@@ -437,13 +464,12 @@ class NativeProcessingAudioSink(
                 notifyPlatformEffectsRequired(false)
                 if (playing) enhancedDelegate.play()
             } else {
-                // 16/24/32-bit integer PCM straight through in its native
-                // packing: the source rate opens the AudioTrack, so no
-                // LastWave resampler runs at any depth.
-                safeResetProcessor()
-                configureUsbOutput(format, format.pcmEncoding, outputChannels)
-                mixerIgnoresVolume = usbOutput?.isConfigured() == true
-                fallbackDelegate.configure(format, specifiedBufferSize, outputChannels)
+                // Integer PCM container (exact or losslessly widened to match DAC
+                // BIT_PERFECT preference): source rate drives AudioTrack directly.
+                mixerIgnoresVolume = usbConfigured
+                directOutputEncoding = targetEncoding
+                lastMixerVerifyMs = 0L
+                fallbackDelegate.configure(delegateFormat, specifiedBufferSize, outputChannels)
                 if (activeDelegate !== fallbackDelegate) safeFlush(enhancedDelegate)
                 activeDelegate = fallbackDelegate
                 processingActive = false
@@ -455,14 +481,23 @@ class NativeProcessingAudioSink(
             }
             Log.i(
                 TAG,
-                "BIT-PERFECT OUTPUT ACTUAL rate=${format.sampleRate} enc=${format.pcmEncoding} " +
-                    "ch=${format.channelCount} DSP=false SRC=false softwareGain=false active=true",
+                "BIT-PERFECT OUTPUT ACTUAL rate=${format.sampleRate} srcEnc=${format.pcmEncoding} " +
+                    "wireEnc=$targetEncoding ch=${format.channelCount} DSP=false SRC=false " +
+                    "softwareGain=false active=true",
             )
             true
         } catch (error: Exception) {
+            directOutputEncoding = 0
+            depthCopySource = null
+            mixerIgnoresVolume = false
+            usbOutput?.setFormat(null)
             Log.w(TAG, "Bit-Perfect direct configure failed", error)
             false
         } catch (error: LinkageError) {
+            directOutputEncoding = 0
+            depthCopySource = null
+            mixerIgnoresVolume = false
+            usbOutput?.setFormat(null)
             Log.w(TAG, "Bit-Perfect direct configure linkage failed", error)
             false
         }
@@ -493,6 +528,9 @@ class NativeProcessingAudioSink(
         val floatFormat = asFloatFormat(format, outputFormat)
         processedFormat = floatFormat
         outputChannelCount = outputFormat.channelCount
+        directOutputEncoding = 0
+        depthCopySource = null
+        mixerIgnoresVolume = false
         try {
             processor.flush()
         } catch (error: Exception) {
@@ -554,11 +592,19 @@ class NativeProcessingAudioSink(
         outputChannels: IntArray?,
     ) {
         processingActive = false
+        directOutputEncoding = 0
+        depthCopySource = null
+        mixerIgnoresVolume = false
         clearPending()
         clearEndOfStream()
         downmixToStereo = false
         downmixCopySource = null
         downmixCopy = null
+        directOutputEncoding = 0
+        depthCopySource = null
+        depthCopy = null
+        lastMixerVerifyMs = 0L
+        mixerIgnoresVolume = false
         if (rateFallbackTargetHz != 0) {
             rateFallbackTargetHz = 0
             runCatching { processor.setOutputSampleRateOverride(requestedOutputOverrideHz) }
@@ -775,6 +821,8 @@ class NativeProcessingAudioSink(
             directEqBuffer = null
             eqCopySource = null
             downmixCopySource = null
+            depthCopySource = null
+            lastGainBuffer = null
             hapticsBuffer = null
             skipCheckedBuffer = null
         }
@@ -783,7 +831,7 @@ class NativeProcessingAudioSink(
 
     private fun prepareRoutedBuffer(buffer: ByteBuffer): ByteBuffer {
         val working = if (downmixToStereo) prepareStereoDownmixBuffer(buffer) else buffer
-        return when {
+        val eqReady = when {
             eqCopySource === working -> eqCopy ?: working
             !isDirectEqRoute() -> working
             working.isReadOnly -> if (com.lastwave.app.playback.eq.ParametricEqNative.isEngaged()) {
@@ -802,16 +850,27 @@ class NativeProcessingAudioSink(
                 working
             }
         }
+        val srcEncoding = configuredFormat?.pcmEncoding ?: 0
+        val dstEncoding = directOutputEncoding
+        if (processingActive || dstEncoding == 0 || dstEncoding == srcEncoding || srcEncoding == 0) {
+            return eqReady
+        }
+        return prepareDirectDepthBuffer(eqReady, srcEncoding, dstEncoding)
     }
 
     private fun mirrorConsumedPosition(source: ByteBuffer, routed: ByteBuffer) {
         if (routed === source) return
         val fmt = configuredFormat
-        if (downmixToStereo && fmt != null && fmt.channelCount > 2) {
-            val sampleBytes = pcmSampleBytes(fmt.pcmEncoding)
-            if (sampleBytes > 0) {
-                val remainingFrames = routed.remaining() / (2 * sampleBytes)
-                val targetPos = (source.limit() - remainingFrames * fmt.channelCount * sampleBytes)
+        val dstEncoding = if (directOutputEncoding != 0 && !processingActive) directOutputEncoding else (fmt?.pcmEncoding ?: 0)
+        val channelsChanged = downmixToStereo && fmt != null && fmt.channelCount > 2
+        val encodingChanged = fmt != null && dstEncoding != 0 && dstEncoding != fmt.pcmEncoding
+        if (fmt != null && (channelsChanged || encodingChanged)) {
+            val srcSampleBytes = pcmSampleBytes(fmt.pcmEncoding)
+            val dstSampleBytes = pcmSampleBytes(dstEncoding)
+            val dstChannels = if (channelsChanged) 2 else fmt.channelCount
+            if (srcSampleBytes > 0 && dstSampleBytes > 0 && fmt.channelCount > 0) {
+                val remainingFrames = routed.remaining() / (dstChannels * dstSampleBytes)
+                val targetPos = (source.limit() - remainingFrames * fmt.channelCount * srcSampleBytes)
                     .coerceIn(source.position(), source.limit())
                 source.position(targetPos)
                 return
@@ -961,11 +1020,28 @@ class NativeProcessingAudioSink(
         encodedAccessUnitCount: Int,
     ): Boolean {
         val fmt = configuredFormat
+        if (bitPerfectRequested && bitPerfectAtConfigure && mixerIgnoresVolume) {
+            val nowMs = SystemClock.elapsedRealtime()
+            if (nowMs - lastMixerVerifyMs >= MIXER_VERIFY_INTERVAL_MS) {
+                lastMixerVerifyMs = nowMs
+                if (usbOutput?.verifyActive() == false) {
+                    mixerIgnoresVolume = false
+                    bitPerfectAtConfigure = false
+                    syncDelegateVolume()
+                    onPlatformBitPerfectLost?.invoke()
+                }
+            }
+        }
         val gain = lastVolume
+        val effectiveEncoding = if (directOutputEncoding != 0 && !processingActive) {
+            directOutputEncoding
+        } else {
+            fmt?.pcmEncoding ?: 0
+        }
         val needsGain = bitPerfectRequested && bitPerfectAtConfigure && mixerIgnoresVolume && hasConfigured &&
             gain < 1f - 1e-6f && gain >= 0f && buffer.hasRemaining()
         if (needsGain && lastGainBuffer !== buffer && fmt?.sampleMimeType == MimeTypes.AUDIO_RAW) {
-            scalePcmInPlace(buffer, buffer.position(), buffer.limit(), fmt.pcmEncoding, gain)
+            scalePcmInPlace(buffer, buffer.position(), buffer.limit(), effectiveEncoding, gain)
             lastGainBuffer = buffer
         }
         return try {
@@ -983,6 +1059,8 @@ class NativeProcessingAudioSink(
         val format = effectiveFallbackFormat() ?: return false
         disableFloatOutput("Direct Float32 AudioTrack failed", error)
         safeFlush(enhancedDelegate)
+        directOutputEncoding = 0
+        depthCopySource = null
         return try {
             fallbackDelegate.flush()
             fallbackDelegate.configure(format, 0, if (downmixToStereo) null else configuredOutputChannels)
@@ -1840,6 +1918,41 @@ class NativeProcessingAudioSink(
      * AudioTrack and AudioMixerAttributes. Returns 0 when the device cannot
      * represent the source depth directly (caller fails closed).
      */
+    private fun media3EncodingFor(androidEncoding: Int): Int {
+        val enc24 = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) AudioFormat.ENCODING_PCM_24BIT_PACKED else 0
+        val enc32 = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) AudioFormat.ENCODING_PCM_32BIT else 0
+        return when (androidEncoding) {
+            AudioFormat.ENCODING_PCM_16BIT -> C.ENCODING_PCM_16BIT
+            enc24 -> C.ENCODING_PCM_24BIT
+            enc32 -> C.ENCODING_PCM_32BIT
+            AudioFormat.ENCODING_PCM_FLOAT -> C.ENCODING_PCM_FLOAT
+            else -> 0
+        }
+    }
+
+    private fun prepareDirectDepthBuffer(
+        source: ByteBuffer,
+        srcEncoding: Int,
+        dstEncoding: Int,
+    ): ByteBuffer {
+        if (depthCopySource === source) return depthCopy ?: source
+        val srcBytes = pcmSampleBytes(srcEncoding)
+        val dstBytes = pcmSampleBytes(dstEncoding)
+        if (srcBytes <= 0 || dstBytes <= 0 || !source.hasRemaining()) return source
+        val sampleCount = source.remaining() / srcBytes
+        if (sampleCount <= 0) return source
+        val outBytes = sampleCount * dstBytes
+        val target = depthCopy?.takeIf { it.capacity() >= outBytes }
+            ?: ByteBuffer.allocateDirect(outBytes).order(ByteOrder.LITTLE_ENDIAN).also { depthCopy = it }
+        target.clear()
+        target.order(ByteOrder.LITTLE_ENDIAN)
+        val src = source.duplicate().order(ByteOrder.LITTLE_ENDIAN)
+        convertSamplesForDirectDepth(src, target, sampleCount, srcEncoding, dstEncoding)
+        target.flip()
+        depthCopySource = source
+        return target
+    }
+
     private fun androidEncodingFor(media3Encoding: Int): Int = when (media3Encoding) {
         C.ENCODING_PCM_16BIT -> AudioFormat.ENCODING_PCM_16BIT
         C.ENCODING_PCM_24BIT -> if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
@@ -1988,6 +2101,10 @@ class NativeProcessingAudioSink(
         downmixToStereo = false
         downmixCopySource = null
         downmixCopy = null
+        directOutputEncoding = 0
+        depthCopySource = null
+        lastMixerVerifyMs = 0L
+        mixerIgnoresVolume = false
         if (rateFallbackTargetHz != 0) {
             rateFallbackTargetHz = 0
             runCatching { processor.setOutputSampleRateOverride(requestedOutputOverrideHz) }
@@ -2046,6 +2163,11 @@ class NativeProcessingAudioSink(
         downmixToStereo = false
         downmixCopySource = null
         downmixCopy = null
+        directOutputEncoding = 0
+        depthCopySource = null
+        depthCopy = null
+        lastMixerVerifyMs = 0L
+        mixerIgnoresVolume = false
         if (rateFallbackTargetHz != 0) {
             rateFallbackTargetHz = 0
             runCatching { processor.setOutputSampleRateOverride(requestedOutputOverrideHz) }
@@ -2299,6 +2421,7 @@ class NativeProcessingAudioSink(
         const val SAFE_FALLBACK_SAMPLE_RATE_HZ = 48_000
         /** Several times the ~500 ms output buffer: a live output always moves sooner. */
         const val INTERNAL_STALL_MS = 3_000L
+        const val MIXER_VERIFY_INTERVAL_MS = 500L
         val SUPPORTED_ENCODINGS = setOf(
             C.ENCODING_PCM_16BIT,
             C.ENCODING_PCM_24BIT,
@@ -2397,6 +2520,67 @@ class NativeProcessingAudioSink(
                     dst.putInt(sample)
                 }
                 C.ENCODING_PCM_FLOAT -> dst.putFloat(v)
+            }
+        }
+
+        private fun convertSamplesForDirectDepth(
+            src: ByteBuffer,
+            dst: ByteBuffer,
+            sampleCount: Int,
+            srcEncoding: Int,
+            dstEncoding: Int,
+        ) {
+            when {
+                srcEncoding == C.ENCODING_PCM_16BIT && dstEncoding == C.ENCODING_PCM_24BIT -> {
+                    for (i in 0 until sampleCount) {
+                        val s = src.short.toInt()
+                        dst.put(0)
+                        dst.put((s and 0xFF).toByte())
+                        dst.put(((s shr 8) and 0xFF).toByte())
+                    }
+                }
+                srcEncoding == C.ENCODING_PCM_16BIT && dstEncoding == C.ENCODING_PCM_32BIT -> {
+                    for (i in 0 until sampleCount) {
+                        dst.putInt(src.short.toInt() shl 16)
+                    }
+                }
+                srcEncoding == C.ENCODING_PCM_24BIT && dstEncoding == C.ENCODING_PCM_32BIT -> {
+                    for (i in 0 until sampleCount) {
+                        val b0 = src.get()
+                        val b1 = src.get()
+                        val b2 = src.get()
+                        dst.put(0)
+                        dst.put(b0)
+                        dst.put(b1)
+                        dst.put(b2)
+                    }
+                }
+                srcEncoding == C.ENCODING_PCM_FLOAT && dstEncoding == C.ENCODING_PCM_32BIT -> {
+                    for (i in 0 until sampleCount) {
+                        val v = src.float.let { if (it.isFinite()) it.coerceIn(-1f, 1f) else 0f }
+                        val scaled = kotlin.math.round(v.toDouble() * 2147483648.0).toLong()
+                            .coerceIn(Int.MIN_VALUE.toLong(), Int.MAX_VALUE.toLong()).toInt()
+                        dst.putInt(scaled)
+                    }
+                }
+                srcEncoding == C.ENCODING_PCM_FLOAT && dstEncoding == C.ENCODING_PCM_24BIT -> {
+                    for (i in 0 until sampleCount) {
+                        val v = src.float.let { if (it.isFinite()) it.coerceIn(-1f, 1f) else 0f }
+                        val scaled = kotlin.math.round(v.toDouble() * 8388608.0).toLong()
+                            .coerceIn(-8388608L, 8388607L).toInt()
+                        dst.put((scaled and 0xFF).toByte())
+                        dst.put(((scaled shr 8) and 0xFF).toByte())
+                        dst.put(((scaled shr 16) and 0xFF).toByte())
+                    }
+                }
+                else -> {
+                    val srcBytes = pcmSampleBytes(srcEncoding)
+                    var pos = src.position()
+                    for (i in 0 until sampleCount) {
+                        writeNormalizedSample(dst, dstEncoding, readNormalizedSample(src, pos, srcEncoding))
+                        pos += srcBytes
+                    }
+                }
             }
         }
     }

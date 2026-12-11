@@ -26,6 +26,7 @@ import android.media.AudioFormat
 import android.media.AudioManager
 import android.media.AudioMixerAttributes
 import android.os.Build
+import androidx.annotation.RequiresApi
 
 /** Requests the platform USB mode only for the PCM format actually sent to AudioTrack. */
 class UsbBitPerfectOutput(private val manager: AudioManager?) {
@@ -35,6 +36,12 @@ class UsbBitPerfectOutput(private val manager: AudioManager?) {
     private var attributes = AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA)
         .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC).build()
     private var requestedDevice: AudioDeviceInfo? = null
+    private var requestedMixer: Any? = null
+    @Volatile var activeAndroidEncoding: Int = 0
+        private set
+    @Volatile private var attributesRevoked = false
+    private var mixerListener: Any? = null
+    @Volatile var onAttributesLost: (() -> Unit)? = null
 
     @Synchronized
     fun setDevice(value: AudioDeviceInfo?) {
@@ -69,12 +76,42 @@ class UsbBitPerfectOutput(private val manager: AudioManager?) {
 
     @Synchronized
     fun isConfigured(): Boolean {
-        if (Build.VERSION.SDK_INT < 34 || !enabled || requestedDevice == null) return false
-        return runCatching {
-            val preferred = manager?.getPreferredMixerAttributes(attributes, requestedDevice!!)
-            preferred?.mixerBehavior == AudioMixerAttributes.MIXER_BEHAVIOR_BIT_PERFECT &&
-                sameFormat(preferred.format, format)
-        }.getOrDefault(false)
+        if (Build.VERSION.SDK_INT < 34 || !enabled || attributesRevoked) return false
+        val target = requestedDevice ?: return false
+        val expected = requestedMixer ?: return false
+        val mgr = manager ?: return false
+        return Api34MixerHelper.matchesPreferred(mgr, attributes, target, expected, ::sameFormat)
+    }
+
+    /**
+     * Runtime guard for the active AudioTrack path: returns false if another app
+     * or Android itself stole/revoked the bit-perfect mixer preference or the USB
+     * target disappeared, clearing local claimed state without stomping on another
+     * client's active preference.
+     */
+    fun verifyActive(): Boolean {
+        val lostCallback: (() -> Unit)?
+        synchronized(this) {
+            if (Build.VERSION.SDK_INT < 34 || !enabled || attributesRevoked) return false
+            val target = requestedDevice ?: return false
+            val expected = requestedMixer ?: return false
+            val mgr = manager ?: return false
+            val connected = runCatching {
+                mgr.getDevices(AudioManager.GET_DEVICES_OUTPUTS).any { it.id == target.id }
+            }.getOrDefault(false)
+            if (connected && Api34MixerHelper.matchesPreferred(mgr, attributes, target, expected, ::sameFormat)) {
+                return true
+            }
+            android.util.Log.w(
+                TAG,
+                "BIT-PERFECT mixer preference lost mid-stream (connected=$connected) on ${target.productName}",
+            )
+            attributesRevoked = true
+            clear(revokePreferred = false)
+            lostCallback = onAttributesLost
+        }
+        lostCallback?.invoke()
+        return false
     }
 
     private fun apply() {
@@ -90,16 +127,14 @@ class UsbBitPerfectOutput(private val manager: AudioManager?) {
         }
         val target = device
         val pcm = format
-        if (!enabled || target == null || pcm == null) {
+        val mgr = manager
+        if (!enabled || target == null || pcm == null || mgr == null) {
             clear()
             return
         }
         if (target.type != AudioDeviceInfo.TYPE_USB_DEVICE && target.type != AudioDeviceInfo.TYPE_USB_HEADSET) return
         runCatching {
-            val all = manager?.getSupportedMixerAttributes(target).orEmpty()
-            val bitPerfectModes = all.filter {
-                it.mixerBehavior == AudioMixerAttributes.MIXER_BEHAVIOR_BIT_PERFECT
-            }
+            val bitPerfectModes = Api34MixerHelper.getSupportedBitPerfectModes(mgr, target)
             if (bitPerfectModes.isEmpty()) {
                 android.util.Log.w(
                     TAG,
@@ -112,11 +147,10 @@ class UsbBitPerfectOutput(private val manager: AudioManager?) {
                 clear()
                 return
             }
-            val supported = bitPerfectModes.firstOrNull { sameFormat(it.format, pcm) }
+            val supported = selectBestBitPerfectMode(bitPerfectModes, pcm)
             if (supported == null) {
                 val want = "${pcm.encoding}/${pcm.sampleRate}Hz/mask=${pcm.channelMask}"
-                val have = bitPerfectModes.mapNotNull { it.format }
-                    .joinToString { "${it.encoding}/${it.sampleRate}Hz/mask=${it.channelMask}" }
+                val have = Api34MixerHelper.describeFormats(bitPerfectModes)
                 android.util.Log.w(
                     TAG,
                     "BIT-PERFECT format mismatch: want $want; DAC offers [$have] — " +
@@ -128,12 +162,16 @@ class UsbBitPerfectOutput(private val manager: AudioManager?) {
                 clear()
                 return
             }
-            if (manager?.setPreferredMixerAttributes(attributes, target, supported) == true) {
+            if (Api34MixerHelper.setPreferred(mgr, attributes, target, supported)) {
                 requestedDevice = target
+                requestedMixer = supported
+                activeAndroidEncoding = Api34MixerHelper.encodingOf(supported)
+                attributesRevoked = false
+                ensureListenerLocked(mgr)
                 android.util.Log.i(
                     TAG,
-                    "BIT-PERFECT mixer bypass granted: ${pcm.encoding}/${pcm.sampleRate}Hz " +
-                        "-> ${target.productName}",
+                    "BIT-PERFECT mixer bypass granted: want=${pcm.encoding} granted=$activeAndroidEncoding/" +
+                        "${pcm.sampleRate}Hz -> ${target.productName}",
                 )
             } else {
                 android.util.Log.w(TAG, "BIT-PERFECT setPreferredMixerAttributes rejected by platform")
@@ -141,11 +179,81 @@ class UsbBitPerfectOutput(private val manager: AudioManager?) {
         }
     }
 
-    private fun clear() {
+    @RequiresApi(34)
+    private fun selectBestBitPerfectMode(
+        bitPerfectModes: List<AudioMixerAttributes>,
+        want: AudioFormat,
+    ): AudioMixerAttributes? {
+        val matchingRateAndMask = bitPerfectModes.filter { mode ->
+            val candidate = mode.format ?: return@filter false
+            candidate.sampleRate == want.sampleRate && candidate.channelMask == want.channelMask
+        }
+        if (matchingRateAndMask.isEmpty()) return null
+        for (enc in rankedAndroidEncodingsFor(want.encoding)) {
+            matchingRateAndMask.firstOrNull { it.format?.encoding == enc }?.let { return it }
+        }
+        return null
+    }
+
+    private fun rankedAndroidEncodingsFor(encoding: Int): IntArray {
+        val enc24 = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) AudioFormat.ENCODING_PCM_24BIT_PACKED else 0
+        val enc32 = if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) AudioFormat.ENCODING_PCM_32BIT else 0
+        return when (encoding) {
+            AudioFormat.ENCODING_PCM_16BIT ->
+                intArrayOf(AudioFormat.ENCODING_PCM_16BIT, enc24, enc32, AudioFormat.ENCODING_PCM_FLOAT)
+            enc24 ->
+                intArrayOf(enc24, enc32, AudioFormat.ENCODING_PCM_FLOAT)
+            enc32 ->
+                intArrayOf(enc32, AudioFormat.ENCODING_PCM_FLOAT)
+            AudioFormat.ENCODING_PCM_FLOAT ->
+                intArrayOf(AudioFormat.ENCODING_PCM_FLOAT, enc32, enc24)
+            else -> intArrayOf(encoding)
+        }.filter { it != 0 }.toIntArray()
+    }
+
+    @RequiresApi(34)
+    private fun ensureListenerLocked(mgr: AudioManager) {
+        if (mixerListener != null) return
+        val listener = Api34MixerHelper.registerListener(mgr) { attr, changedDevice, newValue ->
+            val lostCallback: (() -> Unit)?
+            synchronized(this@UsbBitPerfectOutput) {
+                val activeDevice = requestedDevice ?: return@registerListener
+                val activeMixer = requestedMixer as? AudioMixerAttributes ?: return@registerListener
+                if (changedDevice.id != activeDevice.id || attr.usage != attributes.usage) {
+                    return@registerListener
+                }
+                val stillMatches = newValue != null &&
+                    newValue.mixerBehavior == AudioMixerAttributes.MIXER_BEHAVIOR_BIT_PERFECT &&
+                    sameFormat(newValue.format, activeMixer.format)
+                if (stillMatches) return@registerListener
+                android.util.Log.w(
+                    TAG,
+                    "BIT-PERFECT mixer attributes overwritten externally on ${changedDevice.productName}",
+                )
+                attributesRevoked = true
+                clear(revokePreferred = false)
+                lostCallback = onAttributesLost
+            }
+            lostCallback?.invoke()
+        }
+        mixerListener = listener
+    }
+
+    private fun clear(revokePreferred: Boolean = true) {
         val previous = requestedDevice
         requestedDevice = null
-        if (Build.VERSION.SDK_INT >= 34 && previous != null) {
-            runCatching { manager?.clearPreferredMixerAttributes(attributes, previous) }
+        requestedMixer = null
+        activeAndroidEncoding = 0
+        val registeredListener = mixerListener
+        mixerListener = null
+        if (Build.VERSION.SDK_INT >= 34) {
+            val mgr = manager
+            if (mgr != null && registeredListener != null) {
+                Api34MixerHelper.unregisterListener(mgr, registeredListener)
+            }
+            if (revokePreferred && mgr != null && previous != null) {
+                Api34MixerHelper.clearPreferred(mgr, attributes, previous)
+            }
         }
     }
 
@@ -163,6 +271,66 @@ class UsbBitPerfectOutput(private val manager: AudioManager?) {
                 a.sampleRate == b.sampleRate &&
                 a.channelMask == b.channelMask
         }.getOrDefault(false)
+    }
+
+    @RequiresApi(34)
+    private object Api34MixerHelper {
+        fun getSupportedBitPerfectModes(mgr: AudioManager, target: AudioDeviceInfo): List<AudioMixerAttributes> =
+            runCatching {
+                mgr.getSupportedMixerAttributes(target).filter {
+                    it.mixerBehavior == AudioMixerAttributes.MIXER_BEHAVIOR_BIT_PERFECT
+                }
+            }.getOrDefault(emptyList())
+
+        fun setPreferred(
+            mgr: AudioManager,
+            attrs: AudioAttributes,
+            target: AudioDeviceInfo,
+            chosen: AudioMixerAttributes,
+        ): Boolean = runCatching { mgr.setPreferredMixerAttributes(attrs, target, chosen) }.getOrDefault(false)
+
+        fun clearPreferred(mgr: AudioManager, attrs: AudioAttributes, target: AudioDeviceInfo) {
+            runCatching { mgr.clearPreferredMixerAttributes(attrs, target) }
+        }
+
+        fun encodingOf(chosen: AudioMixerAttributes): Int = chosen.format?.encoding ?: 0
+
+        fun describeFormats(modes: List<AudioMixerAttributes>): String =
+            modes.mapNotNull { it.format }
+                .joinToString { "${it.encoding}/${it.sampleRate}Hz/mask=${it.channelMask}" }
+
+        fun matchesPreferred(
+            mgr: AudioManager,
+            attrs: AudioAttributes,
+            target: AudioDeviceInfo,
+            expected: Any,
+            sameFormat: (AudioFormat?, AudioFormat?) -> Boolean,
+        ): Boolean {
+            val expectedAttrs = expected as? AudioMixerAttributes ?: return false
+            return runCatching {
+                val live = mgr.getPreferredMixerAttributes(attrs, target)
+                live?.mixerBehavior == AudioMixerAttributes.MIXER_BEHAVIOR_BIT_PERFECT &&
+                    sameFormat(live.format, expectedAttrs.format)
+            }.getOrDefault(false)
+        }
+
+        fun registerListener(
+            mgr: AudioManager,
+            onChanged: (AudioAttributes, AudioDeviceInfo, AudioMixerAttributes?) -> Unit,
+        ): AudioManager.OnPreferredMixerAttributesChangedListener? {
+            val listener = AudioManager.OnPreferredMixerAttributesChangedListener { attrs, dev, value ->
+                onChanged(attrs, dev, value)
+            }
+            return runCatching {
+                mgr.addOnPreferredMixerAttributesChangedListener(Runnable::run, listener)
+                listener
+            }.getOrNull()
+        }
+
+        fun unregisterListener(mgr: AudioManager, listener: Any) {
+            val typed = listener as? AudioManager.OnPreferredMixerAttributesChangedListener ?: return
+            runCatching { mgr.removeOnPreferredMixerAttributesChangedListener(typed) }
+        }
     }
 
     private companion object {
