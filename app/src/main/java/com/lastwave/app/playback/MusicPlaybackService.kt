@@ -233,7 +233,7 @@ class MusicPlaybackService : MediaLibraryService() {
     internal var widgetSignature = ""
     internal var waveWidgetSignature = ""
     internal val carPrefs by lazy { getSharedPreferences("android_auto", MODE_PRIVATE) }
-    internal var carLyricsOn = false
+    @Volatile internal var carLyricsOn = false
     // Android Auto no longer switches the phone to car mode, so ask it directly.
     @Volatile internal var carConnected = false
     private val carConnection by lazy { androidx.car.app.connection.CarConnection(this) }
@@ -416,7 +416,15 @@ class MusicPlaybackService : MediaLibraryService() {
                 publishWaveWidget(musicPlayer.state.value, force = true)
             }
         }
-        carLyricsOn = carPrefs.getBoolean(KEY_CAR_LYRICS, false)
+        scope.launch {
+            val savedCarLyrics = withContext(Dispatchers.IO) {
+                carPrefs.getBoolean(KEY_CAR_LYRICS, false)
+            }
+            if (carLyricsOn != savedCarLyrics) {
+                carLyricsOn = savedCarLyrics
+                if (isCarMode()) publishSystemState(musicPlayer.state.value)
+            }
+        }
         scope.launch {
             // The state filter above drops position and quality ticks; the car's lyric line and badge need them.
             while (true) {
