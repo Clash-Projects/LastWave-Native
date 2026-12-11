@@ -107,9 +107,11 @@ class NativeProcessingAudioSink(
     @Volatile private var directOutputEncoding = 0
     @Volatile private var lastMixerVerifyMs = 0L
     var onPlatformBitPerfectLost: (() -> Unit)? = null
+    var onPlatformVolumeChanged: (() -> Unit)? = null
 
     init {
         usbOutput?.onAttributesLost = { onPlatformBitPerfectLost?.invoke() }
+        usbOutput?.onVolumeStateChanged = { onPlatformVolumeChanged?.invoke() }
     }
     @Volatile private var hasConfigured = false
     @Volatile private var exclusiveWanted = false
@@ -149,6 +151,7 @@ class NativeProcessingAudioSink(
     // Buffer already gain-scaled for the current direct-passthrough buffer
     // (see handleDirectPassthrough). Renderer thread only.
     private var lastGainBuffer: ByteBuffer? = null
+    @Volatile private var lastDirectGain = 1f
     private var depthCopySource: ByteBuffer? = null
     private var depthCopy: ByteBuffer? = null
     private var pendingPresentationTimeUs = 0L
@@ -480,6 +483,7 @@ class NativeProcessingAudioSink(
                 processingActive = false
                 processedFormat = null
                 lastGainBuffer = null
+                lastDirectGain = 1f
                 syncDelegateVolume()
                 notifyPlatformEffectsRequired(false)
                 if (playing) enhancedDelegate.play()
@@ -495,6 +499,7 @@ class NativeProcessingAudioSink(
                 processingActive = false
                 processedFormat = null
                 lastGainBuffer = null
+                lastDirectGain = 1f
                 syncDelegateVolume()
                 notifyPlatformEffectsRequired(false)
                 if (playing) fallbackDelegate.play()
@@ -1052,17 +1057,30 @@ class NativeProcessingAudioSink(
                 }
             }
         }
-        val gain = lastVolume
+        val usbBitPerfect = bitPerfectRequested && bitPerfectAtConfigure && mixerIgnoresVolume
+        val gain = if (usbBitPerfect) usbOutput?.softwareGain(lastVolume) ?: lastVolume else lastVolume
         val effectiveEncoding = if (directOutputEncoding != 0 && !processingActive) {
             directOutputEncoding
         } else {
             fmt?.pcmEncoding ?: 0
         }
-        val needsGain = bitPerfectRequested && bitPerfectAtConfigure && mixerIgnoresVolume && hasConfigured &&
-            gain < 1f - 1e-6f && gain >= 0f && buffer.hasRemaining()
+        val fromGain = lastDirectGain
+        val needsGain = usbBitPerfect && hasConfigured && buffer.hasRemaining() &&
+            gain >= 0f && (gain < 1f - 1e-6f || fromGain < 1f - 1e-6f)
         if (needsGain && lastGainBuffer !== buffer && fmt?.sampleMimeType == MimeTypes.AUDIO_RAW) {
-            scalePcmInPlace(buffer, buffer.position(), buffer.limit(), effectiveEncoding, gain)
+            scaleDirectPcmWithRamp(
+                buffer = buffer,
+                startPos = buffer.position(),
+                endPos = buffer.limit(),
+                media3Encoding = effectiveEncoding,
+                channels = fmt.channelCount.coerceAtLeast(1),
+                fromGain = fromGain,
+                toGain = gain,
+            )
+            lastDirectGain = gain
             lastGainBuffer = buffer
+        } else if (!needsGain && lastGainBuffer !== buffer) {
+            lastDirectGain = 1f
         }
         return try {
             activeDelegate.handleBuffer(buffer, presentationTimeUs, encodedAccessUnitCount)
@@ -1094,6 +1112,48 @@ class NativeProcessingAudioSink(
         } catch (fallbackError: Exception) {
             Log.e(TAG, "Direct PCM16 fallback configuration failed", fallbackError)
             false
+        }
+    }
+
+    private fun scaleDirectPcmWithRamp(
+        buffer: ByteBuffer,
+        startPos: Int,
+        endPos: Int,
+        media3Encoding: Int,
+        channels: Int,
+        fromGain: Float,
+        toGain: Float,
+    ) {
+        if (kotlin.math.abs(toGain - fromGain) < 1e-4f) {
+            if (toGain < 1f - 1e-6f) {
+                scalePcmInPlace(buffer, startPos, endPos, media3Encoding, toGain)
+            }
+            return
+        }
+        val sampleBytes = pcmSampleBytes(media3Encoding)
+        val frameBytes = sampleBytes * channels.coerceAtLeast(1)
+        if (frameBytes <= 0 || endPos - startPos < frameBytes) {
+            if (toGain < 1f - 1e-6f) {
+                scalePcmInPlace(buffer, startPos, endPos, media3Encoding, toGain)
+            }
+            return
+        }
+        val totalFrames = (endPos - startPos) / frameBytes
+        val rampFrames = minOf(totalFrames, DIRECT_RAMP_FRAMES)
+        var frame = 0
+        while (frame < rampFrames) {
+            val n = minOf(DIRECT_RAMP_BLOCK_FRAMES, rampFrames - frame)
+            val g = fromGain + (toGain - fromGain) * ((frame + n / 2f) / rampFrames)
+            if (g < 1f - 1e-6f) {
+                val sliceStart = startPos + frame * frameBytes
+                val sliceEnd = sliceStart + n * frameBytes
+                scalePcmInPlace(buffer, sliceStart, sliceEnd, media3Encoding, g)
+            }
+            frame += n
+        }
+        val rampEndByte = startPos + rampFrames * frameBytes
+        if (rampEndByte < endPos && toGain < 1f - 1e-6f) {
+            scalePcmInPlace(buffer, rampEndByte, endPos, media3Encoding, toGain)
         }
     }
 
@@ -1392,6 +1452,20 @@ class NativeProcessingAudioSink(
     }
 
     fun isPlatformBitPerfectConfigured(): Boolean = usbOutput?.isConfigured() == true
+
+    fun setUsbVolumeMode(forceSoftware: Boolean, fixed: Boolean) {
+        usbOutput?.setForceSoftwareVolume(forceSoftware)
+        usbOutput?.setFixedBitPerfectVolume(fixed)
+    }
+
+    fun syncPlatformListeningGain() {
+        usbOutput?.syncListeningGain()
+    }
+
+    fun usesPlatformHardwareVolume(): Boolean = usbOutput?.usesHardwareVolume() == true
+
+    fun isPlatformFixedVolume(): Boolean =
+        usbOutput?.isConfigured() == true && usbOutput.isFixedBitPerfectVolume()
 
     /**
      * True only when the ACTIVE AudioTrack configuration is the untouched
@@ -2022,6 +2096,7 @@ class NativeProcessingAudioSink(
         // observe the gain that actually reaches AudioTrack, not the request.
         lastVolume = volume
         exclusiveUsb?.setVolume(volume)
+        usbOutput?.setVolume(volume)
         // Exclusive usbdevfs never uses AudioTrack volume. Feature Unit
         // volume (when present) keeps PCM untouched. Mixer BIT_PERFECT
         // ignores AudioTrack volume, so the direct path pins platform gain
@@ -2034,8 +2109,12 @@ class NativeProcessingAudioSink(
     }
 
     /** Last gain reaching the output (1 = unity). */
-    fun currentVolume(): Float =
-        if (usbExclusive) exclusiveUsb?.softwareGain() ?: lastVolume else lastVolume
+    fun currentVolume(): Float = when {
+        usbExclusive -> exclusiveUsb?.softwareGain() ?: lastVolume
+        bitPerfectRequested && bitPerfectAtConfigure && mixerIgnoresVolume && !processingActive ->
+            usbOutput?.softwareGain(lastVolume) ?: lastVolume
+        else -> lastVolume
+    }
 
     /**
      * Reconciles platform gain after a (re)configure: unity on the direct
@@ -2072,6 +2151,8 @@ class NativeProcessingAudioSink(
         directEqBuffer = null
         eqCopySource = null
         downmixCopySource = null
+        lastGainBuffer = null
+        lastDirectGain = 1f
         hapticsBuffer = null
         runCatching { hapticsAnalyzer?.flush() }
         runCatching { rhythmAnalyzer.flush() }
@@ -2124,6 +2205,8 @@ class NativeProcessingAudioSink(
         downmixCopy = null
         directOutputEncoding = 0
         depthCopySource = null
+        lastGainBuffer = null
+        lastDirectGain = 1f
         lastMixerVerifyMs = 0L
         mixerIgnoresVolume = false
         if (rateFallbackTargetHz != 0) {
@@ -2170,7 +2253,7 @@ class NativeProcessingAudioSink(
     }
 
     override fun release() {
-        usbOutput?.setFormat(null)
+        usbOutput?.release()
         if (usbExclusive) runCatching { exclusiveUsb?.reset() }
         usbExclusive = false
         exclusiveEnded = false
@@ -2443,6 +2526,8 @@ class NativeProcessingAudioSink(
         /** Several times the ~500 ms output buffer: a live output always moves sooner. */
         const val INTERNAL_STALL_MS = 3_000L
         const val MIXER_VERIFY_INTERVAL_MS = 500L
+        const val DIRECT_RAMP_FRAMES = 64
+        const val DIRECT_RAMP_BLOCK_FRAMES = 32
         val SUPPORTED_ENCODINGS = setOf(
             C.ENCODING_PCM_16BIT,
             C.ENCODING_PCM_24BIT,

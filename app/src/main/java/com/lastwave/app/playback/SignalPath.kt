@@ -315,7 +315,7 @@ fun evaluateSignalPath(i: SignalPathInput): SignalPathReport {
 
     // 5 — App gain staging (fades, ducking and software volume all scale here).
     // Under Poweramp definition, volume override does not fail bit-perfect.
-    if (i.usbExclusiveActive && i.exclusiveHardwareVolume) {
+    if ((i.usbExclusiveActive || i.platformBitPerfectConfigured) && i.exclusiveHardwareVolume) {
         checks += PathCheck(
             R.string.signal_label_appvol,
             R.string.signal_detail_usb_hw_vol,
@@ -338,7 +338,7 @@ fun evaluateSignalPath(i: SignalPathInput): SignalPathReport {
 
     // 6 — System gain staging (digital attenuation happens before the DAC,
     // unless the route uses fixed/hardware volume, which never scales PCM).
-    if (i.usbExclusiveActive && i.exclusiveHardwareVolume) {
+    if ((i.usbExclusiveActive || i.platformBitPerfectConfigured) && i.exclusiveHardwareVolume) {
         checks += PathCheck(
             R.string.signal_label_sysvol,
             R.string.signal_detail_usb_hw_vol,

@@ -469,6 +469,7 @@ internal fun MusicPlayer.applyDacRoutingFor(sourceRateHz: Int?, streamCodec: Str
         )
         usbDacMonitor.setRouteRequested(exclusive || device != null)
         exclusiveUsbOutput.syncListeningGain()
+        audioSinks.forEach { sink -> runCatching { sink.syncPlatformListeningGain() } }
         manageDacSystemVolume(!isSpatial && bitPerfectEnabled)
         updateSystemEffectsState()
     }
@@ -665,9 +666,16 @@ internal fun MusicPlayer.updateSignalPath() {
         }
         val routedRequested = exclusive ||
             (routedDacDeviceId != null && routedDacDeviceId == dac?.deviceId)
-        val hardwareVolume = exclusive && exclusiveUsbOutput.usesHardwareVolume()
+        val platformHardwareVolume = !exclusive && mixerBypassGranted && audioSinks.any {
+            runCatching { it.usesPlatformHardwareVolume() }.getOrDefault(false)
+        }
+        val platformFixedVolume = !exclusive && mixerBypassGranted && audioSinks.any {
+            runCatching { it.isPlatformFixedVolume() }.getOrDefault(false)
+        }
+        val hardwareVolume = (exclusive && exclusiveUsbOutput.usesHardwareVolume()) || platformHardwareVolume
         val exclusiveAppVolume = if (exclusive) exclusiveUsbOutput.softwareGain() else appVolume
         exclusiveUsbOutput.syncListeningGain()
+        audioSinks.forEach { sink -> runCatching { sink.syncPlatformListeningGain() } }
         val internalPrefOn = !isTvAudioOnly && internalDirectPrefEnabled
         val internalFailure = if (!internalPrefOn || internalSession != null || exclusive) {
             null
@@ -715,7 +723,9 @@ internal fun MusicPlayer.updateSignalPath() {
                 appVolume = exclusiveAppVolume,
                 systemVolume = sysVol,
                 systemVolumeMax = sysMax,
-                systemVolumeFixed = sysFixed || hardwareVolume || (exclusive && exclusiveUsbOutput.isFixedBitPerfectVolume()),
+                systemVolumeFixed = sysFixed || hardwareVolume ||
+                    (exclusive && exclusiveUsbOutput.isFixedBitPerfectVolume()) ||
+                    platformFixedVolume,
                 dac = dac,
                 routedToDac = routedRequested,
                 routeVerified = exclusive && !clockFallback && exclusiveUsbOutput.isClockMatched(),

@@ -1939,7 +1939,7 @@ class MusicPlayer @Inject constructor(
                     fallbackDelegate = fallbackSink,
                     processor = NativePcmAudioProcessor(processorEngine),
                     onPlatformEffectsRequired = effects::setFallbackRequired,
-                    usbOutput = if (handleAudioFocus) UsbBitPerfectOutput(audioManager) else null,
+                    usbOutput = if (handleAudioFocus) UsbBitPerfectOutput(audioManager, appContext) else null,
                     // The crossfade standby must not share the DAC. Its
                     // volume is 0, and a second configure() retunes the clock
                     // to the next track (44.1 PCM written into a 96 kHz alt).
@@ -1949,8 +1949,15 @@ class MusicPlayer @Inject constructor(
                     internalDirect = internalDirectOutput,
                     loudness = LoudnessStage(loudnessPrefs.settings, loudnessAlbumKey),
                 ).also { createdSink ->
+                    createdSink.setUsbVolumeMode(
+                        forceSoftware = exclusiveUsbOutput.isForceSoftwareVolume(),
+                        fixed = exclusiveUsbOutput.isFixedBitPerfectVolume(),
+                    )
                     createdSink.hapticsAnalyzer = musicHapticsController.createAnalyzer().also(hapticTaps::add)
                     createdSink.onPlatformBitPerfectLost = {
+                        if (handleAudioFocus) onMain { updateSignalPath() }
+                    }
+                    createdSink.onPlatformVolumeChanged = {
                         if (handleAudioFocus) onMain { updateSignalPath() }
                     }
                     createdSink.onConfiguredFormat = { rateHz, _, _ ->
@@ -2845,8 +2852,13 @@ class MusicPlayer @Inject constructor(
 
         applicationScope.launch {
             com.lastwave.app.playback.usb.InternalDirectPrefs.usbVolumeModeFlow(appContext).collect { mode ->
-                exclusiveUsbOutput.setForceSoftwareVolume(mode == com.lastwave.app.playback.usb.UsbVolumeMode.SOFTWARE)
-                exclusiveUsbOutput.setFixedBitPerfectVolume(mode == com.lastwave.app.playback.usb.UsbVolumeMode.FIXED)
+                val forceSoftware = mode == com.lastwave.app.playback.usb.UsbVolumeMode.SOFTWARE
+                val fixed = mode == com.lastwave.app.playback.usb.UsbVolumeMode.FIXED
+                exclusiveUsbOutput.setForceSoftwareVolume(forceSoftware)
+                exclusiveUsbOutput.setFixedBitPerfectVolume(fixed)
+                audioSinks.forEach { sink ->
+                    runCatching { sink.setUsbVolumeMode(forceSoftware, fixed) }
+                }
                 onMain { updateSignalPath() }
             }
         }

@@ -20,6 +20,9 @@
 
 package com.lastwave.app.playback
 
+import android.content.Context
+import android.hardware.usb.UsbDeviceConnection
+import android.hardware.usb.UsbManager
 import android.media.AudioAttributes
 import android.media.AudioDeviceInfo
 import android.media.AudioFormat
@@ -27,21 +30,90 @@ import android.media.AudioManager
 import android.media.AudioMixerAttributes
 import android.os.Build
 import androidx.annotation.RequiresApi
+import java.util.concurrent.Executors
+import java.util.concurrent.atomic.AtomicLong
 
 /** Requests the platform USB mode only for the PCM format actually sent to AudioTrack. */
-class UsbBitPerfectOutput(private val manager: AudioManager?) {
+class UsbBitPerfectOutput(
+    private val manager: AudioManager?,
+    appContext: Context? = null,
+) {
     private var device: AudioDeviceInfo? = null
     private var format: AudioFormat? = null
-    private var enabled = false
+    @Volatile private var enabled = false
     private var attributes = AudioAttributes.Builder().setUsage(AudioAttributes.USAGE_MEDIA)
         .setContentType(AudioAttributes.CONTENT_TYPE_MUSIC).build()
-    private var requestedDevice: AudioDeviceInfo? = null
+    @Volatile private var requestedDevice: AudioDeviceInfo? = null
     private var requestedMixer: Any? = null
     @Volatile var activeAndroidEncoding: Int = 0
         private set
     @Volatile private var attributesRevoked = false
     private var mixerListener: Any? = null
     @Volatile var onAttributesLost: (() -> Unit)? = null
+    @Volatile var onVolumeStateChanged: (() -> Unit)? = null
+
+    private val appContext: Context? = appContext?.applicationContext
+    private val volumeEpoch = AtomicLong(0L)
+    private val volumeExecutor = Executors.newSingleThreadExecutor { runnable ->
+        Thread(runnable, "UsbBitPerfectVolume").apply { isDaemon = true }
+    }
+    private var uacConnection: UsbDeviceConnection? = null
+    private var uacControlId: Int = 0
+    private val volumeController: UsbVolumeController? = this.appContext?.let { ctx ->
+        UsbVolumeController(
+            appContext = ctx,
+            executor = volumeExecutor,
+            tag = TAG,
+            isActiveProvider = { enabled && requestedDevice != null && !attributesRevoked },
+            onVolumeChanged = { onVolumeStateChanged?.invoke() },
+        )
+    }
+
+    fun setVolume(volume: Float) {
+        volumeController?.setVolume(volume)
+    }
+
+    fun setForceSoftwareVolume(value: Boolean) {
+        val vc = volumeController ?: return
+        val wasForced = vc.forceSoftwareVolume
+        vc.setForceSoftwareVolume(value)
+        if (wasForced && !value && !vc.fixedBitPerfectVolume) {
+            scheduleAttachIfActive()
+        }
+    }
+
+    fun setFixedBitPerfectVolume(value: Boolean) {
+        val vc = volumeController ?: return
+        val wasFixed = vc.fixedBitPerfectVolume
+        vc.setFixedBitPerfectVolume(value)
+        if (wasFixed && !value && !vc.forceSoftwareVolume) {
+            scheduleAttachIfActive()
+        }
+    }
+
+    fun isFixedBitPerfectVolume(): Boolean = volumeController?.fixedBitPerfectVolume == true
+
+    fun usesHardwareVolume(): Boolean =
+        Build.VERSION.SDK_INT >= 34 && enabled && requestedDevice != null && !attributesRevoked &&
+            volumeController?.hardwareVolume == true
+
+    fun syncListeningGain() {
+        volumeController?.syncListeningGain()
+    }
+
+    fun softwareGain(fallbackAppVolume: Float): Float =
+        if (enabled && requestedDevice != null && !attributesRevoked) {
+            volumeController?.softwareGainValue ?: fallbackAppVolume
+        } else {
+            fallbackAppVolume
+        }
+
+    fun release() {
+        synchronized(this) {
+            enabled = false
+            clear(revokePreferred = true, parkUac = true, unregisterVolume = true)
+        }
+    }
 
     @Synchronized
     fun setDevice(value: AudioDeviceInfo?) {
@@ -55,6 +127,10 @@ class UsbBitPerfectOutput(private val manager: AudioManager?) {
     fun setEnabled(value: Boolean) {
         if (enabled == value) return
         enabled = value
+        if (!value) {
+            clear(revokePreferred = true, parkUac = true, unregisterVolume = true)
+            return
+        }
         apply()
     }
 
@@ -114,7 +190,7 @@ class UsbBitPerfectOutput(private val manager: AudioManager?) {
                 "BIT-PERFECT mixer preference lost mid-stream (connected=$connected) on ${target.productName}",
             )
             attributesRevoked = true
-            clear(revokePreferred = false)
+            clear(revokePreferred = false, parkUac = connected, unregisterVolume = true)
             lostCallback = onAttributesLost
         }
         lostCallback?.invoke()
@@ -175,6 +251,7 @@ class UsbBitPerfectOutput(private val manager: AudioManager?) {
                 activeAndroidEncoding = Api34MixerHelper.encodingOf(supported)
                 attributesRevoked = false
                 ensureListenerLocked(mgr)
+                onBitPerfectGrantedLocked(target)
                 android.util.Log.i(
                     TAG,
                     "BIT-PERFECT mixer bypass granted: want=${pcm.encoding} granted=$activeAndroidEncoding/" +
@@ -238,7 +315,7 @@ class UsbBitPerfectOutput(private val manager: AudioManager?) {
                     "BIT-PERFECT mixer attributes overwritten externally on ${changedDevice.productName}",
                 )
                 attributesRevoked = true
-                clear(revokePreferred = false)
+                clear(revokePreferred = false, parkUac = true, unregisterVolume = true)
                 lostCallback = onAttributesLost
             }
             lostCallback?.invoke()
@@ -246,11 +323,100 @@ class UsbBitPerfectOutput(private val manager: AudioManager?) {
         mixerListener = listener
     }
 
-    private fun clear(revokePreferred: Boolean = true) {
+    @Synchronized
+    private fun scheduleAttachIfActive() {
+        val target = requestedDevice ?: return
+        if (!enabled || attributesRevoked || Build.VERSION.SDK_INT < 34) return
+        onBitPerfectGrantedLocked(target)
+    }
+
+    private fun onBitPerfectGrantedLocked(target: AudioDeviceInfo) {
+        val vc = volumeController ?: return
+        synchronized(vc.stateLock) {
+            vc.ensureObserverLocked()
+            vc.syncListeningGainLocked()
+        }
+        if (vc.fixedBitPerfectVolume || vc.forceSoftwareVolume) return
+        val gen = volumeEpoch.incrementAndGet()
+        val targetId = target.id
+        val productHint = target.productName?.toString()
+        volumeExecutor.execute {
+            attachUacVolumeOnWorker(vc, targetId, productHint, gen)
+        }
+    }
+
+    private fun attachUacVolumeOnWorker(
+        vc: UsbVolumeController,
+        targetDeviceId: Int,
+        productHint: String?,
+        gen: Long,
+    ) {
+        closeUacConnectionOnWorker(vc, parkUnity = false)
+        if (volumeEpoch.get() != gen || !enabled || attributesRevoked || requestedDevice?.id != targetDeviceId) return
+        if (vc.fixedBitPerfectVolume || vc.forceSoftwareVolume) return
+        val ctx = appContext ?: return
+        val usbManager = ctx.getSystemService(Context.USB_SERVICE) as? UsbManager ?: return
+        val usbDevice = UsbVolumeController.findPermittedAudioDevice(usbManager, productHint) ?: return
+        val conn = runCatching { usbManager.openDevice(usbDevice) }.getOrNull() ?: return
+        if (volumeEpoch.get() != gen || !enabled || attributesRevoked || requestedDevice?.id != targetDeviceId) {
+            runCatching { conn.close() }
+            return
+        }
+        val controlId = UsbVolumeController.findAudioControlInterfaceId(usbDevice)
+        val attached = vc.configureFeatureVolume(conn, controlId)
+        if (attached) {
+            uacConnection = conn
+            uacControlId = controlId
+            synchronized(vc.stateLock) {
+                vc.ensureObserverLocked()
+                vc.syncListeningGainLocked()
+            }
+            onVolumeStateChanged?.invoke()
+            android.util.Log.i(
+                TAG,
+                "BIT-PERFECT DAC hardware UAC Feature Unit attached on ${usbDevice.productName}",
+            )
+        } else {
+            runCatching { conn.close() }
+        }
+    }
+
+    private fun closeUacConnectionOnWorker(vc: UsbVolumeController?, parkUnity: Boolean) {
+        val hadConnection = uacConnection
+        val hadControlId = uacControlId
+        vc?.clearFeatureVolume(parkUnity = false)
+        uacConnection = null
+        uacControlId = 0
+        if (hadConnection != null) {
+            if (parkUnity) {
+                runCatching { UacFeatureVolume(hadConnection, hadControlId).parkUnityAndUnmute() }
+            }
+            runCatching { hadConnection.close() }
+        }
+    }
+
+    private fun clear(
+        revokePreferred: Boolean = true,
+        parkUac: Boolean = !enabled || attributesRevoked || device == null,
+        unregisterVolume: Boolean = !enabled || attributesRevoked || device == null,
+    ) {
         val previous = requestedDevice
         requestedDevice = null
         requestedMixer = null
         activeAndroidEncoding = 0
+        volumeEpoch.incrementAndGet()
+        volumeController?.let { vc ->
+            if (unregisterVolume) {
+                synchronized(vc.stateLock) {
+                    vc.unregisterObserverLocked()
+                }
+            }
+            // Clear hardwareVolume immediately, then close/park connection on worker in FIFO order.
+            vc.clearFeatureVolume(parkUnity = false)
+            volumeExecutor.execute {
+                closeUacConnectionOnWorker(vc = null, parkUnity = parkUac)
+            }
+        }
         val registeredListener = mixerListener
         mixerListener = null
         if (Build.VERSION.SDK_INT >= 34) {
