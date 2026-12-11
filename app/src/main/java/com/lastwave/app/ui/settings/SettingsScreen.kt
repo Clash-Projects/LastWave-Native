@@ -1313,10 +1313,15 @@ fun SettingsScreen(
                                 iconContainer = MaterialTheme.colorScheme.primaryContainer,
                                 iconTint = MaterialTheme.colorScheme.onPrimaryContainer,
                                 title = stringResource(R.string.settings_bit_perfect),
-                                subtitle = if (misc.isBitPerfectEnabled) {
-                                    stringResource(R.string.settings_bit_perfect_on_detail)
-                                } else {
-                                    stringResource(R.string.settings_bit_perfect_off_detail)
+                                subtitle = when {
+                                    !misc.isBitPerfectEnabled ->
+                                        stringResource(R.string.settings_bit_perfect_off_detail)
+                                    usbExclusiveEnabled ->
+                                        stringResource(R.string.settings_bit_perfect_on_usb_exclusive)
+                                    android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.UPSIDE_DOWN_CAKE ->
+                                        stringResource(R.string.settings_bit_perfect_on_detail)
+                                    else ->
+                                        stringResource(R.string.settings_bit_perfect_on_legacy)
                                 },
                                 checked = misc.isBitPerfectEnabled,
                                 onCheckedChange = viewModel::setBitPerfectEnabled,
@@ -1328,12 +1333,16 @@ fun SettingsScreen(
                                 iconContainer = MaterialTheme.colorScheme.primaryContainer,
                                 iconTint = MaterialTheme.colorScheme.onPrimaryContainer,
                                 title = stringResource(R.string.set_usb_title),
-                                subtitle = if (android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.Q) {
-                                    stringResource(R.string.set_usb_old)
-                                } else if (usbExclusiveEnabled || misc.isBitPerfectEnabled) {
-                                    stringResource(R.string.set_usb_on)
-                                } else {
-                                    stringResource(R.string.set_usb_off)
+                                subtitle = when {
+                                    android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.Q ->
+                                        stringResource(R.string.set_usb_old)
+                                    usbExclusiveEnabled ->
+                                        stringResource(R.string.set_usb_on)
+                                    misc.isBitPerfectEnabled &&
+                                        android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.UPSIDE_DOWN_CAKE ->
+                                        stringResource(R.string.set_usb_off_android_mixer)
+                                    else ->
+                                        stringResource(R.string.set_usb_off)
                                 },
                                 checked = usbExclusiveEnabled,
                                 onCheckedChange = viewModel::setUsbExclusiveEnabled,

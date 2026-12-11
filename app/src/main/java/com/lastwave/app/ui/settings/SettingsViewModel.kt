@@ -678,11 +678,13 @@ class SettingsViewModel @Inject constructor(
         launchSettingsAction("update Bit-Perfect mode") {
             applyNativeAudio { it.setBitPerfect(enabled) }
             settingsPreferences.setBitPerfectEnabled(enabled)
-            UsbExclusivePrefs.setEnabled(context, enabled)
             if (enabled) {
-                // When Bit-Perfect is turned on, automatically turn off Studio Master Clarity
+                // Keep USB Exclusive (usbdevfs) opt-in so Android 14+ users can use
+                // the platform Bit-Perfect Mixer without forcibly detaching snd-usb-audio.
                 settingsPreferences.setStudioMasterClarity(false)
                 applyNativeAudio { it.setStudioMasterClarity(false) }
+            } else {
+                UsbExclusivePrefs.setEnabled(context, false)
             }
         }
     }
