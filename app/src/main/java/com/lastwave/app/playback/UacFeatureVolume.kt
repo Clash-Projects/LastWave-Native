@@ -82,9 +82,7 @@ class UacFeatureVolume(
      */
     fun parkUnityAndUnmute() {
         val (playbackFus, allFeatureUnits) = parseFeatureUnitTopology()
-        val targets = playbackFus.ifEmpty {
-            if (allFeatureUnits.size == 1) allFeatureUnits else emptyList()
-        }
+        val targets = playbackFus.ifEmpty { allFeatureUnits }
         for (id in targets) {
             val found = CHANNELS_TO_TRY.filter { ch -> readVolume(id, ch) != null }
             val maxPark = if (found.isNotEmpty()) {
@@ -392,10 +390,13 @@ class UacFeatureVolume(
             i += length
         }
 
-        // Trace backwards from physical playback Output Terminals (0x0300..0x03FF: Speaker, Headphones)
+        // Trace backwards from playback-capable Output Terminals:
+        // 0x03xx Speaker/Headphones, 0x04xx Bidirectional Headset/Handset,
+        // 0x06xx External Audio (Line Connector / S/PDIF / Digital Out).
         val playbackFus = mutableListOf<Int>()
         for ((termType, srcId) in outputTerminals) {
-            if ((termType and 0xFF00) == 0x0300) {
+            val highByte = termType and 0xFF00
+            if (highByte == 0x0300 || highByte == 0x0400 || highByte == 0x0600) {
                 val queue = ArrayDeque<Int>()
                 val visited = mutableSetOf<Int>()
                 queue.addLast(srcId)

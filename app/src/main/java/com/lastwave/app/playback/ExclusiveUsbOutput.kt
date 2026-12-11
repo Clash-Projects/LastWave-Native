@@ -192,15 +192,15 @@ class ExclusiveUsbOutput @Inject constructor(
                         teardownLocked(closeDevice = true)
                     }
                 }
-                onComplete?.let { runCatching { it() } }
             } finally {
                 teardownPendingCount.decrementAndGet()
             }
+            onComplete?.let { runCatching { it() } }
         }
     }
 
     /** True while an off-thread USB teardown is actively draining/closing within [maxWaitMs]. */
-    fun isAwaitingTeardown(maxWaitMs: Long = 500L): Boolean {
+    fun isAwaitingTeardown(maxWaitMs: Long = 2_500L): Boolean {
         if (teardownPendingCount.get() <= 0) return false
         val elapsed = SystemClock.elapsedRealtime() - teardownQueuedAtMs
         return elapsed in 0L until maxWaitMs
@@ -607,7 +607,8 @@ class ExclusiveUsbOutput @Inject constructor(
         rateOverrideHz: Int? = null,
         isDsd: Boolean = false,
     ): Boolean {
-        val manager = appContext.getSystemService(Context.USB_SERVICE) as UsbManager
+        val manager = appContext.getSystemService(Context.USB_SERVICE) as? UsbManager
+            ?: return failLocked("USB host service unavailable")
         val usbDevice = manager.deviceList.values.firstOrNull { dev ->
             (0 until dev.interfaceCount).any {
                 dev.getInterface(it).interfaceClass == UsbConstants.USB_CLASS_AUDIO

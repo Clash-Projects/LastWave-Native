@@ -329,6 +329,8 @@ class MusicPlayer @Inject constructor(
     internal var lastPersistedPositionBucket = -1L
     internal var playbackPersistenceJob: Job? = null
     internal var pendingRestoredSession: PersistedPlaybackSession? = null
+    @Volatile internal var sessionRestoreJob: Job? = null
+    @Volatile internal var sessionRestoreGeneration = 0L
     @Volatile internal var persistenceGeneration = 0L
     internal val playbackPersistenceLock = Any()
     private var ticker: Job? = null
@@ -624,6 +626,9 @@ class MusicPlayer @Inject constructor(
     // Written by the settings collector, read on the main thread.
     @Volatile
     internal var bitPerfectEnabled = false
+    /** Bit-perfect output played silence: this session uses the normal output until the setting is toggled. */
+    @Volatile
+    private var bitPerfectOutputFailed = false
     /** PCM rate reported by the decoder. Wins over a catalog tag that guessed 44.1. */
     @Volatile
     internal var decodedSampleRateHz = 0
@@ -2213,73 +2218,7 @@ class MusicPlayer @Inject constructor(
                 val restoredSession = pendingRestoredSession
                 pendingRestoredSession = null
                 if (restoredSession != null && restoredSession.queue.isNotEmpty()) {
-                    val restoredIndex = restoredSession.currentIndex.coerceIn(restoredSession.queue.indices)
-                    restoredPlayer.setMediaItems(
-                        restoredSession.queue.map(PlayableTrack::toMediaItem),
-                        restoredIndex,
-                        restoredSession.positionMs.coerceAtLeast(0),
-                    )
-                    
-                    if (restoredSession.shuffleEnabled && restoredSession.queue.size > 1) {
-                        if (persistentShufflePref) {
-                            // Resume the same shuffle instead of a fresh one that
-                            // replays songs already heard before the restart.
-                            val saved = restoredSession.shuffleOrder
-                            val order = if (saved.size == restoredSession.queue.size &&
-                                saved.sorted() == restoredSession.queue.indices.toList()
-                            ) {
-                                saved
-                            } else {
-                                listOf(restoredIndex) + restoredSession.queue.indices.filter { it != restoredIndex }.shuffled()
-                            }
-                            runCatching {
-                                restoredPlayer.setShuffleOrder(DefaultShuffleOrder(order.toIntArray(), Random.nextLong()))
-                            }
-                            restoredPlayer.shuffleModeEnabled = true
-                            oneTimeShuffleActive = false
-                        } else {
-                            // One-time shuffle: persisted queue is already shuffled in sequential order.
-                            // Flatten legacy persisted shuffleOrder once if present.
-                            val saved = restoredSession.shuffleOrder
-                            if (saved.size == restoredSession.queue.size &&
-                                saved.sorted() == restoredSession.queue.indices.toList()
-                            ) {
-                                val flattened = saved.map { restoredSession.queue[it] }
-                                val newIdx = saved.indexOf(restoredIndex).coerceAtLeast(0)
-                                originalUnshuffledQueue = restoredSession.queue
-                                restoredPlayer.setMediaItems(
-                                    flattened.map(PlayableTrack::toMediaItem),
-                                    newIdx,
-                                    restoredSession.positionMs.coerceAtLeast(0),
-                                )
-                                _state.update { it.copy(queue = flattened, currentIndex = newIdx, current = flattened[newIdx]) }
-                            }
-                            restoredPlayer.shuffleModeEnabled = false
-                            oneTimeShuffleActive = true
-                        }
-                    } else {
-                        if (persistentShufflePref) {
-                            restoredPlayer.shuffleModeEnabled = restoredSession.shuffleEnabled
-                            oneTimeShuffleActive = false
-                        } else {
-                            restoredPlayer.shuffleModeEnabled = false
-                            oneTimeShuffleActive = restoredSession.shuffleEnabled
-                        }
-                    }
-
-                    logicalShuffleEnabled = restoredSession.shuffleEnabled
-                    restoredPlayer.repeatMode = restoredSession.repeatMode.takeIf {
-                        it in Player.REPEAT_MODE_OFF..Player.REPEAT_MODE_ALL
-                    } ?: _state.value.repeatMode
-                    val restoredSpeed = restoredSession.speed.coerceIn(0.25f, 3f)
-                    val restoredPitch = restoredSession.pitch.coerceIn(0.25f, 3f)
-                    userPlaybackSpeed = restoredSpeed
-                    userPlaybackPitch = restoredPitch
-                    restoredPlayer.playbackParameters = PlaybackParameters(
-                        if (bitPerfectEnabled) 1f else restoredSpeed,
-                        if (bitPerfectEnabled) 1f else restoredPitch,
-                    )
-                    restoredPlayer.pause()
+                    applyRestoredSessionToPlayer(restoredPlayer, restoredSession)
                 } else {
                     restoredPlayer.repeatMode = _state.value.repeatMode
 
@@ -2355,13 +2294,10 @@ class MusicPlayer @Inject constructor(
         autoMixCoord.analysisInput = ::autoMixAnalysisInput
         autoMixCoord.deckSink = { deck -> playerToSink[deck]?.autoMixTaps }
         setupSpatializerListener()
-        runCatching { restorePlaybackSession() }.getOrElse { error ->
-            // A corrupt session or OEM media-stack failure must not become a
-            // permanent launch-crash loop. Discard only the resumable session.
-            android.util.Log.e("MusicPlayer", "Playback restore disabled", error)
-            _state.update { live -> MusicPlayerState().withSubsystemStateFrom(live) }
-            clearPersistedPlaybackSession()
-            false
+        // Offload SharedPreferences disk read and session JSON decode off the main thread
+        // to avoid MainThreadStallException (LASTWAVE-ANDROID-CA) on large queues.
+        runCatching { restorePlaybackSessionAsync() }.onFailure { error ->
+            android.util.Log.e("MusicPlayer", "Async playback restore launch failed", error)
         }
         ticker = applicationScope.launch(Dispatchers.Main.immediate) {
             var lastTickerPersistMs = 0L
@@ -2769,11 +2705,13 @@ class MusicPlayer @Inject constructor(
                     }
                 }
                 val wasBitPerfect = bitPerfectEnabled
-                bitPerfectEnabled = settings.isBitPerfectEnabled
+                // Every settings write lands here: only a real toggle retries after a silent-output fallback.
+                if (settings.isBitPerfectEnabled != previousPlaybackSettings.isBitPerfectEnabled) bitPerfectOutputFailed = false
+                bitPerfectEnabled = settings.isBitPerfectEnabled && !bitPerfectOutputFailed
                 systemEffectsModePref = settings.systemEffectsMode
                 onMain { updateBitPerfectState() }
                 recomputeUsbExclusivePref()
-                if (bitPerfectEnabled && settings.isStudioMasterClarityEnabled) {
+                if (settings.isBitPerfectEnabled && settings.isStudioMasterClarityEnabled) {
                     // Self-heal: both must never be on â€” Bit-Perfect wins.
                     settingsPreferences.setStudioMasterClarity(false)
                 }
@@ -2781,7 +2719,7 @@ class MusicPlayer @Inject constructor(
                     // Freshly engaged: ask for direct USB access right away so
                     // the DAC route is usable without hunting for the dialog.
                     maybeRequestUsbPermission()
-                } else if (!bitPerfectEnabled) {
+                } else if (!settings.isBitPerfectEnabled) {
                     if (usbExclusivePrefEnabled) {
                         usbExclusivePrefEnabled = false
                     }
@@ -5853,7 +5791,9 @@ class MusicPlayer @Inject constructor(
         // was most of the main thread's playback work. 1 s is plenty for a 10 s timeout.
         if (nowMs - lastMusicActiveCheckMs < MUSIC_ACTIVE_CHECK_INTERVAL_MS) return
         lastMusicActiveCheckMs = nowMs
-        val directOutputBypass = exclusiveUsbOutput.isActive() || internalDirectOutput.isActive()
+        val directOutputBypass =
+            (exclusiveUsbOutput.isActive() && exclusiveUsbOutput.isStreamingAudio()) ||
+            internalDirectOutput.isActive()
         if (!directOutputBypass && musicActiveRefreshInFlight.compareAndSet(false, true)) {
             val am = audioManager
             applicationScope.launch(Dispatchers.IO) {
@@ -5885,6 +5825,28 @@ class MusicPlayer @Inject constructor(
         recoverSilentAdvance(stalledWindow, mediaId)
     }
 
+    @MainThread
+    private fun fallBackFromBitPerfectOutput(positionMs: Long) {
+        android.util.Log.w("MusicPlayer", "Silent bit-perfect output at ${positionMs}ms -> normal output for this session")
+        PlaybackDiagnostics.event("Player", "silent bit-perfect output at ${positionMs}ms -> normal output")
+        // Saved setting stays on (a toggle retries); every bit-perfect check now takes its tested "off" path.
+        bitPerfectOutputFailed = true
+        bitPerfectEnabled = false
+        recomputeUsbExclusivePref()
+        updateBitPerfectState()
+        applyDacRoutingFor(currentSourceRateHz())
+        updateSignalPath()
+        runCatching { nativeAudioEngine.get().setOutputVolume(appVolume) }
+        resetRenderWatchdog()
+        // The sink reads the bit-perfect flag only on configure: re-prepare in place to reopen it on the mixer.
+        runCatching {
+            player.stop()
+            player.seekTo(positionMs)
+            player.prepare()
+            player.play()
+        }
+    }
+
     /**
      * Tiered recovery for a window the watchdog proved silent. Attempt 1 on
      * an already-resolved window mirrors the proven manual-seek rescue: a
@@ -5901,6 +5863,11 @@ class MusicPlayer @Inject constructor(
         if (!isCurrentMediaMatch(player, _state.value.current) || !_state.value.isPlaying || _state.value.error != null) return
         if (player.isLoading) {
             renderStallSinceMs = 0L
+            return
+        }
+        // Swapping the stream cannot fix an output that plays nothing; leave the bit-perfect path first.
+        if (bitPerfectEnabled) {
+            fallBackFromBitPerfectOutput(player.currentPosition.coerceAtLeast(0L))
             return
         }
         if (silentRecoveries.size > 64) silentRecoveries.clear()
@@ -9511,9 +9478,86 @@ class MusicPlayer @Inject constructor(
         }
     }
 
+    @MainThread
+    internal fun applyRestoredSessionToPlayer(
+        restoredPlayer: ExoPlayer,
+        restoredSession: PersistedPlaybackSession,
+    ) {
+        val restoredIndex = restoredSession.currentIndex.coerceIn(restoredSession.queue.indices)
+        restoredPlayer.setMediaItems(
+            restoredSession.queue.map(PlayableTrack::toMediaItem),
+            restoredIndex,
+            restoredSession.positionMs.coerceAtLeast(0),
+        )
+        if (restoredSession.shuffleEnabled && restoredSession.queue.size > 1) {
+            if (persistentShufflePref) {
+                // Resume the same shuffle instead of a fresh one that
+                // replays songs already heard before the restart.
+                val saved = restoredSession.shuffleOrder
+                val order = if (saved.size == restoredSession.queue.size &&
+                    saved.sorted() == restoredSession.queue.indices.toList()
+                ) {
+                    saved
+                } else {
+                    listOf(restoredIndex) + restoredSession.queue.indices.filter { it != restoredIndex }.shuffled()
+                }
+                runCatching {
+                    restoredPlayer.setShuffleOrder(DefaultShuffleOrder(order.toIntArray(), Random.nextLong()))
+                }
+                restoredPlayer.shuffleModeEnabled = true
+                oneTimeShuffleActive = false
+            } else {
+                // One-time shuffle: persisted queue is already shuffled in sequential order.
+                // Flatten legacy persisted shuffleOrder once if present.
+                val saved = restoredSession.shuffleOrder
+                if (saved.size == restoredSession.queue.size &&
+                    saved.sorted() == restoredSession.queue.indices.toList()
+                ) {
+                    val flattened = saved.map { restoredSession.queue[it] }
+                    val newIdx = saved.indexOf(restoredIndex).coerceAtLeast(0)
+                    originalUnshuffledQueue = restoredSession.queue
+                    restoredPlayer.setMediaItems(
+                        flattened.map(PlayableTrack::toMediaItem),
+                        newIdx,
+                        restoredSession.positionMs.coerceAtLeast(0),
+                    )
+                    _state.update { it.copy(queue = flattened, currentIndex = newIdx, current = flattened[newIdx]) }
+                }
+                restoredPlayer.shuffleModeEnabled = false
+                oneTimeShuffleActive = true
+            }
+        } else {
+            if (persistentShufflePref) {
+                restoredPlayer.shuffleModeEnabled = restoredSession.shuffleEnabled
+                oneTimeShuffleActive = false
+            } else {
+                restoredPlayer.shuffleModeEnabled = false
+                oneTimeShuffleActive = restoredSession.shuffleEnabled
+            }
+        }
+        logicalShuffleEnabled = restoredSession.shuffleEnabled
+        restoredPlayer.repeatMode = restoredSession.repeatMode.takeIf {
+            it in Player.REPEAT_MODE_OFF..Player.REPEAT_MODE_ALL
+        } ?: _state.value.repeatMode
+        val restoredSpeed = restoredSession.speed.coerceIn(0.25f, 3f)
+        val restoredPitch = restoredSession.pitch.coerceIn(0.25f, 3f)
+        userPlaybackSpeed = restoredSpeed
+        userPlaybackPitch = restoredPitch
+        restoredPlayer.playbackParameters = PlaybackParameters(
+            if (bitPerfectEnabled) 1f else restoredSpeed,
+            if (bitPerfectEnabled) 1f else restoredPitch,
+        )
+        restoredPlayer.pause()
+    }
+
     fun restoreSessionIfNeeded(): Boolean {
         if (_state.value.current != null) return false
         return restorePlaybackSession()
+    }
+
+    fun restoreSessionAsyncIfNeeded() {
+        if (_state.value.current != null) return
+        restorePlaybackSessionAsync()
     }
 
 

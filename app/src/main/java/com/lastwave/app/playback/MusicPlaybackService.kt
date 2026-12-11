@@ -267,7 +267,9 @@ class MusicPlaybackService : MediaLibraryService() {
         // Android Auto can start this service with no activity (process killed in the
         // background): restore the last queue here too, or Play has nothing to resume
         // and the car shows no track until the app is opened.
-        runCatching { musicPlayer.restoreSessionIfNeeded() }
+        // Restore off main so startup never hits MainThreadStallException on large queues;
+        // onPlaybackResumption() still restores synchronously on demand for car/headset resume.
+        runCatching { musicPlayer.restoreSessionAsyncIfNeeded() }
             .onFailure { android.util.Log.w("MusicPlaybackService", "Session restore failed", it) }
         WaveWidgetUpdater.setPlaybackServiceActive(true)
         val powerManager = getSystemService(Context.POWER_SERVICE) as? PowerManager

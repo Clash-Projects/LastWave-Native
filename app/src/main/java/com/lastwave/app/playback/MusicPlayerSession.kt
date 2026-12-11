@@ -146,54 +146,111 @@ import java.util.concurrent.atomic.AtomicLong
 import kotlin.random.Random
 
 
-internal fun MusicPlayer.restorePlaybackSession(): Boolean {
-        val raw = playbackPreferences.getString(PLAYBACK_SESSION_KEY, null) ?: return false
-        val session = runCatching {
-            persistenceJson.decodeFromString<PersistedPlaybackSession>(raw)
-        }.getOrElse {
-            clearPersistedPlaybackSession()
-            return false
-        }.let { saved ->
-            // Sessions saved before the position moved to its own file only carry it inline.
-            saved.copy(positionMs = playbackPositionPreferences.getLong(PLAYBACK_POSITION_KEY, saved.positionMs))
-        }
-        val restoredQueue = session.queue
-            .filter { it.title.isNotBlank() && it.artist.isNotBlank() }
-            .map { it.persistable() }
-        if (restoredQueue.isEmpty()) {
-            clearPersistedPlaybackSession()
-            return false
-        }
-        val restoredIndex = session.currentIndex.coerceIn(restoredQueue.indices)
-        discoverQueueActive = session.isEndlessQueue && session.sourceLabel == "Discover"
-        radioQueueActive = session.isEndlessQueue && session.sourceLabel != "Discover" && autoplaySimilarEnabled
-        val restoredDuration = session.durationMs.takeIf { it > 0L }
-            ?: restoredQueue[restoredIndex].durationMs
-            ?: findKnownDuration(restoredQueue[restoredIndex])
-            ?: 0L
-        _state.update { live -> MusicPlayerState(
-            current = restoredQueue[restoredIndex],
-            queue = restoredQueue,
-            currentIndex = restoredIndex,
-            sourceLabel = session.sourceLabel,
-            isEndlessQueue = session.isEndlessQueue,
-            positionMs = session.positionMs.coerceAtLeast(0),
-            durationMs = restoredDuration,
-            shuffleEnabled = session.shuffleEnabled,
-            repeatMode = session.repeatMode,
-            speed = session.speed,
-            pitch = session.pitch,
-        ).withSubsystemStateFrom(live) }
-        durationOwnerMediaId = restoredQueue[restoredIndex].mediaIdKey()
-        pendingRestoredSession = session.copy(
-            queue = restoredQueue,
-            currentIndex = restoredIndex,
-        )
-        restoredQueue[restoredIndex].videoId?.takeIf(String::isNotBlank)?.let { videoId ->
-            applicationScope.launch(Dispatchers.IO) { innerTube.warmPlaybackCipher(videoId) }
-        }
-        return true
+internal data class RestoredSessionSnapshot(
+    val session: PersistedPlaybackSession,
+    val restoredQueue: List<PlayableTrack>,
+    val restoredIndex: Int,
+    val restoredDuration: Long,
+)
+
+internal fun MusicPlayer.readRestoredSessionSnapshot(): RestoredSessionSnapshot? {
+    val raw = playbackPreferences.getString(PLAYBACK_SESSION_KEY, null) ?: return null
+    val session = runCatching {
+        persistenceJson.decodeFromString<PersistedPlaybackSession>(raw)
+    }.getOrElse {
+        return null
+    }.let { saved ->
+        // Sessions saved before the position moved to its own file only carry it inline.
+        saved.copy(positionMs = playbackPositionPreferences.getLong(PLAYBACK_POSITION_KEY, saved.positionMs))
     }
+    val restoredQueue = session.queue
+        .filter { it.title.isNotBlank() && it.artist.isNotBlank() }
+        .map { it.persistable() }
+    if (restoredQueue.isEmpty()) return null
+    val restoredIndex = session.currentIndex.coerceIn(restoredQueue.indices)
+    val restoredDuration = session.durationMs.takeIf { it > 0L }
+        ?: restoredQueue[restoredIndex].durationMs
+        ?: findKnownDuration(restoredQueue[restoredIndex])
+        ?: 0L
+    return RestoredSessionSnapshot(
+        session = session,
+        restoredQueue = restoredQueue,
+        restoredIndex = restoredIndex,
+        restoredDuration = restoredDuration,
+    )
+}
+
+internal fun MusicPlayer.applyRestoredSessionSnapshot(snapshot: RestoredSessionSnapshot): Boolean {
+    val (session, restoredQueue, restoredIndex, restoredDuration) = snapshot
+    discoverQueueActive = session.isEndlessQueue && session.sourceLabel == "Discover"
+    radioQueueActive = session.isEndlessQueue && session.sourceLabel != "Discover" && autoplaySimilarEnabled
+    _state.update { live -> MusicPlayerState(
+        current = restoredQueue[restoredIndex],
+        queue = restoredQueue,
+        currentIndex = restoredIndex,
+        sourceLabel = session.sourceLabel,
+        isEndlessQueue = session.isEndlessQueue,
+        positionMs = session.positionMs.coerceAtLeast(0),
+        durationMs = restoredDuration,
+        shuffleEnabled = session.shuffleEnabled,
+        repeatMode = session.repeatMode,
+        speed = session.speed,
+        pitch = session.pitch,
+    ).withSubsystemStateFrom(live) }
+    durationOwnerMediaId = restoredQueue[restoredIndex].mediaIdKey()
+    val prepared = session.copy(
+        queue = restoredQueue,
+        currentIndex = restoredIndex,
+    )
+    if (playerDelegate.isInitialized() && player.mediaItemCount == 0 &&
+        android.os.Looper.myLooper() == android.os.Looper.getMainLooper()
+    ) {
+        pendingRestoredSession = null
+        applyRestoredSessionToPlayer(player, prepared)
+    } else {
+        pendingRestoredSession = prepared
+    }
+    restoredQueue[restoredIndex].videoId?.takeIf(String::isNotBlank)?.let { videoId ->
+        applicationScope.launch(Dispatchers.IO) { innerTube.warmPlaybackCipher(videoId) }
+    }
+    return true
+}
+
+internal fun MusicPlayer.restorePlaybackSession(): Boolean {
+    sessionRestoreGeneration++
+    if (!playbackPreferences.contains(PLAYBACK_SESSION_KEY)) return false
+    val snapshot = readRestoredSessionSnapshot()
+    if (snapshot == null) {
+        clearPersistedPlaybackSession()
+        return false
+    }
+    return applyRestoredSessionSnapshot(snapshot)
+}
+
+internal fun MusicPlayer.restorePlaybackSessionAsync() {
+    if (sessionRestoreJob?.isActive == true) return
+    val startGeneration = sessionRestoreGeneration
+    sessionRestoreJob = applicationScope.launch(Dispatchers.IO) {
+        val hasSavedKey = runCatching {
+            playbackPreferences.contains(PLAYBACK_SESSION_KEY)
+        }.getOrDefault(false)
+        if (!hasSavedKey) return@launch
+        val snapshot = runCatching { readRestoredSessionSnapshot() }.getOrElse { error ->
+            android.util.Log.e("MusicPlayer", "Playback restore failed", error)
+            null
+        }
+        withContext(Dispatchers.Main.immediate) {
+            if (sessionRestoreGeneration != startGeneration || _state.value.current != null) {
+                return@withContext
+            }
+            if (snapshot == null) {
+                clearPersistedPlaybackSession()
+            } else {
+                applyRestoredSessionSnapshot(snapshot)
+            }
+        }
+    }
+}
 
     /**
      * Narrow gate for the dead-videoId rematch: only explicit unplayability
@@ -314,6 +371,9 @@ internal fun MusicPlayer.persistPlaybackSession() {
     }
 
 internal fun MusicPlayer.clearPersistedPlaybackSession() {
+        sessionRestoreGeneration++
+        sessionRestoreJob?.cancel()
+        sessionRestoreJob = null
         pendingRestoredSession = null
         persistenceGeneration++
         playbackPersistenceJob?.cancel()

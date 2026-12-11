@@ -716,7 +716,7 @@ class NativeProcessingAudioSink(
         playbackLooper = Looper.myLooper()
         maybeAdoptExclusiveUsb()
         maybeAdoptInternalDirect()
-        if (pendingAndroidReconfigure && !usbExclusive && !internalActive && exclusiveUsb?.isAwaitingTeardown() == true) {
+        if (pendingAndroidReconfigure && !usbExclusive && !internalActive && exclusiveUsb?.isAwaitingTeardown(2_500L) == true) {
             return false
         }
         maybeReconfigureAndroidOutput()
@@ -1432,7 +1432,7 @@ class NativeProcessingAudioSink(
     }
 
     private fun maybeReconfigureAndroidOutput() {
-        if (!pendingAndroidReconfigure || usbExclusive || internalActive) return
+        if (!pendingAndroidReconfigure || usbExclusive || internalActive || exclusiveUsb?.isAwaitingTeardown(2_500L) == true) return
         pendingAndroidReconfigure = false
         reconfigureAndroidOutput()
     }

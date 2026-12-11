@@ -215,6 +215,7 @@ internal fun MusicPlayer.exclusiveUsbWanted(streamCodec: String? = null): Boolea
     }
 
 private const val USB_PAUSE_RELEASE_DELAY_MS = 5_000L
+private const val USB_TEARDOWN_WAIT_MS = 2_500L
 
 /**
  * A paused player kept the DAC claimed over usbdevfs, so every other app got
@@ -364,7 +365,13 @@ internal fun MusicPlayer.applyDacRoutingFor(sourceRateHz: Int?, streamCodec: Str
         exclusiveUsbOutput.setWanted(
             exclusiveWanted,
             onClosed = if (wasExclusive && !exclusiveWanted) {
-                { usbDacMonitor.refresh() }
+                {
+                    usbDacMonitor.refresh()
+                    onMain {
+                        applyDacRoutingFor(currentSourceRateHz())
+                        updateSignalPath()
+                    }
+                }
             } else {
                 null
             },
@@ -409,9 +416,13 @@ internal fun MusicPlayer.applyDacRoutingFor(sourceRateHz: Int?, streamCodec: Str
         } else {
             null
         }
-        // Only a RUNNING exclusive stream may unpin the DAC: keying this on the wish dropped
-        // the route + BIT_PERFECT mixer preference on permission grant and muted internal direct.
-        val device = if (!exclusive && (effectiveRateHz ?: 0) > 0) {
+        // Only a RUNNING exclusive stream (or one still tearing down / resetting
+        // the kernel driver) may keep/unpin the route: pinning AudioTrack to the
+        // pre-reset USB AudioDeviceInfo while teardownLocked() is still re-attaching
+        // snd-usb-audio fails with ERROR_DEAD_OBJECT (-6) / Cannot create AudioTrack.
+        val teardownPending = (wasExclusive && !exclusiveWanted) ||
+            exclusiveUsbOutput.isAwaitingTeardown(USB_TEARDOWN_WAIT_MS)
+        val device = if (!exclusive && !teardownPending && (effectiveRateHz ?: 0) > 0) {
             val dacId = dac?.deviceId ?: -1
             (if (dacId > 0) findOutputDevice(dacId) else null)
                 ?: audioManager?.getDevices(AudioManager.GET_DEVICES_OUTPUTS)?.firstOrNull { it.isUsbOutput() }
@@ -428,7 +439,7 @@ internal fun MusicPlayer.applyDacRoutingFor(sourceRateHz: Int?, streamCodec: Str
         }
         routedDacDeviceId = device?.id
         audioSinks.forEach { sink ->
-            runCatching { sink.setPreferredDevice(if (exclusive) null else device) }
+            runCatching { sink.setPreferredDevice(if (exclusive || teardownPending) null else device) }
             runCatching { sink.setPreferredDeviceSupportedRates(routedRates) }
             runCatching { sink.setOutputSampleRateOverride(androidRateOverride) }
             runCatching { sink.setExclusiveFallbackRateHz(fallbackHz, effectiveRateHz) }
