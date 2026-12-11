@@ -14,10 +14,10 @@
     <string name="companion_connecting">%1$s に接続中</string>
     <string name="companion_forget">デスクトップを削除する</string>
     <string name="companion_pair_instructions">お使いのコンピュータでは、LastWaveの設定 → 統合 → デスクトップリモートを開き、QRコードのペアリングを表示します。両方のデバイスを同じネットワークに接続します。</string>
-    <string name="companion_scan">Scan QR code</string>
+    <string name="companion_scan">QR コードをスキャン</string>
     <string name="companion_scan_prompt">LastWave Desktop に表示される QR コードをスキャン</string>
-    <string name="companion_manual_pair">コードを手動で入力してください</string>
-    <string name="companion_code">Pairing code</string>
+    <string name="companion_manual_pair">コードを手動で入力</string>
+    <string name="companion_code">ペアリングコード</string>
     <string name="companion_pair">ペア</string>
     <string name="companion_pairing">Pairing…</string>
     <string name="companion_invalid_code">デスクトップに表示されているペアリングコードを入力します。</string>
