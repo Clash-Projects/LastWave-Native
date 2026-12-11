@@ -178,17 +178,19 @@ class DirectTrackStream(
      */
     fun probeDirect(): Boolean? {
         if (isBitPerfectMixerActive) return true
-        val target = track ?: return null
-        return try {
-            target.playbackParams = PlaybackParams().setSpeed(1.01f).setPitch(1.0f)
-            target.playbackParams = PlaybackParams().setSpeed(1.0f).setPitch(1.0f)
-            false
-        } catch (_: IllegalArgumentException) {
-            true
-        } catch (_: IllegalStateException) {
-            true
-        } catch (_: Throwable) {
-            null
+        return synchronized(trackLock) {
+            val target = track ?: return@synchronized null
+            try {
+                target.playbackParams = PlaybackParams().setSpeed(1.01f).setPitch(1.0f)
+                target.playbackParams = PlaybackParams().setSpeed(1.0f).setPitch(1.0f)
+                false
+            } catch (_: IllegalArgumentException) {
+                true
+            } catch (_: IllegalStateException) {
+                true
+            } catch (_: Throwable) {
+                null
+            }
         }
     }
 
@@ -200,71 +202,79 @@ class DirectTrackStream(
         runCatching { track?.routedDevice?.type }.getOrNull()
     }
 
-    fun isAlive(): Boolean = track != null && !dead && track?.state == AudioTrack.STATE_INITIALIZED
+    fun isAlive(): Boolean = synchronized(trackLock) {
+        !dead && track?.state == AudioTrack.STATE_INITIALIZED
+    }
 
     /**
      * Queues [src] (position..limit, interleaved PCM in [srcEncoding]). Returns
      * true once [src] is fully taken; converted leftovers are kept in [pending]
      * and pushed on the next call or by [hasPendingData].
      */
-    fun write(src: ByteBuffer, srcEncoding: Int, srcChannels: Int): Boolean {
-        val target = track ?: return false
-        if (dead) return false
-        if (!drainPending()) return false
-        if (!src.hasRemaining()) return true
-        if (srcChannels != channelCount) return false
+    fun write(src: ByteBuffer, srcEncoding: Int, srcChannels: Int): Boolean = synchronized(trackLock) {
+        val target = track ?: return@synchronized false
+        if (dead) return@synchronized false
+        if (!drainPending()) return@synchronized false
+        if (!src.hasRemaining()) return@synchronized true
+        if (srcChannels != channelCount) return@synchronized false
         if (srcEncoding == encoding) {
             val written = target.write(src, src.remaining(), AudioTrack.WRITE_NON_BLOCKING)
             if (written < 0) {
                 onWriteError(written)
-                return false
+                return@synchronized false
             }
             bytesWritten += written
-            return !src.hasRemaining()
+            return@synchronized !src.hasRemaining()
         }
         val out = convert(src, srcEncoding, encoding, scratchFor(src.remaining(), srcEncoding))
-            ?: return false
+            ?: return@synchronized false
         pending = out
         drainPending()
-        return true
+        true
     }
 
     fun play() {
-        runCatching { track?.play() }
+        synchronized(trackLock) { runCatching { track?.play() } }
     }
 
     fun pause() {
-        runCatching { track?.pause() }
+        synchronized(trackLock) { runCatching { track?.pause() } }
     }
 
     /** Drops everything queued (seek/stop). Restores the play state it had. */
     fun flush() {
-        val target = track ?: return
-        val wasPlaying = runCatching { target.playState == AudioTrack.PLAYSTATE_PLAYING }.getOrDefault(false)
-        runCatching { target.pause() }
-        runCatching { target.flush() }
-        pending = null
-        resetCounters()
-        if (wasPlaying) runCatching { target.play() }
+        synchronized(trackLock) {
+            val target = track ?: return@synchronized
+            val wasPlaying = runCatching { target.playState == AudioTrack.PLAYSTATE_PLAYING }.getOrDefault(false)
+            runCatching { target.pause() }
+            runCatching { target.flush() }
+            pending = null
+            resetCounters()
+            if (wasPlaying) runCatching { target.play() }
+        }
     }
 
     /** Frames actually presented, from the playback head (32-bit, wrap-safe). */
-    fun playedFrames(): Long {
-        val target = track ?: return 0L
+    fun playedFrames(): Long = synchronized(trackLock) {
+        val target = track ?: return@synchronized 0L
         val head = runCatching { target.playbackHeadPosition.toLong() and 0xFFFF_FFFFL }.getOrDefault(lastHead)
         if (head < lastHead) headWraps += 1L shl 32
         lastHead = head
-        return headWraps + head
+        headWraps + head
     }
 
-    fun writtenFrames(): Long = if (bytesPerFrame > 0) bytesWritten / bytesPerFrame else 0L
+    fun writtenFrames(): Long = synchronized(trackLock) {
+        if (bytesPerFrame > 0) bytesWritten / bytesPerFrame else 0L
+    }
 
-    fun hasPendingData(): Boolean {
+    fun hasPendingData(): Boolean = synchronized(trackLock) {
         drainPending()
-        return pending != null || writtenFrames() > playedFrames()
+        pending != null || writtenFrames() > playedFrames()
     }
 
-    fun underruns(): Long = runCatching { track?.underrunCount?.toLong() ?: 0L }.getOrDefault(0L)
+    fun underruns(): Long = synchronized(trackLock) {
+        runCatching { track?.underrunCount?.toLong() ?: 0L }.getOrDefault(0L)
+    }
 
     fun release() {
         // Detach and free the native track while holding trackLock so a
