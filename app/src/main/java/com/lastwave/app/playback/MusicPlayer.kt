@@ -644,6 +644,9 @@ class MusicPlayer @Inject constructor(
     internal var lastCachedSysVolume: Int = 0
     @Volatile
     internal var lastSysVolumeCheckMs: Long = 0L
+    @Volatile
+    internal var cachedMixerRateHz: Int = 0
+    internal val audioStateRefreshInFlight = java.util.concurrent.atomic.AtomicBoolean(false)
 
     @Volatile
     internal var persistentShufflePref: Boolean = false
