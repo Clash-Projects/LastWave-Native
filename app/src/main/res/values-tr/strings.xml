@@ -462,8 +462,6 @@
     <string name="signal_detail_usb_sysvol_unused">USB özel — Android mikser sesi kullanılmıyor</string>
     <string name="signal_detail_route_unverified">DAC yönlendirme istendi; gerçek çıkış yolu doğrulanmadı</string>
     <string name="signal_detail_exclusive_failed">Özel başarısız: %1$s — paylaşımlı mikser kullanılıyor</string>
-    <string name="settings_bit_perfect_on_detail">DSP atlandı; USB DAC’ler özel usbdevfs kullanır (DAC saati eşleştiğinde altın rozet)</string>
-    <string name="settings_bit_perfect_off_detail">DSP’yi atla ve USB DAC ile cihaza özel usbdevfs akışı yap</string>
     <string name="signal_detail_mixer_src">%1$d Hz → %2$d Hz yeniden örnekliyor</string>
     <string name="signal_detail_mixer_unreadable">Mikser hızı okunamıyor</string>
     <string name="signal_detail_no_dac">USB DAC bağlı değil</string>
@@ -600,10 +598,8 @@
     <string name="badge_mode_direct">Doğrudan</string>
     <string name="badge_mode_mixer">Mikser</string>
     <string name="settings_internal_direct">Dahili doğrudan çıkış</string>
-    <string name="settings_internal_direct_on">Android mikserini atlar (hoparlör, jak, Bluetooth) • Bit-Perfect’i açar</string>
     <string name="settings_internal_direct_off">Kapalı • USB DAC olmadan UAPP HiRes Direct gibi</string>
     <string name="settings_internal_direct_inactive">Açık, burada etkin değil — %1$s</string>
-    <string name="settings_internal_direct_enabled_toast">Dahili doğrudan çıkış açık — Bit-Perfect de etkinleştirildi</string>
     <string name="settings_qualcomm_direct">Doğrudan Qualcomm (deneysel)</string>
     <string name="settings_qualcomm_direct_on">Otomatik geri dönüşlü olarak Android\'in özel C++ AudioTrack API\'sini (DIRECT bayrağı, kaynak hızında 24-bit) kullanır</string>
     <string name="settings_qualcomm_direct_off">Kapalı • Qualcomm direct_pcm_out için deneysel özel yol (Android 10+)</string>
@@ -1086,10 +1082,7 @@
     <string name="set_sys_fx_on">Harici efektler etkin • uygulama EQ’su atlandı</string>
     <string name="set_sys_fx_off">Dolby / ekolayzer uygulamalarının işlemesine izin ver</string>
     <string name="set_clarity_row">%1$s • %2$s</string>
-    <string name="set_usb_title">USB Özel Çıkış</string>
     <string name="set_usb_old">Android 10 veya üstü gerekir</string>
-    <string name="set_usb_on">DAC’a doğrudan usbdevfs • Bit-Perfect bunu otomatik açar</string>
-    <string name="set_usb_off">Kapalı • USB DAC ve Bit-Perfect (veya bu düğme) gerekir</string>
     <string name="set_yt_hist_on">Açık • LastWave’de dinledikleriniz (kayıpsız ve indirmeler dahil) YouTube Music geçmişinizde görünür</string>
     <string name="set_yt_hist_off">Kapalı • LastWave dinlemeleri YouTube Music geçmişine işlenmez</string>
     <string name="set_discord_title">Discord Zengin Durum</string>
@@ -1133,7 +1126,6 @@
     <string name="toast_yt_off">YouTube Music bağlantısı kesildi</string>
     <string name="toast_yt_channels_fail">YouTube kanalları yüklenemedi. Lütfen tekrar deneyin.</string>
     <string name="toast_yt_switched">%1$s geçildi — kitaplık yenileniyor…</string>
-    <string name="toast_usb_on">USB özel açık — DAC izni verildiğinde Bit-Perfect usbdevfs kullanır</string>
     <string name="toast_usb_old">USB özel için Android 10 veya üstü gerekir</string>
     <string name="toast_backup_ok">Yedek başarıyla kaydedildi (%1$d KB)</string>
     <string name="toast_backup_fail">Yedekleme başarısız: %1$s</string>
