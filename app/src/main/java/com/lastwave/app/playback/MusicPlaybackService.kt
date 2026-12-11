@@ -259,12 +259,11 @@ class MusicPlaybackService : MediaLibraryService() {
     internal var lastWaveObservedAtMs = 0L
     internal var playbackWakeLock: PowerManager.WakeLock? = null
     internal var wakeLockReleaseJob: Job? = null
-    private val legacyBroadcastExecutor = java.util.concurrent.Executors.newSingleThreadExecutor { runnable ->
-        Thread(runnable, "LastWave-LegacyBroadcast").apply { isDaemon = true }
-    }
+    private var serviceGeneration = 0L
 
     override fun onCreate() {
         super.onCreate()
+        serviceGeneration = activeServiceGen.incrementAndGet()
         // Android Auto can start this service with no activity (process killed in the
         // background): restore the last queue here too, or Play has nothing to resume
         // and the car shows no track until the app is opened.
@@ -470,9 +469,10 @@ class MusicPlaybackService : MediaLibraryService() {
         if (isServiceDestroyed) return
         val pkg = packageName
         val appCtx = applicationContext
+        val expectedGen = serviceGeneration
         runCatching {
             legacyBroadcastExecutor.execute {
-                if (isServiceDestroyed) return@execute
+                if (isServiceDestroyed || activeServiceGen.get() != expectedGen) return@execute
                 val extras = { intent: Intent ->
                     intent
                         .putExtra("track", title)
@@ -699,13 +699,14 @@ class MusicPlaybackService : MediaLibraryService() {
         runCatching { mediaLibrarySession?.release() }
         mediaLibrarySession = null
         sessionPlayer = null
-        // Let KWGT-style listeners clear their cached track after queued broadcasts drain.
+        // Let KWGT-style listeners clear their cached track if no newer service replaced us.
         val appCtx = applicationContext
+        val expectedGen = serviceGeneration
         runCatching {
             legacyBroadcastExecutor.execute {
+                if (activeServiceGen.get() != expectedGen) return@execute
                 runCatching { appCtx.sendBroadcast(Intent("com.android.music.playbackcomplete")) }
             }
-            legacyBroadcastExecutor.shutdown()
         }
         platformSessionToken = null
         ownController?.let { controller -> ActiveMediaSessionHolder.clear(controller) }
@@ -717,6 +718,10 @@ class MusicPlaybackService : MediaLibraryService() {
 
 
     internal companion object {
+        private val activeServiceGen = java.util.concurrent.atomic.AtomicLong(0L)
+        private val legacyBroadcastExecutor = java.util.concurrent.Executors.newSingleThreadExecutor { runnable ->
+            Thread(runnable, "LastWave-LegacyBroadcast").apply { isDaemon = true }
+        }
         const val WAKELOCK_RELEASE_GRACE_MS = 10_000L
         // Expanded RemoteViews content needs ~117dp (brand + title + artist +
         // album + 44dp controls + margins); 128dp clipped the transport row
