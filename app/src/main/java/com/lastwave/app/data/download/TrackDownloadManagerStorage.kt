@@ -1103,11 +1103,16 @@ internal fun TrackDownloadManager.validateDownloadedAudio(file: File): String {
 }
 
 private const val MAX_FILENAME_STEM_BYTES = 180
+private const val FILENAME_HASH_SUFFIX_BYTES = 9 // "_" + 8 lowercase hex CRC32 chars
 
 internal fun TrackDownloadManager.sanitizeFilename(title: String): String {
     val cleaned = title.replace(Regex("[\\\\/:*?\"<>|\\u0000-\\u001F]"), "_").trim()
     if (cleaned.isEmpty()) return "track"
-    // Truncate by UTF-8 bytes at code-point boundaries so 4-byte emoji/math chars never exceed 255B ext4 limits.
+    if (cleaned.toByteArray(Charsets.UTF_8).size <= MAX_FILENAME_STEM_BYTES) {
+        return cleaned.trimEnd('.', ' ').ifBlank { "track" }
+    }
+    // Truncate by UTF-8 bytes and keep a deterministic hash suffix so long tracks sharing a prefix never collide.
+    val prefixBudget = MAX_FILENAME_STEM_BYTES - FILENAME_HASH_SUFFIX_BYTES
     var byteCount = 0
     var cutIndex = 0
     while (cutIndex < cleaned.length) {
@@ -1118,9 +1123,12 @@ internal fun TrackDownloadManager.sanitizeFilename(title: String): String {
             codePoint <= 0xFFFF -> 3
             else -> 4
         }
-        if (byteCount + charBytes > MAX_FILENAME_STEM_BYTES) break
+        if (byteCount + charBytes > prefixBudget) break
         byteCount += charBytes
         cutIndex += Character.charCount(codePoint)
     }
-    return cleaned.substring(0, cutIndex).trimEnd('.', ' ').ifBlank { "track" }
+    val crc = java.util.zip.CRC32().apply { update(cleaned.toByteArray(Charsets.UTF_8)) }.value
+    val suffix = String.format(java.util.Locale.ROOT, "_%08x", crc)
+    val prefix = cleaned.substring(0, cutIndex).trimEnd('.', ' ')
+    return (if (prefix.isEmpty()) suffix.removePrefix("_") else "$prefix$suffix")
 }

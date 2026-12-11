@@ -169,11 +169,16 @@ internal suspend fun MusicPlayer.initializeCastAsyncImpl(): Boolean {
                 }
                 com.google.android.gms.cast.framework.CastContext.getSharedInstance(appContext, bgExecutor)
                     .addOnSuccessListener(mainExecutor) { castContext ->
-                        if (castPlayback == null) {
-                            castPlayback = com.lastwave.app.playback.cast.CastPlayback(appContext, this, applicationScope, castContext)
-                            castPlayback?.initialize()
+                        try {
+                            if (castPlayback == null) {
+                                castPlayback = com.lastwave.app.playback.cast.CastPlayback(appContext, this, applicationScope, castContext)
+                                castPlayback?.initialize()
+                            }
+                            if (cont.isActive) cont.resume(true)
+                        } catch (error: Throwable) {
+                            castPlayback = null
+                            if (cont.isActive) cont.resumeWith(kotlin.Result.failure(error))
                         }
-                        if (cont.isActive) cont.resume(true)
                     }
                     .addOnFailureListener(mainExecutor) { error ->
                         android.util.Log.w("MusicPlayer", "Google Cast unavailable", error)

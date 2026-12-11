@@ -277,7 +277,9 @@ class SyncedVideoViewModel @Inject constructor(
             Log.i(TAG, "Preload ${if (preload) "started" else "skipped"} for '$title' (lastUsed=$lastUsedMs batterySaver=$batterySaverOn)")
             if (preload) {
                 kotlinx.coroutines.withContext(kotlinx.coroutines.Dispatchers.Main) {
-                    loadVideo(title, artist, videoId, durationMs)
+                    if (kotlin.coroutines.coroutineContext[kotlinx.coroutines.Job]?.isActive == true) {
+                        loadVideo(title, artist, videoId, durationMs)
+                    }
                 }
             }
         }
@@ -304,6 +306,7 @@ class SyncedVideoViewModel @Inject constructor(
     }
 
     fun loadVideo(title: String, artist: String, videoId: String?, durationMs: Long? = null) {
+        preloadJob?.cancel()
         val selectedVideoId = savedVideoOverride(title, artist)
         val key = videoRequestKey(title, artist, videoId, durationMs, selectedVideoId)
         // The video view only calls this once shown, so opening it on a new song also
