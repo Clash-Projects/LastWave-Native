@@ -1841,7 +1841,7 @@ class TrackDownloadManager internal constructor(
         finalArtist: String,
         preloadedBestMatch: YouTubeMusicTrack?,
         resolvedYtVideoId: String?,
-        year: Int?,
+        year: String?,
     ): PreparedTrackMetadata {
         var durationMs = initialDurationMs
         var resolvedAlbum = initialAlbum
