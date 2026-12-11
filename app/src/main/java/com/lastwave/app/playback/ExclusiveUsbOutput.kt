@@ -136,6 +136,8 @@ class ExclusiveUsbOutput @Inject constructor(
     init {
         clearBlockedDevices()
         lastNonMaxListeningGain = volumePrefs.getFloat(KEY_LAST_NON_MAX_GAIN, Float.NaN)
+        // Warm cached AudioManager volume/max off the main thread so DAC routing calls never stall UI.
+        refreshStreamMusicGainAsync()
     }
 
     private val volumeReceiver = object : BroadcastReceiver() {
@@ -1079,16 +1081,37 @@ class ExclusiveUsbOutput @Inject constructor(
     @Volatile private var cachedMaxVolume = -1
     @Volatile private var lastKnownStreamGain: Float = 1f
     @Volatile private var lastStreamGainReadMs = 0L
+    private val streamGainRefreshQueued = java.util.concurrent.atomic.AtomicBoolean(false)
+
+    private fun refreshStreamMusicGainAsync() {
+        if (!streamGainRefreshQueued.compareAndSet(false, true)) return
+        lifecycleExecutor.execute {
+            try {
+                syncListeningGain()
+            } finally {
+                streamGainRefreshQueued.set(false)
+            }
+        }
+    }
 
     private fun readStreamMusicGain(explicitVol: Int? = null): Float? {
         val manager = audioManager ?: return null
-        val max = if (cachedMaxVolume > 0) cachedMaxVolume else {
+        val onMainThread = android.os.Looper.myLooper() == android.os.Looper.getMainLooper()
+        val max = if (cachedMaxVolume > 0) cachedMaxVolume else if (onMainThread) {
+            refreshStreamMusicGainAsync()
+            return null
+        } else {
             runCatching { manager.getStreamMaxVolume(AudioManager.STREAM_MUSIC) }.getOrDefault(0).also {
                 if (it > 0) cachedMaxVolume = it
             }
         }
         if (max <= 0) return null
         val now = SystemClock.elapsedRealtime()
+        if (explicitVol == null && onMainThread) {
+            val stale = lastStreamGainReadMs == 0L || now - lastStreamGainReadMs >= 1500L
+            if (stale) refreshStreamMusicGainAsync()
+            return if (lastStreamGainReadMs > 0L) lastKnownStreamGain else null
+        }
         val vol = explicitVol ?: if (now - lastStreamGainReadMs < 1500L) {
             // Round, not truncate: 0.95999f * 25 must stay step 24, not drift to 23.
             kotlin.math.round(lastKnownStreamGain * max).toInt()
