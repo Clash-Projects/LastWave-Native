@@ -166,7 +166,7 @@ fun LoginScreen(
                 if (onRestoreBackupAndSignIn != null) {
                     Spacer(Modifier.height(16.dp))
                     OutlinedButton(
-                        onClick = { restoreBackupLauncher.launch(arrayOf("application/json", "text/plain", "*/*")) },
+                        onClick = { com.lastwave.app.ui.common.launchSafely(restoreBackupLauncher, arrayOf("application/json", "text/plain", "*/*"), context) },
                         enabled = !isBusy,
                         shapes = ButtonDefaults.shapes(),
                         modifier = Modifier.fillMaxWidth().height(48.dp),
