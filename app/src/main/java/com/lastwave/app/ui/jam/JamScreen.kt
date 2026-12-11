@@ -792,6 +792,16 @@ fun JamScreen(
                                     .fillMaxSize()
                                     .imePadding(),
                             ) {
+                                val keyedMessages = remember(chatMessages) {
+                                    val seenCounts = HashMap<String, Int>(chatMessages.size)
+                                    chatMessages.map { msg ->
+                                        val base = msg.id.ifEmpty { "${msg.timestamp}_${msg.userId}_${msg.text.hashCode()}" }
+                                        val count = (seenCounts[base] ?: 0) + 1
+                                        seenCounts[base] = count
+                                        val key = if (count == 1) base else "${base}#$count"
+                                        msg to key
+                                    }
+                                }
                                 LazyColumn(
                                     state = chatListState,
                                     modifier = Modifier
@@ -817,7 +827,10 @@ fun JamScreen(
                                             }
                                         }
                                     } else {
-                                        items(chatMessages, key = { it.id.ifEmpty { it.timestamp.toString() + it.userId } }) { msg ->
+                                        items(
+                                            items = keyedMessages,
+                                            key = { it.second },
+                                        ) { (msg, _) ->
                                             val isMe = msg.userId == uiState.myUserId
                                             Column(
                                                 modifier = Modifier.fillMaxWidth(),
