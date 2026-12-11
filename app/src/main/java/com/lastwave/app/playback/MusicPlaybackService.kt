@@ -28,7 +28,9 @@ import androidx.annotation.OptIn
 import androidx.compose.ui.graphics.toArgb
 import androidx.core.graphics.ColorUtils
 import androidx.core.graphics.drawable.toBitmap
+import androidx.media3.common.util.BitmapLoader
 import androidx.media3.common.util.UnstableApi
+import androidx.media3.datasource.DataSourceBitmapLoader
 import androidx.media3.session.MediaLibraryService
 import androidx.media3.session.MediaLibraryService.MediaLibrarySession
 import androidx.media3.session.MediaNotification
@@ -37,6 +39,8 @@ import coil.imageLoader
 import coil.request.ImageRequest
 import coil.request.SuccessResult
 import com.google.common.collect.ImmutableList
+import com.google.common.util.concurrent.Futures
+import com.google.common.util.concurrent.ListenableFuture
 import com.lastwave.app.MainShellActivity
 import com.lastwave.app.playback.auto.AndroidAutoBrowseLibrary
 import com.lastwave.app.playback.auto.AndroidAutoBrowser
@@ -290,6 +294,7 @@ class MusicPlaybackService : MediaLibraryService() {
         runCatching {
             val player = PlaybackSessionPlayer(this)
             val session = MediaLibrarySession.Builder(this, player, PlaybackLibraryCallback(this))
+                .setBitmapLoader(SafeSessionBitmapLoader(this))
                 .setSessionActivity(openAppPendingIntent())
                 .build()
             sessionPlayer = player
@@ -707,5 +712,82 @@ class MusicPlaybackService : MediaLibraryService() {
         const val ACTION_REPEAT = "com.lastwave.app.playback.REPEAT"
         const val ACTION_TOGGLE_REPEAT = "com.lastwave.app.playback.TOGGLE_REPEAT"
         const val ACTION_STOP = "com.lastwave.app.playback.STOP"
+    }
+}
+
+/**
+ * Wraps [DataSourceBitmapLoader] so every bitmap handed to Media3's session/legacy
+ * broadcast callbacks is unshared and verified non-recycled, preventing
+ * `cannot use a recycled source in createBitmap` crashes on repeated metadata updates.
+ */
+@OptIn(UnstableApi::class)
+private class SafeSessionBitmapLoader(context: Context) : BitmapLoader {
+    private val delegate = DataSourceBitmapLoader(context.applicationContext)
+    private val lock = Any()
+    private var lastData: ByteArray? = null
+    private var lastUri: android.net.Uri? = null
+    private var lastMaster: Bitmap? = null
+
+    override fun supportsMimeType(mimeType: String): Boolean = delegate.supportsMimeType(mimeType)
+
+    override fun decodeBitmap(data: ByteArray): ListenableFuture<Bitmap> {
+        synchronized(lock) {
+            if (lastData != null && java.util.Arrays.equals(lastData, data)) {
+                lastMaster?.let(::copyUnrecycled)?.let { return Futures.immediateFuture(it) }
+            }
+        }
+        return Futures.transform(
+            delegate.decodeBitmap(data),
+            com.google.common.base.Function<Bitmap?, Bitmap> { decoded ->
+                cacheAndDetach(decoded) { master ->
+                    lastData = data
+                    lastUri = null
+                    lastMaster = master
+                }
+            },
+            DIRECT_EXECUTOR,
+        )
+    }
+
+    override fun loadBitmap(uri: android.net.Uri): ListenableFuture<Bitmap> {
+        synchronized(lock) {
+            if (lastUri == uri) {
+                lastMaster?.let(::copyUnrecycled)?.let { return Futures.immediateFuture(it) }
+            }
+        }
+        return Futures.transform(
+            delegate.loadBitmap(uri),
+            com.google.common.base.Function<Bitmap?, Bitmap> { decoded ->
+                cacheAndDetach(decoded) { master ->
+                    lastData = null
+                    lastUri = uri
+                    lastMaster = master
+                }
+            },
+            DIRECT_EXECUTOR,
+        )
+    }
+
+    private fun cacheAndDetach(decoded: Bitmap?, storeMaster: (Bitmap) -> Unit): Bitmap {
+        if (decoded == null || decoded.isRecycled || decoded.width <= 0 || decoded.height <= 0) {
+            throw IllegalStateException("Decoded session bitmap was recycled")
+        }
+        val isolatedCopy = copyUnrecycled(decoded) ?: return decoded
+        synchronized(lock) { storeMaster(decoded) }
+        return isolatedCopy
+    }
+
+    private fun copyUnrecycled(source: Bitmap): Bitmap? {
+        if (source.isRecycled || source.width <= 0 || source.height <= 0) return null
+        val config = source.config?.takeUnless {
+            Build.VERSION.SDK_INT >= Build.VERSION_CODES.O && it == Bitmap.Config.HARDWARE
+        } ?: Bitmap.Config.ARGB_8888
+        return runCatching {
+            if (!source.isRecycled) source.copy(config, false) else null
+        }.getOrNull()
+    }
+
+    private companion object {
+        val DIRECT_EXECUTOR = java.util.concurrent.Executor { runnable -> runnable.run() }
     }
 }

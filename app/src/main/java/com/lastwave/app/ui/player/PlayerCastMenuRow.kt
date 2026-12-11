@@ -19,6 +19,7 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.ripple
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -41,7 +42,10 @@ import com.lastwave.app.ui.common.expressivePressScale
 @Composable
 internal fun PlayerCastMenuRow(player: MusicPlayer, modifier: Modifier = Modifier, enabled: Boolean = true) {
     val context = LocalContext.current
-    val available = remember(player) { player.initializeCast() }
+    var available by remember(player) { mutableStateOf(player.isCastInitialized) }
+    LaunchedEffect(player) {
+        if (!available) available = player.initializeCastAsync()
+    }
     var routeButton by remember { mutableStateOf<MediaRouteButton?>(null) }
     val interactionSource = remember { MutableInteractionSource() }
     Row(

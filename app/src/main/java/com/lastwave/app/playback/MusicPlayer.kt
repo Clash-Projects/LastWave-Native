@@ -275,8 +275,10 @@ class MusicPlayer @Inject constructor(
     }
     internal var castPlayback: com.lastwave.app.playback.cast.CastPlayback? = null
     internal val isCasting: Boolean get() = castPlayback?.active == true || _state.value.isCasting
+    val isCastInitialized: Boolean get() = castPlayback != null
 
     fun initializeCast(): Boolean = initializeCastImpl()
+    suspend fun initializeCastAsync(): Boolean = initializeCastAsyncImpl()
     fun requestUsbPermission() = usbDacMonitor.requestPermission()
 
     /** Re-engage Exclusive USB mode when a permitted USB DAC is attached. */
@@ -2219,7 +2221,7 @@ class MusicPlayer @Inject constructor(
             if (isSpatial) return@update current
             if (current.samplingRateKHz == rateKHz) current else current.copy(samplingRateKHz = rateKHz)
         }
-        updateBitPerfectState()
+        onMain { updateBitPerfectState() }
     }
 
     @Volatile private var userPlaybackSpeed: Float = 1.0f
@@ -2792,7 +2794,7 @@ class MusicPlayer @Inject constructor(
                 val wasBitPerfect = bitPerfectEnabled
                 bitPerfectEnabled = settings.isBitPerfectEnabled
                 systemEffectsModePref = settings.systemEffectsMode
-                updateBitPerfectState()
+                onMain { updateBitPerfectState() }
                 recomputeUsbExclusivePref()
                 if (bitPerfectEnabled && settings.isStudioMasterClarityEnabled) {
                     // Self-heal: both must never be on â€” Bit-Perfect wins.
@@ -7699,7 +7701,7 @@ class MusicPlayer @Inject constructor(
         }
         rememberKnownDuration(_state.value.current?.mediaIdKey(), seedMs)
         rememberTrackDuration(_state.value.current, seedMs)
-        updateBitPerfectState()
+        onMain { updateBitPerfectState() }
         if (isSpatialAudioCodec(resolved.audioCodec)) {
             onMain { applyDacRoutingFor(currentSourceRateHz()) }
         }
@@ -9495,8 +9497,8 @@ class MusicPlayer @Inject constructor(
         }
         onMain {
             applyDacRoutingFor(currentSourceRateHz())
+            updateBitPerfectState()
         }
-        updateBitPerfectState()
     }
 
     internal fun ensureForegroundService() {

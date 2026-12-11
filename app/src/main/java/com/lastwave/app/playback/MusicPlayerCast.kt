@@ -158,6 +158,40 @@ internal fun MusicPlayer.initializeCastImpl(): Boolean = runCatching {
         false
     }
 
+internal suspend fun MusicPlayer.initializeCastAsyncImpl(): Boolean {
+        if (castPlayback != null) return true
+        return runCatching {
+            suspendCancellableCoroutine { cont ->
+                val mainExecutor = ContextCompat.getMainExecutor(appContext)
+                // Resolve Dynamite Cast module off the main thread so Play Services IPC never triggers an ANR.
+                val bgExecutor = java.util.concurrent.Executor { task ->
+                    applicationScope.launch(kotlinx.coroutines.Dispatchers.IO) { task.run() }
+                }
+                com.google.android.gms.cast.framework.CastContext.getSharedInstance(appContext, bgExecutor)
+                    .addOnSuccessListener(mainExecutor) { castContext ->
+                        try {
+                            if (castPlayback == null) {
+                                castPlayback = com.lastwave.app.playback.cast.CastPlayback(appContext, this, applicationScope, castContext)
+                                castPlayback?.initialize()
+                            }
+                            if (cont.isActive) cont.resume(true)
+                        } catch (error: Throwable) {
+                            castPlayback = null
+                            if (cont.isActive) cont.resumeWith(kotlin.Result.failure(error))
+                        }
+                    }
+                    .addOnFailureListener(mainExecutor) { error ->
+                        android.util.Log.w("MusicPlayer", "Google Cast unavailable", error)
+                        if (cont.isActive) cont.resume(false)
+                    }
+            }
+        }.getOrElse { error ->
+            if (error is kotlinx.coroutines.CancellationException) throw error
+            android.util.Log.w("MusicPlayer", "Google Cast unavailable", error)
+            false
+        }
+    }
+
 internal fun MusicPlayer.prepareForCast(): MusicPlayerState {
         val snapshot = _state.value
         pendingRestoredSession = null

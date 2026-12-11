@@ -301,7 +301,7 @@ internal fun MusicPlaybackService.fetchArtwork(url: String) {
                 )
             }
             if (expectedUrl != artworkUrl) return@launch
-            artworkBitmap = (result as? SuccessResult)?.drawable?.toBitmap()
+            artworkBitmap = (result as? SuccessResult)?.drawable?.toBitmap()?.takeUnless { it.isRecycled }
             val state = musicPlayer.state.value
             publishSystemState(state)
             publishNotification(state, force = true)
@@ -613,7 +613,7 @@ private fun renderGlassBackground(width: Int, height: Int, palette: Notification
     }
 
 internal fun MusicPlaybackService.scaledBitmap(source: Bitmap?, maxEdge: Int): Bitmap? {
-        source ?: return null
+        if (source == null || source.isRecycled || source.width <= 0 || source.height <= 0) return null
         val largest = maxOf(source.width, source.height)
         if (largest <= maxEdge) return source
         val scale = maxEdge.toFloat() / largest
