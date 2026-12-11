@@ -224,6 +224,7 @@ object LyricsSanitizer {
         """<\s*/?\s*(?:p|div|br|span|b|strong|i|em|u|section|article|li)\b[^>]*>""",
         IC,
     )
+    private val EXCESS_BLANK_LINES = Regex("\n{3,}")
 
     /** Plain (unsynced) lyrics: same row suppression, labels kept as authored. */
     fun sanitizePlain(text: String?): String? {
@@ -238,7 +239,7 @@ object LyricsSanitizer {
             body.select("script, style").remove()
             body.select("br").forEach { it.replaceWith(TextNode("\n")) }
             body.select("p, div, section, article, li").forEach { it.appendChild(TextNode("\n")) }
-            body.wholeText().replace('\u00A0', ' ').replace(Regex("\n{3,}"), "\n\n").trim()
+            body.wholeText().replace('\u00A0', ' ').replace(EXCESS_BLANK_LINES, "\n\n").trim()
         }
         val rows = plain.lines()
         val cleaned = rows.filterNot { shouldSuppress(it) }
