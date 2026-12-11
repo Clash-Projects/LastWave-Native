@@ -462,8 +462,6 @@
     <string name="signal_detail_usb_sysvol_unused">Kizárólagos USB — az Android-keverő hangereje nincs használatban</string>
     <string name="signal_detail_route_unverified">DAC-útválasztás kérve; a tényleges kimeneti útvonal nincs ellenőrizve</string>
     <string name="signal_detail_exclusive_failed">Kizárólagos mód sikertelen: %1$s — megosztott keverő használata</string>
-    <string name="settings_bit_perfect_on_detail">DSP megkerülve; az USB DAC-ok kizárólagos usbdevfs módot használnak (arany jelvény csak egyező DAC-órajel esetén)</string>
-    <string name="settings_bit_perfect_off_detail">DSP megkerülése, és USB DAC használatakor kizárólagos usbdevfs adatfolyam küldése az eszközre</string>
     <string name="signal_detail_mixer_src">Átmintavételezés: %1$d Hz → %2$d Hz</string>
     <string name="signal_detail_mixer_unreadable">A keverő frekvenciája olvashatatlan</string>
     <string name="signal_detail_no_dac">Nincs csatlakoztatott USB DAC</string>
@@ -600,10 +598,8 @@
     <string name="badge_mode_direct">Közvetlen</string>
     <string name="badge_mode_mixer">Keverő</string>
     <string name="settings_internal_direct">Belső közvetlen kimenet</string>
-    <string name="settings_internal_direct_on">Megkerüli az Android keverőt (hangszóró, jack, Bluetooth) • bekapcsolja a Bit-Perfect módot</string>
     <string name="settings_internal_direct_off">Ki • Mint az UAPP HiRes Direct, USB DAC nélkül</string>
     <string name="settings_internal_direct_inactive">Be, itt inaktív — %1$s</string>
-    <string name="settings_internal_direct_enabled_toast">Belső közvetlen kimenet bekapcsolva — a Bit-Perfect is engedélyezve</string>
     <string name="settings_qualcomm_direct">Közvetlen Qualcomm (kísérleti)</string>
     <string name="settings_qualcomm_direct_on">Az Android privát C++ AudioTrack API-ját használja (DIRECT jelző, 24 bit a forrás mintavételi frekvenciáján) automatikus visszalépéssel</string>
     <string name="settings_qualcomm_direct_off">Ki • Kísérleti privát útvonal a Qualcomm direct_pcm_out kimenethez (Android 10+)</string>
@@ -1086,10 +1082,7 @@
     <string name="set_sys_fx_on">A külső effektusok aktívak • Az alkalmazáson belüli EQ megkerülve</string>
     <string name="set_sys_fx_off">Hagyja, hogy a Dolby / equalizer alkalmazások feldolgozzák a lejátszást</string>
     <string name="set_clarity_row">%1$s • %2$s</string>
-    <string name="set_usb_title">Exkluzív USB kimenet</string>
     <string name="set_usb_old">Android 10 vagy újabb verzió szükséges</string>
-    <string name="set_usb_on">Az usbdevfs irányítása az DAC-re • A Bit-Perfect automatikusan bekapcsolja ezt</string>
-    <string name="set_usb_off">Ki • USB DAC és Bit-Perfect (vagy ez a kapcsoló) szükséges</string>
     <string name="set_yt_hist_on">• Az LastWave alkalmazásban hallgatott dalok, beleértve a veszteségmentes &amp; letöltéseket, megjelennek az YouTube Music előzményeiben</string>
     <string name="set_yt_hist_off">Ki • Az LastWave-ben történő hallgatás kimarad az YouTube Music előzményeiből</string>
     <string name="set_discord_title">Discord gazdag jelenlét</string>
@@ -1133,7 +1126,6 @@
     <string name="toast_yt_off">YouTube Music megszakadt</string>
     <string name="toast_yt_channels_fail">Nem sikerült betölteni a YouTube-csatornákat. Kérjük, próbálja újra.</string>
     <string name="toast_yt_switched">Átváltott %1$s-re — könyvtár frissítése…</string>
-    <string name="toast_usb_on">USB exkluzív bekapcsolva — A Bit-Perfect az usbdevfs-t fogja használni, amikor az DAC engedélyezve van</string>
     <string name="toast_usb_old">Az USB kizárólagos verziójához Android 10 vagy újabb rendszer szükséges</string>
     <string name="toast_backup_ok">A biztonsági mentés sikeresen mentve (%1$d KB)</string>
     <string name="toast_backup_fail">A biztonsági mentés nem sikerült: %1$s</string>
