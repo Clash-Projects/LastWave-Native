@@ -113,14 +113,16 @@ class AutoEqController @Inject constructor(
                 ?.let { raw -> runCatching { json.decodeFromString(MapSerializer(String.serializer(), String.serializer()), raw) }.getOrNull() }
                 ?: emptyMap()
         }
-        runCatching {
-            audioManager?.registerAudioDeviceCallback(
-                object : AudioDeviceCallback() {
-                    override fun onAudioDevicesAdded(addedDevices: Array<out AudioDeviceInfo>?) = refreshDevice()
-                    override fun onAudioDevicesRemoved(removedDevices: Array<out AudioDeviceInfo>?) = refreshDevice()
-                },
-                Handler(Looper.getMainLooper()),
-            )
+        scope.launch(Dispatchers.IO) {
+            runCatching {
+                audioManager?.registerAudioDeviceCallback(
+                    object : AudioDeviceCallback() {
+                        override fun onAudioDevicesAdded(addedDevices: Array<out AudioDeviceInfo>?) = refreshDevice()
+                        override fun onAudioDevicesRemoved(removedDevices: Array<out AudioDeviceInfo>?) = refreshDevice()
+                    },
+                    Handler(Looper.getMainLooper()),
+                )
+            }
         }
         refreshDevice()
     }
@@ -282,11 +284,11 @@ class AutoEqController @Inject constructor(
     }
 
     private fun refreshDevice() {
-        val device = runCatching { pickOutput() }.getOrNull()
-        val previous = _currentDevice.value
-        _currentDevice.value = device
-        if (device == null || device.key == previous?.key) return
-        scope.launch {
+        scope.launch(Dispatchers.IO) {
+            val device = runCatching { pickOutput() }.getOrNull()
+            val previous = _currentDevice.value
+            _currentDevice.value = device
+            if (device == null || device.key == previous?.key) return@launch
             store.edit { prefs ->
                 if (prefs[KEY_AUTO_DEVICE] == false || currentDevice.value?.key != device.key) return@edit
                 val profiles = prefs[KEY_DEVICES]?.let { raw ->

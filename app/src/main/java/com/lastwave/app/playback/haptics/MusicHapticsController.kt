@@ -50,10 +50,13 @@ class MusicHapticsController @Inject constructor(
 
     private val powerManager = context.getSystemService(Context.POWER_SERVICE) as? PowerManager
 
-    private val hapticThread = HandlerThread("LastWave-MusicHaptics", Thread.NORM_PRIORITY).apply {
-        start()
+    @Volatile private var hapticThreadStarted = false
+    private val hapticHandler: Handler by lazy {
+        val thread = HandlerThread("LastWave-MusicHaptics", Thread.NORM_PRIORITY).apply { start() }
+        hapticThreadStarted = true
+        Handler(thread.looper)
     }
-    private val hapticHandler = Handler(hapticThread.looper)
+    @Volatile private var vibratorMayBeActive = false
 
     /**
      * Every tap ever created, held weakly so released players drop out.
@@ -210,7 +213,9 @@ class MusicHapticsController @Inject constructor(
     }
 
     private fun clearPendingPulses() {
-        hapticHandler.removeCallbacksAndMessages(pulseToken)
+        if (hapticThreadStarted) {
+            hapticHandler.removeCallbacksAndMessages(pulseToken)
+        }
     }
 
     @Synchronized
@@ -219,7 +224,10 @@ class MusicHapticsController @Inject constructor(
         if (!active) {
             setDspActive(false)
             disableHardwareGenerator()
-            runCatching { vibrator?.cancel() }
+            if (vibratorMayBeActive && hapticThreadStarted) {
+                vibratorMayBeActive = false
+                hapticHandler.post { runCatching { vibrator?.cancel() } }
+            }
             return
         }
 
@@ -329,6 +337,7 @@ class MusicHapticsController @Inject constructor(
         intensity: MusicHapticsIntensity
     ) {
         val vib = vibrator ?: return
+        vibratorMayBeActive = true
         try {
             if (hasAmplitudeControl) {
                 // Shaped, full-range pulses (SpatialFlow-style): long and strong
