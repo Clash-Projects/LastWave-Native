@@ -462,8 +462,6 @@
     <string name="signal_detail_usb_sysvol_unused">Виключно USB — гучність мікшера Android не використовується</string>
     <string name="signal_detail_route_unverified">DDAC маршрутизації запитано; маршрут виведення не підтверджений</string>
     <string name="signal_detail_exclusive_failed">Ексклюзивне не вдалося: %1$s — спільний мікшер</string>
-    <string name="settings_bit_perfect_on_detail">Під час обходу DSP; USB ЦС використовують ексклюзивні usbdevfs (золотий значок лише при співпаді ЦАП)</string>
-    <string name="settings_bit_perfect_off_detail">Обходити DSP і з USB ЦАП потік винятковий usbdevfs на пристрій</string>
     <string name="signal_detail_mixer_src">Resamples %1$d Hz → %2$d Hz</string>
     <string name="signal_detail_mixer_unreadable">Міксер неможливо розбірити</string>
     <string name="signal_detail_no_dac">USB-ЦАП не під\'єднано</string>
@@ -602,10 +600,8 @@
     <string name="badge_mode_direct">Прямий</string>
     <string name="badge_mode_mixer">Мікшер</string>
     <string name="settings_internal_direct">Внутрішній прямий вивід</string>
-    <string name="settings_internal_direct_on">Обходить Android мікшер (динамік, jack, Bluetooth) • вмикає Bit-Perfect далі</string>
     <string name="settings_internal_direct_off">Вимкнення • Як і Direct UAPP HiRes, без USB DAC</string>
     <string name="settings_internal_direct_inactive">Тут, неактивний тут - %1$s</string>
-    <string name="settings_internal_direct_enabled_toast">Внутрішній прямий вивід від від - Bit-Perfect увімкнений занадто</string>
     <string name="settings_qualcomm_direct">Прямий Qualcomm (експериментальний)</string>
     <string name="settings_qualcomm_direct_on">Використовує для Android приватний C++ AudioTrack API (прапор DIRECT з 24-бітною ставкою на джерело) з автоматичним резервним варіантом</string>
     <string name="settings_qualcomm_direct_off">Вимкнено • Експериментальний закритий шлях для Qualcomm direct_pcm_out (Android 10+)</string>
@@ -1088,10 +1084,7 @@
     <string name="set_sys_fx_on">Зовнішні ефекти активні • EQ в додатку</string>
     <string name="set_sys_fx_off">Дозволити Dolby / відтворення програм еквалайзера</string>
     <string name="set_clarity_row">%1$s • %2$s</string>
-    <string name="set_usb_title">Ексклюзивний вихід USB</string>
     <string name="set_usb_old">Потрібен Android 10 або новіший</string>
-    <string name="set_usb_on">Прямий usbdevfs до ЦАПА • Bit-Perfect включає цю автоматично</string>
-    <string name="set_usb_off">Вимкнено • Потребує USB DAC і Bit-Perfect (або цього перемикача)</string>
     <string name="set_yt_hist_on">На • пісні, які ви слухаєте в LastWave, включно з втратами &amp; завантажуються в історії YouTube музики</string>
     <string name="set_yt_hist_off">При роботі з LastWave залишається поза Вашою історією YouTube Music</string>
     <string name="set_discord_title">Rich Presence Discord</string>
@@ -1135,7 +1128,6 @@
     <string name="toast_yt_off">YouTube Музика відключена</string>
     <string name="toast_yt_channels_fail">Не вдалося завантажити канали YouTube. Будь ласка, спробуйте ще раз.</string>
     <string name="toast_yt_switched">Переключено на %1$s - оновлення бібліотеки…</string>
-    <string name="toast_usb_on">Виключення USB — Bit-Perfect буде використовувати usbdevfs коли DAC буде надано</string>
     <string name="toast_usb_old">Виключні USB потребують Android 10 або новішу</string>
     <string name="toast_backup_ok">Backup saved successfully (%1$d KB)</string>
     <string name="toast_backup_fail">Backup failed: %1$s</string>
