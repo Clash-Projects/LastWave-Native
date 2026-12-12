@@ -39,6 +39,7 @@ import androidx.media3.exoplayer.ExoPlayer
 import androidx.media3.exoplayer.source.DefaultMediaSourceFactory
 import com.lastwave.app.data.canvas.CANVAS_UA
 import com.lastwave.app.data.canvas.CanvasCache
+import com.lastwave.app.performance.LocalPerformancePolicy
 
 /**
  * Reusable Compose wrapper around AndroidX Media3 ExoPlayer for rendering Spotify Canvas
@@ -63,6 +64,23 @@ fun CanvasVideoPlayer(
     scrimBottomAlpha: Float = 0.65f,
     onReady: () -> Unit = {},
 ) {
+    if (!LocalPerformancePolicy.current.allowLiveCanvasVideo) {
+        if (enableScrim) {
+            Box(
+                modifier = modifier
+                    .fillMaxSize()
+                    .background(
+                        Brush.verticalGradient(
+                            colors = listOf(
+                                Color.Black.copy(alpha = scrimTopAlpha),
+                                Color.Black.copy(alpha = scrimBottomAlpha),
+                            ),
+                        ),
+                    ),
+            )
+        }
+        return
+    }
     val context = LocalContext.current
     var isRendered by remember { mutableStateOf(false) }
 

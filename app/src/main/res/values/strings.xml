@@ -1583,4 +1583,9 @@
     <string name="set_cat_wear_sub">Remote playback and selected playlists</string>
     <string name="settings_crash_reporting">Crash reporting</string>
     <string name="settings_crash_reporting_sub">Send crash and error reports to Sentry to help fix bugs</string>
+    <string name="settings_performance_mode">Performance mode</string>
+    <string name="settings_performance_mode_sub">Reduce blur, live video canvas, and memory usage on budget devices. Visual and image cache changes apply immediately; audio buffer changes apply after restart.</string>
+    <string name="settings_performance_mode_auto">Auto</string>
+    <string name="settings_performance_mode_full">Full</string>
+    <string name="settings_performance_mode_lite">Lite</string>
 </resources>
