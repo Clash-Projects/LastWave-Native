@@ -48,6 +48,7 @@ import com.lastwave.app.ui.theme.headerLiquidGlass
 import com.lastwave.app.ui.theme.GlassEdge
 import com.lastwave.app.ui.theme.hideGlassEdgeRim
 import com.lastwave.app.ui.theme.liquidGlassSource
+import com.lastwave.app.ui.theme.liquidGlassSpecularRim
 import com.lastwave.app.ui.theme.rememberLayerBackdrop
 
 /** Only the bottom corners are rounded (24dp) for smooth full-bleed top alignment. */
@@ -139,6 +140,8 @@ fun ExpressiveHeader(
                             backdrop = effectiveBackdrop,
                             shape = HeaderShape,
                         )
+                    } else if (liquidGlass && !isTransparent) {
+                        Modifier.liquidGlassSpecularRim(HeaderShape, isDark, 0.55f)
                     } else {
                         Modifier
                     }

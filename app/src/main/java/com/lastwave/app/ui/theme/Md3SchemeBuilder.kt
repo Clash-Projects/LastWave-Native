@@ -396,6 +396,63 @@ object Md3SchemeBuilder {
         )
     }
 
+    /** Builds (dark, light) ColorSchemes from an installed Theme Plugin & optional variant. */
+    fun buildPluginSchemes(
+        plugin: com.lastwave.app.data.themeplugin.InstalledThemePlugin,
+        variantId: String?,
+        amoled: Boolean,
+        useLegacyColors: Boolean = true,
+    ): Pair<ColorScheme, ColorScheme> {
+        val variant = plugin.resolveVariant(variantId)
+        val darkSeed = variant?.accentHex ?: plugin.tokens.accentHex ?: "#FA2D48"
+        val lightSeed = variant?.accentHex ?: plugin.tokens.lightAccentHex ?: darkSeed
+
+        var dark = generateDynamicScheme(darkSeed, isDark = true).toComposeColorScheme(useLegacyColors)
+        val bgHex = variant?.backgroundHex?.takeIf(::isDarkHex) ?: plugin.tokens.darkBackgroundHex
+        val surfHex = variant?.surfaceHex?.takeIf(::isDarkHex) ?: plugin.tokens.darkSurfaceHex
+        if (!bgHex.isNullOrBlank() && isDarkHex(bgHex)) {
+            val bgCol = Color(parseColor(bgHex))
+            val surfCol = surfHex?.takeIf(::isDarkHex)?.let { Color(parseColor(it)) } ?: lerp(bgCol, Color.White, 0.06f)
+            dark = dark.copy(
+                background = bgCol,
+                surface = surfCol,
+                surfaceDim = bgCol,
+                surfaceContainerLowest = lerp(bgCol, Color.Black, 0.35f),
+                surfaceContainerLow = lerp(bgCol, surfCol, 0.45f),
+                surfaceContainer = surfCol,
+                surfaceContainerHigh = lerp(surfCol, Color.White, 0.05f),
+                surfaceContainerHighest = lerp(surfCol, Color.White, 0.10f),
+                surfaceVariant = lerp(surfCol, Color.White, 0.07f),
+            )
+        }
+        if (amoled) {
+            dark = applyAmoledTheme(dark)
+        }
+
+        var light = generateDynamicScheme(lightSeed, isDark = false).toComposeColorScheme(useLegacyColors)
+        val lightBgHex = variant?.backgroundHex?.takeIf { !isDarkHex(it) }
+            ?: plugin.tokens.lightBackgroundHex
+            ?: plugin.tokens.darkBackgroundHex?.takeIf { !isDarkHex(it) }
+        val lightSurfHex = variant?.surfaceHex?.takeIf { !isDarkHex(it) }
+            ?: plugin.tokens.lightSurfaceHex
+            ?: plugin.tokens.darkSurfaceHex?.takeIf { !isDarkHex(it) }
+        if (!lightBgHex.isNullOrBlank() || !lightSurfHex.isNullOrBlank()) {
+            val lBg = lightBgHex?.let { Color(parseColor(it)) } ?: light.background
+            val lSurf = lightSurfHex?.let { Color(parseColor(it)) } ?: lerp(lBg, Color.White, 0.45f)
+            light = light.copy(
+                background = lBg,
+                surface = lSurf,
+                surfaceContainer = lerp(lBg, lSurf, 0.5f),
+                surfaceContainerHigh = lerp(lBg, Color.Black, 0.04f),
+                surfaceContainerHighest = lerp(lBg, Color.Black, 0.07f),
+            )
+        }
+        return dark to light
+    }
+
+    private fun isDarkHex(hex: String): Boolean =
+        Color(parseColor(hex)).luminance() < 0.25f
+
     internal fun contrast(a: Color, b: Color): Double {
         val la = a.luminance() + 0.05
         val lb = b.luminance() + 0.05

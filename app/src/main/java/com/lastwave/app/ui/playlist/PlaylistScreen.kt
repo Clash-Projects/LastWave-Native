@@ -118,9 +118,9 @@ import com.lastwave.app.data.playlist.isYouTubeOnly
 import com.lastwave.app.playback.toPlayableTrack
 import com.lastwave.app.ui.common.ArtworkImage
 import com.lastwave.app.ui.common.ExpressiveHeader
+import com.lastwave.app.ui.common.GlassHeaderLayout
 import com.lastwave.app.ui.common.GroupPosition
 import com.lastwave.app.ui.common.PlaylistCover
-import com.lastwave.app.ui.common.TopCurvedSectionClipShape
 import com.lastwave.app.ui.common.TrackContextMenuSheet
 import com.lastwave.app.ui.common.TrackMenuCapabilities
 import com.lastwave.app.ui.common.TrackMenuTarget
@@ -232,225 +232,119 @@ fun PlaylistScreen(
     var showMultipleDeleteConfirm by remember { mutableStateOf(false) }
 
     Box(modifier = Modifier.fillMaxSize()) {
-        Column(
-            Modifier
-                .fillMaxSize()
-                .adaptiveContentWidth(maxWidth = 860.dp)
-                .align(Alignment.TopCenter),
-        ) {
-            var sortMenuExpanded by remember { mutableStateOf(false) }
-            ExpressiveHeader(
-                title = if (selectedPlaylists.isNotEmpty()) stringResource(R.string.pl_selected_count, selectedPlaylists.size) else stringResource(R.string.pl_title),
-                subtitle = if (selectedPlaylists.isNotEmpty()) {
-                    stringResource(R.string.pl_select_more_hint)
-                } else {
-                    val totalPlaylistsCount = state.playlists.size + (if (state.isSpotifySyncEnabled) state.spotifyPlaylists.size else 0)
-                    // A playlist whose remote count is still unknown adds 0 rather than hiding the whole total.
-                    val totalTracks = state.playlists.sumOf { it.remoteTrackCount ?: it.tracks.size } +
-                        (if (state.isSpotifySyncEnabled) state.spotifyPlaylists.sumOf { it.trackCount ?: 0 } else 0)
-                    stringResource(R.string.pl_count_tracks, totalPlaylistsCount, totalTracks)
-                },
-                actions = {
-                    if (selectedPlaylists.isNotEmpty()) {
-                        IconButton(
-                            onClick = { showMultipleDeleteConfirm = true },
-                            modifier = Modifier.size(40.dp),
-                        ) {
-                            Icon(Icons.Rounded.Delete, contentDescription = stringResource(R.string.pl_delete_selected_cd), tint = MaterialTheme.colorScheme.error)
-                        }
-                        IconButton(
-                            onClick = { selectedPlaylists = setOf() },
-                            modifier = Modifier.size(40.dp),
-                        ) {
-                            Icon(Icons.Rounded.Close, contentDescription = stringResource(R.string.pl_clear_selection_cd))
-                        }
+        GlassHeaderLayout(
+            modifier = Modifier.fillMaxSize(),
+            header = { headerModifier, backdrop ->
+                var sortMenuExpanded by remember { mutableStateOf(false) }
+                ExpressiveHeader(
+                    title = if (selectedPlaylists.isNotEmpty()) stringResource(R.string.pl_selected_count, selectedPlaylists.size) else stringResource(R.string.pl_title),
+                    subtitle = if (selectedPlaylists.isNotEmpty()) {
+                        stringResource(R.string.pl_select_more_hint)
                     } else {
-                        IconButton(
-                            onClick = viewModel::openCreateDialog,
-                            modifier = Modifier.size(40.dp),
-                        ) {
-                            Icon(Icons.Rounded.Add, contentDescription = stringResource(R.string.pl_create_cd))
-                        }
-                        Box {
-                            Surface(
-                                onClick = { sortMenuExpanded = true },
-                                shape = RoundedCornerShape(50),
-                                color = MaterialTheme.colorScheme.surfaceContainerHighest,
-                                tonalElevation = 1.dp,
-                                modifier = Modifier.heightIn(min = 34.dp),
+                        val totalPlaylistsCount = state.playlists.size + (if (state.isSpotifySyncEnabled) state.spotifyPlaylists.size else 0)
+                        // A playlist whose remote count is still unknown adds 0 rather than hiding the whole total.
+                        val totalTracks = state.playlists.sumOf { it.remoteTrackCount ?: it.tracks.size } +
+                            (if (state.isSpotifySyncEnabled) state.spotifyPlaylists.sumOf { it.trackCount ?: 0 } else 0)
+                        stringResource(R.string.pl_count_tracks, totalPlaylistsCount, totalTracks)
+                    },
+                    modifier = headerModifier,
+                    backdrop = backdrop,
+                    actions = {
+                        if (selectedPlaylists.isNotEmpty()) {
+                            IconButton(
+                                onClick = { showMultipleDeleteConfirm = true },
+                                modifier = Modifier.size(40.dp),
                             ) {
-                                Row(
-                                    modifier = Modifier.padding(horizontal = 13.dp, vertical = 6.dp),
-                                    verticalAlignment = Alignment.CenterVertically,
+                                Icon(Icons.Rounded.Delete, contentDescription = stringResource(R.string.pl_delete_selected_cd), tint = MaterialTheme.colorScheme.error)
+                            }
+                            IconButton(
+                                onClick = { selectedPlaylists = setOf() },
+                                modifier = Modifier.size(40.dp),
+                            ) {
+                                Icon(Icons.Rounded.Close, contentDescription = stringResource(R.string.pl_clear_selection_cd))
+                            }
+                        } else {
+                            IconButton(
+                                onClick = viewModel::openCreateDialog,
+                                modifier = Modifier.size(40.dp),
+                            ) {
+                                Icon(Icons.Rounded.Add, contentDescription = stringResource(R.string.pl_create_cd))
+                            }
+                            Box {
+                                Surface(
+                                    onClick = { sortMenuExpanded = true },
+                                    shape = RoundedCornerShape(50),
+                                    color = MaterialTheme.colorScheme.surfaceContainerHighest,
+                                    tonalElevation = 1.dp,
+                                    modifier = Modifier.heightIn(min = 34.dp),
                                 ) {
-                                    Icon(
-                                        Icons.AutoMirrored.Rounded.Sort,
-                                        contentDescription = stringResource(R.string.pl_sort_cd),
-                                        modifier = Modifier.size(15.dp),
-                                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    )
-                                    Spacer(Modifier.width(6.dp))
-                                    Text(
-                                        stringResource(R.string.pl_sort_label),
-                                        style = MaterialTheme.typography.labelLarge,
-                                        fontWeight = FontWeight.SemiBold,
-                                        color = MaterialTheme.colorScheme.onSurface,
-                                    )
+                                    Row(
+                                        modifier = Modifier.padding(horizontal = 13.dp, vertical = 6.dp),
+                                        verticalAlignment = Alignment.CenterVertically,
+                                    ) {
+                                        Icon(
+                                            Icons.AutoMirrored.Rounded.Sort,
+                                            contentDescription = stringResource(R.string.pl_sort_cd),
+                                            modifier = Modifier.size(15.dp),
+                                            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        )
+                                        Spacer(Modifier.width(6.dp))
+                                        Text(
+                                            stringResource(R.string.pl_sort_label),
+                                            style = MaterialTheme.typography.labelLarge,
+                                            fontWeight = FontWeight.SemiBold,
+                                            color = MaterialTheme.colorScheme.onSurface,
+                                        )
+                                    }
                                 }
-                            }
-                            DropdownMenu(
-                                expanded = sortMenuExpanded,
-                                onDismissRequest = { sortMenuExpanded = false },
-                                shape = RoundedCornerShape(22.dp),
-                                containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-                                tonalElevation = 4.dp,
-                                shadowElevation = 10.dp,
-                                modifier = Modifier.padding(vertical = 4.dp),
-                            ) {
-                                val sortOptions = listOf(
-                                    PlaylistSortMode.DATE_DESC to R.string.pl_sort_newest,
-                                    PlaylistSortMode.DATE_ASC to R.string.pl_sort_oldest,
-                                    PlaylistSortMode.NAME to R.string.pl_sort_name,
-                                    PlaylistSortMode.TRACK_COUNT to R.string.pl_sort_track_count,
-                                )
-                                sortOptions.forEach { (mode, labelRes) ->
-                                    val selected = state.sortMode == mode
-                                    DropdownMenuItem(
-                                        text = {
-                                            Text(
-                                                text = stringResource(labelRes),
-                                                fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
-                                                color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
-                                            )
-                                        },
-                                        trailingIcon = if (selected) {
-                                            {
-                                                Icon(
-                                                    imageVector = Icons.Rounded.Check,
-                                                    contentDescription = null,
-                                                    tint = MaterialTheme.colorScheme.primary,
-                                                    modifier = Modifier.size(18.dp),
+                                DropdownMenu(
+                                    expanded = sortMenuExpanded,
+                                    onDismissRequest = { sortMenuExpanded = false },
+                                    shape = RoundedCornerShape(22.dp),
+                                    containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                                    tonalElevation = 4.dp,
+                                    shadowElevation = 10.dp,
+                                    modifier = Modifier.padding(vertical = 4.dp),
+                                ) {
+                                    val sortOptions = listOf(
+                                        PlaylistSortMode.DATE_DESC to R.string.pl_sort_newest,
+                                        PlaylistSortMode.DATE_ASC to R.string.pl_sort_oldest,
+                                        PlaylistSortMode.NAME to R.string.pl_sort_name,
+                                        PlaylistSortMode.TRACK_COUNT to R.string.pl_sort_track_count,
+                                    )
+                                    sortOptions.forEach { (mode, labelRes) ->
+                                        val selected = state.sortMode == mode
+                                        DropdownMenuItem(
+                                            text = {
+                                                Text(
+                                                    text = stringResource(labelRes),
+                                                    fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                                                    color = if (selected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurface,
                                                 )
-                                            }
-                                        } else null,
-                                        onClick = {
-                                            viewModel.setSortMode(mode)
-                                            sortMenuExpanded = false
-                                        },
-                                    )
+                                            },
+                                            trailingIcon = if (selected) {
+                                                {
+                                                    Icon(
+                                                        imageVector = Icons.Rounded.Check,
+                                                        contentDescription = null,
+                                                        tint = MaterialTheme.colorScheme.primary,
+                                                        modifier = Modifier.size(18.dp),
+                                                    )
+                                                }
+                                            } else null,
+                                            onClick = {
+                                                viewModel.setSortMode(mode)
+                                                sortMenuExpanded = false
+                                            },
+                                        )
+                                    }
                                 }
                             }
                         }
-                    }
-                },
-            )
-
-            // Material 3 Expressive connected toggle button group for playlist filters
-            val filterEntries = PlaylistFilter.entries
-            val filterColors = FilledTonalToggleButtonDefaults.filledTonalToggleButtonColors(
-                containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-                contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
-                checkedContainerColor = MaterialTheme.colorScheme.primaryContainer,
-                checkedContentColor = MaterialTheme.colorScheme.onPrimaryContainer,
-            )
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .horizontalScroll(rememberScrollState())
-                    .padding(start = 16.dp, end = 16.dp, top = 6.dp, bottom = 0.dp),
-                horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween),
-                verticalAlignment = Alignment.CenterVertically,
-            ) {
-                filterEntries.forEachIndexed { index, filter ->
-                    val isSelected = selectedFilter == filter
-                    val shapes = when (index) {
-                        0 -> ButtonGroupDefaults.connectedLeadingButtonShapes()
-                        filterEntries.lastIndex -> ButtonGroupDefaults.connectedTrailingButtonShapes()
-                        else -> ButtonGroupDefaults.connectedMiddleButtonShapes()
-                    }
-                    FilledTonalToggleButton(
-                        checked = isSelected,
-                        onCheckedChange = {
-                            haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.TextHandleMove)
-                            selectedFilter = filter
-                        },
-                        shapes = shapes,
-                        colors = filterColors,
-                        contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp),
-                        modifier = Modifier.height(38.dp),
-                    ) {
-                        Text(
-                            text = stringResource(filter.labelRes),
-                            style = MaterialTheme.typography.labelLarge,
-                            fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
-                            maxLines = 1,
-                        )
-                    }
-                }
-            }
-
-            // Search Bar + Generator button matching Downloads tab design
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .padding(start = 16.dp, end = 16.dp, top = 6.dp, bottom = 6.dp),
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-            ) {
-                OutlinedTextField(
-                    value = searchQuery,
-                    onValueChange = { searchQuery = it },
-                    placeholder = {
-                        Text(
-                            textContext.getString(R.string.pl_search_playlists),
-                            style = MaterialTheme.typography.bodyMedium,
-                            maxLines = 1,
-                        )
                     },
-                    leadingIcon = {
-                        Icon(Icons.Rounded.Search, contentDescription = textContext.getString(R.string.wave_widget_search), modifier = Modifier.size(20.dp))
-                    },
-                    trailingIcon = {
-                        if (searchQuery.isNotEmpty()) {
-                            IconButton(onClick = { searchQuery = "" }) {
-                                Icon(Icons.Rounded.Clear, contentDescription = textContext.getString(R.string.search_clear_cd), modifier = Modifier.size(18.dp))
-                            }
-                        }
-                    },
-                    singleLine = true,
-                    shape = RoundedCornerShape(16.dp),
-                    colors = OutlinedTextFieldDefaults.colors(
-                        focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-                        unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-                        focusedBorderColor = MaterialTheme.colorScheme.primary,
-                        unfocusedBorderColor = androidx.compose.ui.graphics.Color.Transparent,
-                    ),
-                    modifier = Modifier
-                        .weight(1f)
-                        .heightIn(min = 52.dp),
                 )
-
-                FilledTonalButton(
-                    onClick = onOpenGenerator,
-                    shapes = ButtonDefaults.shapes(shape = RoundedCornerShape(16.dp)),
-                    contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp),
-                    modifier = Modifier.heightIn(min = 52.dp),
-                ) {
-                    Icon(
-                        Icons.Rounded.AutoAwesome,
-                        contentDescription = textContext.getString(R.string.nav_generator),
-                        modifier = Modifier.size(20.dp),
-                        tint = MaterialTheme.colorScheme.primary,
-                    )
-                    Spacer(Modifier.width(6.dp))
-                    Text(
-                        textContext.getString(R.string.nav_generator),
-                        style = MaterialTheme.typography.labelLarge,
-                        fontWeight = FontWeight.Bold,
-                    )
-                }
-            }
-
+            },
+        ) { topInset ->
             val localSongsPlaylist = remember(state.playlists, searchQuery, selectedFilter) {
                 if (selectedFilter == PlaylistFilter.ALL || selectedFilter == PlaylistFilter.IMPORTED) {
                     state.playlists.firstOrNull {
@@ -492,8 +386,6 @@ fun PlaylistScreen(
 
             val effectiveSpotify = if (state.isSpotifySyncEnabled) filteredSpotifyPlaylists else emptyList()
             val downloadedCount by viewModel.downloadedCount.collectAsStateWithLifecycle()
-            // Downloads lives here now (it left the Home/Stats headers): always
-            // shown, except while a search for something else is typed.
             val showDownloadsCard = (searchQuery.isBlank() ||
                 "downloads".contains(searchQuery.trim(), ignoreCase = true)) &&
                 (selectedFilter == PlaylistFilter.ALL || selectedFilter == PlaylistFilter.IMPORTED)
@@ -503,23 +395,141 @@ fun PlaylistScreen(
             val totalPlaylistCount = effectiveSpotify.size + filteredPlaylists.size
             val hasItemsBelow = totalPlaylistCount > 0
 
+            val filterEntries = PlaylistFilter.entries
+            val filterColors = FilledTonalToggleButtonDefaults.filledTonalToggleButtonColors(
+                containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
+                checkedContainerColor = MaterialTheme.colorScheme.primaryContainer,
+                checkedContentColor = MaterialTheme.colorScheme.onPrimaryContainer,
+            )
+
             Box(
                 modifier = Modifier
                     .fillMaxSize()
+                    .adaptiveContentWidth(maxWidth = 860.dp)
+                    .align(Alignment.TopCenter)
                     .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal)),
             ) {
-                when {
-                    state.isLoading && state.playlists.isEmpty() && !state.isGenerating -> LoadingState()
-                    !hasHeroRow && filteredPlaylists.isEmpty() && !state.isGenerating &&
-                        effectiveSpotify.isEmpty() -> EmptyState()
-                    else -> LazyColumn(
-                        // Keep the header gap fixed instead of scrolling extra top padding away.
-                        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = FloatingNavDefaults.contentBottomPadding()),
-                        verticalArrangement = Arrangement.spacedBy(com.lastwave.app.ui.common.GroupGap),
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clip(TopCurvedSectionClipShape(horizontalInset = 16.dp, cornerRadius = 28.dp)),
-                    ) {
+                LazyColumn(
+                    // Scrollable top inset sits here so filter chips and playlists slide behind ExpressiveHeader.
+                    contentPadding = PaddingValues(
+                        start = 16.dp,
+                        end = 16.dp,
+                        top = topInset + 6.dp,
+                        bottom = FloatingNavDefaults.contentBottomPadding(),
+                    ),
+                    verticalArrangement = Arrangement.spacedBy(com.lastwave.app.ui.common.GroupGap),
+                    modifier = Modifier.fillMaxSize(),
+                ) {
+                    item(key = "pl_filters", contentType = "pl_filters") {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .horizontalScroll(rememberScrollState()),
+                            horizontalArrangement = Arrangement.spacedBy(ButtonGroupDefaults.ConnectedSpaceBetween),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            filterEntries.forEachIndexed { index, filter ->
+                                val isSelected = selectedFilter == filter
+                                val shapes = when (index) {
+                                    0 -> ButtonGroupDefaults.connectedLeadingButtonShapes()
+                                    filterEntries.lastIndex -> ButtonGroupDefaults.connectedTrailingButtonShapes()
+                                    else -> ButtonGroupDefaults.connectedMiddleButtonShapes()
+                                }
+                                FilledTonalToggleButton(
+                                    checked = isSelected,
+                                    onCheckedChange = {
+                                        haptic.performHapticFeedback(androidx.compose.ui.hapticfeedback.HapticFeedbackType.TextHandleMove)
+                                        selectedFilter = filter
+                                    },
+                                    shapes = shapes,
+                                    colors = filterColors,
+                                    contentPadding = PaddingValues(horizontal = 14.dp, vertical = 6.dp),
+                                    modifier = Modifier.height(38.dp),
+                                ) {
+                                    Text(
+                                        text = stringResource(filter.labelRes),
+                                        style = MaterialTheme.typography.labelLarge,
+                                        fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+                                        maxLines = 1,
+                                    )
+                                }
+                            }
+                        }
+                    }
+
+                    item(key = "pl_search", contentType = "pl_search") {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(top = 4.dp, bottom = 4.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                        ) {
+                            OutlinedTextField(
+                                value = searchQuery,
+                                onValueChange = { searchQuery = it },
+                                placeholder = {
+                                    Text(
+                                        textContext.getString(R.string.pl_search_playlists),
+                                        style = MaterialTheme.typography.bodyMedium,
+                                        maxLines = 1,
+                                    )
+                                },
+                                leadingIcon = {
+                                    Icon(Icons.Rounded.Search, contentDescription = textContext.getString(R.string.wave_widget_search), modifier = Modifier.size(20.dp))
+                                },
+                                trailingIcon = {
+                                    if (searchQuery.isNotEmpty()) {
+                                        IconButton(onClick = { searchQuery = "" }) {
+                                            Icon(Icons.Rounded.Clear, contentDescription = textContext.getString(R.string.search_clear_cd), modifier = Modifier.size(18.dp))
+                                        }
+                                    }
+                                },
+                                singleLine = true,
+                                shape = RoundedCornerShape(16.dp),
+                                colors = OutlinedTextFieldDefaults.colors(
+                                    focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                                    unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+                                    focusedBorderColor = MaterialTheme.colorScheme.primary,
+                                    unfocusedBorderColor = androidx.compose.ui.graphics.Color.Transparent,
+                                ),
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .heightIn(min = 52.dp),
+                            )
+
+                            FilledTonalButton(
+                                onClick = onOpenGenerator,
+                                shapes = ButtonDefaults.shapes(shape = RoundedCornerShape(16.dp)),
+                                contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp),
+                                modifier = Modifier.heightIn(min = 52.dp),
+                            ) {
+                                Icon(
+                                    Icons.Rounded.AutoAwesome,
+                                    contentDescription = textContext.getString(R.string.nav_generator),
+                                    modifier = Modifier.size(20.dp),
+                                    tint = MaterialTheme.colorScheme.primary,
+                                )
+                                Spacer(Modifier.width(6.dp))
+                                Text(
+                                    textContext.getString(R.string.nav_generator),
+                                    style = MaterialTheme.typography.labelLarge,
+                                    fontWeight = FontWeight.Bold,
+                                )
+                            }
+                        }
+                    }
+
+                    when {
+                        state.isLoading && state.playlists.isEmpty() && !state.isGenerating -> {
+                            item(key = "pl_loading", contentType = "pl_loading") { LoadingState() }
+                        }
+                        !hasHeroRow && filteredPlaylists.isEmpty() && !state.isGenerating &&
+                            effectiveSpotify.isEmpty() -> {
+                            item(key = "pl_empty", contentType = "pl_empty") { EmptyState() }
+                        }
+                        else -> {
                         if (hasHeroRow) {
                             item(key = "heroes_side_by_side", contentType = "heroes_side_by_side") {
                                 Box(modifier = Modifier.animateItem()) {
@@ -666,6 +676,7 @@ fun PlaylistScreen(
                                     },
                                 )
                             }
+                        }
                         }
                     }
                 }

@@ -162,7 +162,11 @@
     <string name="video_quality_auto">Auto</string>
     <string name="video_quality_auto_recommended">Auto (Recommended)</string>
     <string name="settings_liquid_glass">Liquid Glass</string>
-    <string name="settings_liquid_glass_sub">iOS-style translucent materials across the app</string>
+    <string name="settings_liquid_glass_sub">iOS 26 translucent glass with refraction &amp; specular rim across the app</string>
+    <string name="settings_liquid_glass_style">Liquid Glass Style</string>
+    <string name="settings_liquid_glass_style_sub">Regular, Clear, Obsidian, or Frost optical finish</string>
+    <string name="settings_theme_plugins">Theme Plugins &amp; Store</string>
+    <string name="settings_theme_plugins_sub">Install &amp; apply community themes, Apple Liquid Glass, and JSON/ZIP bundles</string>
     <string name="settings_md3_nav_bar">Material 3 Navigation Bar</string>
     <string name="settings_md3_nav_bar_sub">Enable modern floating dock navigation instead of classic bottom tabs</string>
     <string name="settings_hide_nav_tabs">Hide Navigation Tabs</string>
