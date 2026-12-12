@@ -85,7 +85,13 @@ open class MainShellActivity : androidx.fragment.app.FragmentActivity() {
     override fun attachBaseContext(newBase: Context) {
         // FragmentActivity gets no AppCompat locale backport, so pin the
         // selected locale here on every creation (all API levels).
-        super.attachBaseContext(AppLocaleManager.wrap(newBase))
+        val localized = AppLocaleManager.wrap(newBase)
+        // The whole UI at 90%: scaling density here also covers dialogs and sheets.
+        val scaled = android.content.res.Configuration().apply {
+            fontScale = 0f // 0 = keep the system font size; the default 1 would override it.
+            densityDpi = (localized.resources.configuration.densityDpi * 9) / 10
+        }
+        super.attachBaseContext(localized.createConfigurationContext(scaled))
     }
 
     // Discard corrupted Compose/SavedState bundles (e.g. across app upgrade or icon-alias swap).
