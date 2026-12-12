@@ -115,7 +115,7 @@ class NowPlayingGlassArtworkTest {
                         val screen = compose.onRoot().captureToImage().toPixelMap()
                         val bounds = next.getUnclippedBoundsInRoot()
                         val density = compose.density.density
-                        val x = ((bounds.left.value + bounds.width.value * 0.19f) * density).toInt().coerceIn(0, screen.width - 1)
+                        val x = ((bounds.left.value + (bounds.right.value - bounds.left.value) * 0.19f) * density).toInt().coerceIn(0, screen.width - 1)
                         val y = ((bounds.top.value - 8f) * density).toInt().coerceIn(0, screen.height - 1)
                         val neighbour = screen[x, y]
                         val button = samples.last()
