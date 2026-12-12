@@ -65,7 +65,6 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.ui.text.style.TextOverflow
 import com.lastwave.app.ui.common.ArtworkImage
 import com.lastwave.app.ui.common.ExpressiveHeader
-import com.lastwave.app.ui.common.GlassHeaderLayout
 import com.lastwave.app.ui.common.HeaderActionIcon
 import com.lastwave.app.ui.common.safeHorizontalContentPadding
 import com.lastwave.app.ui.common.adaptiveContentWidth
@@ -186,13 +185,11 @@ fun HomeScreen(
 
     var menuTrack by remember { mutableStateOf<HomeTrack?>(null) }
 
-    GlassHeaderLayout(
-        modifier = Modifier.fillMaxSize(),
-        header = { headerModifier, backdrop ->
+    Scaffold(
+        contentWindowInsets = WindowInsets(0, 0, 0, 0),
+        topBar = {
             ExpressiveHeader(
                 title = stringResource(R.string.nav_stats),
-                modifier = headerModifier,
-                backdrop = backdrop,
                 actions = {
                     HeaderActionIcon(Icons.Rounded.Search, "Search", onOpenSearch)
                     IconButton(onClick = onOpenSettings) {
@@ -201,9 +198,9 @@ fun HomeScreen(
                 },
             )
         },
-    ) { topInset ->
+    ) { scaffoldPadding ->
         if (uiState.isLoading) {
-            Column(Modifier.fillMaxSize().padding(top = topInset).safeHorizontalContentPadding()) {
+            Column(Modifier.fillMaxSize().padding(scaffoldPadding).safeHorizontalContentPadding()) {
                 HeaderRow(
                     displayUsername = uiState.username.ifBlank { "On this device" },
                     viewModel = viewModel,
@@ -212,7 +209,7 @@ fun HomeScreen(
                     com.lastwave.app.ui.common.ExpressiveLoadingIndicator(message = "Loading your listening history")
                 }
             }
-            return@GlassHeaderLayout
+            return@Scaffold
         }
 
         // Hoisted so the stats header can tell when the list is back at its top.
@@ -220,7 +217,7 @@ fun HomeScreen(
         val statsCollapse = rememberStatsHeaderCollapse()
         val statsScrollConnection = remember(statsCollapse, listState) { statsCollapse.connection(listState) }
         Box(
-            modifier = Modifier.fillMaxSize().padding(top = topInset),
+            modifier = Modifier.fillMaxSize().padding(scaffoldPadding),
             contentAlignment = Alignment.TopCenter,
         ) {
             Column(

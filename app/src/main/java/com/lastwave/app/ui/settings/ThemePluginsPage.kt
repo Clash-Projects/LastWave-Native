@@ -17,6 +17,8 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyListScope
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -30,7 +32,9 @@ import androidx.compose.material.icons.rounded.FileOpen
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.RestartAlt
 import androidx.compose.material.icons.rounded.Search
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.FilterChip
@@ -44,8 +48,10 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.Stable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
@@ -53,6 +59,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -64,14 +71,29 @@ import com.lastwave.app.data.themeplugin.ThemePluginParser
 import com.lastwave.app.ui.common.ExpressiveInlineLoadingIndicator
 import com.lastwave.app.ui.common.LiquidGlassCard
 
+@Stable
+internal class ThemePluginsController(
+    val state: ThemePluginsUiState,
+    val storeQuery: String,
+    val onStoreQueryChange: (String) -> Unit,
+    val onImportFile: () -> Unit,
+    val onActivate: (String, String?) -> Unit,
+    val onSelectVariant: (String, String) -> Unit,
+    val onDeactivate: () -> Unit,
+    val onRequestRemove: (InstalledThemePlugin) -> Unit,
+    val onRefreshStore: () -> Unit,
+    val onInstallFromStore: (StoreRegistryPluginItem) -> Unit,
+)
+
 @Composable
-internal fun ThemePluginsPage(
+internal fun rememberThemePluginsController(
     viewModel: ThemePluginsViewModel = hiltViewModel(),
-) {
+): ThemePluginsController {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
     val notice by viewModel.notice.collectAsStateWithLifecycle()
     val context = LocalContext.current
     var storeQuery by rememberSaveable { mutableStateOf("") }
+    var pendingRemove by remember { mutableStateOf<InstalledThemePlugin?>(null) }
 
     val filePicker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
         if (uri != null) viewModel.importFromUri(uri)
@@ -84,15 +106,51 @@ internal fun ThemePluginsPage(
         }
     }
 
+    pendingRemove?.let { plugin ->
+        AlertDialog(
+            onDismissRequest = { pendingRemove = null },
+            title = { Text("Remove theme plugin?") },
+            text = { Text("Remove \"${plugin.name}\" from installed theme plugins?") },
+            confirmButton = {
+                Button(
+                    onClick = {
+                        viewModel.remove(plugin.id)
+                        pendingRemove = null
+                    },
+                    colors = ButtonDefaults.buttonColors(containerColor = MaterialTheme.colorScheme.error),
+                ) {
+                    Text("Remove")
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { pendingRemove = null }) {
+                    Text(stringResource(android.R.string.cancel))
+                }
+            },
+        )
+    }
+
+    return ThemePluginsController(
+        state = state,
+        storeQuery = storeQuery,
+        onStoreQueryChange = { storeQuery = it },
+        onImportFile = { if (!state.importing) filePicker.launch(arrayOf("*/*")) },
+        onActivate = viewModel::activate,
+        onSelectVariant = viewModel::selectVariant,
+        onDeactivate = viewModel::deactivate,
+        onRequestRemove = { pendingRemove = it },
+        onRefreshStore = viewModel::refreshStore,
+        onInstallFromStore = viewModel::installFromStore,
+    )
+}
+
+internal fun LazyListScope.themePluginsItems(controller: ThemePluginsController) {
+    val state = controller.state
     val activePlugin = state.activePluginId?.let { id ->
         state.installed.firstOrNull { it.id == id }
     }
 
-    Column(
-        modifier = Modifier.fillMaxWidth().padding(bottom = 24.dp),
-        verticalArrangement = Arrangement.spacedBy(16.dp),
-    ) {
-        // Active Theme Plugin status & quick variant selector
+    item(key = "tp_active_banner", contentType = "tp_banner") {
         LiquidGlassCard(
             enabled = true,
             shape = RoundedCornerShape(24.dp),
@@ -133,7 +191,7 @@ internal fun ThemePluginsPage(
                     )
                 }
                 if (activePlugin != null) {
-                    TextButton(onClick = viewModel::deactivate) {
+                    TextButton(onClick = controller.onDeactivate) {
                         Icon(Icons.Rounded.RestartAlt, contentDescription = null, modifier = Modifier.size(16.dp))
                         Spacer(Modifier.width(4.dp))
                         Text("Reset")
@@ -150,7 +208,7 @@ internal fun ThemePluginsPage(
                         val selected = (state.activeVariantId ?: activePlugin.variants.first().id) == variant.id
                         FilterChip(
                             selected = selected,
-                            onClick = { viewModel.selectVariant(activePlugin.id, variant.id) },
+                            onClick = { controller.onSelectVariant(activePlugin.id, variant.id) },
                             leadingIcon = if (selected) {
                                 { Icon(Icons.Rounded.Check, contentDescription = null, modifier = Modifier.size(16.dp)) }
                             } else null,
@@ -160,10 +218,11 @@ internal fun ThemePluginsPage(
                 }
             }
         }
+    }
 
-        // Import from local file (.json, .lwtheme, .zip)
+    item(key = "tp_import_card", contentType = "tp_import") {
         Card(
-            onClick = { if (!state.importing) filePicker.launch(arrayOf("*/*")) },
+            onClick = controller.onImportFile,
             shape = RoundedCornerShape(20.dp),
             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.secondaryContainer),
             modifier = Modifier.fillMaxWidth(),
@@ -193,48 +252,63 @@ internal fun ThemePluginsPage(
                 }
             }
         }
+    }
 
-        // Installed Plugins
+    item(key = "tp_installed_label", contentType = "tp_label") {
         SectionLabel("Installed Theme Plugins (${state.installed.size})")
-        state.installed.forEach { plugin ->
-            InstalledThemePluginCard(
-                plugin = plugin,
-                isActive = state.activePluginId == plugin.id,
-                activeVariantId = state.activeVariantId,
-                onActivate = { viewModel.activate(plugin.id, state.activeVariantId?.takeIf { state.activePluginId == plugin.id }) },
-                onSelectVariant = { variantId -> viewModel.selectVariant(plugin.id, variantId) },
-                onDeactivate = viewModel::deactivate,
-                onRemove = { viewModel.remove(plugin.id) },
+    }
+
+    items(
+        items = state.installed,
+        key = { "tp_inst_${it.id}" },
+        contentType = { "tp_installed_card" },
+    ) { plugin ->
+        InstalledThemePluginCard(
+            plugin = plugin,
+            isActive = state.activePluginId == plugin.id,
+            activeVariantId = state.activeVariantId,
+            onActivate = {
+                controller.onActivate(plugin.id, state.activeVariantId?.takeIf { state.activePluginId == plugin.id })
+            },
+            onSelectVariant = { variantId -> controller.onSelectVariant(plugin.id, variantId) },
+            onDeactivate = controller.onDeactivate,
+            onRemove = { controller.onRequestRemove(plugin) },
+        )
+    }
+
+    item(key = "tp_store_header", contentType = "tp_store_header") {
+        Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
+            Row(
+                modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.SpaceBetween,
+            ) {
+                SectionLabel("Community Store (lastwave-plugins)")
+                IconButton(onClick = controller.onRefreshStore, enabled = !state.storeLoading) {
+                    Icon(Icons.Rounded.Refresh, contentDescription = "Refresh store")
+                }
+            }
+
+            OutlinedTextField(
+                value = controller.storeQuery,
+                onValueChange = controller.onStoreQueryChange,
+                placeholder = { Text("Search themes & palettes...") },
+                leadingIcon = { Icon(Icons.Rounded.Search, contentDescription = null) },
+                singleLine = true,
+                shape = RoundedCornerShape(16.dp),
+                modifier = Modifier.fillMaxWidth(),
             )
         }
+    }
 
-        // Official Community Store (Clash-Projects/lastwave-plugins)
-        Row(
-            modifier = Modifier.fillMaxWidth().padding(top = 4.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween,
-        ) {
-            SectionLabel("Community Store (lastwave-plugins)")
-            IconButton(onClick = viewModel::refreshStore, enabled = !state.storeLoading) {
-                Icon(Icons.Rounded.Refresh, contentDescription = "Refresh store")
-            }
-        }
-
-        OutlinedTextField(
-            value = storeQuery,
-            onValueChange = { storeQuery = it },
-            placeholder = { Text("Search themes & palettes...") },
-            leadingIcon = { Icon(Icons.Rounded.Search, contentDescription = null) },
-            singleLine = true,
-            shape = RoundedCornerShape(16.dp),
-            modifier = Modifier.fillMaxWidth(),
-        )
-
-        if (state.storeLoading && state.storePlugins.isEmpty()) {
+    if (state.storeLoading && state.storePlugins.isEmpty()) {
+        item(key = "tp_store_loading", contentType = "tp_loading") {
             Box(Modifier.fillMaxWidth().padding(vertical = 24.dp), contentAlignment = Alignment.Center) {
                 ExpressiveInlineLoadingIndicator(size = 28.dp)
             }
-        } else if (state.storeError != null && state.storePlugins.isEmpty()) {
+        }
+    } else if (state.storeError != null && state.storePlugins.isEmpty()) {
+        item(key = "tp_store_error", contentType = "tp_error") {
             Card(
                 shape = RoundedCornerShape(18.dp),
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
@@ -247,41 +321,47 @@ internal fun ThemePluginsPage(
                     Column(Modifier.weight(1f)) {
                         Text("Store offline", fontWeight = FontWeight.Bold)
                         Text(
-                            state.storeError ?: "Unable to fetch registry.json",
+                            state.storeError,
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
-                    OutlinedButton(onClick = viewModel::refreshStore) { Text("Retry") }
+                    OutlinedButton(onClick = controller.onRefreshStore) { Text("Retry") }
                 }
             }
-        } else {
-            val query = storeQuery.trim()
-            val filtered = state.storePlugins.filter { item ->
-                query.isBlank() ||
-                    item.name.contains(query, ignoreCase = true) ||
-                    item.description.contains(query, ignoreCase = true) ||
-                    item.tags.any { it.contains(query, ignoreCase = true) } ||
-                    item.author.name.contains(query, ignoreCase = true)
-            }
-            if (filtered.isEmpty()) {
+        }
+    } else {
+        val query = controller.storeQuery.trim()
+        val filtered = state.storePlugins.filter { item ->
+            query.isBlank() ||
+                item.name.contains(query, ignoreCase = true) ||
+                item.description.contains(query, ignoreCase = true) ||
+                item.tags.any { it.contains(query, ignoreCase = true) } ||
+                item.author.name.contains(query, ignoreCase = true)
+        }
+        if (filtered.isEmpty()) {
+            item(key = "tp_store_empty", contentType = "tp_empty") {
                 Text(
                     "No matching themes found.",
                     style = MaterialTheme.typography.bodyMedium,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
-            } else {
-                filtered.forEach { item ->
-                    val installedMatch = state.installed.firstOrNull { it.id == item.id }
-                    StoreThemePluginCard(
-                        item = item,
-                        isInstalled = installedMatch != null,
-                        isActive = state.activePluginId == item.id,
-                        isBusy = state.busyId == item.id,
-                        onInstall = { viewModel.installFromStore(item) },
-                        onApply = { viewModel.activate(item.id) },
-                    )
-                }
+            }
+        } else {
+            items(
+                items = filtered,
+                key = { "tp_store_${it.id}" },
+                contentType = { "tp_store_card" },
+            ) { item ->
+                val installedMatch = state.installed.firstOrNull { it.id == item.id }
+                StoreThemePluginCard(
+                    item = item,
+                    isInstalled = installedMatch != null,
+                    isActive = state.activePluginId == item.id,
+                    isBusy = state.busyId == item.id,
+                    onInstall = { controller.onInstallFromStore(item) },
+                    onApply = { controller.onActivate(item.id, null) },
+                )
             }
         }
     }

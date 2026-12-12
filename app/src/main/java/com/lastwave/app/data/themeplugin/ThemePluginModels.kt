@@ -61,7 +61,10 @@ data class InstalledThemePlugin(
 
     fun resolvedStyle(variantId: String?, fallback: LiquidGlassStyle): LiquidGlassStyle {
         val variant = resolveVariant(variantId)
-        val raw = variant?.style ?: variant?.id ?: tokens.glassStyle
+        val knownStyles = setOf("regular", "clear", "obsidian", "dark", "smoked", "frost", "light", "well")
+        val variantStyle = variant?.style?.takeIf { it.isNotBlank() }
+            ?: variant?.id?.takeIf { it.lowercase() in knownStyles }
+        val raw = variantStyle ?: tokens.glassStyle
         return when (raw?.lowercase()) {
             "regular" -> LiquidGlassStyle.REGULAR
             "clear" -> LiquidGlassStyle.CLEAR

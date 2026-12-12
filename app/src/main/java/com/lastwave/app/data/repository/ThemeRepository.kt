@@ -270,19 +270,28 @@ class ThemeRepository @Inject constructor(
             allPlugins.firstOrNull { it.id == activeId }
         }?.takeIf { !isLastWave }
         val activeVariant = activePlugin?.resolveVariant(prefs.activeThemeVariantId)
-        val resolvedGlassStyle = activePlugin?.resolvedStyle(prefs.activeThemeVariantId, prefs.liquidGlassStyle)
-            ?: prefs.liquidGlassStyle
-        val tintColorOverride = activeVariant?.tintHex?.let { hex ->
-            runCatching { Color(android.graphics.Color.parseColor(hex)) }.getOrNull()
-        } ?: activePlugin?.tokens?.tintHex?.let { hex ->
-            runCatching { Color(android.graphics.Color.parseColor(hex)) }.getOrNull()
-        } ?: Color.Unspecified
+        val resolvedGlassStyle = if (prefs.liquidGlassStyleExplicit) {
+            prefs.liquidGlassStyle
+        } else {
+            activePlugin?.resolvedStyle(prefs.activeThemeVariantId, prefs.liquidGlassStyle)
+                ?: prefs.liquidGlassStyle
+        }
+        val useVariantOpticalOverrides = activePlugin != null &&
+            (!prefs.liquidGlassStyleExplicit ||
+                activePlugin.resolvedStyle(prefs.activeThemeVariantId, resolvedGlassStyle) == resolvedGlassStyle)
+        val tintColorOverride = if (useVariantOpticalOverrides) {
+            activeVariant?.tintHex?.let { hex ->
+                runCatching { Color(android.graphics.Color.parseColor(hex)) }.getOrNull()
+            } ?: activePlugin?.tokens?.tintHex?.let { hex ->
+                runCatching { Color(android.graphics.Color.parseColor(hex)) }.getOrNull()
+            } ?: Color.Unspecified
+        } else Color.Unspecified
         val resolvedGlassConfig = LiquidGlassOpticalConfig.forStyle(
             style = resolvedGlassStyle,
             tintOverride = tintColorOverride,
-            blurOverrideDp = activeVariant?.blurDp ?: activePlugin?.tokens?.blurDp,
-            saturationOverride = activeVariant?.saturation ?: activePlugin?.tokens?.saturation,
-            tintAlphaOverride = activeVariant?.tintAlpha ?: activePlugin?.tokens?.tintAlpha,
+            blurOverrideDp = if (useVariantOpticalOverrides) (activeVariant?.blurDp ?: activePlugin?.tokens?.blurDp) else null,
+            saturationOverride = if (useVariantOpticalOverrides) (activeVariant?.saturation ?: activePlugin?.tokens?.saturation) else null,
+            tintAlphaOverride = if (useVariantOpticalOverrides) (activeVariant?.tintAlpha ?: activePlugin?.tokens?.tintAlpha) else null,
         )
         // Real wallpaper Monet on S+. Built here (not only in LastWaveTheme)
         // so widgets and the media notification use the same colors as the UI.

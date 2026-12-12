@@ -61,6 +61,7 @@ data class ThemePrefs(
     val appIcon: AppIcon = AppIcon.DEFAULT,
     val savedAccentPresets: List<SavedAccentPreset> = emptyList(),
     val liquidGlassStyle: LiquidGlassStyle = LiquidGlassStyle.REGULAR,
+    val liquidGlassStyleExplicit: Boolean = false,
     val installedThemePlugins: List<InstalledThemePlugin> = emptyList(),
     val activeThemePluginId: String? = null,
     val activeThemeVariantId: String? = null,
@@ -85,6 +86,7 @@ class ThemePreferences @Inject constructor(
         val APP_ICON = stringPreferencesKey("lw_app_icon")
         val SAVED_ACCENT_PRESETS = stringPreferencesKey("lw_saved_accent_presets")
         val LIQUID_GLASS_STYLE = stringPreferencesKey("lw_liquid_glass_style")
+        val LIQUID_GLASS_STYLE_EXPLICIT = booleanPreferencesKey("lw_liquid_glass_style_explicit")
         val INSTALLED_THEME_PLUGINS = stringPreferencesKey("lw_installed_theme_plugins")
         val ACTIVE_THEME_PLUGIN_ID = stringPreferencesKey("lw_active_theme_plugin_id")
         val ACTIVE_THEME_VARIANT_ID = stringPreferencesKey("lw_active_theme_variant_id")
@@ -112,6 +114,7 @@ class ThemePreferences @Inject constructor(
                     )
                 }.getOrDefault(emptyList()),
                 liquidGlassStyle = LiquidGlassStyle.fromStorage(p.readSafely(Keys.LIQUID_GLASS_STYLE)),
+                liquidGlassStyleExplicit = p.readSafely(Keys.LIQUID_GLASS_STYLE_EXPLICIT) ?: false,
                 installedThemePlugins = runCatching {
                     Json.decodeFromString<List<InstalledThemePlugin>>(
                         p.readSafely(Keys.INSTALLED_THEME_PLUGINS).orEmpty(),
@@ -216,7 +219,20 @@ class ThemePreferences @Inject constructor(
     }
 
     suspend fun setLiquidGlassStyle(style: LiquidGlassStyle) {
-        dataStore.edit { it[Keys.LIQUID_GLASS_STYLE] = style.storageValue }
+        dataStore.edit { prefs ->
+            prefs[Keys.LIQUID_GLASS_STYLE] = style.storageValue
+            prefs[Keys.LIQUID_GLASS_STYLE_EXPLICIT] = true
+            if (prefs[Keys.ACTIVE_THEME_PLUGIN_ID] == com.lastwave.app.data.themeplugin.ThemePluginParser.APPLE_LIQUID_GLASS_ID) {
+                prefs[Keys.ACTIVE_THEME_VARIANT_ID] = style.storageValue
+            }
+        }
+    }
+
+    internal suspend fun syncGlassStyleFromPlugin(style: LiquidGlassStyle) {
+        dataStore.edit { prefs ->
+            prefs[Keys.LIQUID_GLASS_STYLE] = style.storageValue
+            prefs[Keys.LIQUID_GLASS_STYLE_EXPLICIT] = false
+        }
     }
 
     suspend fun upsertInstalledThemePlugin(plugin: InstalledThemePlugin) {
@@ -254,6 +270,7 @@ class ThemePreferences @Inject constructor(
             if (pluginId.isNullOrBlank()) {
                 prefs.remove(Keys.ACTIVE_THEME_PLUGIN_ID)
                 prefs.remove(Keys.ACTIVE_THEME_VARIANT_ID)
+                prefs[Keys.LIQUID_GLASS_STYLE_EXPLICIT] = false
             } else {
                 prefs[Keys.ACTIVE_THEME_PLUGIN_ID] = pluginId
                 if (variantId.isNullOrBlank()) {
@@ -262,6 +279,7 @@ class ThemePreferences @Inject constructor(
                     prefs[Keys.ACTIVE_THEME_VARIANT_ID] = variantId
                 }
                 prefs[Keys.LASTWAVE_THEME] = false
+                prefs[Keys.LIQUID_GLASS_STYLE_EXPLICIT] = false
             }
         }
     }

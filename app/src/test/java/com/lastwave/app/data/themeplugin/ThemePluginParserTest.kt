@@ -108,9 +108,28 @@ class ThemePluginParserTest {
             }
         """.trimIndent()
 
-        val items = ThemePluginParser.parseRegistry(registryJson)
+        val items = ThemePluginParser.parseRegistryOrThrow(registryJson)
 
         assertThat(items.map { it.id }).containsExactly("apple-liquid-glass", "nord-palette").inOrder()
+    }
+
+    @Test
+    fun resolvedStyle_keepsSharedGlassStyleForCustomVariantIds() {
+        val plugin = InstalledThemePlugin(
+            id = "custom-glass",
+            name = "Custom Glass",
+            variants = listOf(ThemePluginVariantSpec(id = "ocean", name = "Ocean")),
+            tokens = ThemePluginTokens(glassStyle = "clear"),
+        )
+
+        assertThat(plugin.resolvedStyle("ocean", com.lastwave.app.ui.theme.LiquidGlassStyle.REGULAR))
+            .isEqualTo(com.lastwave.app.ui.theme.LiquidGlassStyle.CLEAR)
+    }
+
+    @Test
+    fun extractManifestEntryPath_readsEntryFieldSafely() {
+        val manifest = """{"id":"t","name":"T","entry":"/styles/theme.css"}"""
+        assertThat(ThemePluginParser.extractManifestEntryPath(manifest)).isEqualTo("styles/theme.css")
     }
 
     @Test

@@ -783,6 +783,9 @@ fun SettingsScreen(
             modifier = Modifier.fillMaxSize(),
         ) { (tab, scrobblerPage) ->
             val listState = remember(tab, scrobblerPage) { LazyListState() }
+            val themePluginsController = if (tab == SettingsTab.THEME_PLUGINS) {
+                rememberThemePluginsController()
+            } else null
 
             LaunchedEffect(highlightedSettingId, tab, scrobblerPage) {
                 if (highlightedSettingId != null) {
@@ -1711,8 +1714,8 @@ fun SettingsScreen(
                     }
 
                     SettingsTab.THEME_PLUGINS -> {
-                        item {
-                            ThemePluginsPage()
+                        themePluginsController?.let { controller ->
+                            themePluginsItems(controller)
                         }
                     }
 

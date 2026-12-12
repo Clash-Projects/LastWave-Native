@@ -37,9 +37,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawWithCache
 import androidx.compose.ui.draw.drawWithContent
-import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.RoundRect
 import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.BlendMode
 import androidx.compose.ui.graphics.Brush
@@ -51,7 +49,6 @@ import androidx.compose.ui.graphics.RectangleShape
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.drawOutline
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.drawscope.clipPath
 import androidx.compose.ui.graphics.painter.Painter
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.input.pointer.AwaitPointerEventScope
@@ -635,12 +632,15 @@ fun Modifier.liquidGlassFallbackSurface(
     isDark: Boolean = LocalIsDarkTheme.current,
     config: LiquidGlassOpticalConfig = LocalLiquidGlassConfig.current,
 ): Modifier {
+    val tintAlpha = if (isDark) {
+        (0.72f + config.darkTintAlpha * 0.4f).coerceIn(0.68f, 0.90f)
+    } else {
+        (0.76f + config.lightTintAlpha * 0.4f).coerceIn(0.72f, 0.92f)
+    }
     val base = if (config.tintOverride.isSpecified) {
         config.tintOverride.copy(alpha = if (isDark) 0.80f else 0.84f)
-    } else if (isDark) {
-        Color(0xFF141519).copy(alpha = (0.72f + config.darkTintAlpha * 0.4f).coerceIn(0.68f, 0.90f))
     } else {
-        Color(0xFFF6F7FA).copy(alpha = (0.76f + config.lightTintAlpha * 0.4f).coerceIn(0.72f, 0.92f))
+        MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = tintAlpha)
     }
     return this
         .clip(shape)

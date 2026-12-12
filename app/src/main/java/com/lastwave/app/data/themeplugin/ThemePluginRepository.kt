@@ -45,7 +45,7 @@ class ThemePluginRepository @Inject constructor(
         _storeError.value = null
         try {
             val raw = withContext(Dispatchers.IO) { fetchText(REGISTRY_URL, maxBytes = 1024 * 1024) }
-            val parsed = ThemePluginParser.parseRegistry(raw)
+            val parsed = ThemePluginParser.parseRegistryOrThrow(raw)
             _storePlugins.value = parsed
         } catch (e: CancellationException) {
             currentCoroutineContext().ensureActive()
@@ -66,10 +66,11 @@ class ThemePluginRepository @Inject constructor(
         val manifestText = withContext(Dispatchers.IO) {
             fetchText("$baseUrl/manifest.json", maxBytes = 512 * 1024)
         }
-        val entryName = item.entry?.trimStart('/')
+        val entryName = ThemePluginParser.extractManifestEntryPath(manifestText)
+            ?: item.entry?.trimStart('/')?.takeIf { it.isNotEmpty() }
         val entryText = if (!entryName.isNullOrBlank()) {
             withContext(Dispatchers.IO) {
-                runCatching { fetchText("$baseUrl/$entryName", maxBytes = 512 * 1024) }.getOrNull()
+                fetchText("$baseUrl/$entryName", maxBytes = 512 * 1024)
             }
         } else null
 
@@ -114,7 +115,7 @@ class ThemePluginRepository @Inject constructor(
         themePreferences.setActiveThemePlugin(target.id, chosenVariant)
         if (target.tokens.prefersLiquidGlass || target.id == ThemePluginParser.APPLE_LIQUID_GLASS_ID) {
             themePreferences.setLiquidGlass(true)
-            themePreferences.setLiquidGlassStyle(target.resolvedStyle(chosenVariant, com.lastwave.app.ui.theme.LiquidGlassStyle.REGULAR))
+            themePreferences.syncGlassStyleFromPlugin(target.resolvedStyle(chosenVariant, com.lastwave.app.ui.theme.LiquidGlassStyle.REGULAR))
         }
     }
 
@@ -123,7 +124,7 @@ class ThemePluginRepository @Inject constructor(
         themePreferences.setActiveThemePlugin(target.id, variantId)
         val prefs = themePreferences.prefs.first()
         if (target.tokens.prefersLiquidGlass || prefs.liquidGlass) {
-            themePreferences.setLiquidGlassStyle(target.resolvedStyle(variantId, prefs.liquidGlassStyle))
+            themePreferences.syncGlassStyleFromPlugin(target.resolvedStyle(variantId, prefs.liquidGlassStyle))
         }
     }
 

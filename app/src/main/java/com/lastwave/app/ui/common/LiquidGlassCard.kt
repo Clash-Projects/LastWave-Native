@@ -42,7 +42,7 @@ fun LiquidGlassCard(
     } else {
         MaterialTheme.colorScheme.onSurface
     }
-    val glassActive = enabled || LocalLiquidGlass.current
+    val glassActive = enabled && LocalLiquidGlass.current
     val isDark = LocalIsDarkTheme.current
     val glassConfig = LocalLiquidGlassConfig.current
 

@@ -111,11 +111,17 @@ object ThemePluginParser {
         updatedAt = "2026-12-11",
     )
 
-    fun parseRegistry(jsonText: String): List<StoreRegistryPluginItem> {
-        val decoded = runCatching { json.decodeFromString<StoreRegistryResponse>(jsonText) }.getOrNull()
-            ?: return emptyList()
+    fun parseRegistry(jsonText: String): List<StoreRegistryPluginItem> =
+        runCatching { parseRegistryOrThrow(jsonText) }.getOrElse { emptyList() }
+
+    fun parseRegistryOrThrow(jsonText: String): List<StoreRegistryPluginItem> {
+        val decoded = json.decodeFromString<StoreRegistryResponse>(jsonText)
         return decoded.plugins.filter { it.type in setOf("theme", "palette") }
     }
+
+    internal fun extractManifestEntryPath(manifestJson: String): String? =
+        runCatching { json.decodeFromString<RawPluginManifest>(manifestJson).entry?.trimStart('/')?.takeIf { it.isNotEmpty() } }
+            .getOrNull()
 
     fun parseManifestAndEntry(
         manifestJson: String,
@@ -236,29 +242,51 @@ object ThemePluginParser {
     ): InstalledThemePlugin? {
         if (bytes.isEmpty() || bytes.size > MAX_ARCHIVE_BYTES) return null
         val files = linkedMapOf<String, String>()
-        var totalRead = 0
-        runCatching {
+        var totalDecompressed = 0
+        val aborted = runCatching {
             ZipInputStream(ByteArrayInputStream(bytes)).use { zis ->
+                val scratchBuf = ByteArray(8192)
                 while (true) {
-                    val entry = zis.nextEntry ?: break
+                    val entry = zis.nextEntry ?: return@use false
                     val cleanName = entry.name.replace('\\', '/').trimStart('/')
+                    val entryLimit = (MAX_ARCHIVE_BYTES - totalDecompressed).coerceAtMost(MAX_ENTRY_BYTES)
                     if (entry.isDirectory || cleanName.contains("..")) {
-                        zis.closeEntry()
+                        // Drain bounded bytes without triggering uncapped closeEntry decompression.
+                        var skipped = 0
+                        while (true) {
+                            val r = zis.read(scratchBuf)
+                            if (r <= 0) break
+                            skipped += r
+                            totalDecompressed += r
+                            if (totalDecompressed > MAX_ARCHIVE_BYTES || skipped > MAX_ENTRY_BYTES) {
+                                return@use true
+                            }
+                        }
                         continue
                     }
                     val lower = cleanName.lowercase(Locale.ROOT)
                     if (lower.endsWith("manifest.json") || lower.endsWith(".css") || lower.endsWith(".json")) {
-                        val buf = readBoundedBytes(zis, MAX_ENTRY_BYTES)
-                        if (buf != null) {
-                            totalRead += buf.size
-                            if (totalRead > MAX_ARCHIVE_BYTES) break
-                            files[cleanName] = buf.toString(Charsets.UTF_8)
+                        val buf = readBoundedBytes(zis, entryLimit) ?: return@use true
+                        totalDecompressed += buf.size
+                        if (totalDecompressed > MAX_ARCHIVE_BYTES) return@use true
+                        files[cleanName] = buf.toString(Charsets.UTF_8)
+                    } else {
+                        var skipped = 0
+                        while (true) {
+                            val r = zis.read(scratchBuf)
+                            if (r <= 0) break
+                            skipped += r
+                            totalDecompressed += r
+                            if (totalDecompressed > MAX_ARCHIVE_BYTES || skipped > MAX_ENTRY_BYTES) {
+                                return@use true
+                            }
                         }
                     }
-                    zis.closeEntry()
                 }
+                false
             }
-        }.onFailure { return null }
+        }.getOrElse { return null }
+        if (aborted) return null
 
         val manifestPair = files.entries.minByOrNull { (path, _) ->
             if (path.endsWith("manifest.json", ignoreCase = true)) path.count { it == '/' } else 999
