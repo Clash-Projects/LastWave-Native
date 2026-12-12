@@ -757,8 +757,8 @@ fun Modifier.liquidGlass(
         interaction = if (interactive) interaction else null,
         highlight = highlight,
         blurScale = if (clear) 0.45f else 1f,
-        minScrim = if (mediaBackdrop) 0.06f else if (clear) 0.03f else GlassRecipe.MIN_SCRIM,
-        maxScrim = if (mediaBackdrop) 0.12f else if (clear) 0.08f else GlassRecipe.MAX_SCRIM,
+        minScrim = if (clear) 0f else if (mediaBackdrop) 0.06f else GlassRecipe.MIN_SCRIM,
+        maxScrim = if (clear) 0f else if (mediaBackdrop) 0.12f else GlassRecipe.MAX_SCRIM,
         chromaticAberration = false,
         // A translucent static lens lets video show through without re-blurring it every frame.
         backdropAlpha = if (mediaBackdrop) 0.18f else 1f,
