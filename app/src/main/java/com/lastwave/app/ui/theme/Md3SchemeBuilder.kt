@@ -405,11 +405,11 @@ object Md3SchemeBuilder {
     ): Pair<ColorScheme, ColorScheme> {
         val variant = plugin.resolveVariant(variantId)
         val darkSeed = variant?.accentHex ?: plugin.tokens.accentHex ?: "#FA2D48"
-        val lightSeed = plugin.tokens.lightAccentHex ?: darkSeed
+        val lightSeed = variant?.accentHex ?: plugin.tokens.lightAccentHex ?: darkSeed
 
         var dark = generateDynamicScheme(darkSeed, isDark = true).toComposeColorScheme(useLegacyColors)
-        val bgHex = variant?.backgroundHex ?: plugin.tokens.darkBackgroundHex
-        val surfHex = variant?.surfaceHex ?: plugin.tokens.darkSurfaceHex
+        val bgHex = variant?.backgroundHex?.takeIf(::isDarkHex) ?: plugin.tokens.darkBackgroundHex
+        val surfHex = variant?.surfaceHex?.takeIf(::isDarkHex) ?: plugin.tokens.darkSurfaceHex
         if (!bgHex.isNullOrBlank() && isDarkHex(bgHex)) {
             val bgCol = Color(parseColor(bgHex))
             val surfCol = surfHex?.takeIf(::isDarkHex)?.let { Color(parseColor(it)) } ?: lerp(bgCol, Color.White, 0.06f)
@@ -430,12 +430,14 @@ object Md3SchemeBuilder {
         }
 
         var light = generateDynamicScheme(lightSeed, isDark = false).toComposeColorScheme(useLegacyColors)
-        val lightBgHex = plugin.tokens.lightBackgroundHex
-            ?: bgHex?.takeIf { !isDarkHex(it) }
-        val lightSurfHex = plugin.tokens.lightSurfaceHex
-            ?: surfHex?.takeIf { !isDarkHex(it) }
-        if (!lightBgHex.isNullOrBlank()) {
-            val lBg = Color(parseColor(lightBgHex))
+        val lightBgHex = variant?.backgroundHex?.takeIf { !isDarkHex(it) }
+            ?: plugin.tokens.lightBackgroundHex
+            ?: plugin.tokens.darkBackgroundHex?.takeIf { !isDarkHex(it) }
+        val lightSurfHex = variant?.surfaceHex?.takeIf { !isDarkHex(it) }
+            ?: plugin.tokens.lightSurfaceHex
+            ?: plugin.tokens.darkSurfaceHex?.takeIf { !isDarkHex(it) }
+        if (!lightBgHex.isNullOrBlank() || !lightSurfHex.isNullOrBlank()) {
+            val lBg = lightBgHex?.let { Color(parseColor(it)) } ?: light.background
             val lSurf = lightSurfHex?.let { Color(parseColor(it)) } ?: lerp(lBg, Color.White, 0.45f)
             light = light.copy(
                 background = lBg,

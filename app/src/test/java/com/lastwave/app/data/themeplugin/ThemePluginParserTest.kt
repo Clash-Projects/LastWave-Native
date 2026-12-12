@@ -142,4 +142,15 @@ class ThemePluginParserTest {
         assertThat(styleEntry.parentTab).isEqualTo(SettingsTab.APPEARANCE)
         assertThat(getTargetSectionIndex(styleEntry.id)).isEqualTo(0)
     }
+
+    @Test
+    fun parseCssTokens_handlesLongHyphenRunsInLinearTimeWithoutStalling() {
+        val paddingHyphens = "-".repeat(200_000)
+        val css = ":root { $paddingHyphens; --accent: #38BDF8; --surface: #111827 }"
+
+        val tokens = ThemePluginParser.parseCssTokens(css)
+
+        assertThat(tokens.accentHex).isEqualTo("#38BDF8")
+        assertThat(tokens.darkSurfaceHex).isEqualTo("#111827")
+    }
 }

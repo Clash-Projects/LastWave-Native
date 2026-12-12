@@ -650,9 +650,28 @@ fun Modifier.liquidGlassFallbackSurface(
 }
 
 /**
+ * Resolves the live-glass surface tint from the active plugin override or
+ * [MaterialTheme.colorScheme] so glass chrome tracks the theme instead of fixed hex values.
+ */
+@Composable
+internal fun glassSurfaceTint(
+    isDark: Boolean,
+    config: LiquidGlassOpticalConfig = LocalLiquidGlassConfig.current,
+): Color {
+    if (config.tintOverride.isSpecified) return config.tintOverride
+    val scheme = MaterialTheme.colorScheme
+    return when {
+        isDark && LocalIsDarkTheme.current -> scheme.surfaceContainer
+        isDark -> scheme.inverseSurface
+        else -> scheme.surface
+    }
+}
+
+/**
  * Interactive liquid glass drawing modifier.
  * Element MUST be a sibling of the backdrop source, never inside it.
  */
+@Composable
 fun Modifier.drawInteractiveGlass(
     isDark: Boolean,
     backdrop: Backdrop,
@@ -668,8 +687,9 @@ fun Modifier.drawInteractiveGlass(
     backdropAlpha: Float = 1f,
     config: LiquidGlassOpticalConfig = LiquidGlassOpticalConfig(),
     shadow: Shadow? = Shadow.Default,
-): Modifier =
-    this
+): Modifier {
+    val baseTint = glassSurfaceTint(isDark = isDark, config = config)
+    return this
         .drawBackdrop(
             backdrop = backdrop,
             shape = { lensSafeGlassShape(shape) },
@@ -724,12 +744,7 @@ fun Modifier.drawInteractiveGlass(
                     minOf(maxScrim, baseAlpha + 0.08f),
                     ((luminanceAnimation - 0.3f) / 0.5f).coerceIn(0f, 1f),
                 )
-                val tintColor = when {
-                    config.tintOverride.isSpecified -> config.tintOverride.copy(alpha = dynamicScrim)
-                    isDark -> Color(0xFF101218).copy(alpha = dynamicScrim)
-                    else -> Color.White.copy(alpha = dynamicScrim)
-                }
-                drawRect(tintColor)
+                drawRect(baseTint.copy(alpha = dynamicScrim))
                 // Inner top gleam matching iOS 26 curved lens reflection
                 drawRect(
                     brush = Brush.verticalGradient(
@@ -775,6 +790,7 @@ fun Modifier.drawInteractiveGlass(
                 Modifier
             },
         )
+}
 
 /**
  * Top app bar glass. Uses vibrant RenderEffect blur, subtle adaptive wash,
@@ -790,6 +806,7 @@ fun Modifier.headerLiquidGlass(
     if (!LocalLiquidGlass.current || !isLiquidGlassBackdropSupported()) return this
     val isDark = LocalIsDarkTheme.current
     val config = LocalLiquidGlassConfig.current
+    val baseTint = glassSurfaceTint(isDark = isDark, config = config)
     return this.drawBackdrop(
         backdrop = backdrop,
         shape = { lensSafeGlassShape(shape) },
@@ -811,13 +828,13 @@ fun Modifier.headerLiquidGlass(
         },
         onDrawBackdrop = { drawBackdrop -> drawBackdrop() },
         onDrawSurface = {
-            val alpha = if (isDark) config.darkTintAlpha else config.lightTintAlpha
-            val tint = when {
-                config.tintOverride.isSpecified -> config.tintOverride.copy(alpha = alpha)
-                isDark -> Color(0xFF0E1016).copy(alpha = alpha)
-                else -> Color.White.copy(alpha = (alpha + 0.08f).coerceAtMost(0.34f))
+            val baseAlpha = if (isDark) config.darkTintAlpha else config.lightTintAlpha
+            val alpha = if (!isDark && !config.tintOverride.isSpecified) {
+                (baseAlpha + 0.08f).coerceAtMost(0.34f)
+            } else {
+                baseAlpha
             }
-            drawRect(tint)
+            drawRect(baseTint.copy(alpha = alpha))
             drawRect(
                 brush = Brush.verticalGradient(
                     0f to Color.White.copy(alpha = (if (isDark) 0.07f else 0.16f) * config.specularStrength),
@@ -841,10 +858,11 @@ private object HeaderGlassRecipe {
 /**
  * Translucent rail tint used by the floating navigation bar's frosted glass section.
  */
+@Composable
 internal fun navigationRailTint(
     isDark: Boolean,
     alpha: Float = if (isDark) 0.22f else 0.18f,
-): Color = if (isDark) Color(0xFF111319).copy(alpha = alpha) else Color.White.copy(alpha = alpha)
+): Color = glassSurfaceTint(isDark = isDark).copy(alpha = alpha)
 
 /**
  * Frosted liquid-glass recipe shared between the floating navigation bar's frosted rail

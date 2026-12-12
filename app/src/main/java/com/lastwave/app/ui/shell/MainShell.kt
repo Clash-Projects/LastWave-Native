@@ -129,9 +129,7 @@ import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.layer.GraphicsLayer
 import androidx.compose.ui.graphics.rememberGraphicsLayer
 import androidx.core.graphics.scale
-import com.lastwave.app.ui.theme.drawInteractiveGlass
 import com.lastwave.app.ui.theme.liquidGlass
-import com.lastwave.app.ui.theme.rememberGlassInteraction
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.isActive

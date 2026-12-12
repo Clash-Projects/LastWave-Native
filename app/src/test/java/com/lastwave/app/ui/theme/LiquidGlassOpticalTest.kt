@@ -45,4 +45,29 @@ class LiquidGlassOpticalTest {
         assertThat(amoledDark.background).isEqualTo(Color.Black)
         assertThat(amoledDark.surface).isEqualTo(Color.Black)
     }
+
+    @Test
+    fun buildPluginSchemes_givesSelectedVariantPrecedenceInLightMode() {
+        val plugin = ThemePluginParser.builtInAppleLiquidGlassPlugin()
+
+        val (_, regularLight) = Md3SchemeBuilder.buildPluginSchemes(
+            plugin = plugin,
+            variantId = "regular",
+            amoled = false,
+        )
+        val (_, clearLight) = Md3SchemeBuilder.buildPluginSchemes(
+            plugin = plugin,
+            variantId = "clear",
+            amoled = false,
+        )
+        val (_, frostLight) = Md3SchemeBuilder.buildPluginSchemes(
+            plugin = plugin,
+            variantId = "frost",
+            amoled = false,
+        )
+
+        assertThat(clearLight.primary).isNotEqualTo(regularLight.primary)
+        assertThat(frostLight.background).isEqualTo(Color(0xFFECEEF4))
+        assertThat(frostLight.surface).isEqualTo(Color(0xFFF7F8FC))
+    }
 }

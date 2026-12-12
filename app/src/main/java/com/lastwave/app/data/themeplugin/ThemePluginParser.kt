@@ -30,7 +30,6 @@ object ThemePluginParser {
         isLenient = true
     }
 
-    private val cssVarRegex = Regex("""(--[a-zA-Z0-9_-]+)\s*:\s*([^;}{]+);""")
     private val hexColorRegex = Regex("""#(?:[0-9a-fA-F]{3}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})\b""")
     private val rgbaColorRegex = Regex("""rgba?\(\s*(\d{1,3})\s*,\s*(\d{1,3})\s*,\s*(\d{1,3})(?:\s*[,/]\s*([\d.]+%?))?\s*\)""")
     private val numberPxRegex = Regex("""(-?\d+(?:\.\d+)?)""")
@@ -357,10 +356,7 @@ object ThemePluginParser {
     }
 
     internal fun parseCssTokens(css: String): ThemePluginTokens {
-        val vars = linkedMapOf<String, String>()
-        cssVarRegex.findAll(css).forEach { m ->
-            vars[m.groupValues[1].lowercase(Locale.ROOT)] = m.groupValues[2].trim()
-        }
+        val vars = parseCssVariables(css)
         fun firstColorVar(vararg keys: String): String? {
             for (k in keys) {
                 val direct = vars[k]?.let(::extractFirstColorHex)
@@ -399,6 +395,54 @@ object ThemePluginParser {
             prefersLiquidGlass = prefersGlass,
         )
     }
+
+    /**
+     * Single-pass linear CSS custom property scanner so adversarial inputs like
+     * long hyphen runs without ':' never trigger backtracking stalls.
+     */
+    internal fun parseCssVariables(css: String): Map<String, String> {
+        val vars = linkedMapOf<String, String>()
+        var i = 0
+        val n = css.length
+        while (i < n) {
+            val dashStart = css.indexOf("--", i)
+            if (dashStart < 0) break
+            var cursor = dashStart + 2
+            while (cursor < n && isCssVarNameChar(css[cursor])) {
+                cursor++
+            }
+            val nameEnd = cursor
+            if (nameEnd == dashStart + 2) {
+                i = nameEnd
+                continue
+            }
+            while (cursor < n && css[cursor].isWhitespace()) {
+                cursor++
+            }
+            if (cursor >= n || css[cursor] != ':') {
+                i = cursor
+                continue
+            }
+            cursor++
+            val valStart = cursor
+            while (cursor < n && css[cursor] != ';' && css[cursor] != '{' && css[cursor] != '}') {
+                cursor++
+            }
+            if (cursor < n && (css[cursor] == ';' || css[cursor] == '}')) {
+                val rawVal = css.substring(valStart, cursor).trim()
+                if (rawVal.isNotEmpty()) {
+                    vars[css.substring(dashStart, nameEnd).lowercase(Locale.ROOT)] = rawVal
+                }
+                i = cursor + 1
+            } else {
+                i = cursor
+            }
+        }
+        return vars
+    }
+
+    private fun isCssVarNameChar(c: Char): Boolean =
+        c in 'a'..'z' || c in 'A'..'Z' || c in '0'..'9' || c == '_' || c == '-'
 
     internal fun parseJsonTokens(jsonText: String): ThemePluginTokens? {
         val obj = runCatching { json.parseToJsonElement(jsonText).jsonObject }.getOrNull() ?: return null
