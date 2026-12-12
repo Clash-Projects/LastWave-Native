@@ -930,7 +930,9 @@ internal fun FullPlayer(
                 } else null
             }
 
-            // Keep the moving fluid outside glass capture so beats do not re-blur every control.
+            // Glass needs the artwork beneath the scrims to retain its colours.
+            // Capture only backgrounds; controls and live video remain siblings.
+            Box(Modifier.matchParentSize().liquidGlassSource(if (fullGlass) playerBackdrop else null)) {
             if (!mediaBackgroundVisible && !isMonetBg && !isMonetColorsBg && !isSolidBg) {
                 FluidArtworkBackground(
                     track = track,
@@ -1021,8 +1023,6 @@ internal fun FullPlayer(
                     }
                 )
             }
-            // Capture static/song-tinted backdrops; live video stays outside this layer.
-            Box(Modifier.matchParentSize().liquidGlassSource(if (fullGlass) playerBackdrop else null)) {
             if (mediaBackgroundVisible) {
                 PlayerArtwork(
                     track = track,

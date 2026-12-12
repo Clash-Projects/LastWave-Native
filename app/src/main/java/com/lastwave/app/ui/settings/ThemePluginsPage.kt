@@ -134,7 +134,7 @@ internal fun rememberThemePluginsController(
         state = state,
         storeQuery = storeQuery,
         onStoreQueryChange = { storeQuery = it },
-        onImportFile = { if (!state.importing) filePicker.launch(arrayOf("*/*")) },
+        onImportFile = { if (!state.importing) com.lastwave.app.ui.common.launchSafely(filePicker, arrayOf("*/*"), context) },
         onActivate = viewModel::activate,
         onSelectVariant = viewModel::selectVariant,
         onDeactivate = viewModel::deactivate,

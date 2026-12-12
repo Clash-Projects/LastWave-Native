@@ -76,6 +76,7 @@ import com.kyant.backdrop.effects.blur
 import com.kyant.backdrop.effects.colorControls
 import com.kyant.backdrop.effects.lens
 import com.kyant.backdrop.highlight.Highlight
+import com.kyant.backdrop.shadow.Shadow
 import io.github.fletchmckee.liquid.LiquidState
 import io.github.fletchmckee.liquid.liquid
 import kotlinx.coroutines.CoroutineScope
@@ -666,12 +667,14 @@ fun Modifier.drawInteractiveGlass(
     chromaticAberration: Boolean = true,
     backdropAlpha: Float = 1f,
     config: LiquidGlassOpticalConfig = LiquidGlassOpticalConfig(),
+    shadow: Shadow? = Shadow.Default,
 ): Modifier =
     this
         .drawBackdrop(
             backdrop = backdrop,
             shape = { lensSafeGlassShape(shape) },
             highlight = { highlight },
+            shadow = shadow?.let { { it } },
             effects = {
                 val l = (luminanceAnimation * 2f - 1f).let { sign(it) * it * it }
                 val press = interaction?.pressProgress ?: 0f
@@ -911,13 +914,15 @@ fun Modifier.liquidGlass(
         shape = shape,
         interaction = if (interactive) interaction else null,
         highlight = highlight,
-        blurScale = if (effectiveClear) 0.55f else 1f,
-        minScrim = if (mediaBackdrop) 0.06f else if (effectiveClear) 0.05f else GlassRecipe.MIN_SCRIM,
-        maxScrim = if (mediaBackdrop) 0.12f else if (effectiveClear) 0.10f else GlassRecipe.MAX_SCRIM,
-        chromaticAberration = !mediaBackdrop,
+        blurScale = if (clear) 0.45f else if (effectiveClear) 0.55f else 1f,
+        minScrim = if (clear) 0f else if (mediaBackdrop) 0.06f else if (effectiveClear) 0.05f else GlassRecipe.MIN_SCRIM,
+        maxScrim = if (clear) 0f else if (mediaBackdrop) 0.12f else if (effectiveClear) 0.10f else GlassRecipe.MAX_SCRIM,
+        chromaticAberration = !mediaBackdrop && !clear,
         // A translucent static lens lets video show through without re-blurring it every frame.
         backdropAlpha = if (mediaBackdrop) 0.18f else 1f,
         config = config,
+        // The backdrop library adds its own black shadow even when Material elevation is zero.
+        shadow = if (clear) null else Shadow.Default,
     )
 }
 

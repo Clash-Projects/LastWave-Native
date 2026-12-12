@@ -1374,7 +1374,7 @@ fun PlaylistDetailScreen(
                     onClick = {
                         coverPickerPending = true
                         coverEditorOpen = false
-                        coverPicker.launch(arrayOf("image/*"))
+                        com.lastwave.app.ui.common.launchSafely(coverPicker, arrayOf("image/*"), context)
                     },
                 ) {
                     Text(if (playlist.customCoverUri.isNullOrBlank()) stringResource(R.string.pl_choose_image) else stringResource(R.string.pl_change_image))

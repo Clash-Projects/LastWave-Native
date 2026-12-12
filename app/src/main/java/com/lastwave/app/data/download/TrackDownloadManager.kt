@@ -676,13 +676,19 @@ class TrackDownloadManager internal constructor(
 
                 val artworkFallback = if (resolvedArtworkUrl == null) {
                     async(Dispatchers.IO) {
-                        artworkRepository.resolve(finalTitle, finalArtist)
-                        val cacheKey = ArtworkNormalizer.cacheKey(finalTitle, finalArtist)
-                        artworkRepository.resolved.value[cacheKey]
-                            ?.takeIf { ArtworkNormalizer.isRealImage(it) }
-                            ?: kotlinx.coroutines.withTimeoutOrNull(3_500L) {
-                                artworkRepository.resolved.first { it.containsKey(cacheKey) }[cacheKey]
-                            }?.takeIf { ArtworkNormalizer.isRealImage(it) }
+                        try {
+                            artworkRepository.resolve(finalTitle, finalArtist)
+                            val cacheKey = ArtworkNormalizer.cacheKey(finalTitle, finalArtist)
+                            artworkRepository.resolved.value[cacheKey]
+                                ?.takeIf { ArtworkNormalizer.isRealImage(it) }
+                                ?: kotlinx.coroutines.withTimeoutOrNull(3_500L) {
+                                    artworkRepository.resolved.first { it.containsKey(cacheKey) }[cacheKey]
+                                }?.takeIf { ArtworkNormalizer.isRealImage(it) }
+                        } catch (cancelled: CancellationException) {
+                            throw cancelled
+                        } catch (_: Exception) {
+                            null
+                        }
                     }
                 } else {
                     null
@@ -1636,88 +1642,32 @@ class TrackDownloadManager internal constructor(
 
                     val safeFilename = sanitizeFilename("$finalArtist - $finalTitle") + ".$extension"
 
-                    // 4. Resolve exact audio duration from downloaded file
-                    val durationRetriever = android.media.MediaMetadataRetriever()
-                    try {
-                        durationRetriever.setDataSource(currentAudioFile.absolutePath)
-                        val durStr = durationRetriever.extractMetadata(android.media.MediaMetadataRetriever.METADATA_KEY_DURATION)
-                        durStr?.toLongOrNull()?.takeIf { it > 0 }?.let { durationMs = it }
-                        if (resolvedAlbum.isNullOrBlank()) {
-                            resolvedAlbum = durationRetriever.extractMetadata(android.media.MediaMetadataRetriever.METADATA_KEY_ALBUM)
-                                ?.takeIf(String::isNotBlank)
-                        }
-                    } catch (_: Exception) {
-                    } finally {
-                        runCatching { durationRetriever.release() }
-                    }
-
-                    // 5. Complete lyrics resolution (using concurrent result or duration-assisted fallback)
-                    var hasLyrics = false
-                    var syncedLyrics: String? = null
-                    var plainLyrics: String? = null
-                    var lrcPath: String? = null
-
-                    if (shouldDownloadLyrics) {
-                        var lyricsRecord = lyricsDeferred?.await()
-                        if (lyricsRecord !is LyricsResult.Success && durationMs > 0) {
-                            lyricsRecord = runCatching {
-                                lyricsRepository.getLyrics(
-                                    title = finalTitle,
-                                    artist = finalArtist,
-                                    album = resolvedAlbum,
-                                    durationSeconds = (durationMs / 1000).toInt(),
-                                )
-                            }.getOrNull()
-                        }
-
-                        if (lyricsRecord is LyricsResult.Success) {
-                            val lyrics = lyricsRecord
-                            syncedLyrics = lyrics.lines.takeIf { lyrics.isSynced && it.isNotEmpty() }
-                                ?.joinToString("\n") { line ->
-                                    val timeMs = line.timeMs.coerceAtLeast(0L)
-                                    String.format(java.util.Locale.ROOT, "[%02d:%02d.%02d]%s",
-                                        timeMs / 60_000, timeMs / 1_000 % 60, timeMs / 10 % 100, line.text)
-                                }
-                            plainLyrics = lyrics.plainLyrics?.takeIf(String::isNotBlank)
-                                ?: lyrics.lines.takeIf { it.isNotEmpty() }?.joinToString("\n") { it.text }
-                            hasLyrics = !(syncedLyrics.isNullOrBlank() && plainLyrics.isNullOrBlank())
-                        }
-                    }
-
-                    if (resolvedArtworkUrl == null) {
-                        // await() outside runCatching used to fail the whole
-                        // download when the artwork fetch itself threw.
-                        resolvedArtworkUrl = runCatching { artworkFallback?.await() }.getOrNull()
-                    } else {
-                        artworkFallback?.cancel()
-                    }
-                    if (resolvedArtworkUrl == null) {
-                        // Last resort (SimpMusic/Metrolist style): prefer YouTube Music thumbnail if available,
-                        // otherwise the YouTube thumbnail for the exact downloaded video.
-                        val ytMusicThumb = preloadedBestMatch?.artworkUrl?.takeIf {
-                            ArtworkNormalizer.isRealImage(it) && ArtworkNormalizer.isYtMusicThumbnail(it)
-                        }
-                        resolvedArtworkUrl = ytMusicThumb
-                            ?: preloadedBestMatch?.artworkUrl?.takeIf { ArtworkNormalizer.isRealImage(it) }
-                            ?: resolvedYtVideoId?.takeIf { it.isNotBlank() }?.let { "https://i.ytimg.com/vi/$it/hqdefault.jpg" }
-                    }
-
-                    // 4. Embed metadata, cover art AND lyrics directly into the
-                    // downloaded audio file (container-aware: Vorbis comments +
-                    // PICTURE for FLAC/Opus, Matroska tags for WebM,
-                    // iTunes atoms for M4A, ID3v2.3 otherwise).
-                    val metadataEmbedded = audioTagWriter.embedMetadata(
+                    // 4. Resolve exact audio duration, lyrics, artwork, and embed file tags
+                    val preparedMeta = prepareFinalTrackMetadata(
                         audioFile = currentAudioFile,
-                        title = finalTitle,
-                        artist = finalArtist,
-                        album = resolvedAlbum,
-                        artworkUrl = resolvedArtworkUrl,
-                        artworkFallbackUrl = preloadedBestMatch?.artworkUrl,
-                        lyrics = if (shouldDownloadLyrics) (syncedLyrics ?: plainLyrics) else null,
+                        initialDurationMs = durationMs,
+                        initialAlbum = resolvedAlbum,
+                        initialArtworkUrl = resolvedArtworkUrl,
+                        shouldDownloadLyrics = shouldDownloadLyrics,
+                        awaitLyrics = { lyricsDeferred?.await() },
+                        awaitArtworkFallback = { artworkFallback?.await() },
+                        cancelArtworkFallback = { artworkFallback?.cancel() },
+                        finalTitle = finalTitle,
+                        finalArtist = finalArtist,
+                        preloadedBestMatch = preloadedBestMatch,
+                        resolvedYtVideoId = resolvedYtVideoId,
                         year = year,
                     )
-                    if (!metadataEmbedded) {
-                        android.util.Log.w("TrackDownloadManager", "Could not safely embed audio metadata; preserving audio file")
+                    durationMs = preparedMeta.durationMs
+                    resolvedAlbum = preparedMeta.album
+                    resolvedArtworkUrl = preparedMeta.artworkUrl
+                    val hasLyrics = preparedMeta.hasLyrics
+                    val syncedLyrics = preparedMeta.syncedLyrics
+                    val plainLyrics = preparedMeta.plainLyrics
+                    val metadataEmbedded = preparedMeta.metadataEmbedded
+
+                    if (!currentAudioFile.exists() || currentAudioFile.length() == 0L) {
+                        throw IOException("Downloaded cache file missing before save")
                     }
 
                     // 4b. Finalize fragmented MP4 indexing (Atmos & AAC .m4a):
@@ -1788,97 +1738,35 @@ class TrackDownloadManager internal constructor(
                         ?: expectedPublicFile.absolutePath
 
 
-                // 7. Also write the sidecar .lrc companion file for players that read them.
-                // Stop before creating lyrics or the database row if a wipe has
-                // cancelled this worker; the wipe joins us before it deletes rows.
-                ensureDownloadStillAllowed()
-                if (shouldDownloadLyrics) {
-                    val lyricsText = syncedLyrics ?: plainLyrics
-                    if (!lyricsText.isNullOrBlank()) {
-                        val lrcFilename = sanitizeFilename("$finalArtist - $finalTitle") + ".lrc"
-                        lrcPath = writePublicCompanionFile(lrcFilename, lyricsText, "text/plain", dirName, subpath, customTreeUri)
-                    }
-                }
-
-                // 6. Persist to Room database (finalKey never embeds counters,
-                // so one album can no longer fan out into N artists/albums).
-                val entity = DownloadedTrackEntity(
-                    trackKey = finalKey,
-                    title = finalTitle,
-                    artist = finalArtist,
-                    album = resolvedAlbum.orEmpty(),
-                    artworkUrl = resolvedArtworkUrl,
-                    filePath = finalPath,
-                    mediaStoreUri = uri?.toString(),
+                persistCompletedDownload(
+                    key = key,
+                    finalKey = finalKey,
+                    finalTitle = finalTitle,
+                    finalArtist = finalArtist,
+                    resolvedAlbum = resolvedAlbum,
+                    resolvedArtworkUrl = resolvedArtworkUrl,
+                    finalPath = finalPath,
+                    mediaStoreUri = uri,
                     fileSizeBytes = currentAudioFile.length(),
+                    dirName = dirName,
+                    subpath = subpath,
+                    customTreeUri = customTreeUri,
                     formatBadge = formatBadge,
                     durationMs = durationMs,
                     isLossless = isLossless,
+                    shouldDownloadLyrics = shouldDownloadLyrics,
                     hasLyrics = hasLyrics,
                     syncedLyrics = syncedLyrics,
                     plainLyrics = plainLyrics,
-                    lrcFilePath = lrcPath,
-                    downloadedAtMillis = System.currentTimeMillis(),
+                    metadataEmbedded = metadataEmbedded,
+                    moduleDescriptor = moduleDescriptor,
+                    transcodedFlac = transcodedFlac,
+                    moduleClear = moduleClear,
+                    awaitModuleLicense = { moduleLicenseDeferred?.await() },
+                    bytesReadTotal = bytesReadTotal,
+                    totalBytesRecorded = totalBytesRecorded,
+                    notifId = notifId,
                 )
-                downloadedTrackDao.insert(entity)
-                unhideFromHistory(entity)
-
-                // 6b. Module DRM: persist offline keys + sidecar so the encrypted
-                // file plays without network. Skipped when transcoding already
-                // produced a plain FLAC, or the bytes arrived clear (3a).
-                if (moduleDescriptor?.drm != null && transcodedFlac == null && !moduleClear) {
-                    val drm = moduleDescriptor!!.drm!!
-                    val keys = try {
-                        moduleLicenseDeferred?.await()
-                    } catch (_: Exception) {
-                        null
-                    } ?: throw IOException("Offline license refused by provider; retry while online")
-                    val withKeys = moduleDescriptor!!.copy(drm = drm.copy(keySetIdB64 = keys.keySetIdB64))
-                    moduleManager.writeOfflineSidecar(
-                        finalTitle, finalArtist,
-                        OfflineSidecar(
-                            descriptorJson = moduleManager.encodeDescriptor(withKeys),
-                            keySetIdB64 = keys.keySetIdB64,
-                            licenseUrl = drm.licenseUrl,
-                            licenseExpiresAtMs = keys.licenseExpiresAtMs,
-                            audioFilePath = finalPath,
-                            mediaStoreUri = uri?.toString().orEmpty(),
-                            bytes = currentAudioFile.length(),
-                            downloadedAtMs = System.currentTimeMillis(),
-                        ),
-                    )
-                }
-
-                updateProgress(
-                    DownloadProgress(
-                        key = key,
-                        title = finalTitle,
-                        artist = finalArtist,
-                        progressPercent = 100,
-                        bytesDownloaded = bytesReadTotal,
-                        totalBytes = if (totalBytesRecorded > 0) totalBytesRecorded else bytesReadTotal,
-                        formatBadge = formatBadge,
-                        isFinished = true,
-                    ),
-                )
-
-                // Surface missing extras honestly instead of silently:
-                // the file is fine, but the user sees what didn't attach.
-                val missingExtras = buildList {
-                    if (shouldDownloadLyrics && !hasLyrics) add("no lyrics")
-                    if (resolvedArtworkUrl == null) add("no art")
-                    if (!metadataEmbedded) add("untagged")
-                }
-                if (missingExtras.isNotEmpty()) {
-                    android.util.Log.w(
-                        "TrackDownloadManager",
-                        "Download complete with missing extras for $finalTitle by $finalArtist: ${missingExtras.joinToString()}",
-                    )
-                }
-                val completedBadge = if (missingExtras.isEmpty()) formatBadge else {
-                    "$formatBadge • ${missingExtras.joinToString(" + ")}"
-                }
-                runCatching { showCompletedNotification(notifId, finalTitle, finalArtist, completedBadge) }
             } catch (cancelled: CancellationException) {
                 // Cancelled by user — clean up partial file
                 destinationUri?.let { runCatching { context.contentResolver.delete(it, null, null) } }
@@ -1903,7 +1791,8 @@ class TrackDownloadManager internal constructor(
                 runCatching {
                     showErrorNotification(notifId, key, title, artist, "Not enough memory — retry one song at a time")
                 }
-            } catch (error: Exception) {
+            } catch (error: Throwable) {
+                if (error is VirtualMachineError) throw error
                 destinationUri?.let { runCatching { context.contentResolver.delete(it, null, null) } }
                 destinationFile?.let { runCatching { if (it.exists()) it.delete() } }
                 updateProgress(
@@ -1926,6 +1815,240 @@ class TrackDownloadManager internal constructor(
                 reconnectGenerations.remove(key)
                 tempDownloadFile?.let { runCatching { if (it.exists()) it.delete() } }
             }
+    }
+
+    private data class PreparedTrackMetadata(
+        val durationMs: Long,
+        val album: String?,
+        val artworkUrl: String?,
+        val hasLyrics: Boolean,
+        val syncedLyrics: String?,
+        val plainLyrics: String?,
+        val metadataEmbedded: Boolean,
+    )
+
+    // Split out of runDownloadJob so the coroutine state machine stays small enough for R8 slot allocation.
+    private suspend fun prepareFinalTrackMetadata(
+        audioFile: File,
+        initialDurationMs: Long,
+        initialAlbum: String?,
+        initialArtworkUrl: String?,
+        shouldDownloadLyrics: Boolean,
+        awaitLyrics: suspend () -> LyricsResult?,
+        awaitArtworkFallback: suspend () -> String?,
+        cancelArtworkFallback: () -> Unit,
+        finalTitle: String,
+        finalArtist: String,
+        preloadedBestMatch: YouTubeMusicTrack?,
+        resolvedYtVideoId: String?,
+        year: String?,
+    ): PreparedTrackMetadata {
+        var durationMs = initialDurationMs
+        var resolvedAlbum = initialAlbum
+        val durationRetriever = android.media.MediaMetadataRetriever()
+        try {
+            durationRetriever.setDataSource(audioFile.absolutePath)
+            val durStr = durationRetriever.extractMetadata(android.media.MediaMetadataRetriever.METADATA_KEY_DURATION)
+            durStr?.toLongOrNull()?.takeIf { it > 0 }?.let { durationMs = it }
+            if (resolvedAlbum.isNullOrBlank()) {
+                resolvedAlbum = durationRetriever.extractMetadata(android.media.MediaMetadataRetriever.METADATA_KEY_ALBUM)
+                    ?.takeIf(String::isNotBlank)
+            }
+        } catch (_: Exception) {
+        } finally {
+            runCatching { durationRetriever.release() }
+        }
+
+        var hasLyrics = false
+        var syncedLyrics: String? = null
+        var plainLyrics: String? = null
+
+        if (shouldDownloadLyrics) {
+            var lyricsRecord = awaitLyrics()
+            if (lyricsRecord !is LyricsResult.Success && durationMs > 0) {
+                lyricsRecord = runCatching {
+                    lyricsRepository.getLyrics(
+                        title = finalTitle,
+                        artist = finalArtist,
+                        album = resolvedAlbum,
+                        durationSeconds = (durationMs / 1000).toInt(),
+                    )
+                }.getOrNull()
+            }
+
+            if (lyricsRecord is LyricsResult.Success) {
+                syncedLyrics = lyricsRecord.lines.takeIf { lyricsRecord.isSynced && it.isNotEmpty() }
+                    ?.joinToString("\n") { line ->
+                        val timeMs = line.timeMs.coerceAtLeast(0L)
+                        String.format(
+                            java.util.Locale.ROOT,
+                            "[%02d:%02d.%02d]%s",
+                            timeMs / 60_000,
+                            timeMs / 1_000 % 60,
+                            timeMs / 10 % 100,
+                            line.text,
+                        )
+                    }
+                plainLyrics = lyricsRecord.plainLyrics?.takeIf(String::isNotBlank)
+                    ?: lyricsRecord.lines.takeIf { it.isNotEmpty() }?.joinToString("\n") { it.text }
+                hasLyrics = !(syncedLyrics.isNullOrBlank() && plainLyrics.isNullOrBlank())
+            }
+        }
+
+        var resolvedArtworkUrl = initialArtworkUrl
+        if (resolvedArtworkUrl == null) {
+            resolvedArtworkUrl = runCatching { awaitArtworkFallback() }.getOrNull()
+        } else {
+            cancelArtworkFallback()
+        }
+        if (resolvedArtworkUrl == null) {
+            val ytMusicThumb = preloadedBestMatch?.artworkUrl?.takeIf {
+                ArtworkNormalizer.isRealImage(it) && ArtworkNormalizer.isYtMusicThumbnail(it)
+            }
+            resolvedArtworkUrl = ytMusicThumb
+                ?: preloadedBestMatch?.artworkUrl?.takeIf { ArtworkNormalizer.isRealImage(it) }
+                ?: resolvedYtVideoId?.takeIf { it.isNotBlank() }?.let { "https://i.ytimg.com/vi/$it/hqdefault.jpg" }
+        }
+
+        val metadataEmbedded = audioTagWriter.embedMetadata(
+            audioFile = audioFile,
+            title = finalTitle,
+            artist = finalArtist,
+            album = resolvedAlbum,
+            artworkUrl = resolvedArtworkUrl,
+            artworkFallbackUrl = preloadedBestMatch?.artworkUrl,
+            lyrics = if (shouldDownloadLyrics) (syncedLyrics ?: plainLyrics) else null,
+            year = year,
+        )
+        if (!metadataEmbedded) {
+            android.util.Log.w("TrackDownloadManager", "Could not safely embed audio metadata; preserving audio file")
+        }
+
+        return PreparedTrackMetadata(
+            durationMs = durationMs,
+            album = resolvedAlbum,
+            artworkUrl = resolvedArtworkUrl,
+            hasLyrics = hasLyrics,
+            syncedLyrics = syncedLyrics,
+            plainLyrics = plainLyrics,
+            metadataEmbedded = metadataEmbedded,
+        )
+    }
+
+    private suspend fun persistCompletedDownload(
+        key: String,
+        finalKey: String,
+        finalTitle: String,
+        finalArtist: String,
+        resolvedAlbum: String?,
+        resolvedArtworkUrl: String?,
+        finalPath: String,
+        mediaStoreUri: Uri?,
+        fileSizeBytes: Long,
+        dirName: String,
+        subpath: String,
+        customTreeUri: Uri?,
+        formatBadge: String,
+        durationMs: Long,
+        isLossless: Boolean,
+        shouldDownloadLyrics: Boolean,
+        hasLyrics: Boolean,
+        syncedLyrics: String?,
+        plainLyrics: String?,
+        metadataEmbedded: Boolean,
+        moduleDescriptor: SegmentedStreamDescriptor?,
+        transcodedFlac: File?,
+        moduleClear: Boolean,
+        awaitModuleLicense: suspend () -> OfflineKeys?,
+        bytesReadTotal: Long,
+        totalBytesRecorded: Long,
+        notifId: Int,
+    ) {
+        ensureDownloadStillAllowed()
+        var lrcPath: String? = null
+        if (shouldDownloadLyrics) {
+            val lyricsText = syncedLyrics ?: plainLyrics
+            if (!lyricsText.isNullOrBlank()) {
+                val lrcFilename = sanitizeFilename("$finalArtist - $finalTitle") + ".lrc"
+                lrcPath = writePublicCompanionFile(lrcFilename, lyricsText, "text/plain", dirName, subpath, customTreeUri)
+            }
+        }
+
+        val entity = DownloadedTrackEntity(
+            trackKey = finalKey,
+            title = finalTitle,
+            artist = finalArtist,
+            album = resolvedAlbum.orEmpty(),
+            artworkUrl = resolvedArtworkUrl,
+            filePath = finalPath,
+            mediaStoreUri = mediaStoreUri?.toString(),
+            fileSizeBytes = fileSizeBytes,
+            formatBadge = formatBadge,
+            durationMs = durationMs,
+            isLossless = isLossless,
+            hasLyrics = hasLyrics,
+            syncedLyrics = syncedLyrics,
+            plainLyrics = plainLyrics,
+            lrcFilePath = lrcPath,
+            downloadedAtMillis = System.currentTimeMillis(),
+        )
+        downloadedTrackDao.insert(entity)
+        unhideFromHistory(entity)
+
+        val drm = moduleDescriptor?.drm
+        if (moduleDescriptor != null && drm != null && transcodedFlac == null && !moduleClear) {
+            val keys = try {
+                awaitModuleLicense()
+            } catch (_: Exception) {
+                null
+            } ?: throw IOException("Offline license refused by provider; retry while online")
+            val withKeys = moduleDescriptor.copy(drm = drm.copy(keySetIdB64 = keys.keySetIdB64))
+            moduleManager.writeOfflineSidecar(
+                finalTitle,
+                finalArtist,
+                OfflineSidecar(
+                    descriptorJson = moduleManager.encodeDescriptor(withKeys),
+                    keySetIdB64 = keys.keySetIdB64,
+                    licenseUrl = drm.licenseUrl,
+                    licenseExpiresAtMs = keys.licenseExpiresAtMs,
+                    audioFilePath = finalPath,
+                    mediaStoreUri = mediaStoreUri?.toString().orEmpty(),
+                    bytes = fileSizeBytes,
+                    downloadedAtMs = System.currentTimeMillis(),
+                ),
+            )
+        }
+
+        updateProgress(
+            DownloadProgress(
+                key = key,
+                title = finalTitle,
+                artist = finalArtist,
+                progressPercent = 100,
+                bytesDownloaded = bytesReadTotal,
+                totalBytes = if (totalBytesRecorded > 0) totalBytesRecorded else bytesReadTotal,
+                formatBadge = formatBadge,
+                isFinished = true,
+            ),
+        )
+
+        val missingExtras = buildList {
+            if (shouldDownloadLyrics && !hasLyrics) add("no lyrics")
+            if (resolvedArtworkUrl == null) add("no art")
+            if (!metadataEmbedded) add("untagged")
+        }
+        if (missingExtras.isNotEmpty()) {
+            android.util.Log.w(
+                "TrackDownloadManager",
+                "Download complete with missing extras for $finalTitle by $finalArtist: ${missingExtras.joinToString()}",
+            )
+        }
+        val completedBadge = if (missingExtras.isEmpty()) {
+            formatBadge
+        } else {
+            "$formatBadge • ${missingExtras.joinToString(" + ")}"
+        }
+        runCatching { showCompletedNotification(notifId, finalTitle, finalArtist, completedBadge) }
     }
 
     private data class ResolvedDownloadMeta(

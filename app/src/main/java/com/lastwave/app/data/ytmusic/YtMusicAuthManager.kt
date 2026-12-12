@@ -143,11 +143,11 @@ class YtMusicAuthManager @Inject constructor(
      * updates the connection in preferences automatically.
      * Returns true if fresh cookies were found and saved.
      */
-    suspend fun refreshCookiesFromCookieManager(): Boolean {
+    suspend fun refreshCookiesFromCookieManager(): Boolean = withContext(Dispatchers.IO) {
         val current = connection.value
-        if (!current.isConnected) return false
+        if (!current.isConnected) return@withContext false
 
-        return try {
+        try {
             val cm = CookieManager.getInstance()
             cm.flush()
             val domains = listOf(
@@ -158,13 +158,13 @@ class YtMusicAuthManager @Inject constructor(
             )
             val combined = domains.mapNotNull { cm.getCookie(it)?.takeIf(String::isNotBlank) }
                 .joinToString("; ")
-            if (combined.isBlank()) return false
+            if (combined.isBlank()) return@withContext false
             val cookies = parseCookieHeader(combined)
             val hasSapisid = cookies.containsKey("SAPISID") || cookies.containsKey(COOKIE_SAPISID_PRIMARY) || cookies.containsKey("APISID")
             val hasSid = cookies.containsKey("SID") || cookies.containsKey("__Secure-3PSID")
-            if (!hasSapisid || !hasSid) return false
+            if (!hasSapisid || !hasSid) return@withContext false
 
-            if (current.cookies == cookies) return false
+            if (current.cookies == cookies) return@withContext false
 
             preferences.saveConnection(
                 cookies = cookies,

@@ -949,10 +949,10 @@ private fun buildHighlightedSuggestion(
 ): AnnotatedString {
     val q = query.trim()
     if (q.isEmpty()) return AnnotatedString(suggestion)
-    val lowerSug = suggestion.lowercase()
-    val lowerQ = q.lowercase()
-    val idx = lowerSug.indexOf(lowerQ)
-    if (idx < 0) return AnnotatedString(suggestion)
+    val idx = suggestion.indexOf(q, ignoreCase = true)
+    if (idx < 0 || idx >= suggestion.length) return AnnotatedString(suggestion)
+    // Unicode case-folding can change code-unit length, so clamp the match end.
+    val matchEnd = (idx + q.length).coerceAtMost(suggestion.length)
 
     return buildAnnotatedString {
         if (idx > 0) {
@@ -961,11 +961,11 @@ private fun buildHighlightedSuggestion(
             }
         }
         withStyle(SpanStyle(color = highlightColor, fontWeight = FontWeight.Bold)) {
-            append(suggestion.substring(idx, idx + q.length))
+            append(suggestion.substring(idx, matchEnd))
         }
-        if (idx + q.length < suggestion.length) {
+        if (matchEnd < suggestion.length) {
             withStyle(SpanStyle(color = baseColor, fontWeight = FontWeight.SemiBold)) {
-                append(suggestion.substring(idx + q.length))
+                append(suggestion.substring(matchEnd))
             }
         }
     }

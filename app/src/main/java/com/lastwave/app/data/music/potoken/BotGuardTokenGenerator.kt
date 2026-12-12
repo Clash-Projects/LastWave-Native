@@ -8,6 +8,7 @@ import android.os.Looper
 import android.util.Log
 import android.util.LruCache
 import android.webkit.JavascriptInterface
+import android.webkit.WebSettings
 import android.webkit.WebView
 import android.webkit.WebViewClient
 import androidx.annotation.MainThread
@@ -24,6 +25,7 @@ import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
 import kotlinx.coroutines.withContext
 import kotlinx.coroutines.withTimeoutOrNull
+import kotlinx.coroutines.yield
 import okhttp3.MediaType.Companion.toMediaType
 import okhttp3.OkHttpClient
 import okhttp3.Request
@@ -489,40 +491,57 @@ object BotGuardTokenGenerator {
             "\""
 
         companion object {
+            @Volatile
+            private var webViewProviderPreloaded = false
+
             @SuppressLint("SetJavaScriptEnabled")
-            suspend fun create(context: Context): BotGuardEngine = withContext(Dispatchers.Main) {
-                val readyDeferred = CompletableDeferred<BotGuardEngine>()
-                val webView = WebView(context.applicationContext).apply {
-                    settings.javaScriptEnabled = true
-                    settings.domStorageEnabled = true
-                    // The same browser identity the jnn requests present.
-                    settings.userAgentString = DESKTOP_USER_AGENT
-                }
-                val engine = BotGuardEngine(webView, readyDeferred)
-                webView.webViewClient = object : WebViewClient() {
-                    // Returning true keeps the app alive when the headless
-                    // renderer dies (crash or low-memory kill); the default
-                    // (false) makes the framework kill the whole process.
-                    override fun onRenderProcessGone(
-                        view: WebView?,
-                        detail: android.webkit.RenderProcessGoneDetail?,
-                    ): Boolean {
-                        runCatching { engine.onRendererGone() }
-                        return true
+            suspend fun create(context: Context): BotGuardEngine {
+                val appCtx = context.applicationContext
+                if (!webViewProviderPreloaded) {
+                    // Load WebView APK/classes/native library on IO before entering Main
+                    // so first-time WebView construction does not stall the UI thread (LASTWAVE-ANDROID-D).
+                    withContext(Dispatchers.IO) {
+                        runCatching { WebSettings.getDefaultUserAgent(appCtx) }
                     }
+                    webViewProviderPreloaded = true
                 }
-                webView.addJavascriptInterface(engine, JS_BRIDGE)
-                engine.startBootstrap()
-                try {
-                    readyDeferred.await()
-                } catch (t: Throwable) {
-                    // Bootstrap is wrapped in caller-side withTimeoutOrNull — on
-                    // timeout/cancellation the coroutine aborts HERE, and without
-                    // this cleanup the freshly created WebView (a full rendering
-                    // pipeline) leaked every single time. Repeated timeouts during
-                    // slow-network periods compounded into real memory pressure.
-                    engine.close()
-                    throw t
+                return withContext(Dispatchers.Main) {
+                    val readyDeferred = CompletableDeferred<BotGuardEngine>()
+                    val webView = WebView(appCtx)
+                    val engine = BotGuardEngine(webView, readyDeferred)
+                    try {
+                        yield()
+                        webView.settings.apply {
+                            javaScriptEnabled = true
+                            domStorageEnabled = true
+                            // The same browser identity the jnn requests present.
+                            userAgentString = DESKTOP_USER_AGENT
+                        }
+                        webView.webViewClient = object : WebViewClient() {
+                            // Returning true keeps the app alive when the headless
+                            // renderer dies (crash or low-memory kill); the default
+                            // (false) makes the framework kill the whole process.
+                            override fun onRenderProcessGone(
+                                view: WebView?,
+                                detail: android.webkit.RenderProcessGoneDetail?,
+                            ): Boolean {
+                                runCatching { engine.onRendererGone() }
+                                return true
+                            }
+                        }
+                        webView.addJavascriptInterface(engine, JS_BRIDGE)
+                        yield()
+                        engine.startBootstrap()
+                        readyDeferred.await()
+                    } catch (t: Throwable) {
+                        // Bootstrap is wrapped in caller-side withTimeoutOrNull — on
+                        // timeout/cancellation the coroutine aborts HERE, and without
+                        // this cleanup the freshly created WebView (a full rendering
+                        // pipeline) leaked every single time. Repeated timeouts during
+                        // slow-network periods compounded into real memory pressure.
+                        engine.close()
+                        throw t
+                    }
                 }
             }
         }
