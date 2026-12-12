@@ -67,7 +67,7 @@ jobs:
             grep -Eq '^OK \([1-9][0-9]* tests?\)' instrumentation.txt
       - name: Capture emulator logs
         if: always()
-        run: adb logcat -d -v threadtime > logcat.txt || true
+        run: timeout 15s adb logcat -d -v threadtime > logcat.txt || true
       - uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9
         if: always()
         with:
