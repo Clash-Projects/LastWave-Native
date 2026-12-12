@@ -520,8 +520,9 @@ fun SettingsScreen(
     val ytChannels by viewModel.ytChannels.collectAsStateWithLifecycle()
     val ytChannelsLoading by viewModel.ytChannelsLoading.collectAsStateWithLifecycle()
     val spotifyConnected by viewModel.spotifyConnected.collectAsStateWithLifecycle()
-    val usbExclusiveEnabled by viewModel.usbExclusiveEnabled.collectAsStateWithLifecycle()
-    val showUsbBuffer = usbExclusiveEnabled &&
+    val bitPerfectDriver by viewModel.bitPerfectDriver.collectAsStateWithLifecycle()
+    val showUsbBuffer = misc.isBitPerfectEnabled &&
+        bitPerfectDriver == com.lastwave.app.playback.usb.UsbBitPerfectDriver.USB_DEVFS &&
         android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.Q
     val usbBufferDurationMs by viewModel.usbBufferDurationMs.collectAsStateWithLifecycle()
     val internalDirectEnabled by viewModel.internalDirectEnabled.collectAsStateWithLifecycle()
@@ -580,6 +581,8 @@ fun SettingsScreen(
     var showTranslationLanguageDialog by remember { mutableStateOf(false) }
     var showLoudnessDialog by remember { mutableStateOf(false) }
     var showUsbBufferDialog by rememberSaveable(showUsbBuffer) { mutableStateOf(false) }
+    var showBitPerfectDriverDialog by remember { mutableStateOf(false) }
+    var pendingEnableBitPerfect by remember { mutableStateOf(false) }
     var showDsdOutputModeDialog by remember { mutableStateOf(false) }
     var showUsbVolumeModeDialog by remember { mutableStateOf(false) }
     var showSyncPlaylistsSheet by remember { mutableStateOf(false) }
@@ -1206,19 +1209,6 @@ fun SettingsScreen(
                         }
                         add { position ->
                             SettingsToggleCard(
-                                icon = Icons.AutoMirrored.Rounded.VolumeOff,
-                                iconContainer = MaterialTheme.colorScheme.tertiaryContainer,
-                                iconTint = MaterialTheme.colorScheme.onTertiaryContainer,
-                                title = stringResource(R.string.settings_pause_on_zero_volume),
-                                subtitle = stringResource(R.string.settings_pause_on_zero_volume_desc),
-                                checked = misc.pauseOnZeroVolume,
-                                onCheckedChange = viewModel::setPauseOnZeroVolume,
-                                position = position,
-                                isHighlighted = (highlightedSettingId == "audio.pause_on_zero_volume"),
-                            )
-                        }
-                        add { position ->
-                            SettingsToggleCard(
                                 icon = Icons.Filled.Shuffle,
                                 iconContainer = MaterialTheme.colorScheme.tertiaryContainer,
                                 iconTint = MaterialTheme.colorScheme.onTertiaryContainer,
@@ -1326,30 +1316,44 @@ fun SettingsScreen(
                                 iconContainer = MaterialTheme.colorScheme.primaryContainer,
                                 iconTint = MaterialTheme.colorScheme.onPrimaryContainer,
                                 title = stringResource(R.string.settings_bit_perfect),
-                                subtitle = if (misc.isBitPerfectEnabled) {
-                                    stringResource(R.string.settings_bit_perfect_on_detail)
-                                } else {
-                                    stringResource(R.string.settings_bit_perfect_off_detail)
+                                subtitle = when {
+                                    !misc.isBitPerfectEnabled ->
+                                        stringResource(R.string.settings_bit_perfect_off_detail)
+                                    bitPerfectDriver == com.lastwave.app.playback.usb.UsbBitPerfectDriver.USB_DEVFS ->
+                                        stringResource(R.string.settings_bit_perfect_on_usb_exclusive)
+                                    else ->
+                                        stringResource(R.string.settings_bit_perfect_on_detail)
                                 },
                                 checked = misc.isBitPerfectEnabled,
-                                onCheckedChange = viewModel::setBitPerfectEnabled,
+                                onCheckedChange = { enabled ->
+                                    if (enabled && android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.Q) {
+                                        pendingEnableBitPerfect = true
+                                        showBitPerfectDriverDialog = true
+                                    } else {
+                                        viewModel.setBitPerfectEnabled(enabled)
+                                    }
+                                },
                                 position = position,
                                 isHighlighted = (highlightedSettingId == "audio.bit_perfect"),
                             )
-                            1 -> SettingsToggleCard(
+                            1 -> SettingsActionCard(
                                 icon = Icons.Rounded.Usb,
                                 iconContainer = MaterialTheme.colorScheme.primaryContainer,
                                 iconTint = MaterialTheme.colorScheme.onPrimaryContainer,
-                                title = stringResource(R.string.set_usb_title),
+                                title = stringResource(R.string.set_usb_driver_title),
                                 subtitle = if (android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.Q) {
                                     stringResource(R.string.set_usb_old)
-                                } else if (usbExclusiveEnabled || misc.isBitPerfectEnabled) {
-                                    stringResource(R.string.set_usb_on)
                                 } else {
-                                    stringResource(R.string.set_usb_off)
+                                    textContext.getString(R.string.set_clarity_row, bitPerfectDriver.title, bitPerfectDriver.subtitle)
                                 },
-                                checked = usbExclusiveEnabled,
-                                onCheckedChange = viewModel::setUsbExclusiveEnabled,
+                                onClick = {
+                                    if (android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.Q) {
+                                        viewModel.showToast(textContext.getString(R.string.toast_usb_old))
+                                    } else {
+                                        pendingEnableBitPerfect = false
+                                        showBitPerfectDriverDialog = true
+                                    }
+                                },
                                 position = position,
                                 isHighlighted = (highlightedSettingId == "audio.usb_exclusive"),
                             )
@@ -3399,6 +3403,25 @@ fun SettingsScreen(
                 showDsdOutputModeDialog = false
             },
             onDismiss = { showDsdOutputModeDialog = false },
+        )
+    }
+
+    if (showBitPerfectDriverDialog) {
+        BitPerfectDriverDialog(
+            current = bitPerfectDriver,
+            onSelect = { driver ->
+                if (pendingEnableBitPerfect) {
+                    viewModel.enableBitPerfectWithDriver(driver)
+                } else {
+                    viewModel.setBitPerfectDriver(driver)
+                }
+                pendingEnableBitPerfect = false
+                showBitPerfectDriverDialog = false
+            },
+            onDismiss = {
+                pendingEnableBitPerfect = false
+                showBitPerfectDriverDialog = false
+            },
         )
     }
 

@@ -101,7 +101,8 @@ class YouTubePlaybackRequestTest {
     }
 
     @Test fun visionOsIsFirstInFastOrderAndOggVorbisAreRejected() {
-        assertEquals("VISIONOS", DIRECT_FAST_CLIENT_ORDER.first())
+        // visionOS direct only; everything else is InnerTubeX's job.
+        assertEquals(listOf("VISIONOS", "VISIONOS_1_02"), DIRECT_FAST_CLIENT_ORDER)
         val api = InnerTubeMusicApi(
             http = mockk(relaxed = true),
             innerTubeXExtractor = mockk(relaxed = true),

@@ -94,25 +94,27 @@ class UsbDacMonitor @Inject constructor(
     }
 
     init {
-        runCatching {
-            ContextCompat.registerReceiver(
-                context,
-                receiver,
-                IntentFilter().apply {
-                    addAction(UsbManager.ACTION_USB_DEVICE_ATTACHED)
-                    addAction(UsbManager.ACTION_USB_DEVICE_DETACHED)
-                    addAction(ACTION_USB_PERMISSION)
-                },
-                ContextCompat.RECEIVER_NOT_EXPORTED,
-            )
+        applicationScope.launch(kotlinx.coroutines.Dispatchers.IO) {
+            runCatching {
+                ContextCompat.registerReceiver(
+                    context,
+                    receiver,
+                    IntentFilter().apply {
+                        addAction(UsbManager.ACTION_USB_DEVICE_ATTACHED)
+                        addAction(UsbManager.ACTION_USB_DEVICE_DETACHED)
+                        addAction(ACTION_USB_PERMISSION)
+                    },
+                    ContextCompat.RECEIVER_NOT_EXPORTED,
+                )
+            }
+            runCatching {
+                audioManager?.registerAudioDeviceCallback(
+                    deviceCallback,
+                    Handler(Looper.getMainLooper()),
+                )
+            }
+            refresh()
         }
-        runCatching {
-            audioManager?.registerAudioDeviceCallback(
-                deviceCallback,
-                Handler(Looper.getMainLooper()),
-            )
-        }
-        applicationScope.launch { refresh() }
     }
 
     fun setRouteRequested(requested: Boolean) {

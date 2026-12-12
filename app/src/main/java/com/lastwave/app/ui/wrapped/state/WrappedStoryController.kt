@@ -3,6 +3,8 @@ package com.lastwave.app.ui.wrapped.state
 import androidx.compose.runtime.Immutable
 
 object WrappedStoryTiming {
+    const val INTRO_INDEX = -1
+
     /** Per-card display durations (ms), inclusive of each card's entrance reveal. */
     val defaultDurationsMs: List<Long> = listOf(
         8_000L, // 01 — Opening
@@ -65,7 +67,7 @@ class WrappedStoryStateMachine(
     private val slideCount = durationsMs.size.coerceAtLeast(1)
 
     var state: WrappedStoryState = WrappedStoryState(
-        slideIndex = initialSlide.coerceIn(0, slideCount - 1),
+        slideIndex = initialSlide.coerceIn(WrappedStoryTiming.INTRO_INDEX, slideCount - 1),
         slideCount = slideCount,
         durationsMs = durationsMs,
     )
@@ -87,7 +89,7 @@ class WrappedStoryStateMachine(
         if (state.isPaused || deltaMs <= 0L) return
 
         val nextAmbient = state.ambientElapsedMs + deltaMs
-        if (state.isCompleted) {
+        if (state.isCompleted || state.slideIndex == WrappedStoryTiming.INTRO_INDEX) {
             state = state.copy(ambientElapsedMs = nextAmbient)
             return
         }

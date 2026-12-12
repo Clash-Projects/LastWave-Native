@@ -14,6 +14,7 @@ import com.lastwave.app.data.local.AppLanguage
 import com.lastwave.app.data.local.EqualizerSettings
 import com.lastwave.app.data.local.MiscSettings
 import com.lastwave.app.data.local.SeekbarStyle
+import com.lastwave.app.playback.usb.UsbBitPerfectDriver
 import com.lastwave.app.playback.usb.UsbExclusivePrefs
 import com.lastwave.app.playback.haptics.MusicHapticsConfig
 import com.lastwave.app.playback.haptics.MusicHapticsEngineMode
@@ -143,6 +144,9 @@ class SettingsViewModel @Inject constructor(
     val connectedWatches get() = phoneWearableBridge.get().connectedWatches
     val watchSyncedPlaylistIds by lazy {
         settingsPreferences.watchSyncedPlaylistIds.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), emptySet())
+    }
+    val watchSyncedPlaylistIdsSelection by lazy {
+        settingsPreferences.watchSyncedPlaylistIdsSelection.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), null)
     }
     private val _availableWatchPlaylists = MutableStateFlow<List<com.lastwave.core.sync.WearPlaylistItem>>(emptyList())
     val availableWatchPlaylists = _availableWatchPlaylists.asStateFlow()
@@ -673,7 +677,6 @@ class SettingsViewModel @Inject constructor(
                 // Enabling DSP clarity disables Bit-Perfect mode
                 settingsPreferences.setBitPerfectEnabled(false)
                 applyNativeAudio { it.setBitPerfect(false) }
-                UsbExclusivePrefs.setEnabled(context, false)
             }
         }
     }
@@ -681,9 +684,9 @@ class SettingsViewModel @Inject constructor(
         launchSettingsAction("update Bit-Perfect mode") {
             applyNativeAudio { it.setBitPerfect(enabled) }
             settingsPreferences.setBitPerfectEnabled(enabled)
-            UsbExclusivePrefs.setEnabled(context, enabled)
             if (enabled) {
-                // When Bit-Perfect is turned on, automatically turn off Studio Master Clarity
+                // Keep the selected USB driver preference intact; usbdevfs is the default
+                // and Android 14+ Bit-Perfect Mixer stays available as an explicit choice.
                 settingsPreferences.setStudioMasterClarity(false)
                 applyNativeAudio { it.setStudioMasterClarity(false) }
             }
@@ -770,18 +773,56 @@ class SettingsViewModel @Inject constructor(
         musicPlayer.hapticsController.triggerPreviewPulse(intensity)
     }
 
-    // ── USB exclusive output (direct DAC, default OFF) ──
+    // ── Bit-Perfect USB driver (Direct USB usbdevfs by default, or Android 14+ Mixer) ──
+
+    val bitPerfectDriver: StateFlow<UsbBitPerfectDriver> =
+        UsbExclusivePrefs.driverFlow(context)
+            .withSettingsFallback("Bit-Perfect USB driver", UsbBitPerfectDriver.USB_DEVFS)
+            .stateIn(viewModelScope, SettingsSharing, UsbBitPerfectDriver.USB_DEVFS)
 
     val usbExclusiveEnabled: StateFlow<Boolean> =
         UsbExclusivePrefs.enabledFlow(context)
-            .withSettingsFallback("USB exclusive output", false)
-            .stateIn(viewModelScope, SettingsSharing, false)
+            .withSettingsFallback("USB exclusive output", true)
+            .stateIn(viewModelScope, SettingsSharing, true)
 
     val usbBufferDurationMs = UsbExclusivePrefs.bufferDurationFlow(context)
         .stateIn(viewModelScope, SettingsSharing, UsbExclusivePrefs.DEFAULT_BUFFER_MS)
 
     fun setUsbBufferDuration(durationMs: Int) = launchSettingsAction("update USB buffer duration") {
         UsbExclusivePrefs.setBufferDuration(context, durationMs)
+    }
+
+    fun setBitPerfectDriver(driver: UsbBitPerfectDriver) = launchSettingsAction("update Bit-Perfect USB driver") {
+        if (driver == UsbBitPerfectDriver.USB_DEVFS &&
+            android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.Q
+        ) {
+            _uiState.update { it.copy(toastMessage = appContext.getString(com.lastwave.app.R.string.toast_usb_old)) }
+            return@launchSettingsAction
+        }
+        if (driver == UsbBitPerfectDriver.ANDROID_MIXER &&
+            android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.UPSIDE_DOWN_CAKE
+        ) {
+            _uiState.update { it.copy(toastMessage = appContext.getString(com.lastwave.app.R.string.toast_usb_android_mixer_old)) }
+            return@launchSettingsAction
+        }
+        UsbExclusivePrefs.setDriver(context, driver)
+    }
+
+    fun enableBitPerfectWithDriver(driver: UsbBitPerfectDriver) = launchSettingsAction("enable Bit-Perfect with driver") {
+        val selected = when {
+            driver == UsbBitPerfectDriver.ANDROID_MIXER &&
+                android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.UPSIDE_DOWN_CAKE ->
+                UsbBitPerfectDriver.USB_DEVFS
+            driver == UsbBitPerfectDriver.USB_DEVFS &&
+                android.os.Build.VERSION.SDK_INT < android.os.Build.VERSION_CODES.Q ->
+                UsbBitPerfectDriver.ANDROID_MIXER
+            else -> driver
+        }
+        UsbExclusivePrefs.setDriver(context, selected)
+        applyNativeAudio { it.setBitPerfect(true) }
+        settingsPreferences.setBitPerfectEnabled(true)
+        settingsPreferences.setStudioMasterClarity(false)
+        applyNativeAudio { it.setStudioMasterClarity(false) }
     }
 
     fun setUsbExclusiveEnabled(enabled: Boolean) = launchSettingsAction("update USB exclusive output") {
@@ -832,11 +873,6 @@ class SettingsViewModel @Inject constructor(
     fun setInternalDirectEnabled(enabled: Boolean) = launchSettingsAction("update internal direct output") {
         com.lastwave.app.playback.usb.InternalDirectPrefs.setEnabled(context, enabled)
         if (enabled) {
-            // Same contract as USB exclusive: Bit-Perfect is what turns the DSP off.
-            applyNativeAudio { it.setBitPerfect(true) }
-            settingsPreferences.setBitPerfectEnabled(true)
-            settingsPreferences.setStudioMasterClarity(false)
-            applyNativeAudio { it.setStudioMasterClarity(false) }
             _uiState.update {
                 it.copy(toastMessage = context.getString(com.lastwave.app.R.string.settings_internal_direct_enabled_toast))
             }
@@ -887,10 +923,6 @@ class SettingsViewModel @Inject constructor(
     fun setStopPlaybackOnTaskRemoved(enabled: Boolean) =
         launchSettingsAction("update stop playback on recents setting") {
             settingsPreferences.setStopPlaybackOnTaskRemoved(enabled)
-        }
-    fun setPauseOnZeroVolume(enabled: Boolean) =
-        launchSettingsAction("update pause on zero volume setting") {
-            settingsPreferences.setPauseOnZeroVolume(enabled)
         }
     val persistentShuffle: StateFlow<Boolean> = settingsPreferences.settings
         .map { it.persistentShuffle }
@@ -1332,8 +1364,24 @@ class SettingsViewModel @Inject constructor(
         sb.appendLine(readCrashReports())
         sb.appendLine("---- startup trail (how far the last launches got) ----")
         sb.appendLine(runCatching { com.lastwave.app.StartupTrail.readTail(context) }.getOrDefault("(startup trail unavailable)"))
-        sb.appendLine("---- logcat (this process) ----")
-        sb.append(readOwnLogcat())
+        // Kept in memory for the whole process, unlike the phone's small logcat buffer,
+        // so a mid-song stop/reload still shows here minutes later.
+        sb.appendLine("---- playback journal (stalls, errors, re-resolves, stream swaps) ----")
+        sb.appendLine(
+            com.lastwave.app.playback.PlaybackDiagnostics.snapshot().joinToString("\n").ifBlank { "(no playback events)" },
+        )
+        val recorded = com.lastwave.app.diagnostics.LogcatRecorder.files(context)
+        if (recorded.isEmpty()) {
+            sb.appendLine("---- logcat (this process) ----")
+            sb.append(readOwnLogcat())
+        } else {
+            // Recorded continuously, so nothing has rotated out of the phone's small buffer.
+            sb.appendLine("---- logcat (recorded continuously, oldest first, earlier launches included) ----")
+            recorded.forEach { file ->
+                sb.appendLine("=== ${file.name} ===")
+                sb.appendLine(runCatching { file.readText(Charsets.UTF_8) }.getOrElse { "(unreadable: ${it.message})" })
+            }
+        }
         sb.appendLine("---- end ----")
         sb.toString()
     }

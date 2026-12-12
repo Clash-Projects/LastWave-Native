@@ -113,8 +113,63 @@ class JioSaavnRelaxedMatchingRegressionTest {
             candidateAlbum = "Jungle Rules (Deluxe)",
             expectedAlbum = "Jungle Rules",
             expectedDurationSeconds = 233,
-            candidateDurationSeconds = 267,
+            candidateDurationSeconds = 240,
         )
-        assertNotNull("Moderate metadata/duration differences should not block playback", score)
+        assertNotNull("Small metadata/duration differences should not block playback", score)
+    }
+}
+
+/** A wrong JioSaavn song is worse than none: a miss just plays from YouTube. */
+class JioSaavnStrictMatchingTest {
+    private fun score(
+        title: String,
+        artist: String = "Arijit Singh",
+        candidateTitle: String = title,
+        candidateArtist: String = "Arijit Singh",
+        duration: Int? = 262,
+        candidateDuration: Int? = 262,
+    ) = scoreJioSaavnMatch(title, artist, candidateTitle, candidateArtist, "", null, duration, candidateDuration)
+
+    @Test
+    fun rejectsADifferentSongThatSharesWordsAndArtist() {
+        assertNull(score("Tum Hi Ho", candidateTitle = "Tum Ho"))
+        assertNull(score("Tum Hi Ho", candidateTitle = "Tum Hi Ho Mashup Medley"))
+    }
+
+    @Test
+    fun rejectsOnlyASharedSurname() {
+        assertNull(score("Kesariya", candidateArtist = "Sukhwinder Singh"))
+    }
+
+    @Test
+    fun rejectsADurationGapOverFifteenSeconds() {
+        assertNull(score("Kesariya", candidateDuration = 280))
+    }
+
+    @Test
+    fun acceptsFromSuffixFeatCreditsAndArtistLists() {
+        assertNotNull(score("Kesariya", candidateTitle = "Kesariya (From \"Brahmastra\")"))
+        assertNotNull(score("Kesariya - From \"Brahmastra\"", candidateTitle = "Kesariya"))
+        assertNotNull(score("Kesariya feat. Amitabh Bhattacharya", candidateTitle = "Kesariya"))
+        assertNotNull(score("Kesariya", artist = "Pritam, Arijit Singh", candidateArtist = "Arijit Singh, Amitabh Bhattacharya"))
+        assertNotNull(score("Kesariya", duration = null))
+    }
+
+    @Test
+    fun artistSeparatorsNeedWordBoundaries() {
+        // "x" inside "Alex" must not split the name into "Ale" and "".
+        assertNotNull(score("Song", artist = "Alex Warren", candidateArtist = "Alex Warren"))
+    }
+
+    @Test
+    fun oneLetterTitlesAreNotInterchangeable() {
+        assertNull(score("i", artist = "Kendrick Lamar", candidateTitle = "u", candidateArtist = "Kendrick Lamar", duration = null))
+        assertNotNull(score("i", artist = "Kendrick Lamar", candidateTitle = "i", candidateArtist = "Kendrick Lamar", duration = null))
+    }
+
+    @Test
+    fun aRequestedVersionNeverFallsBackToTheStudioCut() {
+        assertNull(score("Kesariya (Live)", candidateTitle = "Kesariya"))
+        assertNotNull(score("Kesariya (Live)", candidateTitle = "Kesariya - Live"))
     }
 }

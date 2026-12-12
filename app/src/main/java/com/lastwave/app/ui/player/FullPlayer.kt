@@ -93,6 +93,10 @@ import androidx.compose.foundation.gestures.scrollBy
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.input.nestedscroll.NestedScrollConnection
+import androidx.compose.ui.input.nestedscroll.NestedScrollSource
+import androidx.compose.ui.input.nestedscroll.nestedScroll
+import androidx.compose.ui.unit.Velocity
 import androidx.compose.ui.layout.layout
 import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.layout.positionInRoot
@@ -717,6 +721,14 @@ internal fun FullPlayer(
             surfaceContainerHigh = activePaletteScheme.surfaceContainerHigh,
             surfaceContainerHighest = activePaletteScheme.surfaceContainerHighest,
             surfaceTint = activePaletteScheme.primary,
+            // The palette is always dark: taking its surfaces without its content colours
+            // left light-theme near-black text on dark menus (track sheet in light mode).
+            surface = activePaletteScheme.surface,
+            onSurface = activePaletteScheme.onSurface,
+            surfaceVariant = activePaletteScheme.surfaceVariant,
+            onSurfaceVariant = activePaletteScheme.onSurfaceVariant,
+            outline = activePaletteScheme.outline,
+            outlineVariant = activePaletteScheme.outlineVariant,
         )
     }
     val solidSurface by animateColorAsState(
@@ -858,9 +870,10 @@ internal fun FullPlayer(
                 val playerHeight = size.height.coerceAtLeast(1f)
                 alpha = (1f - shownDismissY.coerceAtLeast(0f) / (playerHeight * 1.5f)).coerceIn(0.72f, 1f)
             }
-            // Lyrics too: its list claims vertical drags first, so swiping down
-            // anywhere else (art pane, empty state, controls) closes the player.
-            .playerVerticalSwipe(enabled = currentTab != FullPlayerTab.QUEUE)
+            // Lyrics & queue too: their lists claim vertical drags first, so swiping
+            // down anywhere else (top header, art pane, empty state, controls)
+            // navigates back / closes the player.
+            .playerVerticalSwipe(enabled = true)
             .pointerInput(track.videoId, track.title, currentTab) {
                 awaitEachGesture {
                     awaitFirstDown(requireUnconsumed = false)
@@ -920,7 +933,9 @@ internal fun FullPlayer(
                 } else null
             }
 
-            // Keep the moving fluid outside glass capture so beats do not re-blur every control.
+            // Glass needs the artwork beneath the scrims to retain its colours.
+            // Capture only backgrounds; controls and live video remain siblings.
+            Box(Modifier.matchParentSize().liquidGlassSource(if (fullGlass) playerBackdrop else null)) {
             if (!mediaBackgroundVisible && !isMonetBg && !isMonetColorsBg && !isSolidBg) {
                 FluidArtworkBackground(
                     track = track,
@@ -1011,8 +1026,6 @@ internal fun FullPlayer(
                     }
                 )
             }
-            // Capture static/song-tinted backdrops; live video stays outside this layer.
-            Box(Modifier.matchParentSize().liquidGlassSource(if (fullGlass) playerBackdrop else null)) {
             if (mediaBackgroundVisible) {
                 PlayerArtwork(
                     track = track,
@@ -1606,6 +1619,44 @@ internal fun FullPlayer(
                         }
 
                         FullPlayerTab.QUEUE -> {
+                            val queuePullDown = remember(swipeThreshold) {
+                                object : NestedScrollConnection {
+                                    override fun onPreScroll(available: Offset, source: NestedScrollSource): Offset {
+                                        if (source == NestedScrollSource.UserInput && available.y < 0f && dismissDragY > 0f) {
+                                            val next = (dismissDragY + available.y).coerceAtLeast(0f)
+                                            val consumedY = next - dismissDragY
+                                            dismissDragY = next
+                                            return Offset(0f, consumedY)
+                                        }
+                                        return Offset.Zero
+                                    }
+
+                                    override fun onPostScroll(
+                                        consumed: Offset,
+                                        available: Offset,
+                                        source: NestedScrollSource,
+                                    ): Offset {
+                                        if (source == NestedScrollSource.UserInput && available.y > 0f) {
+                                            isDismissDragging = true
+                                            dismissDragY = (dismissDragY + available.y).coerceAtLeast(0f)
+                                            return Offset(0f, available.y)
+                                        }
+                                        return Offset.Zero
+                                    }
+
+                                    override suspend fun onPreFling(available: Velocity): Velocity {
+                                        if (dismissDragY > 0f) {
+                                            isDismissDragging = false
+                                            if (dismissDragY > swipeThreshold) {
+                                                onTabChange(FullPlayerTab.NOW_PLAYING)
+                                            }
+                                            dismissDragY = 0f
+                                            return available
+                                        }
+                                        return Velocity.Zero
+                                    }
+                                }
+                            }
                             PredictiveBackScreen(
                                 enabled = currentTab == FullPlayerTab.QUEUE,
                                 backgroundColor = Color.Transparent,
@@ -1617,6 +1668,7 @@ internal fun FullPlayer(
                                     bottomPadding = tabBottomInset,
                                     modifier = Modifier
                                         .fillMaxSize()
+                                        .nestedScroll(queuePullDown)
                                         .adaptiveContentWidth(maxWidth = if (isTabletLandscape) 960.dp else 720.dp)
                                         .padding(horizontal = 12.dp),
                                 )

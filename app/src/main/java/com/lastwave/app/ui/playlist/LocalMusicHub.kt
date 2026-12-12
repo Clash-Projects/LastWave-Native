@@ -691,7 +691,7 @@ fun LocalMusicHub(
                 item(key = "local_permission_banner") {
                     LocalPermissionCard(
                         onGrantPermission = { requestAutoScanWithPermission() },
-                        onPickFolder = { folderPicker.launch(null) },
+                        onPickFolder = { com.lastwave.app.ui.common.launchSafely(folderPicker, null, context) },
                     )
                 }
             }
@@ -987,7 +987,7 @@ fun LocalMusicHub(
                                 message = if (searchQuery.isNotBlank()) stringResource(R.string.local_empty_filtered)
                                 else stringResource(R.string.local_empty_tracks),
                                 primaryActionLabel = if (searchQuery.isBlank()) stringResource(R.string.local_choose_folder) else null,
-                                onPrimaryAction = if (searchQuery.isBlank()) { { folderPicker.launch(null) } } else null,
+                                onPrimaryAction = if (searchQuery.isBlank()) { { com.lastwave.app.ui.common.launchSafely(folderPicker, null, context) } } else null,
                             )
                         }
                     } else if (isGridView) {
@@ -1187,7 +1187,7 @@ fun LocalMusicHub(
                             horizontalArrangement = Arrangement.spacedBy(10.dp),
                         ) {
                             FilledTonalButton(
-                                onClick = { folderPicker.launch(null) },
+                                onClick = { com.lastwave.app.ui.common.launchSafely(folderPicker, null, context) },
                                 enabled = !runningImport,
                                 shape = ExpressivePillShape,
                                 modifier = Modifier.weight(1f),
@@ -1220,7 +1220,7 @@ fun LocalMusicHub(
                             LocalEmptyState(
                                 message = stringResource(R.string.local_no_folder),
                                 primaryActionLabel = stringResource(R.string.local_choose_folder),
-                                onPrimaryAction = { folderPicker.launch(null) },
+                                onPrimaryAction = { com.lastwave.app.ui.common.launchSafely(folderPicker, null, context) },
                             )
                         }
                     } else {

@@ -2,14 +2,11 @@ package com.lastwave.app.ui.wrapped.slides
 
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.*
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
@@ -50,7 +47,7 @@ fun FinalVerdictSlide(
     val displayAge = if (stats.isRealData) realAge?.displayedMusicAge else v.musicAge
     val hasCharacter = !stats.isRealData || (v.characterAvailable && v.characterName.isNotBlank())
 
-    SlideColumn(modifier) {
+    ScrollableSlideColumn(modifier) {
         Text(
             text = buildAnnotatedString {
                 append(v.openingPrefix)
@@ -71,10 +68,7 @@ fun FinalVerdictSlide(
                         textStyle = Xp.hero(if (displayAge >= 100) 92.sp else 116.sp, width = 78f),
                         color = p.fg,
                         animated = animated,
-                        durationMs = 1400,
                         delayMs = 400,
-                        staggerMs = 80,
-                        cellHeightFactor = 1.0f,
                         elapsedMsProvider = clock,
                     )
                     Text("YEARS", style = Xp.overline, color = p.accent)
@@ -99,7 +93,7 @@ fun FinalVerdictSlide(
                 CharacterPortrait(
                     stats = stats,
                     modifier = Modifier
-                        .size(148.dp)
+                        .weight(1.3f, fill = false).widthIn(max = 320.dp).aspectRatio(1f)
                         .pop(clock, animated, delayMs = 900L, fromScale = 0.6f)
                         .breathe(ambientElapsedMsProvider, ambientAnimated),
                 )

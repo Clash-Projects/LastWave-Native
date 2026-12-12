@@ -990,7 +990,7 @@ private fun ImportPeqDialog(
                         Text(stringResource(R.string.autoeq_import_clipboard), maxLines = 1, overflow = TextOverflow.Ellipsis)
                     }
                     OutlinedButton(
-                        onClick = { filePickerLauncher.launch("*/*") },
+                        onClick = { com.lastwave.app.ui.common.launchSafely(filePickerLauncher, "*/*", context) },
                         modifier = Modifier.weight(1f),
                     ) {
                         Icon(Icons.Rounded.FolderOpen, contentDescription = null, modifier = Modifier.size(16.dp))

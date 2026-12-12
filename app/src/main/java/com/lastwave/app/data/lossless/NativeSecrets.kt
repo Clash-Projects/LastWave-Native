@@ -24,6 +24,7 @@ class NativeSecrets @Inject constructor(
      */
     fun signAddonRequest(url: String, method: String): Pair<String, String>? {
         return try {
+            ensureLibraryLoaded()
             val res = nativeSignAddonRequest(context, url, method)
             if (res.isNullOrBlank() || !res.contains("|")) return null
             val parts = res.split("|", limit = 2)
@@ -35,10 +36,21 @@ class NativeSecrets @Inject constructor(
     }
 
     companion object {
-        init {
-            try {
-                System.loadLibrary("lastwave_audio")
-            } catch (_: Throwable) {
+        @Volatile
+        private var libraryLoadAttempted = false
+        private val loadLock = Any()
+
+        // Defer System.loadLibrary until first signing request on an IO thread so Hilt
+        // injection on MusicPlaybackService.onCreate never stalls the main thread.
+        private fun ensureLibraryLoaded() {
+            if (libraryLoadAttempted) return
+            synchronized(loadLock) {
+                if (libraryLoadAttempted) return
+                libraryLoadAttempted = true
+                try {
+                    System.loadLibrary("lastwave_audio")
+                } catch (_: Throwable) {
+                }
             }
         }
 

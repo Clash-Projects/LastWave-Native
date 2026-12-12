@@ -66,6 +66,7 @@ import androidx.compose.material.icons.rounded.QueuePlayNext
 import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Sell
 import androidx.compose.material.icons.rounded.Shuffle
+import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material.icons.rounded.SmartDisplay
 import androidx.compose.material.icons.rounded.ThumbDown
 import androidx.compose.material.icons.rounded.Timer
@@ -493,6 +494,7 @@ fun TrackContextMenuSheet(
     exploreGenreViewModel: ExploreGenreMenuViewModel = hiltViewModel(),
     downloadViewModel: DownloadMenuViewModel = hiltViewModel(),
     artistAlbumViewModel: ArtistAlbumMenuViewModel = hiltViewModel(),
+    trackLinkViewModel: TrackLinkViewModel = hiltViewModel(),
     exclusionViewModel: RecommendationExclusionMenuViewModel = hiltViewModel(),
 ) {
     val context = LocalContext.current
@@ -735,6 +737,7 @@ fun TrackContextMenuSheet(
                 downloadViewModel = downloadViewModel,
                 startMixViewModel = startMixViewModel,
                 artistAlbumViewModel = artistAlbumViewModel,
+                trackLinkViewModel = trackLinkViewModel,
                 exclusionViewModel = exclusionViewModel,
                 openDetails = { showDetailsSheet = true },
                 openJam = { showJamSheet = true },
@@ -765,6 +768,7 @@ fun TrackContextMenuSheet(
                 downloadViewModel = downloadViewModel,
                 startMixViewModel = startMixViewModel,
                 artistAlbumViewModel = artistAlbumViewModel,
+                trackLinkViewModel = trackLinkViewModel,
                 exclusionViewModel = exclusionViewModel,
                 openDetails = { showDetailsSheet = true },
                 openJam = { showJamSheet = true },
@@ -800,6 +804,7 @@ private fun ColumnScope.RedesignedTrackMenuContent(
     downloadViewModel: DownloadMenuViewModel,
     startMixViewModel: StartMixMenuViewModel,
     artistAlbumViewModel: ArtistAlbumMenuViewModel,
+    trackLinkViewModel: TrackLinkViewModel,
     exclusionViewModel: RecommendationExclusionMenuViewModel,
     openDetails: () -> Unit,
     openJam: () -> Unit,
@@ -981,6 +986,21 @@ private fun ColumnScope.RedesignedTrackMenuContent(
                             }
                         }
                     }
+                    add {
+                        MenuActionRow(
+                            icon = Icons.Rounded.Share,
+                            label = stringResource(R.string.common_share),
+                            enabled = !dismissing,
+                        ) {
+                            trackLinkViewModel.shareYouTubeLink(
+                                title = t.name,
+                                artist = t.artist,
+                                existingVideoId = playable.videoId,
+                                url = t.url ?: playable.playbackUrl,
+                            )
+                            dismissMenu()
+                        }
+                    }
                 }
                 MenuActionGrid(actions)
                 MenuActionGrid(maxColumns = 1, actions = buildList<@Composable () -> Unit> {
@@ -1081,6 +1101,7 @@ private fun ColumnScope.ClassicTrackMenuContent(
     downloadViewModel: DownloadMenuViewModel,
     startMixViewModel: StartMixMenuViewModel,
     artistAlbumViewModel: ArtistAlbumMenuViewModel,
+    trackLinkViewModel: TrackLinkViewModel,
     exclusionViewModel: RecommendationExclusionMenuViewModel,
     openDetails: () -> Unit,
     openJam: () -> Unit,
@@ -1145,6 +1166,22 @@ private fun ColumnScope.ClassicTrackMenuContent(
                         ) {
                             openSyncedVideo()
                         }
+                    }
+                }
+                add { pos ->
+                    ClassicMenuActionRow(
+                        icon = Icons.Rounded.Share,
+                        label = stringResource(R.string.common_share),
+                        position = pos,
+                        enabled = !dismissing,
+                    ) {
+                        trackLinkViewModel.shareYouTubeLink(
+                            title = t.name,
+                            artist = t.artist,
+                            existingVideoId = playable.videoId,
+                            url = t.url ?: playable.playbackUrl,
+                        )
+                        dismissMenu()
                     }
                 }
                 if (isLocalFile) {

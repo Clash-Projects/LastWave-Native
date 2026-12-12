@@ -316,18 +316,31 @@ private fun MiniLyricsText(
             }
         }
         if (vocal.isWordSynced) {
-            KaraokeVocal(
-                vocal = vocal,
-                lit = true,
-                currentPositionMs = currentPositionMs,
-                style = fittedStyle,
-                textAlign = textAlign,
-                emphasis = textColor.alpha,
-                glow = true,
-                motionScale = 0.75f,
-                completionMs = completionMs,
-                modifier = Modifier.fillMaxWidth(),
-            )
+            if (LocalLyricsStyleState.current.style == LyricsStyle.OLD) {
+                com.lastwave.app.ui.player.oldlyrics.KaraokeVocal(
+                    vocal = vocal,
+                    lit = true,
+                    currentPositionMs = currentPositionMs,
+                    style = fittedStyle,
+                    textAlign = textAlign,
+                    emphasis = textColor.alpha,
+                    glow = true,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            } else {
+                KaraokeVocal(
+                    vocal = vocal,
+                    lit = true,
+                    currentPositionMs = currentPositionMs,
+                    style = fittedStyle,
+                    textAlign = textAlign,
+                    emphasis = textColor.alpha,
+                    glow = true,
+                    motionScale = 0.75f,
+                    completionMs = completionMs,
+                    modifier = Modifier.fillMaxWidth(),
+                )
+            }
         } else {
             Text(
                 text = vocal.text,

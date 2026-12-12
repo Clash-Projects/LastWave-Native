@@ -61,11 +61,41 @@ class WearSmokeTest {
         } finally {
             InstrumentationRegistry.getInstrumentation().runOnMainSync {
                 controller.pause()
-                controller.release()
                 app.repository.setOutputOnWatch(false)
+                // Media3 only lets the controller's own (main) thread release it.
+                MediaController.releaseFuture(future)
             }
-            MediaController.releaseFuture(future)
             audio.delete()
+        }
+    }
+
+    @Test fun standaloneInvalidTrackSurfacesPlaybackErrorAndPlaylistsPersist() {
+        val dataUri = com.lastwave.wear.sync.wearDataUri(WearableProtocol.PATH_SYNCED_PLAYLISTS)
+        check(dataUri.scheme == "wear" && dataUri.host == null && dataUri.path == WearableProtocol.PATH_SYNCED_PLAYLISTS)
+
+        val app = compose.activity.application as WearApp
+        val context = compose.activity
+        app.repository.updateSyncedPlaylists(
+            listOf(WearPlaylistItem("persisted-1", "Offline Mix", trackCount = 1)),
+        )
+        app.repository.updatePlaylistTracks(
+            "persisted-1",
+            listOf(WearTrackItem("local:test-only", "Local Song", "Phone Artist")),
+        )
+        val reloaded = com.lastwave.wear.data.WearRepository(context)
+        check(reloaded.syncedPlaylists.value.any { it.id == "persisted-1" && it.title == "Offline Mix" })
+        check(reloaded.playlistTracks.value["persisted-1"]?.firstOrNull()?.id == "local:test-only")
+
+        app.playbackController.playTracks(
+            listOf(WearTrackItem("local:test-only", "Local Song", "Phone Artist")),
+        )
+        compose.waitUntil(10_000) {
+            app.repository.playbackError.value?.contains("Local phone tracks", ignoreCase = true) == true
+        }
+        compose.runOnUiThread {
+            app.playbackController.pause()
+            app.repository.setPlaybackError(null)
+            app.repository.setOutputOnWatch(false)
         }
     }
 
@@ -108,6 +138,9 @@ class WearSmokeTest {
                 positionMs = 1000, durationMs = 30000, updatedAtEpochMs = timestamp)))
             phone.send(WearableProtocol.PATH_SYNCED_PLAYLISTS, Json.encodeToString(WearPlaylistsPayload(
                 playlists = listOf(WearPlaylistItem("smoke-list", "Smoke playlist", trackCount = 1)))))
+            // Tracks already present stop the playlist prefetch, whose send finds no phone on the
+            // emulator and marks it disconnected, hiding the player controls.
+            app.repository.updatePlaylistTracks("smoke-list", listOf(WearTrackItem("smoke-song", "Smoke song", "Test artist")))
             phone.send(WearableProtocol.PATH_QUEUE_STATE, Json.encodeToString(WearQueuePayload(
                 tracks = listOf(WearTrackItem("smoke-song", "Smoke song", "Test artist")), currentIndex = 0)))
             phone.send(WearableProtocol.PATH_LYRICS_RESPONSE, Json.encodeToString(WearLyricsPayload(

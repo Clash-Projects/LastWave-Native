@@ -124,7 +124,11 @@ class FileExportHelper @Inject constructor(
         bytes.size.toLong()
     }
 
-    /** Reads raw text content from a SAF Uri on Dispatchers.IO. */
+    /**
+     * Reads raw text content from a SAF Uri on Dispatchers.IO. No size cap: a backup
+     * this device exported was built as one String, so it must read back the same way.
+     * Only a file too big for the heap fails, with a readable error instead of a crash.
+     */
     suspend fun readTextFromUri(uri: Uri): String? = withContext(Dispatchers.IO) {
         try {
             runCatching {
@@ -136,7 +140,9 @@ class FileExportHelper @Inject constructor(
             context.contentResolver.openInputStream(uri)?.use { input ->
                 input.bufferedReader(Charsets.UTF_8).use { it.readText() }
             }
-        } catch (e: Exception) {
+        } catch (_: OutOfMemoryError) {
+            throw java.io.IOException("Selected file is too large for available memory.")
+        } catch (_: Exception) {
             null
         }
     }

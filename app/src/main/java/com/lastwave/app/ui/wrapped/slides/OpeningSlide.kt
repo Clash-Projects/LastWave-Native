@@ -35,7 +35,7 @@ fun OpeningSlide(
 ) {
     val p = LocalWrappedPalette.current
     val clock = elapsedMsProvider
-    SlideColumn(modifier.navigationBarsPadding(), clearFooter = false) {
+    ScrollableSlideColumn(modifier.navigationBarsPadding(), clearFooter = false) {
         Spacer(Modifier.weight(1f))
         Text("Your", style = Xp.soft(34.sp), color = p.fgMuted, modifier = Modifier.pop(clock, animated))
         Text(
@@ -75,10 +75,10 @@ fun OpeningSlide(
             modifier = Modifier.height(IntrinsicSize.Min).pop(clock, animated, delayMs = 640L),
         ) {
             StatTile(plural(stats.uniqueTracks, "track", "tracks"), Modifier.weight(1f).fillMaxHeight()) {
-                Text(WrappedMockData.formatCount(stats.uniqueTracks), style = Xp.number(28.sp), color = it)
+                RollingNumber(stats.uniqueTracks, Xp.number(28.sp), it, animated, delayMs = 640, elapsedMsProvider = clock)
             }
             StatTile(plural(stats.uniqueArtists, "artist", "artists"), Modifier.weight(1f).fillMaxHeight(), tone = 1) {
-                Text(WrappedMockData.formatCount(stats.uniqueArtists), style = Xp.number(28.sp), color = it)
+                RollingNumber(stats.uniqueArtists, Xp.number(28.sp), it, animated, delayMs = 640, hapticOnLand = false, elapsedMsProvider = clock)
             }
         }
         Spacer(Modifier.height(12.dp))

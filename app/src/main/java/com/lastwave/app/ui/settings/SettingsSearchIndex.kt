@@ -343,23 +343,6 @@ object SettingsSearchIndex {
             )
             add(
                 SettingsEntry(
-                    id = "audio.pause_on_zero_volume",
-                    title = "Pause Playback at Volume 0",
-                    subtitle = "Automatically pause playback when media volume reaches 0",
-                    keywords = listOf(
-                        "pause", "volume", "zero volume", "mute", "silent",
-                        "auto pause", "media volume", "volume 0"
-                    ),
-                    icon = Icons.AutoMirrored.Rounded.VolumeOff,
-                    iconContainer = { MaterialTheme.colorScheme.tertiaryContainer },
-                    iconTint = { MaterialTheme.colorScheme.onTertiaryContainer },
-                    parentTab = SettingsTab.AUDIO,
-                    section = "Audio & Playback",
-                    type = EntryType.TOGGLE,
-                )
-            )
-            add(
-                SettingsEntry(
                     id = "audio.auto_save_liked",
                     title = "Auto-save Liked Songs on play",
                     subtitle = "Automatically download played songs in Liked Songs",
@@ -446,18 +429,18 @@ object SettingsSearchIndex {
             add(
                 SettingsEntry(
                     id = "audio.usb_exclusive",
-                    title = "USB Exclusive Output",
-                    subtitle = "Direct usbdevfs communication with external USB DACs (Android 10+)",
+                    title = "Bit-Perfect USB Driver",
+                    subtitle = "Choose Direct USB (usbdevfs) or Android 14+ Bit-Perfect Mixer",
                     keywords = listOf(
-                        "usb", "dac", "exclusive", "usb exclusive", "usbdevfs", "external dac",
-                        "hardware volume", "headphone amp", "dongle dac"
+                        "usb", "dac", "driver", "exclusive", "usb exclusive", "usbdevfs", "external dac",
+                        "android mixer", "bit-perfect mixer", "hardware volume", "headphone amp", "dongle dac"
                     ),
                     icon = Icons.Rounded.Usb,
                     iconContainer = { MaterialTheme.colorScheme.primaryContainer },
                     iconTint = { MaterialTheme.colorScheme.onPrimaryContainer },
                     parentTab = SettingsTab.AUDIO,
                     section = "Output & Loudness",
-                    type = EntryType.TOGGLE,
+                    type = EntryType.ACTION,
                 )
             )
             add(

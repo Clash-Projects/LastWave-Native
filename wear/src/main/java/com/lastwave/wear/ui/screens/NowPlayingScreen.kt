@@ -58,6 +58,7 @@ fun NowPlayingScreen(
     onAdjustVolume: (Float) -> Unit,
     onLyrics: () -> Unit,
     onQueue: () -> Unit,
+    playbackError: String? = null,
 ) {
     val list = rememberTransformingLazyColumnState()
     val haptic = LocalHapticFeedback.current
@@ -109,6 +110,9 @@ fun NowPlayingScreen(
                     }.focusable(),
             ) {
                 if (!connected && !outputOnWatch) item { WatchAction("Phone not connected", "Retry connection", onRetry) }
+                if (outputOnWatch && !playbackError.isNullOrBlank()) {
+                    item { WatchAction("Playback error", playbackError) { onAction(PlaybackCommand.Action.PLAY) } }
+                }
                 item {
                     WatchAction(
                         if (outputOnWatch) "Playing on this watch" else "Playing on your phone",

@@ -682,7 +682,7 @@ fun MainShell(
                         Box(
                             modifier = Modifier
                                 .clip(RoundedCornerShape(8.dp))
-                                .clickable { profileImagePicker.launch(arrayOf("image/*")) }
+                                .clickable { com.lastwave.app.ui.common.launchSafely(profileImagePicker, arrayOf("image/*"), context) }
                                 .padding(horizontal = 6.dp, vertical = 3.dp),
                             contentAlignment = Alignment.CenterStart,
                         ) {
@@ -900,7 +900,10 @@ fun MainShell(
                 }
 
                 // 4. Cast
-                val castAvailable = remember(musicPlayer) { musicPlayer.initializeCast() }
+                var castAvailable by remember(musicPlayer) { mutableStateOf(musicPlayer.isCastInitialized) }
+                LaunchedEffect(musicPlayer) {
+                    if (!castAvailable) castAvailable = musicPlayer.initializeCastAsync()
+                }
                 var routeButton by remember { mutableStateOf<androidx.mediarouter.app.MediaRouteButton?>(null) }
                 Surface(
                     onClick = {

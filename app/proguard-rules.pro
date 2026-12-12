@@ -90,3 +90,7 @@
 # (a.b.c) are what Huorong's static TrojanDropper/Android.Agent heuristic
 # matched: the unobfuscated rawRelease build of the same code scans clean.
 -dontobfuscate
+
+# Keep Wear OS Data Layer listener and shared protocol models
+-keep class com.lastwave.core.sync.** { *; }
+-keep class * extends com.google.android.gms.wearable.WearableListenerService { <init>(...); }

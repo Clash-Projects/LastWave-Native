@@ -22,18 +22,13 @@
 
 package com.lastwave.app.playback
 
-import android.content.BroadcastReceiver
 import android.content.Context
-import android.content.Intent
-import android.content.IntentFilter
 import android.hardware.usb.UsbConstants
 import android.hardware.usb.UsbDeviceConnection
 import android.hardware.usb.UsbManager
-import android.media.AudioManager
 import android.os.Process
 import android.os.SystemClock
 import android.util.Log
-import androidx.core.content.ContextCompat
 import androidx.media3.common.C
 import androidx.media3.common.Format
 import androidx.media3.common.MimeTypes
@@ -61,15 +56,17 @@ class ExclusiveUsbOutput @Inject constructor(
 ) {
     private val appContext = context.applicationContext
     private val configLock = Any()
-    private val stateLock = Any()
+    private val lifecycleGen = java.util.concurrent.atomic.AtomicLong(0L)
+    private val teardownPendingCount = java.util.concurrent.atomic.AtomicInteger(0)
+    @Volatile private var teardownQueuedAtMs = 0L
+    private val lifecycleExecutor = java.util.concurrent.Executors.newSingleThreadExecutor { runnable ->
+        Thread(runnable, "ExclusiveUsbLifecycle").apply { isDaemon = true }
+    }
 
     @Volatile private var wanted = false
     @Volatile private var active = false
     @Volatile private var clockMatched = false
-    @Volatile private var hardwareVolume = false
     @Volatile private var configuredRateHz = 0
-    @Volatile private var listeningGain = 1f
-    @Volatile private var softwareGainValue = 1f
     @Volatile private var lastHardwareRate = 0
     @Volatile private var isDsdStream = false
 
@@ -100,71 +97,82 @@ class ExclusiveUsbOutput @Inject constructor(
     @Volatile private var lastWriteElapsedMs = 0L
     @Volatile private var writingInProgress = false
     @Volatile private var paused = false
-    private var pendingVolume = 1f
-    private var featureVolume: UacFeatureVolume? = null
     private var clockRechecked = false
-    private var volumeReceiverRegistered = false
     /** Last exclusive open failure, for the signal-path dialog. Cleared on
      *  the next successful start so a stale reason never shows. */
     @Volatile var lastFailureReason: String? = null
         private set
     @Volatile private var lastFailureDefinitive = false
     @Volatile private var lastClockWatchdogMs = 0L
-    @Volatile private var lastAppliedListening = Float.NaN
-    private var volumeProbed = false
-    @Volatile private var lastNonMaxListeningGain = Float.NaN
-    @Volatile private var ignoreStreamMusicMax = false
-    /** Fork setting: never let the DAC's Feature Unit own the listening level. */
-    @Volatile private var forceSoftwareVolume = false
-    @Volatile private var fixedBitPerfectVolume = false
 
     private val sessionBlockedDevices = java.util.concurrent.ConcurrentHashMap<String, String>()
     @Volatile private var currentDeviceKey: String? = null
     @Volatile private var sessionSummary: String = ""
 
-    private val audioManager: AudioManager? =
-        appContext.getSystemService(Context.AUDIO_SERVICE) as? AudioManager
     private val volumePrefs =
         appContext.getSharedPreferences("lastwave_exclusive_usb", Context.MODE_PRIVATE)
+    private val volumeController = UsbVolumeController(
+        appContext = appContext,
+        executor = lifecycleExecutor,
+        tag = TAG,
+        isActiveProvider = { wanted && active },
+    )
+    private val stateLock get() = volumeController.stateLock
 
     init {
         clearBlockedDevices()
-        lastNonMaxListeningGain = volumePrefs.getFloat(KEY_LAST_NON_MAX_GAIN, Float.NaN)
     }
 
-    private val volumeReceiver = object : BroadcastReceiver() {
-        override fun onReceive(context: Context?, intent: Intent?) {
-            if (intent?.action != VOLUME_CHANGED_ACTION) return
-            val streamType = intent.getIntExtra(EXTRA_VOLUME_STREAM_TYPE, AudioManager.STREAM_MUSIC)
-            if (streamType != AudioManager.STREAM_MUSIC) return
-            val extraVol = intent.getIntExtra("android.media.EXTRA_VOLUME_STREAM_VALUE", -1).takeIf { it >= 0 }
-            syncListeningGain(extraVol)
-        }
-    }
-
-    fun setWanted(enabled: Boolean) {
-        if (wanted == enabled) {
-            if (enabled) {
-                synchronized(stateLock) {
-                    ensureVolumeObserverLocked()
-                    syncListeningGainLocked()
-                }
-            }
+    fun setWanted(enabled: Boolean, onClosed: (() -> Unit)? = null) {
+        if (!enabled) {
+            val wasWanted = wanted
+            wanted = false
+            if (!wasWanted && !active && onClosed == null) return
+            scheduleTeardown(onClosed)
             return
         }
-        synchronized(configLock) {
-            if (wanted == enabled) return
-            wanted = enabled
-            if (!enabled) {
-                teardownLocked(closeDevice = true)
-            } else {
-                clearBlockedDevices()
-                synchronized(stateLock) {
-                    ensureVolumeObserverLocked()
-                    syncListeningGainLocked()
-                }
+        val wasWanted = wanted
+        lifecycleGen.incrementAndGet()
+        wanted = true
+        if (!wasWanted) clearBlockedDevices()
+        lifecycleExecutor.execute {
+            if (!wanted) return@execute
+            synchronized(stateLock) {
+                volumeController.ensureObserverLocked()
+                volumeController.syncListeningGainLocked()
             }
         }
+    }
+
+    private fun scheduleTeardown(onClosed: (() -> Unit)? = null) {
+        enqueueTeardown(shouldTeardown = { !wanted }, onComplete = { if (!wanted) onClosed?.invoke() })
+    }
+
+    private fun enqueueTeardown(
+        shouldTeardown: () -> Boolean,
+        onComplete: (() -> Unit)? = null,
+    ) {
+        teardownQueuedAtMs = SystemClock.elapsedRealtime()
+        teardownPendingCount.incrementAndGet()
+        lifecycleExecutor.execute {
+            try {
+                synchronized(configLock) {
+                    if (shouldTeardown()) {
+                        teardownLocked(closeDevice = true)
+                    }
+                }
+            } finally {
+                teardownPendingCount.decrementAndGet()
+            }
+            onComplete?.let { runCatching { it() } }
+        }
+    }
+
+    /** True while an off-thread USB teardown is actively draining/closing within [maxWaitMs]. */
+    fun isAwaitingTeardown(maxWaitMs: Long = 2_500L): Boolean {
+        if (teardownPendingCount.get() <= 0) return false
+        val elapsed = SystemClock.elapsedRealtime() - teardownQueuedAtMs
+        return elapsed in 0L until maxWaitMs
     }
 
     fun setBufferDuration(durationMs: Int) {
@@ -191,72 +199,48 @@ class ExclusiveUsbOutput @Inject constructor(
      * Switching to software parks the hardware level at 0 dB first so the two
      * attenuations never stack. Switching back takes effect at the next start.
      */
-    fun setForceSoftwareVolume(value: Boolean) {
-        synchronized(stateLock) {
-            if (forceSoftwareVolume == value) return
-            forceSoftwareVolume = value
-            if (value && active && hardwareVolume) {
-                val fv = featureVolume
-                hardwareVolume = false
-                lastAppliedListening = Float.NaN
-                applyVolumeLocked()
-                runCatching { fv?.setNormalized(1f) }
-                Log.i(TAG, "volume forced to software; Feature Unit parked at 0 dB")
-            }
-        }
-    }
+    fun setForceSoftwareVolume(value: Boolean) = volumeController.setForceSoftwareVolume(value)
 
-    fun isForceSoftwareVolume(): Boolean = forceSoftwareVolume
+    fun isForceSoftwareVolume(): Boolean = volumeController.forceSoftwareVolume
 
     /**
      * When true, never attenuate PCM in software (softwareGain() == 1.0f) and do not
      * touch DAC hardware volume; the user controls volume on the DAC itself.
      */
-    fun setFixedBitPerfectVolume(value: Boolean) {
-        synchronized(stateLock) {
-            if (fixedBitPerfectVolume == value) return
-            fixedBitPerfectVolume = value
-            if (value) {
-                hardwareVolume = false
-                softwareGainValue = 1f
-            } else if (active) {
-                lastAppliedListening = Float.NaN
-                applyVolumeLocked()
-            }
-            Log.i(TAG, "fixedBitPerfectVolume=$value")
-        }
-    }
+    fun setFixedBitPerfectVolume(value: Boolean) = volumeController.setFixedBitPerfectVolume(value)
 
-    fun isFixedBitPerfectVolume(): Boolean = fixedBitPerfectVolume
+    fun isFixedBitPerfectVolume(): Boolean = volumeController.fixedBitPerfectVolume
 
     /** True when the attached DAC exposes a usable hardware volume (even if not used). */
-    fun hasHardwareVolumeControl(): Boolean = active && featureVolume != null && (hardwareVolume || featureVolumeAttached)
+    fun hasHardwareVolumeControl(): Boolean = isActive() && volumeController.hasFeatureVolume()
 
-    @Volatile private var featureVolumeAttached = false
+    fun isActive(): Boolean = wanted && active
 
-    fun isActive(): Boolean = active
+    fun isClockMatched(): Boolean = isActive() && clockMatched
 
-    fun isClockMatched(): Boolean = active && clockMatched
+    fun isClockFallbackActive(): Boolean = isActive() && currentFallbackNegotiated
 
-    fun isClockFallbackActive(): Boolean = active && currentFallbackNegotiated
-
-    fun usesHardwareVolume(): Boolean = active && hardwareVolume
+    fun usesHardwareVolume(): Boolean = isActive() && volumeController.hardwareVolume
 
     /**
      * PCM software gain for exclusive output: the Media3 volume, times the
      * curved STREAM_MUSIC level when no Feature Unit carries it.
+     * Keyed on [active] (not [isActive]) so queued audio keeps its attenuation
+     * until [stopStreamLocked] finishes halting the writer.
      */
-    fun softwareGain(): Float = if (isDsdStream || fixedBitPerfectVolume) 1f else if (!active) 1f else softwareGainValue
+    fun softwareGain(): Float =
+        if (isDsdStream || volumeController.fixedBitPerfectVolume || !active) 1f else volumeController.softwareGainValue
 
-    fun currentRateHz(): Int = if (active) configuredRateHz else 0
+    fun currentRateHz(): Int = if (isActive()) configuredRateHz else 0
 
-    fun activeWireBits(): Int = if (active) activeWireBits else 0
+    fun activeWireBits(): Int = if (isActive()) activeWireBits else 0
 
     fun lastHardwareRateHz(): Int = lastHardwareRate
 
-    fun supportedHardwareRatesHz(): List<Int> = usbAudio.querySupportedSampleRates()
+    fun supportedHardwareRatesHz(): List<Int> = cachedHwRatesHz
 
     @Volatile private var platformRatesHz: List<Int> = emptyList()
+    @Volatile private var cachedHwRatesHz: List<Int> = emptyList()
 
     /** Platform-reported USB DAC rates (`AudioDeviceInfo.sampleRates`), used when descriptor queries are empty. */
     fun setPlatformSupportedRatesHz(rates: List<Int>) {
@@ -286,7 +270,7 @@ class ExclusiveUsbOutput @Inject constructor(
     }
 
     /** True while the isochronous stream is still accepting PCM. */
-    fun isStreamAlive(): Boolean = active && stream?.isAlive == true
+    fun isStreamAlive(): Boolean = isActive() && stream?.isAlive == true
 
     /**
      * True while PCM is actively queued/writing to the DAC or a USB write
@@ -294,7 +278,7 @@ class ExclusiveUsbOutput @Inject constructor(
      * on wall-clock time when the USB pipeline is starved.
      */
     fun isStreamingAudio(): Boolean {
-        if (!active || paused || stream?.isAlive != true) return false
+        if (!isActive() || paused || stream?.isAlive != true) return false
         if (writingInProgress || queuedBytes > 0) return true
         val last = lastWriteElapsedMs
         return last > 0L && (SystemClock.elapsedRealtime() - last) in 0L..750L
@@ -317,29 +301,7 @@ class ExclusiveUsbOutput @Inject constructor(
         }
     }
 
-    fun syncListeningGain(explicitVol: Int? = null) {
-        val stream = readStreamMusicGain(explicitVol) ?: return
-        // While the attach-time 100% pin is held off with the remembered
-        // level, keep ignoring pinned max readings. The next real sub-max
-        // change (a volume key press) ends the hold and applies normally.
-        if (ignoreStreamMusicMax && stream >= ATTACH_MAX_PIN_GAIN) return
-        if (stream < ATTACH_MAX_PIN_GAIN) ignoreStreamMusicMax = false
-        // Only a level chosen while listening through the DAC is its listening
-        // level. Remembering every read stored the phone-speaker volume taken
-        // at app start, and the next attach opened the DAC at ~-53 dB.
-        if (active) rememberStreamGain(stream)
-        val next = stream
-        if (lastAppliedListening.isFinite() &&
-            kotlin.math.abs(next - listeningGain) < 1e-4f
-        ) {
-            listeningGain = next
-            return
-        }
-        synchronized(stateLock) {
-            listeningGain = next
-            applyVolumeLocked()
-        }
-    }
+    fun syncListeningGain(explicitVol: Int? = null) = volumeController.syncListeningGain(explicitVol)
 
     /**
      * Opens the exclusive stream. [rateOverrideHz] carries a same-family
@@ -533,20 +495,22 @@ class ExclusiveUsbOutput @Inject constructor(
         }
     }
 
-    fun release() {
-        synchronized(configLock) {
-            wanted = false
-            teardownLocked(closeDevice = true)
-        }
+    /**
+     * Schedules a non-blocking teardown on [lifecycleExecutor] for main-thread callers.
+     * Skipped if a newer [setWanted] (`true`) occurred before execution unless [wanted] is false.
+     */
+    fun resetAsync() {
+        if (!active && teardownPendingCount.get() <= 0) return
+        val gen = lifecycleGen.incrementAndGet()
+        enqueueTeardown(shouldTeardown = { !wanted || lifecycleGen.get() == gen })
     }
 
-    fun setVolume(volume: Float) {
-        val normalized = volume.coerceIn(0f, 1f)
-        synchronized(stateLock) {
-            pendingVolume = normalized
-            applyVolumeLocked()
-        }
+    fun release() {
+        wanted = false
+        scheduleTeardown()
     }
+
+    fun setVolume(volume: Float) = volumeController.setVolume(volume)
 
     private fun configureLocked(
         sampleRate: Int,
@@ -557,7 +521,8 @@ class ExclusiveUsbOutput @Inject constructor(
         rateOverrideHz: Int? = null,
         isDsd: Boolean = false,
     ): Boolean {
-        val manager = appContext.getSystemService(Context.USB_SERVICE) as UsbManager
+        val manager = appContext.getSystemService(Context.USB_SERVICE) as? UsbManager
+            ?: return failLocked("USB host service unavailable")
         val usbDevice = manager.deviceList.values.firstOrNull { dev ->
             (0 until dev.interfaceCount).any {
                 dev.getInterface(it).interfaceClass == UsbConstants.USB_CLASS_AUDIO
@@ -576,6 +541,7 @@ class ExclusiveUsbOutput @Inject constructor(
         val reuse = stream
         if (reuse != null &&
             reuse.isAlive &&
+            writer?.isAlive == true &&
             currentDeviceKey == deviceKey &&
             configuredRateHz == sampleRate &&
             activeChannels == channelCount &&
@@ -596,8 +562,8 @@ class ExclusiveUsbOutput @Inject constructor(
                     paused = false
                     startMediaTimeNeedsInit = true
                     mediaTimeBaseFrames = reuse.framesWritten
-                    ensureVolumeObserverLocked()
-                    syncListeningGainLocked()
+                    volumeController.ensureObserverLocked()
+                    volumeController.syncListeningGainLocked()
                 }
                 return true
             }
@@ -606,14 +572,16 @@ class ExclusiveUsbOutput @Inject constructor(
 
         stopStreamLocked()
         usbAudio.closeDevice()
+        cachedHwRatesHz = emptyList()
         connection = null
         currentDeviceKey = deviceKey
         val info = usbAudio.openDevice(usbDevice)
             ?: return failLocked("openDevice failed" + (usbAudio.lastOpenError?.let { ": $it" } ?: ""))
         val hwRates = if (isDsd) {
+            cachedHwRatesHz = emptyList()
             usbAudio.queryRawSupportedSampleRates()
         } else {
-            usbAudio.querySupportedSampleRates()
+            usbAudio.querySupportedSampleRates().also { cachedHwRatesHz = it }
         }
         val knownRates = hwRates.ifEmpty { platformRatesHz }
 
@@ -902,30 +870,8 @@ class ExclusiveUsbOutput @Inject constructor(
             clockMatched = rateSetBefore && usbAudio.lastRateWriteTrusted && !autoNegotiatedFallback
         }
         clockRechecked = true
-        val controlId = (0 until usbDevice.interfaceCount)
-            .map { usbDevice.getInterface(it) }
-            .firstOrNull {
-                it.interfaceClass == UsbConstants.USB_CLASS_AUDIO && it.interfaceSubclass == 1
-            }?.id ?: 0
-        val volumeControl = UacFeatureVolume(info.connection, controlId)
-        if (fixedBitPerfectVolume) {
-            featureVolume = null
-            featureVolumeAttached = false
-            hardwareVolume = false
-        } else if (!forceSoftwareVolume) {
-            featureVolume = volumeControl
-            val attached = volumeControl.attach()
-            featureVolumeAttached = attached
-            hardwareVolume = attached
-            if (!attached) {
-                runCatching { volumeControl.parkUnityAndUnmute() }
-            }
-        } else {
-            runCatching { volumeControl.parkUnityAndUnmute() }
-            featureVolume = null
-            featureVolumeAttached = false
-            hardwareVolume = false
-        }
+        val controlId = UsbVolumeController.findAudioControlInterfaceId(usbDevice)
+        val hardwareVolume = volumeController.configureFeatureVolume(info.connection, controlId)
         Log.i(
             TAG,
             "decent USB started ${usbDevice.productName} ${sampleRate}Hz " +
@@ -934,14 +880,12 @@ class ExclusiveUsbOutput @Inject constructor(
         )
 
         synchronized(stateLock) {
-            ensureVolumeObserverLocked()
-            listeningGain = listeningGainForDac()
-            lastAppliedListening = Float.NaN
-            applyVolumeLocked()
+            volumeController.ensureObserverLocked()
+            volumeController.syncListeningGainLocked()
         }
         Log.i(
             TAG,
-            "exclusive volume hardware=$hardwareVolume listening=$listeningGain softwareGain=$softwareGainValue",
+            "exclusive volume hardware=${volumeController.hardwareVolume} softwareGain=${volumeController.softwareGainValue}",
         )
         sessionSummary = "started rate=${effectiveRate}Hz alt=$alt wireBits=$wireBits reported=$reported " +
             "clockMatched=$clockMatched fallback=$autoNegotiatedFallback hardwareVolume=$hardwareVolume " +
@@ -995,7 +939,7 @@ class ExclusiveUsbOutput @Inject constructor(
     fun diagnosticReport(): String = buildString {
         append("LastWave USB diagnostic\n")
         append("active=$active wanted=$wanted rate=$configuredRateHz clockMatched=$clockMatched ")
-        append("hardwareVolume=$hardwareVolume forceSoftwareVolume=$forceSoftwareVolume\n")
+        append("hardwareVolume=${volumeController.hardwareVolume} forceSoftwareVolume=${volumeController.forceSoftwareVolume}\n")
         if (sessionSummary.isNotEmpty()) append(sessionSummary).append('\n')
         lastFailureReason?.let { append("lastFailure=").append(it).append('\n') }
         append(runCatching { usbAudio.diagnosticReport() }.getOrDefault(""))
@@ -1011,99 +955,6 @@ class ExclusiveUsbOutput @Inject constructor(
             clockMatched = reported == configuredRateHz && !currentFallbackNegotiated
         }
         clockRechecked = true
-    }
-
-    private fun ensureVolumeObserverLocked() {
-        if (volumeReceiverRegistered) return
-        volumeReceiverRegistered = runCatching {
-            ContextCompat.registerReceiver(
-                appContext,
-                volumeReceiver,
-                IntentFilter(VOLUME_CHANGED_ACTION),
-                ContextCompat.RECEIVER_EXPORTED,
-            )
-            true
-        }.getOrDefault(false)
-    }
-
-    private fun unregisterVolumeObserverLocked() {
-        if (!volumeReceiverRegistered) return
-        runCatching { appContext.unregisterReceiver(volumeReceiver) }
-        volumeReceiverRegistered = false
-    }
-
-    @Volatile private var cachedMaxVolume = -1
-    @Volatile private var lastKnownStreamGain: Float = 1f
-    @Volatile private var lastStreamGainReadMs = 0L
-
-    private fun readStreamMusicGain(explicitVol: Int? = null): Float? {
-        val manager = audioManager ?: return null
-        val max = if (cachedMaxVolume > 0) cachedMaxVolume else {
-            runCatching { manager.getStreamMaxVolume(AudioManager.STREAM_MUSIC) }.getOrDefault(0).also {
-                if (it > 0) cachedMaxVolume = it
-            }
-        }
-        if (max <= 0) return null
-        val now = SystemClock.elapsedRealtime()
-        val vol = explicitVol ?: if (now - lastStreamGainReadMs < 1500L) {
-            // Round, not truncate: 0.95999f * 25 must stay step 24, not drift to 23.
-            kotlin.math.round(lastKnownStreamGain * max).toInt()
-        } else {
-            lastStreamGainReadMs = now
-            runCatching { manager.getStreamVolume(AudioManager.STREAM_MUSIC) }.getOrDefault(max)
-        }
-        val gain = vol.coerceIn(0, max).toFloat() / max
-        lastKnownStreamGain = gain
-        return gain
-    }
-
-    private fun rememberStreamGain(gain: Float?) {
-        if (gain != null && gain in MIN_REMEMBERED_GAIN..ATTACH_MAX_PIN_GAIN) {
-            lastNonMaxListeningGain = gain
-            runCatching { volumePrefs.edit().putFloat(KEY_LAST_NON_MAX_GAIN, gain).apply() }
-        }
-    }
-
-    private fun listeningGainForDac(): Float {
-        val stream = readStreamMusicGain() ?: return listeningGain
-        attachMaxPinFallbackGain(stream, lastNonMaxListeningGain)?.let { remembered ->
-            ignoreStreamMusicMax = true
-            Log.i(
-                TAG,
-                "STREAM_MUSIC pinned at max on attach; using remembered listening gain $remembered",
-            )
-            return remembered
-        }
-        ignoreStreamMusicMax = false
-        return stream
-    }
-
-    private fun syncListeningGainLocked() {
-        listeningGain = listeningGainForDac()
-        applyVolumeLocked()
-    }
-
-    /**
-     * Only the system listening level goes through the perceptual dB curve
-     * (on the Feature Unit when there is one). Media3 volume — app slider,
-     * ducks, fades — is a linear amplitude, as on AudioTrack, applied to PCM
-     * on top. Curving the product made two 50% sliders -40 dB instead of -31.
-     */
-    private fun applyVolumeLocked() {
-        if (fixedBitPerfectVolume) {
-            hardwareVolume = false
-            softwareGainValue = 1f
-            return
-        }
-        val listening = listeningGain.coerceIn(0f, 1f)
-        val unchanged = lastAppliedListening.isFinite() && kotlin.math.abs(listening - lastAppliedListening) < 1e-4f
-        lastAppliedListening = listening
-        if (hardwareVolume && !unchanged && featureVolume?.setNormalized(listening) != true) {
-            hardwareVolume = false
-            Log.w(TAG, "Feature Unit SET_CUR failed; falling back to perceptual software gain")
-        }
-        val app = pendingVolume.coerceIn(0f, 1f)
-        softwareGainValue = if (hardwareVolume) app else UacFeatureVolume.perceptualLinearGain(listening) * app
     }
 
     private fun startWriterLocked(target: UsbAudioStream, bufferMs: Int) {
@@ -1188,7 +1039,7 @@ class ExclusiveUsbOutput @Inject constructor(
     /** Writer thread only: applies the current software gain, then hands the chunk to USB. */
     private fun writeScaled(target: UsbAudioStream, chunk: QueuedPcm) {
         val rawBytes = chunk.raw
-        if ((isDsdStream || fixedBitPerfectVolume) && rawBytes != null) {
+        if ((isDsdStream || volumeController.fixedBitPerfectVolume) && rawBytes != null) {
             target.writeRaw(rawBytes, chunk.encoding)
             return
         }
@@ -1229,6 +1080,7 @@ class ExclusiveUsbOutput @Inject constructor(
         // The writer thread is now guaranteed dead, so releasing native state is
         // safe. Releasing it while the writer was still alive was a use-after-free.
         running?.release(usbAudio::closeDevice)
+        if (running != null) cachedHwRatesHz = emptyList()
         stream = null
         isDsdStream = false
         synchronized(stateLock) {
@@ -1239,27 +1091,23 @@ class ExclusiveUsbOutput @Inject constructor(
     private fun teardownLocked(closeDevice: Boolean) {
         stopStreamLocked()
         if (closeDevice) {
-            runCatching { featureVolume?.setNormalized(1.0f) }
+            volumeController.clearFeatureVolume(parkUnity = true)
             runCatching { usbAudio.closeDevice() }
+            cachedHwRatesHz = emptyList()
             connection = null
+        } else {
+            volumeController.clearFeatureVolume(parkUnity = false)
         }
         synchronized(stateLock) {
-            featureVolume = null
-            featureVolumeAttached = false
-            volumeProbed = false
-            ignoreStreamMusicMax = false
-            hardwareVolume = false
             clockMatched = false
             currentFallbackNegotiated = false
             configuredRateHz = 0
             active = false
-            softwareGainValue = 1f
-            lastAppliedListening = Float.NaN
             startMediaTimeNeedsInit = true
             startMediaTimeUs = 0L
             mediaTimeBaseFrames = 0L
             paused = false
-            if (closeDevice) unregisterVolumeObserverLocked()
+            if (closeDevice) volumeController.unregisterObserverLocked()
         }
     }
 
@@ -1300,9 +1148,6 @@ class ExclusiveUsbOutput @Inject constructor(
 
     internal companion object {
         const val TAG = "ExclusiveUsb"
-        const val VOLUME_CHANGED_ACTION = "android.media.VOLUME_CHANGED_ACTION"
-        const val EXTRA_VOLUME_STREAM_TYPE = "android.media.EXTRA_VOLUME_STREAM_TYPE"
-        const val KEY_LAST_NON_MAX_GAIN = "last_non_max_stream_gain"
         const val KEY_BLOCK_PREFIX = "blocked_dac_"
         const val PLL_SETTLE_MS = 50L
         const val CLOCK_VALID_TRIES = 40
@@ -1514,26 +1359,3 @@ class ExclusiveUsbOutput @Inject constructor(
         }
     }
 }
-
-/**
- * Gain to use when a raw STREAM_MUSIC read is the attach-time 100% pin.
- *
- * Android reports the media volume pinned at max the moment a USB DAC
- * attaches, while the user's real level is still the last non-max volume-key
- * press. Applying the pinned reading at full scale is what boosted the
- * volume to 100 on every remove/re-attach. The remembered level is what the
- * user hears on their next key press, so it wins while the read is pinned.
- * Null means the raw reading is trustworthy.
- */
-internal fun attachMaxPinFallbackGain(streamGain: Float, rememberedGain: Float): Float? {
-    if (streamGain < ATTACH_MAX_PIN_GAIN) return null
-    if (!rememberedGain.isFinite()) return null
-    if (rememberedGain < MIN_REMEMBERED_GAIN || rememberedGain > ATTACH_MAX_PIN_GAIN) return null
-    return rememberedGain
-}
-
-/** Raw readings at/above this are the attach-time pin, not a chosen level. */
-private const val ATTACH_MAX_PIN_GAIN = 0.999f
-
-/** Quietest level remembered as the user's real listening gain. */
-private const val MIN_REMEMBERED_GAIN = 0.01f
