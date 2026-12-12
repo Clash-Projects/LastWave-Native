@@ -61,7 +61,7 @@
     <string name="settings_language_system">Default sistem</string>
     <string name="settings_language_system_sub">Ikuti bahasa perangkat</string>
     <string name="settings_language_applied">Bahasa diterapkan</string>
-    <string name="settings_section_youtube">\"YouTube Musik\"</string>
+    <string name="settings_section_youtube">YouTube Musik</string>
     <string name="playback_vpn_youtube_login_required">Pemutaran melalui VPN memerlukan akun YouTube Music yang terhubung. Masuk di Pengaturan, lalu coba lagi.</string>
     <string name="settings_connect_yt">Hubungkan YouTube Music</string>
     <string name="settings_connect_yt_sub">Masuk untuk melihat dan menyinkronkan semua playlist</string>
