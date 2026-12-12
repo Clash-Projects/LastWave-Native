@@ -175,6 +175,36 @@ import com.lastwave.app.ui.player.PlayingWaveBars
 import com.lastwave.app.ui.shell.FloatingNavDefaults
 import com.lastwave.app.ui.podcast.PodcastShowRow
 
+internal data class HomeTopSectionVisibility(
+    val greetingVisible: Boolean,
+    val infiniteRadioVisible: Boolean,
+    val quickTilesVisible: Boolean,
+    val hasAnyFeedSections: Boolean,
+)
+
+internal fun resolveHomeTopSectionVisibility(
+    showSynthetic: Boolean,
+    hiddenSectionIds: Set<String>,
+    hasQuickPicks: Boolean,
+    hasQuickTiles: Boolean,
+    showInitialPlaceholders: Boolean,
+    hasContainerSections: Boolean,
+): HomeTopSectionVisibility {
+    val greetingVisible = showSynthetic && HomeSection.HERO_GREETING.id !in hiddenSectionIds
+    val infiniteRadioVisible = showSynthetic &&
+        HomeSection.INFINITE_RADIO.id !in hiddenSectionIds &&
+        (hasQuickPicks || showInitialPlaceholders)
+    val quickTilesVisible = showSynthetic &&
+        HomeSection.QUICK_TILES.id !in hiddenSectionIds &&
+        (hasQuickTiles || showInitialPlaceholders)
+    return HomeTopSectionVisibility(
+        greetingVisible = greetingVisible,
+        infiniteRadioVisible = infiniteRadioVisible,
+        quickTilesVisible = quickTilesVisible,
+        hasAnyFeedSections = greetingVisible || infiniteRadioVisible || quickTilesVisible || hasContainerSections,
+    )
+}
+
 private fun LazyListScope.feedSectionItem(
     key: Any,
     contentType: Any?,
@@ -715,9 +745,17 @@ fun FeedScreen(
                 }
 
                 val showInitialPlaceholders = showSynthetic && state.isFeedUpdating && state.feedData.lastUpdatedMillis == 0L
-                val isInfiniteRadioVisible = showSynthetic && (combinedQuickPicks.isNotEmpty() || showInitialPlaceholders)
-                val isQuickTilesVisible = showSynthetic && isSectionVisible(HomeSection.QUICK_TILES) &&
-                    (quickTiles.isNotEmpty() || showInitialPlaceholders)
+                val topVisibility = resolveHomeTopSectionVisibility(
+                    showSynthetic = showSynthetic,
+                    hiddenSectionIds = hiddenSections,
+                    hasQuickPicks = combinedQuickPicks.isNotEmpty(),
+                    hasQuickTiles = quickTiles.isNotEmpty(),
+                    showInitialPlaceholders = showInitialPlaceholders,
+                    hasContainerSections = allContainerKeys.isNotEmpty(),
+                )
+                val isGreetingVisible = topVisibility.greetingVisible
+                val isInfiniteRadioVisible = topVisibility.infiniteRadioVisible
+                val isQuickTilesVisible = topVisibility.quickTilesVisible
                 val hasSectionsBelowQuickTiles = allContainerKeys.isNotEmpty()
                 val quickTilesShape = RoundedCornerShape(
                     topStart = if (isInfiniteRadioVisible) 0.dp else 28.dp,
@@ -750,7 +788,7 @@ fun FeedScreen(
                     }
                 }
 
-                val hasAnyFeedSections = showSynthetic || allContainerKeys.isNotEmpty()
+                val hasAnyFeedSections = topVisibility.hasAnyFeedSections
 
                 LazyColumn(
                     state = listState,
@@ -919,7 +957,7 @@ fun FeedScreen(
                             }
                         }
                     } else {
-                        if (showSynthetic) {
+                        if (isGreetingVisible) {
                             item(key = "hero_greeting", contentType = "hero_greeting") {
                                 ExpressiveGreetingHeader(
                                     greeting = greeting,

@@ -153,10 +153,13 @@ data class UniversalSectionItem(
     val subtitleRes: Int? = null,
     val rawSubtitle: String? = null,
     val isYouTube: Boolean = false,
+    val isFixedPosition: Boolean = false,
     val icon: ImageVector,
 )
 
 val ALL_DEFAULT_UNIVERSAL_SECTIONS: List<UniversalSectionItem> = listOf(
+    UniversalSectionItem("hero_greeting", titleRes = R.string.home_section_greeting_title, subtitleRes = R.string.home_section_greeting_sub, isYouTube = false, isFixedPosition = true, icon = Icons.Rounded.LightMode),
+    UniversalSectionItem("infinite_radio", titleRes = R.string.home_section_infinite_radio_title, subtitleRes = R.string.home_section_infinite_radio_sub, isYouTube = false, isFixedPosition = true, icon = Icons.Rounded.Radio),
     UniversalSectionItem("quick_tiles", titleRes = R.string.home_section_quick_tiles_title, subtitleRes = R.string.home_section_quick_tiles_sub, isYouTube = false, icon = Icons.Rounded.Dashboard),
     UniversalSectionItem("taste_strip", titleRes = R.string.home_section_taste_strip_title, subtitleRes = R.string.home_section_taste_strip_sub, isYouTube = false, icon = Icons.Rounded.Sell),
     UniversalSectionItem("discover_new_music", titleRes = R.string.home_section_discover_title, subtitleRes = R.string.home_section_discover_sub, isYouTube = false, icon = Icons.Rounded.Explore),
@@ -235,7 +238,6 @@ class HomeSectionsViewModel @Inject constructor(
             } else {
                 val itemMap = defaultList.associateBy { it.id }
                 val list = storedOrder
-                    .filter { it != "hero_greeting" && it != "infinite_radio" }
                     .mapNotNull { itemMap[it] }
                     .toMutableList()
                 for (defaultItem in defaultList) {
@@ -260,6 +262,7 @@ class HomeSectionsViewModel @Inject constructor(
         if (!current.isLoaded) return
         val list = current.sections.toMutableList()
         if (fromIndex !in list.indices || toIndex !in list.indices) return
+        if (list[fromIndex].isFixedPosition) return
         val item = list.removeAt(fromIndex)
         list.add(toIndex, item)
         _uiState.update { it.copy(sections = list) }
@@ -271,6 +274,7 @@ class HomeSectionsViewModel @Inject constructor(
         if (!current.isLoaded) return
         val list = current.sections.toMutableList()
         if (fromIndex !in list.indices || toIndex !in list.indices) return
+        if (list[fromIndex].isFixedPosition) return
         val item = list.removeAt(fromIndex)
         list.add(toIndex, item)
         _uiState.update { it.copy(sections = list) }
@@ -293,6 +297,7 @@ class HomeSectionsViewModel @Inject constructor(
     fun togglePin(id: String) {
         val current = _uiState.value
         if (!current.isLoaded) return
+        if (current.sections.any { it.id == id && it.isFixedPosition }) return
         val isCurrentlyPinned = id in current.pinnedSections
         val newPinned = if (isCurrentlyPinned) current.pinnedSections - id else current.pinnedSections + id
         val list = current.sections.toMutableList()
@@ -463,64 +468,69 @@ fun HomeSectionsScreen(
                                 .padding(horizontal = 12.dp, vertical = 10.dp),
                             verticalAlignment = Alignment.CenterVertically,
                         ) {
-                            // Drag Handle (Queue Style Reorder Button)
-                            Icon(
-                                imageVector = Icons.Rounded.DragHandle,
-                                contentDescription = "Reorder",
-                                tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = if (isDragging) 1f else 0.7f),
-                                modifier = Modifier
-                                    .padding(end = 8.dp)
-                                    .size(36.dp)
-                                    .clip(RoundedCornerShape(12.dp))
-                                    .background(
-                                        if (isDragging) MaterialTheme.colorScheme.primary.copy(alpha = 0.18f)
-                                        else MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.7f),
-                                    )
-                                    .padding(6.dp)
-                                    .pointerInput(item.id) {
-                                        detectDragGestures(
-                                            onDragStart = {
-                                                draggingIndex = index
-                                                dragOffsetY = 0f
-                                                haptics.performHapticFeedback(HapticFeedbackType.LongPress)
-                                            },
-                                            onDragEnd = {
-                                                draggingIndex = -1
-                                                dragOffsetY = 0f
-                                                viewModel.commitOrder()
-                                            },
-                                            onDragCancel = {
-                                                draggingIndex = -1
-                                                dragOffsetY = 0f
-                                            },
-                                            onDrag = { change, dragAmount ->
-                                                change.consume()
-                                                val source = draggingIndex
-                                                if (source < 0) return@detectDragGestures
-                                                dragOffsetY += dragAmount.y
-                                                val layoutInfo = listState.layoutInfo
-                                                val draggedInfo = layoutInfo.visibleItemsInfo
-                                                    .firstOrNull { it.index == source }
-                                                    ?: return@detectDragGestures
-                                                val draggedCenter = draggedInfo.offset + draggedInfo.size / 2 + dragOffsetY.toInt()
-                                                val target = layoutInfo.visibleItemsInfo.firstOrNull { info ->
-                                                    info.index != source &&
-                                                        info.index in uiState.sections.indices &&
-                                                        draggedCenter in info.offset..(info.offset + info.size)
-                                                }?.index
-                                                if (target != null && target != source) {
-                                                    viewModel.moveSectionLive(source, target)
-                                                    val targetInfo = layoutInfo.visibleItemsInfo.firstOrNull { it.index == target }
-                                                    if (targetInfo != null) {
-                                                        dragOffsetY += (draggedInfo.offset - targetInfo.offset).toFloat()
-                                                    }
-                                                    draggingIndex = target
-                                                    haptics.performHapticFeedback(HapticFeedbackType.SegmentFrequentTick)
-                                                }
-                                            }
+                            // Drag Handle (Queue Style Reorder Button) - hidden for fixed-position rows
+                            if (!item.isFixedPosition) {
+                                Icon(
+                                    imageVector = Icons.Rounded.DragHandle,
+                                    contentDescription = "Reorder",
+                                    tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = if (isDragging) 1f else 0.7f),
+                                    modifier = Modifier
+                                        .padding(end = 8.dp)
+                                        .size(36.dp)
+                                        .clip(RoundedCornerShape(12.dp))
+                                        .background(
+                                            if (isDragging) MaterialTheme.colorScheme.primary.copy(alpha = 0.18f)
+                                            else MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.7f),
                                         )
-                                    },
-                            )
+                                        .padding(6.dp)
+                                        .pointerInput(item.id) {
+                                            detectDragGestures(
+                                                onDragStart = {
+                                                    draggingIndex = index
+                                                    dragOffsetY = 0f
+                                                    haptics.performHapticFeedback(HapticFeedbackType.LongPress)
+                                                },
+                                                onDragEnd = {
+                                                    draggingIndex = -1
+                                                    dragOffsetY = 0f
+                                                    viewModel.commitOrder()
+                                                },
+                                                onDragCancel = {
+                                                    draggingIndex = -1
+                                                    dragOffsetY = 0f
+                                                },
+                                                onDrag = { change, dragAmount ->
+                                                    change.consume()
+                                                    val source = draggingIndex
+                                                    if (source < 0) return@detectDragGestures
+                                                    dragOffsetY += dragAmount.y
+                                                    val layoutInfo = listState.layoutInfo
+                                                    val draggedInfo = layoutInfo.visibleItemsInfo
+                                                        .firstOrNull { it.index == source }
+                                                        ?: return@detectDragGestures
+                                                    val draggedCenter = draggedInfo.offset + draggedInfo.size / 2 + dragOffsetY.toInt()
+                                                    val target = layoutInfo.visibleItemsInfo.firstOrNull { info ->
+                                                        info.index != source &&
+                                                            info.index in uiState.sections.indices &&
+                                                            !uiState.sections[info.index].isFixedPosition &&
+                                                            draggedCenter in info.offset..(info.offset + info.size)
+                                                    }?.index
+                                                    if (target != null && target != source) {
+                                                        viewModel.moveSectionLive(source, target)
+                                                        val targetInfo = layoutInfo.visibleItemsInfo.firstOrNull { it.index == target }
+                                                        if (targetInfo != null) {
+                                                            dragOffsetY += (draggedInfo.offset - targetInfo.offset).toFloat()
+                                                        }
+                                                        draggingIndex = target
+                                                        haptics.performHapticFeedback(HapticFeedbackType.SegmentFrequentTick)
+                                                    }
+                                                }
+                                            )
+                                        },
+                                )
+                            } else {
+                                Spacer(Modifier.width(44.dp))
+                            }
 
                             // Section Icon
                             Surface(
@@ -581,19 +591,21 @@ fun HomeSectionsScreen(
                                 )
                             }
 
-                            // Pin Button
-                            IconButton(
-                                onClick = {
-                                    viewModel.togglePin(item.id)
-                                },
-                                modifier = Modifier.size(32.dp),
-                            ) {
-                                Icon(
-                                    imageVector = if (isItemPinned) Icons.Rounded.PushPin else Icons.Rounded.PushPin,
-                                    contentDescription = if (isItemPinned) "Unpin" else "Pin to top",
-                                    tint = if (isItemPinned) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
-                                    modifier = Modifier.size(18.dp),
-                                )
+                            // Pin Button - hidden for fixed-position rows
+                            if (!item.isFixedPosition) {
+                                IconButton(
+                                    onClick = {
+                                        viewModel.togglePin(item.id)
+                                    },
+                                    modifier = Modifier.size(32.dp),
+                                ) {
+                                    Icon(
+                                        imageVector = if (isItemPinned) Icons.Rounded.PushPin else Icons.Rounded.PushPin,
+                                        contentDescription = if (isItemPinned) "Unpin" else "Pin to top",
+                                        tint = if (isItemPinned) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant,
+                                        modifier = Modifier.size(18.dp),
+                                    )
+                                }
                             }
 
                             Spacer(Modifier.width(4.dp))
