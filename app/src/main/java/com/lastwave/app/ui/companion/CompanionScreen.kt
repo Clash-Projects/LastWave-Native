@@ -16,6 +16,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.rounded.Devices
 import androidx.compose.material.icons.rounded.Pause
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.SkipNext
@@ -27,6 +28,7 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.ListItem
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Slider
@@ -142,6 +144,40 @@ internal fun CompanionScreen(
                                 Text(stringResource(R.string.companion_forget))
                             }
                         }
+                        if (ui.online) {
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            ) {
+                                Icon(Icons.Rounded.Devices, contentDescription = null, modifier = Modifier.size(18.dp))
+                                Text(
+                                    stringResource(R.string.companion_handoff_title),
+                                    style = MaterialTheme.typography.titleSmall,
+                                )
+                            }
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            ) {
+                                Button(
+                                    enabled = !ui.handingOff,
+                                    onClick = viewModel::pushToDesktop,
+                                    modifier = Modifier.weight(1f),
+                                ) {
+                                    Text(stringResource(R.string.companion_handoff_push), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                }
+                                OutlinedButton(
+                                    enabled = !ui.handingOff,
+                                    onClick = viewModel::pullFromDesktop,
+                                    modifier = Modifier.weight(1f),
+                                ) {
+                                    Text(stringResource(R.string.companion_handoff_pull), maxLines = 1, overflow = TextOverflow.Ellipsis)
+                                }
+                            }
+                            ui.handoffMessage?.let { message ->
+                                Text(stringResource(message), style = MaterialTheme.typography.bodySmall)
+                            }
+                        }
                         if (snapshot?.librarySyncEnabled == true) {
                             Text(stringResource(R.string.companion_library_description))
                             Button(enabled = ui.online && !ui.syncingLibrary, onClick = viewModel::syncLibrary) {
@@ -183,6 +219,28 @@ internal fun CompanionScreen(
                     }
                     (ui.actionError ?: ui.connectionError)?.let { message ->
                         Text(stringResource(message), color = MaterialTheme.colorScheme.error)
+                    }
+                    if (ui.discoveredDesktops.isNotEmpty()) {
+                        Text(
+                            stringResource(R.string.companion_discovered_title),
+                            style = MaterialTheme.typography.titleSmall,
+                            modifier = Modifier.padding(top = 4.dp),
+                        )
+                        ui.discoveredDesktops.forEach { desktop ->
+                            ListItem(
+                                headlineContent = { Text(desktop.deviceName, maxLines = 1, overflow = TextOverflow.Ellipsis) },
+                                supportingContent = { Text("${desktop.address} · ${desktop.platform}") },
+                                trailingContent = if (address != null && address != desktop.address) {
+                                    {
+                                        TextButton(onClick = { viewModel.switchDiscoveredAddress(desktop) }) {
+                                            Text(stringResource(R.string.companion_discovered_reconnect))
+                                        }
+                                    }
+                                } else {
+                                    null
+                                },
+                            )
+                        }
                     }
                 }
             }

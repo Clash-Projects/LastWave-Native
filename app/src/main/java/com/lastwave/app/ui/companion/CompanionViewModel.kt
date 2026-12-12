@@ -7,16 +7,26 @@ import com.lastwave.app.R
 import com.lastwave.app.data.companion.CompanionClient
 import com.lastwave.app.data.companion.CompanionCredentials
 import com.lastwave.app.data.companion.CompanionCredentialsStore
+import com.lastwave.app.data.companion.CompanionDiscovery
+import com.lastwave.app.data.companion.CompanionEndpoint
+import com.lastwave.app.data.companion.CompanionHandoffController
 import com.lastwave.app.data.companion.CompanionInvite
 import com.lastwave.app.data.companion.CompanionLibrary
 import com.lastwave.app.data.companion.CompanionRequestException
 import com.lastwave.app.data.companion.CompanionSnapshot
 import com.lastwave.app.data.companion.CompanionSuggestion
 import com.lastwave.app.data.companion.CompanionTrack
+import com.lastwave.app.data.companion.DiscoveredDesktop
+import com.lastwave.app.data.companion.HandoffPlaybackAdapter
+import com.lastwave.app.data.companion.ResolvedHandoff
+import com.lastwave.app.playback.MusicPlayer
+import com.lastwave.app.playback.MusicPlayerState
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.Job
+import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -45,6 +55,9 @@ internal data class CompanionUiState(
     val commanding: Boolean = false,
     val syncingLibrary: Boolean = false,
     val librarySyncComplete: Boolean = false,
+    val discoveredDesktops: List<DiscoveredDesktop> = emptyList(),
+    val handingOff: Boolean = false,
+    val handoffMessage: Int? = null,
     val connectionError: Int? = null,
     val actionError: Int? = null,
 )
@@ -53,9 +66,30 @@ internal data class CompanionUiState(
 internal class CompanionViewModel @Inject constructor(
     @ApplicationContext context: Context,
     private val library: CompanionLibrary,
+    private val musicPlayer: MusicPlayer,
 ) : ViewModel() {
     private val store = CompanionCredentialsStore(context)
+    private val discovery = CompanionDiscovery(context)
+    private val handoffController = CompanionHandoffController(
+        playback = object : HandoffPlaybackAdapter {
+            override fun currentState(): MusicPlayerState = musicPlayer.state.value
+            override fun pauseLocal() = musicPlayer.pause()
+            override fun applyHandoff(handoff: ResolvedHandoff) {
+                musicPlayer.applyHandoff(
+                    tracks = handoff.queue,
+                    startIndex = handoff.currentIndex,
+                    positionMs = handoff.positionMs,
+                    isPlaying = handoff.isPlaying,
+                    shuffle = handoff.shuffle,
+                    repeatMode = handoff.repeatMode,
+                    sourceLabel = handoff.sourceLabel,
+                )
+            }
+        },
+    )
+    private var credentials: CompanionCredentials? = null
     private var client: CompanionClient? = null
+    private var handoffJob: Job? = null
     private val snapshotLock = Mutex()
     private val _ui = MutableStateFlow(CompanionUiState())
     val ui = _ui.asStateFlow()
@@ -69,9 +103,57 @@ internal class CompanionViewModel @Inject constructor(
     }
 
     private fun useCredentials(credentials: CompanionCredentials) {
+        handoffJob?.cancel()
+        handoffJob = null
+        this.credentials = credentials
         client = CompanionClient(credentials.endpoint, credentials.token)
         val endpoint = credentials.endpoint
-        _ui.value = CompanionUiState(loading = false, address = "${endpoint.host}:${endpoint.port}")
+        _ui.update {
+            CompanionUiState(
+                loading = false,
+                address = "${endpoint.host}:${endpoint.port}",
+                discoveredDesktops = it.discoveredDesktops,
+            )
+        }
+    }
+
+    fun switchDiscoveredAddress(desktop: DiscoveredDesktop) {
+        val current = credentials ?: return
+        val updatedEndpoint = runCatching {
+            CompanionEndpoint(desktop.host, desktop.port, current.endpoint.fingerprint)
+        }.getOrNull() ?: return
+        val updated = CompanionCredentials(updatedEndpoint, current.token)
+        val probeClient = CompanionClient(updatedEndpoint, current.token)
+        _ui.update { it.copy(actionError = null) }
+        viewModelScope.launch {
+            try {
+                // Verify the discovered host presents the pinned TLS certificate and accepts our token
+                // before overwriting saved credentials.
+                val next = probeClient.snapshot(null)
+                if (credentials != current) return@launch
+                withContext(Dispatchers.IO) { store.save(updated) }
+                if (credentials != current) return@launch
+                handoffJob?.cancel()
+                handoffJob = null
+                credentials = updated
+                client = probeClient
+                _ui.update {
+                    CompanionUiState(
+                        loading = false,
+                        address = "${updatedEndpoint.host}:${updatedEndpoint.port}",
+                        online = true,
+                        snapshot = next,
+                        discoveredDesktops = it.discoveredDesktops,
+                    )
+                }
+            } catch (error: CancellationException) {
+                throw error
+            } catch (error: Exception) {
+                if (credentials == current) {
+                    _ui.update { it.copy(actionError = connectionMessage(error)) }
+                }
+            }
+        }
     }
 
     fun pair(code: String) {
@@ -104,15 +186,23 @@ internal class CompanionViewModel @Inject constructor(
     }
 
     fun forget() {
+        handoffJob?.cancel()
+        handoffJob = null
+        credentials = null
         client = null
-        _ui.value = CompanionUiState()
+        _ui.update { CompanionUiState(discoveredDesktops = it.discoveredDesktops) }
         viewModelScope.launch {
             withContext(Dispatchers.IO) { store.clear() }
             _ui.update { it.copy(loading = false) }
         }
     }
 
-    suspend fun monitor() {
+    suspend fun monitor() = coroutineScope {
+        launch {
+            discovery.discover().collect { desktops ->
+                _ui.update { it.copy(discoveredDesktops = desktops) }
+            }
+        }
         while (currentCoroutineContext().isActive) {
             client?.let { refresh(it) }
             delay(if (_ui.value.address != null && !_ui.value.online) 3000L else 1000L)
@@ -226,6 +316,76 @@ internal class CompanionViewModel @Inject constructor(
                 }
             } finally {
                 if (client === active) _ui.update { it.copy(syncingLibrary = false) }
+            }
+        }
+    }
+
+    fun pushToDesktop() {
+        val active = client ?: return
+        if (!_ui.value.online || _ui.value.handingOff) return
+        _ui.update { it.copy(handingOff = true, handoffMessage = null, actionError = null) }
+        handoffJob?.cancel()
+        handoffJob = viewModelScope.launch {
+            try {
+                val result = handoffController.pushToDesktop(active, shouldApply = { client === active })
+                if (client !== active) return@launch
+                result.fold(
+                    onSuccess = {
+                        _ui.update { it.copy(handoffMessage = R.string.companion_handoff_pushed) }
+                        refresh(active)
+                    },
+                    onFailure = { error ->
+                        when (error) {
+                            is CancellationException -> throw error
+                            is CompanionRequestException -> if (error.status == 401) {
+                                fail(active, error)
+                            } else {
+                                _ui.update { it.copy(actionError = R.string.companion_handoff_failed) }
+                            }
+                            is IllegalStateException -> _ui.update { it.copy(actionError = R.string.companion_handoff_nothing_local) }
+                            else -> _ui.update { it.copy(actionError = R.string.companion_handoff_failed) }
+                        }
+                    },
+                )
+            } finally {
+                if (client === active) _ui.update { it.copy(handingOff = false) }
+            }
+        }
+    }
+
+    fun pullFromDesktop() {
+        val active = client ?: return
+        if (!_ui.value.online || _ui.value.handingOff) return
+        _ui.update { it.copy(handingOff = true, handoffMessage = null, actionError = null) }
+        handoffJob?.cancel()
+        handoffJob = viewModelScope.launch {
+            try {
+                val result = handoffController.pullFromDesktop(
+                    active,
+                    pauseSource = true,
+                    shouldApply = { client === active },
+                )
+                if (client !== active) return@launch
+                result.fold(
+                    onSuccess = {
+                        _ui.update { it.copy(handoffMessage = R.string.companion_handoff_pulled) }
+                        refresh(active)
+                    },
+                    onFailure = { error ->
+                        when (error) {
+                            is CancellationException -> throw error
+                            is CompanionRequestException -> if (error.status == 401) {
+                                fail(active, error)
+                            } else {
+                                _ui.update { it.copy(actionError = R.string.companion_handoff_failed) }
+                            }
+                            is IllegalStateException -> _ui.update { it.copy(actionError = R.string.companion_handoff_nothing_desktop) }
+                            else -> _ui.update { it.copy(actionError = R.string.companion_handoff_failed) }
+                        }
+                    },
+                )
+            } finally {
+                if (client === active) _ui.update { it.copy(handingOff = false) }
             }
         }
     }

@@ -149,7 +149,9 @@ import androidx.compose.material.icons.rounded.Pause
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.PlaylistAdd
 import androidx.compose.material.icons.rounded.QueueMusic
+import androidx.compose.material.icons.rounded.Devices
 import androidx.compose.material.icons.rounded.Repeat
+import androidx.compose.material.icons.rounded.Devices
 import androidx.compose.material.icons.rounded.RepeatOne
 import androidx.compose.material.icons.rounded.Shuffle
 import androidx.compose.material.icons.rounded.SkipNext
@@ -618,6 +620,7 @@ internal fun PlayerUtilityControls(
     player: MusicPlayer,
     isTranslucent: Boolean = false,
     onOpenAudioControls: () -> Unit = {},
+    onOpenSwitchDevice: (() -> Unit)? = null,
     modifier: Modifier = Modifier,
 ) {
     val textContext = LocalContext.current
@@ -690,6 +693,22 @@ internal fun PlayerUtilityControls(
                 modifier = Modifier.weight(1f).fillMaxHeight(),
                 haptic = HapticFeedbackType.ContextClick,
             )
+            if (onOpenSwitchDevice != null) {
+                PlayerModeButton(
+                    active = false,
+                    description = textContext.getString(R.string.companion_handoff_title),
+                    icon = Icons.Rounded.Devices,
+                    onClick = onOpenSwitchDevice,
+                    background = segmentColor,
+                    foreground = pillForeground,
+                    shape = RoundedCornerShape(8.dp),
+                    iconSize = iconSize,
+                    useGlass = glass,
+                    isTranslucent = translucent,
+                    modifier = Modifier.weight(1f).fillMaxHeight(),
+                    haptic = HapticFeedbackType.ContextClick,
+                )
+            }
             PlayerModeButton(
                 active = state.repeatMode != Player.REPEAT_MODE_OFF,
                 description = when (state.repeatMode) {

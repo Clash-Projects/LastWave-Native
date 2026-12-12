@@ -40,4 +40,16 @@
     <string name="companion_next">Next track</string>
     <string name="companion_play">Play</string>
     <string name="companion_pause">Pause</string>
+    <string name="companion_handoff_title">Switch device</string>
+    <string name="companion_handoff_push">Push to Desktop</string>
+    <string name="companion_handoff_pull">Pull from Desktop</string>
+    <string name="companion_handoff_pushing">Sending playback to Desktop…</string>
+    <string name="companion_handoff_pulling">Pulling playback from Desktop…</string>
+    <string name="companion_handoff_pushed">Playback sent to Desktop.</string>
+    <string name="companion_handoff_pulled">Playback moved to this device.</string>
+    <string name="companion_handoff_nothing_local">Nothing is playing on this device to push.</string>
+    <string name="companion_handoff_nothing_desktop">Nothing is playing on Desktop to pull.</string>
+    <string name="companion_handoff_failed">Could not hand off playback. Check your network connection.</string>
+    <string name="companion_discovered_title">Nearby desktops on Wi-Fi</string>
+    <string name="companion_discovered_reconnect">Use address</string>
 </resources>
