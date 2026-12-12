@@ -16,7 +16,6 @@ import com.lastwave.app.data.local.SettingsPreferences
 import com.lastwave.app.data.local.ThemePreferences
 import com.lastwave.app.data.local.ThemePrefs
 import com.lastwave.app.data.local.SavedAccentPreset
-import com.lastwave.app.data.themeplugin.InstalledThemePlugin
 import com.lastwave.app.data.themeplugin.ThemePluginParser
 import com.lastwave.app.ui.theme.LiquidGlassOpticalConfig
 import com.lastwave.app.ui.theme.LiquidGlassStyle
