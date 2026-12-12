@@ -73,6 +73,7 @@ import com.kyant.backdrop.effects.blur
 import com.kyant.backdrop.effects.colorControls
 import com.kyant.backdrop.effects.lens
 import com.kyant.backdrop.highlight.Highlight
+import com.kyant.backdrop.shadow.Shadow
 import io.github.fletchmckee.liquid.LiquidState
 import io.github.fletchmckee.liquid.liquid
 import kotlinx.coroutines.CoroutineScope
@@ -523,12 +524,14 @@ fun Modifier.drawInteractiveGlass(
     maxScrim: Float = GlassRecipe.MAX_SCRIM,
     chromaticAberration: Boolean = false,
     backdropAlpha: Float = 1f,
+    shadow: Shadow? = Shadow.Default,
 ): Modifier =
     this
         .drawBackdrop(
             backdrop = backdrop,
             shape = { lensSafeGlassShape(shape) },
             highlight = { highlight },
+            shadow = shadow?.let { { it } },
             effects = {
                 val l = (luminanceAnimation * 2f - 1f).let { sign(it) * it * it }
                 val press = interaction?.pressProgress ?: 0f
@@ -759,6 +762,8 @@ fun Modifier.liquidGlass(
         chromaticAberration = false,
         // A translucent static lens lets video show through without re-blurring it every frame.
         backdropAlpha = if (mediaBackdrop) 0.18f else 1f,
+        // The backdrop library adds its own black shadow even when Material elevation is zero.
+        shadow = if (clear) null else Shadow.Default,
     )
 }
 
