@@ -537,6 +537,14 @@ class MusicPlayer @Inject constructor(
         set(value) {
             field = value
             com.lastwave.app.playback.rhythm.FluidRhythmEngine.liveSink = value?.let { playerToSink[it] }
+            // Media3 holds audio focus only for a deck whose attributes were set
+            // with handleAudioFocus = true, and the standby deck is built with it
+            // off on purpose (it pre-buffers and fades in under the live deck).
+            // So every hand-off has to re-claim it for the deck that becomes
+            // audible; one that does not leaves playback holding no focus at all,
+            // and another app's audio then plays over ours instead of pausing us
+            // (#1009). Claiming it here means a new hand-off cannot forget.
+            value?.let { deck -> runCatching { deck.setAudioAttributes(deck.audioAttributes, true) } }
             // External EQ apps attach to one session: follow the deck that actually plays
             // (AutoMix and crossfade swap decks, each with its own session).
             value?.let { runCatching { systemEffectsBridge.onSessionChanged(it.audioSessionId) } }
@@ -2306,7 +2314,6 @@ class MusicPlayer @Inject constructor(
             outgoing.repeatMode = Player.REPEAT_MODE_OFF
             outgoing.shuffleModeEnabled = false
             incoming.addListener(listener)
-            incoming.setAudioAttributes(incoming.audioAttributes, false)
             // The swap happens mid-blend; it must never un-pause the user.
             if (outgoing.playWhenReady) incoming.play() else incoming.pause()
             listener.onMediaItemTransition(incoming.currentMediaItem, Player.MEDIA_ITEM_TRANSITION_REASON_AUTO)
