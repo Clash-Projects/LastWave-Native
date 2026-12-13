@@ -787,7 +787,7 @@ internal fun InnerTubeMusicApi.parseEntity(renderer: JsonObject, kind: YouTubeMu
             extractArtistLine(details)
         } else null
         val subtitle = details.mapNotNull { it.string("text")?.trim() }
-            .filter { it.isNotBlank() && it !in setOf("•", "·", "Artist", "Album", "EP", "Single") }
+            .filter { it.isNotBlank() && it != "•" && it != "·" && !it.equals("Artist", true) && !com.lastwave.app.util.ArtistHelper.isReleaseTypeLabel(it) }
             .joinToString(" \u2022 ")
             .trim()
             .takeIf(String::isNotBlank)
@@ -838,7 +838,7 @@ internal fun InnerTubeMusicApi.parseTwoRowEntity(renderer: JsonObject, kind: You
             extractArtistLine(subtitleRuns)
         } else null
         val subtitle = subtitleRuns.mapNotNull { it.string("text")?.trim() }
-            .filter { it.isNotBlank() && it !in setOf("•", "·", "Artist", "Album", "EP", "Single") }
+            .filter { it.isNotBlank() && it != "•" && it != "·" && !it.equals("Artist", true) && !com.lastwave.app.util.ArtistHelper.isReleaseTypeLabel(it) }
             .joinToString(" \u2022 ")
             .trim()
             .takeIf(String::isNotBlank)
@@ -969,9 +969,7 @@ internal fun String.isUsefulDetail(): Boolean =
 internal fun String.isLikelyArtistDetail(): Boolean {
         val value = trim()
         if (!value.isUsefulDetail()) return false
-        if (value.equals("Album", true) || value.equals("Single", true) ||
-            value.equals("EP", true) || value.equals("Playlist", true)
-        ) return false
+        if (com.lastwave.app.util.ArtistHelper.isReleaseTypeLabel(value)) return false
         if (parseDuration(value) != null || value.matches(com.lastwave.app.util.ArtistHelper.YEAR)) return false
         // Centralized stat detection covers "15M listens", "15 ml listens",
         // "2.3M monthly listeners", "10K subscribers", "Track 16", etc.
