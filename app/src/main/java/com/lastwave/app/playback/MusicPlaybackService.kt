@@ -200,6 +200,14 @@ class MusicPlaybackService : MediaLibraryService() {
     internal var retryCount = 0
     internal var pendingPreviousTrack: PlayableTrack? = null
     internal var pendingPreviousStartedAt: Long = 0L
+
+    /**
+     * Duration the player resolved for the window being listened to. An online
+     * [PlayableTrack] often carries no duration of its own, so without this the
+     * deferred submit at a transition fell back to the fixed gate and a skipped
+     * long track was scrobbled early.
+     */
+    internal var windowDurationMs: Long = 0L
     internal var cleanedSourceTitle = ""
     internal var cleanedSourceArtist = ""
     internal var cleanedMetadata = CleanTrackMetadata("", "")

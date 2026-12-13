@@ -123,7 +123,10 @@ internal fun MusicPlaybackService.detectTransition(state: MusicPlayerState) {
 
         // If previous track reached threshold before transition but wasn't submitted yet, submit now
         val prev = pendingPreviousTrack
-        if (prev != null && !submissionAttempted && accumulatedMs >= QUALIFIED_LISTEN_MS) {
+        // Use the duration the player resolved for the window, not the one the
+        // track was queued with: online tracks leave that unset.
+        val prevDurationMs = windowDurationMs.takeIf { it > 0L } ?: prev?.durationMs
+        if (prev != null && !submissionAttempted && accumulatedMs >= qualifiedListenMs(prevDurationMs)) {
             val (prevTitle, prevArtist) = cleanTrackMetadata(prev.title, prev.artist)
             val prevStartedAt = pendingPreviousStartedAt
             scope.launch(Dispatchers.IO) {
@@ -147,6 +150,7 @@ internal fun MusicPlaybackService.detectTransition(state: MusicPlayerState) {
         nowPlayingAnnouncedKey = ""
         scrobbleRepository.resetNowPlaying()
         accumulatedMs = 0
+        windowDurationMs = 0
         lastPositionMs = 0
         retryCount = 0
         startedAtEpochSec = System.currentTimeMillis() / 1000
@@ -252,11 +256,13 @@ internal fun MusicPlaybackService.startDetector() {
                     announceNowPlaying(state)
                 }
                 accumulatedMs += listeningProgressIncrement(lastPositionMs, state.positionMs)
+                if (state.durationMs > 0L) windowDurationMs = state.durationMs
                 lastPositionMs = state.positionMs
 
                 if (submissionAttempted) continue
 
-                if (accumulatedMs < QUALIFIED_LISTEN_MS) continue
+                val listenGateMs = qualifiedListenMs(state.durationMs.takeIf { it > 0L } ?: track.durationMs ?: windowDurationMs)
+                if (accumulatedMs < listenGateMs) continue
 
                 submissionAttempted = true
                 val submittedStartedAt = startedAtEpochSec
