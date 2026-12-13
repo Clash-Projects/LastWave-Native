@@ -697,8 +697,12 @@ fun PlayerHost(
                             },
                     ) {
                         PredictiveBackScreen(
-                            enabled = expanded && state.current != null && currentTab == FullPlayerTab.NOW_PLAYING,
-                            // The player's only back handler: leave Player Lyrics first, then close.
+                            // Every tab, not just Now Playing: gated on the tab, a back press on the
+                            // Queue tab fell through to the activity, which went to the background with
+                            // the player still on screen (#1032). The Lyrics tab registers its own
+                            // handler inside the tab, so it still unwinds lyrics fullscreen first.
+                            enabled = expanded && state.current != null,
+                            // Leave Player Lyrics first, then close.
                             onBack = { if (playerLyrics) playerLyrics = false else expanded = false },
                         ) {
                             ExpandedPlayer(
