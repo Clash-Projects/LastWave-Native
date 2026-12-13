@@ -21,8 +21,6 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.SideEffect
 import androidx.compose.runtime.remember
-import androidx.compose.ui.hapticfeedback.HapticFeedback
-import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -40,11 +38,6 @@ val LocalIsDarkTheme = staticCompositionLocalOf { true }
 val LocalHideNavTabs = staticCompositionLocalOf { false }
 /** Settings "Use Bold Font": every text, lyrics included, drawn heavier. */
 val LocalUseBoldFont = staticCompositionLocalOf { false }
-
-/** Swallows every haptic request; provided app-wide when Settings > Haptic Feedback is off. */
-private object SilentHapticFeedback : HapticFeedback {
-    override fun performHapticFeedback(hapticFeedbackType: HapticFeedbackType) = Unit
-}
 
 private const val THEME_TRANSITION_MS = 600
 
@@ -139,12 +132,10 @@ fun LastWaveTheme(
             color = MaterialTheme.colorScheme.background,
         ) {
             // Settings > Haptic Feedback gates every LocalHapticFeedback call in
-            // the app from this single point (the system "touch feedback"
-            // setting still applies on top when it is on).
-            val systemHaptics = LocalHapticFeedback.current
-            val appHaptics = remember(systemHaptics, themeState.uiHaptics) {
-                if (themeState.uiHaptics) systemHaptics else SilentHapticFeedback
-            }
+            // the app from this single point, and the provider behind it keeps
+            // control ticks on the motor instead of the device's haptic-constant
+            // table (see AppHapticFeedback).
+            val appHaptics = rememberAppHapticFeedback(enabled = themeState.uiHaptics)
             // The system font has real weights, so Android's own "Bold text"
             // adjustment thickens it everywhere, even text with an explicit
             // fontWeight. Not used for the app font: its stroke is set by the
