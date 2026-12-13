@@ -23,12 +23,19 @@ import android.os.Build
  */
 object ExitReasonReader {
 
+    private const val TAG = "ExitReasonReader"
     private const val PREFS_NAME = "diagnostics"
     private const val KEY_LAST_EXIT_MILLIS = "last_exit_timestamp"
     private const val MAX_HISTORY = 10
 
-    /** Records any abnormal exit since the last check. Safe to call on every launch. */
-    fun recordHistoricalExits(context: Context) {
+    /**
+     * Records any abnormal exit since the last check. Safe to call on every launch.
+     *
+     * [routineIdleSession] says the session that just died was idle in the
+     * background, which makes Android's low-memory reclaim of it the routine end
+     * the marker path already stopped filing as a crash.
+     */
+    fun recordHistoricalExits(context: Context, routineIdleSession: Boolean = false) {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.R) return
 
         val manager = context.getSystemService(Context.ACTIVITY_SERVICE) as? ActivityManager ?: return
@@ -46,10 +53,22 @@ object ExitReasonReader {
             .filter { typeFor(it.reason) != null }
             .sortedBy { it.timestamp }
             .forEach { exit ->
-                CrashRecorder.record(
-                    type = typeFor(exit.reason)!!,
-                    detail = describe(exit),
-                )
+                // The marker describes the newest exit: that is the session that
+                // just died. Older entries keep their records either way.
+                if (
+                    isRoutineIdleReclaim(
+                        routineIdleSession = routineIdleSession,
+                        isNewestExit = exit.timestamp == newest,
+                        isLowMemory = exit.reason == ApplicationExitInfo.REASON_LOW_MEMORY,
+                    )
+                ) {
+                    AppLog.i(TAG, "Previous session ended on a low-memory reclaim while idle; not filed as a crash")
+                } else {
+                    CrashRecorder.record(
+                        type = typeFor(exit.reason)!!,
+                        detail = describe(exit),
+                    )
+                }
             }
 
         if (newest > handledUpTo) {

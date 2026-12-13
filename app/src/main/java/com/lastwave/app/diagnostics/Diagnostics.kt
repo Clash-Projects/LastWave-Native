@@ -52,25 +52,37 @@ object Diagnostics {
 
     private fun recordPreviousSessionEnd(context: Context, uncleanSession: String?) {
         runCatching {
+            val routineIdle = uncleanSession != null && isRoutineIdleBackgroundEnd(uncleanSession)
             // A native crash, a low-memory kill, or a system-recorded ANR leave
             // no Java stack trace for the crash handler to see. Android 11+
             // records them itself and this surfaces them as crash files.
-            runCatching { ExitReasonReader.recordHistoricalExits(context) }
+            runCatching { ExitReasonReader.recordHistoricalExits(context, routineIdle) }
 
-            if (uncleanSession != null) {
+            if (routineIdle) {
+                // Not a crash, and not worth a crash file: Android reclaims an
+                // idle background process all the time, and filing those as
+                // crashes buries the real ones. The launch trail still records
+                // that the process ended here.
+                com.lastwave.app.StartupTrail.mark(
+                    "previous session ended without a clean marker (idle in background)",
+                )
+            } else if (uncleanSession != null) {
                 // Not a crash on its own: the marker cannot tell a system kill
-                // from the user swiping the app away, and says so.
+                // from the user swiping the app away, and says so. This one is
+                // worth a record because music was playing or the app was on
+                // screen when the process went away.
                 CrashRecorder.record(
                     type = CrashType.UNKNOWN_TERMINATION,
                     detail = buildString {
                         appendLine("The previous session ended without a clean-shutdown marker.")
                         appendLine("The system may have killed the process, or the app may have been")
                         appendLine("swiped from recents. Recorded marker: $uncleanSession")
-                        when {
-                            uncleanSession.contains("playing=true") ->
-                                appendLine("Music WAS playing: the system stopped an active playback session.")
-                            uncleanSession.contains("uiVisible=false") ->
-                                appendLine("Idle in the background (no playback): a routine low-memory reclaim or swipe.")
+                        if (uncleanSession.contains("playing=true")) {
+                            appendLine("Music WAS playing: the system stopped an active playback session.")
+                        } else if (uncleanSession.contains("uiVisible=true")) {
+                            // A marker from an older version carries no activity
+                            // flags, and those must not be read as "on screen".
+                            appendLine("The app was on screen when the process went away.")
                         }
                     },
                 )
