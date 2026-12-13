@@ -20,6 +20,8 @@ import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.SideEffect
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.hapticfeedback.HapticFeedback
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
@@ -107,6 +109,12 @@ fun LastWaveTheme(
         if (isDark) themeState.darkColorScheme else themeState.lightColorScheme,
     )
 
+    // A screen that paints its own surface (the full player) can state what its bar
+    // icons need; this theme is still the one place that writes the window, so a
+    // theme update re-applies the override instead of undoing it.
+    val darkIconsOverride by SystemBarIconAppearance.darkIconsOverride.collectAsState()
+    val darkIcons = darkIconsOverride ?: !isDark
+
     val view = LocalView.current
     if (!view.isInEditMode) {
         SideEffect {
@@ -114,8 +122,8 @@ fun LastWaveTheme(
             runCatching {
                 window.statusBarColor = android.graphics.Color.TRANSPARENT
                 window.navigationBarColor = android.graphics.Color.TRANSPARENT
-                WindowCompat.getInsetsController(window, view).isAppearanceLightStatusBars = !isDark
-                WindowCompat.getInsetsController(window, view).isAppearanceLightNavigationBars = !isDark
+                WindowCompat.getInsetsController(window, view).isAppearanceLightStatusBars = darkIcons
+                WindowCompat.getInsetsController(window, view).isAppearanceLightNavigationBars = darkIcons
                 if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.Q) {
                     window.isStatusBarContrastEnforced = false
                     window.isNavigationBarContrastEnforced = false
