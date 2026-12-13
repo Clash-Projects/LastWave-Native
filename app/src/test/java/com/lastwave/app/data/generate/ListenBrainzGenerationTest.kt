@@ -21,6 +21,7 @@ import io.mockk.mockk
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.runTest
+import com.lastwave.app.data.network.LastFmKeyHealth
 import org.junit.Test
 
 class ListenBrainzGenerationTest {
@@ -45,6 +46,7 @@ class ListenBrainzGenerationTest {
         }
         return GenerateRepository(
             api = api, sessionPreferences = session,
+            lastFmKeyHealth = LastFmKeyHealth(),
             recommendationExclusionDao = mockk(relaxed = true),
             tasteProfileProvider = mockk(relaxed = true),
             playlistRepository = playlists,

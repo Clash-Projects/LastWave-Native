@@ -6,11 +6,14 @@ import com.lastwave.app.data.local.awaitLoadedSession
 import com.lastwave.app.data.model.AuthState
 import com.lastwave.app.data.network.LastFmApiService
 import com.lastwave.app.data.network.LastFmErrors
+import com.lastwave.app.data.network.LastFmKeyHealth
 import com.lastwave.app.data.network.LastFmException
 import com.lastwave.app.data.network.LastFmSigner
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.currentCoroutineContext
+import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.serialization.json.Json
@@ -26,6 +29,7 @@ import javax.inject.Singleton
 class AuthRepository @Inject constructor(
     private val api: LastFmApiService,
     private val sessionPreferences: SessionPreferences,
+    private val lastFmKeyHealth: LastFmKeyHealth,
     externalScope: kotlinx.coroutines.CoroutineScope,
 ) {
     private val json = Json { ignoreUnknownKeys = true }
@@ -52,6 +56,48 @@ class AuthRepository @Inject constructor(
             LastFmSigner.normalizeKey(apiKey),
             LastFmSigner.normalizeKey(apiSecret),
         )
+        lastFmKeyHealth.clear()
+    }
+
+    /**
+     * Asks Last.fm whether it accepts [apiKey] before it is saved, so a rejected
+     * key is refused while the user is still looking at the field instead of
+     * quietly breaking every Last.fm-backed feature later.
+     *
+     * Returns null when the answer is not a verdict on the key (no network, a
+     * server error), and the save goes ahead on that: being offline must not stop
+     * someone from storing their own credentials.
+     */
+    suspend fun verifyApiKey(apiKey: String): String? {
+        val key = LastFmSigner.normalizeKey(apiKey)
+        if (key.isBlank()) return null
+        val response = try {
+            api.get(
+                mapOf(
+                    // A public method: it exercises the key without needing a
+                    // signature, which is exactly what a key check must not depend on.
+                    "method" to "chart.getTopArtists",
+                    "api_key" to key,
+                    "format" to "json",
+                ),
+            )
+        } catch (error: Exception) {
+            // No network, or Last.fm is down: not a verdict on the key. Cancelling
+            // the check is not a verdict either, so it still propagates.
+            currentCoroutineContext().ensureActive()
+            return null
+        }
+        // The body decides, not the status line: Last.fm also answers a rejected
+        // key with HTTP 200 and an error object, and a failed response keeps its
+        // body in errorBody().
+        val body = (if (response.isSuccessful) response.body() else response.errorBody())?.string()
+        val parsed = body?.takeIf { it.isNotBlank() }
+            ?.let { runCatching { json.parseToJsonElement(it).jsonObject }.getOrNull() }
+        val code = parsed?.get("error")?.let { runCatching { it.toString().toInt() }.getOrNull() }
+        val keyRefused = code != null && code in LastFmKeyHealth.KEY_ERROR_CODES
+        if (!keyRefused && response.code() !in 401..403) return null
+        lastFmKeyHealth.markRejected(key)
+        return LastFmErrors.friendlyMessage(code, parsed?.get("message")?.toString())
     }
 
     /**

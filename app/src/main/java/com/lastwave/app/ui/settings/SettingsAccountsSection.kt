@@ -422,6 +422,7 @@ internal fun LastFmIntegrationCard(
     connecting: Boolean,
     awaitingApproval: Boolean,
     hasApiKey: Boolean,
+    keyRejected: Boolean,
     onConnect: () -> Unit,
     onCancel: () -> Unit,
     onDisconnect: () -> Unit,
@@ -556,10 +557,14 @@ internal fun LastFmIntegrationCard(
                             fontWeight = FontWeight.Medium,
                         )
                         Text(
-                            if (hasApiKey) stringResource(R.string.set_lfm_key_saved)
-                            else stringResource(R.string.set_lfm_key_hint),
+                            when {
+                                keyRejected -> stringResource(R.string.set_lfm_key_rejected)
+                                hasApiKey -> stringResource(R.string.set_lfm_key_saved)
+                                else -> stringResource(R.string.set_lfm_key_hint)
+                            },
                             style = MaterialTheme.typography.bodySmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            color = if (keyRejected) MaterialTheme.colorScheme.error
+                            else MaterialTheme.colorScheme.onSurfaceVariant,
                         )
                     }
                     TextButton(onClick = { showKeyForm = !showKeyForm }) {
@@ -611,6 +616,16 @@ internal fun LastFmIntegrationCard(
                     }
                 }
             }
+            }
+            // The key section only exists while disconnected, and a key that
+            // worked can be revoked later: without this a signed-in user never
+            // learns why every Last.fm feature went quiet.
+            if (keyRejected && isConnected) {
+                Text(
+                    stringResource(R.string.set_lfm_key_rejected),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.error,
+                )
             }
         }
     }

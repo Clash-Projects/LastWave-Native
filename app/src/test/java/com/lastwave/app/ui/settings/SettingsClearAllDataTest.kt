@@ -131,6 +131,7 @@ class SettingsClearAllDataTest {
         coEvery { sessionPreferences.clearAll() } coAnswers { order += "session" }
         viewModel = SettingsViewModel(
             authRepository = authRepository,
+            lastFmKeyHealth = com.lastwave.app.data.network.LastFmKeyHealth(),
             authCallback = authCallback,
             homeRepository = homeRepository,
             sessionPreferences = sessionPreferences,
@@ -199,6 +200,31 @@ class SettingsClearAllDataTest {
         }
         coVerify(exactly = 1) { sessionPreferences.clearAll() }
         assertThat(completed).isEqualTo(1)
+    }
+
+    @Test
+    fun clearAllData_dropsAKeySaveThatWasStillChecking() {
+        // The save outlives the screen, so it can still be in the key check when
+        // the user clears everything. Its write must not put the key back.
+        val check = CompletableDeferred<String?>()
+        coEvery { authRepository.verifyApiKey(any()) } coAnswers { check.await() }
+
+        viewModel.saveApiCredentials("a".repeat(20), "b".repeat(20))
+        viewModel.confirmClearAllData { }
+
+        check.complete(null)
+
+        coVerify(exactly = 0) { authRepository.saveApiCredentials(any(), any()) }
+        coVerify(exactly = 1) { sessionPreferences.clearAll() }
+    }
+
+    @Test
+    fun aKeySaveWithoutAReset_stillWrites() {
+        coEvery { authRepository.verifyApiKey(any()) } returns null
+
+        viewModel.saveApiCredentials("a".repeat(20), "b".repeat(20))
+
+        coVerify(exactly = 1) { authRepository.saveApiCredentials("a".repeat(20), "b".repeat(20)) }
     }
 
     @Test
