@@ -814,6 +814,7 @@ class NativeProcessingAudioSink(
                         presentationTimeUs = presentationTimeUs,
                         positionUs = { getCurrentPositionUs(false) },
                         playbackSpeed = { getPlaybackParameters().speed },
+                        bufferDepthUs = { getAudioTrackBufferSizeUs() },
                     )
                 }
             }
