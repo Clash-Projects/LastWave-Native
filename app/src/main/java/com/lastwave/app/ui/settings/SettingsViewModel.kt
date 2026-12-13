@@ -102,6 +102,7 @@ data class ScrobblerConnectionState(
 @HiltViewModel
 class SettingsViewModel @Inject constructor(
     private val authRepository: AuthRepository,
+    private val lastFmKeyHealth: com.lastwave.app.data.network.LastFmKeyHealth,
     private val authCallback: com.lastwave.app.data.repository.LastFmAuthCallbackCoordinator,
     private val homeRepository: com.lastwave.app.data.repository.HomeRepository,
     private val sessionPreferences: SessionPreferences,
@@ -384,8 +385,16 @@ class SettingsViewModel @Inject constructor(
 
     /** Prevent DataStore/Room/runtime write failures from escaping as an
      * uncaught root coroutine and terminating the app. */
-    private fun launchSettingsAction(action: String, block: suspend () -> Unit) =
-        viewModelScope.launch {
+    /**
+     * [durable] keeps the action alive past the screen: a save clears the form
+     * before it runs, so a cancelled write would lose what the user typed.
+     */
+    private fun launchSettingsAction(
+        action: String,
+        durable: Boolean = false,
+        block: suspend () -> Unit,
+    ) =
+        viewModelScope.launch(if (durable) kotlinx.coroutines.NonCancellable else kotlin.coroutines.EmptyCoroutineContext) {
             try {
                 block()
             } catch (cancellation: CancellationException) {
@@ -523,6 +532,22 @@ class SettingsViewModel @Inject constructor(
         .stateIn(viewModelScope, SettingsSharing, false)
 
     /**
+     * Bumped by every path that removes the saved Last.fm credentials. A save
+     * that outlives the screen compares it before writing, so clearing data or
+     * logging out cannot be undone by a check that was still in flight.
+     */
+    private val credentialEpoch = java.util.concurrent.atomic.AtomicInteger(0)
+
+    /**
+     * True while the *saved* Last.fm key is one Last.fm refused. Derived, so a
+     * refused replacement never relabels the valid key still stored, and removing
+     * the key clears the warning.
+     */
+    val lastFmKeyRejected: StateFlow<Boolean> = combine(session, lastFmKeyHealth.rejectedKey) { state, rejected ->
+        rejected != null && rejected == state.apiKey
+    }.stateIn(viewModelScope, SettingsSharing, false)
+
+    /**
      * True when the user pasted their own API key + secret. There is no
      * shared key: web auth and every Last.fm call require this.
      */
@@ -537,7 +562,22 @@ class SettingsViewModel @Inject constructor(
             _uiState.update { it.copy(toastMessage = appContext.getString(com.lastwave.app.R.string.toast_key_short)) }
             return
         }
-        launchSettingsAction("save API credentials") {
+        val epoch = credentialEpoch.get()
+        launchSettingsAction("save API credentials", durable = true) {
+            // Checked while the user is looking at the field: a key Last.fm refuses
+            // used to be saved silently, and every Last.fm-backed feature then
+            // failed without saying why.
+            val rejected = authRepository.verifyApiKey(key)
+            if (rejected != null) {
+                _uiState.update { it.copy(toastMessage = rejected) }
+                return@launchSettingsAction
+            }
+            // The credentials were removed while this check was running: the
+            // reset wins, or the save would put back what the user just cleared.
+            if (epoch != credentialEpoch.get()) {
+                android.util.Log.i(SETTINGS_TAG, "Dropped a Last.fm credential save: the credentials were reset")
+                return@launchSettingsAction
+            }
             authRepository.saveApiCredentials(key, secret)
             _uiState.update { it.copy(toastMessage = appContext.getString(com.lastwave.app.R.string.toast_key_saved)) }
         }
@@ -545,6 +585,7 @@ class SettingsViewModel @Inject constructor(
 
     /** Forgets the saved key (e.g. it was revoked). Reconnecting needs a key again. */
     fun clearApiKey() {
+        credentialEpoch.incrementAndGet()
         launchSettingsAction("remove the API key") {
             sessionPreferences.setApiCredentials("", "")
             _uiState.update { it.copy(toastMessage = appContext.getString(com.lastwave.app.R.string.toast_key_removed)) }
@@ -619,6 +660,7 @@ class SettingsViewModel @Inject constructor(
     }
 
     fun logOut(onComplete: () -> Unit) {
+        credentialEpoch.incrementAndGet()
         launchSettingsAction("log out") {
             sessionPreferences.logOutApiCredentials()
             onComplete()
@@ -626,6 +668,7 @@ class SettingsViewModel @Inject constructor(
     }
 
     fun clearSession(onComplete: () -> Unit) {
+        credentialEpoch.incrementAndGet()
         launchSettingsAction("clear the session") {
             sessionPreferences.clearAll()
             onComplete()
@@ -1124,6 +1167,7 @@ class SettingsViewModel @Inject constructor(
     fun requestClearAllData() = _uiState.update { it.copy(showClearAllConfirm = true) }
     fun dismissClearAllConfirm() = _uiState.update { it.copy(showClearAllConfirm = false) }
     fun confirmClearAllData(onComplete: () -> Unit) {
+        credentialEpoch.incrementAndGet()
         launchSettingsAction("clear saved data") {
             // MusicPlayer.stopAndClear posts through Dispatchers.Main.immediate.
             // Invoke it on the main dispatcher before any suspension so queue,

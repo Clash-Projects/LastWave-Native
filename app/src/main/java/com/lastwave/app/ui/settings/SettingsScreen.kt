@@ -538,6 +538,7 @@ fun SettingsScreen(
     val libreFmAccount by viewModel.libreFmAccount.collectAsStateWithLifecycle()
     val scrobblerConnections by viewModel.scrobblerConnections.collectAsStateWithLifecycle()
     val hasApiKey by viewModel.hasApiKey.collectAsStateWithLifecycle()
+    val lastFmKeyRejected by viewModel.lastFmKeyRejected.collectAsStateWithLifecycle()
     val lastFmAuthUrl by viewModel.lastFmAuthUrl.collectAsStateWithLifecycle()
     val lastFmConnecting by viewModel.lastFmConnecting.collectAsStateWithLifecycle()
     val context = LocalContext.current
@@ -2493,6 +2494,7 @@ fun SettingsScreen(
                                             connecting = lastFmConnecting,
                                             awaitingApproval = lastFmAuthUrl != null,
                                             hasApiKey = hasApiKey,
+                                            keyRejected = lastFmKeyRejected,
                                             isHighlighted = (highlightedSettingId in listOf("lastfm.connect", "lastfm.api_credentials")),
                                             onConnect = { viewModel.beginLastFmConnect() },
                                             onCancel = viewModel::cancelLastFmConnect,

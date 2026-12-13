@@ -1074,6 +1074,7 @@
     <string name="set_lfm_remove">Remove</string>
     <string name="set_lfm_key_label">API key</string>
     <string name="set_lfm_key_saved">Your key is saved</string>
+    <string name="set_lfm_key_rejected">Last.fm rejected this key — create a new one at last.fm/api/account/create</string>
     <string name="set_lfm_key_hint">Required — add your own API key and secret</string>
     <string name="set_lfm_get">Get API credentials at last.fm/api →</string>
     <string name="set_lfm_how">How to get API credentials →</string>

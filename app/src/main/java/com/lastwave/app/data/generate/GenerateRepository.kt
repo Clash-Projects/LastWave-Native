@@ -10,6 +10,9 @@ import com.lastwave.app.data.local.db.SongPlayStatsDao
 import com.lastwave.app.data.music.TextMatch
 import com.lastwave.app.data.music.YouTubeMusicTrack
 import com.lastwave.app.data.network.LastFmApiService
+import com.lastwave.app.data.network.LastFmErrors
+import com.lastwave.app.data.network.LastFmException
+import com.lastwave.app.data.network.LastFmKeyHealth
 import com.lastwave.app.data.playlist.PlaylistRepository
 import com.lastwave.app.data.recommend.RecommendationRepository
 import com.lastwave.app.data.scrobbler.ExtraScrobblerPreferences
@@ -54,6 +57,7 @@ const val MIN_TASTE_MIX_SIZE = 20
 @Singleton
 class GenerateRepository @Inject constructor(
     private val api: LastFmApiService,
+    private val lastFmKeyHealth: LastFmKeyHealth,
     private val sessionPreferences: SessionPreferences,
     private val recommendationExclusionDao: RecommendationExclusionDao,
     private val tasteProfileProvider: TasteProfileProvider,
@@ -95,6 +99,11 @@ class GenerateRepository @Inject constructor(
         // rather than a silent anonymous call.
         val apiKey = session.apiKey
         if (apiKey.isBlank()) throw IllegalStateException("Add your Last.fm API key in Settings → Integrations")
+        // Last.fm already refused this exact key: asking again only repeats the
+        // 403, so say what is wrong once and let the caller degrade.
+        if (lastFmKeyHealth.isRejected(apiKey)) {
+            throw LastFmException(LastFmKeyHealth.KEY_REJECTED_MESSAGE, 10)
+        }
         val requestParams = params + ("api_key" to apiKey) + ("format" to "json")
         // Keep the in-flight key deterministic without retaining the private
         // API key in memory longer than the request itself.
@@ -112,13 +121,22 @@ class GenerateRepository @Inject constructor(
                 val response = withTimeout(GENERATE_REQUEST_TIMEOUT_MS) {
                     lastFmRequestGate.withPermit { api.get(requestParams) }
                 }
-                val body = response.body()?.string()
-                if (!response.isSuccessful || body.isNullOrBlank()) {
-                    throw IllegalStateException("Last.fm request failed (${response.code()})")
+                // Last.fm answers a rejected key with a JSON error body, not just a
+                // status code, so the body is read either way: "Last.fm request
+                // failed (403)" told nobody which field to fix. Retrofit keeps a
+                // failed response's body in errorBody(), so reading only body()
+                // left every 403 without a reason and without marking the key.
+                val body = (if (response.isSuccessful) response.body() else response.errorBody())?.string()
+                val parsed = body?.takeIf { it.isNotBlank() }?.let { runCatching { json.parseToJsonElement(it).jsonObject }.getOrNull() }
+                val errorCode = parsed?.get("error")?.let { runCatching { it.toString().toInt() }.getOrNull() }
+                if (errorCode != null) {
+                    if (errorCode in LastFmKeyHealth.KEY_ERROR_CODES || response.code() == 401 || response.code() == 403) {
+                        lastFmKeyHealth.markRejected(apiKey)
+                    }
+                    throw LastFmException(LastFmErrors.friendlyMessage(errorCode, parsed["message"]?.toString()), errorCode)
                 }
-                val parsed = json.parseToJsonElement(body).jsonObject
-                parsed["error"]?.let {
-                    throw IllegalStateException(parsed["message"]?.toString() ?: "Last.fm error")
+                if (!response.isSuccessful || parsed == null) {
+                    throw IllegalStateException("Last.fm request failed (${response.code()})")
                 }
                 parsed
             }.also { request ->
