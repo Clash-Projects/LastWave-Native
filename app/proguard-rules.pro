@@ -57,6 +57,12 @@
 -keep class io.ktor.client.engine.cio.** { *; }
 -keep class io.ktor.client.engine.okhttp.** { *; }
 -keep class io.ktor.client.HttpClientConfig { *; }
+# installJson() reflects into ContentNegotiation; without these R8 strips
+# getContentNegotiation and every Ktor client (so all of InnerTubeX) fails in release.
+-keep class io.ktor.client.plugins.contentnegotiation.ContentNegotiationKt { *; }
+-keep class io.ktor.serialization.kotlinx.json.JsonSupportKt { *; }
+-keep class io.ktor.http.ContentType$Application { *; }
+-keep class io.ktor.client.plugins.HttpClientPlugin
 
 # Kyant Backdrop (AndroidLiquidGlass): AGSL RuntimeShader strings and
 # RenderEffect bridges are reached via Compose runtime — keep in release builds.
