@@ -30,13 +30,12 @@ object SentryReporting {
             options.dsn = BuildConfig.SENTRY_DSN
             options.environment = if (BuildConfig.DEBUG) "debug" else "production"
             // Sized for ~50K users on the Sponsored Business quota (5M errors, 1B spans,
-            // 100K replays, 5GB logs a month): every crash, a small slice of the rest.
+            // 5GB logs a month): every crash, a small slice of the rest.
             options.tracesSampleRate = if (BuildConfig.DEBUG) 1.0 else 0.02
             options.logs.isEnabled = true
             options.isAnrEnabled = true
-            // Replays (text and images masked) only around errors, and only a quarter of those.
-            options.sessionReplay.onErrorSampleRate = if (BuildConfig.DEBUG) 1.0 else 0.25
-            options.sessionReplay.sessionSampleRate = if (BuildConfig.DEBUG) 1.0 else 0.0
+            // No session replay: even "on error" mode captures the screen every second and walks
+            // the whole Compose tree on the main thread to mask it (42% of UI-thread CPU, stutter).
             options.isSendDefaultPii = false
             com.lastwave.core.diagnostics.SentryPrivacy.install(options)
         }

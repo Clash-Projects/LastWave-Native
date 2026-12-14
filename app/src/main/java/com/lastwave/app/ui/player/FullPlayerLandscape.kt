@@ -306,7 +306,6 @@ import com.lastwave.app.ui.common.TrackContextMenuSheet
 import com.lastwave.app.ui.common.TrackMenuCapabilities
 import com.lastwave.app.ui.common.TrackMenuTarget
 import com.lastwave.app.ui.common.GroupGap
-import com.lastwave.app.ui.common.TopCurvedSectionClipShape
 import com.lastwave.app.ui.common.groupPositionFor
 import com.lastwave.app.ui.common.groupShape
 import com.lastwave.app.ui.theme.LocalLiquidGlass
@@ -365,7 +364,7 @@ internal fun FullPlayerLandscape(
     onToggleYouTubeLike: () -> Unit,
     onOpenArtist: (String) -> Unit,
     onTabChange: (FullPlayerTab) -> Unit,
-    shownDismissY: Float,
+    dismissPaused: Boolean,
     swipeThreshold: Float,
     onOpenSignalPath: () -> Unit = {},
     autoMixUi: AutoMixPopupState,
@@ -398,7 +397,7 @@ internal fun FullPlayerLandscape(
             fullBleed = canvasFullBleed,
             resolvedArtworkUrl = resolvedArtworkUrl,
             onDoubleTapLike = onDoubleTapLike,
-            shownDismissY = shownDismissY,
+            dismissPaused = dismissPaused,
             swipeThreshold = swipeThreshold,
             isVideoActive = isVideoActive,
             onCloseVideo = onCloseVideo,
@@ -565,10 +564,9 @@ internal fun FullPlayerLandscape(
 
             Spacer(Modifier.height(0.dp))
 
-            val signalPath by player.signalPath.collectAsStateWithLifecycle()
             AppleMusicQualityBadge(
                 state = state,
-                signalPath = signalPath,
+                signalPathFlow = player.signalPath,
                 isTranslucent = overlayControls,
                 autoMixUi = autoMixUi,
                 progressState = progressState,
@@ -608,7 +606,7 @@ internal fun LandscapeArtworkPane(
     canvas: com.lastwave.app.data.canvas.CanvasArtwork?,
     resolvedArtworkUrl: String?,
     onDoubleTapLike: () -> Unit,
-    shownDismissY: Float,
+    dismissPaused: Boolean,
     swipeThreshold: Float,
     isVideoActive: Boolean,
     onCloseVideo: () -> Unit,
@@ -769,7 +767,7 @@ internal fun LandscapeArtworkPane(
                         canvas = canvas,
                         resolvedArtworkUrl = resolvedArtworkUrl,
                         isVideoActive = isVideoActive,
-                        pausedForTransition = shownDismissY > 1f,
+                        pausedForTransition = dismissPaused,
                         onCloseVideo = onCloseVideo,
                         onEnterFullscreen = onEnterFullscreen,
                         modifier = Modifier.fillMaxSize(),
@@ -799,7 +797,7 @@ internal fun LandscapeArtworkPane(
                             canvas = canvas,
                             resolvedArtworkUrl = resolvedArtworkUrl,
                             isVideoActive = false,
-                            pausedForTransition = shownDismissY > 1f,
+                            pausedForTransition = dismissPaused,
                             onCloseVideo = onCloseVideo,
                             onEnterFullscreen = onEnterFullscreen,
                             modifier = Modifier.fillMaxSize(),

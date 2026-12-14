@@ -608,7 +608,7 @@ fun JamScreen(
                                     textAlign = TextAlign.Center,
                                     modifier = Modifier
                                         .fillMaxWidth()
-                                        .basicMarquee(),
+                                        .basicMarquee(iterations = 1),
                                 )
                                 Spacer(modifier = Modifier.height(4.dp))
                                 Text(

@@ -120,7 +120,6 @@ import com.lastwave.app.ui.common.ArtworkImage
 import com.lastwave.app.ui.common.ExpressiveHeader
 import com.lastwave.app.ui.common.GroupPosition
 import com.lastwave.app.ui.common.PlaylistCover
-import com.lastwave.app.ui.common.TopCurvedSectionClipShape
 import com.lastwave.app.ui.common.TrackContextMenuSheet
 import com.lastwave.app.ui.common.TrackMenuCapabilities
 import com.lastwave.app.ui.common.TrackMenuTarget
@@ -514,11 +513,13 @@ fun PlaylistScreen(
                         effectiveSpotify.isEmpty() -> EmptyState()
                     else -> LazyColumn(
                         // Keep the header gap fixed instead of scrolling extra top padding away.
-                        contentPadding = PaddingValues(start = 16.dp, end = 16.dp, bottom = FloatingNavDefaults.contentBottomPadding()),
+                        contentPadding = PaddingValues(bottom = FloatingNavDefaults.contentBottomPadding()),
                         verticalArrangement = Arrangement.spacedBy(com.lastwave.app.ui.common.GroupGap),
                         modifier = Modifier
                             .fillMaxWidth()
-                            .clip(TopCurvedSectionClipShape(horizontalInset = 16.dp, cornerRadius = 28.dp)),
+                            .padding(horizontal = 16.dp)
+                            // A rounded rect, not a path: Skia GL masks every row in software under a path clip.
+                            .clip(RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)),
                     ) {
                         if (hasHeroRow) {
                             item(key = "heroes_side_by_side", contentType = "heroes_side_by_side") {

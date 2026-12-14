@@ -112,4 +112,13 @@ class PlaylistPaginationTest {
             assertThat(api.isFinalPlaylistContinuation(Json.parseToJsonElement(response))).isFalse()
         }
     }
+
+    @Test
+    fun oneWalkForSeveralKeysMatchesAWalkPerKey() {
+        val root = Json.parseToJsonElement("""
+            {"a":{"x":{"id":1},"y":{"id":2,"x":{"id":3}}},"b":[{"y":{"id":4}},{"x":{"id":5}}]}
+        """.trimIndent())
+        val perKey = listOf("x", "y").flatMap { key -> mutableListOf<kotlinx.serialization.json.JsonObject>().also { collectObjects(root, key, it) } }
+        assertThat(collectObjects(root, listOf("x", "y"))).isEqualTo(perKey)
+    }
 }
