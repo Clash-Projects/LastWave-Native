@@ -668,9 +668,22 @@ class MusicPlayer @Inject constructor(
     internal val audioStateRefreshInFlight = java.util.concurrent.atomic.AtomicBoolean(false)
 
     @Volatile
+    internal var pauseOnZeroVolumePref: Boolean = false
+    @Volatile
     internal var persistentShufflePref: Boolean = false
     internal var oneTimeShuffleActive: Boolean = false
     internal var originalUnshuffledQueue: List<PlayableTrack>? = null
+
+    internal val zeroVolumePlaybackObserver: ZeroVolumePlaybackObserver by lazy {
+        ZeroVolumePlaybackObserver(
+            context = appContext,
+            audioManager = audioManager,
+            isPauseOnZeroVolumeEnabled = { pauseOnZeroVolumePref && !isCasting },
+            isPlaying = { _state.value.isPlaying && pauseFadeAnimator == null },
+            onPausePlayback = { onMain { pauseTransport(animate = false, zeroVolumeInitiated = true) } },
+            onResumePlayback = { resume() },
+        )
+    }
 
     internal fun isShuffleActive(): Boolean = when {
         !playerDelegate.isInitialized() -> _state.value.shuffleEnabled
@@ -1274,6 +1287,9 @@ class MusicPlayer @Inject constructor(
             }
         }
         override fun onPlayWhenReadyChanged(playWhenReady: Boolean, playWhenReadyChangeReason: Int) {
+            if (!playWhenReady && playWhenReadyChangeReason != Player.PLAY_WHEN_READY_CHANGE_REASON_USER_REQUEST) {
+                zeroVolumePlaybackObserver.onManualAction()
+            }
             // Every pause / play path (button, notification, headset, focus
             // loss, a new song) lands here: an AutoMix blend must pause and
             // resume with the transport instead of finishing on its own.
@@ -2240,6 +2256,7 @@ class MusicPlayer @Inject constructor(
         createPlayer({ nativeAudioEngine.get() }, audioEffectsEngine, true)
             .also { restoredPlayer ->
                 activePlayer = restoredPlayer
+                if (pauseOnZeroVolumePref) zeroVolumePlaybackObserver.register()
                 musicHapticsController.bindToPlayer(restoredPlayer)
                 restoredPlayer.addListener(listener)
                 val restoredSession = pendingRestoredSession
@@ -2267,6 +2284,7 @@ class MusicPlayer @Inject constructor(
     @MainThread
     fun release() {
         cancelPauseFade()
+        zeroVolumePlaybackObserver.unregister()
         cancelCrossfade()
         activePlayer?.removeListener(listener)
         activePlayer?.release()
@@ -2718,6 +2736,13 @@ class MusicPlayer @Inject constructor(
                 autoplaySimilarEnabled = settings.autoplaySimilarEnabled
                 crossfadeDurationMs = settings.crossfadeSeconds.coerceIn(1, 12) * 1000L
                 stopPlaybackOnTaskRemovedPref = settings.stopPlaybackOnTaskRemoved
+                if (pauseOnZeroVolumePref != settings.pauseOnZeroVolume) {
+                    withContext(Dispatchers.Main.immediate) {
+                        pauseOnZeroVolumePref = settings.pauseOnZeroVolume
+                        if (pauseOnZeroVolumePref) zeroVolumePlaybackObserver.register()
+                        else zeroVolumePlaybackObserver.unregister()
+                    }
+                }
                 val oldPersistentShuffle = persistentShufflePref
                 persistentShufflePref = settings.persistentShuffle
                 if (oldPersistentShuffle != settings.persistentShuffle) {
@@ -2898,6 +2923,8 @@ class MusicPlayer @Inject constructor(
         startPositionMs: Long = 0L,
         playWhenReady: Boolean = true,
     ) {
+        if (playWhenReady && zeroVolumePlaybackObserver.shouldBlockPlayAction()) return
+        zeroVolumePlaybackObserver.onManualAction()
         pendingRestoredSession = null
         disableDiscoverQueue()
         disableRadioQueue()
@@ -3000,7 +3027,7 @@ class MusicPlayer @Inject constructor(
         enableRadioContinuation: Boolean = false,
         preserveQueueOrder: Boolean = false,
     ) {
-        if (tracks.isEmpty()) return
+        if (tracks.isEmpty() || zeroVolumePlaybackObserver.shouldBlockPlayAction()) return
         pendingRestoredSession = null
         discoverQueueLoadJob?.cancel()
         discoverQueueActive = endlessDiscover
@@ -3046,6 +3073,8 @@ class MusicPlayer @Inject constructor(
         playWhenReady: Boolean = true,
         preserveExistingQueueOrder: Boolean = false,
     ) {
+        if (playWhenReady && zeroVolumePlaybackObserver.shouldBlockPlayAction()) return
+        if (playWhenReady) zeroVolumePlaybackObserver.onManualAction()
         val selectedTrack = tracks[selectedIndex].withYoutubeArtwork()
         val initialShuffle = startShuffled || isShuffleActive()
         val oneTimePlan = if (!preserveExistingQueueOrder && !persistentShufflePref && initialShuffle) {
@@ -3494,7 +3523,9 @@ class MusicPlayer @Inject constructor(
     fun resume() = resumeFrom(null)
 
     private fun resumeFrom(heldPositionMs: Long?) = onMain {
+        if (zeroVolumePlaybackObserver.shouldBlockPlayAction()) return@onMain
         cancelPauseFade()
+        zeroVolumePlaybackObserver.onManualAction()
         exclusiveUsbOutput.setPaused(false)
         if (isCasting) {
             castPlayback?.play(heldPositionMs ?: 0L)
@@ -3598,9 +3629,12 @@ class MusicPlayer @Inject constructor(
     }
 
     @MainThread
-    private fun pauseTransport(animate: Boolean) {
-        if (pauseFadeAnimator != null) return
+    private fun pauseTransport(animate: Boolean, zeroVolumeInitiated: Boolean = false) {
+        if (!zeroVolumeInitiated && pauseFadeAnimator != null) return
         cancelPauseFade()
+        if (!zeroVolumeInitiated) {
+            zeroVolumePlaybackObserver.onManualAction()
+        }
         val selectedMediaId = _state.value.current?.mediaIdKey()
         pausedResolutionMediaId = selectedMediaId?.takeIf { mediaId ->
             resolvingMediaIds[mediaId] == playRequestGeneration.get()
@@ -3742,6 +3776,7 @@ class MusicPlayer @Inject constructor(
         return _state.value.positionMs
     }
     fun seekTo(positionMs: Long) = onMain {
+        zeroVolumePlaybackObserver.onManualAction()
         if (isCasting) {
             castPlayback?.seek(positionMs.coerceAtLeast(0))
             return@onMain
@@ -3948,6 +3983,8 @@ class MusicPlayer @Inject constructor(
 
 
     fun seekToQueueItem(index: Int) = onMain {
+        zeroVolumePlaybackObserver.onManualAction()
+        if (zeroVolumePlaybackObserver.shouldBlockPlayAction()) return@onMain
         if (isCasting) {
             val snapshot = _state.value
             if (index in snapshot.queue.indices) {
@@ -3976,6 +4013,8 @@ class MusicPlayer @Inject constructor(
         }
     }
     fun previous() = onMain {
+        zeroVolumePlaybackObserver.onManualAction()
+        if (zeroVolumePlaybackObserver.shouldBlockPlayAction()) return@onMain
         if (isCasting) {
             if (_state.value.positionMs > 5_000) seekTo(0)
             else seekToQueueItem(previousQueueIndex(_state.value))
@@ -4041,6 +4080,8 @@ class MusicPlayer @Inject constructor(
     }
 
     fun next() = onMain {
+        zeroVolumePlaybackObserver.onManualAction()
+        if (zeroVolumePlaybackObserver.shouldBlockPlayAction()) return@onMain
         if (isCasting) {
             val snap = _state.value
             val nextIdx = nextQueueIndex(
@@ -4414,6 +4455,7 @@ class MusicPlayer @Inject constructor(
      *   time the app opens.
      */
     fun stopAndClear(clearSession: Boolean = true) = onMain {
+        zeroVolumePlaybackObserver.onManualAction()
         // Captured before the player is torn down: afterwards it reports 0.
         val stoppedAtMs = runCatching {
             if (playerDelegate.isInitialized() && player.mediaItemCount > 0) player.currentPosition else null

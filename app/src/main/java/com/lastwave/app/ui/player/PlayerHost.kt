@@ -540,9 +540,18 @@ fun PlayerHost(
     val chromeCollapse = rememberChromeCollapseState(enabled = hasBottomNavigation && settings.collapsingNavBar)
     // While docking, the card slides down over the fading bar, not under it.
     val chromeDocking by remember { derivedStateOf { chromeCollapse.progress() > 0f } }
+    val snackbarHostState = remember { SnackbarHostState() }
     LaunchedEffect(viewModel) {
         viewModel.toastMessage.collect { msg ->
             android.widget.Toast.makeText(context, msg, android.widget.Toast.LENGTH_SHORT).show()
+        }
+    }
+    LaunchedEffect(viewModel) {
+        viewModel.snackbarEvent.collect {
+            snackbarHostState.showSnackbar(
+                message = context.getString(com.lastwave.app.R.string.zero_volume_play_blocked),
+                duration = androidx.compose.material3.SnackbarDuration.Short,
+            )
         }
     }
     val miniBottomPadding = if (hasBottomNavigation) {
@@ -776,6 +785,13 @@ fun PlayerHost(
                     },
                 )
             }
+
+            MiniPlayerAwareSnackbarHost(
+                hostState = snackbarHostState,
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .zIndex(100f),
+            )
         }
     }
     }
