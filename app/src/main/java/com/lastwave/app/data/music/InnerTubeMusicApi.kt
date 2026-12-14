@@ -320,18 +320,18 @@ class InnerTubeMusicApi @Inject constructor(
             )
             return@withContext null
         }
-        val containers = if (initialContainers.isNotEmpty()) initialContainers else listOf(root)
         songs += initialSongs
 
         // Follow continuation pages until gone. Safety cap is enormous on
         // purpose (60k tracks) — it only exists to bound a pathological loop.
         fun continuation(containers: List<JsonElement>, pageJson: JsonElement): String? =
             if (playlistPage) {
-                playlistPageContinuationToken(pageJson)
+                // The page's track containers, already walked: playlistPageContinuationToken re-walked it.
+                containers.firstNotNullOfOrNull(::playlistTrackContinuationToken)
             } else {
                 containers.firstNotNullOfOrNull(::genericContinuationToken) ?: genericContinuationToken(pageJson)
             }
-        var token = continuation(containers, root)
+        var token = continuation(initialContainers, root)
         if ((trackLimit != null || progressive) && songs.isNotEmpty()) {
             onPageLoaded?.invoke(songs.toList())
         }
@@ -1197,11 +1197,11 @@ class InnerTubeMusicApi @Inject constructor(
 
     /** Only playlist rows and their continuation, excluding recommendation shelves. */
     internal fun playlistTrackContainers(root: JsonElement): List<JsonElement> {
-        val shelves = mutableListOf<JsonObject>()
-        collectObjects(root, "musicPlaylistShelfRenderer", shelves)
-        collectObjects(root, "musicPlaylistShelfContinuation", shelves)
-        collectObjects(root, "playlistVideoListRenderer", shelves)
-        collectObjects(root, "playlistVideoListContinuation", shelves)
+        // One walk, not four: liked-songs sync parses dozens of large pages right after launch.
+        val shelves = collectObjects(
+            root,
+            listOf("musicPlaylistShelfRenderer", "musicPlaylistShelfContinuation", "playlistVideoListRenderer", "playlistVideoListContinuation"),
+        )
         val validShelves = shelves.filterNot(::isSuggestionShelf)
         if (validShelves.isNotEmpty()) return validShelves
 

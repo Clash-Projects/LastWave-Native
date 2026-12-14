@@ -296,7 +296,6 @@ import com.lastwave.app.ui.common.TrackContextMenuSheet
 import com.lastwave.app.ui.common.TrackMenuCapabilities
 import com.lastwave.app.ui.common.TrackMenuTarget
 import com.lastwave.app.ui.common.GroupGap
-import com.lastwave.app.ui.common.TopCurvedSectionClipShape
 import com.lastwave.app.ui.common.groupPositionFor
 import com.lastwave.app.ui.common.groupShape
 import com.lastwave.app.ui.theme.LocalLiquidGlass
@@ -522,6 +521,7 @@ fun PlayerHost(
 
     var isPlayerDragging by remember { mutableStateOf(false) }
     val playerLayerShown by remember { derivedStateOf { playerExpansion.value > 0f } }
+    val playerSettled by remember { derivedStateOf { playerExpansion.value >= 1f } }
     val contentCovered by remember { derivedStateOf { playerExpansion.value >= 1f && !isPlayerDragging } }
     val showMiniPlayer by remember { derivedStateOf { playerExpansion.value < 0.45f } }
     val showBottomNav by remember { derivedStateOf { state.current == null || playerExpansion.value < 0.625f } }
@@ -580,13 +580,8 @@ fun PlayerHost(
                     .fillMaxSize()
                     .drawWithContent {
                         // Under the opaque full player the shell is invisible, but drawing it anyway
-                        // re-rendered the whole feed (and its path clip, masked on the CPU) every frame.
-                        if (contentCovered) return@drawWithContent
-                        drawContent()
-                        val p = playerExpansion.value.coerceIn(0f, 1f)
-                        if (p > 0f) {
-                            drawRect(Color.Black.copy(alpha = 0.45f * p))
-                        }
+                        // re-rendered the whole feed every frame.
+                        if (!contentCovered) drawContent()
                     },
             ) {
                 Box(Modifier.fillMaxSize().liquidGlassSource(if (miniGlass) miniBackdrop else null)) {
@@ -595,6 +590,16 @@ fun PlayerHost(
                     }
                 }
             }
+            // Scrim alpha as a layer property: a per-frame draw read would re-record its parent.
+            Box(
+                Modifier
+                    .fillMaxSize()
+                    .graphicsLayer {
+                        alpha = if (contentCovered) 0f else 0.45f * playerExpansion.value.coerceIn(0f, 1f)
+                        compositingStrategy = CompositingStrategy.ModulateAlpha
+                    }
+                    .background(Color.Black),
+            )
             if (miniPlayerInUse && showMiniPlayer) {
                 MiniPlayer(
                     state = state,
@@ -680,7 +685,7 @@ fun PlayerHost(
                         }
                         .drawBehind {
                             // Solid card surface visible until the full player fades in.
-                            if (playerExpansion.value < 1f) drawRect(morphCardColor)
+                            if (!playerSettled) drawRect(morphCardColor)
                         },
                 ) {
                     Box(

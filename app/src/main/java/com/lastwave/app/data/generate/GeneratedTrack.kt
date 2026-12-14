@@ -267,7 +267,18 @@ fun StoredTrack.toGenerated() = GeneratedTrack(
     lrcUri = lrcUri,
 )
 
+// Like sync asks this of every liked track several times per pass; re-parsing (Uri + ICU regex)
+// each time was ~7% of the app's background CPU right after launch.
+private val videoIdByUrl = java.util.concurrent.ConcurrentHashMap<String, String>()
+
 fun GeneratedTrack.youtubeVideoIdOrNull(): String? {
+    videoIdByUrl[url]?.let { return it.ifEmpty { null } }
+    // shortcut: drops the whole cache past 8192 URLs; use an LRU if libraries that large thrash it.
+    if (videoIdByUrl.size > 8192) videoIdByUrl.clear()
+    return parseYoutubeVideoId(url).also { videoIdByUrl[url] = it.orEmpty() }
+}
+
+private fun parseYoutubeVideoId(url: String): String? {
     val value = url.trim()
     if (YOUTUBE_VIDEO_ID_REGEX.matches(value)) return value
     val uri = runCatching { Uri.parse(value) }.getOrNull() ?: return null

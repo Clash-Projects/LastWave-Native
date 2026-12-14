@@ -323,7 +323,6 @@ import com.lastwave.app.ui.common.TrackContextMenuSheet
 import com.lastwave.app.ui.common.TrackMenuCapabilities
 import com.lastwave.app.ui.common.TrackMenuTarget
 import com.lastwave.app.ui.common.GroupGap
-import com.lastwave.app.ui.common.TopCurvedSectionClipShape
 import com.lastwave.app.ui.common.groupPositionFor
 import com.lastwave.app.ui.common.groupShape
 import com.lastwave.app.ui.theme.LocalLiquidGlass
@@ -665,8 +664,10 @@ internal fun FullPlayer(
             useLegacyColors = true,
         )
     }
-    val artworkSeedHex = remember(ambientColor) {
-        String.format("#%06X", 0xFFFFFF and ambientColor.toArgb())
+    // The target colour, not the 700 ms animated one: keyed on that, the whole Material scheme
+    // was rebuilt on the main thread every frame after a song change (stutter opening the player).
+    val artworkSeedHex = remember(solidSeed) {
+        String.format("#%06X", 0xFFFFFF and solidSeed.toArgb())
     }
     val monetScheme = remember(nowPlayingMonetMode, nowPlayingMonetColorHex, artworkSeedHex, context) {
         when (nowPlayingMonetMode) {
