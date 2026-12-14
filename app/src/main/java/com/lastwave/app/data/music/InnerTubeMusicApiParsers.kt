@@ -73,10 +73,14 @@ internal fun InnerTubeMusicApi.parseSongRenderers(root: JsonElement): List<YouTu
         collectObjects(root, "musicResponsiveListItemRenderer", renderers)
         songs.addAll(renderers.filterNot(::isSuggestionItem).mapNotNull(::parseSong))
 
-
         val queueRenderers = mutableListOf<JsonObject>()
         collectObjects(root, "playlistPanelVideoRenderer", queueRenderers)
-        songs.addAll(queueRenderers.mapNotNull(::parsePlaylistPanelSong))
+        // A counterpart is the same song's video twin (YTM's Song/Video switch);
+        // listing it showed "X" and "X (Official Video)" back to back.
+        val counterparts = mutableListOf<JsonObject>()
+        collectObjects(root, "counterpartRenderer", counterparts)
+        val twins = counterparts.mapNotNullTo(HashSet()) { it.obj("playlistPanelVideoRenderer") }
+        songs.addAll(queueRenderers.filterNot { it in twins }.mapNotNull(::parsePlaylistPanelSong))
 
         val ytVideos = mutableListOf<JsonObject>()
         collectObjects(root, "playlistVideoRenderer", ytVideos)

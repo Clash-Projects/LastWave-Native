@@ -256,11 +256,8 @@ class InnerTubeMusicApi @Inject constructor(
         // nothing. Asking for the id that does answer saves a request that
         // cannot return anything, on the path that pages through thousands of
         // songs.
-        val browseId = when {
-            com.lastwave.app.data.playlist.PlaylistImportManager.isYtLikedId(rawId) -> YT_LIKED_BROWSE_ID
-            rawId.startsWith("VL") || rawId.startsWith("RDCLAK") || rawId.startsWith("FE") || rawId.startsWith("MPRE") || rawId.startsWith("UC") -> rawId
-            else -> "VL$rawId"
-        }
+        val browseId = if (com.lastwave.app.data.playlist.PlaylistImportManager.isYtLikedId(rawId)) YT_LIKED_BROWSE_ID
+            else playlistBrowseId(rawId)
 
         val rootResult = runCatching { fetchPlaylistRoot(browseId) }
         val (root, authenticatedAs) = rootResult.getOrNull() ?: run {
@@ -475,11 +472,8 @@ class InnerTubeMusicApi @Inject constructor(
         val rawId = extractPlaylistId(playlistIdOrUrl)
         if (rawId.isBlank()) return@withContext null
         // The account's liked list is browsed as "VLLM"; "LM" is not a browse id.
-        val browseId = when {
-            com.lastwave.app.data.playlist.PlaylistImportManager.isYtLikedId(rawId) -> YT_LIKED_BROWSE_ID
-            rawId.startsWith("VL") || rawId.startsWith("RDCLAK") || rawId.startsWith("FE") || rawId.startsWith("MPRE") || rawId.startsWith("UC") -> rawId
-            else -> "VL$rawId"
-        }
+        val browseId = if (com.lastwave.app.data.playlist.PlaylistImportManager.isYtLikedId(rawId)) YT_LIKED_BROWSE_ID
+            else playlistBrowseId(rawId)
         val root = fetchPlaylistRoot(browseId)?.first ?: return@withContext null
         extractArtworkFromHeader(playlistHeader(root), root)
             ?: parseSongRenderers(root).firstNotNullOfOrNull { it.artworkUrl?.takeIf(String::isNotBlank) }
@@ -514,8 +508,8 @@ class InnerTubeMusicApi @Inject constructor(
         runCatching { browseRoot(browseId, authenticated = false) }.getOrNull()?.let {
             if (hasPlaylistContent(it)) return it to false
         }
-        // RDCLAK / RD-prefixed IDs (radio/mix) or Liked Music fall back to the "next" endpoint
-        if (browseId.startsWith("RDCLAK") || browseId.startsWith("RD") || isLiked) {
+        // RD-prefixed IDs (radio/mix) or Liked Music fall back to the "next" endpoint
+        if (browseId.removePrefix("VL").startsWith("RD") || isLiked) {
             // The liked list is browsed as "VLM"; "LM" is not a browse id.
             val playlistId = if (isLiked) "VLM" else browseId.removePrefix("VL")
             val auth = ytAuth.connection.value.isConnected
