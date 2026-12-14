@@ -475,7 +475,7 @@ class InnerTubeXStreamExtractor @Inject constructor(
             return if (method.parameterCount == 0) {
                 method.invoke(null)
             } else {
-                method.invoke(null, { _: Any? -> Unit })
+                method.invoke(null, { clientConfig: Any? -> installJson(clientConfig!!) })
             }
         }
         error("Ktor JVM HttpClient factory was not found")
@@ -505,7 +505,7 @@ class InnerTubeXStreamExtractor @Inject constructor(
                     .invoke(engineConfig, okHttp)
                 Unit
             })
-            Unit
+            installJson(clientConfig)
         })!!
     }
 
@@ -538,9 +538,29 @@ class InnerTubeXStreamExtractor @Inject constructor(
                 Unit
             }
             engine.invoke(clientConfig, configureEngine)
-            Unit
+            installJson(clientConfig)
         }
         return factory.invoke(null, cio, configureClient)!!
+    }
+
+    /**
+     * InnerTubeX sends cookie-carrying player requests (WEB_REMIX, WEB_CREATOR,
+     * WEB_EMBEDDED_PLAYER) through `httpClient.config {}`, which only inherits our
+     * plugins; without ContentNegotiation Ktor refuses the JSON body
+     * ("Fail to prepare request body for sending") and every web client fails.
+     * Same setup InnerTubeX gives its anonymous client.
+     */
+    private fun installJson(clientConfig: Any) {
+        val plugin = Class.forName("io.ktor.client.plugins.contentnegotiation.ContentNegotiationKt")
+            .getMethod("getContentNegotiation").invoke(null)
+        val jsonType = Class.forName("io.ktor.http.ContentType\$Application").getField("INSTANCE").get(null)
+            .let { it.javaClass.getMethod("getJson").invoke(it) }
+        val register = Class.forName("io.ktor.serialization.kotlinx.json.JsonSupportKt").methods
+            .first { it.name == "json" && it.parameterCount == 3 }
+        val json = Json { ignoreUnknownKeys = true }
+        clientConfig.javaClass.methods
+            .first { it.name == "install" && it.parameterTypes.firstOrNull()?.name == "io.ktor.client.plugins.HttpClientPlugin" }
+            .invoke(clientConfig, plugin, { config: Any? -> register.invoke(null, config, json, jsonType); Unit })
     }
 
     private suspend fun invokeSuspend(
