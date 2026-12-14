@@ -10,9 +10,6 @@ import androidx.compose.ui.unit.Density
 import androidx.compose.ui.platform.LocalFontFamilyResolver
 import androidx.compose.ui.text.font.createFontFamilyResolver
 import androidx.compose.foundation.layout.fillMaxSize
-import androidx.compose.animation.animateColorAsState
-import androidx.compose.animation.core.tween
-import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.MaterialExpressiveTheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.MotionScheme
@@ -25,7 +22,6 @@ import androidx.compose.ui.hapticfeedback.HapticFeedback
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
 import androidx.compose.ui.platform.LocalHapticFeedback
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalView
 import androidx.core.view.WindowCompat
 import com.lastwave.app.data.repository.ThemeUiState
@@ -46,43 +42,6 @@ private object SilentHapticFeedback : HapticFeedback {
     override fun performHapticFeedback(hapticFeedbackType: HapticFeedbackType) = Unit
 }
 
-private const val THEME_TRANSITION_MS = 600
-
-@Composable
-private fun animateColorScheme(target: ColorScheme): ColorScheme {
-    @Composable
-    fun a(color: Color) = animateColorAsState(color, tween(THEME_TRANSITION_MS), label = "themeColor").value
-    return target.copy(
-        primary = a(target.primary),
-        onPrimary = a(target.onPrimary),
-        primaryContainer = a(target.primaryContainer),
-        onPrimaryContainer = a(target.onPrimaryContainer),
-        inversePrimary = a(target.inversePrimary),
-        secondary = a(target.secondary),
-        onSecondary = a(target.onSecondary),
-        secondaryContainer = a(target.secondaryContainer),
-        onSecondaryContainer = a(target.onSecondaryContainer),
-        tertiary = a(target.tertiary),
-        onTertiary = a(target.onTertiary),
-        tertiaryContainer = a(target.tertiaryContainer),
-        onTertiaryContainer = a(target.onTertiaryContainer),
-        background = a(target.background),
-        onBackground = a(target.onBackground),
-        surface = a(target.surface),
-        onSurface = a(target.onSurface),
-        surfaceVariant = a(target.surfaceVariant),
-        onSurfaceVariant = a(target.onSurfaceVariant),
-        surfaceTint = a(target.surfaceTint),
-        surfaceContainerLowest = a(target.surfaceContainerLowest),
-        surfaceContainerLow = a(target.surfaceContainerLow),
-        surfaceContainer = a(target.surfaceContainer),
-        surfaceContainerHigh = a(target.surfaceContainerHigh),
-        surfaceContainerHighest = a(target.surfaceContainerHighest),
-        outline = a(target.outline),
-        outlineVariant = a(target.outlineVariant),
-    )
-}
-
 /**
  * Wraps the whole app. Supports System Default, Light, and Dark modes.
  * Kyant0 Backdrop captures underlying content into a hardware-accelerated layer
@@ -101,11 +60,10 @@ fun LastWaveTheme(
         ThemeMode.LIGHT -> false
     }
     // ThemeRepository resolves the scheme (now-playing artwork, else wallpaper
-    // Monet on S+), so the UI, widgets and notification agree. Animated so
-    // the theme glides between songs instead of jumping.
-    val activeColorScheme = animateColorScheme(
-        if (isDark) themeState.darkColorScheme else themeState.lightColorScheme,
-    )
+    // Monet on S+), so the UI, widgets and notification agree. Not animated: the
+    // scheme is a static local, so each animation frame recomposed the whole app
+    // and froze the full player opening on a new song for ~0.5 s.
+    val activeColorScheme = if (isDark) themeState.darkColorScheme else themeState.lightColorScheme
 
     val view = LocalView.current
     if (!view.isInEditMode) {

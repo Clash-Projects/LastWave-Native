@@ -280,7 +280,7 @@ fun GeneratedTrack.youtubeVideoIdOrNull(): String? {
 
 private fun parseYoutubeVideoId(url: String): String? {
     val value = url.trim()
-    if (YOUTUBE_VIDEO_ID_REGEX.matches(value)) return value
+    if (isYoutubeVideoId(value)) return value
     val uri = runCatching { Uri.parse(value) }.getOrNull() ?: return null
     val host = uri.host?.lowercase() ?: return null
     val videoId = when {
@@ -292,10 +292,13 @@ private fun parseYoutubeVideoId(url: String): String? {
                     ?.getOrNull(1)
         else -> null
     }
-    return videoId?.takeIf(YOUTUBE_VIDEO_ID_REGEX::matches)
+    return videoId?.takeIf(::isYoutubeVideoId)
 }
 
-private val YOUTUBE_VIDEO_ID_REGEX = Regex("[A-Za-z0-9_-]{11}")
+// Same as Regex("[A-Za-z0-9_-]{11}").matches without opening an ICU matcher per call:
+// this runs for every track of every playlist read.
+private fun isYoutubeVideoId(s: String): Boolean =
+    s.length == 11 && s.all { it in 'A'..'Z' || it in 'a'..'z' || it in '0'..'9' || it == '_' || it == '-' }
 
 /**
  * Local songs: an imported audio file stores its absolute path in

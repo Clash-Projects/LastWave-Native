@@ -59,13 +59,14 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.animateIntAsState
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import com.lastwave.app.ui.player.automix.AutoMixPopupHost
 import com.lastwave.app.ui.player.automix.AutoMixPopupState
 import com.lastwave.app.ui.player.automix.autoMixIdentity
 import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.snapshotFlow
+import kotlinx.coroutines.flow.collectLatest
 import androidx.compose.ui.graphics.lerp
 import kotlin.math.cos
 import kotlin.math.sin
@@ -573,7 +574,6 @@ internal fun FullPlayer(
     var showAudioControls by remember { mutableStateOf(false) }
     var showAutoEq by remember { mutableStateOf(false) }
     var showEqualizer by remember { mutableStateOf(false) }
-    val signalPath by player.signalPath.collectAsStateWithLifecycle()
     val usbDac by player.usbDacState.collectAsStateWithLifecycle()
     var isArtworkDragging by remember(track.videoId, track.title) { mutableStateOf(false) }
     var artworkDragX by remember(track.videoId, track.title) { mutableFloatStateOf(0f) }
@@ -586,16 +586,23 @@ internal fun FullPlayer(
     var lastLikeTapTimestamp by remember(track.videoId, track.title) { mutableLongStateOf(0L) }
     var seekResetJob by remember(track.videoId, track.title) { mutableStateOf<Job?>(null) }
     val coroutineScope = rememberCoroutineScope()
-    val shownArtworkX by animateFloatAsState(
-        targetValue = artworkDragX,
-        animationSpec = if (isArtworkDragging) snap() else ExpressiveMotion.spatialDefault(),
-        label = "fullPlayerArtworkX",
-    )
-    val shownDismissY by animateFloatAsState(
-        targetValue = dismissDragY,
-        animationSpec = if (isDismissDragging) snap() else ExpressiveMotion.spatialSpring(),
-        label = "fullPlayerDismissY",
-    )
+    // Animatables fed by snapshotFlow, read only in graphicsLayer: animateFloatAsState
+    // read the drag target here, so every pointer move recomposed this whole player.
+    val artworkOffset = remember { Animatable(0f) }
+    val dismissOffset = remember { Animatable(0f) }
+    LaunchedEffect(track.videoId, track.title) {
+        launch {
+            snapshotFlow { artworkDragX to isArtworkDragging }.collectLatest { (x, dragging) ->
+                if (dragging) artworkOffset.snapTo(x) else artworkOffset.animateTo(x, ExpressiveMotion.spatialDefault())
+            }
+        }
+        snapshotFlow { dismissDragY to isDismissDragging }.collectLatest { (y, dragging) ->
+            if (dragging) dismissOffset.snapTo(y) else dismissOffset.animateTo(y, ExpressiveMotion.spatialSpring())
+        }
+    }
+    val shownArtworkX by artworkOffset.asState()
+    val shownDismissY by dismissOffset.asState()
+    val dismissPaused by remember { derivedStateOf { shownDismissY > 1f } }
     // The host stops drawing the shell while the player covers it. After the finger
     // lifts the sheet is still offset while it springs back, so report until it lands.
     val sheetMoving by remember { derivedStateOf { isDismissDragging || shownDismissY > 0.5f } }
@@ -1177,7 +1184,7 @@ internal fun FullPlayer(
             if (canvasMotionVisible && !liveCanvasGradientBlur) {
                 CanvasMotionBackdrop(
                     source = canvasMotionSource,
-                    isPlaying = state.isPlaying && windowActive && shownDismissY <= 1f,
+                    isPlaying = state.isPlaying && windowActive && !dismissPaused,
                     modifier = Modifier.fillMaxSize(),
                 )
                 Box(Modifier.fillMaxSize().background(mediaContrast))
@@ -1222,7 +1229,7 @@ internal fun FullPlayer(
                             presentationAlpha = { heroAlpha },
                             onCoverChanged = { canvasCover = it },
                             onAspectRatioChanged = { canvasAspect = it },
-                            pausedForTransition = shownDismissY > 1f || currentTab != FullPlayerTab.NOW_PLAYING,
+                            pausedForTransition = dismissPaused || currentTab != FullPlayerTab.NOW_PLAYING,
                             modifier = Modifier.fillMaxSize().graphicsLayer {
                                 if (liveCanvasGradientBlur) {
                                     renderEffect = canvasGradientEffect
@@ -1254,7 +1261,7 @@ internal fun FullPlayer(
                                 presentationAlpha = { heroAlpha },
                                 onCoverChanged = { canvasCover = it },
                                 onAspectRatioChanged = { canvasAspect = it },
-                                pausedForTransition = shownDismissY > 1f || currentTab != FullPlayerTab.NOW_PLAYING,
+                                pausedForTransition = dismissPaused || currentTab != FullPlayerTab.NOW_PLAYING,
                                 modifier = Modifier.fillMaxSize().then(lyricsArtBlurModifier),
                             )
                         }
@@ -1545,7 +1552,7 @@ internal fun FullPlayer(
                                         canvas = if (showSleeveCanvas) activeCanvas ?: canvas else null,
                                         resolvedArtworkUrl = resolvedAmbientUrl,
                                         onDoubleTapLike = onArtworkLike,
-                                        shownDismissY = shownDismissY,
+                                        dismissPaused = dismissPaused,
                                         swipeThreshold = swipeThreshold,
                                         isVideoActive = isVideoActive,
                                         onCloseVideo = {
@@ -1692,7 +1699,7 @@ internal fun FullPlayer(
                                     onToggleYouTubeLike = onToggleYouTubeLike,
                                     onOpenArtist = onOpenArtist,
                                     onTabChange = onTabChange,
-                                    shownDismissY = shownDismissY,
+                                    dismissPaused = dismissPaused,
                                     swipeThreshold = swipeThreshold,
                                     onOpenSignalPath = openBadge,
                                     autoMixUi = autoMixUi,
@@ -1964,7 +1971,7 @@ internal fun FullPlayer(
                                                     corner = 22.dp,
                                                     canvas = if (showSleeveCanvas) canvas else null,
                                                     isPlaying = state.isPlaying,
-                                                    pausedForTransition = shownDismissY > 1f || currentTab != FullPlayerTab.NOW_PLAYING,
+                                                    pausedForTransition = dismissPaused || currentTab != FullPlayerTab.NOW_PLAYING,
                                                     onAspectRatioChanged = { canvasAspect = it },
                                                 )
                                             }
@@ -2280,7 +2287,7 @@ internal fun FullPlayer(
                                     Spacer(Modifier.height(0.dp))
                                     AppleMusicQualityBadge(
                                         state = state,
-                                        signalPath = signalPath,
+                                        signalPathFlow = player.signalPath,
                                         isTranslucent = isControlsTranslucent || showFullBleed,
                                         autoMixUi = autoMixUi,
                                         progressState = progressState,
@@ -2407,6 +2414,7 @@ internal fun FullPlayer(
         tracks = autoMixTracks,
     )
     if (showSignalPath) {
+        val signalPath by player.signalPath.collectAsStateWithLifecycle()
         val dac = usbDac.dac
         val internalAvailability by player.internalDirectAvailability.collectAsStateWithLifecycle()
         LaunchedEffect(Unit) { player.refreshInternalDirectAvailability() }

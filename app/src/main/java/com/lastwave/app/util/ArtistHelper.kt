@@ -12,13 +12,14 @@ object ArtistHelper {
 
     // Bands whose own name contains a separator ("Earth, Wind & Fire"). Without this they
     // were split into several solo artists and opened as the first member only.
-    private val BAND_NAMES = listOf(
+    // One alternation, not one regex per band: each regex call opens an ICU matcher over JNI.
+    private val BAND_NAMES = Regex(listOf(
         "Earth, Wind & Fire", "Earth, Wind and Fire", "Tyler, The Creator", "Crosby, Stills, Nash & Young",
         "Crosby, Stills & Nash", "Simon & Garfunkel", "Hall & Oates", "Florence + the Machine",
         "Mumford & Sons", "Kool & the Gang", "Sly & the Family Stone", "AC/DC", "Guns N' Roses",
         "Of Monsters and Men", "Brooks & Dunn", "Bob Marley & The Wailers", "Echo & the Bunnymen",
         "Huey Lewis and the News", "Hootie & the Blowfish", "Years & Years", "Coheed and Cambria",
-    ).map { Regex(Regex.escape(it), RegexOption.IGNORE_CASE) }
+    ).joinToString("|") { Regex.escape(it) }, RegexOption.IGNORE_CASE)
     private val BAND_PLACEHOLDER = Regex("\u0000(\\d+)\u0000")
 
     // Matches "973 plays", "3.4K plays", "15M listens", "15 ml listens",
@@ -119,13 +120,24 @@ object ArtistHelper {
      * into clean, individual artist names.
      */
     fun splitArtists(rawArtist: String?): List<String> {
-        if (rawArtist.isNullOrBlank() || isPlayCountOrStat(rawArtist)) return emptyList()
+        if (rawArtist.isNullOrBlank()) return emptyList()
+        splitCache[rawArtist]?.let { return it }
+        if (splitCache.size >= SPLIT_CACHE_MAX) splitCache.clear()
+        return splitUncached(rawArtist).also { splitCache[rawArtist] = it }
+    }
+
+    // The feed build re-splits the same few hundred artist strings thousands of times per
+    // load (scoring, diversify, mixes); that regex work was a third of all background CPU
+    // while navigating and ran during screen transitions.
+    // shortcut: cleared wholesale when full, upgrade to an LRU if real libraries overflow it.
+    private const val SPLIT_CACHE_MAX = 4096
+    private val splitCache = java.util.concurrent.ConcurrentHashMap<String, List<String>>()
+
+    private fun splitUncached(rawArtist: String): List<String> {
+        if (isPlayCountOrStat(rawArtist)) return emptyList()
         val trimmed = rawArtist.trim()
         val bands = ArrayList<String>()
-        var masked = trimmed
-        for (band in BAND_NAMES) {
-            masked = band.replace(masked) { bands.add(it.value); "\u0000${bands.lastIndex}\u0000" }
-        }
+        val masked = BAND_NAMES.replace(trimmed) { bands.add(it.value); "\u0000${bands.lastIndex}\u0000" }
         val parts = masked.split(SEPARATOR_REGEX)
             .map { it.trim().trim(',', '&', '/', ';').trim() }
             .map { part -> BAND_PLACEHOLDER.replace(part) { bands[it.groupValues[1].toInt()] } }
@@ -137,8 +149,5 @@ object ArtistHelper {
     /**
      * Returns the primary / first artist from a composite string.
      */
-    fun primaryArtist(rawArtist: String?): String {
-        if (rawArtist.isNullOrBlank() || isPlayCountOrStat(rawArtist)) return ""
-        return splitArtists(rawArtist).firstOrNull() ?: rawArtist.orEmpty()
-    }
+    fun primaryArtist(rawArtist: String?): String = splitArtists(rawArtist).firstOrNull().orEmpty()
 }

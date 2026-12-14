@@ -373,13 +373,16 @@ internal class BadgeTransitionHold {
 @Composable
 internal fun AppleMusicQualityBadge(
     state: MusicPlayerState,
-    signalPath: SignalPathReport,
+    // Collected here: the report changes every second while playing (drift average),
+    // and collecting it in the player recomposed the whole player each second.
+    signalPathFlow: StateFlow<SignalPathReport>,
     isTranslucent: Boolean = false,
     autoMixUi: AutoMixPopupState,
     progressState: StateFlow<PlaybackProgressState>?,
     onClick: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
+    val signalPath by signalPathFlow.collectAsStateWithLifecycle()
     val haptics = LocalHapticFeedback.current
     val isSpatial = remember(state.audioCodec) { isSpatialAudioCodec(state.audioCodec) }
     val isHiRes = state.isLossless && ((state.samplingRateKHz ?: 44.1) > 48.0 || (state.bitDepth ?: 16) > 16)

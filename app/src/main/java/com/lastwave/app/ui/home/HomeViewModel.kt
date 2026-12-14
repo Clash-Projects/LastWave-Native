@@ -463,6 +463,9 @@ class HomeViewModel @Inject constructor(
      *  dedupes on the track's cache key internally, so this only triggers
      *  real work when the track actually changes. */
     private fun notifyNowPlayingArtwork(track: HomeTrack?) {
+        // The playback service owns the accent while the app plays. Last.fm lags a song
+        // behind after a skip, so this poll flipped the theme back and forth on new songs.
+        if (musicPlayer.stateWithoutProgress.value.current != null) return
         themeRepository.updateNowPlayingArtwork(track?.name, track?.artist)
     }
 

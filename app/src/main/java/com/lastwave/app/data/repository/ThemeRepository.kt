@@ -135,8 +135,11 @@ class ThemeRepository @Inject constructor(
         // disk cache), so this recomputes automatically the moment a
         // result lands, rather than needing a one-shot synchronous URL.
         applicationScope.launch {
-            combine(nowPlayingTrackKey, nowPlayingArtworkUrl, artworkRepository.resolved) { key, direct, resolvedMap ->
-                key?.let { direct ?: resolvedMap[it] }
+            // Off: no full-cover decode per track, and the accent stays null so the
+            // theme below is not rebuilt (whole-app recompose) on every track change.
+            val enabled = settingsPreferences.settings.map { it.dynamicNowPlayingEnabled }.distinctUntilChanged()
+            combine(nowPlayingTrackKey, nowPlayingArtworkUrl, artworkRepository.resolved, enabled) { key, direct, resolvedMap, on ->
+                key?.takeIf { on }?.let { direct ?: resolvedMap[it] }
             }.distinctUntilChanged().collect { url ->
                 nowPlayingAccent.value = if (url.isNullOrBlank()) {
                     null
