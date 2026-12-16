@@ -1288,7 +1288,7 @@ class MusicPlayer @Inject constructor(
             }
         }
         override fun onIsPlayingChanged(isPlaying: Boolean) {
-            musicHapticsController.onIsPlayingChanged(isPlaying, player.volume)
+            musicHapticsController.onIsPlayingChanged(isPlaying)
             outgoingPlayer?.playWhenReady = isPlaying
             if (isPlaying) {
                 onMain { releaseDeferredPreload() }
@@ -1319,9 +1319,6 @@ class MusicPlayer @Inject constructor(
             // An AutoMix beat match stretches the deck; the user's speed has not changed.
             if (autoMixCoordinator.get().userParametersFor(player) != null) return
             _state.update { it.copy(speed = playbackParameters.speed, pitch = playbackParameters.pitch) }
-        }
-        override fun onVolumeChanged(volume: Float) {
-            musicHapticsController.onIsPlayingChanged(player.isPlaying, volume)
         }
         override fun onMediaItemTransition(mediaItem: MediaItem?, reason: Int) {
             if (isCasting || suppressingQueueEvents) return
@@ -2751,6 +2748,7 @@ class MusicPlayer @Inject constructor(
                     if (kotlin.math.abs(vol - appVolume) < 1e-4f && _state.value.appVolume == appVolume) return@onMain
                     pauseFadeAnimator?.end()
                     appVolume = vol
+                    musicHapticsController.setAppVolume(vol)
                     _state.update { if (it.isCasting) it else it.copy(appVolume = vol) }
                     if (playerDelegate.isInitialized()) {
                         runCatching { player.volume = vol }
@@ -3824,6 +3822,7 @@ class MusicPlayer @Inject constructor(
         }
         pauseFadeAnimator?.end()
         appVolume = clamped
+        musicHapticsController.setAppVolume(clamped)
         _state.update { it.copy(appVolume = clamped) }
         if (playerDelegate.isInitialized()) {
             runCatching { player.volume = clamped }
