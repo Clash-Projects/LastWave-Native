@@ -69,6 +69,7 @@ class ExclusiveUsbOutput @Inject constructor(
     @Volatile private var configuredRateHz = 0
     @Volatile private var lastHardwareRate = 0
     @Volatile private var isDsdStream = false
+    @Volatile private var focusGain = 1f
 
     private val usbAudio = UsbAudioDevice.getInstance(appContext)
     private var stream: UsbAudioStream? = null
@@ -204,8 +205,8 @@ class ExclusiveUsbOutput @Inject constructor(
     fun isForceSoftwareVolume(): Boolean = volumeController.forceSoftwareVolume
 
     /**
-     * When true, never attenuate PCM in software (softwareGain() == 1.0f) and do not
-     * touch DAC hardware volume; the user controls volume on the DAC itself.
+     * The DAC owns listening volume; temporary audio-focus attenuation still applies.
+     * No saved user gain or DAC hardware volume is changed.
      */
     fun setFixedBitPerfectVolume(value: Boolean) = volumeController.setFixedBitPerfectVolume(value)
 
@@ -228,8 +229,15 @@ class ExclusiveUsbOutput @Inject constructor(
      * Keyed on [active] (not [isActive]) so queued audio keeps its attenuation
      * until [stopStreamLocked] finishes halting the writer.
      */
-    fun softwareGain(): Float =
-        if (isDsdStream || volumeController.fixedBitPerfectVolume || !active) 1f else volumeController.softwareGainValue
+    fun softwareGain(): Float = when {
+        isDsdStream || !active -> 1f
+        volumeController.fixedBitPerfectVolume -> focusGain
+        else -> volumeController.softwareGainValue * focusGain
+    }
+
+    fun setFocusGain(gain: Float) { focusGain = gain }
+
+    fun isDsdActive(): Boolean = isActive() && isDsdStream
 
     fun currentRateHz(): Int = if (isActive()) configuredRateHz else 0
 
@@ -1039,7 +1047,7 @@ class ExclusiveUsbOutput @Inject constructor(
     /** Writer thread only: applies the current software gain, then hands the chunk to USB. */
     private fun writeScaled(target: UsbAudioStream, chunk: QueuedPcm) {
         val rawBytes = chunk.raw
-        if ((isDsdStream || volumeController.fixedBitPerfectVolume) && rawBytes != null) {
+        if ((isDsdStream || (volumeController.fixedBitPerfectVolume && focusGain == 1f && lastPcmGain == 1f)) && rawBytes != null) {
             target.writeRaw(rawBytes, chunk.encoding)
             return
         }
