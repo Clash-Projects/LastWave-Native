@@ -203,6 +203,7 @@ internal fun MusicPlayer.prepareForCast(): MusicPlayerState {
         radioQueueLoadJob?.cancel()
         cancelCrossfade()
         if (playerDelegate.isInitialized()) {
+            player.pause()
             player.stop()
             player.clearMediaItems()
         }

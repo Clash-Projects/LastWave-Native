@@ -4591,6 +4591,7 @@ class MusicPlayer @Inject constructor(
         abandonMediaAudioFocus()
         val hasPlayer = activePlayer != null || playerDelegate.isInitialized()
         if (hasPlayer) {
+            player.pause()
             player.stop()
             player.clearMediaItems()
         }
