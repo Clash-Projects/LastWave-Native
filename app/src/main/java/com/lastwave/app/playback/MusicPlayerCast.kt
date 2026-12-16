@@ -193,6 +193,8 @@ internal suspend fun MusicPlayer.initializeCastAsyncImpl(): Boolean {
     }
 
 internal fun MusicPlayer.prepareForCast(): MusicPlayerState {
+        onTransportAction()
+        abandonMediaAudioFocus()
         val snapshot = _state.value
         pendingRestoredSession = null
         cancelPendingPlaybackResolution()
