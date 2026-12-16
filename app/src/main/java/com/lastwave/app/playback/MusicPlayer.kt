@@ -1996,6 +1996,13 @@ class MusicPlayer @Inject constructor(
                     createdSink.onPlatformVolumeChanged = {
                         if (handleAudioFocus) onMain { updateSignalPath() }
                     }
+                    createdSink.onDsdFocusBlocked = {
+                        onMain {
+                            if (focusGain < 1f && exclusiveUsbOutput.isDsdActive()) {
+                                pauseForAudioFocus(autoRestore = true)
+                            }
+                        }
+                    }
                     createdSink.onConfiguredFormat = { rateHz, _, _ ->
                         // The crossfade standby arms early and configures its
                         // sink while the OUTGOING track is still the live one.
@@ -3772,9 +3779,9 @@ class MusicPlayer @Inject constructor(
             }
             AudioFocusAction.PauseTransiently -> pauseForAudioFocus(autoRestore = true)
             AudioFocusAction.Duck -> {
+                focusGain = 0.2f
                 // DoP carries DSD marker bytes; PCM scaling would corrupt its payload.
                 if (exclusiveUsbOutput.isDsdActive()) pauseForAudioFocus(autoRestore = true)
-                else focusGain = 0.2f
             }
             AudioFocusAction.KeepPlaying -> Unit
         }

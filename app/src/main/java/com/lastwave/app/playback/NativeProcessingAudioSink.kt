@@ -107,6 +107,7 @@ class NativeProcessingAudioSink(
     @Volatile private var directOutputEncoding = 0
     @Volatile private var lastMixerVerifyMs = 0L
     var onPlatformBitPerfectLost: (() -> Unit)? = null
+    var onDsdFocusBlocked: (() -> Unit)? = null
     var onPlatformVolumeChanged: (() -> Unit)? = null
 
     init {
@@ -150,6 +151,7 @@ class NativeProcessingAudioSink(
     private var lastVolume = 1f
     @Volatile private var requestedVolume = 1f
     @Volatile private var focusGain = 1f
+    private var dsdFocusPauseRequested = false
     // Buffer already gain-scaled for the current direct-passthrough buffer
     // (see handleDirectPassthrough). Renderer thread only.
     private var lastGainBuffer: ByteBuffer? = null
@@ -286,6 +288,7 @@ class NativeProcessingAudioSink(
 
     override fun configure(format: Format, specifiedBufferSize: Int, outputChannels: IntArray?) {
         playbackLooper = Looper.myLooper()
+        dsdFocusPauseRequested = false
         pendingAndroidReconfigure = false
         loudness?.beginTrack(format)
         if (canReuseNativeProcessing(format, outputChannels)) {
@@ -708,6 +711,7 @@ class NativeProcessingAudioSink(
 
     override fun play() {
         playing = true
+        dsdFocusPauseRequested = false
         // The clock stood still during the pause: measure the stall from now.
         internalStall.reset()
         if (usbExclusive) {
@@ -788,6 +792,15 @@ class NativeProcessingAudioSink(
     ): Boolean {
         playbackLooper = Looper.myLooper()
         maybeAdoptExclusiveUsb()
+        // A queue can enter DoP after CAN_DUCK; its carrier must never play or be PCM-scaled.
+        if (usbExclusive && exclusiveUsb?.isDsdActive() == true && focusGain < 1f) {
+            if (!dsdFocusPauseRequested) {
+                dsdFocusPauseRequested = true
+                onDsdFocusBlocked?.invoke()
+            }
+            return false
+        }
+        dsdFocusPauseRequested = false
         maybeAdoptInternalDirect()
         if (pendingAndroidReconfigure && !usbExclusive && !internalActive && exclusiveUsb?.isAwaitingTeardown(2_500L) == true) {
             return false
