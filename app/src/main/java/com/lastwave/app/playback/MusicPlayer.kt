@@ -6,7 +6,6 @@ import android.animation.ValueAnimator
 import android.content.Context
 import android.content.Intent
 import android.media.AudioDeviceInfo
-import android.media.AudioFocusRequest
 import android.media.AudioManager
 import android.net.Network
 import android.net.Uri
@@ -692,30 +691,14 @@ class MusicPlayer @Inject constructor(
         else -> oneTimeShuffleActive
     }
 
-    private val audioFocusLock = Any()
-    private val audioFocusAttributes: android.media.AudioAttributes? by lazy {
-        runCatching {
-            android.media.AudioAttributes.Builder()
-                .setUsage(android.media.AudioAttributes.USAGE_MEDIA)
-                .setContentType(android.media.AudioAttributes.CONTENT_TYPE_MUSIC)
-                .apply {
-                    if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
-                        setHapticChannelsMuted(false)
-                    }
-                }
-                .build()
-        }.getOrNull()
-    }
-    private var audioFocusRequest: AudioFocusRequest? = null
+    private val playbackFocus by lazy { PlaybackAudioFocus(audioManager, ::handleAudioFocusChange) }
+    @Volatile private var focusGain = 1f
     /** True while a focus pause waits for GAIN to restore playback. */
     @Volatile private var focusPauseAwaitingRecovery = false
     /** Guard so pause() inside pauseForAudioFocus doesn't drop the restore flag. */
     @Volatile private var pausingForAudioFocus = false
     internal var pauseFadeAnimator: ValueAnimator? = null
         private set
-    private val audioFocusChangeListener = AudioManager.OnAudioFocusChangeListener { change ->
-        handleAudioFocusChange(change)
-    }
     /** Every ExoPlayer audio sink, so DAC routing/rate follow player rebuilds. */
     internal val audioSinks = CopyOnWriteArrayList<NativeProcessingAudioSink>()
     internal val playerToSink = java.util.Collections.synchronizedMap(java.util.WeakHashMap<Player, NativeProcessingAudioSink>())
@@ -1950,7 +1933,7 @@ class MusicPlayer @Inject constructor(
                         context,
                         enableFloatOutput,
                         enableAudioTrackPlaybackParams,
-                    )
+                    )?.let { FocusAudioSink(it) { focusGain } }
                 }
                 val bufferSizing = OutputBufferSizing { userPlaybackSpeed }
                 fun pcmSink(floatOutput: Boolean) = DefaultAudioSink.Builder(context)
@@ -2046,7 +2029,7 @@ class MusicPlayer @Inject constructor(
                     }
                 }
                 builtSink = sink
-                return sink
+                return FocusAudioSink(sink) { focusGain }
             }
 
             override fun buildAudioRenderers(
@@ -3715,63 +3698,28 @@ class MusicPlayer @Inject constructor(
         animator?.cancel()
     }
 
-    private fun requestMediaAudioFocus(): Boolean {
-        if (isCasting) return true
-        val manager = audioManager ?: return false
-        val attributes = audioFocusAttributes ?: return false
-        val result = synchronized(audioFocusLock) {
-            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                val request = audioFocusRequest
-                    ?: AudioFocusRequest.Builder(AudioManager.AUDIOFOCUS_GAIN)
-                        .setAudioAttributes(attributes)
-                        .setOnAudioFocusChangeListener(audioFocusChangeListener, Handler(Looper.getMainLooper()))
-                        // System ducks us for notifications instead of sending CAN_DUCK.
-                        .setWillPauseWhenDucked(false)
-                        .build()
-                        .also { audioFocusRequest = it }
-                runCatching { manager.requestAudioFocus(request) }
-                    .getOrDefault(AudioManager.AUDIOFOCUS_REQUEST_FAILED)
-            } else {
-                @Suppress("DEPRECATION")
-                runCatching {
-                    manager.requestAudioFocus(audioFocusChangeListener, AudioManager.STREAM_MUSIC, AudioManager.AUDIOFOCUS_GAIN)
-                }.getOrDefault(AudioManager.AUDIOFOCUS_REQUEST_FAILED)
-            }
-        }
-        if (result != AudioManager.AUDIOFOCUS_REQUEST_GRANTED) {
-            android.util.Log.w("MusicPlayer", "Audio focus request refused ($result)")
-        }
-        return result == AudioManager.AUDIOFOCUS_REQUEST_GRANTED
+    private fun requestMediaAudioFocus(): Boolean = isCasting || playbackFocus.request()
+
+    internal fun abandonMediaAudioFocus() {
+        focusPauseAwaitingRecovery = false
+        focusGain = 1f
+        playbackFocus.abandon()
     }
 
-    private fun abandonMediaAudioFocus() {
-        val manager = audioManager ?: return
-        synchronized(audioFocusLock) {
-            runCatching {
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) {
-                    audioFocusRequest?.let { request -> manager.abandonAudioFocusRequest(request) }
-                } else {
-                    @Suppress("DEPRECATION")
-                    manager.abandonAudioFocus(audioFocusChangeListener)
-                }
+    private fun handleAudioFocusChange(action: AudioFocusAction) {
+        android.util.Log.i("MusicPlayer", "Audio focus change: $action")
+        when (action) {
+            AudioFocusAction.Restore -> {
+                focusGain = 1f
+                restoreAfterAudioFocus()
             }
-        }
-    }
-
-    private fun handleAudioFocusChange(focusChange: Int) {
-        val action = AudioFocusPolicy.actionFor(focusChange)
-        android.util.Log.i("MusicPlayer", "Audio focus change: $focusChange -> $action")
-        onMain {
-            when (action) {
-                AudioFocusAction.Restore -> restoreAfterAudioFocus()
-                AudioFocusAction.PausePermanently -> {
-                    pauseForAudioFocus(autoRestore = false)
-                    // Permanent loss never sends GAIN back: drop the request.
-                    abandonMediaAudioFocus()
-                }
-                AudioFocusAction.PauseTransiently -> pauseForAudioFocus(autoRestore = true)
-                AudioFocusAction.KeepPlaying -> Unit
+            AudioFocusAction.PausePermanently -> {
+                pauseForAudioFocus(autoRestore = false)
+                abandonMediaAudioFocus()
             }
+            AudioFocusAction.PauseTransiently -> pauseForAudioFocus(autoRestore = true)
+            AudioFocusAction.Duck -> focusGain = 0.2f
+            AudioFocusAction.KeepPlaying -> Unit
         }
     }
 

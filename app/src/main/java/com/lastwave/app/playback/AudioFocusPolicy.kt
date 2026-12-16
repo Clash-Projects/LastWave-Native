@@ -30,6 +30,9 @@ enum class AudioFocusAction {
      */
     PauseTransiently,
 
+    /** Keep playing at reduced gain until focus returns. */
+    Duck,
+
     /** Nothing this player must do. */
     KeepPlaying,
 }
@@ -40,9 +43,7 @@ object AudioFocusPolicy {
         AudioManager.AUDIOFOCUS_GAIN -> AudioFocusAction.Restore
         AudioManager.AUDIOFOCUS_LOSS -> AudioFocusAction.PausePermanently
         AudioManager.AUDIOFOCUS_LOSS_TRANSIENT -> AudioFocusAction.PauseTransiently
-        // Notifications / navigation: the platform ducks USAGE_MEDIA itself (API 26+,
-        // willPauseWhenDucked=false), so keep playing.
-        AudioManager.AUDIOFOCUS_LOSS_TRANSIENT_CAN_DUCK -> AudioFocusAction.KeepPlaying
+        AudioManager.AUDIOFOCUS_LOSS_TRANSIENT_CAN_DUCK -> AudioFocusAction.Duck
         else -> AudioFocusAction.KeepPlaying
     }
 }
