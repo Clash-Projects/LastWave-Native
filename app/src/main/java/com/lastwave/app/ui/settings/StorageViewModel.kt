@@ -84,14 +84,19 @@ class StorageViewModel @Inject constructor(
     }.stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000), StorageScreenState())
 
     fun refreshCacheUsage() {
-        viewModelScope.launch(Dispatchers.IO) {
-            val artworkBytes = runCatching { context.imageLoader.diskCache?.size ?: 0L }.getOrDefault(0L)
-            CacheStoragePolicy.setArtworkCacheBytes(artworkBytes)
-            cacheUsage.value = CacheUsage(
-                artworkBytes = artworkBytes,
-                audioBytes = musicPlayer.playbackCacheSpaceBytes(),
-            )
-        }
+        viewModelScope.launch { refreshCacheUsageNow() }
+    }
+
+    /** Reads the latest artwork and streamed-audio cache sizes from disk and returns the combined total. */
+    suspend fun refreshCacheUsageNow(): Long = withContext(Dispatchers.IO) {
+        val artworkBytes = runCatching { context.imageLoader.diskCache?.size ?: 0L }.getOrDefault(0L)
+        CacheStoragePolicy.setArtworkCacheBytes(artworkBytes)
+        val audioBytes = musicPlayer.playbackCacheSpaceBytes()
+        cacheUsage.value = CacheUsage(
+            artworkBytes = artworkBytes,
+            audioBytes = audioBytes,
+        )
+        artworkBytes + audioBytes
     }
 
     fun setCacheLimit(limitMb: Int) {

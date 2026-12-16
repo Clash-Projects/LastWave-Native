@@ -31,4 +31,12 @@ class TvStorageCacheLimitTest {
         assertThat(tvCacheLimitLabel(256)).isEqualTo("256 MB")
         assertThat(tvCacheLimitLabel(2048)).isEqualTo("2048 MB")
     }
+
+    @Test
+    fun `shouldConfirmCacheLimitReduction only warns when current usage exceeds target limit`() {
+        val limit256MbBytes = 256L * CacheStoragePolicy.MEGABYTE_BYTES
+        assertThat(shouldConfirmCacheLimitReduction(256, limit256MbBytes - 1L)).isFalse()
+        assertThat(shouldConfirmCacheLimitReduction(256, limit256MbBytes)).isFalse()
+        assertThat(shouldConfirmCacheLimitReduction(256, limit256MbBytes + 1L)).isTrue()
+    }
 }

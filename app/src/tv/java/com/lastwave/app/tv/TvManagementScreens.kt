@@ -40,7 +40,9 @@ import com.lastwave.app.data.local.db.DownloadedTrackEntity
 import com.lastwave.app.ui.navigation.Screen
 import com.lastwave.app.ui.player.LocalAddToPlaylist
 import com.lastwave.app.ui.settings.*
+import kotlinx.coroutines.Job
 import kotlinx.coroutines.flow.collect
+import kotlinx.coroutines.launch
 
 @Composable
 internal fun TvDownloadsScreen(onNavigate: (String) -> Unit, viewModel: DownloadsViewModel = hiltViewModel(), storage: StorageViewModel = hiltViewModel()) {
@@ -198,6 +200,8 @@ internal fun TvStorageScreen(onNavigate: (String) -> Unit, viewModel: StorageVie
     val state by viewModel.state.collectAsStateWithLifecycle()
     var message by remember { mutableStateOf<String?>(null) }
     var confirm by remember { mutableStateOf<Pair<String, () -> Unit>?>(null) }
+    val scope = rememberCoroutineScope()
+    var limitCheckJob by remember { mutableStateOf<Job?>(null) }
     ManagementStorageEvents(viewModel) { message = it }
     LaunchedEffect(viewModel) { viewModel.refreshCacheUsage() }
     LazyColumn(Modifier.fillMaxSize().focusRestorer(), verticalArrangement = Arrangement.spacedBy(16.dp), contentPadding = PaddingValues(8.dp)) {
@@ -210,11 +214,14 @@ internal fun TvStorageScreen(onNavigate: (String) -> Unit, viewModel: StorageVie
                 options = tvCacheLimitOptions,
                 selected = state.cacheLimitMb,
                 select = { newLimit ->
-                    val newLimitBytes = newLimit.toLong() * CacheStoragePolicy.MEGABYTE_BYTES
-                    if (newLimitBytes < state.cacheBytes) {
-                        confirm = context.getString(R.string.storage_limit_warning) to { viewModel.setCacheLimit(newLimit) }
-                    } else {
-                        viewModel.setCacheLimit(newLimit)
+                    limitCheckJob?.cancel()
+                    limitCheckJob = scope.launch {
+                        val currentCacheBytes = viewModel.refreshCacheUsageNow()
+                        if (shouldConfirmCacheLimitReduction(newLimit, currentCacheBytes)) {
+                            confirm = context.getString(R.string.storage_limit_warning) to { viewModel.setCacheLimit(newLimit) }
+                        } else {
+                            viewModel.setCacheLimit(newLimit)
+                        }
                     }
                 },
             ) { tvCacheLimitLabel(it) }
@@ -472,3 +479,6 @@ internal fun tvCacheLimitLabel(limitMb: Int): String =
     } else {
         "$limitMb MB"
     }
+
+internal fun shouldConfirmCacheLimitReduction(limitMb: Int, currentCacheBytes: Long): Boolean =
+    limitMb.toLong() * CacheStoragePolicy.MEGABYTE_BYTES < currentCacheBytes
