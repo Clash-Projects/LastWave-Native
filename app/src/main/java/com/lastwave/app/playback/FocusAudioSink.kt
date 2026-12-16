@@ -8,11 +8,12 @@ import java.nio.ByteBuffer
 /** Focus gain is independent of the continuously updated AutoMix/crossfade and user gains. */
 @UnstableApi
 internal class FocusAudioSink(
-    sink: AudioSink,
+    private val sink: AudioSink,
     private val focusGain: () -> Float,
 ) : ForwardingAudioSink(sink) {
     private var volume = 1f
-    private var applied = Float.NaN
+    private var appliedVolume = Float.NaN
+    private var appliedFocus = Float.NaN
 
     override fun setVolume(volume: Float) {
         this.volume = volume
@@ -25,10 +26,14 @@ internal class FocusAudioSink(
     }
 
     private fun syncVolume() {
-        val gain = volume * focusGain()
-        if (gain != applied) {
-            super.setVolume(gain)
-            applied = gain
+        val focus = focusGain()
+        if (volume == appliedVolume && focus == appliedFocus) return
+        if (sink is NativeProcessingAudioSink) {
+            sink.setFocusVolume(volume, focus)
+        } else {
+            super.setVolume(volume * focus)
         }
+        appliedVolume = volume
+        appliedFocus = focus
     }
 }

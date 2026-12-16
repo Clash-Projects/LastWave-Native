@@ -148,6 +148,8 @@ class NativeProcessingAudioSink(
     private var pendingOutput: ByteBuffer? = null
     @Volatile
     private var lastVolume = 1f
+    @Volatile private var requestedVolume = 1f
+    @Volatile private var focusGain = 1f
     // Buffer already gain-scaled for the current direct-passthrough buffer
     // (see handleDirectPassthrough). Renderer thread only.
     private var lastGainBuffer: ByteBuffer? = null
@@ -1066,7 +1068,7 @@ class NativeProcessingAudioSink(
             }
         }
         val usbBitPerfect = bitPerfectRequested && bitPerfectAtConfigure && mixerIgnoresVolume
-        val gain = if (usbBitPerfect) usbOutput?.softwareGain(lastVolume) ?: lastVolume else lastVolume
+        val gain = if (usbBitPerfect) (usbOutput?.softwareGain(requestedVolume) ?: requestedVolume) * focusGain else lastVolume
         val effectiveEncoding = if (directOutputEncoding != 0 && !processingActive) {
             directOutputEncoding
         } else {
@@ -2101,20 +2103,21 @@ class NativeProcessingAudioSink(
         fallbackDelegate.setOffloadDelayPadding(delayInFrames, paddingInFrames)
     }
 
+    fun setFocusVolume(volume: Float, focus: Float) {
+        focusGain = focus
+        setVolume(volume)
+    }
+
     override fun setVolume(volume: Float) {
-        // Recorded: Media3's audio-focus manager scales this on transient
-        // duck, bypassing ExoPlayer.getVolume. Bit-perfect verification must
-        // observe the gain that actually reaches AudioTrack, not the request.
-        lastVolume = volume
+        requestedVolume = volume
+        lastVolume = volume * focusGain
+        // Focus attenuation must survive Fixed 100% without changing the saved listening volume.
+        exclusiveUsb?.setFocusGain(focusGain)
         exclusiveUsb?.setVolume(volume)
         usbOutput?.setVolume(volume)
-        // Exclusive usbdevfs never uses AudioTrack volume. Feature Unit
-        // volume (when present) keeps PCM untouched. Mixer BIT_PERFECT
-        // ignores AudioTrack volume, so the direct path pins platform gain
-        // at unity and scales in software only when exclusive is off.
         val forwarded = if (usbExclusive || internalActive ||
             (bitPerfectRequested && bitPerfectAtConfigure && mixerIgnoresVolume && !processingActive)
-        ) 1f else volume
+        ) 1f else lastVolume
         enhancedDelegate.setVolume(forwarded)
         fallbackDelegate.setVolume(forwarded)
     }
@@ -2123,7 +2126,7 @@ class NativeProcessingAudioSink(
     fun currentVolume(): Float = when {
         usbExclusive -> exclusiveUsb?.softwareGain() ?: lastVolume
         bitPerfectRequested && bitPerfectAtConfigure && mixerIgnoresVolume && !processingActive ->
-            usbOutput?.softwareGain(lastVolume) ?: lastVolume
+            (usbOutput?.softwareGain(requestedVolume) ?: requestedVolume) * focusGain
         else -> lastVolume
     }
 

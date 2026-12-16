@@ -3768,7 +3768,11 @@ class MusicPlayer @Inject constructor(
                 abandonMediaAudioFocus()
             }
             AudioFocusAction.PauseTransiently -> pauseForAudioFocus(autoRestore = true)
-            AudioFocusAction.Duck -> focusGain = 0.2f
+            AudioFocusAction.Duck -> {
+                // DoP carries DSD marker bytes; PCM scaling would corrupt its payload.
+                if (exclusiveUsbOutput.isDsdActive()) pauseForAudioFocus(autoRestore = true)
+                else focusGain = 0.2f
+            }
             AudioFocusAction.KeepPlaying -> Unit
         }
     }
