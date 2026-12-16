@@ -633,8 +633,9 @@ class MusicPlaybackService : MediaBrowserServiceCompat() {
         extras: Bundle?,
         result: Result<List<MediaBrowserCompat.MediaItem>>,
     ) {
-        if (isAutoBrowsing || AndroidAutoBrowser.isCarRoot(currentBrowserInfo.packageName, browserRootHints)) {
-            autoBrowser.load("search", result) {
+        val clientPackage = currentBrowserInfo.packageName
+        if (isAutoBrowsing || AndroidAutoBrowser.isCarRoot(clientPackage, browserRootHints)) {
+            autoBrowser.load("search|$clientPackage|$query", result) {
                 carLibrary.get().search(query, extras)
             }
             return

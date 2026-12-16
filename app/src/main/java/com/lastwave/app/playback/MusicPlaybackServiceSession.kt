@@ -310,7 +310,9 @@ internal fun MusicPlaybackService.publishSystemState(state: MusicPlayerState) {
         // speed, so the system extrapolates between publishes; only actual
         // changes (track, duration, play/buffer state, artwork, or a seek
         // while paused) need to cross the binder.
+        val errorMessage = state.error?.takeIf { it.isNotBlank() }
         val playbackState = when {
+            errorMessage != null -> PlaybackStateCompat.STATE_ERROR
             state.isBuffering -> PlaybackStateCompat.STATE_BUFFERING
             state.isPlaying -> PlaybackStateCompat.STATE_PLAYING
             track != null -> PlaybackStateCompat.STATE_PAUSED
@@ -440,10 +442,11 @@ internal fun MusicPlaybackService.publishSystemState(state: MusicPlayerState) {
                                 if (carLyricsOn) R.drawable.ic_auto_lyrics else R.drawable.ic_auto_lyrics_off,
                             ).build(),
                         )
+                        errorMessage?.let { setErrorMessage(PlaybackStateCompat.ERROR_CODE_APP_ERROR, it) }
                     }
                     .setActiveQueueItemId(state.currentIndex.toLong())
                     .setBufferedPosition(state.bufferedPositionMs)
-                    .setState(playbackState, state.positionMs, if (state.isPlaying) state.speed else 0f)
+                    .setState(playbackState, state.positionMs, if (state.isPlaying && errorMessage == null) state.speed else 0f)
                     .build(),
             )
             session.setShuffleMode(
