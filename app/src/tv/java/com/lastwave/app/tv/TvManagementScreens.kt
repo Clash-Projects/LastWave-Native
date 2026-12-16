@@ -27,12 +27,14 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.lastwave.app.R
 import com.lastwave.app.data.download.SafTreeFiles
 import com.lastwave.app.data.jam.ChatMessagePayload
 import com.lastwave.app.data.jam.JamProtocolConstants
 import com.lastwave.app.data.jam.JamStations
 import com.lastwave.app.data.jam.parseJamCode
 import com.lastwave.app.ui.jam.LastWaveJamViewModel
+import com.lastwave.app.data.local.CacheStoragePolicy
 import com.lastwave.app.data.local.DownloadFolderStructure
 import com.lastwave.app.data.local.db.DownloadedTrackEntity
 import com.lastwave.app.ui.navigation.Screen
@@ -202,8 +204,21 @@ internal fun TvStorageScreen(onNavigate: (String) -> Unit, viewModel: StorageVie
         item("title") { TvHeading("Storage") }
         item("refresh") { TvButton("Refresh usage", viewModel::refreshCacheUsage) }
         item("cache") { TvMessage("Artwork: ${Formatter.formatFileSize(context, state.artworkCacheBytes)}\nStreamed audio: ${Formatter.formatFileSize(context, state.streamedAudioCacheBytes)}\nDownloads: ${state.downloadCount} songs · ${Formatter.formatFileSize(context, state.downloadBytes)}") }
-        item("limit_title") { TvHeading("Cache limit: ${state.cacheLimitMb} MB") }
-        item("limit") { ManagementChoices(listOf(128, 192, 256, 320, 512, 768, 1024, 1536, 2048, 3072, 4000), state.cacheLimitMb, viewModel::setCacheLimit) { "$it MB" } }
+        item("limit_title") { TvHeading("Cache limit: ${tvCacheLimitLabel(state.cacheLimitMb)}") }
+        item("limit") {
+            ManagementChoices(
+                options = tvCacheLimitOptions,
+                selected = state.cacheLimitMb,
+                select = { newLimit ->
+                    val newLimitBytes = newLimit.toLong() * CacheStoragePolicy.MEGABYTE_BYTES
+                    if (newLimitBytes < state.cacheBytes) {
+                        confirm = context.getString(R.string.storage_limit_warning) to { viewModel.setCacheLimit(newLimit) }
+                    } else {
+                        viewModel.setCacheLimit(newLimit)
+                    }
+                },
+            ) { tvCacheLimitLabel(it) }
+        }
         item("clear") { TvButton("Clear artwork and audio cache", { confirm = "Clear cached artwork and streamed audio? Downloaded music will be kept." to viewModel::clearCache }) }
         if (state.lastCacheClearAtEpochMs > 0L) item("history") { Text("Last cleared: ${java.text.DateFormat.getDateTimeInstance().format(java.util.Date(state.lastCacheClearAtEpochMs))} · Freed ${Formatter.formatFileSize(context, state.lastCacheClearFreedBytes)}") }
         item("downloads") { TvButton("Manage downloads", { onNavigate(Screen.Downloads.route) }) }
@@ -442,3 +457,18 @@ private fun <T> ManagementChoices(options: List<T>, selected: T, select: (T) -> 
         }
     }
 }
+
+internal val tvCacheLimitOptions: List<Int> = listOf(
+    CacheStoragePolicy.DEFAULT_LIMIT_MB,
+    256,
+    512,
+    1024,
+    2048,
+)
+
+internal fun tvCacheLimitLabel(limitMb: Int): String =
+    if (limitMb == CacheStoragePolicy.DEFAULT_LIMIT_MB) {
+        "Default ($limitMb MB)"
+    } else {
+        "$limitMb MB"
+    }
