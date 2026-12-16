@@ -701,7 +701,7 @@ class MusicPlayer @Inject constructor(
     private val noisyReceiver = object : BroadcastReceiver() {
         override fun onReceive(context: Context?, intent: Intent?) {
             if (intent?.action == AudioManager.ACTION_AUDIO_BECOMING_NOISY && !isCasting) {
-                pauseTransport(animate = false)
+                pauseTransport(animate = false, disconnectInitiated = true)
             }
         }
     }
@@ -3668,14 +3668,20 @@ class MusicPlayer @Inject constructor(
     }
 
     @MainThread
-    private fun pauseTransport(animate: Boolean, zeroVolumeInitiated: Boolean = false, focusInitiated: Boolean = false) {
+    private fun pauseTransport(
+        animate: Boolean,
+        zeroVolumeInitiated: Boolean = false,
+        focusInitiated: Boolean = false,
+        disconnectInitiated: Boolean = false,
+    ) {
         if (!focusInitiated) {
-            releaseWrappedFocus?.invoke()
+            // Wrapped's screen mutes on disconnect; it must still accept an explicit unmute.
+            if (!disconnectInitiated) releaseWrappedFocus?.invoke()
             transportActionGeneration++
             focusPauseAwaitingRecovery = false
         }
         if (!zeroVolumeInitiated) zeroVolumePlaybackObserver.onManualAction()
-        if (!focusInitiated && !zeroVolumeInitiated && pauseFadeAnimator != null) return
+        if (!focusInitiated && !zeroVolumeInitiated && !disconnectInitiated && pauseFadeAnimator != null) return
         cancelPauseFade()
         val selectedMediaId = _state.value.current?.mediaIdKey()
         pausedResolutionMediaId = selectedMediaId?.takeIf { mediaId ->
