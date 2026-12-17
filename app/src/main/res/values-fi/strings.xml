@@ -1442,15 +1442,6 @@
     <string name="signal_verdict_direct_eq">Android-mikseri ohitettu. LastWave käyttää AutoEQ-korjaustasi, minkä jälkeen näytteet menevät suoraan HAL:iin.</string>
     <string name="signal_direct_eq">SUORA + EQ</string>
     <!-- Recommendations -->
-    <string name="settings_section_recommendations">Suositukset</string>
-    <string name="settings_recommendations_title">Suosituksen tarjoaja</string>
-    <string name="settings_recommendations_sub_disconnected">YouTube Music • Yhdistä Spotify Spotifysta siemeniin</string>
-    <string name="settings_recommendations_dialog_desc">Valitsee kappaleita kotiin, radion, Discover ja mixes. Toisto pysyy YouTube-musiikissa kummallakin tavalla.</string>
-    <string name="settings_recommendations_connect_first">Yhdistä Spotify ensin</string>
-    <string name="recommendation_source_yt_music">YouTube Musiikki</string>
-    <string name="recommendation_source_yt_music_sub">Jaettu YouTube-musiikilla</string>
-    <string name="recommendation_source_spotify">Spotify</string>
-    <string name="recommendation_source_spotify_sub">Päätä Spotify, jota soitetaan YouTube-musiikista</string>
     <string name="toast_spotify_connect_first">Yhdistä Spotify ensin</string>
     <string name="toast_spotify_disconnected">Spotify-tili katkaistu</string>
     <string name="settings_spotify_live_playlists_title">Suora synkronointi soittolistat</string>

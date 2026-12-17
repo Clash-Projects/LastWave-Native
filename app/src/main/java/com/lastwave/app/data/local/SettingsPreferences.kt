@@ -88,24 +88,6 @@ enum class LyricsProvider(val id: String, val title: String, val subtitle: Strin
     }
 }
 
-enum class RecommendationSource(val id: String, val titleRes: Int, val subtitleRes: Int) {
-    YOUTUBE_MUSIC(
-        "youtube_music",
-        com.lastwave.app.R.string.recommendation_source_yt_music,
-        com.lastwave.app.R.string.recommendation_source_yt_music_sub,
-    ),
-    SPOTIFY(
-        "spotify",
-        com.lastwave.app.R.string.recommendation_source_spotify,
-        com.lastwave.app.R.string.recommendation_source_spotify_sub,
-    );
-
-    companion object {
-        fun fromId(id: String?): RecommendationSource =
-            entries.firstOrNull { it.id == id } ?: YOUTUBE_MUSIC
-    }
-}
-
 /** Visual style for the player seekbar progress slider. */
 enum class SeekbarStyle(val id: String) {
     DEFAULT("default"),
@@ -271,7 +253,6 @@ data class MiscSettings(
      *  pick is tried first with the rest as fallback. */
     val lyricsProvider: LyricsProvider = LyricsProvider.AUTO,
     /** Which service seeds recommendations (Settings -> Spotify). */
-    val recommendationSource: RecommendationSource = RecommendationSource.YOUTUBE_MUSIC,
     /** Explicit provider selected for the Statistics tab (null = automatic connected account). */
     val statsProvider: String? = null,
     /** Whether Spotify account playlists & Liked Songs are shown in the Playlists library. */
@@ -562,7 +543,6 @@ class SettingsPreferences @Inject constructor(
         val WORD_BY_WORD_LYRICS = booleanPreferencesKey("lw_word_by_word_lyrics")
         val CONTRIBUTE_LYRICS = booleanPreferencesKey("lw_contribute_lyrics")
         val LYRICS_PROVIDER = stringPreferencesKey("lw_lyrics_provider")
-        val RECOMMENDATION_SOURCE = stringPreferencesKey("lw_recommendation_source")
         val STATS_PROVIDER = stringPreferencesKey("lw_stats_provider")
         val SPOTIFY_PLAYLISTS_SYNC_ENABLED = booleanPreferencesKey("lw_spotify_playlists_sync_enabled")
         val LYRICS_OFFSET_MS = longPreferencesKey("lw_lyrics_offset_ms")
@@ -709,7 +689,6 @@ class SettingsPreferences @Inject constructor(
                 wordByWordLyrics = p.readSafely(Keys.WORD_BY_WORD_LYRICS) ?: true,
                 contributeLyrics = p.readSafely(Keys.CONTRIBUTE_LYRICS) ?: true,
                 lyricsProvider = LyricsProvider.fromId(p.readSafely(Keys.LYRICS_PROVIDER)),
-                recommendationSource = RecommendationSource.fromId(p.readSafely(Keys.RECOMMENDATION_SOURCE)),
                 statsProvider = p.readSafely(Keys.STATS_PROVIDER)?.takeIf { it.isNotBlank() },
                 spotifyPlaylistsSyncEnabled = p.readSafely(Keys.SPOTIFY_PLAYLISTS_SYNC_ENABLED) ?: false,
                 lyricsOffsetMs = (p.readSafely(Keys.LYRICS_OFFSET_MS) ?: 0L).coerceIn(-10000L, 10000L),
@@ -1189,10 +1168,6 @@ class SettingsPreferences @Inject constructor(
 
     suspend fun setLyricsProvider(provider: LyricsProvider) {
         dataStore.edit { it[Keys.LYRICS_PROVIDER] = provider.id }
-    }
-
-    suspend fun setRecommendationSource(source: RecommendationSource) {
-        dataStore.edit { it[Keys.RECOMMENDATION_SOURCE] = source.id }
     }
 
     suspend fun setStatsProvider(provider: String?) {

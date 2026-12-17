@@ -594,11 +594,9 @@ fun FeedScreen(
                     }
                 }
 
-                val displayTags = remember(topGenres, state.feedData.tasteTags) {
+                val displayTags = remember(topGenres) {
                     topGenres.ifEmpty {
-                        state.feedData.tasteTags.ifEmpty {
-                            listOf("Rock", "Indie", "Pop", "Electronic", "Hip-Hop", "R&B", "Synthwave", "Alternative")
-                        }
+                        listOf("Rock", "Indie", "Pop", "Electronic", "Hip-Hop", "R&B", "Synthwave", "Alternative")
                     }
                 }
                 var hasShownDiscovery by remember(state.feedData.userName, state.feedData.ytAccountName, state.feedData.isYtConnected) {

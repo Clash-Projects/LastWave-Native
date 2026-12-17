@@ -1442,15 +1442,6 @@
     <string name="signal_verdict_direct_eq">میکسر اندروید دور زده شد. LastWave تصحیح AutoEQ شما را اعمال می کند، سپس نمونه ها مستقیماً به HAL می روند.</string>
     <string name="signal_direct_eq">DIRECT + EQ</string>
     <!-- Recommendations -->
-    <string name="settings_section_recommendations">توصیه ها</string>
-    <string name="settings_recommendations_title">ارائه دهنده توصیه</string>
-    <string name="settings_recommendations_sub_disconnected">YouTube Music • Spotify را به seed از Spotify وصل کنید</string>
-    <string name="settings_recommendations_dialog_desc">آهنگ‌های پشت صفحه اصلی، رادیو، کشف و میکس را انتخاب می‌کند. در هر صورت پخش روی YouTube Music باقی می ماند.</string>
-    <string name="settings_recommendations_connect_first">ابتدا Spotify را وصل کنید</string>
-    <string name="recommendation_source_yt_music">YouTube Music</string>
-    <string name="recommendation_source_yt_music_sub">کاشته شده توسط YouTube Music</string>
-    <string name="recommendation_source_spotify">Spotify</string>
-    <string name="recommendation_source_spotify_sub">Seeded توسط Spotify، پخش شده از YouTube Music</string>
     <string name="toast_spotify_connect_first">ابتدا Spotify را وصل کنید</string>
     <string name="toast_spotify_disconnected">حساب Spotify قطع شد</string>
     <string name="settings_spotify_live_playlists_title">لیست های پخش همگام سازی زنده</string>

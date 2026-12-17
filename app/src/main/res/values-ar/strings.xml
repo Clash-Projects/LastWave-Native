@@ -1446,15 +1446,6 @@
     <string name="signal_verdict_direct_eq">تم تجاوز مازج اندرويد. يطبق لاست ويڤ تصحيح موازن الصوت التلقائي الخاص بك، ثم تذهب العينات مباشرة إلى HAL.</string>
     <string name="signal_direct_eq">مباشر + EQ</string>
     <!-- Recommendations -->
-    <string name="settings_section_recommendations">التوصيات</string>
-    <string name="settings_recommendations_title">مزود التوصيات</string>
-    <string name="settings_recommendations_sub_disconnected">YouTube Music • اربط Spotify لتوليد التوصيات منه</string>
-    <string name="settings_recommendations_dialog_desc">اختيار المقاطع في الشاشة الرئيسية والراديو والاستكشاف والميكسات. سيظل التشغيل على YouTube Music في الحالتين.</string>
-    <string name="settings_recommendations_connect_first">قم بربط Spotify أولاً</string>
-    <string name="recommendation_source_yt_music">يوتيوب ميوزك</string>
-    <string name="recommendation_source_yt_music_sub">مبني على توصيات YouTube Music</string>
-    <string name="recommendation_source_spotify">سبوتيفاي</string>
-    <string name="recommendation_source_spotify_sub">مبني على توصيات Spotify، ويتم التشغيل عبر YouTube Music</string>
     <string name="toast_spotify_connect_first">قم بربط Spotify أولاً</string>
     <string name="toast_spotify_disconnected">تم فصل حساب Spotify</string>
     <string name="settings_spotify_live_playlists_title">قوائم تشغيل بمزامنة مباشرة</string>

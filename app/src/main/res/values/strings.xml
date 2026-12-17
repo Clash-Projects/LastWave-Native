@@ -1497,15 +1497,6 @@
     <string name="signal_direct_eq">DIRECT + EQ</string>
 
     <!-- Recommendations -->
-    <string name="settings_section_recommendations">Recommendations</string>
-    <string name="settings_recommendations_title">Recommendation provider</string>
-    <string name="settings_recommendations_sub_disconnected">YouTube Music • Connect Spotify to seed from Spotify</string>
-    <string name="settings_recommendations_dialog_desc">Picks the tracks behind Home, radio, Discover and mixes. Playback stays on YouTube Music either way.</string>
-    <string name="settings_recommendations_connect_first">Connect Spotify first</string>
-    <string name="recommendation_source_yt_music">YouTube Music</string>
-    <string name="recommendation_source_yt_music_sub">Seeded by YouTube Music</string>
-    <string name="recommendation_source_spotify">Spotify</string>
-    <string name="recommendation_source_spotify_sub">Seeded by Spotify, played from YouTube Music</string>
     <string name="toast_spotify_connect_first">Connect Spotify first</string>
     <string name="toast_spotify_disconnected">Spotify account disconnected</string>
     <string name="settings_spotify_live_playlists_title">Live sync playlists</string>

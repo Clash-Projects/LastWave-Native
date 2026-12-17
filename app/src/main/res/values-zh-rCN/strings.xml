@@ -1441,15 +1441,6 @@
     <string name="signal_verdict_direct_eq">已绕过 Android 混音器。LastWave 应用你的 AutoEQ 校准后，音频流直达硬件抽象层 (HAL)。</string>
     <string name="signal_direct_eq">直通 + 均衡器</string>
     <!-- Recommendations -->
-    <string name="settings_section_recommendations">推荐</string>
-    <string name="settings_recommendations_title">推荐提供源</string>
-    <string name="settings_recommendations_sub_disconnected">YouTube Music • 连接 Spotify 以使用 Spotify 推荐算法</string>
-    <string name="settings_recommendations_dialog_desc">为首页、电台、发现和推荐歌单选择曲目。无论选择哪种方式，音乐都由 YouTube Music 播放。</string>
-    <string name="settings_recommendations_connect_first">请先连接 Spotify</string>
-    <string name="recommendation_source_yt_music">YouTube Music</string>
-    <string name="recommendation_source_yt_music_sub">基于 YouTube Music 推荐</string>
-    <string name="recommendation_source_spotify">Spotify</string>
-    <string name="recommendation_source_spotify_sub">基于 Spotify 推荐，通过 YouTube Music 播放</string>
     <string name="toast_spotify_connect_first">请先连接 Spotify</string>
     <string name="toast_spotify_disconnected">Spotify 账号已断开连接</string>
     <string name="settings_spotify_live_playlists_title">实时同步歌单</string>

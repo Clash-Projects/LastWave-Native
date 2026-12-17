@@ -7,7 +7,6 @@ import com.lastwave.app.ui.settings.SettingsViewModel
 
 internal fun tvPreferences(misc: MiscSettings, vm: SettingsViewModel): List<TvPreference> = listOf(
     TvPreference("Spotify Playlists Sync Enabled", enabled(misc.spotifyPlaylistsSyncEnabled)) { vm.setSpotifyPlaylistsSyncEnabled(!misc.spotifyPlaylistsSyncEnabled) },
-    TvPreference("Recommendation Source", misc.recommendationSource.name) { vm.setRecommendationSource(nextEnum(misc.recommendationSource, RecommendationSource.entries)) },
     TvPreference("Dynamic Now Playing", enabled(misc.dynamicNowPlayingEnabled)) { vm.setDynamicNowPlaying(!misc.dynamicNowPlayingEnabled) },
     TvPreference("Use Custom Font", enabled(misc.useCustomFont)) { vm.setUseCustomFont(!misc.useCustomFont) },
     TvPreference("Use Bold Font", enabled(misc.useBoldFont)) { vm.setUseBoldFont(!misc.useBoldFont) },
