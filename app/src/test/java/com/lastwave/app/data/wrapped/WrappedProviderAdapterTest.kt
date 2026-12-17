@@ -283,7 +283,7 @@ class WrappedProviderAdapterTest {
 
         val genreAgg = mockk<WrappedGenreAggregator>(relaxed = true)
         coEvery {
-            genreAgg.aggregateTopGenre(any(), any(), any(), any(), any(), any(), any())
+            genreAgg.aggregateTopGenre(any(), any(), any(), any(), any(), any())
         } returns WrappedGenreResult("Indie", 1, 1, 1.0, WrappedGenreMethod.UNIFIED_TRACKS, WrappedGenreScope.ANNUAL)
         val artPrep = mockk<WrappedArtworkPreparer>(relaxed = true)
         coEvery { artPrep.enrichSnapshotVisuals(any()) } answers { firstArg() }
@@ -520,7 +520,7 @@ class WrappedProviderAdapterTest {
 
         val genreAgg = mockk<WrappedGenreAggregator>(relaxed = true)
         coEvery {
-            genreAgg.aggregateTopGenre(any(), any(), any(), any(), any(), any(), any())
+            genreAgg.aggregateTopGenre(any(), any(), any(), any(), any(), any())
         } returns WrappedGenreResult("Indie", 20, 20, 1.0, WrappedGenreMethod.UNIFIED_TRACKS, WrappedGenreScope.ANNUAL)
         val artPrep = mockk<WrappedArtworkPreparer>(relaxed = true)
         coEvery { artPrep.enrichSnapshotVisuals(any()) } answers { firstArg() }
@@ -617,7 +617,7 @@ class WrappedProviderAdapterTest {
         )
 
         val genreAgg = mockk<WrappedGenreAggregator>(relaxed = true)
-        coEvery { genreAgg.aggregateTopGenre(any(), any(), any(), any(), any(), any(), any()) } returns
+        coEvery { genreAgg.aggregateTopGenre(any(), any(), any(), any(), any(), any()) } returns
             WrappedGenreResult("Indie Pop", 1, 1, 1.0, WrappedGenreMethod.UNIFIED_TRACKS, WrappedGenreScope.ANNUAL)
         val artPrep = mockk<WrappedArtworkPreparer>(relaxed = true)
         coEvery { artPrep.enrichSnapshotVisuals(any()) } answers { firstArg() }
