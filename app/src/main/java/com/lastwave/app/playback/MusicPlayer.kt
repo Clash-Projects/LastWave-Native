@@ -439,6 +439,8 @@ class MusicPlayer @Inject constructor(
     internal var radioQueueLoadJob: Job? = null
     private val radioQueueMutex = Mutex()
     internal var radioQueueActive = false
+    /** True when the active radio queue came from Start Mix, so it refills even if autoplay-similar is off. */
+    @Volatile internal var explicitMixActive = false
     private val radioUsedSeeds = ConcurrentHashMap.newKeySet<String>()
     @Volatile
     private var currentRadioContinuationToken: String? = null
@@ -2770,7 +2772,9 @@ class MusicPlayer @Inject constructor(
                 musicHapticsController.updateConfig(settings.musicHapticsConfig)
                 crossfadeEnabled = settings.crossfadeEnabled
                 if (autoplaySimilarEnabled && !settings.autoplaySimilarEnabled) {
-                    withContext(Dispatchers.Main.immediate) { disableRadioQueue() }
+                    withContext(Dispatchers.Main.immediate) {
+                        if (!explicitMixActive) disableRadioQueue()
+                    }
                 }
                 autoplaySimilarEnabled = settings.autoplaySimilarEnabled
                 crossfadeDurationMs = settings.crossfadeSeconds.coerceIn(1, 12) * 1000L
@@ -2967,6 +2971,7 @@ class MusicPlayer @Inject constructor(
         pendingRestoredSession = null
         disableDiscoverQueue()
         disableRadioQueue()
+        clearManualQueueState()
         queueEnrichmentJob?.cancel()
         unavailableSkipJob?.cancel()
         unavailableMediaIds.clear()
@@ -3067,12 +3072,14 @@ class MusicPlayer @Inject constructor(
         preserveQueueOrder: Boolean = false,
     ) {
         if (tracks.isEmpty() || zeroVolumePlaybackObserver.shouldBlockPlayAction()) return
+        clearManualQueueState()
         pendingRestoredSession = null
         discoverQueueLoadJob?.cancel()
         discoverQueueActive = endlessDiscover
         if (!enableRadioContinuation || !autoplaySimilarEnabled) {
             disableRadioQueue()
         } else {
+            explicitMixActive = false
             radioQueueActive = true
             radioUsedSeeds.clear()
             tracks.getOrNull(startIndex)?.videoId?.takeIf(String::isNotBlank)?.let { radioUsedSeeds.add(it) }
@@ -3135,6 +3142,7 @@ class MusicPlayer @Inject constructor(
                 ensureForegroundService()
 
                 if (!preserveExistingQueueOrder) {
+                    clearManualQueueState()
                     if (oneTimePlan != null) {
                         originalUnshuffledQueue = oneTimePlan.originalQueue
                         oneTimeShuffleActive = true
@@ -3170,6 +3178,7 @@ class MusicPlayer @Inject constructor(
             errorRetryCount = 0
             retryMediaId = null
             if (!preserveExistingQueueOrder) {
+                clearManualQueueState()
                 if (oneTimePlan != null) {
                     originalUnshuffledQueue = oneTimePlan.originalQueue
                     oneTimeShuffleActive = true
@@ -3416,21 +3425,32 @@ class MusicPlayer @Inject constructor(
     /** Plays [track] after the current song and after songs already queued this way, like Spotify's queue. */
     fun queueAfterCurrent(track: PlayableTrack) = insertNext(listOf(track), behindQueued = true)
 
-    /** Keys of the upcoming songs the user queued by hand; they sit right after the current song. */
-    private var queuedNextKeys: Set<String> = emptySet()
+    /** Unique ids of upcoming entries the user queued by hand; they sit right after the current song. */
+    private val nextManualQueueId = AtomicLong(1L)
+    internal val queuedNextIds: MutableSet<Long> = ConcurrentHashMap.newKeySet()
+    internal val castQueuedNextEntries: MutableSet<PlayableTrack> =
+        java.util.Collections.synchronizedSet(java.util.Collections.newSetFromMap(java.util.IdentityHashMap()))
+
+    internal fun clearManualQueueState() {
+        queuedNextIds.clear()
+        castQueuedNextEntries.clear()
+    }
 
     private fun insertNext(tracks: List<PlayableTrack>, behindQueued: Boolean) = onMain {
         val fresh = tracks.distinctBy(PlayableTrack::queueKey).map { it.withYoutubeArtwork() }
         if (fresh.isEmpty()) return@onMain
-        val freshKeys = fresh.map { it.toGeneratedTrack().key }
         if (isCasting) {
+            // Distinct instances so a manually queued copy of an album track never aliases the album's own entry.
+            val queuedFresh = fresh.map { it.copy() }
             val queued = _state.value.run { queue.asSequence().drop((currentIndex + 1).coerceAtLeast(0)) }
-                .map { it.toGeneratedTrack().key }.takeWhile { it in queuedNextKeys }.toList()
-            queuedNextKeys = queued.toSet() + freshKeys
+                .takeWhile { it in castQueuedNextEntries }.toList()
+            castQueuedNextEntries.clear()
+            castQueuedNextEntries.addAll(queued)
+            castQueuedNextEntries.addAll(queuedFresh)
             _state.update { snapshot ->
                 val queue = snapshot.queue.toMutableList()
                 val skipped = if (behindQueued) queued.size else 0
-                queue.addAll((snapshot.currentIndex + 1 + skipped).coerceIn(0, queue.size), fresh)
+                queue.addAll((snapshot.currentIndex + 1 + skipped).coerceIn(0, queue.size), queuedFresh)
                 snapshot.copy(queue = queue)
             }
             persistPlaybackSession()
@@ -3441,18 +3461,24 @@ class MusicPlayer @Inject constructor(
         val currentIndex = player.currentMediaItemIndex
         val playOrder = currentPlayOrder()
         val queued = playOrder.asSequence().drop(playOrder.indexOf(currentIndex) + 1)
-            .map { it to player.getMediaItemAt(it).toPlayableTrack().toGeneratedTrack().key }
-            .takeWhile { it.second in queuedNextKeys }
+            .map { it to player.getMediaItemAt(it).manualQueueId() }
+            .takeWhile { it.second != null && it.second in queuedNextIds }
             .toList()
-        queuedNextKeys = queued.map { it.second }.toSet() + freshKeys
+        queuedNextIds.clear()
+        queued.mapNotNullTo(queuedNextIds) { it.second }
+        val freshItems = fresh.map { track ->
+            val id = nextManualQueueId.getAndIncrement()
+            queuedNextIds.add(id)
+            track.toMediaItem().withManualQueueId(id)
+        }
         // The song the new ones follow.
         val anchor = queued.lastOrNull()?.first?.takeIf { behindQueued } ?: currentIndex
         val index = (anchor + 1).coerceIn(0, player.mediaItemCount)
         val order = if (player.shuffleModeEnabled) playOrder else emptyList()
-        player.addMediaItems(index, fresh.map { it.toMediaItem() })
+        player.addMediaItems(index, freshItems)
         if (order.isNotEmpty()) {
             player.setShuffleOrder(DefaultShuffleOrder(
-                playOrderWithInsertedNext(order, anchor, index, fresh.size).toIntArray(),
+                playOrderWithInsertedNext(order, anchor, index, freshItems.size).toIntArray(),
                 Random.nextLong(),
             ))
         }
@@ -3551,6 +3577,7 @@ class MusicPlayer @Inject constructor(
         }
         // Asked for by hand, so it loads even when autoplay of similar songs is off.
         radioQueueActive = true
+        explicitMixActive = true
         _state.update { it.copy(sourceLabel = label, isEndlessQueue = true) }
         startRadioQueue(if (alreadyCurrent) current!! else track)
     }
@@ -4601,6 +4628,7 @@ class MusicPlayer @Inject constructor(
         }
     }
     fun clearUpcoming() = onMain {
+        clearManualQueueState()
         if (isCasting) {
             _state.update { it.copy(queue = it.queue.take(it.currentIndex + 1), isEndlessQueue = false) }
             persistPlaybackSession()
@@ -4639,6 +4667,7 @@ class MusicPlayer @Inject constructor(
         queueEnrichmentJob?.cancel()
         disableDiscoverQueue()
         disableRadioQueue()
+        if (clearSession) clearManualQueueState() else queuedNextIds.clear()
         unavailableSkipJob?.cancel()
         sleepTimerDeadlineMs = null
         sleepTimerStep = 0
@@ -4719,6 +4748,7 @@ class MusicPlayer @Inject constructor(
     }
     fun clearQueueKeepCurrent() = onMain {
         cancelCrossfade()
+        clearManualQueueState()
         if (isCasting) {
             val snapshot = _state.value
             val currentTrack = snapshot.current ?: return@onMain
@@ -5387,6 +5417,7 @@ class MusicPlayer @Inject constructor(
 
     private fun disableRadioQueue() {
         radioQueueActive = false
+        explicitMixActive = false
         radioQueueLoadJob?.cancel()
         radioQueueLoadJob = null
         radioUsedSeeds.clear()
@@ -5621,7 +5652,7 @@ class MusicPlayer @Inject constructor(
     }
 
     private fun extendRadioQueueIfNeeded(currentIndex: Int, forceIfAtEnd: Boolean = false) {
-        if (!radioQueueActive || !autoplaySimilarEnabled || radioQueueLoadJob?.isActive == true) return
+        if (!radioQueueActive || (!autoplaySimilarEnabled && !explicitMixActive) || radioQueueLoadJob?.isActive == true) return
         val currentCount = player.mediaItemCount
         val remaining = currentCount - currentIndex - 1
         if (!forceIfAtEnd && (currentIndex < 0 || remaining > RADIO_QUEUE_REFILL_THRESHOLD)) return
@@ -10323,6 +10354,21 @@ fun YouTubeMusicTrack.toPlayableTrack(): PlayableTrack =
 
 internal fun PlayableTrack.queueKey(): String =
     PureRadioQueue.queueKey(this)
+
+private const val MANUAL_QUEUE_ID_EXTRA = "com.lastwave.app.MANUAL_QUEUE_ID"
+
+internal fun MediaItem.manualQueueId(): Long? =
+    mediaMetadata.extras?.getLong(MANUAL_QUEUE_ID_EXTRA, 0L)?.takeIf { it > 0L }
+
+internal fun MediaItem.withManualQueueId(id: Long): MediaItem {
+    val updatedExtras = android.os.Bundle().apply {
+        mediaMetadata.extras?.let(::putAll)
+        putLong(MANUAL_QUEUE_ID_EXTRA, id)
+    }
+    return buildUpon()
+        .setMediaMetadata(mediaMetadata.buildUpon().setExtras(updatedExtras).build())
+        .build()
+}
 
 /**
  * Samsung One UI ships vendor FLAC decoders (c2.sec.flac.decoder,

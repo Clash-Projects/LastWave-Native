@@ -180,6 +180,7 @@ internal data class PersistedPlaybackSession(
     val positionMs: Long,
     val sourceLabel: String = "LastWave",
     val isEndlessQueue: Boolean = false,
+    val isExplicitMix: Boolean = false,
     val shuffleEnabled: Boolean = false,
     val repeatMode: Int = Player.REPEAT_MODE_OFF,
     val speed: Float = 1f,

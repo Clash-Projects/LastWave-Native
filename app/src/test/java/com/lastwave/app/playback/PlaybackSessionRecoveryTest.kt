@@ -106,4 +106,35 @@ class PlaybackSessionRecoveryTest {
         assertThat(state.current?.title).isEqualTo("Restored Song")
         assertThat(state.positionMs).isEqualTo(30000L)
     }
+
+    @Test
+    fun `explicit mix flag survives persisted session round trip`() {
+        val track = PlayableTrack(title = "Mix Seed", artist = "Artist A", videoId = "vid1")
+        val session = PersistedPlaybackSession(
+            queue = listOf(track),
+            currentIndex = 0,
+            positionMs = 0L,
+            sourceLabel = "Mix Seed Mix",
+            isEndlessQueue = true,
+            isExplicitMix = true,
+        )
+
+        val encoded = json.encodeToString(PersistedPlaybackSession.serializer(), session)
+        val decoded = json.decodeFromString(PersistedPlaybackSession.serializer(), encoded)
+
+        assertThat(decoded.isExplicitMix).isTrue()
+        assertThat(decoded.isEndlessQueue).isTrue()
+    }
+
+    @Test
+    fun `manual queue id is attached only to tagged media items and keeps track metadata`() {
+        val track = PlayableTrack(title = "Song B", artist = "Artist B", videoId = "vidB")
+        val plain = track.toMediaItem()
+        val queued = track.toMediaItem().withManualQueueId(42L)
+
+        assertThat(plain.manualQueueId()).isNull()
+        assertThat(queued.manualQueueId()).isEqualTo(42L)
+        assertThat(queued.toPlayableTrack().title).isEqualTo("Song B")
+        assertThat(queued.toPlayableTrack().videoId).isEqualTo("vidB")
+    }
 }
