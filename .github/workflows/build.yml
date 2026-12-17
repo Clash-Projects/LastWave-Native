@@ -145,6 +145,104 @@ jobs:
             app/build/automix-renders/
           if-no-files-found: ignore
 
+  full-unit-tests:
+    name: Full Unit Test Sweep (report only)
+    if: ${{ !inputs.build_only }}
+    # 186 of the 272 unit test classes are outside the --tests filters of
+    # regression-tests, so a regression in any of them is invisible until a
+    # release build or a user hits it. This job runs all of them and reports
+    # what breaks without gating a PR on a long tail nobody has triaged yet.
+    # Drop continue-on-error once the list is clean.
+    continue-on-error: true
+    runs-on: ${{ vars.USE_BLACKSMITH != 'false' && 'blacksmith-16vcpu-ubuntu-2404' || 'ubuntu-latest' }}
+    steps:
+      - name: Checkout code
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 1
+
+      - name: Set up JDK 17
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
+        with:
+          java-version: '17'
+          distribution: 'temurin'
+
+      - name: Setup Gradle
+        uses: gradle/actions/setup-gradle@v4
+        with:
+          cache-read-only: ${{ github.event_name == 'pull_request' }}
+
+      - name: Grant Gradle execute permission
+        run: chmod +x gradlew
+
+      - name: Run every unit test
+        id: unit-tests
+        run: >-
+          ./gradlew :app:testDebugUnitTest :core:testDebugUnitTest :wear:testDebugUnitTest
+          -Dorg.gradle.jvmargs="${GRADLE_HEAP} -XX:+UseParallelGC -XX:MaxMetaspaceSize=1g"
+          -Dkotlin.daemon.jvmargs="${KOTLIN_HEAP} -XX:+UseParallelGC"
+          --parallel --build-cache --max-workers="${GRADLE_MAX_WORKERS}" --continue --stacktrace
+
+      - name: Summarise failures
+        if: always()
+        env:
+          GRADLE_OUTCOME: ${{ steps.unit-tests.outcome }}
+        run: |
+          python3 - <<'PY'
+          import glob, os, xml.etree.ElementTree as ET
+          modules = ["app", "core", "wear"]
+          rows, total, failed, missing = [], 0, 0, []
+          for module in modules:
+              paths = glob.glob(f"{module}/build/test-results/testDebugUnitTest/*.xml")
+              if not paths:
+                  # A module that failed to compile produces no report at all.
+                  # Counting only the modules that did run would read as "all
+                  # passed", so a missing module is reported as an incomplete
+                  # sweep instead.
+                  missing.append(module)
+                  continue
+              for path in paths:
+                  try:
+                      root = ET.parse(path).getroot()
+                  except ET.ParseError:
+                      continue
+                  for case in root.iter("testcase"):
+                      total += 1
+                      if case.find("failure") is not None or case.find("error") is not None:
+                          failed += 1
+                          rows.append(f"- `{case.get('classname')}.{case.get('name')}`")
+          lines = ["### Full unit test sweep", ""]
+          if missing:
+              lines.append(
+                  f"**Incomplete sweep:** no unit test results for {', '.join(missing)} "
+                  f"(Gradle outcome: {os.environ.get('GRADLE_OUTCOME', 'unknown')}). "
+                  "Those modules were not verified by this run."
+              )
+              lines.append("")
+          if total:
+              lines.append(f"{total - failed}/{total} passed, {failed} failed")
+          else:
+              lines.append("No test results were produced.")
+          lines.append("")
+          lines += rows[:200]
+          print("\n".join(lines))
+          summary = os.environ.get("GITHUB_STEP_SUMMARY")
+          if summary:
+              with open(summary, "a", encoding="utf-8") as handle:
+                  handle.write("\n".join(lines) + "\n")
+          PY
+
+      - name: Upload full unit test results
+        if: always()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: full-unit-test-results
+          path: |
+            app/build/test-results/testDebugUnitTest/
+            core/build/test-results/testDebugUnitTest/
+            wear/build/test-results/testDebugUnitTest/
+          if-no-files-found: ignore
+
   build:
     name: Build Release APK
     runs-on: ${{ vars.USE_BLACKSMITH != 'false' && 'blacksmith-16vcpu-ubuntu-2404' || 'ubuntu-latest' }}
