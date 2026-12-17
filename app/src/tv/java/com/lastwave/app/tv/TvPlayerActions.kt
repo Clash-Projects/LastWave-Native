@@ -102,7 +102,7 @@ fun TvTrackActions(
         item { Text(track.artist, style = MaterialTheme.typography.titleMedium) }
         status?.let { item { Text(it, style = MaterialTheme.typography.bodyLarge) } }
         item { TvButton("Play now", { viewModel.player.play(track); onDismiss() }, Modifier.fillMaxWidth()) }
-        if (song) item { TvButton("Start mix with this song", { mixes.startMix(track.title, track.artist, track.videoId); onDismiss() }, Modifier.fillMaxWidth()) }
+        if (song) item { TvButton("Start mix with this song", { mixes.startMix(track); onDismiss() }, Modifier.fillMaxWidth()) }
         item { TvButton("Play next", { viewModel.player.playNext(track); onDismiss() }, Modifier.fillMaxWidth()) }
         item { TvButton("Add to queue", { viewModel.player.addToQueue(track); onDismiss() }, Modifier.fillMaxWidth()) }
         item { TvButton(if (extras.isLiked(track, keys)) "Unlike" else "Like", { viewModel.toggleLiked(track); onDismiss() }, Modifier.fillMaxWidth()) }

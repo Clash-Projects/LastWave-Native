@@ -3528,7 +3528,35 @@ class MusicPlayer @Inject constructor(
     }
 
     /**
-     * "Start Mix": the playing song carries on untouched and everything after
+     * "Start Mix" as YouTube Music does it: [track] plays, the whole queue is swapped for
+     * YouTube's own mix of it, and the mix keeps growing. If it is already the current song
+     * it carries on without a restart.
+     */
+    fun startMix(track: PlayableTrack) = onMain {
+        if (zeroVolumePlaybackObserver.shouldBlockPlayAction()) return@onMain
+        val label = "${track.title} Mix"
+        val current = if (playerDelegate.isInitialized()) player.currentMediaItem?.toPlayableTrack() else null
+        val alreadyCurrent = current != null &&
+            (player.playbackState == Player.STATE_READY || player.playbackState == Player.STATE_BUFFERING) &&
+            PureRadioQueue.normalizedSongKey(current.title, current.artist) ==
+            PureRadioQueue.normalizedSongKey(track.title, track.artist)
+        if (alreadyCurrent) {
+            disableDiscoverQueue()
+            disableRadioQueue()
+            playHistory.clear()
+            clearQueueKeepCurrent()
+            if (!player.playWhenReady) resume()
+        } else {
+            play(track, sourceLabel = label, startRadio = false)
+        }
+        // Asked for by hand, so it loads even when autoplay of similar songs is off.
+        radioQueueActive = true
+        _state.update { it.copy(sourceLabel = label, isEndlessQueue = true) }
+        startRadioQueue(if (alreadyCurrent) current!! else track)
+    }
+
+    /**
+     * Start Mix while casting: the playing song carries on untouched and everything after
      * it becomes [tracks]. One main-thread step, so nothing can be queued
      * between the clear and the append; clearing also stops radio/discover
      * from refilling the queue around the mix. With nothing playing, the
@@ -5584,6 +5612,9 @@ class MusicPlayer @Inject constructor(
                     }
 
                     if (toAdd.isEmpty() || !radioQueueActive || expectedGeneration != playRequestGeneration.get()) return@withLock
+
+                    // The mix often arrives before the song itself has loaded; adding it then would lose it.
+                    playRequest?.join()
 
                     withContext(Dispatchers.Main.immediate) {
                         if (!radioQueueActive || !playerDelegate.isInitialized() || expectedGeneration != playRequestGeneration.get()) return@withContext

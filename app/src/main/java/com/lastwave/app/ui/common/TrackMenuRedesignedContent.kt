@@ -178,7 +178,7 @@ internal fun ColumnScope.RedesignedTrackMenuContent(
                 }
                 if (isSong) StartMixCard(enabled = !dismissing) {
                     if (onStartMix != null) onStartMix(t.name, t.artist)
-                    else startMixViewModel.startMix(t.name, t.artist, playable.videoId)
+                    else startMixViewModel.startMix(playable)
                     dismissMenu()
                 }
                 QuickActionsRow(
