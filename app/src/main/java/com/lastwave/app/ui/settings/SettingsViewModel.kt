@@ -1185,6 +1185,8 @@ class SettingsViewModel @Inject constructor(
             podcastProgressStore.clear()
             playlistRepository.clearAll()
             listenBrainzHistoryImport.clear()
+            appContext.getSharedPreferences(com.lastwave.app.data.scrobbler.ScrobblerTasteRepository.SCROBBLER_TASTE_PREFS, android.content.Context.MODE_PRIVATE)
+                .edit().clear().apply()
             runCatching { ytAuthManager.signOut() }
             // Screen-exit authentication can still be saving; reset must win that race.
             scrobblerActionJobs.values.toList().forEach { it.join() }

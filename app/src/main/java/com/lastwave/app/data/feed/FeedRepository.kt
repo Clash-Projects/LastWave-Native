@@ -604,9 +604,10 @@ class FeedRepository @Inject constructor(
         val lastFmJumpCandidates = recentTracks.map {
             it.copy(artist = ArtistRef(name = ArtistHelper.primaryArtist(it.artist.displayName)))
         }
-        // Local-first "Jump Back In": Room liked + saved as recent history
+        // Local-first "Jump Back In": saved plays, then Room liked + saved,
         // when Last.fm/YT history is unavailable (guest/offline).
-        val localJumpCandidates = localLibrary.take(20).map {
+        val savedPlays = tasteProfile?.takeIf { it.hasPersonalSignals }?.recentTracksRaw.orEmpty()
+        val localJumpCandidates = (savedPlays + localLibrary).distinctBy { it.key }.take(20).map {
             RecentTrack(
                 name = it.name,
                 artist = ArtistRef(name = ArtistHelper.primaryArtist(it.artist)),
