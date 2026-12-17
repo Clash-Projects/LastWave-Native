@@ -926,6 +926,25 @@ class PlayerViewModel @Inject constructor(
         return ytMusicLibraryManager.findCachedDuplicatePlaylistIds(remoteIds, generatedTrack)
     }
 
+    fun saveQueueAsPlaylist(title: String, queue: List<PlayableTrack>) {
+        // Playlists hold songs only; a podcast episode would be looked up as a song.
+        val tracks = queue.filter { it.mediaType == com.lastwave.app.playback.MediaType.SONG }.map { it.toGeneratedTrack() }
+        viewModelScope.launch {
+            try {
+                if (tracks.isEmpty()) {
+                    _toastMessage.emit("No songs to save")
+                    return@launch
+                }
+                val saved = playlistRepository.save(title.trim(), "Custom playlist", "custom", tracks)
+                _toastMessage.emit("Saved as \"${saved.title}\"")
+            } catch (cancellation: CancellationException) {
+                throw cancellation
+            } catch (_: Exception) {
+                _toastMessage.emit("Couldn't save playlist. Try again.")
+            }
+        }
+    }
+
     fun createPlaylistAndAdd(title: String, track: PlayableTrack) {
         if (title.isBlank()) return
         val move = takeQuickMove(track)
