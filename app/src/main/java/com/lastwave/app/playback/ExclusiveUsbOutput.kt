@@ -883,7 +883,7 @@ class ExclusiveUsbOutput @Inject constructor(
         }
         lastPcmGain = softwareGain()
         if (!created.start()) {
-            created.release {}
+            created.release(usbAudio::closeDevice)
             return failLocked("decent USB start failed")
         }
         stream = created

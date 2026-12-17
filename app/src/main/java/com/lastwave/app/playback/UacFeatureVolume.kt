@@ -115,9 +115,8 @@ class UacFeatureVolume(
         }
         val shouldMute = clamped <= 0f
         if (shouldMute || lastWrittenMuted != false) {
-            if (writeMute(featureUnitId, shouldMute)) {
-                lastWrittenMuted = shouldMute
-            }
+            // A failed write may still have reached the DAC: forget the state so the next step rewrites it.
+            lastWrittenMuted = if (writeMute(featureUnitId, shouldMute)) shouldMute else null
         }
         return ok
     }
@@ -477,7 +476,7 @@ class UacFeatureVolume(
         const val DEFAULT_MIN_RAW = -15872 // -62.0 dB in 1/256 dB units
         const val DEFAULT_MAX_RAW = 0      //   0.0 dB
         const val DEFAULT_RES_RAW = 256    //   1.0 dB step alignment
-        private const val PERCEPTUAL_FLOOR_DB = -48.0
+        private const val PERCEPTUAL_FLOOR_DB = -62.0
         val CHANNELS_TO_TRY = intArrayOf(0, 1, 2)
         val FALLBACK_UNIT_IDS = intArrayOf(0x02, 0x03, 0x04, 0x05, 0x06, 0x07, 0x08, 0x09, 0x0A)
 
