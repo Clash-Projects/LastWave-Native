@@ -94,6 +94,7 @@ jobs:
           --tests 'com.lastwave.app.playback.QualifiedListenTest'
           --tests 'com.lastwave.app.data.music.PlaybackCandidateRaceTest'
           --tests 'com.lastwave.app.playback.automix.*'
+          --tests 'com.lastwave.app.playback.PlaybackPauseFadeTest'
           --tests 'com.lastwave.app.playback.ZeroVolumePlaybackObserverTest'
           --tests 'com.lastwave.app.playback.haptics.*'
           --tests 'com.lastwave.app.data.scrobbler.*'
