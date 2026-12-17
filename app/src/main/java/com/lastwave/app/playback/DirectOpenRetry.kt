@@ -44,13 +44,18 @@ internal class DirectOpenRetry(private val sleep: (Long) -> Unit = SystemClock::
         return isBlocked(key)
     }
 
+    /** [key] opened: earlier refusals were temporary. */
+    fun accept(key: String) {
+        refusals.remove(key)
+    }
+
     /** First non-null [attempt], waiting between tries. Null when refused, or no longer [stillWanted]. */
     fun <T : Any> open(key: String, stillWanted: () -> Boolean, attempt: () -> T?): T? {
         for (waitMs in WAITS_MS) {
             if (waitMs > 0L) sleep(waitMs)
             if (!stillWanted()) return null
             attempt()?.let {
-                refusals.remove(key)
+                accept(key)
                 return it
             }
         }

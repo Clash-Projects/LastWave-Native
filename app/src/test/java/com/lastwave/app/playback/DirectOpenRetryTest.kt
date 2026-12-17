@@ -52,6 +52,13 @@ class DirectOpenRetryTest {
     }
 
     @Test
+    fun `refusals around an accepted MMAP open do not add up`() {
+        repeat(DirectOpenRetry.MAX_REFUSALS - 1) { assertThat(retry.refuse(MMAP)).isFalse() }
+        retry.accept(MMAP)
+        assertThat(retry.refuse(MMAP)).isFalse()
+    }
+
+    @Test
     fun `turning the feature off stops the retries and is not a refusal`() {
         var wanted = true
         val opened = retry.open<String>(FLAC, stillWanted = { wanted }) {
@@ -66,5 +73,6 @@ class DirectOpenRetryTest {
     private companion object {
         const val FLAC = "WIRED|44100|2"
         const val OPUS = "WIRED|48000|2"
+        const val MMAP = "mmap|44100/2"
     }
 }

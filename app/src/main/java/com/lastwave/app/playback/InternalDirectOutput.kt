@@ -573,6 +573,7 @@ class InternalDirectOutput @Inject constructor(
             created.close()
             return false
         }
+        directRetry.accept("mmap|$key")
         val info = created.info()
         stream = created
         activeSourceRateHz = format.sampleRate
