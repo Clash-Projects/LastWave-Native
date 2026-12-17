@@ -184,6 +184,9 @@ class BackupRepository @Inject constructor(
         } catch (error: Exception) {
             return RestoreResult.Failed(error.message ?: "Could not read current settings")
         }
+        // Excluded session state is not in the file, so a restore keeps what this
+        // device already has instead of signing the user out.
+        val preservedSessionValues = currentPrefs.excludedValues()
         val preservedAuthStrings = if (preserveSignedInSession) {
             AUTH_PREFERENCE_NAMES.mapNotNull { name ->
                 currentPrefs.readSafely(stringPreferencesKey(name))?.let { value -> name to value }
@@ -200,6 +203,7 @@ class BackupRepository @Inject constructor(
             dataStore.edit { mutablePrefs ->
                 mutablePrefs.clear()
                 mutablePrefs.applySnapshot(backup.prefs)
+                mutablePrefs.applyExcludedValues(preservedSessionValues)
                 if (preserveSignedInSession) {
                     preservedAuthStrings.forEach { (name, value) ->
                         mutablePrefs[stringPreferencesKey(name)] = value
@@ -238,7 +242,7 @@ class BackupRepository @Inject constructor(
             RestoreResult.Success(backup.playlists.size, backup.recommendationExclusions.size)
         } catch (e: Exception) {
             try {
-                previousPrefsSnapshot?.let { rollback(it) }
+                previousPrefsSnapshot?.let { rollback(it, preservedSessionValues) }
                 playlistDao.replaceAll(previousPlaylists)
                 recommendationExclusionDao.clear()
                 recommendationExclusionDao.upsertAll(previousExclusions)
@@ -249,11 +253,17 @@ class BackupRepository @Inject constructor(
         }
     }
 
-    private suspend fun rollback(snapshotJson: String) {
+    private suspend fun rollback(
+        snapshotJson: String,
+        preservedSessionValues: Map<Preferences.Key<*>, Any>,
+    ) {
         val snapshot = json.decodeFromString<BackupFile>(snapshotJson)
         dataStore.edit { mutablePrefs ->
             mutablePrefs.clear()
             mutablePrefs.applySnapshot(snapshot.prefs)
+            // The rollback snapshot comes from buildBackup, which drops the same
+            // session keys, so a failed restore has to put them back too.
+            mutablePrefs.applyExcludedValues(preservedSessionValues)
         }
         restoreExtraStores(snapshot.extraStores)
     }
@@ -273,6 +283,19 @@ class BackupRepository @Inject constructor(
         }
     }
 
+    /** This device's session state, kept verbatim across a restore or a rollback. */
+    private fun Preferences.excludedValues(): Map<Preferences.Key<*>, Any> =
+        asMap().entries
+            .filter { BackupSecrets.isExcluded(it.key.name) }
+            .associate { it.key to it.value }
+
+    private fun MutablePreferences.applyExcludedValues(values: Map<Preferences.Key<*>, Any>) {
+        for ((key, value) in values) {
+            @Suppress("UNCHECKED_CAST")
+            this[key as Preferences.Key<Any>] = value
+        }
+    }
+
     private fun Preferences.toSnapshot(): BackupPrefsSnapshot {
         val strings = mutableMapOf<String, String>()
         val booleans = mutableMapOf<String, Boolean>()
@@ -282,6 +305,9 @@ class BackupRepository @Inject constructor(
         val stringSets = mutableMapOf<String, Set<String>>()
         for (entry in asMap()) {
             val key = entry.key.name
+            // Session cookies sign the user in on any device; they must not end
+            // up in a file the user saves or shares.
+            if (BackupSecrets.isExcluded(key)) continue
             when (val value = entry.value) {
                 is String -> strings[key] = value
                 is Boolean -> booleans[key] = value
