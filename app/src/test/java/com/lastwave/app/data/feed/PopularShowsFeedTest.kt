@@ -151,7 +151,7 @@ class PopularShowsFeedTest {
         coEvery { innerTube.fetchTasteSignals(any(), any(), any()) } returns YtMusicTasteSignals(
             likedTracks = listOf(YouTubeMusicTrack("video", "Song", "Artist")),
         )
-        coEvery { recommendationRepository.relatedFor(any(), any(), any(), 30, any(), any()) } coAnswers {
+        coEvery { recommendationRepository.relatedFor(any(), any(), any(), 30, any(), any(), any()) } coAnswers {
             try {
                 awaitCancellation()
             } finally {

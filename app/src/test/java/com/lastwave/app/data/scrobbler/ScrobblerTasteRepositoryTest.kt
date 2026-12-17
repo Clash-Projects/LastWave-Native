@@ -11,6 +11,8 @@ import io.mockk.coEvery
 import io.mockk.every
 import io.mockk.mockk
 import java.io.IOException
+import kotlinx.coroutines.CompletableDeferred
+import kotlinx.coroutines.async
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.runBlocking
 import org.junit.Test
@@ -66,5 +68,29 @@ class ScrobblerTasteRepositoryTest {
         val taste = repository(brainz = brainz).get().single()
         assertThat(taste.topTracks.map { it.name }).containsExactly("Top")
         assertThat(taste.recentTracks.map { it.name }).containsExactly("New")
+    }
+
+    @Test
+    fun clearDropsInFlightRefreshWrite() = runBlocking<Unit> {
+        val gate = CompletableDeferred<Unit>()
+        val started = CompletableDeferred<Unit>()
+        coEvery { home.fetchTopTracksOverall(any(), any()) } coAnswers {
+            started.complete(Unit)
+            gate.await()
+            Result.success(listOf(track("Stale")))
+        }
+        coEvery { home.fetchRecentTracks(any(), any(), any(), any()) } returns
+            Result.success(RecentTracksPage(null, emptyList(), 1, 1))
+        coEvery { home.fetchTopArtistsForPeriod(any(), any(), any()) } returns Result.success(emptyList())
+
+        val repo = repository("listener")
+        val refresh = async { repo.get() }
+        started.await()
+        repo.clear()
+        gate.complete(Unit)
+        refresh.await()
+
+        coEvery { home.fetchTopTracksOverall(any(), any()) } returns Result.success(emptyList())
+        assertThat(repo.get().single()).isEqualTo(ScrobblerTaste())
     }
 }

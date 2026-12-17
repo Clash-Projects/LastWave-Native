@@ -119,6 +119,7 @@ class SettingsViewModel @Inject constructor(
     private val scrobblerPreferences: ScrobblerPreferences,
     private val extraScrobblerPreferences: ExtraScrobblerPreferences,
     private val listenBrainzHistoryImport: com.lastwave.app.data.scrobbler.ListenBrainzHistoryImport,
+    private val scrobblerTasteRepository: com.lastwave.app.data.scrobbler.ScrobblerTasteRepository,
     private val listenBrainzClient: ListenBrainzClient,
     private val libreFmClient: LibreFmClient,
     private val discordPresencePreferences: com.lastwave.app.presence.DiscordPresencePreferences,
@@ -1187,13 +1188,12 @@ class SettingsViewModel @Inject constructor(
             discoverRepository.clearRecommendationExclusions()
             podcastProgressStore.clear()
             playlistRepository.clearAll()
-            appContext.getSharedPreferences(com.lastwave.app.data.scrobbler.ScrobblerTasteRepository.SCROBBLER_TASTE_PREFS, android.content.Context.MODE_PRIVATE)
-                .edit().clear().apply()
             runCatching { ytAuthManager.signOut() }
             // Screen-exit authentication can still be saving; reset must win that race.
             scrobblerActionJobs.values.toList().forEach { it.join() }
             listenBrainzHistoryImport.clear()
             ExtraService.entries.forEach { extraScrobblerPreferences.clear(it) }
+            scrobblerTasteRepository.clear()
             // Session last: clearing it navigates to login and can cancel this
             // scope, which used to interrupt the reset halfway through.
             sessionPreferences.clearAll()

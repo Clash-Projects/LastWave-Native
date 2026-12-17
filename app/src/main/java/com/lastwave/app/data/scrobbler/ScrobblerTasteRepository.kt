@@ -47,13 +47,24 @@ class ScrobblerTasteRepository @Inject constructor(
 
     private val saved by lazy { context.getSharedPreferences(SCROBBLER_TASTE_PREFS, Context.MODE_PRIVATE) }
     private val json = Json { ignoreUnknownKeys = true }
+    private val clearEpoch = java.util.concurrent.atomic.AtomicLong(0L)
+    private val writeLock = Any()
 
     /** Changes when the listener connects, switches or disconnects an account. */
     suspend fun accountKey(): String = sources().joinToString("|") { it.account }
 
     /** One taste per connected account. */
     suspend fun get(): List<ScrobblerTaste> = coroutineScope {
-        sources().map { async { load(it) } }.awaitAll()
+        val epoch = clearEpoch.get()
+        sources().map { async { load(it, epoch) } }.awaitAll()
+    }
+
+    /** Wipes saved taste and rejects writes from refreshes that started earlier. */
+    fun clear() {
+        synchronized(writeLock) {
+            clearEpoch.incrementAndGet()
+            saved.edit().clear().apply()
+        }
     }
 
     private suspend fun sources(): List<Source> = buildList {
@@ -84,7 +95,7 @@ class ScrobblerTasteRepository @Inject constructor(
         }
     }
 
-    private suspend fun load(source: Source): ScrobblerTaste = coroutineScope {
+    private suspend fun load(source: Source, epoch: Long): ScrobblerTaste = coroutineScope {
         val old = saved.getString(source.account, null)
             ?.let { runCatching { json.decodeFromString(ScrobblerTaste.serializer(), it) }.getOrNull() }
             ?: ScrobblerTaste()
@@ -97,7 +108,11 @@ class ScrobblerTasteRepository @Inject constructor(
             topArtists = topArtists.await().ifEmpty { old.topArtists },
         )
         if (taste != old) {
-            saved.edit().putString(source.account, json.encodeToString(ScrobblerTaste.serializer(), taste)).apply()
+            synchronized(writeLock) {
+                if (epoch == clearEpoch.get()) {
+                    saved.edit().putString(source.account, json.encodeToString(ScrobblerTaste.serializer(), taste)).apply()
+                }
+            }
         }
         taste
     }
