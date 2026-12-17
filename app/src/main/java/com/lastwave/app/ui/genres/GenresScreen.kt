@@ -274,7 +274,7 @@ private fun GenreDetailSheet(
             Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp)) {
                 Text(genre.replaceFirstChar { it.uppercase() }, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
                 Text(
-                    if (state.isDiscoverMode) "Discoveries \u2022 Fresh recommendations" else "Your Tracks \u2022 Based on your scrobbles",
+                    if (state.isDiscoverMode) "Discoveries \u2022 Fresh recommendations" else "Songs \u2022 From YouTube Music",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -286,7 +286,7 @@ private fun GenreDetailSheet(
                 }
                 if (state.isDiscoverMode) {
                     androidx.compose.material3.OutlinedButton(onClick = onShowYourTracks, modifier = Modifier.weight(1f)) {
-                        Text(stringResource(R.string.ge_tracks))
+                        Text(stringResource(R.string.local_tab_songs))
                     }
                 } else {
                     androidx.compose.material3.OutlinedButton(onClick = onDiscoverMore, modifier = Modifier.weight(1f)) {

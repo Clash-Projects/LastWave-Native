@@ -1277,7 +1277,6 @@
     <string name="ge_beyond_top">Za Vaším horním žánrem</string>
     <string name="ge_strength_percent">%1$d%%</string>
     <string name="ge_updating">Aktualizace žánrů</string>
-    <string name="ge_tracks">Vaše skladby</string>
     <string name="ge_discover">Objevte více</string>
     <string name="ge_no_tracks">Nenalezeny žádné skladby</string>
     <!-- Login -->

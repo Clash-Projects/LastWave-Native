@@ -1276,7 +1276,6 @@
     <string name="ge_beyond_top">מעבר לז\'אנר המוביל שלך</string>
     <string name="ge_strength_percent">%1$d%%</string>
     <string name="ge_updating">עדכון ז\'אנרים</string>
-    <string name="ge_tracks">המסלולים שלך</string>
     <string name="ge_discover">גלה עוד</string>
     <string name="ge_no_tracks">לא נמצאו רצועות</string>
     <!-- Login -->

@@ -143,6 +143,7 @@ class LocalStatsRepositoryTest {
         assertThat(result.knownListeningMs).isEqualTo(1_140_000L)
         assertThat(result.stats.knownListeningSeconds).isEqualTo(700L)
         assertThat(result.topTracks).hasSize(20)
+        assertThat(result.topArtists).hasSize(25)
         assertThat(result.history).containsExactly(history)
     }
 

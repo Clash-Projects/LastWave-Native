@@ -1274,7 +1274,6 @@
     <string name="ge_beyond_top">Ngoài thể loại hàng đầu của bạn</string>
     <string name="ge_strength_percent">%1$d%%</string>
     <string name="ge_updating">Đang cập nhật thể loại</string>
-    <string name="ge_tracks">Bài hát của bạn</string>
     <string name="ge_discover">Khám phá thêm</string>
     <string name="ge_no_tracks">Không tìm thấy bài hát nào</string>
     <!-- Login -->

@@ -1275,7 +1275,6 @@
     <string name="ge_beyond_top">A legjobb műfajon túl</string>
     <string name="ge_strength_percent">%1$d%%</string>
     <string name="ge_updating">Műfajok frissítése</string>
-    <string name="ge_tracks">Az Ön nyomai</string>
     <string name="ge_discover">Fedezzen fel többet</string>
     <string name="ge_no_tracks">Nem találhatók számok</string>
     <!-- Login -->

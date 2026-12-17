@@ -77,7 +77,7 @@ internal fun TvGenresScreen(onNavigate: (String) -> Unit, viewModel: GenresViewM
             if (!state.detailLoading) item("actions") {
                 FeatureActions(
                     "Start mix" to { viewModel.startMix(genre) },
-                    (if (state.isDiscoverMode) "Your tracks" else "Discover more") to {
+                    (if (state.isDiscoverMode) "Songs" else "Discover more") to {
                         if (state.isDiscoverMode) viewModel.showYourTracks() else viewModel.discoverMore(genre)
                     },
                 )

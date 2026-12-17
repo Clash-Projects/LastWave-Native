@@ -1275,7 +1275,6 @@
     <string name="ge_beyond_top">Bortom din toppgenre</string>
     <string name="ge_strength_percent">%1$d%%</string>
     <string name="ge_updating">Uppdaterar genrer</string>
-    <string name="ge_tracks">Dina spår</string>
     <string name="ge_discover">Upptäck mer</string>
     <string name="ge_no_tracks">Inga spår hittades</string>
     <!-- Login -->

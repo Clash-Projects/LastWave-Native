@@ -1275,7 +1275,6 @@
     <string name="ge_beyond_top">Más allá de tu género principal</string>
     <string name="ge_strength_percent">%1$d%%</string>
     <string name="ge_updating">Actualizando géneros</string>
-    <string name="ge_tracks">Tus pistas</string>
     <string name="ge_discover">Descubre más</string>
     <string name="ge_no_tracks">No se encontraron pistas</string>
     <!-- Login -->

@@ -1275,7 +1275,6 @@
     <string name="ge_beyond_top">Jenseits deines Top-Genres</string>
     <string name="ge_strength_percent">%1$d%%</string>
     <string name="ge_updating">Genres aktualisieren</string>
-    <string name="ge_tracks">Deine Tracks</string>
     <string name="ge_discover">Entdecken Sie mehr</string>
     <string name="ge_no_tracks">Keine Titel gefunden</string>
     <!-- Login -->

@@ -1289,7 +1289,6 @@
     <string name="ge_beyond_top">আপনার শীর্ষ ঘরানার বাইরে</string>
     <string name="ge_strength_percent">%1$d%%</string>
     <string name="ge_updating">জেনার আপডেট করা হচ্ছে</string>
-    <string name="ge_tracks">আপনার ট্র্যাক</string>
     <string name="ge_discover">আরও আবিষ্কার করুন</string>
     <string name="ge_no_tracks">কোন ট্র্যাক পাওয়া যায়নি</string>
     <!-- Login -->

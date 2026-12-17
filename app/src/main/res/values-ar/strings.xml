@@ -1279,7 +1279,6 @@
     <string name="ge_beyond_top">ما بعد نوعك الأعلى</string>
     <string name="ge_strength_percent">%1$d%%</string>
     <string name="ge_updating">جارٍ تحديث الأنواع</string>
-    <string name="ge_tracks">المسارات الخاصة بك</string>
     <string name="ge_discover">اكتشف المزيد</string>
     <string name="ge_no_tracks">لم يتم العثور على مسارات</string>
     <!-- Login -->

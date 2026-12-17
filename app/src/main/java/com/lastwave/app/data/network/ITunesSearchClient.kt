@@ -2,6 +2,7 @@ package com.lastwave.app.data.network
 
 import com.lastwave.app.data.artwork.awaitSuccessfulBodyOrNull
 import com.lastwave.app.data.lyrics.LrclibLyricsApi
+import com.lastwave.app.util.ArtistHelper
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
@@ -62,11 +63,18 @@ class ITunesSearchClient @Inject constructor(
         query: String,
         limit: Int = 5,
         country: String? = null,
+    ): List<ITunesSong> = search(query, limit, country, entity = "song")
+
+    private suspend fun search(
+        query: String,
+        limit: Int,
+        country: String?,
+        entity: String,
     ): List<ITunesSong> = withContext(Dispatchers.IO) {
         if (query.isBlank()) return@withContext emptyList()
         val encodedTerm = URLEncoder.encode(query.trim(), "UTF-8")
         val countryParam = if (!country.isNullOrBlank()) "&country=${country.trim().lowercase()}" else ""
-        val url = "https://itunes.apple.com/search?term=$encodedTerm&media=music&entity=song&limit=$limit$countryParam"
+        val url = "https://itunes.apple.com/search?term=$encodedTerm&media=music&entity=$entity&limit=$limit$countryParam"
 
         val request = Request.Builder()
             .url(url)
@@ -90,6 +98,16 @@ class ITunesSearchClient @Inject constructor(
         } catch (_: Exception) {
             emptyList()
         }
+    }
+
+    /** [artist]'s genre from iTunes' artist search; a song search misses common names like "Air". */
+    suspend fun artistGenre(artist: String): String? {
+        suspend fun lookup(name: String): String? = search(name, limit = 5, country = null, entity = "musicArtist")
+            .filter { it.artistName.orEmpty().normalizeArtistName() == name.normalizeArtistName() }
+            .firstNotNullOfOrNull { it.primaryGenreName?.takeIf { genre -> genre.isNotBlank() && genre != "Music" } }
+        // Whole name first, so a band like "Simon & Garfunkel" is not cut in half.
+        return lookup(artist)
+            ?: ArtistHelper.primaryArtist(artist).takeIf { it.isNotBlank() && it != artist }?.let { lookup(it) }
     }
 
     suspend fun searchBestMatch(

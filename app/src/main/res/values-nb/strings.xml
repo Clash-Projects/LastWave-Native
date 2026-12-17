@@ -1275,7 +1275,6 @@
     <string name="ge_beyond_top">Utover din sjanger</string>
     <string name="ge_strength_percent">%1$d%%</string>
     <string name="ge_updating">Oppdaterer sjangre</string>
-    <string name="ge_tracks">Dine slepestreker</string>
     <string name="ge_discover">Oppdag mer</string>
     <string name="ge_no_tracks">Ingen spor funnet</string>
     <!-- Login -->

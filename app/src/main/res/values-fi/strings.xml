@@ -1275,7 +1275,6 @@
     <string name="ge_beyond_top">Ylimmän genren ulkopuolella</string>
     <string name="ge_strength_percent">%1$d%%</string>
     <string name="ge_updating">Päivitetään tyylilajeja</string>
-    <string name="ge_tracks">Sinun Kappaleet</string>
     <string name="ge_discover">Löydä Lisää</string>
     <string name="ge_no_tracks">Kappaleita ei löytynyt</string>
     <!-- Login -->

@@ -1274,7 +1274,6 @@
     <string name="ge_beyond_top">최상위 장르 외의 취향</string>
     <string name="ge_strength_percent">%1$d%%</string>
     <string name="ge_updating">장르 업데이트 중</string>
-    <string name="ge_tracks">당신의 트랙</string>
     <string name="ge_discover">더 알아보기</string>
     <string name="ge_no_tracks">트랙을 찾을 수 없습니다.</string>
     <!-- Login -->

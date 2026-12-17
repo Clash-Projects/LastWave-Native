@@ -6,9 +6,6 @@ import androidx.lifecycle.viewModelScope
 import com.lastwave.app.data.generate.GeneratedTrack
 import com.lastwave.app.data.generate.GenreStat
 import com.lastwave.app.data.generate.GenresRepository
-import com.lastwave.app.data.generate.mergeGenreTrackPopularity
-import com.lastwave.app.data.naming.PlaylistNamer
-import com.lastwave.app.data.playlist.PlaylistRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import java.util.concurrent.ConcurrentHashMap
 import kotlinx.coroutines.Dispatchers
@@ -180,13 +177,15 @@ class GenresViewModel @Inject constructor(
                 val fetched = genresRepository.fetchGenreTracks(genre, page)
                 // Repository fallbacks may swallow cancellation; a replaced sheet must never receive this result.
                 coroutineContext.ensureActive()
-                val popular = (if (reset) fetched else detailPopularTracks + fetched).byPopularity()
+                val popular = (if (reset) fetched else detailPopularTracks + fetched).distinctBy { it.key }
                 val az = popular.sortedBy { it.name.lowercase() }
+                // YouTube search never runs out of pages, so stop once a page adds nothing new.
+                val hasMore = popular.size > if (reset) 0 else detailPopularTracks.size
                 detailPopularTracks = popular
                 detailAzTracks = az
                 _uiState.update { s ->
                     val ordered = if (s.detailSort == GenreDetailSort.AZ) az else popular
-                    s.copy(detailTracks = ordered, detailLoading = false, detailPage = page + 1, detailHasMore = fetched.isNotEmpty())
+                    s.copy(detailTracks = ordered, detailLoading = false, detailPage = page + 1, detailHasMore = hasMore)
                 }
             } catch (e: Exception) {
                 coroutineContext.ensureActive()
@@ -238,7 +237,7 @@ class GenresViewModel @Inject constructor(
             try {
                 val fresh = genresRepository.discoverMore(genre)
                 coroutineContext.ensureActive()
-                val tracks = fresh.ifEmpty { _uiState.value.detailTracks }.byPopularity()
+                val tracks = fresh.ifEmpty { _uiState.value.detailTracks }.distinctBy { it.key }
                 detailPopularTracks = tracks
                 detailAzTracks = tracks.sortedBy { it.name.lowercase() }
                 _uiState.update { s ->
@@ -258,10 +257,3 @@ class GenresViewModel @Inject constructor(
 
     fun dismissError() = _uiState.update { it.copy(error = null) }
 }
-
-private fun List<GeneratedTrack>.byPopularity(): List<GeneratedTrack> =
-    mergeGenreTrackPopularity().sortedWith(
-        compareByDescending<GeneratedTrack> { it.playcount ?: 0L }
-            .thenByDescending { it.listeners ?: 0L }
-            .thenBy { it.sourceRank ?: Int.MAX_VALUE },
-    )

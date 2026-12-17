@@ -1274,7 +1274,6 @@
     <string name="ge_beyond_top">あなたのトップジャンルを超えて</string>
     <string name="ge_strength_percent">%1$d%%</string>
     <string name="ge_updating">ジャンルの更新</string>
-    <string name="ge_tracks">あなたの軌跡</string>
     <string name="ge_discover">もっと発見する</string>
     <string name="ge_no_tracks">トラックが見つかりません</string>
     <!-- Login -->

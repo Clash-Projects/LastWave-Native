@@ -1275,7 +1275,6 @@
     <string name="ge_beyond_top">فراتر از ژانر برتر شما</string>
     <string name="ge_strength_percent">%1$d%%</string>
     <string name="ge_updating">به روز رسانی ژانرها</string>
-    <string name="ge_tracks">آهنگ های شما</string>
     <string name="ge_discover">بیشتر کشف کنید</string>
     <string name="ge_no_tracks">هیچ آهنگی پیدا نشد</string>
     <!-- Login -->

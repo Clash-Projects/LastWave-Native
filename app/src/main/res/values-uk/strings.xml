@@ -1277,7 +1277,6 @@
     <string name="ge_beyond_top">Поза твоїм верхнім жанром</string>
     <string name="ge_strength_percent">%1$d%%</string>
     <string name="ge_updating">Оновлення жанрів</string>
-    <string name="ge_tracks">Ваші композиції</string>
     <string name="ge_discover">Дізнатися більше</string>
     <string name="ge_no_tracks">Жодної пісні не знайдено</string>
     <!-- Login -->

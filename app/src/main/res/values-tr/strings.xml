@@ -1275,7 +1275,6 @@
     <string name="ge_beyond_top">En baskın türünüzün ötesinde</string>
     <string name="ge_strength_percent">%%%1$d</string>
     <string name="ge_updating">Türler güncelleniyor</string>
-    <string name="ge_tracks">Parçalarınız</string>
     <string name="ge_discover">Daha Fazla Keşfet</string>
     <string name="ge_no_tracks">Parça bulunamadı</string>
     <!-- Login -->

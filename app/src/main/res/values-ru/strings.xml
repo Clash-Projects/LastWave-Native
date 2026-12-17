@@ -1277,7 +1277,6 @@
     <string name="ge_beyond_top">За пределами вашего топ-жанра</string>
     <string name="ge_strength_percent">%1$d%%</string>
     <string name="ge_updating">Обновление жанров</string>
-    <string name="ge_tracks">Ваши треки</string>
     <string name="ge_discover">Узнайте больше</string>
     <string name="ge_no_tracks">Треков не найдено</string>
     <!-- Login -->

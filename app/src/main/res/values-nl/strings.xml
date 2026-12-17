@@ -1275,7 +1275,6 @@
     <string name="ge_beyond_top">Meer dan je top genre</string>
     <string name="ge_strength_percent">%1$d%%</string>
     <string name="ge_updating">Genres bijwerken</string>
-    <string name="ge_tracks">Uw tracks</string>
     <string name="ge_discover">Ontdek meer</string>
     <string name="ge_no_tracks">Geen nummers gevonden</string>
     <!-- Login -->

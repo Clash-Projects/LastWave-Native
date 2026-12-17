@@ -194,9 +194,6 @@ class WrappedRepository @Inject constructor(
         val scrobblerContribCount = dedup.canonicalEvents.count { ev ->
             ev.contributingSources.any { it != WrappedSourceId.LOCAL }
         }
-        val artistMbidByKey = prelimSnapshot.topArtists
-            .mapNotNull { artist -> artist.mbid?.takeIf(String::isNotBlank)?.let { artist.canonicalArtistKey to it } }
-            .toMap()
         onStage(WrappedPreparationStage.PREPARING)
         val musicAgeInputs = WrappedListeningAggregator.toMusicAgeInputs(prelimSnapshot.topTracks)
         val (genreResult, visualSnapshot, musicAgePair) = coroutineScope {
@@ -206,7 +203,6 @@ class WrappedRepository @Inject constructor(
                         genreAggregator.aggregateTopGenre(
                         topTracks = prelimSnapshot.topTracks,
                         totalQualifyingPlays = prelimSnapshot.totalQualifyingPlays,
-                        artistMbidByKey = artistMbidByKey,
                         topArtists = prelimSnapshot.topArtists,
                         localContributionCount = localContribCount,
                         scrobblerContributionCount = scrobblerContribCount,

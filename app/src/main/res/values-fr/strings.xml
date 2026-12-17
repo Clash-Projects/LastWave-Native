@@ -1275,7 +1275,6 @@
     <string name="ge_beyond_top">Au-delà de votre meilleur genre</string>
     <string name="ge_strength_percent">%1$d%%</string>
     <string name="ge_updating">Mise à jour des genres</string>
-    <string name="ge_tracks">Vos traces</string>
     <string name="ge_discover">En savoir plus</string>
     <string name="ge_no_tracks">Aucune piste trouvée</string>
     <!-- Login -->

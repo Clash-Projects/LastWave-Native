@@ -1275,7 +1275,6 @@
     <string name="ge_beyond_top">Πέρα από το κορυφαίο είδος σας</string>
     <string name="ge_strength_percent">%1$d%%</string>
     <string name="ge_updating">Ενημέρωση ειδών</string>
-    <string name="ge_tracks">Τα Κομμάτια Σας</string>
     <string name="ge_discover">Ανακαλύψτε Περισσότερα</string>
     <string name="ge_no_tracks">Δεν βρέθηκαν κομμάτια</string>
     <!-- Login -->

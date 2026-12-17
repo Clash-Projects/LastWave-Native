@@ -1275,7 +1275,6 @@
     <string name="ge_beyond_top">Oltre il tuo genere superiore</string>
     <string name="ge_strength_percent">%1$d%%</string>
     <string name="ge_updating">Aggiornamento generi</string>
-    <string name="ge_tracks">I tuoi brani</string>
     <string name="ge_discover">Scopri altro</string>
     <string name="ge_no_tracks">Nessun brano trovato</string>
     <!-- Login -->

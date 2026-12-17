@@ -1274,7 +1274,6 @@
     <string name="ge_beyond_top">其他喜爱的曲风</string>
     <string name="ge_strength_percent">%1$d%%</string>
     <string name="ge_updating">正在更新曲风</string>
-    <string name="ge_tracks">你的足迹</string>
     <string name="ge_discover">发现更多</string>
     <string name="ge_no_tracks">未找到曲目</string>
     <!-- Login -->

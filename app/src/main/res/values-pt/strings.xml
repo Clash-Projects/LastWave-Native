@@ -1275,7 +1275,6 @@
     <string name="ge_beyond_top">Além do seu gênero superior</string>
     <string name="ge_strength_percent">%1$d%%</string>
     <string name="ge_updating">Atualizando gêneros</string>
-    <string name="ge_tracks">Seus Acompanhamentos</string>
     <string name="ge_discover">Descubra mais</string>
     <string name="ge_no_tracks">Nenhuma faixa encontrada</string>
     <!-- Login -->

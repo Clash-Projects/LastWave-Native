@@ -1275,7 +1275,6 @@
     <string name="ge_beyond_top">Yuqori janringizdan tashqari</string>
     <string name="ge_strength_percent">%1$d%%</string>
     <string name="ge_updating">Janrlarni yangilash</string>
-    <string name="ge_tracks">Sizning treklaringiz</string>
     <string name="ge_discover">Ko\'proq kashf qiling</string>
     <string name="ge_no_tracks">Hech qanday trek topilmadi</string>
     <!-- Login -->
