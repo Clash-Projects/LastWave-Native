@@ -307,7 +307,6 @@ import com.lastwave.app.ui.common.TrackContextMenuSheet
 import com.lastwave.app.ui.common.TrackMenuCapabilities
 import com.lastwave.app.ui.common.TrackMenuTarget
 import com.lastwave.app.ui.common.GroupGap
-import com.lastwave.app.ui.common.TopCurvedSectionClipShape
 import com.lastwave.app.ui.common.groupPositionFor
 import com.lastwave.app.ui.common.groupShape
 import com.lastwave.app.ui.theme.LocalLiquidGlass
@@ -406,6 +405,8 @@ class PlayerViewModel @Inject constructor(
 
     private val _toastMessage = MutableSharedFlow<String>()
     val toastMessage = _toastMessage.asSharedFlow()
+
+    val snackbarEvent = player.zeroVolumePlaybackObserver.snackbarEvent
 
     private val _liveLyricsOffsetMs = MutableStateFlow<Long?>(null)
     val liveLyricsOffsetMs: StateFlow<Long> = combine(

@@ -21,4 +21,22 @@ class QualifiedListenTest {
         listened += listeningProgressIncrement(99_000, 100_000)
         assertThat(listened >= QUALIFIED_LISTEN_MS).isTrue()
     }
+
+    @Test fun trackLengthSetsTheGateNotAFixedHundredSeconds() {
+        // Last.fm: half the track, or four minutes, whichever comes first.
+        assertThat(qualifiedListenMs(60_000)).isEqualTo(30_000)
+        assertThat(qualifiedListenMs(150_000)).isEqualTo(75_000)
+        assertThat(qualifiedListenMs(360_000)).isEqualTo(180_000)
+        assertThat(qualifiedListenMs(600_000)).isEqualTo(240_000)
+    }
+
+    @Test fun unknownDurationKeepsTheOldGate() {
+        assertThat(qualifiedListenMs(null)).isEqualTo(QUALIFIED_LISTEN_MS)
+        assertThat(qualifiedListenMs(0L)).isEqualTo(QUALIFIED_LISTEN_MS)
+    }
+
+    @Test fun tracksLastFmRefusesNeverQualify() {
+        assertThat(qualifiedListenMs(30_000)).isEqualTo(Long.MAX_VALUE)
+        assertThat(qualifiedListenMs(12_000)).isEqualTo(Long.MAX_VALUE)
+    }
 }

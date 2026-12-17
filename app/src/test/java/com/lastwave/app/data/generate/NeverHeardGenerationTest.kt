@@ -21,6 +21,7 @@ import io.mockk.mockk
 import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.runTest
+import com.lastwave.app.data.network.LastFmKeyHealth
 import org.junit.Test
 
 class NeverHeardGenerationTest {
@@ -170,6 +171,7 @@ class NeverHeardGenerationTest {
 
         val repository = GenerateRepository(
             api = api,
+            lastFmKeyHealth = LastFmKeyHealth(),
             sessionPreferences = sessionPreferences,
             recommendationExclusionDao = recommendationExclusionDao,
             tasteProfileProvider = tasteProfileProvider,

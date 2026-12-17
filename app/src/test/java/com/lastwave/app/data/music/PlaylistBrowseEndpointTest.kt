@@ -50,6 +50,13 @@ class PlaylistBrowseEndpointTest {
     }
 
     @Test
+    fun moodPlaylistBrowsesUnderVl() {
+        assertThat(playlistBrowseId("RDCLAK5uy_kJWGcrtTC")).isEqualTo("VLRDCLAK5uy_kJWGcrtTC")
+        assertThat(playlistBrowseId("VLPLabc")).isEqualTo("VLPLabc")
+        assertThat(playlistBrowseId("PLabc")).isEqualTo("VLPLabc")
+    }
+
+    @Test
     fun missingEndpointIsNotAPlaylist() {
         assertThat(isPlaylistBrowseEndpoint(null)).isFalse()
     }

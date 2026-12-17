@@ -12,13 +12,14 @@ object ArtistHelper {
 
     // Bands whose own name contains a separator ("Earth, Wind & Fire"). Without this they
     // were split into several solo artists and opened as the first member only.
-    private val BAND_NAMES = listOf(
+    // One alternation, not one regex per band: each regex call opens an ICU matcher over JNI.
+    private val BAND_NAMES = Regex(listOf(
         "Earth, Wind & Fire", "Earth, Wind and Fire", "Tyler, The Creator", "Crosby, Stills, Nash & Young",
         "Crosby, Stills & Nash", "Simon & Garfunkel", "Hall & Oates", "Florence + the Machine",
         "Mumford & Sons", "Kool & the Gang", "Sly & the Family Stone", "AC/DC", "Guns N' Roses",
         "Of Monsters and Men", "Brooks & Dunn", "Bob Marley & The Wailers", "Echo & the Bunnymen",
         "Huey Lewis and the News", "Hootie & the Blowfish", "Years & Years", "Coheed and Cambria",
-    ).map { Regex(Regex.escape(it), RegexOption.IGNORE_CASE) }
+    ).joinToString("|") { Regex.escape(it) }, RegexOption.IGNORE_CASE)
     private val BAND_PLACEHOLDER = Regex("\u0000(\\d+)\u0000")
 
     // Matches "973 plays", "3.4K plays", "15M listens", "15 ml listens",
@@ -40,6 +41,37 @@ object ArtistHelper {
     private val TRACK_LABEL_PATTERN = Regex(
         """^(?:side\s+[a-z\d]+\s*[\u2022\u00B7\-–]?\s*)?(?:track|song|part|no\.?|n\u00B0|#)\s*\d+\s*$""",
         RegexOption.IGNORE_CASE
+    )
+
+    // Counter words YouTube Music prints in place of an artist, per UI language.
+    // English and French were covered first; the other languages leaked the whole
+    // counter into the artist field, so an album row read "7,2 Mln riproduzioni •
+    // Track 1" and a download searched for that string instead of the artist
+    // (issue #991). CJK/Korean/Hindi counters have no spaces, so they are matched
+    // as substrings of the lowered text like the rest.
+    private val LOCALIZED_STAT_WORDS = listOf(
+        // Italian
+        "riproduzion", "visualizzazion", "ascoltator", "iscritt",
+        // Spanish
+        "reproduccion", "visualizacion", "oyentes", "suscriptor", "seguidor",
+        // Portuguese
+        "reproduç", "reproduc", "visualizaç", "visualizac", "ouvintes", "inscritos",
+        // German
+        "wiedergabe", "aufruf", "hörer", "abonnent",
+        // Dutch
+        "weergave", "keer bekeken", "abonnee", "luisteraar",
+        // Polish
+        "wyświetle", "wyswietle", "odsłon", "odslon", "słuchacz", "subskrybent",
+        // Russian
+        "просмотр", "прослушиван", "подписчик", "слушател",
+        // Turkish
+        "görüntüle", "goruntule", "dinlenme", "abone", "takipçi",
+        // Indonesian / Malay
+        "pemutaran", "tayangan", "pendengar", "pelanggan",
+        // Japanese / Korean / Chinese
+        "回再生", "回視聴", "再生回数", "회 재생", "조회수", "次播放", "次观看", "播放次数",
+        // Hindi
+        "बार सुना", "व्यूज़",
     )
 
     /**
@@ -108,6 +140,10 @@ object ArtistHelper {
                 return true
             }
         }
+        // Localized counters ("7,2 Mln riproduzioni", "1,2万回再生", "조회수 1.2억회").
+        // A counter always carries a number; real artists that start or end with
+        // digits ("21 Savage", "Blink-182", "6ix9ine") carry none of these words.
+        if (trimmed.any(Char::isDigit) && LOCALIZED_STAT_WORDS.any { it in lower }) return true
         // Durations ("3:45") and years ("2024") are never artists here.
         if (trimmed.matches(DURATION)) return true
         if (trimmed.matches(YEAR)) return true
@@ -119,13 +155,24 @@ object ArtistHelper {
      * into clean, individual artist names.
      */
     fun splitArtists(rawArtist: String?): List<String> {
-        if (rawArtist.isNullOrBlank() || isPlayCountOrStat(rawArtist)) return emptyList()
+        if (rawArtist.isNullOrBlank()) return emptyList()
+        splitCache[rawArtist]?.let { return it }
+        if (splitCache.size >= SPLIT_CACHE_MAX) splitCache.clear()
+        return splitUncached(rawArtist).also { splitCache[rawArtist] = it }
+    }
+
+    // The feed build re-splits the same few hundred artist strings thousands of times per
+    // load (scoring, diversify, mixes); that regex work was a third of all background CPU
+    // while navigating and ran during screen transitions.
+    // shortcut: cleared wholesale when full, upgrade to an LRU if real libraries overflow it.
+    private const val SPLIT_CACHE_MAX = 4096
+    private val splitCache = java.util.concurrent.ConcurrentHashMap<String, List<String>>()
+
+    private fun splitUncached(rawArtist: String): List<String> {
+        if (isPlayCountOrStat(rawArtist)) return emptyList()
         val trimmed = rawArtist.trim()
         val bands = ArrayList<String>()
-        var masked = trimmed
-        for (band in BAND_NAMES) {
-            masked = band.replace(masked) { bands.add(it.value); "\u0000${bands.lastIndex}\u0000" }
-        }
+        val masked = BAND_NAMES.replace(trimmed) { bands.add(it.value); "\u0000${bands.lastIndex}\u0000" }
         val parts = masked.split(SEPARATOR_REGEX)
             .map { it.trim().trim(',', '&', '/', ';').trim() }
             .map { part -> BAND_PLACEHOLDER.replace(part) { bands[it.groupValues[1].toInt()] } }
@@ -137,8 +184,5 @@ object ArtistHelper {
     /**
      * Returns the primary / first artist from a composite string.
      */
-    fun primaryArtist(rawArtist: String?): String {
-        if (rawArtist.isNullOrBlank() || isPlayCountOrStat(rawArtist)) return ""
-        return splitArtists(rawArtist).firstOrNull() ?: rawArtist.orEmpty()
-    }
+    fun primaryArtist(rawArtist: String?): String = splitArtists(rawArtist).firstOrNull().orEmpty()
 }

@@ -374,6 +374,10 @@ internal val VIDEO_ID_PATTERN = Regex("[A-Za-z0-9_-]{11}")
 internal const val LIBRARY_PLAYLISTS_BROWSE_ID = "FEmusic_liked_playlists"
 internal const val YT_HISTORY_BROWSE_ID = "FEmusic_history"
 internal const val YT_LIKED_BROWSE_ID = "VLLM"
+
+/** Every playlist browses as "VL" + id, RDCLAK mood playlists too: bare they 400 and fell back to a 24-track /next queue. */
+internal fun playlistBrowseId(rawId: String): String =
+    if (rawId.startsWith("VL") || rawId.startsWith("FE") || rawId.startsWith("MPRE") || rawId.startsWith("UC")) rawId else "VL$rawId"
 internal const val YT_HOME_BROWSE_ID = "FEmusic_home"
 internal const val YT_NEW_RELEASES_BROWSE_ID = "FEmusic_new_releases"
 internal const val YT_CHARTS_BROWSE_ID = "FEmusic_charts"

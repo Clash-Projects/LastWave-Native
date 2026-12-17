@@ -464,8 +464,8 @@ internal fun MusicPlayer.handOffCrossfade(standby: ExoPlayer, overlapMs: Long) {
         musicHapticsController.bindToPlayer(standby)
         musicHapticsController.onAudioSessionIdChanged(standby.audioSessionId)
         standby.addListener(listener)
-        // Hand over native Media3 audio focus from outgoing to the newly active standby deck.
-        standby.setAudioAttributes(standby.audioAttributes, true)
+        // Both decks share MusicPlayer's focus request throughout the overlap.
+        standby.setAudioAttributes(standby.audioAttributes, false)
         // Hand-off never starts the next song behind a pause.
         if (outgoing.playWhenReady) standby.play()
         // The standby is now the live player; the outgoing one is the next

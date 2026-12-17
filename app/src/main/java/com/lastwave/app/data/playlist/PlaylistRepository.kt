@@ -160,9 +160,15 @@ class PlaylistRepository @Inject constructor(
      *  existed, then persists them so the work never repeats. Fire-and-forget
      *  on [exportScope]; playback never waits on it. Strictly preserves all tracks. */
     private fun backfillMissingVideoIdsOnce(loaded: List<SavedPlaylist>) {
+        // Flag first: the scan below walks every track of every playlist on each read.
+        if (videoIdBackfillOnce.get()) return
         if (loaded.none { playlist ->
             playlist.tracks.any { it.needsVideoIdBackfill() }
-        }) return
+        }) {
+            // Nothing to pin: new rows are pinned at list time, so skip this scan until next launch.
+            videoIdBackfillOnce.set(true)
+            return
+        }
         if (!videoIdBackfillOnce.compareAndSet(false, true)) return
         exportScope.launch {
             try {
@@ -236,8 +242,6 @@ class PlaylistRepository @Inject constructor(
     private suspend fun readAllOrNull(failureLog: String): List<SavedPlaylistEntity>? =
         orNull(failureLog) { dao.getAll() }
 
-    // Room resumes on the caller's dispatcher, which for screens is Main: decoding
-    // every playlist's track JSON there dropped frames on large libraries.
     private suspend fun List<SavedPlaylistEntity>.toDomainSorted(): List<SavedPlaylist> =
         withContext(Dispatchers.Default) {
             mapNotNull { entity ->
@@ -646,8 +650,8 @@ class PlaylistRepository @Inject constructor(
     /** Explicit export only: writes the playlist JSON to Download/LastWave. */
     suspend fun exportPublicMirror(): Result<Unit> = publicMirror.exportToDownloads()
 
-    private fun SavedPlaylistEntity.withTracks(tracks: List<GeneratedTrack>): SavedPlaylistEntity =
-        copy(tracksJson = json.encodeToString(tracks.map { it.toStored() }))
+    private suspend fun SavedPlaylistEntity.withTracks(tracks: List<GeneratedTrack>): SavedPlaylistEntity =
+        withContext(Dispatchers.Default) { copy(tracksJson = json.encodeToString(tracks.map { it.toStored() })) }
 
     private suspend fun syncPublicMirror() {
         publicMirror.writeFromDatabase().onFailure { e ->
@@ -681,7 +685,12 @@ class PlaylistRepository @Inject constructor(
         _changes.tryEmit(Unit)
     }
 
-    private fun SavedPlaylistEntity.toDomain(): SavedPlaylist {
+    // Room resumes on the caller's dispatcher, Main for screens: decoding a large
+    // playlist there dropped frames on open and on every row crossed while reordering.
+    private suspend fun SavedPlaylistEntity.toDomain(): SavedPlaylist =
+        withContext(Dispatchers.Default) { decodeDomain() }
+
+    private fun SavedPlaylistEntity.decodeDomain(): SavedPlaylist {
         val tracks = try {
             json.decodeFromString<List<StoredTrack>>(tracksJson).map { it.toGenerated() }
         } catch (e: Exception) {

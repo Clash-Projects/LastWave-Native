@@ -75,6 +75,7 @@ class WrappedSoundtrack @Inject constructor(
     private var closed = false
     private var superseded = false
     private var resumeQueue: (() -> Unit)? = null
+    private val relinquishFocus: () -> Unit = ::relinquishToQueue
     private var request: AudioFocusRequestCompat? = null
     private var focusGranted = false
     private var focusInterrupted = false
@@ -94,13 +95,12 @@ class WrappedSoundtrack @Inject constructor(
         if (!opened && current != null) {
             opened = true
             resumeQueue = music.holdQueueForWrapped()
+            music.releaseWrappedFocus?.invoke()
+            music.releaseWrappedFocus = relinquishFocus
             scope.launch {
                 // A new command from a headset, a receiver, or the notification gets the transport back.
                 music.state.dropWhile { it.isPlaying }.first { it.isPlaying }
-                superseded = true
-                resumeQueue = null
-                decks.values.toList().forEach(::discard)
-                abandonFocus()
+                relinquishToQueue()
             }
         }
         reconcile()
@@ -123,8 +123,17 @@ class WrappedSoundtrack @Inject constructor(
         scope.cancel()
         decks.values.toList().forEach(::discard)
         abandonFocus()
+        if (music.releaseWrappedFocus === relinquishFocus) music.releaseWrappedFocus = null
         if (mayResume) resumeQueue?.invoke()
         resumeQueue = null
+    }
+
+    private fun relinquishToQueue() {
+        superseded = true
+        resumeQueue = null
+        decks.values.toList().forEach(::discard)
+        abandonFocus()
+        if (music.releaseWrappedFocus === relinquishFocus) music.releaseWrappedFocus = null
     }
 
     private fun reconcile() {

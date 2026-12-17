@@ -128,7 +128,7 @@ internal fun MusicPlaybackService.setOriginOsLoopMode(loopMode: Int) {
     }
 
 internal fun MusicPlaybackService.notifyChildrenChangedSafely(parentId: String) {
-        runCatching { mediaLibrarySession?.notifyChildrenChanged(parentId, Int.MAX_VALUE, null) }
+        runCatching { notifyChildrenChanged(parentId) }
     }
 
 
@@ -184,13 +184,13 @@ internal fun MusicPlaybackService.publishOriginOsLyrics(state: MusicPlayerState)
                 // Never setExtras with an empty bundle: that wipes what the card has.
                 if (value == null) return@collectLatest
                 val extras = OriginOsMusicCard.lyricsExtras(mediaId, value)
-                runCatching { mediaLibrarySession?.setSessionExtras(extras) }
+                runCatching { mediaSession?.setExtras(extras) }
                 while (isActive) {
                     delay(OriginOsMusicCard.LYRICS_RESEND_INTERVAL_MS)
                     // Paused, nothing on the island moves: resend on resume
                     // instead of pushing the whole LRC over binder every 4 s.
                     musicPlayer.state.first { it.isPlaying }
-                    runCatching { mediaLibrarySession?.setSessionExtras(extras) }
+                    runCatching { mediaSession?.setExtras(extras) }
                 }
             }
         }
@@ -283,15 +283,14 @@ internal fun MusicPlaybackService.resolveCarSearchQuery(query: String?, extras: 
         ).map { it.trim() }.filter { it.isNotEmpty() }.joinToString(" ")
     }
 
-@androidx.annotation.OptIn(androidx.media3.common.util.UnstableApi::class)
 internal fun MusicPlaybackService.publishCarPlaybackError(message: String) {
         systemStateSignature = ""
         runCatching {
-            mediaLibrarySession?.sendError(
-                androidx.media3.session.SessionError(
-                    androidx.media3.session.SessionError.ERROR_UNKNOWN,
-                    message,
-                ),
+            mediaSession?.setPlaybackState(
+                PlaybackStateCompat.Builder()
+                    .setState(PlaybackStateCompat.STATE_ERROR, musicPlayer.state.value.positionMs, 0f)
+                    .setErrorMessage(message)
+                    .build(),
             )
         }
     }
@@ -308,7 +307,7 @@ internal fun MusicPlaybackService.publishCarBrowseState(state: MusicPlayerState)
 
 internal fun MusicPlaybackService.notifyCarLibraryChanged(parentId: String) {
         runCatching {
-            mediaLibrarySession?.notifyChildrenChanged(AndroidAutoMediaLibrary.ROOT_ID, Int.MAX_VALUE, null)
-            mediaLibrarySession?.notifyChildrenChanged(parentId, Int.MAX_VALUE, null)
+            notifyChildrenChanged(AndroidAutoMediaLibrary.ROOT_ID)
+            notifyChildrenChanged(parentId)
         }
     }

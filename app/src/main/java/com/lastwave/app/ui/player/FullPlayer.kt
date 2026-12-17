@@ -30,6 +30,7 @@ import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import com.lastwave.app.ui.common.PredictiveBackScreen
+import com.lastwave.app.ui.theme.SystemBarIconAppearance
 import com.lastwave.app.playback.haptics.MusicHapticsConfig
 import com.lastwave.app.playback.haptics.MusicHapticsEngineMode
 import com.lastwave.app.playback.haptics.MusicHapticsIntensity
@@ -59,13 +60,14 @@ import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.animateIntAsState
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.animation.core.snap
 import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import com.lastwave.app.ui.player.automix.AutoMixPopupHost
 import com.lastwave.app.ui.player.automix.AutoMixPopupState
 import com.lastwave.app.ui.player.automix.autoMixIdentity
 import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.snapshotFlow
+import kotlinx.coroutines.flow.collectLatest
 import androidx.compose.ui.graphics.lerp
 import kotlin.math.cos
 import kotlin.math.sin
@@ -323,7 +325,6 @@ import com.lastwave.app.ui.common.TrackContextMenuSheet
 import com.lastwave.app.ui.common.TrackMenuCapabilities
 import com.lastwave.app.ui.common.TrackMenuTarget
 import com.lastwave.app.ui.common.GroupGap
-import com.lastwave.app.ui.common.TopCurvedSectionClipShape
 import com.lastwave.app.ui.common.groupPositionFor
 import com.lastwave.app.ui.common.groupShape
 import com.lastwave.app.ui.theme.LocalLiquidGlass
@@ -574,7 +575,6 @@ internal fun FullPlayer(
     var showAudioControls by remember { mutableStateOf(false) }
     var showAutoEq by remember { mutableStateOf(false) }
     var showEqualizer by remember { mutableStateOf(false) }
-    val signalPath by player.signalPath.collectAsStateWithLifecycle()
     val usbDac by player.usbDacState.collectAsStateWithLifecycle()
     var isArtworkDragging by remember(track.videoId, track.title) { mutableStateOf(false) }
     var artworkDragX by remember(track.videoId, track.title) { mutableFloatStateOf(0f) }
@@ -587,16 +587,23 @@ internal fun FullPlayer(
     var lastLikeTapTimestamp by remember(track.videoId, track.title) { mutableLongStateOf(0L) }
     var seekResetJob by remember(track.videoId, track.title) { mutableStateOf<Job?>(null) }
     val coroutineScope = rememberCoroutineScope()
-    val shownArtworkX by animateFloatAsState(
-        targetValue = artworkDragX,
-        animationSpec = if (isArtworkDragging) snap() else ExpressiveMotion.spatialDefault(),
-        label = "fullPlayerArtworkX",
-    )
-    val shownDismissY by animateFloatAsState(
-        targetValue = dismissDragY,
-        animationSpec = if (isDismissDragging) snap() else ExpressiveMotion.spatialSpring(),
-        label = "fullPlayerDismissY",
-    )
+    // Animatables fed by snapshotFlow, read only in graphicsLayer: animateFloatAsState
+    // read the drag target here, so every pointer move recomposed this whole player.
+    val artworkOffset = remember { Animatable(0f) }
+    val dismissOffset = remember { Animatable(0f) }
+    LaunchedEffect(track.videoId, track.title) {
+        launch {
+            snapshotFlow { artworkDragX to isArtworkDragging }.collectLatest { (x, dragging) ->
+                if (dragging) artworkOffset.snapTo(x) else artworkOffset.animateTo(x, ExpressiveMotion.spatialDefault())
+            }
+        }
+        snapshotFlow { dismissDragY to isDismissDragging }.collectLatest { (y, dragging) ->
+            if (dragging) dismissOffset.snapTo(y) else dismissOffset.animateTo(y, ExpressiveMotion.spatialSpring())
+        }
+    }
+    val shownArtworkX by artworkOffset.asState()
+    val shownDismissY by dismissOffset.asState()
+    val dismissPaused by remember { derivedStateOf { shownDismissY > 1f } }
     // The host stops drawing the shell while the player covers it. After the finger
     // lifts the sheet is still offset while it springs back, so report until it lands.
     val sheetMoving by remember { derivedStateOf { isDismissDragging || shownDismissY > 0.5f } }
@@ -665,8 +672,10 @@ internal fun FullPlayer(
             useLegacyColors = true,
         )
     }
-    val artworkSeedHex = remember(ambientColor) {
-        String.format("#%06X", 0xFFFFFF and ambientColor.toArgb())
+    // The target colour, not the 700 ms animated one: keyed on that, the whole Material scheme
+    // was rebuilt on the main thread every frame after a song change (stutter opening the player).
+    val artworkSeedHex = remember(solidSeed) {
+        String.format("#%06X", 0xFFFFFF and solidSeed.toArgb())
     }
     val monetScheme = remember(nowPlayingMonetMode, nowPlayingMonetColorHex, artworkSeedHex, context) {
         when (nowPlayingMonetMode) {
@@ -751,6 +760,17 @@ internal fun FullPlayer(
     }
     // Artwork and video are dimmed overlays; their raw palette cannot determine text contrast.
     val isThemeLight = solidBackgroundVisible && !isFullBleedVideo && solidSurface.luminance() > 0.5f
+
+    // The player paints its own surface edge to edge, so the system bar icons have to
+    // follow that surface instead of the app theme: in a light theme the theme's dark
+    // icons sat on dark artwork and vanished (#1011). playerForeground is the colour this
+    // screen already draws its own text in, so it is the honest signal. The theme owns the
+    // window write; this only states what the visible surface needs, which is why a theme
+    // update mid-track no longer reverts the icons.
+    DisposableEffect(playerForeground) {
+        SystemBarIconAppearance.darkIconsOverride.value = playerForeground.luminance() < 0.5f
+        onDispose { SystemBarIconAppearance.darkIconsOverride.value = null }
+    }
 
     fun Modifier.playerVerticalSwipe(enabled: Boolean): Modifier = if (!enabled) this else pointerInput(track.videoId, track.title, currentTab) {
         awaitEachGesture {
@@ -1176,7 +1196,7 @@ internal fun FullPlayer(
             if (canvasMotionVisible && !liveCanvasGradientBlur) {
                 CanvasMotionBackdrop(
                     source = canvasMotionSource,
-                    isPlaying = state.isPlaying && windowActive && shownDismissY <= 1f,
+                    isPlaying = state.isPlaying && windowActive && !dismissPaused,
                     modifier = Modifier.fillMaxSize(),
                 )
                 Box(Modifier.fillMaxSize().background(mediaContrast))
@@ -1221,7 +1241,7 @@ internal fun FullPlayer(
                             presentationAlpha = { heroAlpha },
                             onCoverChanged = { canvasCover = it },
                             onAspectRatioChanged = { canvasAspect = it },
-                            pausedForTransition = shownDismissY > 1f || currentTab != FullPlayerTab.NOW_PLAYING,
+                            pausedForTransition = dismissPaused || currentTab != FullPlayerTab.NOW_PLAYING,
                             modifier = Modifier.fillMaxSize().graphicsLayer {
                                 if (liveCanvasGradientBlur) {
                                     renderEffect = canvasGradientEffect
@@ -1253,7 +1273,7 @@ internal fun FullPlayer(
                                 presentationAlpha = { heroAlpha },
                                 onCoverChanged = { canvasCover = it },
                                 onAspectRatioChanged = { canvasAspect = it },
-                                pausedForTransition = shownDismissY > 1f || currentTab != FullPlayerTab.NOW_PLAYING,
+                                pausedForTransition = dismissPaused || currentTab != FullPlayerTab.NOW_PLAYING,
                                 modifier = Modifier.fillMaxSize().then(lyricsArtBlurModifier),
                             )
                         }
@@ -1544,7 +1564,7 @@ internal fun FullPlayer(
                                         canvas = if (showSleeveCanvas) activeCanvas ?: canvas else null,
                                         resolvedArtworkUrl = resolvedAmbientUrl,
                                         onDoubleTapLike = onArtworkLike,
-                                        shownDismissY = shownDismissY,
+                                        dismissPaused = dismissPaused,
                                         swipeThreshold = swipeThreshold,
                                         isVideoActive = isVideoActive,
                                         onCloseVideo = {
@@ -1691,7 +1711,7 @@ internal fun FullPlayer(
                                     onToggleYouTubeLike = onToggleYouTubeLike,
                                     onOpenArtist = onOpenArtist,
                                     onTabChange = onTabChange,
-                                    shownDismissY = shownDismissY,
+                                    dismissPaused = dismissPaused,
                                     swipeThreshold = swipeThreshold,
                                     onOpenSignalPath = openBadge,
                                     autoMixUi = autoMixUi,
@@ -1963,7 +1983,7 @@ internal fun FullPlayer(
                                                     corner = 22.dp,
                                                     canvas = if (showSleeveCanvas) canvas else null,
                                                     isPlaying = state.isPlaying,
-                                                    pausedForTransition = shownDismissY > 1f || currentTab != FullPlayerTab.NOW_PLAYING,
+                                                    pausedForTransition = dismissPaused || currentTab != FullPlayerTab.NOW_PLAYING,
                                                     onAspectRatioChanged = { canvasAspect = it },
                                                 )
                                             }
@@ -2279,7 +2299,7 @@ internal fun FullPlayer(
                                     Spacer(Modifier.height(0.dp))
                                     AppleMusicQualityBadge(
                                         state = state,
-                                        signalPath = signalPath,
+                                        signalPathFlow = player.signalPath,
                                         isTranslucent = isControlsTranslucent || showFullBleed,
                                         autoMixUi = autoMixUi,
                                         progressState = progressState,
@@ -2406,6 +2426,7 @@ internal fun FullPlayer(
         tracks = autoMixTracks,
     )
     if (showSignalPath) {
+        val signalPath by player.signalPath.collectAsStateWithLifecycle()
         val dac = usbDac.dac
         val internalAvailability by player.internalDirectAvailability.collectAsStateWithLifecycle()
         LaunchedEffect(Unit) { player.refreshInternalDirectAvailability() }
@@ -2459,44 +2480,4 @@ internal fun FullPlayer(
     }
 }
 }
-}
-
-/** Blurs only the [top, bottom] band, feathered inside its edges, over the
- *  sharp source. One layer, so a canvas TextureView still plays under it. */
-@androidx.annotation.RequiresApi(Build.VERSION_CODES.S)
-internal fun lyricsAreaBlur(radius: Float, top: Float, bottom: Float, feather: Float): androidx.compose.ui.graphics.RenderEffect {
-    val edge = (feather / (bottom - top)).coerceAtMost(0.5f)
-    return maskedArtworkBlur(
-        radius,
-        android.graphics.LinearGradient(
-            0f, top, 0f, bottom,
-            intArrayOf(0, android.graphics.Color.BLACK, android.graphics.Color.BLACK, 0),
-            floatArrayOf(0f, edge, 1f - edge, 1f),
-            android.graphics.Shader.TileMode.CLAMP,
-        ),
-    )
-}
-
-@androidx.annotation.RequiresApi(Build.VERSION_CODES.S)
-private fun canvasGradientBlur(radius: Float, height: Float): androidx.compose.ui.graphics.RenderEffect =
-    maskedArtworkBlur(
-        radius,
-        // Keep the top clear and blend across the lower canvas, including behind
-        // the controls. A lyrics band plus bottom fade hid most of this blur.
-        android.graphics.LinearGradient(
-            0f, height * 0.20f, 0f, height * 0.65f,
-            android.graphics.Color.TRANSPARENT, android.graphics.Color.BLACK,
-            android.graphics.Shader.TileMode.CLAMP,
-        ),
-    )
-
-@androidx.annotation.RequiresApi(Build.VERSION_CODES.S)
-private fun maskedArtworkBlur(radius: Float, mask: android.graphics.Shader): androidx.compose.ui.graphics.RenderEffect {
-    val band = android.graphics.RenderEffect.createShaderEffect(mask)
-    val blur = android.graphics.RenderEffect.createBlurEffect(radius, radius, android.graphics.Shader.TileMode.CLAMP)
-    val blurredBand = android.graphics.RenderEffect.createBlendModeEffect(blur, band, android.graphics.BlendMode.DST_IN)
-    // A zero offset is the untouched source: the sharp art around the band.
-    val sharp = android.graphics.RenderEffect.createOffsetEffect(0f, 0f)
-    return android.graphics.RenderEffect.createBlendModeEffect(sharp, blurredBand, android.graphics.BlendMode.SRC_OVER)
-        .asComposeRenderEffect()
 }

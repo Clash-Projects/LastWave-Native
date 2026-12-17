@@ -538,6 +538,7 @@ fun SettingsScreen(
     val libreFmAccount by viewModel.libreFmAccount.collectAsStateWithLifecycle()
     val scrobblerConnections by viewModel.scrobblerConnections.collectAsStateWithLifecycle()
     val hasApiKey by viewModel.hasApiKey.collectAsStateWithLifecycle()
+    val lastFmKeyRejected by viewModel.lastFmKeyRejected.collectAsStateWithLifecycle()
     val lastFmAuthUrl by viewModel.lastFmAuthUrl.collectAsStateWithLifecycle()
     val lastFmConnecting by viewModel.lastFmConnecting.collectAsStateWithLifecycle()
     val context = LocalContext.current
@@ -1205,6 +1206,19 @@ fun SettingsScreen(
                                 onCheckedChange = viewModel::setStopPlaybackOnTaskRemoved,
                                 position = position,
                                 isHighlighted = (highlightedSettingId == "audio.stop_on_recents"),
+                            )
+                        }
+                        add { position ->
+                            SettingsToggleCard(
+                                icon = Icons.AutoMirrored.Rounded.VolumeOff,
+                                iconContainer = MaterialTheme.colorScheme.tertiaryContainer,
+                                iconTint = MaterialTheme.colorScheme.onTertiaryContainer,
+                                title = stringResource(R.string.settings_pause_on_zero_volume),
+                                subtitle = stringResource(R.string.settings_pause_on_zero_volume_desc),
+                                checked = misc.pauseOnZeroVolume,
+                                onCheckedChange = viewModel::setPauseOnZeroVolume,
+                                position = position,
+                                isHighlighted = (highlightedSettingId == "audio.pause_on_zero_volume"),
                             )
                         }
                         add { position ->
@@ -2493,6 +2507,7 @@ fun SettingsScreen(
                                             connecting = lastFmConnecting,
                                             awaitingApproval = lastFmAuthUrl != null,
                                             hasApiKey = hasApiKey,
+                                            keyRejected = lastFmKeyRejected,
                                             isHighlighted = (highlightedSettingId in listOf("lastfm.connect", "lastfm.api_credentials")),
                                             onConnect = { viewModel.beginLastFmConnect() },
                                             onCancel = viewModel::cancelLastFmConnect,

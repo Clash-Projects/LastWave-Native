@@ -37,6 +37,8 @@ class NowPlayingPaletteExtractor @Inject constructor(
             val request = ImageRequest.Builder(context)
                 .data(artworkUrl)
                 .allowHardware(false) // Palette needs to read pixels from a software bitmap
+                // Palette scales to ~112 px itself; a full-size software cover evicted list art.
+                .size(128)
                 .build()
             val result = context.imageLoader.execute(request)
             val bitmap = ((result as? SuccessResult)?.drawable as? BitmapDrawable)?.bitmap

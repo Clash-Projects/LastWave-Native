@@ -233,6 +233,7 @@
     <string name="settings_stop_on_recents">Stop Playback When Swiped Away</string>
     <string name="settings_stop_on_recents_on">Removing LastWave from Recents stops playback</string>
     <string name="settings_stop_on_recents_off">Playback continues in the background after leaving Recents</string>
+    <string name="zero_volume_play_blocked">Raise the media volume to play.</string>
     <string name="settings_pause_on_zero_volume">Pause Playback at Volume 0</string>
     <string name="settings_pause_on_zero_volume_desc">Automatically pause playback when media volume reaches 0</string>
     <string name="settings_persistent_shuffle">Persistent shuffle</string>
@@ -1074,6 +1075,7 @@
     <string name="set_lfm_remove">Remove</string>
     <string name="set_lfm_key_label">API key</string>
     <string name="set_lfm_key_saved">Your key is saved</string>
+    <string name="set_lfm_key_rejected">Last.fm rejected this key — create a new one at last.fm/api/account/create</string>
     <string name="set_lfm_key_hint">Required — add your own API key and secret</string>
     <string name="set_lfm_get">Get API credentials at last.fm/api →</string>
     <string name="set_lfm_how">How to get API credentials →</string>

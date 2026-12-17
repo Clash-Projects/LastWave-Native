@@ -181,7 +181,7 @@ For audio lovers, LastWave packs Bit-Perfect USB DAC output, Lossless FLAC addon
 
 ### Prerequisites
 - **JDK:** OpenJDK 17 or higher
-- **Android SDK:** API Level 34+ with CMake & Android NDK installed (for native audio C++ engine & USB driver)
+- **Android SDK:** API Level 37 (`compileSdk = 37`) with CMake & Android NDK installed (for native audio C++ engine & USB driver)
 
 ### Build Instructions
 
@@ -190,15 +190,24 @@ For audio lovers, LastWave packs Bit-Perfect USB DAC output, Lossless FLAC addon
 git clone https://github.com/Clash-Projects/LastWave-native.git
 cd LastWave-native
 
-# Build the release APK
+# Build the release APK (requires a signing key, see below)
 ./gradlew assembleRelease
 
 # The generated APK will be at:
-# app/build/outputs/apk/release/app-release-unsigned.apk
+# app/build/outputs/apk/release/app-release.apk
 ```
 
 > [!TIP]
-> For local development and debugging, run `./gradlew assembleDebug` or install directly to a connected device via `./gradlew installDebug`.
+> For local development and debugging, run `./gradlew assembleDebug` or install directly to a connected device via `./gradlew installDebug`. Debug builds need no signing key.
+
+### Release signing
+
+Release variants are always signed, and the build refuses to fall back to the debug key. `./gradlew assembleRelease` therefore fails until you provide a keystore through one of these, set as an environment variable, a Gradle property (`-PNAME=value`), an entry in `local.properties`, or a `.env` file at the repo root:
+
+- `SIGNING_KEY`: the keystore, base64-encoded, or
+- `RELEASE_STORE_FILE`, `RELEASE_STORE_PASSWORD`, `RELEASE_KEY_ALIAS` and, if it differs from the store password, `RELEASE_KEY_PASSWORD`
+
+Published APKs are built with `-PminSdk=24`, so they run on Android 7.0+. A plain local build defaults to `minSdk = 29`.
 
 ---
 

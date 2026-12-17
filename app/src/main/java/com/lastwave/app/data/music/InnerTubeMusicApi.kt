@@ -256,11 +256,8 @@ class InnerTubeMusicApi @Inject constructor(
         // nothing. Asking for the id that does answer saves a request that
         // cannot return anything, on the path that pages through thousands of
         // songs.
-        val browseId = when {
-            com.lastwave.app.data.playlist.PlaylistImportManager.isYtLikedId(rawId) -> YT_LIKED_BROWSE_ID
-            rawId.startsWith("VL") || rawId.startsWith("RDCLAK") || rawId.startsWith("FE") || rawId.startsWith("MPRE") || rawId.startsWith("UC") -> rawId
-            else -> "VL$rawId"
-        }
+        val browseId = if (com.lastwave.app.data.playlist.PlaylistImportManager.isYtLikedId(rawId)) YT_LIKED_BROWSE_ID
+            else playlistBrowseId(rawId)
 
         val rootResult = runCatching { fetchPlaylistRoot(browseId) }
         val (root, authenticatedAs) = rootResult.getOrNull() ?: run {
@@ -320,18 +317,18 @@ class InnerTubeMusicApi @Inject constructor(
             )
             return@withContext null
         }
-        val containers = if (initialContainers.isNotEmpty()) initialContainers else listOf(root)
         songs += initialSongs
 
         // Follow continuation pages until gone. Safety cap is enormous on
         // purpose (60k tracks) — it only exists to bound a pathological loop.
         fun continuation(containers: List<JsonElement>, pageJson: JsonElement): String? =
             if (playlistPage) {
-                playlistPageContinuationToken(pageJson)
+                // The page's track containers, already walked: playlistPageContinuationToken re-walked it.
+                containers.firstNotNullOfOrNull(::playlistTrackContinuationToken)
             } else {
                 containers.firstNotNullOfOrNull(::genericContinuationToken) ?: genericContinuationToken(pageJson)
             }
-        var token = continuation(containers, root)
+        var token = continuation(initialContainers, root)
         if ((trackLimit != null || progressive) && songs.isNotEmpty()) {
             onPageLoaded?.invoke(songs.toList())
         }
@@ -475,11 +472,8 @@ class InnerTubeMusicApi @Inject constructor(
         val rawId = extractPlaylistId(playlistIdOrUrl)
         if (rawId.isBlank()) return@withContext null
         // The account's liked list is browsed as "VLLM"; "LM" is not a browse id.
-        val browseId = when {
-            com.lastwave.app.data.playlist.PlaylistImportManager.isYtLikedId(rawId) -> YT_LIKED_BROWSE_ID
-            rawId.startsWith("VL") || rawId.startsWith("RDCLAK") || rawId.startsWith("FE") || rawId.startsWith("MPRE") || rawId.startsWith("UC") -> rawId
-            else -> "VL$rawId"
-        }
+        val browseId = if (com.lastwave.app.data.playlist.PlaylistImportManager.isYtLikedId(rawId)) YT_LIKED_BROWSE_ID
+            else playlistBrowseId(rawId)
         val root = fetchPlaylistRoot(browseId)?.first ?: return@withContext null
         extractArtworkFromHeader(playlistHeader(root), root)
             ?: parseSongRenderers(root).firstNotNullOfOrNull { it.artworkUrl?.takeIf(String::isNotBlank) }
@@ -514,8 +508,8 @@ class InnerTubeMusicApi @Inject constructor(
         runCatching { browseRoot(browseId, authenticated = false) }.getOrNull()?.let {
             if (hasPlaylistContent(it)) return it to false
         }
-        // RDCLAK / RD-prefixed IDs (radio/mix) or Liked Music fall back to the "next" endpoint
-        if (browseId.startsWith("RDCLAK") || browseId.startsWith("RD") || isLiked) {
+        // RD-prefixed IDs (radio/mix) or Liked Music fall back to the "next" endpoint
+        if (browseId.removePrefix("VL").startsWith("RD") || isLiked) {
             // The liked list is browsed as "VLM"; "LM" is not a browse id.
             val playlistId = if (isLiked) "VLM" else browseId.removePrefix("VL")
             val auth = ytAuth.connection.value.isConnected
@@ -1197,11 +1191,11 @@ class InnerTubeMusicApi @Inject constructor(
 
     /** Only playlist rows and their continuation, excluding recommendation shelves. */
     internal fun playlistTrackContainers(root: JsonElement): List<JsonElement> {
-        val shelves = mutableListOf<JsonObject>()
-        collectObjects(root, "musicPlaylistShelfRenderer", shelves)
-        collectObjects(root, "musicPlaylistShelfContinuation", shelves)
-        collectObjects(root, "playlistVideoListRenderer", shelves)
-        collectObjects(root, "playlistVideoListContinuation", shelves)
+        // One walk, not four: liked-songs sync parses dozens of large pages right after launch.
+        val shelves = collectObjects(
+            root,
+            listOf("musicPlaylistShelfRenderer", "musicPlaylistShelfContinuation", "playlistVideoListRenderer", "playlistVideoListContinuation"),
+        )
         val validShelves = shelves.filterNot(::isSuggestionShelf)
         if (validShelves.isNotEmpty()) return validShelves
 
