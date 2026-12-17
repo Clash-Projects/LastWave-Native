@@ -609,7 +609,9 @@ fun PlayerHost(
                     }
                     .background(Color.Black),
             )
-            if (miniPlayerInUse && showMiniPlayer) {
+            // Kept composed and only left unplaced past the fade-out point: removing it there
+            // rebuilt the whole mini player (glass, artwork) halfway through every close.
+            if (miniPlayerInUse) com.lastwave.app.ui.common.AmbientAnimationsGate(visible = { showMiniPlayer }) {
                 MiniPlayer(
                     state = state,
                     progressState = viewModel.miniProgressState,
@@ -637,7 +639,13 @@ fun PlayerHost(
                             // Follow the morphing card's top edge as it rises.
                             translationY = -(miniCardBounds?.top ?: 0f) * p
                         }
-                        .dockBesidePill(miniBottomPadding, chromeCollapse.progress),
+                        .dockBesidePill(miniBottomPadding, chromeCollapse.progress)
+                        .layout { measurable, constraints ->
+                            val placeable = measurable.measure(constraints)
+                            layout(placeable.width, placeable.height) {
+                                if (showMiniPlayer) placeable.place(0, 0)
+                            }
+                        },
                 )
             }
 
@@ -735,16 +743,16 @@ fun PlayerHost(
                 }
             }
 
-            if (showBottomNav) {
+            com.lastwave.app.ui.common.AmbientAnimationsGate(visible = { showBottomNav }) {
                 Box(
                     Modifier
                         .fillMaxSize()
-                        // Kept composed off Home and only left unplaced: rebuilding the bar was
-                        // most of the work in the first frame back.
+                        // Kept composed off Home and under the open player, only left unplaced:
+                        // rebuilding the bar was most of the work in the first frame back.
                         .layout { measurable, constraints ->
                             val placeable = measurable.measure(constraints)
                             layout(placeable.width, placeable.height) {
-                                if (hasBottomNavigation) placeable.place(0, 0)
+                                if (hasBottomNavigation && showBottomNav) placeable.place(0, 0)
                             }
                         }
                         .graphicsLayer {
