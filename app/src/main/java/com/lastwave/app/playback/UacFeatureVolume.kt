@@ -46,11 +46,9 @@ class UacFeatureVolume(
     private var minRaw: Int = DEFAULT_MIN_RAW
     private var maxRaw: Int = DEFAULT_MAX_RAW
     private var resRaw: Int = DEFAULT_RES_RAW
-    private var lastWrittenMuted: Boolean? = null
 
     fun attach(): Boolean {
         available = false
-        lastWrittenMuted = null
         val ids = parseFeatureUnitIds().ifEmpty { FALLBACK_UNIT_IDS.toList() }
         for (id in ids.distinct()) {
             val found = discoverChannels(id)
@@ -64,7 +62,7 @@ class UacFeatureVolume(
             featureUnitId = id
             channels = verifiedChannels
             available = true
-            if (writeMute(id, false)) lastWrittenMuted = false
+            writeMute(id, false)
             Log.i(
                 TAG,
                 "Feature Unit volume verified id=0x${id.toString(16)} " +
@@ -113,11 +111,7 @@ class UacFeatureVolume(
         for (channel in channels) {
             if (writeVolume(featureUnitId, channel, coded)) ok = true
         }
-        val shouldMute = clamped <= 0f
-        if (shouldMute || lastWrittenMuted != false) {
-            // A failed write may still have reached the DAC: forget the state so the next step rewrites it.
-            lastWrittenMuted = if (writeMute(featureUnitId, shouldMute)) shouldMute else null
-        }
+        writeMute(featureUnitId, clamped <= 0f)
         return ok
     }
 
