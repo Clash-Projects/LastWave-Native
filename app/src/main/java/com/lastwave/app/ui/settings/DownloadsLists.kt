@@ -165,7 +165,7 @@ internal fun DownloadedSongsList(
                 )
             }
 
-            items(activeDownloads, key = { it.key }) { download ->
+            items(activeDownloads, key = { it.key }, contentType = { "active" }) { download ->
                 ActiveDownloadCard(
                     download = download,
                     onCancel = { onCancelDownload(download.key) },
@@ -227,6 +227,7 @@ internal fun DownloadedSongsList(
             itemsIndexed(
                 items = tracks,
                 key = { _, item -> item.id },
+                contentType = { _, _ -> "track" },
             ) { index, track ->
                 val isPlayingThis = playbackState.isPlaying &&
                     playbackState.current?.title.equals(track.title, ignoreCase = true) &&
@@ -337,6 +338,7 @@ internal fun DownloadedArtistsList(
             itemsIndexed(
                 items = artists,
                 key = { _, item -> item.name },
+                contentType = { _, _ -> "artist" },
             ) { index, artist ->
                 Card(
                     shape = groupShape(groupPositionFor(index, artists.size)),
@@ -488,6 +490,7 @@ internal fun DownloadedAlbumsList(
             itemsIndexed(
                 items = albums,
                 key = { _, item -> "${item.title}_${item.artist}" },
+                contentType = { _, _ -> "album" },
             ) { index, album ->
                 Card(
                     shape = groupShape(groupPositionFor(index, albums.size)),
@@ -709,7 +712,7 @@ internal fun ArtistDetailView(
                     contentPadding = PaddingValues(horizontal = 2.dp),
                     modifier = Modifier.fillMaxWidth(),
                 ) {
-                    itemsIndexed(albums, key = { index, album -> "${album.artist}_${album.title}_$index" }) { _, album ->
+                    itemsIndexed(albums, key = { index, album -> "${album.artist}_${album.title}_$index" }, contentType = { _, _ -> "album" }) { _, album ->
                         Card(
                             shape = RoundedCornerShape(16.dp),
                             colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
@@ -765,6 +768,7 @@ internal fun ArtistDetailView(
         itemsIndexed(
             items = tracks,
             key = { _, item -> item.id },
+            contentType = { _, _ -> "track" },
         ) { index, track ->
             val isPlayingThis = playbackState.isPlaying &&
                 playbackState.current?.title.equals(track.title, ignoreCase = true) &&
@@ -920,6 +924,7 @@ internal fun AlbumDetailView(
         itemsIndexed(
             items = tracks,
             key = { _, item -> item.id },
+            contentType = { _, _ -> "track" },
         ) { index, track ->
             val isPlayingThis = playbackState.isPlaying &&
                 playbackState.current?.title.equals(track.title, ignoreCase = true) &&
