@@ -1,0 +1,44 @@
+package com.lastwave.app.data.playlist
+
+import android.app.Application
+import com.google.common.truth.Truth.assertThat
+import com.lastwave.app.data.localmusic.LocalOfflineRepository
+import com.lastwave.app.playback.PlayableTrack
+import io.mockk.coEvery
+import io.mockk.coVerify
+import io.mockk.every
+import io.mockk.mockk
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.test.runTest
+import org.junit.Test
+import org.junit.runner.RunWith
+import org.robolectric.RobolectricTestRunner
+import org.robolectric.annotation.Config
+
+@RunWith(RobolectricTestRunner::class)
+@Config(sdk = [33], manifest = Config.NONE, application = Application::class)
+class TrackLikeControllerTest {
+    private val download = PlayableTrack(
+        title = "Crawling", artist = "Linkin Park", playbackUrl = "/music/crawling.opus",
+    )
+    private val liked = mockk<LikedSongsManager> {
+        every { likedTrackKeys } returns MutableStateFlow(setOf("crawling|linkin park", "vid:abcdefghijk"))
+        coEvery { setLiked(any(), any()) } answers { secondArg() }
+    }
+    private val offline = mockk<LocalOfflineRepository>(relaxed = true) {
+        every { likedUrls } returns MutableStateFlow(emptySet())
+        every { isLiked(any()) } returns false
+    }
+
+    @Test
+    fun downloadedCopyOfALikedSongShowsTheHeartAndCanBeUnliked() = runTest {
+        val controller = TrackLikeController(liked, offline, mockk(relaxed = true), backgroundScope)
+        val keys = liked.likedTrackKeys.value
+        assertThat(controller.isLiked(download, keys)).isTrue()
+        assertThat(controller.isLiked(download.copy(title = "Other", videoId = "abcdefghijk"), keys)).isTrue()
+        assertThat(controller.isLiked(download.copy(title = "Other"), keys)).isFalse()
+
+        assertThat(controller.toggle(download)).isFalse()
+        coVerify { liked.setLiked(any(), false) }
+    }
+}

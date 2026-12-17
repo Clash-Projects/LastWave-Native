@@ -389,6 +389,7 @@ class PlayerViewModel @Inject constructor(
     val offlinePlaylists = localOfflineRepository.playlists
     private var customPlaylistsLoaded = false
     val likedTrackKeys = trackLikeController.likedTrackKeys
+    fun isLiked(track: PlayableTrack, likedKeys: Set<String>) = trackLikeController.isLiked(track, likedKeys)
 
     // Account controls project the same state as the heart. A second status read
     // could arrive after a tap and make the next request perform the opposite action.
