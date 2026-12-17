@@ -484,7 +484,10 @@ class SettingsViewModel @Inject constructor(
     private val scrobblerActionJobs = mutableMapOf<ExtraService, Job>()
 
     fun connectListenBrainz(token: String, server: String) = runScrobblerAction(ExtraService.LISTENBRAINZ) {
-        listenBrainzClient.connect(token, server)
+        val error = listenBrainzClient.connect(token, server)
+        // Keep the whole history on the phone, so it outlives the account.
+        if (error == null) listenBrainzHistoryImport.start(extraScrobblerPreferences.current(ExtraService.LISTENBRAINZ))
+        error
     }
 
     fun connectLibreFm(user: String, password: String, server: String) = runScrobblerAction(ExtraService.LIBREFM) {
@@ -1184,12 +1187,12 @@ class SettingsViewModel @Inject constructor(
             discoverRepository.clearRecommendationExclusions()
             podcastProgressStore.clear()
             playlistRepository.clearAll()
-            listenBrainzHistoryImport.clear()
             appContext.getSharedPreferences(com.lastwave.app.data.scrobbler.ScrobblerTasteRepository.SCROBBLER_TASTE_PREFS, android.content.Context.MODE_PRIVATE)
                 .edit().clear().apply()
             runCatching { ytAuthManager.signOut() }
             // Screen-exit authentication can still be saving; reset must win that race.
             scrobblerActionJobs.values.toList().forEach { it.join() }
+            listenBrainzHistoryImport.clear()
             ExtraService.entries.forEach { extraScrobblerPreferences.clear(it) }
             // Session last: clearing it navigates to login and can cancel this
             // scope, which used to interrupt the reset halfway through.

@@ -21,6 +21,7 @@ import com.lastwave.app.data.ytmusic.YtConnection
 import com.lastwave.app.data.ytmusic.YtSyncState
 import io.mockk.coEvery
 import io.mockk.coVerify
+import io.mockk.coVerifyOrder
 import io.mockk.every
 import io.mockk.mockk
 import io.mockk.unmockkAll
@@ -194,6 +195,12 @@ class SettingsClearAllDataTest {
         assertThat(completed).isEqualTo(0)
 
         authentication.complete(Unit)
+
+        // Connecting starts the history import; the reset must still clear it afterwards.
+        coVerifyOrder {
+            listenBrainzHistoryImport.start(any())
+            listenBrainzHistoryImport.clear()
+        }
 
         com.lastwave.app.data.scrobbler.ExtraService.entries.forEach { service ->
             coVerify(exactly = 1) { extraScrobblerPreferences.clear(service) }
