@@ -1,8 +1,5 @@
 package com.lastwave.app.playback
 
-import android.animation.Animator
-import android.animation.AnimatorListenerAdapter
-import android.animation.ValueAnimator
 import android.content.Context
 import android.content.BroadcastReceiver
 import android.content.IntentFilter
@@ -15,7 +12,6 @@ import android.os.Build
 import android.os.Environment
 import android.os.PowerManager
 import android.os.SystemClock
-import android.view.animation.LinearInterpolator
 import androidx.annotation.MainThread
 import androidx.annotation.OptIn
 import androidx.media3.common.AudioAttributes
@@ -681,7 +677,7 @@ class MusicPlayer @Inject constructor(
             context = appContext,
             audioManager = audioManager,
             isPauseOnZeroVolumeEnabled = { pauseOnZeroVolumePref && !isCasting },
-            isPlaying = { _state.value.isPlaying && pauseFadeAnimator == null },
+            isPlaying = { _state.value.isPlaying && pauseFade == null },
             onPausePlayback = { onMain { pauseTransport(animate = false, zeroVolumeInitiated = true) } },
             onResumePlayback = { resume() },
         )
@@ -709,7 +705,7 @@ class MusicPlayer @Inject constructor(
     @Volatile private var focusPauseAwaitingRecovery = false
     /** Guard so pause() inside pauseForAudioFocus doesn't drop the restore flag. */
     @Volatile private var pausingForAudioFocus = false
-    internal var pauseFadeAnimator: ValueAnimator? = null
+    internal var pauseFade: PlaybackPauseFade? = null
         private set
     /** Every ExoPlayer audio sink, so DAC routing/rate follow player rebuilds. */
     internal val audioSinks = CopyOnWriteArrayList<NativeProcessingAudioSink>()
@@ -2746,7 +2742,7 @@ class MusicPlayer @Inject constructor(
                     // stale value emitted while a newer one is pending.
                     if (appVolumePersistJob?.isActive == true) return@onMain
                     if (kotlin.math.abs(vol - appVolume) < 1e-4f && _state.value.appVolume == appVolume) return@onMain
-                    pauseFadeAnimator?.end()
+                    pauseFade?.end()
                     appVolume = vol
                     musicHapticsController.setAppVolume(vol)
                     _state.update { if (it.isCasting) it else it.copy(appVolume = vol) }
@@ -3645,7 +3641,7 @@ class MusicPlayer @Inject constructor(
             return null
         }
         val casting = isCasting
-        pauseFadeAnimator?.let { it.end(); return null }
+        pauseFade?.let { it.end(); return null }
         val resolving = resolvingMediaIds[mediaId] == playRequestGeneration.get()
         val wantedPlayback = before.isPlaying || resolving || (!casting && before.isBuffering &&
             (playbackRecoveryJob?.isActive == true || (playerDelegate.isInitialized() && player.playWhenReady &&
@@ -3686,7 +3682,7 @@ class MusicPlayer @Inject constructor(
             focusPauseAwaitingRecovery = false
         }
         if (!zeroVolumeInitiated) zeroVolumePlaybackObserver.onManualAction()
-        if (!focusInitiated && !zeroVolumeInitiated && !disconnectInitiated && pauseFadeAnimator != null) return
+        if (!focusInitiated && !zeroVolumeInitiated && !disconnectInitiated && pauseFade != null) return
         cancelPauseFade()
         val selectedMediaId = _state.value.current?.mediaIdKey()
         pausedResolutionMediaId = selectedMediaId?.takeIf { mediaId ->
@@ -3713,36 +3709,33 @@ class MusicPlayer @Inject constructor(
         if (animate && !isCasting && playerDelegate.isInitialized() && player.isPlaying) {
             val volumes = listOfNotNull(player, outgoingPlayer, currentStandby())
                 .distinct().associateWith { it.volume }
-            val animator = ValueAnimator.ofFloat(1f, 0f).apply {
-                duration = 450L
-                interpolator = LinearInterpolator()
-                addUpdateListener { animation ->
-                    val gain = animation.animatedValue as Float
+            lateinit var fade: PlaybackPauseFade
+            fade = PlaybackPauseFade(
+                scope = CoroutineScope(applicationScope.coroutineContext + Dispatchers.Main.immediate),
+                onGain = { gain ->
                     volumes.forEach { (deck, volume) -> deck.volume = volume * gain }
                     autoMixCoordinator.get().setBaseVolume(appVolume * gain)
-                }
-                addListener(object : AnimatorListenerAdapter() {
-                    override fun onAnimationEnd(animation: Animator) {
-                        if (pauseFadeAnimator === animation) {
-                            pauseFadeAnimator = null
-                            completePause()
-                        }
-                        volumes.forEach { (deck, volume) -> runCatching { deck.volume = volume } }
-                        autoMixCoordinator.get().setBaseVolume(appVolume)
+                },
+                onEnd = { completed ->
+                    if (completed && pauseFade === fade) {
+                        pauseFade = null
+                        completePause()
                     }
-                })
-            }
-            pauseFadeAnimator = animator
-            animator.start()
+                    volumes.forEach { (deck, volume) -> runCatching { deck.volume = volume } }
+                    autoMixCoordinator.get().setBaseVolume(appVolume)
+                },
+            )
+            pauseFade = fade
+            fade.start()
         } else {
             completePause()
         }
     }
 
     private fun cancelPauseFade() {
-        val animator = pauseFadeAnimator
-        pauseFadeAnimator = null
-        animator?.cancel()
+        val fade = pauseFade
+        pauseFade = null
+        fade?.cancel()
     }
 
     internal fun onTransportAction() = onMain {
@@ -3795,7 +3788,7 @@ class MusicPlayer @Inject constructor(
         val playing = _state.value.isPlaying ||
             (playerDelegate.isInitialized() && player.playWhenReady)
         // A manual pause already fading out must not resume after an interruption.
-        focusPauseAwaitingRecovery = autoRestore && pauseFadeAnimator == null &&
+        focusPauseAwaitingRecovery = autoRestore && pauseFade == null &&
             (playing || focusPauseAwaitingRecovery)
         if (playing) pauseTransport(animate = false, focusInitiated = true)
     }
@@ -3820,7 +3813,7 @@ class MusicPlayer @Inject constructor(
             castPlayback?.setVolume(clamped)
             return@onMain
         }
-        pauseFadeAnimator?.end()
+        pauseFade?.end()
         appVolume = clamped
         musicHapticsController.setAppVolume(clamped)
         _state.update { it.copy(appVolume = clamped) }
@@ -3841,7 +3834,7 @@ class MusicPlayer @Inject constructor(
     }
 
     fun togglePlayPause() = onMain {
-        if (pauseFadeAnimator != null) {
+        if (pauseFade != null) {
             resume()
             return@onMain
         }
