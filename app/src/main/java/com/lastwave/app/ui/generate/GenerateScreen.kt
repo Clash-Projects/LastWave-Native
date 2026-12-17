@@ -372,7 +372,7 @@ private fun SimilarTrackSeedOptions(state: GenerateUiState, viewModel: GenerateV
     if (state.seedTrackResults.isNotEmpty()) {
         Column(Modifier.height(160.dp)) {
             LazyColumn {
-                itemsIndexed(state.seedTrackResults, key = { index, t -> "${t.key}_$index" }) { _, t ->
+                itemsIndexed(state.seedTrackResults, key = { index, t -> "${t.key}_$index" }, contentType = { _, _ -> "seedTrack" }) { _, t ->
                     TextButton(
                         onClick = { viewModel.pickSeedTrack(t) },
                         modifier = Modifier.fillMaxWidth().animateItem(),
@@ -406,7 +406,7 @@ private fun SimilarArtistSeedOptions(state: GenerateUiState, viewModel: Generate
     if (state.seedArtistResults.isNotEmpty()) {
         Column(Modifier.height(160.dp)) {
             LazyColumn {
-                itemsIndexed(state.seedArtistResults, key = { index, name -> "${name}_$index" }) { _, name ->
+                itemsIndexed(state.seedArtistResults, key = { index, name -> "${name}_$index" }, contentType = { _, _ -> "seedArtist" }) { _, name ->
                     TextButton(
                         onClick = { viewModel.pickSeedArtist(name) },
                         modifier = Modifier.fillMaxWidth().animateItem(),
