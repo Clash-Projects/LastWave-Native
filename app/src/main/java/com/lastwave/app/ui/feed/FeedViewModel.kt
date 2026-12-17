@@ -26,6 +26,7 @@ import com.lastwave.app.data.music.YouTubeMusicTrack
 import com.lastwave.app.data.music.YouTubePlaylistSummary
 import com.lastwave.app.playback.MusicPlayer
 import com.lastwave.app.playback.PlayableTrack
+import com.lastwave.app.playback.queueKey
 import com.lastwave.app.playback.toPlayableTrack
 import com.lastwave.app.data.music.toPlayableTrack
 import com.lastwave.app.data.recommend.RecommendationRepository
@@ -764,7 +765,7 @@ class FeedViewModel @Inject constructor(
 
     private fun enqueuePlayableTracks(playable: List<PlayableTrack>) {
         if (playable.isEmpty()) return
-        musicPlayer.playNext(playable)
+        musicPlayer.addToQueue(playable.distinctBy(PlayableTrack::queueKey))
         android.os.Handler(android.os.Looper.getMainLooper()).post {
             android.widget.Toast.makeText(
                 appContext,

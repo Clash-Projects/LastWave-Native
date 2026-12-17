@@ -182,38 +182,6 @@ internal fun MusicPlayer.appendToQueueEnd(items: List<MediaItem>) {
     }
 
     /**
-     * Under shuffle, an inserted timeline item lands at a random permutation
-     * spot â€” "Play next" wouldn't play next and "Add to queue" wouldn't play
-     * last. Splice [index] into the live shuffle permutation instead:
-     * [last] = false puts it directly after the current track, true appends
-     * it at the end of the play order. Main thread only.
-     */
-    @MainThread
-internal fun MusicPlayer.placeInsertedIndexInShuffleOrder(index: Int, last: Boolean) {
-        if (!player.shuffleModeEnabled) return
-        val timeline = player.currentTimeline
-        if (timeline.isEmpty || index !in 0 until player.mediaItemCount) return
-        val order = mutableListOf<Int>()
-        var cursor = timeline.getFirstWindowIndex(true)
-        var guard = 0
-        while (cursor != C.INDEX_UNSET && guard++ < player.mediaItemCount + 1) {
-            order.add(cursor)
-            cursor = timeline.getNextWindowIndex(cursor, Player.REPEAT_MODE_OFF, true)
-        }
-        if (index !in order) return
-        order.remove(index)
-        val currentIndex = player.currentMediaItemIndex
-        val currentPos = order.indexOf(currentIndex)
-        if (last || currentPos == -1) {
-            order.add(index)
-        } else {
-            val at = (currentPos + 1).coerceIn(0, order.size)
-            order.add(at, index)
-        }
-        player.setShuffleOrder(DefaultShuffleOrder(order.toIntArray(), Random.nextLong()))
-    }
-
-    /**
      * In ExoPlayer, replaceMediaItem() internally removes and re-inserts the
      * item into ShuffleOrder at a completely random position (using
      * DefaultShuffleOrder.cloneAndInsert). This scrambles the upcoming order,
@@ -895,4 +863,23 @@ internal fun playOrderWithInsertedNext(order: List<Int>, currentIndex: Int, inse
     val afterCurrent = (shifted.indexOf(current) + 1).coerceAtLeast(0)
     shifted.addAll(afterCurrent, (insertionIndex until insertionIndex + count).toList())
     return shifted
+}
+
+/** Follow playback order so shuffled album tracks resume after the user's picks. */
+internal fun manualQueueAnchor(
+    currentIndex: Int,
+    order: List<Int>,
+    playNext: Boolean,
+    isManual: (Int) -> Boolean,
+): Int {
+    if (playNext || currentIndex < 0) return currentIndex
+    var anchor = currentIndex
+    val currentPosition = order.indexOf(currentIndex)
+    if (currentPosition < 0) return anchor
+    for (position in currentPosition + 1 until order.size) {
+        val index = order[position]
+        if (!isManual(index)) break
+        anchor = index
+    }
+    return anchor
 }

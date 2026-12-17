@@ -3410,68 +3410,54 @@ class MusicPlayer @Inject constructor(
 
     fun playNext(track: PlayableTrack) = playNext(listOf(track))
 
-    fun playNext(tracks: List<PlayableTrack>) = onMain {
-        val fresh = tracks.distinctBy(PlayableTrack::queueKey).map { it.withYoutubeArtwork() }
-        if (fresh.isEmpty()) return@onMain
+    fun playNext(tracks: List<PlayableTrack>) =
+        insertQueuedTracks(tracks.distinctBy(PlayableTrack::queueKey), playNext = true)
+
+    fun addToQueue(track: PlayableTrack) = addToQueue(listOf(track))
+
+    fun addToQueue(tracks: List<PlayableTrack>) = insertQueuedTracks(tracks, playNext = false)
+
+    private fun insertQueuedTracks(tracks: List<PlayableTrack>, playNext: Boolean) = onMain {
+        if (tracks.isEmpty()) return@onMain
+        val fresh = tracks.map { it.withYoutubeArtwork().copy(manuallyQueued = true) }
         if (isCasting) {
             _state.update { snapshot ->
                 val queue = snapshot.queue.toMutableList()
-                queue.addAll((snapshot.currentIndex + 1).coerceIn(0, queue.size), fresh)
+                val anchor = manualQueueAnchor(snapshot.currentIndex, queue.indices.toList(), playNext) {
+                    queue[it].manuallyQueued
+                }
+                queue.addAll((anchor + 1).coerceIn(0, queue.size), fresh)
                 snapshot.copy(queue = queue)
             }
             persistPlaybackSession()
             return@onMain
         }
+
         val wasEnded = player.playbackState == Player.STATE_ENDED
         val wasEmpty = player.mediaItemCount == 0
-        val currentIndex = player.currentMediaItemIndex
-        val index = (currentIndex + 1).coerceIn(0, player.mediaItemCount)
-        val order = if (player.shuffleModeEnabled) currentPlayOrder() else emptyList()
+        val currentIndex = if (wasEmpty) -1 else player.currentMediaItemIndex
+        val order = currentPlayOrder()
+        val anchor = manualQueueAnchor(currentIndex, order, playNext) {
+            player.getMediaItemAt(it).mediaMetadata.extras?.getBoolean("manuallyQueued") == true
+        }
+        val index = (anchor + 1).coerceIn(0, player.mediaItemCount)
         player.addMediaItems(index, fresh.map { it.toMediaItem() })
-        if (order.isNotEmpty()) {
+        if (player.shuffleModeEnabled) {
             player.setShuffleOrder(DefaultShuffleOrder(
-                playOrderWithInsertedNext(order, currentIndex, index, fresh.size).toIntArray(),
+                playOrderWithInsertedNext(order, anchor, index, fresh.size).toIntArray(),
                 Random.nextLong(),
             ))
         }
         refresh(player)
         enrichUpcomingQueue(currentIndex.coerceAtLeast(0))
-        preloadNextTrack(index, player.getMediaItemAt(index).toPlayableTrack())
         if (wasEmpty || wasEnded) {
             player.seekToDefaultPosition(index)
             player.prepare()
             player.play()
+        } else if (anchor == currentIndex) {
+            preloadNextTrack(index, player.getMediaItemAt(index).toPlayableTrack())
         }
         persistPlaybackSession()
-    }
-
-    fun addToQueue(track: PlayableTrack) = onMain {
-        val enriched = track.withYoutubeArtwork()
-        if (isCasting) {
-            _state.update { it.copy(queue = it.queue + enriched) }
-            persistPlaybackSession()
-        } else {
-            val wasEnded = player.playbackState == Player.STATE_ENDED
-            val wasEmpty = player.mediaItemCount == 0
-            val previousCount = player.mediaItemCount
-            player.addMediaItem(enriched.toMediaItem())
-            // Under shuffle the append lands at a random permutation
-            // spot; pin it at the end of the actual play order.
-            placeInsertedIndexInShuffleOrder(player.mediaItemCount - 1, last = true)
-            refresh(player)
-            val currentIndex = player.currentMediaItemIndex
-            enrichUpcomingQueue(currentIndex.coerceAtLeast(0))
-            val nextIndex = if (player.shuffleModeEnabled) player.nextMediaItemIndex else currentIndex + 1
-            if (nextIndex == player.mediaItemCount - 1) {
-                preloadNextTrack(nextIndex, player.getMediaItemAt(nextIndex).toPlayableTrack())
-            }
-            if (wasEmpty || (wasEnded && currentIndex >= previousCount - 1)) {
-                player.seekToDefaultPosition(previousCount)
-                player.prepare()
-                player.play()
-            }
-            persistPlaybackSession()
-        }
     }
 
     /** Appends multiple tracks to the active queue without stopping or restarting current playback. */
@@ -10165,6 +10151,7 @@ internal fun PlayableTrack.toMediaItem(resolved: MusicPlayer.ResolvedStream? = n
                         if (d != null && d > 0L) putLong("durationMs", d)
                         internalTrackId?.takeIf { it.isNotBlank() }?.let { putString("internalTrackId", it) }
                         resolved?.sourceName?.takeIf { it.isNotBlank() }?.let { putString("sourceName", it) }
+                        if (manuallyQueued) putBoolean("manuallyQueued", true)
                         putString("mediaType", mediaType.name)
                         showId?.takeIf { it.isNotBlank() }?.let { putString("showId", it) }
                     }
@@ -10254,6 +10241,7 @@ internal fun MediaItem.toPlayableTrack(): PlayableTrack {
         durationMs = dur,
         mediaType = mediaType,
         showId = mediaMetadata.extras?.getString("showId"),
+        manuallyQueued = mediaMetadata.extras?.getBoolean("manuallyQueued") == true,
         trackNumber = mediaMetadata.trackNumber ?: mediaMetadata.extras?.getInt("trackNumber")?.takeIf { it > 0 },
     )
 }
