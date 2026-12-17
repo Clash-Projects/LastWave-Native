@@ -50,6 +50,11 @@ fun ExpressiveInlineLoadingIndicator(
     size: Dp = 22.dp,
     @Suppress("UNUSED_PARAMETER") strokeWidth: Dp = 2.5.dp,
 ) {
+    // Hidden but still composed (e.g. the mini player under the full player): keep the space, stop the loop.
+    if (!LocalAmbientAnimationsActive.current) {
+        Spacer(modifier.size(size))
+        return
+    }
     LoadingIndicator(
         modifier = modifier.size(size),
         color = color,

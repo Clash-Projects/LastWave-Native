@@ -188,6 +188,7 @@ private fun PodcastsContent(
                 itemsIndexed(
                     items = state.searchResults,
                     key = { index, episode -> "search:${episode.videoId}:$index" },
+                    contentType = { _, _ -> "episode" },
                 ) { index, episode ->
                     PodcastEpisodeRow(
                         episode = episode,
@@ -254,7 +255,7 @@ private fun PodcastsContent(
                 }
             }
         } else {
-            items(state.shelves, key = { it.title }) { shelf ->
+            items(state.shelves, key = { it.title }, contentType = { "shelf" }) { shelf ->
                 PodcastShelfSection(
                     shelf = shelf,
                     onOpenShow = onOpenShow,

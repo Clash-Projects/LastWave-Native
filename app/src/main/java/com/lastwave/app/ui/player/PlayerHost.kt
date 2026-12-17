@@ -609,7 +609,9 @@ fun PlayerHost(
                     }
                     .background(Color.Black),
             )
-            if (miniPlayerInUse && showMiniPlayer) {
+            // Kept composed and only left unplaced past the fade-out point: removing it there
+            // rebuilt the whole mini player (glass, artwork) halfway through every close.
+            if (miniPlayerInUse) com.lastwave.app.ui.common.AmbientAnimationsGate(visible = { showMiniPlayer }) {
                 MiniPlayer(
                     state = state,
                     progressState = viewModel.miniProgressState,
@@ -637,7 +639,13 @@ fun PlayerHost(
                             // Follow the morphing card's top edge as it rises.
                             translationY = -(miniCardBounds?.top ?: 0f) * p
                         }
-                        .dockBesidePill(miniBottomPadding, chromeCollapse.progress),
+                        .dockBesidePill(miniBottomPadding, chromeCollapse.progress)
+                        .layout { measurable, constraints ->
+                            val placeable = measurable.measure(constraints)
+                            layout(placeable.width, placeable.height) {
+                                if (showMiniPlayer) placeable.place(0, 0)
+                            }
+                        },
                 )
             }
 
@@ -735,16 +743,16 @@ fun PlayerHost(
                 }
             }
 
-            if (showBottomNav) {
+            com.lastwave.app.ui.common.AmbientAnimationsGate(visible = { showBottomNav }) {
                 Box(
                     Modifier
                         .fillMaxSize()
-                        // Kept composed off Home and only left unplaced: rebuilding the bar was
-                        // most of the work in the first frame back.
+                        // Kept composed off Home and under the open player, only left unplaced:
+                        // rebuilding the bar was most of the work in the first frame back.
                         .layout { measurable, constraints ->
                             val placeable = measurable.measure(constraints)
                             layout(placeable.width, placeable.height) {
-                                if (hasBottomNavigation) placeable.place(0, 0)
+                                if (hasBottomNavigation && showBottomNav) placeable.place(0, 0)
                             }
                         }
                         .graphicsLayer {
@@ -872,96 +880,4 @@ internal fun ExpandedPlayer(
         onSelectLyricsProvider = viewModel::selectLyricsProvider,
         onTryAnotherLyricsSource = viewModel::tryAnotherLyricsSource,
     )
-}
-
-@Composable
-internal fun PlayerArtwork(
-    track: PlayableTrack,
-    modifier: Modifier,
-    corner: androidx.compose.ui.unit.Dp,
-    decodeSizePx: Int? = null,
-    canvas: com.lastwave.app.data.canvas.CanvasArtwork? = null,
-    isPlaying: Boolean = false,
-    pausedForTransition: Boolean = false,
-    transformations: List<coil.transform.Transformation> = emptyList(),
-    onAspectRatioChanged: (Float) -> Unit = {},
-) {
-    // The sleeve cover and its canvas are stacked in the same bounds: the
-    // cover is the placeholder while the video loads, then hands the pixels
-    // over as the canvas's own alpha climbs. Without this the static art
-    // stays at full opacity underneath the video and shows through wherever
-    // the canvas is transparent.
-    var sleeveCover by remember(canvas) { mutableFloatStateOf(0f) }
-    Box(modifier.clip(RoundedCornerShape(corner)).background(MaterialTheme.colorScheme.surfaceContainerHighest), contentAlignment = Alignment.Center) {
-        ArtworkImage(
-            name = track.title,
-            artist = track.artist,
-            embeddedUrl = track.artworkUrl,
-            fallbackIcon = Icons.Rounded.MusicNote,
-            modifier = Modifier
-                .fillMaxSize()
-                .graphicsLayer {
-                    alpha =
-                        if (sleeveCover >= 0.95f) 0f else (1f - sleeveCover).coerceIn(0f, 1f)
-                },
-            decodeSizePx = decodeSizePx,
-            transformations = transformations,
-        )
-        if (canvas != null) {
-            CanvasArtworkPlayer(
-                canvas = canvas,
-                isPlaying = isPlaying,
-                pausedForTransition = pausedForTransition,
-                onAspectRatioChanged = onAspectRatioChanged,
-                onCoverChanged = { sleeveCover = it },
-                contentMode = CanvasContentMode.CROP,
-                modifier = Modifier.fillMaxSize(),
-            )
-        }
-    }
-}
-
-/** True for files copied by the Local songs importer (app-private storage). */
-internal fun PlayableTrack.isImportedLocalFile(): Boolean =
-    com.lastwave.app.data.generate.LocalAudioFormats.importedPathOrNull(playbackUrl) != null
-
-// -- Player open/close presentation (PixelMusic-style bottom sheet transition) ---
-
-internal val PlayerSheetOpenSpec = spring<Float>(
-    dampingRatio = 0.88f,
-    stiffness = 110f,
-    visibilityThreshold = 0.001f,
-)
-internal val PlayerSheetCloseSpec = spring<Float>(
-    dampingRatio = 0.92f,
-    stiffness = 95f,
-    visibilityThreshold = 0.001f,
-)
-
-/** Top corner radius of the sliding sheet in collapsed/transit state. */
-internal val PLAYER_SHEET_CORNER_RADIUS = 28.dp
-
-/**
- * Outline for the morphing player card: a rounded rect spanning [left]..[right]
- * horizontally and 0..[height] vertically (layer is already translated to the card top).
- */
-internal data class PlayerMorphShape(
-    val left: Float,
-    val right: Float,
-    val height: Float,
-    val radius: Float,
-) : Shape {
-    override fun createOutline(
-        size: Size,
-        layoutDirection: androidx.compose.ui.unit.LayoutDirection,
-        density: androidx.compose.ui.unit.Density,
-    ): Outline {
-        val rect = androidx.compose.ui.geometry.Rect(left, 0f, right, height.coerceAtLeast(0f))
-        val r = radius.coerceIn(0f, rect.minDimension / 2f)
-        return if (r <= 0.5f) {
-            Outline.Rectangle(rect)
-        } else {
-            Outline.Rounded(androidx.compose.ui.geometry.RoundRect(rect, CornerRadius(r, r)))
-        }
-    }
 }

@@ -11,13 +11,13 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.BlurredEdgeTreatment
-import androidx.compose.ui.draw.blur
 import androidx.compose.ui.draw.drawWithContent
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.BlurEffect
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Shadow
+import androidx.compose.ui.graphics.TileMode
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalLayoutDirection
@@ -222,13 +222,18 @@ private fun LyricLetterGlow(
     val glowStyle = remember(style, supportsBlur, color, shadowRadius, alpha) {
         if (supportsBlur) style else style.copy(shadow = Shadow(color.copy(alpha = alpha), Offset.Zero, shadowRadius))
     }
+    // Same blur Modifier.blur(radius, Unbounded) applied, but only while the glow draws: idle rows
+    // draw nothing here, yet an always-on effect still cost every visible row its blur passes.
+    val blurEffect = remember(shadowRadius) {
+        if (shadowRadius > 0f) BlurEffect(shadowRadius, shadowRadius, TileMode.Decal) else null
+    }
     Text(
         text = vocal.text,
         style = glowStyle,
         color = if (supportsBlur) color.copy(alpha = alpha) else Color.Transparent,
         textAlign = textAlign,
         modifier = Modifier.fillMaxWidth().clearAndSetSemantics { }
-            .blur(radius, BlurredEdgeTreatment.Unbounded)
+            .graphicsLayer { renderEffect = if (activation() > 0f) blurEffect else null }
             .then(if (persistentGlow) Modifier.graphicsLayer { this.alpha = activation() } else Modifier)
             .drawWithContent {
                 val strength = activation()
