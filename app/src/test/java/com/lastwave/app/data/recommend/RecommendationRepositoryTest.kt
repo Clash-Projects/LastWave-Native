@@ -259,4 +259,29 @@ class RecommendationRepositoryTest {
         assertThat(repo.radioFor("seed", "Song", "Artist", null).continuationToken).isEqualTo("next")
         assertThat(repo.radioFor("seed", "Song", "Artist", null).tracks).containsExactly(youtubeTrack1)
     }
+
+    @Test
+    fun slowYouTubeFallback_returnsReadySpotifyTracksWithinBudget() = runTest {
+        val repo = repository(RecommendationSource.SPOTIFY, connected = true)
+        coEvery { spotify.recommendationsFor(any(), any(), any(), any()) } coAnswers {
+            delay(1_500)
+            listOf(SpotifyWebSearchResponse.TracksContainer.TrackItem(id = "sp1", name = "Song 1"))
+        }
+        coEvery { innerTube.findBestMatchOrNull("Song 1", any(), any(), any()) } returns youtubeTrack1
+        coEvery { relatedGraph.relatedFor("seed", limit = 30, prefetchStreams = false) } coAnswers {
+            delay(5_000)
+            listOf(youtubeTrackFallback)
+        }
+
+        val result = repo.relatedFor(
+            seedVideoId = "seed",
+            title = "Song",
+            artist = "Artist",
+            limit = 30,
+            maxWaitMs = 2_000,
+            totalWaitMs = 2_750,
+        )
+
+        assertThat(result).containsExactly(youtubeTrack1)
+    }
 }

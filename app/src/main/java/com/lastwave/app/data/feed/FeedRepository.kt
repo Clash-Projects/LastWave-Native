@@ -373,6 +373,7 @@ class FeedRepository @Inject constructor(
                             durationSeconds = seed.durationSeconds,
                             // This row is dropped when it takes over 3 seconds.
                             maxWaitMs = 2_000L,
+                            totalWaitMs = 2_750L,
                         )
                     } catch (_: Exception) {
                         ensureActive()

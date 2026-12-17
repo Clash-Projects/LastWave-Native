@@ -38,7 +38,7 @@ class RecommendationRepository @Inject constructor(
 
     private val stations = ConcurrentHashMap<String, Station>()
 
-    /** Spotify's picks that were ready within [maxWaitMs], filled up to [limit] from YouTube Music. */
+    /** Spotify's picks that were ready within [maxWaitMs], filled up to [limit] from YouTube Music within [totalWaitMs]. */
     suspend fun relatedFor(
         seedVideoId: String?,
         title: String,
@@ -46,10 +46,16 @@ class RecommendationRepository @Inject constructor(
         limit: Int = 20,
         durationSeconds: Int? = null,
         maxWaitMs: Long = SPOTIFY_WAIT_MS,
+        totalWaitMs: Long = maxWaitMs + FALLBACK_WAIT_MS,
     ): List<YouTubeMusicTrack> {
-        val spotify = spotifyTracks(seedVideoId, title, artist, durationSeconds, maxWaitMs).take(limit)
-        if (spotify.size >= limit || seedVideoId.isNullOrBlank()) return spotify
-        return (spotify + relatedGraph.relatedFor(seedVideoId, limit)).distinctBy { it.videoId }.take(limit)
+        var spotify: List<YouTubeMusicTrack> = emptyList()
+        val filled = withTimeoutOrNull(totalWaitMs) {
+            spotify = spotifyTracks(seedVideoId, title, artist, durationSeconds, minOf(maxWaitMs, totalWaitMs)).take(limit)
+            if (spotify.size >= limit || seedVideoId.isNullOrBlank()) return@withTimeoutOrNull spotify
+            val youtube = orNull { relatedGraph.relatedFor(seedVideoId, limit) }.orEmpty()
+            (spotify + youtube).distinctBy { it.videoId }.take(limit)
+        }
+        return filled ?: spotify
     }
 
     /** The player's radio: Spotify's picks when there are any, else YouTube Music's own radio. */
@@ -130,6 +136,7 @@ class RecommendationRepository @Inject constructor(
     private companion object {
         const val TAG = "RecommendationRepository"
         const val SPOTIFY_WAIT_MS = 10_000L
+        const val FALLBACK_WAIT_MS = 2_000L
         const val STATION_TTL_MS = 60 * 60 * 1000L
         const val STATION_SIZE = 30
         const val MAX_STATIONS = 100
