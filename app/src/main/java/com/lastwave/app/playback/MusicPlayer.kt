@@ -4627,7 +4627,9 @@ class MusicPlayer @Inject constructor(
             persistPlaybackSession()
         }
         if (clearSession) resumeAfterStopPositionMs = null
-        appContext.stopService(Intent(appContext, MusicPlaybackService::class.java))
+        // Stopping before the service has called startForeground() crashes the app, so let it start first.
+        if (foregroundStartPending) stopServiceOnceStarted = true
+        else appContext.stopService(Intent(appContext, MusicPlaybackService::class.java))
     }
     fun removeQueueItem(index: Int) = onMain {
         if (isCasting) {
@@ -9696,7 +9698,20 @@ class MusicPlayer @Inject constructor(
         }
     }
 
+    /** True from startForegroundService() until the service has called startForeground(). */
+    @Volatile internal var foregroundStartPending = false
+        private set
+    @Volatile private var stopServiceOnceStarted = false
+
+    /** Called by the service once promoted. Returns true when playback was stopped while it was starting. */
+    internal fun onForegroundServiceStarted(): Boolean {
+        foregroundStartPending = false
+        return stopServiceOnceStarted.also { stopServiceOnceStarted = false }
+    }
+
     internal fun ensureForegroundService() {
+        stopServiceOnceStarted = false
+        foregroundStartPending = true
         val intent = Intent(appContext, MusicPlaybackService::class.java)
         // Background-start restrictions (Android 12+) can reject this when
         // playback is triggered from widget/tile paths â€” that must never take
@@ -9705,6 +9720,7 @@ class MusicPlayer @Inject constructor(
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) appContext.startForegroundService(intent)
             else appContext.startService(intent)
         }.onFailure {
+            foregroundStartPending = false
             android.util.Log.w("MusicPlayer", "Foreground service start rejected", it)
         }
     }

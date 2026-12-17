@@ -1215,6 +1215,7 @@
     <string name="set_cat_about">About &amp; System</string>
     <string name="set_cat_about_sub">App language, Updates, Community, Diagnostics, Source code</string>
     <string name="set_dlq_suffix">Lossless &amp; YouTube</string>
+    <string name="battery_restricted_warning">Music will stop in the background. Set App info → Battery to Unrestricted.</string>
     <string name="set_battery_restricted">Restricted • Tap to exempt from Samsung Device Care / sleeping apps</string>
     <string name="set_clarity_bypass">Clarity Spatial Bypass</string>
     <string name="set_lyrics_offset_title">Lyrics sync offset</string>

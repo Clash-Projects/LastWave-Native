@@ -76,6 +76,7 @@ open class MainShellActivity : androidx.fragment.app.FragmentActivity() {
                 runCatching { trackDownloadManager.get().restoreDownloadsAfterReinstall() }
             }
         }
+        com.lastwave.app.util.BatteryOptimizationHelper.requestUnrestrictedOnce(this)
     }
 
     private val notificationPermission = registerForActivityResult(ActivityResultContracts.RequestPermission()) {
@@ -432,13 +433,17 @@ open class MainShellActivity : androidx.fragment.app.FragmentActivity() {
         if (hasPromptedAudioThisSession) return
         hasPromptedAudioThisSession = true
 
-        if (com.lastwave.app.data.download.TrackDownloadManager.isDownloadsScanned(this)) return
+        if (com.lastwave.app.data.download.TrackDownloadManager.isDownloadsScanned(this)) {
+            com.lastwave.app.util.BatteryOptimizationHelper.requestUnrestrictedOnce(this)
+            return
+        }
 
         val requiredPermission = com.lastwave.app.data.download.TrackDownloadManager.getRequiredAudioPermission()
         if (checkSelfPermission(requiredPermission) == PackageManager.PERMISSION_GRANTED) {
             lifecycleScope.launch(Dispatchers.IO) {
                 runCatching { trackDownloadManager.get().restoreDownloadsAfterReinstall() }
             }
+            com.lastwave.app.util.BatteryOptimizationHelper.requestUnrestrictedOnce(this)
             return
         }
 
@@ -446,6 +451,7 @@ open class MainShellActivity : androidx.fragment.app.FragmentActivity() {
             audioPermissionLauncher.launch(requiredPermission)
         }.onFailure {
             android.util.Log.w(STARTUP_TAG, "Audio permission request skipped", it)
+            com.lastwave.app.util.BatteryOptimizationHelper.requestUnrestrictedOnce(this)
         }
     }
 

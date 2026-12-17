@@ -804,6 +804,16 @@ class MusicPlaybackService : MediaBrowserServiceCompat() {
             false,
         ) == true
         val promoted = promoteForPlayback(forceForeground = true)
+        if (musicPlayer.onForegroundServiceStarted() && intent?.action == null) {
+            stopSelf(startId)
+            return START_NOT_STICKY
+        }
+        if (intent?.action == null && !backgroundWarningShown &&
+            com.lastwave.app.util.BatteryOptimizationHelper.isBackgroundRestricted(this)
+        ) {
+            backgroundWarningShown = true
+            android.widget.Toast.makeText(this, R.string.battery_restricted_warning, android.widget.Toast.LENGTH_LONG).show()
+        }
         if (!promoted && intent?.action == null) return START_NOT_STICKY
         when (intent?.action) {
             Intent.ACTION_MEDIA_BUTTON -> {
@@ -893,7 +903,9 @@ class MusicPlaybackService : MediaBrowserServiceCompat() {
             discordPresenceManager.clearOnRemoval()
         }
         val playerState = musicPlayer.state.value
-        if (playerState.isPlaying || playerState.isBuffering) {
+        if (musicPlayer.foregroundStartPending) {
+            // A new play request is already starting the next service; keep its playback.
+        } else if (playerState.isPlaying || playerState.isBuffering) {
             musicPlayer.stopAndClear(clearSession = false)
         } else {
             musicPlayer.releaseExclusiveUsbOnServiceDestroy()
@@ -939,6 +951,8 @@ class MusicPlaybackService : MediaBrowserServiceCompat() {
 
 
     internal companion object {
+        /** Once per app launch, so it does not repeat on every song. */
+        private var backgroundWarningShown = false
         private val activeServiceGen = java.util.concurrent.atomic.AtomicLong(0L)
         private val legacyBroadcastExecutor = java.util.concurrent.Executors.newSingleThreadExecutor { runnable ->
             Thread(runnable, "LastWave-LegacyBroadcast").apply { isDaemon = true }
