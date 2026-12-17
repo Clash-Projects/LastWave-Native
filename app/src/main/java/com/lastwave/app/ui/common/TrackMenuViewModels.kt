@@ -1,25 +1,20 @@
 package com.lastwave.app.ui.common
 
-import android.widget.Toast
 
 
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 
-import android.content.Context
 import android.content.Intent
 import androidx.compose.foundation.layout.size
-import androidx.compose.material.icons.rounded.Download
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.draw.clip
 import com.lastwave.app.R
 import com.lastwave.app.data.local.DOWNLOAD_QUALITY_SELECT_AT_DOWNLOAD_TIME
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.lastwave.app.playback.toPlayableTrack
-import com.lastwave.app.playback.MusicPlayer
 import com.lastwave.app.ui.navigation.ArtistAlbumNavigator
 import dagger.hilt.android.lifecycle.HiltViewModel
 import javax.inject.Inject

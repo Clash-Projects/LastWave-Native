@@ -66,7 +66,6 @@ import androidx.compose.material3.NavigationBarItem
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.graphics.graphicsLayer
-import com.lastwave.app.ui.theme.liquidGlass
 import com.lastwave.app.ui.common.ExpressiveMotion
 import com.lastwave.app.ui.player.LocalMiniPlayerScrollClearance
 import androidx.compose.foundation.shape.CornerBasedShape

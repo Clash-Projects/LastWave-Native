@@ -3,7 +3,6 @@ package com.lastwave.app.ui.player
 import android.os.SystemClock
 import androidx.compose.foundation.BorderStroke
 import android.view.TextureView
-import androidx.compose.foundation.layout.only
 import androidx.compose.material.icons.rounded.MusicNote
 import androidx.compose.material.icons.rounded.SmartDisplay
 import androidx.annotation.OptIn
@@ -28,7 +27,6 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.geometry.Offset
 import androidx.compose.ui.input.pointer.pointerInput

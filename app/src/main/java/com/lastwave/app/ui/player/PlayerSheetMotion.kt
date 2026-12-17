@@ -5,15 +5,10 @@ package com.lastwave.app.ui.player
 import androidx.compose.animation.core.spring
 import androidx.compose.ui.graphics.Shape
 import androidx.compose.ui.graphics.Outline
-import androidx.compose.ui.layout.layout
 import androidx.compose.ui.geometry.CornerRadius
 import androidx.compose.ui.geometry.Size
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.size
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.unit.LayoutDirection
 import androidx.compose.ui.unit.dp
 
 internal val PlayerSheetOpenSpec = spring<Float>(

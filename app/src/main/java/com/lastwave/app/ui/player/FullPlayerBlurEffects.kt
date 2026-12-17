@@ -4,16 +4,8 @@ package com.lastwave.app.ui.player
 
 
 import android.os.Build
-import androidx.compose.ui.draw.blur
-import androidx.compose.ui.layout.layout
-import androidx.compose.foundation.layout.ExperimentalLayoutApi
-import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.only
-import androidx.compose.foundation.layout.offset
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.setValue
-import androidx.compose.ui.graphics.BlendMode
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asComposeRenderEffect
 
 /** Blurs only the [top, bottom] band, feathered inside its edges, over the
