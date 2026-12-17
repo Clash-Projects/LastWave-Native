@@ -1442,6 +1442,15 @@
     <string name="signal_verdict_direct_eq">Android keverő megkerülve. Az LastWave alkalmazza az AutoEQ korrekciót, majd a minták egyenesen a HAL-ba kerülnek.</string>
     <string name="signal_direct_eq">DIRECT + EQ</string>
     <!-- Recommendations -->
+    <string name="settings_section_recommendations">Ajánlások</string>
+    <string name="settings_recommendations_title">Ajánló szolgáltató</string>
+    <string name="settings_recommendations_sub_disconnected">YouTube Music • Csatlakoztassa az Spotify-et az Spotify maghoz</string>
+    <string name="settings_recommendations_dialog_desc">Kiválasztja a Home, a rádió, a Discover és a mixek mögé tartozó számokat. A lejátszás mindkét esetben YouTube Music-en marad.</string>
+    <string name="settings_recommendations_connect_first">Először csatlakoztassa az Spotify-et</string>
+    <string name="recommendation_source_yt_music">YouTube Music</string>
+    <string name="recommendation_source_yt_music_sub">YouTube Music vetőgép</string>
+    <string name="recommendation_source_spotify">Spotify</string>
+    <string name="recommendation_source_spotify_sub">Spotify által oltva, YouTube Music-ről játszott</string>
     <string name="toast_spotify_connect_first">Először csatlakoztassa az Spotify-et</string>
     <string name="toast_spotify_disconnected">Spotify fiók leválasztva</string>
     <string name="settings_spotify_live_playlists_title">Élő szinkron lejátszási listák</string>

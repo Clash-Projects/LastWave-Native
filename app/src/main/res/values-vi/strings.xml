@@ -1441,6 +1441,15 @@
     <string name="signal_verdict_direct_eq">Đã bỏ qua bộ trộn Android. LastWave áp dụng hiệu chỉnh AutoEQ của bạn, sau đó mẫu âm đi thẳng đến HAL.</string>
     <string name="signal_direct_eq">TRỰC TIẾP + EQ</string>
     <!-- Recommendations -->
+    <string name="settings_section_recommendations">Đề xuất</string>
+    <string name="settings_recommendations_title">Nguồn đề xuất</string>
+    <string name="settings_recommendations_sub_disconnected">YouTube Music • Kết nối Spotify để lấy gợi ý từ Spotify</string>
+    <string name="settings_recommendations_dialog_desc">Chọn các bài hát cho Trang chủ, radio, Khám phá và mix. Dù chọn nguồn nào, nhạc vẫn được phát từ YouTube Music.</string>
+    <string name="settings_recommendations_connect_first">Hãy kết nối Spotify trước</string>
+    <string name="recommendation_source_yt_music">YouTube Music</string>
+    <string name="recommendation_source_yt_music_sub">Gợi ý từ YouTube Music</string>
+    <string name="recommendation_source_spotify">Spotify</string>
+    <string name="recommendation_source_spotify_sub">Gợi ý từ Spotify, phát từ YouTube Music</string>
     <string name="toast_spotify_connect_first">Hãy kết nối Spotify trước</string>
     <string name="toast_spotify_disconnected">Đã ngắt kết nối tài khoản Spotify</string>
     <string name="settings_spotify_live_playlists_title">Đồng bộ trực tiếp danh sách phát</string>

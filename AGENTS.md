@@ -57,7 +57,7 @@ Automix transitions, lossless addons, and Bit-Perfect USB DAC output).
   and domain packages: `music/`, `ytmusic/`, `playlist/`, `spotify/`,
   `download/`, `localmusic/`, `lyrics/`, `canvas/`, `lossless/`, `addon/`,
   `autoeq/`, `generate/`, `discover/`, `genre/`, `newreleases/`, `podcast/`,
-  `jam/`, `search/`, `network/`, `repository/`, `backup/`, `update/`.
+  `jam/`, `recommend/`, `search/`, `network/`, `repository/`, `backup/`, `update/`.
 - **`playback/` & `app/src/main/cpp/`** — `MusicPlaybackService`
   (`MediaBrowserServiceCompat`, notification, Android Auto), `MusicPlayer` and
   companions (`MusicPlayerQueue`, `MusicPlayerCast`, `MusicPlayerAutomix`,

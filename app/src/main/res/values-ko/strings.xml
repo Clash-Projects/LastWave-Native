@@ -1441,6 +1441,15 @@
     <string name="signal_verdict_direct_eq">Android 믹서가 우회되었습니다. LastWave가 AutoEQ 보정을 적용한 뒤 샘플을 HAL로 직접 전달합니다.</string>
     <string name="signal_direct_eq">DIRECT + EQ</string>
     <!-- Recommendations -->
+    <string name="settings_section_recommendations">추천</string>
+    <string name="settings_recommendations_title">추천 제공자</string>
+    <string name="settings_recommendations_sub_disconnected">YouTube Music • Spotify를 연결하여 Spotify 기반 추천을 받으세요</string>
+    <string name="settings_recommendations_dialog_desc">홈, 라디오, 탐색 및 믹스의 트랙을 선택합니다. 어느 쪽이든 재생은 YouTube Music에서 유지됩니다.</string>
+    <string name="settings_recommendations_connect_first">먼저 Spotify를 연결하세요</string>
+    <string name="recommendation_source_yt_music">YouTube Music</string>
+    <string name="recommendation_source_yt_music_sub">YouTube Music 기반 추천</string>
+    <string name="recommendation_source_spotify">Spotify</string>
+    <string name="recommendation_source_spotify_sub">Spotify 기반 추천, YouTube Music에서 재생</string>
     <string name="toast_spotify_connect_first">먼저 Spotify를 연결하세요</string>
     <string name="toast_spotify_disconnected">Spotify 계정 연결이 해제되었습니다</string>
     <string name="settings_spotify_live_playlists_title">재생목록 실시간 동기화</string>

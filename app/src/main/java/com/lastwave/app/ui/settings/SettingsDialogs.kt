@@ -138,6 +138,7 @@ import androidx.compose.material.icons.rounded.Mic
 import androidx.compose.material.icons.rounded.NotificationsActive
 import androidx.compose.material.icons.rounded.Waves
 import com.lastwave.app.data.local.LyricsProvider
+import com.lastwave.app.data.local.RecommendationSource
 import com.lastwave.app.ui.player.LyricsOffsetDialog
 import com.lastwave.app.ui.player.LyricsSizeDialog
 import androidx.compose.material.icons.rounded.FormatSize
@@ -340,6 +341,41 @@ internal fun LyricsAutoHideDialog(
                     position = groupPositionFor(index, options.size),
                     title = label,
                     onClick = { onSelect(seconds) },
+                )
+            }
+        }
+    }
+}
+
+@Composable
+internal fun RecommendationSourceDialog(
+    current: RecommendationSource,
+    spotifyConnected: Boolean,
+    onSelect: (RecommendationSource) -> Unit,
+    onDismiss: () -> Unit,
+) {
+    val sources = RecommendationSource.entries
+    ExpressiveModalSheet(
+        title = stringResource(R.string.settings_recommendations_title),
+        subtitle = stringResource(R.string.settings_recommendations_dialog_desc),
+        icon = Icons.Rounded.AutoAwesome,
+        onDismiss = onDismiss,
+    ) {
+        ExpressiveSegmentedGroup {
+            sources.forEachIndexed { index, source ->
+                val needsSpotify = source == RecommendationSource.SPOTIFY && !spotifyConnected
+                ExpressiveSegmentedOptionRow(
+                    selected = source == current,
+                    position = groupPositionFor(index, sources.size),
+                    title = stringResource(source.titleRes),
+                    subtitle = if (needsSpotify) {
+                        stringResource(R.string.settings_recommendations_connect_first)
+                    } else {
+                        stringResource(source.subtitleRes)
+                    },
+                    icon = if (source == RecommendationSource.SPOTIFY) Icons.Rounded.GraphicEq else Icons.Rounded.PlayCircle,
+                    enabled = !needsSpotify,
+                    onClick = { if (!needsSpotify) onSelect(source) },
                 )
             }
         }

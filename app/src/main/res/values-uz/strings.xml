@@ -1442,6 +1442,15 @@
     <string name="signal_verdict_direct_eq">Android mikseri chetlab o\'tildi. LastWave sizning AutoEQ tuzatishingizni qo\'llaydi, keyin namunalar to\'g\'ridan-to\'g\'ri HALga o\'tadi.</string>
     <string name="signal_direct_eq">DIRECT + EQ</string>
     <!-- Recommendations -->
+    <string name="settings_section_recommendations">Tavsiyalar</string>
+    <string name="settings_recommendations_title">Tavsiya provayderi</string>
+    <string name="settings_recommendations_sub_disconnected">YouTube Music • Spotify-ni Spotify-dan urug\'ga ulang</string>
+    <string name="settings_recommendations_dialog_desc">Uy, radio, Discover va mikslar ortidagi treklarni tanlaydi. Ijro qilish har qanday holatda YouTube Music da qoladi.</string>
+    <string name="settings_recommendations_connect_first">Avval Spotify ni ulang</string>
+    <string name="recommendation_source_yt_music">YouTube Music</string>
+    <string name="recommendation_source_yt_music_sub">YouTube Music tomonidan ekilgan</string>
+    <string name="recommendation_source_spotify">Spotify</string>
+    <string name="recommendation_source_spotify_sub">Spotify tomonidan ishlab chiqarilgan, YouTube Music orqali ijro etilgan</string>
     <string name="toast_spotify_connect_first">Avval Spotify ni ulang</string>
     <string name="toast_spotify_disconnected">Spotify hisobi uzildi</string>
     <string name="settings_spotify_live_playlists_title">Jonli sinxronlash pleylistlari</string>

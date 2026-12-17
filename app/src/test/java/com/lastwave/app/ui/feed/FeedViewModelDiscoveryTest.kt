@@ -14,7 +14,7 @@ import com.lastwave.app.data.local.SessionPreferences
 import com.lastwave.app.data.local.SettingsPreferences
 import com.lastwave.app.data.music.InnerTubeMusicApi
 import com.lastwave.app.data.music.YouTubeMusicTrack
-import com.lastwave.app.data.repository.RelatedGraphRepository
+import com.lastwave.app.data.recommend.RecommendationRepository
 import com.lastwave.app.data.ytmusic.YtConnection
 import com.lastwave.app.data.ytmusic.YtMusicAuthManager
 import com.lastwave.app.playback.MusicPlayer
@@ -46,7 +46,7 @@ class FeedViewModelDiscoveryTest {
     private val settingsPreferences: SettingsPreferences = mockk(relaxed = true)
     private val musicPlayer: MusicPlayer = mockk(relaxed = true)
     private val innerTube: InnerTubeMusicApi = mockk(relaxed = true)
-    private val relatedGraph: RelatedGraphRepository = mockk(relaxed = true)
+    private val recommendationRepository: RecommendationRepository = mockk(relaxed = true)
     private val ytAuth: YtMusicAuthManager = mockk(relaxed = true)
     private val discoverRepository: DiscoverRepository = mockk(relaxed = true)
     private val genresRepository: GenresRepository = mockk(relaxed = true)
@@ -85,7 +85,7 @@ class FeedViewModelDiscoveryTest {
         coEvery { discoverRepository.nextBatch(8) } returns emptyList()
         val vm = FeedViewModel(
             context, feedRepository, sessionPreferences, settingsPreferences, musicPlayer, innerTube,
-            relatedGraph, ytAuth, discoverRepository, genresRepository,
+            recommendationRepository, ytAuth, discoverRepository, genresRepository,
             songPlayStatsDao, tasteProfileProvider,
             previewQueueRepository,
         )
@@ -113,7 +113,7 @@ class FeedViewModelDiscoveryTest {
             settingsPreferences,
             musicPlayer,
             innerTube,
-            relatedGraph,
+            recommendationRepository,
             ytAuth,
             discoverRepository,
             genresRepository,
@@ -137,7 +137,7 @@ class FeedViewModelDiscoveryTest {
             settingsPreferences,
             musicPlayer,
             innerTube,
-            relatedGraph,
+            recommendationRepository,
             ytAuth,
             discoverRepository,
             genresRepository,

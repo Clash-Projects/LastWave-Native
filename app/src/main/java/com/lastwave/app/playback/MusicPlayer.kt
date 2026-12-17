@@ -99,6 +99,7 @@ import com.lastwave.app.data.playlist.PlaylistRepository
 import com.lastwave.app.data.plugin.ModuleDrmFactory
 import com.lastwave.app.data.plugin.SegmentedDashBridge
 import com.lastwave.app.data.plugin.stableCacheKey
+import com.lastwave.app.data.recommend.RecommendationRepository
 import com.lastwave.app.data.ytmusic.YtMusicAuthManager
 import com.lastwave.app.playback.resolve.MetadataLog
 import com.lastwave.app.playback.resolve.PlaybackStartupLog
@@ -171,6 +172,7 @@ class MusicPlayer @Inject constructor(
     @ApplicationContext context: Context,
     internal val http: OkHttpClient,
     internal val innerTube: InnerTubeMusicApi,
+    internal val recommendationRepository: RecommendationRepository,
     internal val losslessMusicApi: LosslessMusicApi,
     private val jioSaavnService: JioSaavnService,
     internal val moduleDrmFactory: ModuleDrmFactory,
@@ -3526,9 +3528,9 @@ class MusicPlayer @Inject constructor(
     }
 
     /**
-     * "Start Mix" as YouTube Music does it: [track] plays, the whole queue is swapped for
-     * YouTube's own mix of it, and the mix keeps growing. If it is already the current song
-     * it carries on without a restart.
+     * "Start Mix" as YouTube Music does it: [track] plays and the whole queue is swapped for its
+     * mix, which keeps growing. The mix is YouTube's own, or Spotify's when that is the chosen
+     * provider. If it is already the current song it carries on without a restart.
      */
     fun startMix(track: PlayableTrack) = onMain {
         if (zeroVolumePlaybackObserver.shouldBlockPlayAction()) return@onMain
@@ -5436,7 +5438,9 @@ class MusicPlayer @Inject constructor(
         }
         radioUsedSeeds.add(seedVideoId)
         android.util.Log.i("MusicPlayer", "Re-seeding YTM radio with RDAMVM of queue track: $seedVideoId")
-        val reseedResult = retryRadioRequest { innerTube.fetchRadio(seedVideoId) }
+        val reseedResult = retryRadioRequest {
+            recommendationRepository.radioFor(seedVideoId, candidateTrack.title, candidateTrack.artist, candidateTrack.durationMs)
+        }
         return if (reseedResult != null && reseedResult.tracks.isNotEmpty()) {
             currentRadioContinuationToken = reseedResult.continuationToken
             currentRadioAutomixPlaylistId = reseedResult.automixPlaylistId
@@ -5508,7 +5512,9 @@ class MusicPlayer @Inject constructor(
                     val recentHistoryKeys = playHistory.takeLast(50).toSet()
 
                     val toAdd: List<PlayableTrack> = if (seedVideoId != null) {
-                        val radioResult = retryRadioRequest { innerTube.fetchRadio(seedVideoId) }
+                        val radioResult = retryRadioRequest {
+                            recommendationRepository.radioFor(seedVideoId, seed.title, seed.artist, seed.durationMs)
+                        }
                         if (expectedGeneration != playRequestGeneration.get() || !radioQueueActive) return@withLock
 
                         if (radioResult != null && radioResult.tracks.isNotEmpty()) {

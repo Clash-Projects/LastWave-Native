@@ -13,6 +13,7 @@ import com.lastwave.app.data.local.db.SongPlayStatsDao
 import com.lastwave.app.data.music.InnerTubeMusicApi
 import com.lastwave.app.data.music.YouTubeMusicTrack
 import com.lastwave.app.data.playlist.PlaylistRepository
+import com.lastwave.app.data.recommend.RecommendationRepository
 import com.lastwave.app.data.ytmusic.YtMusicAuthManager
 import com.lastwave.app.util.normalizedDiscoveryKey
 import com.lastwave.app.util.ArtistHelper
@@ -60,6 +61,7 @@ class DiscoverRepository @Inject constructor(
     private val tasteProfileProvider: TasteProfileProvider,
     private val innerTube: InnerTubeMusicApi,
     private val ytAuth: YtMusicAuthManager,
+    private val recommendationRepository: RecommendationRepository,
     private val listeningHistoryDao: ListeningHistoryDao,
     private val songPlayStatsDao: SongPlayStatsDao,
     private val downloadedTrackDao: DownloadedTrackDao,
@@ -209,7 +211,8 @@ class DiscoverRepository @Inject constructor(
             .groupBy { it.track.key }
             .map { (_, seeds) -> seeds.maxBy { it.weight } }
             .sortedByDescending(TasteSeed::weight)
-            .take(MAX_TRACK_SEEDS)
+            // Every Spotify pick costs a YouTube search.
+            .take(if (recommendationRepository.isSpotifyActive()) 3 else MAX_TRACK_SEEDS)
 
         for (seed in trackSeeds) {
             jobs += async(Dispatchers.IO) {

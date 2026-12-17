@@ -26,7 +26,7 @@ import com.lastwave.app.data.podcast.PodcastShelf
 import com.lastwave.app.data.podcast.PodcastShow
 import com.lastwave.app.data.local.SettingsPreferences
 import com.lastwave.app.data.playlist.PlaylistRepository
-import com.lastwave.app.data.repository.RelatedGraphRepository
+import com.lastwave.app.data.recommend.RecommendationRepository
 import com.lastwave.app.data.repository.HomeRepository
 import com.lastwave.app.data.ytmusic.YtConnection
 import com.lastwave.app.data.ytmusic.YtMusicAuthManager
@@ -140,7 +140,7 @@ data class FeedData(
 @Singleton
 class FeedRepository @Inject constructor(
     private val innerTube: InnerTubeMusicApi,
-    private val relatedGraph: RelatedGraphRepository,
+    private val recommendationRepository: RecommendationRepository,
     private val homeRepository: HomeRepository,
     private val tasteProfileProvider: TasteProfileProvider,
     private val ytAuth: YtMusicAuthManager,
@@ -180,7 +180,7 @@ class FeedRepository @Inject constructor(
         val connectionPre = ytAuth.awaitLoadedConnection()
         val settingsSnapshot = settingsPreferences.settings.first()
         val podcastsEnabled = settingsSnapshot.podcastsEnabled
-        val cacheKey = "${username.orEmpty()}|$connectionPre|podcasts=$podcastsEnabled"
+        val cacheKey = "${username.orEmpty()}|$connectionPre|podcasts=$podcastsEnabled|rec=${settingsSnapshot.recommendationSource.id}"
         val previous = cached?.takeIf { it.first == cacheKey }?.second
         val random = kotlin.random.Random(System.nanoTime())
         val connection = connectionPre
@@ -365,7 +365,15 @@ class FeedRepository @Inject constructor(
             discoverySeeds.map { seed ->
                 async {
                     try {
-                        relatedGraph.relatedFor(seed.videoId, limit = 30)
+                        recommendationRepository.relatedFor(
+                            seedVideoId = seed.videoId,
+                            title = seed.title,
+                            artist = seed.artist,
+                            limit = 30,
+                            durationSeconds = seed.durationSeconds,
+                            // This row is dropped when it takes over 3 seconds.
+                            maxWaitMs = 2_000L,
+                        )
                     } catch (_: Exception) {
                         ensureActive()
                         emptyList()
@@ -719,7 +727,13 @@ class FeedRepository @Inject constructor(
             ?.takeIf { it.isNotEmpty() }
             ?: radioSeed?.takeIf { it.videoId.isNotBlank() }?.let { seed ->
                 try {
-                    relatedGraph.relatedFor(seed.videoId, limit = 15)
+                    recommendationRepository.relatedFor(
+                        seedVideoId = seed.videoId,
+                        title = seed.title,
+                        artist = seed.artist,
+                        limit = 15,
+                        durationSeconds = seed.durationSeconds,
+                    )
                 } catch (cancellation: CancellationException) {
                     throw cancellation
                 } catch (_: Exception) {

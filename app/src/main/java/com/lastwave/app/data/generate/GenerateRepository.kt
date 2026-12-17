@@ -5,7 +5,7 @@ import com.lastwave.app.data.local.db.RecommendationExclusionDao
 import com.lastwave.app.data.local.db.RecommendationExclusionEntity
 import com.lastwave.app.data.music.YouTubeMusicTrack
 import com.lastwave.app.data.playlist.PlaylistRepository
-import com.lastwave.app.data.repository.RelatedGraphRepository
+import com.lastwave.app.data.recommend.RecommendationRepository
 import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.CoroutineScope
@@ -25,7 +25,7 @@ class GenerateRepository @Inject constructor(
     private val recommendationExclusionDao: RecommendationExclusionDao,
     private val playlistRepository: PlaylistRepository,
     private val innerTube: com.lastwave.app.data.music.InnerTubeMusicApi,
-    private val relatedGraph: RelatedGraphRepository,
+    private val recommendationRepository: RecommendationRepository,
 ) {
     private val requestScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val exclusionMutex = Mutex()
@@ -193,8 +193,8 @@ class GenerateRepository @Inject constructor(
         seedVideoId: String? = null,
         limit: Int,
     ): List<GeneratedTrack> {
-        val seed = resolveSeedVideoId(track, artist, seedVideoId) ?: return emptyList()
-        return relatedGraph.relatedFor(seed, limit)
+        val seed = resolveSeedVideoId(track, artist, seedVideoId)
+        return recommendationRepository.relatedFor(seed, track, artist, limit)
             .map { it.toGeneratedTrack() }
     }
 
@@ -336,15 +336,22 @@ class GenerateRepository @Inject constructor(
         val targetSize = limit.coerceIn(25, 35)
         val resolvedVideoId = resolveSeedVideoId(track, artist, seedVideoId)
 
-        // 1. YouTube Music radio
+        // 1. Songs like it
         var youtubeTracks: List<YouTubeMusicTrack> = emptyList()
-        if (resolvedVideoId != null) {
+        // Spotify needs only the title and artist.
+        if (resolvedVideoId != null || recommendationRepository.isSpotifyActive()) {
             try {
-                val list = relatedGraph.relatedFor(resolvedVideoId, limit = maxOf(targetSize * 2, 50)).toMutableList()
+                val list = recommendationRepository.relatedFor(resolvedVideoId, track, artist, limit = maxOf(targetSize * 2, 50)).toMutableList()
                 if (list.size < 40 && list.isNotEmpty()) {
                     val branchSeed = list.firstOrNull { it.videoId != resolvedVideoId }
                     if (branchSeed != null) {
-                        val branchRadio = relatedGraph.relatedFor(branchSeed.videoId, limit = 35)
+                        val branchRadio = recommendationRepository.relatedFor(
+                            seedVideoId = branchSeed.videoId,
+                            title = branchSeed.title,
+                            artist = branchSeed.artist,
+                            limit = 35,
+                            durationSeconds = branchSeed.durationSeconds,
+                        )
                         val existingIds = list.mapTo(mutableSetOf()) { it.videoId }
                         for (item in branchRadio) {
                             if (existingIds.add(item.videoId)) {
@@ -418,7 +425,13 @@ class GenerateRepository @Inject constructor(
     suspend fun fetchSimilarArtistTracks(artist: String, limit: Int): List<GeneratedTrack> {
         val seed = innerTube.searchSongs("$artist songs", limit = 3, prefetchStreams = false).firstOrNull()
             ?: return emptyList()
-        val related = relatedGraph.relatedFor(seed.videoId, limit = minOf(limit * 2, 75))
+        val related = recommendationRepository.relatedFor(
+            seedVideoId = seed.videoId,
+            title = seed.title,
+            artist = seed.artist,
+            limit = minOf(limit * 2, 75),
+            durationSeconds = seed.durationSeconds,
+        )
         return playable(related.shuffled(), limit)
     }
 

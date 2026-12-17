@@ -1444,6 +1444,15 @@
     <string name="signal_verdict_direct_eq">Android mixer został pominięty. LastWave stosuje korektę AutoEQ, a następnie próbki idą prosto do HAL.</string>
     <string name="signal_direct_eq">BEZPOŚREDNIE + EFS</string>
     <!-- Recommendations -->
+    <string name="settings_section_recommendations">Zalecenia</string>
+    <string name="settings_recommendations_title">Dostawca rekomendacji</string>
+    <string name="settings_recommendations_sub_disconnected">YouTube Music • Podłącz Spotify do ziarna ze Spotify</string>
+    <string name="settings_recommendations_dialog_desc">Wybiera utwory za domem, radiem, odkrywanie i mieszanie. Odtwarzaj na YouTube Muzyka w dowolny sposób.</string>
+    <string name="settings_recommendations_connect_first">Połącz ze Spotify najpierw</string>
+    <string name="recommendation_source_yt_music">Muzyka YouTube</string>
+    <string name="recommendation_source_yt_music_sub">Seeded by YouTube Music</string>
+    <string name="recommendation_source_spotify">Spotify</string>
+    <string name="recommendation_source_spotify_sub">Seeded przez Spotify, grane z muzyki YouTube</string>
     <string name="toast_spotify_connect_first">Połącz ze Spotify najpierw</string>
     <string name="toast_spotify_disconnected">Konto Spotify odłączone</string>
     <string name="settings_spotify_live_playlists_title">Synchronizacja na żywo list odtwarzania</string>

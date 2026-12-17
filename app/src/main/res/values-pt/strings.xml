@@ -1442,6 +1442,15 @@
     <string name="signal_verdict_direct_eq">O mixer do Android ignorou. A LastWave aplica a sua correção AutoEQ, então as amostras vão direto para o HAL.</string>
     <string name="signal_direct_eq">DIRETO + EQ</string>
     <!-- Recommendations -->
+    <string name="settings_section_recommendations">Recomendações</string>
+    <string name="settings_recommendations_title">Provedor de Recomendação</string>
+    <string name="settings_recommendations_sub_disconnected">YouTube Music • Conecte o Spotify ao Seed do Spotify</string>
+    <string name="settings_recommendations_dialog_desc">Escolhe as faixas atrás de Home, Radio, Descubra e mixes. A reprodução permanece em Música do YouTube de qualquer maneira.</string>
+    <string name="settings_recommendations_connect_first">Conecte o Spotify primeiro</string>
+    <string name="recommendation_source_yt_music">Música do YouTube</string>
+    <string name="recommendation_source_yt_music_sub">Semelhado por Música do YouTube</string>
+    <string name="recommendation_source_spotify">Spotify</string>
+    <string name="recommendation_source_spotify_sub">Acessado pelo Spotify, tocado pela Música do YouTube</string>
     <string name="toast_spotify_connect_first">Conecte o Spotify primeiro</string>
     <string name="toast_spotify_disconnected">Conta Spotify desconectada</string>
     <string name="settings_spotify_live_playlists_title">Playlists ao vivo</string>
