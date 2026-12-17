@@ -418,7 +418,8 @@ class WrappedReleaseYearResolverTest {
         val workerThreadName = "wrapped-release-year-worker"
         val callingThreads = mutableListOf<String>()
         coEvery { lbClient.searchMusicBrainzRecordingRelease(any(), any()) } coAnswers {
-            synchronized(callingThreads) { callingThreads += Thread.currentThread().name }
+            // Coroutine debug mode (on in tests) appends " @coroutine#N" to the thread name.
+            synchronized(callingThreads) { callingThreads += Thread.currentThread().name.substringBefore(" @") }
             ListenBrainzClient.MusicBrainzRecordingRelease("mb-1", "Song", "2015", null)
         }
         val worker = Executors.newSingleThreadExecutor { r -> Thread(r, workerThreadName) }.asCoroutineDispatcher()

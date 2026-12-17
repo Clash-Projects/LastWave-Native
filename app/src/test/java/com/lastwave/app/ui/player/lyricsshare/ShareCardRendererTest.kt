@@ -175,7 +175,7 @@ class ShareCardRendererTest {
         val paint = TextPaint(Paint.ANTI_ALIAS_FLAG).apply {
             textSize = 84f
         }
-        val contentWidth = 60
+        val contentWidth = 600
 
         val shortText = "I feel"
         val shortLayout = ShareCardRenderer.createStaticLayout(shortText, paint, contentWidth, isRtl = false)

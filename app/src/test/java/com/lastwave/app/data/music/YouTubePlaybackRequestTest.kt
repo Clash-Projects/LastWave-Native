@@ -50,16 +50,17 @@ class YouTubePlaybackRequestTest {
         assertFalse(playbackPlayerBody("video-id", context, null, "  ").containsKey("serviceIntegrityDimensions"))
     }
 
+    // Cipher clients (WEB_REMIX, TVHTML5, ...) share one rank, so they keep the caller's order.
     @Test fun visionOsLeadsEvenWhenSignedInAndProgressiveTrailsLast() {
         val ordered = listOf("IOS_PRODUCER", "WEB_REMIX", "TVHTML5", "ANDROID_VR", "VISIONOS", "VISIONOS_1_02", "WEB_CREATOR", "WEB_EMBEDDED_PLAYER")
             .sortedBy { playbackClientPriority(it, connected = true, lastSuccessful = "ANDROID_VR") }
-        assertEquals(listOf("VISIONOS", "ANDROID_VR", "VISIONOS_1_02", "TVHTML5", "WEB_REMIX", "WEB_CREATOR", "WEB_EMBEDDED_PLAYER", "IOS_PRODUCER"), ordered)
+        assertEquals(listOf("VISIONOS", "ANDROID_VR", "VISIONOS_1_02", "WEB_REMIX", "TVHTML5", "WEB_CREATOR", "WEB_EMBEDDED_PLAYER", "IOS_PRODUCER"), ordered)
     }
 
     @Test fun signedInWebRemixWinnerDoesNotSkipVisionOsOrAndroidVr() {
         val ordered = listOf("WEB_REMIX", "ANDROID_VR", "VISIONOS", "TVHTML5")
             .sortedBy { playbackClientPriority(it, connected = true, lastSuccessful = "WEB_REMIX") }
-        assertEquals(listOf("VISIONOS", "ANDROID_VR", "TVHTML5", "WEB_REMIX"), ordered)
+        assertEquals(listOf("VISIONOS", "ANDROID_VR", "WEB_REMIX", "TVHTML5"), ordered)
     }
 
     @Test fun nonWebClientsOmitMusicOriginAndRefererHeadersAndMatchMetrolistIds() {
