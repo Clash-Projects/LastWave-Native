@@ -30,6 +30,7 @@ import androidx.core.view.WindowCompat
 import androidx.core.view.WindowInsetsCompat
 import androidx.core.view.WindowInsetsControllerCompat
 import com.lastwave.app.ui.common.PredictiveBackScreen
+import com.lastwave.app.ui.theme.SystemBarIconAppearance
 import com.lastwave.app.playback.haptics.MusicHapticsConfig
 import com.lastwave.app.playback.haptics.MusicHapticsEngineMode
 import com.lastwave.app.playback.haptics.MusicHapticsIntensity
@@ -759,6 +760,17 @@ internal fun FullPlayer(
     }
     // Artwork and video are dimmed overlays; their raw palette cannot determine text contrast.
     val isThemeLight = solidBackgroundVisible && !isFullBleedVideo && solidSurface.luminance() > 0.5f
+
+    // The player paints its own surface edge to edge, so the system bar icons have to
+    // follow that surface instead of the app theme: in a light theme the theme's dark
+    // icons sat on dark artwork and vanished (#1011). playerForeground is the colour this
+    // screen already draws its own text in, so it is the honest signal. The theme owns the
+    // window write; this only states what the visible surface needs, which is why a theme
+    // update mid-track no longer reverts the icons.
+    DisposableEffect(playerForeground) {
+        SystemBarIconAppearance.darkIconsOverride.value = playerForeground.luminance() < 0.5f
+        onDispose { SystemBarIconAppearance.darkIconsOverride.value = null }
+    }
 
     fun Modifier.playerVerticalSwipe(enabled: Boolean): Modifier = if (!enabled) this else pointerInput(track.videoId, track.title, currentTab) {
         awaitEachGesture {
