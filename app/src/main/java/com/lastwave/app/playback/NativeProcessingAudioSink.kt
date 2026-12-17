@@ -1558,17 +1558,17 @@ class NativeProcessingAudioSink(
         ) {
             return false
         }
-        val opened = runCatching { output.configure(format, bitDepthHintProvider?.invoke()) }.getOrDefault(false)
+        val opened = runCatching {
+            output.configure(format, bitDepthHintProvider?.invoke(), ::releaseMixerTracks)
+        }.getOrDefault(false)
         if (!opened) {
             internalStartFailed = true
             runCatching { output.reset() }
+            if (playing) runCatching { activeDelegate.play() }
             return false
         }
         // The regular AudioTrack must not keep playing next to the endpoint.
-        runCatching { enhancedDelegate.pause() }
-        runCatching { fallbackDelegate.pause() }
-        runCatching { enhancedDelegate.flush() }
-        runCatching { fallbackDelegate.flush() }
+        releaseMixerTracks()
         clearExclusiveConverter()
         if (output.requiresResampling()) {
             val target = output.deviceRateHz()
@@ -1604,6 +1604,14 @@ class NativeProcessingAudioSink(
                 "resampled=${output.requiresResampling()} AudioTrack=idle",
         )
         return true
+    }
+
+    /** Flushing is what makes DefaultAudioSink release its AudioTrack; the next buffer reopens it. */
+    private fun releaseMixerTracks() {
+        runCatching { enhancedDelegate.pause() }
+        runCatching { fallbackDelegate.pause() }
+        runCatching { enhancedDelegate.flush() }
+        runCatching { fallbackDelegate.flush() }
     }
 
     /**

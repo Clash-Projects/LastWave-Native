@@ -172,8 +172,8 @@ class InternalDirectOutput @Inject constructor(
 
     /** MMAP per-route outcome cache: "srcRate/srcEnc" -> chosen (rate, encoding) or null when refused. */
     private val openCache = HashMap<String, Pair<Int, Int>?>()
-    /** Routes ("route|rate|enc") where Android mixed the direct track: skip straight to MMAP. */
-    private val mixedRoutes: MutableSet<String> = java.util.concurrent.ConcurrentHashMap.newKeySet()
+    /** Formats ("route|rate|enc") Android keeps refusing: those skip straight to MMAP. */
+    private val directRetry = DirectOpenRetry()
     @Volatile private var cachedProbe: InternalDirectStream.Probe? = null
     private var probeJob: Job? = null
 
@@ -224,7 +224,7 @@ class InternalDirectOutput @Inject constructor(
             // stream held the output) so this output is tested again.
             synchronized(openLock) {
                 openCache.clear()
-                mixedRoutes.clear()
+                directRetry.clear()
                 cachedProbe = null
             }
         }
@@ -236,7 +236,7 @@ class InternalDirectOutput @Inject constructor(
         experimentalQualcommDirect = enabled
         synchronized(openLock) {
             openCache.clear()
-            mixedRoutes.clear()
+            directRetry.clear()
             cachedProbe = null
             if (!enabled) {
                 qualcommTrack?.markDead()
@@ -309,7 +309,7 @@ class InternalDirectOutput @Inject constructor(
             DIRECT_TRACK_OK -> {
                 val key = route.name
                 if (!experimentalQualcommDirect &&
-                    mixedRoutes.any { it.startsWith("$key|") } &&
+                    directRetry.anyRefused("$key|") &&
                     cachedProbe?.usable != true
                 ) {
                     InternalDirectReason.MIXED_BY_ANDROID
@@ -347,8 +347,12 @@ class InternalDirectOutput @Inject constructor(
         }
     }
 
-    /** Opens (or reuses) a direct output for [format]: Qualcomm direct (if enabled), direct track, then MMAP. */
-    fun configure(format: Format, bitDepthHint: Int?): Boolean {
+    /**
+     * Opens (or reuses) a direct output for [format]: Qualcomm direct (if enabled), direct track, then MMAP.
+     * [releaseMixer] must free the regular AudioTracks: phones often have a single direct output, and
+     * Android may have given it to the regular track. Only called when a direct track is about to be tried.
+     */
+    fun configure(format: Format, bitDepthHint: Int?, releaseMixer: () -> Unit): Boolean {
         if (!wanted) return false
         if (isAndroidAutoActive()) {
             synchronized(openLock) { closeLocked() }
@@ -373,7 +377,7 @@ class InternalDirectOutput @Inject constructor(
                 }
             }
             if (DIRECT_TRACK_OK) {
-                when (openDirectTrackLocked(format, srcEnc, sourceBits, route, routeName)) {
+                when (openDirectTrackLocked(format, srcEnc, sourceBits, route, routeName, releaseMixer)) {
                     TrackOutcome.ENGAGED -> {
                         lastFailure = null
                         return true.also { scope.launch { refreshAvailability() } }
@@ -484,24 +488,28 @@ class InternalDirectOutput @Inject constructor(
         sourceBits: Int,
         route: InternalRoute,
         routeName: String,
+        releaseMixer: () -> Unit,
     ): TrackOutcome {
         if (Build.VERSION.SDK_INT < Build.VERSION_CODES.S) return TrackOutcome.FAILED
         val wire = DirectTrackStream.wireEncodingFor(srcEnc, sourceBits)
         val key = "${route.name}|${format.sampleRate}|$wire"
-        if (key in mixedRoutes) return TrackOutcome.MIXED
-        val created = DirectTrackStream(MEDIA_ATTRIBUTES)
-        if (!created.open(format.sampleRate, format.channelCount, wire)) {
-            created.release()
-            return TrackOutcome.FAILED
-        }
-        val direct = created.probeDirect()
-        if (direct == false) {
+        if (directRetry.isBlocked(key)) return TrackOutcome.MIXED
+        releaseMixer()
+        var direct: Boolean? = null
+        val created = directRetry.open(key, stillWanted = { wanted }) {
+            val candidate = DirectTrackStream(MEDIA_ATTRIBUTES)
+            direct = if (candidate.open(format.sampleRate, format.channelCount, wire)) {
+                candidate.probeDirect()
+            } else {
+                candidate.release()
+                return@open null
+            }
+            if (direct != false) return@open candidate
             // Android mixes it like any other track: no gain over the normal path.
             Log.w(TAG, "direct track mixed by Android on $route (${format.sampleRate}Hz ${InternalDirectStream.labelOf(wire)})")
-            created.release()
-            mixedRoutes += key
-            return TrackOutcome.MIXED
-        }
+            candidate.release()
+            null
+        } ?: return if (direct == false) TrackOutcome.MIXED else TrackOutcome.FAILED
         track = created
         activeSourceRateHz = format.sampleRate
         activeSourceEncoding = srcEnc
@@ -553,17 +561,19 @@ class InternalDirectOutput @Inject constructor(
         val key = "${format.sampleRate}/$srcEnc"
         val remembered = openCache[key]
         val chosen: Pair<Int, Int>? = when {
-            // This route already refused this source format: don't retry every track.
+            // This route keeps refusing this source format: don't retry every track.
             openCache.containsKey(key) && remembered == null -> null
             remembered != null &&
                 created.open(remembered.first, OUT_CHANNELS, remembered.second) == InternalDirectStream.OPEN_OK ->
                 remembered
-            else -> negotiate(created, format.sampleRate, srcEnc).also { openCache[key] = it }
+            else -> negotiate(created, format.sampleRate, srcEnc)
+                .also { if (it != null || directRetry.refuse("mmap|$key")) openCache[key] = it }
         }
         if (chosen == null) {
             created.close()
             return false
         }
+        directRetry.accept("mmap|$key")
         val info = created.info()
         stream = created
         activeSourceRateHz = format.sampleRate
@@ -802,7 +812,7 @@ class InternalDirectOutput @Inject constructor(
                 if (pass > 0) delay(ROUTE_SETTLE_MS)
                 synchronized(openLock) {
                     openCache.clear()
-                    mixedRoutes.clear()
+                    directRetry.clear()
                     cachedProbe = null
                     // Mark any active Qualcomm direct track dead only on the immediate
                     // callback; pass 1 runs after settle and must not kill a new track.
