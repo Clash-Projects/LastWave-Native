@@ -230,7 +230,6 @@ fun MainShell(
     onOpenWrapped: () -> Unit = {},
     onOpenFeedPlaylist: (String) -> Unit,
     onOpenPlaylist: (Long) -> Unit = {},
-    onOpenGenerator: () -> Unit = {},
     onOpenNewReleases: () -> Unit = {},
     onOpenDownloads: () -> Unit = {},
     onOpenPodcasts: () -> Unit = {},
@@ -250,10 +249,8 @@ fun MainShell(
     val context = LocalContext.current
     // Drive the dock selection from an explicit tab index instead of
     // pagerState.currentPage. currentPage flips mid-scroll (halfway through
-    // animateScrollToPage), which re-triggers the pill width animation + the
-    // generator FAB enter/exit while the pager is still moving — the two
-    // competing size animations clip the dock (rectangular, limited) and let
-    // the FAB draw over the pill. Updating immediately on tap and syncing from
+    // animateScrollToPage), which re-triggers the pill width animation while
+    // the pager is still moving and clips the dock. Updating immediately on tap and syncing from
     // settledPage on swipe keeps one clean transition.
     var selectedTabIndex by remember { mutableIntStateOf(pagerState.currentPage) }
     var liquidNavigationJob by remember { mutableStateOf<Job?>(null) }
@@ -444,7 +441,6 @@ fun MainShell(
                             onOpenGenres = onOpenGenres,
                             onOpenPlaylist = onOpenPlaylist,
                             onOpenFeedPlaylist = onOpenFeedPlaylist,
-                            onOpenGenerator = onOpenGenerator,
                             onOpenNewReleases = onOpenNewReleases,
                             onOpenDownloads = onOpenDownloads,
                             onOpenPodcasts = onOpenPodcasts,
@@ -464,7 +460,6 @@ fun MainShell(
                         MainTab.PLAYLISTS -> PlaylistScreen(
                             onOpenPlaylist = onOpenPlaylist,
                             onOpenFeedPlaylist = onOpenFeedPlaylist,
-                            onOpenGenerator = onOpenGenerator,
                         )
                     }
                 }
@@ -502,7 +497,6 @@ fun MainShell(
             }
             Unit
         }
-        val currentOnOpenGenerator by androidx.compose.runtime.rememberUpdatedState(onOpenGenerator)
 
         // A scrub commits once on release. It must never use Feed's re-tap
         // refresh action, or enqueue a page animation at every crossed tab.
@@ -587,7 +581,6 @@ fun MainShell(
                                 tabs = tabs,
                                 selectedIndex = currentSelectedIndex,
                                 onSelect = currentOnSelect,
-                                onOpenGenerator = currentOnOpenGenerator,
                                 modifier = barModifier,
                             )
                             FloatingNavPill(navigationBackdrop, tabs[currentSelectedIndex], expand, pillModifier)

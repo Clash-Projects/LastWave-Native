@@ -119,7 +119,6 @@ internal fun FloatingNavBar(
     tabs: List<MainTab>,
     selectedIndex: Int,
     onSelect: (Int) -> Unit,
-    onOpenGenerator: () -> Unit,
     modifier: Modifier = Modifier,
 ) {
     val liquidGlass = LocalLiquidGlass.current
@@ -127,7 +126,6 @@ internal fun FloatingNavBar(
     val glassHoverIndex = remember(liquidGlass) { mutableStateOf<Int?>(null) }
     val glassNavBounds = remember { mutableStateMapOf<Int, Rect>() }
     val dockInteraction = remember { MutableInteractionSource() }
-    val fabInteraction = remember { MutableInteractionSource() }
     
     if (!md3NavBar) {
         if (!liquidGlass) {
@@ -284,9 +282,8 @@ internal fun FloatingNavBar(
             )
             .padding(horizontal = 16.dp, vertical = 12.dp),
         // No animateContentSize here: the dock pills already animate their own
-        // width and the FAB animates its enter/exit size. Animating this outer
-        // wrapper at the same time squeezes the Row mid-transition, clipping
-        // the dock to a narrow rectangle and pushing the FAB over the pill.
+        // width. Animating this outer wrapper at the same time squeezes the Row
+        // mid-transition, clipping the dock to a narrow rectangle.
         contentAlignment = Alignment.Center,
     ) {
         Row(

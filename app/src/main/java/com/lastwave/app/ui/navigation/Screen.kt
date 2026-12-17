@@ -13,7 +13,6 @@ sealed class Screen(val route: String) {
 
     // Bottom-nav swipeable tabs (Home module wires these + the pager together)
     data object Home : Screen("home")
-    data object Create : Screen("create")
     data object Playlist : Screen("playlist")
 
     // Pushed screens, slide-in from the right (matches PAGE_TRANSITIONS in nav.js)

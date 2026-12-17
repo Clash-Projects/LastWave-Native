@@ -51,7 +51,6 @@ fun TvLibraryScreen(onNavigate: (String) -> Unit, viewModel: PlaylistViewModel =
         LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp), modifier = Modifier.focusRestorer()) {
             item { TvButton("New playlist", viewModel::openCreateDialog) }
             item { TvButton("Import", { onNavigate(Screen.ExternalPlaylistImport.route) }) }
-            item { TvButton("Generate mix", { onNavigate(Screen.Create.route) }) }
             item { TvButton("Downloads", { onNavigate(Screen.Downloads.route) }) }
             item { TvButton("Device music", { onNavigate("tv_local_music") }) }
             item { TvButton("Refresh", { viewModel.load() }) }
@@ -127,12 +126,6 @@ internal fun TvPlaylistActions(
                 if (!playlist.isYouTubeOnly) {
                     if (playlist.mode != LIKED_SONGS_MODE) {
                         item { TvButton("Rename", { viewModel.requestRename(playlist.id); onDismiss() }) }
-                        if (state.regeneratingId == null) item {
-                            TvButton("Generate inspired mix", {
-                                viewModel.regenerate(playlist.id) { onNavigate(Screen.PlaylistDetail.createRoute(it)) }
-                                onDismiss()
-                            })
-                        }
                     }
                     item { TvButton("Change cover", {
                         try { coverPicker.launch(arrayOf("image/*")) }

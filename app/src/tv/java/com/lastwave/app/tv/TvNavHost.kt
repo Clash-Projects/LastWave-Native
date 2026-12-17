@@ -85,12 +85,6 @@ internal fun TvNavHost(navController: NavHostController) {
 
         composable(Screen.MainShell.route) { TvFocusScope { TvHomeScreen({ navController.navigate(it) }) } }
 
-        composable(Screen.Create.route) { backStackEntry ->
-            TvFocusScope {
-                TvGenerateScreen({ navController.navigate(it) })
-            }
-        }
-
         composable(Screen.Genres.route) { backStackEntry ->
             TvFocusScope {
                 TvGenresScreen({ navController.navigate(it) })

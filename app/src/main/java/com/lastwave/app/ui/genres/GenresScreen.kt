@@ -77,17 +77,9 @@ import com.lastwave.app.ui.player.LocalMiniPlayerScrollClearance
 @Composable
 fun GenresScreen(
     onBack: () -> Unit = {},
-    onNavigateToPlaylist: () -> Unit = {},
     viewModel: GenresViewModel = hiltViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
-
-    LaunchedEffect(state.navigateToPlaylist) {
-        if (state.navigateToPlaylist) {
-            onNavigateToPlaylist()
-            viewModel.consumeNavigateToPlaylist()
-        }
-    }
 
     Box(
         modifier = Modifier.fillMaxSize(),
@@ -182,7 +174,7 @@ fun GenresScreen(
             onDiscoverMore = { viewModel.discoverMore(genre) },
             onShowYourTracks = viewModel::showYourTracks,
             onSelectSort = viewModel::setDetailSort,
-            onExploreGenre = { viewModel.exploreGenre(it) },
+            onExploreGenre = viewModel::openDetail,
         )
     }
 }

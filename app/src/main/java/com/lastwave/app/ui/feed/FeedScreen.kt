@@ -196,7 +196,6 @@ fun FeedScreen(
     onOpenGenres: () -> Unit = {},
     onOpenFeedPlaylist: (String) -> Unit,
     onOpenPlaylist: (Long) -> Unit = {},
-    onOpenGenerator: () -> Unit = {},
     onOpenDownloads: () -> Unit = {},
     onOpenNewReleases: () -> Unit = {},
     onOpenPodcasts: () -> Unit = {},
@@ -967,7 +966,6 @@ fun FeedScreen(
                                                         }
                                                     }
                                                 }
-                                                tile.collection == "mix" -> onOpenGenerator()
                                                 tile.collection == "my_mix" -> {
                                                     if (tile.playlistId != null) {
                                                         viewModel.playPlaylistById(tile.playlistId, tile.title)

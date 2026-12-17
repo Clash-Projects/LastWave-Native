@@ -407,8 +407,7 @@ internal fun ColorTile(
                 .aspectRatio(1f)
                 // Real shadow, not tonal elevation — keeps every tile's
                 // color a true, undistorted preview of the accent it
-                // represents (see GenerateScreen's ModeCard fix for why
-                // Card's own elevation param is the wrong tool for this).
+                // represents (Card's own elevation param tints the color).
                 .shadow(elevation = elevation, shape = tileShape, clip = false)
                 .clip(tileShape)
                 .clickable(

@@ -453,12 +453,6 @@ fun PlayerHost(
         }
     }
     LaunchedEffect(Unit) {
-        viewModel.mixLauncher.requests.collect {
-            expanded = false
-            currentTab = FullPlayerTab.NOW_PLAYING
-        }
-    }
-    LaunchedEffect(Unit) {
         viewModel.genreExplorer.pendingGenre.collect { genre ->
             if (genre != null) {
                 expanded = false

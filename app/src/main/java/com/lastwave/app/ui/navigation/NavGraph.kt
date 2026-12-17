@@ -52,15 +52,11 @@ import kotlinx.coroutines.flow.stateIn
 
 /** Thin bridge so LastWaveNavHost (a plain composable, no direct Hilt
  *  singleton access) can observe GenreExplorer's pending genre and
- *  navigate — same reasoning as MainShellViewModel's bridge to
- *  MixLauncher. */
+ *  navigate. */
 @HiltViewModel
 class GenreExplorerNavBridge @Inject constructor(genreExplorer: GenreExplorer) : ViewModel() {
     val pendingGenre = genreExplorer.pendingGenre
 }
-
-@HiltViewModel
-class MixLauncherNavBridge @Inject constructor(val mixLauncher: com.lastwave.app.ui.generate.MixLauncher) : ViewModel()
 
 @HiltViewModel
 class ArtistAlbumNavBridge @Inject constructor(val navigator: ArtistAlbumNavigator) : ViewModel()
@@ -250,9 +246,6 @@ private fun KeptShell(
                 onOpenFeedPlaylist = { playlistId ->
                     navController.navigate(Screen.FeedPlaylistDetail.createRoute(playlistId))
                 },
-                onOpenGenerator = {
-                    navController.navigate(Screen.Create.route) { launchSingleTop = true }
-                },
                 onOpenNewReleases = {
                     navController.navigate(Screen.NewReleases.route)
                 },
@@ -376,7 +369,7 @@ private fun RootNavHost(navController: NavHostController) {
             )
         }
 
-        // Post-login container: Material3 bottom nav with Home/Generate/
+        // Post-login container: Material3 bottom nav with Home/
         // Playlists as swipeable tabs. Settings, Search, and Discover are
         // NOT tabs — they're pushed screens reached from Home's top app bar
         // (profile icon / search icon / discover icon), on this same root
@@ -384,20 +377,6 @@ private fun RootNavHost(navController: NavHostController) {
         // clear session) return all the way to Login.
         // Drawn by LastWaveNavHost underneath, so it survives pushes.
         composable(Screen.MainShell.route) {}
-
-        composable(Screen.Create.route) { backStackEntry ->
-            PredictiveBackScreen(onBack = { navController.safePopBackStack(backStackEntry) }) {
-                com.lastwave.app.ui.generate.GenerateScreen(
-                    onNavigateToPlaylist = { playlistId ->
-                        navController.safePopBackStack(backStackEntry)
-                        if (playlistId != null) {
-                            navController.navigate(Screen.PlaylistDetail.createRoute(playlistId))
-                        }
-                    },
-                    onBack = { navController.safePopBackStack(backStackEntry) },
-                )
-            }
-        }
 
         // Every pushed-on-top destination below is wrapped in
         // PredictiveBackScreen so Android's predictive back gesture (drag
@@ -411,14 +390,6 @@ private fun RootNavHost(navController: NavHostController) {
             PredictiveBackScreen(onBack = { navController.safePopBackStack(backStackEntry) }) {
                 GenresScreen(
                     onBack = { navController.safePopBackStack(backStackEntry) },
-                    onNavigateToPlaylist = {
-                        navController.safePopBackStack(backStackEntry)
-                        // Playlist tab already re-reads on resume (PlaylistViewModel's
-                        // LifecycleResumeEffect), so popping back to MainShell is
-                        // sufficient — no separate "switch tab" signal is needed here
-                        // since MainShell always shows Playlists as one of its tabs
-                        // and the user lands back wherever they left MainShell.
-                    },
                 )
             }
         }
@@ -700,9 +671,6 @@ private fun RootNavHost(navController: NavHostController) {
                 com.lastwave.app.ui.playlist.PlaylistDetailScreen(
                     playlistId = playlistId,
                     onBack = { navController.safePopBackStack(backStackEntry) },
-                    onOpenPlaylist = { newId ->
-                        navController.navigate(Screen.PlaylistDetail.createRoute(newId))
-                    },
                 )
             }
         }

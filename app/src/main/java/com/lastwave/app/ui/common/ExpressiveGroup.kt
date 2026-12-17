@@ -1,6 +1,5 @@
 package com.lastwave.app.ui.common
 
-import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
@@ -15,12 +14,10 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.Check
@@ -55,7 +52,7 @@ import androidx.compose.ui.unit.dp
  * ONE reusable grouped-container system for every screen with a list of
  * related settings/options/rows — Settings pioneered this look (see its
  * original private GroupPosition/groupShape), this is that same design
- * language promoted to a shared component so Generator, Playlist, Discover,
+ * language promoted to a shared component so Playlist, Discover,
  * and any future grouped list all look like the same app instead of each
  * screen inventing its own card style.
  *
@@ -178,7 +175,7 @@ fun ExpressiveGroupRow(
         // 0dp deliberately: Material3's Card blends a primary-tinted alpha
         // layer on top of containerColor above 0dp tonalElevation, which
         // read as a second, unintended layer behind these rows' own tonal
-        // icon badges (the same bug fixed earlier in Settings/Generator).
+        // icon badges (the same bug fixed earlier in Settings).
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
         interactionSource = interactionSource,
         modifier = modifier
@@ -234,7 +231,7 @@ fun ExpressiveGroupRow(
 /** A track row (artwork + title/artist + overflow) shaped like the rest of
  *  an [ExpressiveGroup] — used to bring Discover's feed and Playlist's
  *  track lists into the same "one continuous premium surface" language
- *  Settings/Generator pioneered, instead of each screen using its own
+ *  Settings pioneered, instead of each screen using its own
  *  separate per-item Card. */
 @OptIn(androidx.compose.foundation.ExperimentalFoundationApi::class)
 @Composable
@@ -350,100 +347,4 @@ fun ExpressiveGroupToggleRow(
             )
         },
     )
-}
-
-/** A row inside an [ExpressiveGroup] representing one of several mutually
- *  exclusive choices (Generator's playlist-source templates, and anywhere
- *  else picking one option from a grouped list makes sense) — selected
- *  state swaps the row and icon badge to the primary tone and shows a
- *  trailing checkmark, exactly like the pre-redesign ModeCard did, just now
- *  shape-aware so a run of these reads as one connected group. */
-@Composable
-fun ExpressiveGroupSelectRow(
-    icon: ImageVector,
-    title: String,
-    subtitle: String,
-    selected: Boolean,
-    position: GroupPosition,
-    onClick: () -> Unit,
-    modifier: Modifier = Modifier,
-    badgeContainer: Color = MaterialTheme.colorScheme.surfaceContainerHighest,
-    badgeTint: Color = MaterialTheme.colorScheme.onSurfaceVariant,
-    // Optional override for the leading badge — e.g. a real app icon
-    // bitmap instead of the generic `icon` glyph. Defaults to null so
-    // every existing call site (which only ever passed `icon`) is
-    // unaffected.
-    leadingContent: (@Composable () -> Unit)? = null,
-) {
-    val interactionSource = remember { MutableInteractionSource() }
-    val scale = rememberGroupPressScale(interactionSource)
-    val shape = groupShape(position)
-    val containerColor by animateColorAsState(
-        targetValue = if (selected) {
-            MaterialTheme.colorScheme.primaryContainer
-        } else {
-            MaterialTheme.colorScheme.surfaceContainer
-        },
-        animationSpec = spring(stiffness = Spring.StiffnessMediumLow),
-        label = "groupSelectRowBg",
-    )
-
-    Card(
-        onClick = onClick,
-        shape = shape,
-        colors = CardDefaults.cardColors(containerColor = containerColor),
-        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
-        interactionSource = interactionSource,
-        modifier = modifier
-            .fillMaxWidth()
-            .graphicsLayer {
-                scaleX = scale
-                scaleY = scale
-            },
-    ) {
-        Row(
-            Modifier.fillMaxWidth().heightIn(min = 72.dp).padding(horizontal = 16.dp, vertical = 14.dp),
-            verticalAlignment = Alignment.CenterVertically,
-        ) {
-            if (leadingContent != null) {
-                leadingContent()
-            } else {
-                GroupIconBadge(
-                    icon = icon,
-                    container = if (selected) MaterialTheme.colorScheme.primary else badgeContainer,
-                    tint = if (selected) MaterialTheme.colorScheme.onPrimary else badgeTint,
-                    size = 48.dp,
-                    iconSize = 24.dp,
-                )
-            }
-            Spacer(Modifier.width(14.dp))
-            Column(Modifier.weight(1f)) {
-                Text(
-                    title,
-                    style = MaterialTheme.typography.bodyLarge,
-                    fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-                Spacer(Modifier.height(2.dp))
-                Text(
-                    subtitle,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                )
-            }
-            if (selected) {
-                Spacer(Modifier.width(8.dp))
-                Box(
-                    Modifier.size(28.dp).clip(CircleShape).background(MaterialTheme.colorScheme.primary),
-                    contentAlignment = Alignment.Center,
-                ) {
-                    Icon(Icons.Rounded.Check, contentDescription = null, tint = MaterialTheme.colorScheme.onPrimary, modifier = Modifier.size(16.dp))
-                }
-            }
-        }
-    }
 }
