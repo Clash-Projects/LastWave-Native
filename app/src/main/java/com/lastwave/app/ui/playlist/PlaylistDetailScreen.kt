@@ -1487,8 +1487,8 @@ fun PlaylistDetailScreen(
         TrackContextMenuSheet(
             target = TrackMenuTarget.Track(track.name, track.artist, track.url),
             capabilities = TrackMenuCapabilities(showDeleteScrobble = true, showRecommendationExclusion = true),
-            // Keep the file path so menu actions play / add the local copy.
-            playableTrack = track.takeIf { it.isLocalFile() }?.toPlayableTrack(),
+            // Keep the file path or video id so menu actions use this exact copy.
+            playableTrack = track.toPlayableTrack(),
             playbackSourceLabel = playlist.title,
             onDismiss = { menuTarget = null },
             onRemoveFromPlaylist = {
@@ -1532,6 +1532,8 @@ private fun NativeTrackRow(
         onClick = onClick,
         onLongClick = onLongClick,
         modifier = modifier,
+        // Off while selecting songs.
+        queueTrack = if (selected != null) null else ({ track.toPlayableTrack() }),
         leading = {
             Box(modifier = Modifier.size(52.dp)) {
                 ArtworkImage(

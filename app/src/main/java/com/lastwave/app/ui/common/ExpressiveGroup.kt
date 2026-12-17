@@ -247,6 +247,8 @@ fun ExpressiveGroupTrackRow(
     isPlaying: Boolean = false,
     onLongClick: (() -> Unit)? = null,
     contentPadding: PaddingValues = PaddingValues(horizontal = 12.dp, vertical = 10.dp),
+    /** The song this row plays; enables [swipeToQueue]. Leave null for albums, folders and episodes. */
+    queueTrack: (() -> com.lastwave.app.playback.PlayableTrack)? = null,
     leading: @Composable () -> Unit,
     trailing: (@Composable () -> Unit)? = null,
 ) {
@@ -263,6 +265,7 @@ fun ExpressiveGroupTrackRow(
         ),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
         modifier = modifier
+            .swipeToQueue(queueTrack)
             .fillMaxWidth()
             .graphicsLayer {
                 scaleX = scale

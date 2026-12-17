@@ -55,6 +55,7 @@ import com.lastwave.app.R
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.lastwave.app.data.generate.GeneratedTrack
+import com.lastwave.app.ui.common.swipeToQueue
 import com.lastwave.app.ui.common.ArtworkImage
 import com.lastwave.app.ui.common.ExpressiveHeader
 import com.lastwave.app.ui.common.GlassHeaderLayout
@@ -369,6 +370,9 @@ private fun GenreTrackRow(
     val musicPlayer = com.lastwave.app.ui.player.LocalMusicPlayer.current
     Row(
         modifier = modifier
+            .swipeToQueue {
+                com.lastwave.app.playback.PlayableTrack(track.name, track.artist, album = track.album, artworkUrl = track.artworkUrl)
+            }
             .fillMaxWidth()
             .clickable {
                 val queue = allTracks.map {

@@ -109,6 +109,7 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil.compose.AsyncImage
 import com.lastwave.app.data.search.SearchResultItem
 import com.lastwave.app.data.search.SearchTab
+import com.lastwave.app.ui.common.swipeToQueue
 import com.lastwave.app.ui.common.ArtworkImage
 import com.lastwave.app.ui.common.ArtworkViewModel
 import com.lastwave.app.ui.common.ExpressiveMotion
@@ -734,6 +735,13 @@ private fun TopResultCard(
             contentColor = cardContentColor,
         ),
         modifier = Modifier
+            .swipeToQueue(
+                if (tab == SearchTab.TRACKS || (tab == SearchTab.LOCAL && item.entityId?.startsWith("offline_playlist:") != true)) {
+                    { item.toPlayableTrack() }
+                } else {
+                    null
+                },
+            )
             .fillMaxWidth()
             .padding(horizontal = 16.dp, vertical = 4.dp)
             .combinedClickable(
@@ -1028,6 +1036,13 @@ private fun SearchResultRow(
 ) {
     Row(
         modifier = modifier
+            .swipeToQueue(
+                if (tab == SearchTab.TRACKS || (tab == SearchTab.LOCAL && item.entityId?.startsWith("offline_playlist:") != true)) {
+                    { item.toPlayableTrack() }
+                } else {
+                    null
+                },
+            )
             .fillMaxWidth()
             .padding(horizontal = 16.dp)
             .padding(bottom = if (position == GroupPosition.TOP || position == GroupPosition.MIDDLE) GroupGap else 0.dp)

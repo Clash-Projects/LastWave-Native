@@ -3411,13 +3411,26 @@ class MusicPlayer @Inject constructor(
 
     fun playNext(track: PlayableTrack) = playNext(listOf(track))
 
-    fun playNext(tracks: List<PlayableTrack>) = onMain {
+    fun playNext(tracks: List<PlayableTrack>) = insertNext(tracks, behindQueued = false)
+
+    /** Plays [track] after the current song and after songs already queued this way, like Spotify's queue. */
+    fun queueAfterCurrent(track: PlayableTrack) = insertNext(listOf(track), behindQueued = true)
+
+    /** Keys of the upcoming songs the user queued by hand; they sit right after the current song. */
+    private var queuedNextKeys: Set<String> = emptySet()
+
+    private fun insertNext(tracks: List<PlayableTrack>, behindQueued: Boolean) = onMain {
         val fresh = tracks.distinctBy(PlayableTrack::queueKey).map { it.withYoutubeArtwork() }
         if (fresh.isEmpty()) return@onMain
+        val freshKeys = fresh.map { it.toGeneratedTrack().key }
         if (isCasting) {
+            val queued = _state.value.run { queue.asSequence().drop((currentIndex + 1).coerceAtLeast(0)) }
+                .map { it.toGeneratedTrack().key }.takeWhile { it in queuedNextKeys }.toList()
+            queuedNextKeys = queued.toSet() + freshKeys
             _state.update { snapshot ->
                 val queue = snapshot.queue.toMutableList()
-                queue.addAll((snapshot.currentIndex + 1).coerceIn(0, queue.size), fresh)
+                val skipped = if (behindQueued) queued.size else 0
+                queue.addAll((snapshot.currentIndex + 1 + skipped).coerceIn(0, queue.size), fresh)
                 snapshot.copy(queue = queue)
             }
             persistPlaybackSession()
@@ -3426,18 +3439,26 @@ class MusicPlayer @Inject constructor(
         val wasEnded = player.playbackState == Player.STATE_ENDED
         val wasEmpty = player.mediaItemCount == 0
         val currentIndex = player.currentMediaItemIndex
-        val index = (currentIndex + 1).coerceIn(0, player.mediaItemCount)
-        val order = if (player.shuffleModeEnabled) currentPlayOrder() else emptyList()
+        val playOrder = currentPlayOrder()
+        val queued = playOrder.asSequence().drop(playOrder.indexOf(currentIndex) + 1)
+            .map { it to player.getMediaItemAt(it).toPlayableTrack().toGeneratedTrack().key }
+            .takeWhile { it.second in queuedNextKeys }
+            .toList()
+        queuedNextKeys = queued.map { it.second }.toSet() + freshKeys
+        // The song the new ones follow.
+        val anchor = queued.lastOrNull()?.first?.takeIf { behindQueued } ?: currentIndex
+        val index = (anchor + 1).coerceIn(0, player.mediaItemCount)
+        val order = if (player.shuffleModeEnabled) playOrder else emptyList()
         player.addMediaItems(index, fresh.map { it.toMediaItem() })
         if (order.isNotEmpty()) {
             player.setShuffleOrder(DefaultShuffleOrder(
-                playOrderWithInsertedNext(order, currentIndex, index, fresh.size).toIntArray(),
+                playOrderWithInsertedNext(order, anchor, index, fresh.size).toIntArray(),
                 Random.nextLong(),
             ))
         }
         refresh(player)
         enrichUpcomingQueue(currentIndex.coerceAtLeast(0))
-        preloadNextTrack(index, player.getMediaItemAt(index).toPlayableTrack())
+        if (anchor == currentIndex) preloadNextTrack(index, player.getMediaItemAt(index).toPlayableTrack())
         if (wasEmpty || wasEnded) {
             player.seekToDefaultPosition(index)
             player.prepare()
