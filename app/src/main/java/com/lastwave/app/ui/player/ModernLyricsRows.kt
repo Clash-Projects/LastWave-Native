@@ -130,8 +130,12 @@ internal fun ModernSyncedLyricsList(
                 if (userScroll > 0L && remaining > 0L) delay(remaining)
                 if (userScrollActive[0] || isDraggedState.value || items.isEmpty()) return@collectLatest
                 try {
+                    // The first step runs in the frame that moved the focus; waiting for the next
+                    // frame put the scroll one frame behind the rows' scale and fade.
+                    var awaitFrame = false
                     do {
-                        val now = withFrameNanos { it }
+                        val now = if (awaitFrame) withFrameNanos { it } else System.nanoTime()
+                        awaitFrame = true
                         val dt = if (lastFrameNanos == 0L) 16f else
                             ((now - lastFrameNanos) / 1_000_000f).coerceIn(0f, 50f)
                         lastFrameNanos = now

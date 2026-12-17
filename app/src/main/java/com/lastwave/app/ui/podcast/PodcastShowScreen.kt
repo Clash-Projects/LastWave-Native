@@ -174,6 +174,7 @@ fun PodcastShowScreen(
                 itemsIndexed(
                     items = state.episodes,
                     key = { index, episode -> "episode:${episode.videoId}:$index" },
+                    contentType = { _, _ -> "episode" },
                 ) { index, episode ->
                     val isPlayingThis = playbackState.isPlaying &&
                         playbackState.current?.videoId == episode.videoId
