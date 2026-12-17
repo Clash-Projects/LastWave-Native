@@ -2430,7 +2430,15 @@ internal fun FullPlayer(
         val dac = usbDac.dac
         val internalAvailability by player.internalDirectAvailability.collectAsStateWithLifecycle()
         LaunchedEffect(Unit) { player.refreshInternalDirectAvailability() }
-        val canEngageUsb = dac != null && dac.hasUsbPeripheral && dac.usbPermissionGranted && !signalPath.usbExclusiveActive
+        val directUsbSelected = player.usesDirectUsbDriver
+        val platformUnsupportedReason = if (!directUsbSelected) {
+            player.platformBitPerfectUnsupportedReason()
+        } else {
+            null
+        }
+        val canSwitchToDirectUsb = platformUnsupportedReason != null && dac?.hasUsbPeripheral == true
+        // Offered whichever driver is selected: releasing the DAC deselects Direct USB, and this is the way back.
+        val canEngageUsb = !canSwitchToDirectUsb && dac != null && dac.hasUsbPeripheral && dac.usbPermissionGranted && !signalPath.usbExclusiveActive
         SignalPathDialog(
             report = signalPath,
             needsUsbPermission = dac != null && dac.hasUsbPeripheral && !dac.usbPermissionGranted,
@@ -2439,6 +2447,8 @@ internal fun FullPlayer(
             onDowngrade = player::downgradeCurrentToYoutube,
             onReleaseUsbAccess = if (signalPath.usbExclusiveActive) player::releaseExclusiveUsb else null,
             onEngageUsbAccess = if (canEngageUsb) player::engageExclusiveUsb else null,
+            platformBitPerfectUnsupportedReason = platformUnsupportedReason,
+            onSwitchToDirectUsb = if (canSwitchToDirectUsb) player::engageExclusiveUsb else null,
             internalAvailability = internalAvailability,
             internalEnabled = player.isInternalDirectPrefEnabled,
             internalUnderruns = if (signalPath.internalDirectActive) player.internalDirectUnderruns() else null,

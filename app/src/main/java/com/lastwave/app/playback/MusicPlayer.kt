@@ -730,6 +730,11 @@ class MusicPlayer @Inject constructor(
     @Volatile internal var usbExclusivePrefEnabled = false
     /** Raw "USB Exclusive Output" toggle, before the Bit-Perfect gate. */
     @Volatile internal var usbExclusiveRawPref = false
+    val usesDirectUsbDriver: Boolean get() = usbExclusiveRawPref
+
+    fun platformBitPerfectUnsupportedReason(): String? =
+        if (!bitPerfectEnabled || isTvAudioOnly) null
+        else audioSinks.firstNotNullOfOrNull { runCatching { it.platformBitPerfectUnsupportedReason() }.getOrNull() }
     /** Fork: "Sortie directe interne" toggle (only effective with Bit-Perfect on). */
     @Volatile internal var internalDirectPrefEnabled = false
     /** Availability of the internal exclusive endpoint (settings + signal path). */

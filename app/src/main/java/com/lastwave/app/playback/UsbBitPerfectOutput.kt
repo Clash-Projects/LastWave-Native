@@ -51,6 +51,8 @@ class UsbBitPerfectOutput(
     private var mixerListener: Any? = null
     @Volatile var onAttributesLost: (() -> Unit)? = null
     @Volatile var onVolumeStateChanged: (() -> Unit)? = null
+    @Volatile var lastUnsupportedReason: String? = null
+        private set
 
     private val appContext: Context? = appContext?.applicationContext
     private val volumeEpoch = AtomicLong(0L)
@@ -227,7 +229,9 @@ class UsbBitPerfectOutput(
                 // Must clear before returning: a previously-granted preference for this
                 // device would otherwise persist, routing PCM through the BIT_PERFECT
                 // path even though the device can't honour it (→ buzzing noise).
-                clear()
+                clear(clearUnsupportedReason = false)
+                lastUnsupportedReason =
+                    "Android Audio HAL on this device does not advertise BIT_PERFECT mode for ${target.productName}."
                 return
             }
             val supported = selectBestBitPerfectMode(bitPerfectModes, pcm)
@@ -242,7 +246,9 @@ class UsbBitPerfectOutput(
                 // Must clear: the previous configure may have set a BIT_PERFECT preference
                 // for a different format (e.g. 48 kHz on EarPods). Leaving it active while
                 // feeding 44.1 kHz samples produces the exact buzzing symptom reported.
-                clear()
+                clear(clearUnsupportedReason = false)
+                lastUnsupportedReason =
+                    "DAC ${target.productName} has no BIT_PERFECT mixer mode matching ${pcm.sampleRate} Hz."
                 return
             }
             if (Api34MixerHelper.setPreferred(mgr, attributes, target, supported)) {
@@ -250,6 +256,7 @@ class UsbBitPerfectOutput(
                 requestedMixer = supported
                 activeAndroidEncoding = Api34MixerHelper.encodingOf(supported)
                 attributesRevoked = false
+                lastUnsupportedReason = null
                 ensureListenerLocked(mgr)
                 onBitPerfectGrantedLocked(target)
                 android.util.Log.i(
@@ -258,6 +265,8 @@ class UsbBitPerfectOutput(
                         "${pcm.sampleRate}Hz -> ${target.productName}",
                 )
             } else {
+                lastUnsupportedReason =
+                    "Android rejected the BIT_PERFECT mixer configuration on ${target.productName}."
                 android.util.Log.w(TAG, "BIT-PERFECT setPreferredMixerAttributes rejected by platform")
             }
         }
@@ -399,7 +408,9 @@ class UsbBitPerfectOutput(
         revokePreferred: Boolean = true,
         parkUac: Boolean = true,
         unregisterVolume: Boolean = !enabled || attributesRevoked || device == null,
+        clearUnsupportedReason: Boolean = true,
     ) {
+        if (clearUnsupportedReason) lastUnsupportedReason = null
         val previous = requestedDevice
         requestedDevice = null
         requestedMixer = null

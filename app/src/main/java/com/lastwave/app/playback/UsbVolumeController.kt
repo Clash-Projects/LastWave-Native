@@ -287,10 +287,12 @@ internal class UsbVolumeController(
                             val current = listeningGain.coerceIn(0f, 1f)
                             lastAppliedListening = current
                             if (featureVolume?.setNormalized(current) != true) {
+                                val failedFv = featureVolume
                                 hardwareVolume = false
                                 softwareGainValue = UacFeatureVolume.perceptualLinearGain(current) * pendingVolume.coerceIn(0f, 1f)
                                 fellBack = true
                                 Log.w(tag, "Feature Unit SET_CUR failed; falling back to perceptual software gain")
+                                scheduleParkFailedFeatureUnit(failedFv)
                             }
                         }
                     }
@@ -300,13 +302,33 @@ internal class UsbVolumeController(
             }
             lastAppliedListening = listening
             if (featureVolume?.setNormalized(listening) != true) {
+                val failedFv = featureVolume
                 hardwareVolume = false
                 Log.w(tag, "Feature Unit SET_CUR failed; falling back to perceptual software gain")
+                scheduleParkFailedFeatureUnit(failedFv)
             }
         } else {
             lastAppliedListening = listening
         }
         softwareGainValue = if (hardwareVolume) app else UacFeatureVolume.perceptualLinearGain(listening) * app
+    }
+
+    private fun scheduleParkFailedFeatureUnit(failedFv: UacFeatureVolume?) {
+        if (failedFv == null) return
+        executor.execute {
+            val shouldPark = synchronized(stateLock) {
+                if (!isActiveProvider() || featureVolume !== failedFv) {
+                    false
+                } else {
+                    featureVolume = null
+                    featureVolumeAttached = false
+                    true
+                }
+            }
+            if (shouldPark) {
+                runCatching { failedFv.parkUnityAndUnmute() }
+            }
+        }
     }
 
     private fun readStreamMusicGain(explicitVol: Int? = null): Float? {

@@ -307,4 +307,52 @@ class UacFeatureVolumeTest {
         // Regression for CBHT Audio crash: must not throw IllegalArgumentException on coerceIn
         fu.attach()
     }
+
+    @Test
+    fun softwareFallbackMatchesHardwareLevelAtEveryStep() {
+        for (step in 1..15) {
+            val volume = step / 15f
+            val hardwareDb = UacFeatureVolume.encodedVolume(volume) / 256.0
+            val softwareDb = 20 * kotlin.math.log10(UacFeatureVolume.perceptualLinearGain(volume).toDouble())
+            assertThat(softwareDb).isWithin(1.0).of(hardwareDb)
+        }
+    }
+
+    @Test
+    fun unmutesAfterMuteThatTimedOutButReachedTheDac() {
+        var volume = 0
+        var muted = 0
+        val conn = mockk<UsbDeviceConnection>()
+        every { conn.rawDescriptors } returns null
+        every { conn.controlTransfer(any(), any(), any(), any(), any(), any(), any()) } answers {
+            val reqType = arg<Int>(0)
+            val req = arg<Int>(1)
+            val wValue = arg<Int>(2)
+            val buf = arg<ByteArray>(4)
+            val unit = (arg<Int>(3) shr 8) and 0xFF
+            val cs = (wValue shr 8) and 0xFF
+            if (unit != 0x02 || (wValue and 0xFF) != 0) return@answers -1
+            when {
+                reqType == 0xA1 && req == 0x01 && cs == 0x02 -> {
+                    shortToLe(volume).copyInto(buf); 2
+                }
+                reqType == 0x21 && req == 0x01 && cs == 0x02 -> {
+                    volume = ((buf[0].toInt() and 0xFF) or ((buf[1].toInt() and 0xFF) shl 8)).toShort().toInt()
+                    2
+                }
+                reqType == 0x21 && req == 0x01 && cs == 0x01 -> {
+                    muted = buf[0].toInt()
+                    if (muted == 1) -1 else 1
+                }
+                else -> -1
+            }
+        }
+
+        val fu = UacFeatureVolume(conn, controlInterfaceId = 0)
+        assertThat(fu.attach()).isTrue()
+        fu.setNormalized(0f)
+        assertThat(muted).isEqualTo(1)
+        fu.setNormalized(0.5f)
+        assertThat(muted).isEqualTo(0)
+    }
 }

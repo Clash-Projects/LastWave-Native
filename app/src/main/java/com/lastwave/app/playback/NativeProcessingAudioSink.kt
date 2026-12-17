@@ -1494,6 +1494,13 @@ class NativeProcessingAudioSink(
     fun isPlatformFixedVolume(): Boolean =
         usbOutput?.isConfigured() == true && usbOutput.isFixedBitPerfectVolume()
 
+    fun platformBitPerfectUnsupportedReason(): String? =
+        if (!usbExclusive && bitPerfectRequested && usbOutput?.isConfigured() != true) {
+            usbOutput?.lastUnsupportedReason
+        } else {
+            null
+        }
+
     /**
      * True only when the ACTIVE AudioTrack configuration is the untouched
      * direct path — requested AND configured direct AND still direct (no

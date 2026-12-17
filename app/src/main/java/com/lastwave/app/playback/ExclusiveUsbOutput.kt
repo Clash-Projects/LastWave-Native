@@ -849,24 +849,20 @@ class ExclusiveUsbOutput @Inject constructor(
             pollFeedback,
             bufferMs = initialBufferMs,
         )
-        if (!created.isReady || !created.start()) {
+        if (!created.isReady) {
             created.release(usbAudio::closeDevice)
             return failLocked("decent USB start failed")
         }
         connection = info.connection
-        stream = created
         sourceEncoding = effectiveEncoding
         activeWireBits = wireBits
         activeChannels = channelCount.coerceAtLeast(1)
-        lastPcmGain = softwareGain()
         useFloatWrite = effectiveFloatSource
         configuredRateHz = effectiveRate
         currentFallbackNegotiated = autoNegotiatedFallback
         isDsdStream = isDsd
-        active = true
         lastFailureReason = null
         lastFailureDefinitive = false
-        lastClockWatchdogMs = SystemClock.elapsedRealtime()
         paused = false
         startMediaTimeNeedsInit = true
         startMediaTimeUs = 0L
@@ -880,17 +876,24 @@ class ExclusiveUsbOutput @Inject constructor(
         clockRechecked = true
         val controlId = UsbVolumeController.findAudioControlInterfaceId(usbDevice)
         val hardwareVolume = volumeController.configureFeatureVolume(info.connection, controlId)
+        synchronized(stateLock) {
+            active = true
+            volumeController.ensureObserverLocked()
+            volumeController.syncListeningGainLocked()
+        }
+        lastPcmGain = softwareGain()
+        if (!created.start()) {
+            created.release(usbAudio::closeDevice)
+            return failLocked("decent USB start failed")
+        }
+        stream = created
+        lastClockWatchdogMs = SystemClock.elapsedRealtime()
         Log.i(
             TAG,
             "decent USB started ${usbDevice.productName} ${sampleRate}Hz " +
                 "alt=$alt wireBits=$wireBits reported=$reported clockMatched=$clockMatched " +
                 "hardwareVolume=$hardwareVolume",
         )
-
-        synchronized(stateLock) {
-            volumeController.ensureObserverLocked()
-            volumeController.syncListeningGainLocked()
-        }
         Log.i(
             TAG,
             "exclusive volume hardware=${volumeController.hardwareVolume} softwareGain=${volumeController.softwareGainValue}",
