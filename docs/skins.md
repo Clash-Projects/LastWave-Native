@@ -1,0 +1,98 @@
+# LastWave skins
+
+A skin restyles the whole app and, if it wants, replaces the Now Playing page.
+It is a `.zip` with a `skin.json` at its root (or inside one top folder) plus any
+pictures, fonts and shaders it names. Import it from **Settings → Appearance → Skins**.
+
+Everything is optional except `name`. Anything a skin leaves out keeps LastWave's look.
+Numbers are clamped to the ranges below and unknown keys are ignored.
+
+```json
+{
+  "format": 1,
+  "id": "neon-tty",
+  "name": "Neon TTY",
+  "author": "you",
+  "version": "1.0",
+
+  "theme": {
+    "colors": {
+      "accent": "#39FF14",
+      "dark":  { "background": "#000000", "surface": "#050805", "ink": "#C8FFC8" },
+      "light": { "background": "#F4FFF4", "ink": "#0B1F0B" }
+    },
+    "corners": "square",
+    "cornerScale": 1,
+    "font": "fonts/mono.ttf",
+    "glass": false,
+    "screenShader": { "file": "shaders/scanlines.agsl", "animated": false }
+  },
+
+  "player": {
+    "layout": ["topbar", "spacer", "artwork", "spacer", "info", "seekbar", "controls", "actions"],
+    "background": { "type": "gradient", "colors": ["#001100", "#000000"], "angle": 0 },
+    "foreground": "#C8FFC8",
+    "accent": "#39FF14",
+    "artwork": { "shape": "circle", "size": 0.8, "spin": true, "spinSeconds": 8, "frame": "img/vinyl.png" },
+    "info": { "align": "center", "titleSize": 26, "artistSize": 16, "font": "fonts/mono.ttf", "uppercase": true },
+    "seekbar": "wavy",
+    "controls": { "size": 80, "icons": { "play": "icons/play.png", "pause": "icons/pause.png" } },
+    "overlay": "img/crt-frame.png",
+    "backgroundShader": { "file": "shaders/noise.agsl", "animated": true, "uniforms": { "amount": 0.3 } }
+  }
+}
+```
+
+## `theme`: the whole app
+
+| Key | Values |
+|---|---|
+| `colors` | Shared keys apply to both modes; `dark` / `light` override them. Roles: `background`, `surface`, `container`, `ink` (text and icons), `muted` (secondary text), `accent`, `onAccent`, `line`, `error`. Colours are `#RGB`, `#RRGGBB` or `#AARRGGBB`. |
+| `corners` | `default`, `square` or `round` |
+| `cornerScale` | `0`–`2`, multiplies every Material corner |
+| `font` | a `.ttf` / `.otf` in the zip, used for all text |
+| `glass` | `false` turns liquid glass off while the skin is on |
+| `screenShader` | an AGSL pass over the whole app (Android 13+) |
+
+## `player`: the Now Playing page
+
+Leave `player` out to keep LastWave's player with the skin's colours. With it, the
+skin lays out Now Playing itself; the lyrics and queue pages stay LastWave's and open
+from the top bar (or by swiping up). Swiping down closes the player.
+
+| Key | Values |
+|---|---|
+| `layout` | the order of `topbar`, `artwork`, `info`, `seekbar`, `controls`, `actions`, `spacer` (spacers share the free height) |
+| `background.type` | `artwork` (blurred cover), `color`, `gradient`, `image`; plus `color`, `colors` (up to 8), `angle` (degrees, 0 = top to bottom), `image`, `blur` (0–100), `dim` (0–1) |
+| `foreground` / `accent` | text and icon colour / seekbar and active-toggle colour |
+| `artwork` | `shape` (`rounded`, `square`, `circle`), `corner` (0–64), `size` (0.3–1 of the width), `spin`, `spinSeconds` (2–120), `borderWidth` (0–16), `borderColor`, `shadow` (0–48), `frame` (picture drawn over the cover), `shader` |
+| `info` | `align` (`center`, `start`), `titleSize` (12–48), `artistSize` (10–32), `font`, `uppercase` |
+| `seekbar` | `default`, `wavy`, `waveform` |
+| `controls` | `size` (48–120), `icons` by role: `play`, `pause`, `next`, `previous`, `shuffle`, `repeat`, `like`, `liked`, `lyrics`, `queue`, `collapse`. Roles without a picture use LastWave's icons. |
+| `overlay` | a picture over the whole page that never takes touches |
+| `backgroundShader` | an AGSL pass over the background |
+
+## Shaders
+
+Shaders are AGSL and run on Android 13 and newer; on older phones they are skipped.
+Name them as a path or as `{ "file", "animated", "uniforms" }`. The content under the
+shader is `content`. LastWave also sets `resolution` and, when `animated` is true, `time` in seconds.
+Leave `animated` off unless the shader moves: an animated shader redraws every frame.
+
+```glsl
+uniform shader content;
+uniform float2 resolution;
+
+half4 main(float2 p) {
+    half4 c = content.eval(p);
+    float line = 0.85 + 0.15 * step(1.0, mod(p.y, 3.0));
+    return half4(c.rgb * line, c.a);
+}
+```
+
+## Limits
+
+- Only `json`, `png`, `jpg`, `jpeg`, `webp`, `gif`, `ttf`, `otf` and `agsl` files are kept.
+- At most 300 files, 24 MB per file and 64 MB per skin. Shaders can be at most 64 KB.
+- Paths stay inside the skin: `..`, absolute paths and hidden files are ignored.
+- A font or shader that fails to load is skipped, and the rest of the skin still applies.
