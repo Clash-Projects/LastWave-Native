@@ -2,21 +2,12 @@ package com.lastwave.app.ui.stats
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.lastwave.app.data.local.SessionPreferences
-import com.lastwave.app.data.local.db.ListeningHistoryDao
 import com.lastwave.app.data.local.db.ListeningHistoryEntity
-import com.lastwave.app.data.local.db.insertNewListens
-import com.lastwave.app.data.local.db.scrobbleListen
-import com.lastwave.app.data.local.db.listeningTrackKey
-import com.lastwave.app.data.repository.HomeRepository
 import com.lastwave.app.data.repository.HomeTrack
 import com.lastwave.app.data.repository.LocalStatsRepository
 import com.lastwave.app.data.scrobbler.ExtraScrobblerPreferences
 import com.lastwave.app.data.scrobbler.ExtraService
-import com.lastwave.app.data.scrobbler.ExtraStatsRepository
 import com.lastwave.app.data.scrobbler.ListenBrainzHistoryImport
-import com.lastwave.app.ui.home.HomeStatsOption
-import com.lastwave.app.ui.home.HomeStatsSource
 import com.lastwave.app.util.ArtistHelper
 import dagger.hilt.android.lifecycle.HiltViewModel
 import java.util.Calendar
@@ -24,14 +15,10 @@ import java.util.Locale
 import javax.inject.Inject
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
-import kotlinx.coroutines.async
-import kotlinx.coroutines.coroutineScope
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.ensureActive
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
-import kotlinx.coroutines.flow.combine
-import kotlinx.coroutines.flow.collect
 import kotlinx.coroutines.flow.distinctUntilChanged
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
@@ -40,42 +27,27 @@ import kotlinx.coroutines.withContext
 @HiltViewModel
 class ListeningStatsViewModel @Inject constructor(
     private val localStatsRepository: LocalStatsRepository,
-    private val homeRepository: HomeRepository,
-    private val sessionPreferences: SessionPreferences,
     private val accounts: ExtraScrobblerPreferences,
-    private val extraStats: ExtraStatsRepository,
     private val listenBrainzImport: ListenBrainzHistoryImport,
-    private val historyDao: ListeningHistoryDao,
 ) : ViewModel() {
     private val _uiState = MutableStateFlow(ListeningStatsUiState())
     val uiState = _uiState.asStateFlow()
     private data class StatsSnapshot(
         val generation: Long,
-        val source: HomeStatsSource,
         val history: List<ListeningHistoryEntity>,
         val heatmap: List<HeatmapDay>,
         val artworkByTrackKey: Map<String, String>,
-        val completeSinceMillis: Long = 0L,
     )
     private var dataSnapshot: StatsSnapshot? = null
     private var loadGeneration = 0L
     private var loadJob: Job? = null
     private var calculationJob: Job? = null
-    private var scrobblersSynced = false
 
     init {
+        loadData()
         viewModelScope.launch {
-            combine(sessionPreferences.session, accounts.account(ExtraService.LISTENBRAINZ), accounts.account(ExtraService.LIBREFM)) { session, brainz, libre ->
-                buildList {
-                    add(HomeStatsOption(HomeStatsSource.LOCAL))
-                    if (session.isAuthenticated && session.hasApiKey) add(HomeStatsOption(HomeStatsSource.LAST_FM, session.username))
-                    if (brainz.connected) add(HomeStatsOption(HomeStatsSource.LISTENBRAINZ, brainz.user))
-                    if (libre.connected) add(HomeStatsOption(HomeStatsSource.LIBREFM, libre.user))
-                } to brainz.connected
-            }.distinctUntilChanged().collect { (options, brainzConnected) ->
-                val selected = _uiState.value.selectedSource.takeIf { source -> options.any { it.source == source } } ?: HomeStatsSource.LOCAL
-                _uiState.update { it.copy(sources = options, selectedSource = selected, canSyncListenBrainz = brainzConnected) }
-                loadData(forceRefresh = false)
+            accounts.account(ExtraService.LISTENBRAINZ).distinctUntilChanged().collect { brainz ->
+                _uiState.update { it.copy(canSyncListenBrainz = brainz.connected) }
             }
         }
         viewModelScope.launch {
@@ -87,225 +59,66 @@ class ListeningStatsViewModel @Inject constructor(
                         syncStatus = importState.message,
                     )
                 }
-                if (wasSyncing && !importState.running && importState.imported > 0 &&
-                    _uiState.value.selectedSource == HomeStatsSource.LISTENBRAINZ
-                ) {
-                    loadData(forceRefresh = false)
-                }
+                if (wasSyncing && !importState.running && importState.imported > 0) loadData()
             }
         }
         viewModelScope.launch {
             localStatsRepository.observeChanges().collect {
-                if (_uiState.value.selectedSource == HomeStatsSource.LOCAL && !_uiState.value.isLoading) {
-                    loadData(forceRefresh = false)
-                }
+                if (!_uiState.value.isLoading) loadData()
             }
         }
-    }
-
-    fun selectSource(source: HomeStatsSource) {
-        if (_uiState.value.selectedSource == source || _uiState.value.sources.none { it.source == source }) return
-        _uiState.update { it.copy(selectedSource = source, isRefreshing = false, isLoading = true) }
-        loadData(forceRefresh = false)
     }
 
     fun setTimeRange(range: StatsTimeRange) { _uiState.update { it.copy(selectedRange = range) }; recalculate() }
     fun setTimelineMetric(metric: TimelineMetric) { _uiState.update { it.copy(selectedTimelineMetric = metric) }; recalculate() }
     fun setCategory(category: CategoryFilter) { _uiState.update { it.copy(selectedCategory = category) }; recalculate() }
-    fun refresh() { _uiState.update { it.copy(isRefreshing = true) }; loadData(forceRefresh = true) }
+    fun refresh() { _uiState.update { it.copy(isRefreshing = true) }; loadData() }
 
+    /** Copies the whole ListenBrainz history onto this phone; already saved listens are skipped. */
     fun syncListenBrainzToLocal() {
         viewModelScope.launch(Dispatchers.IO) {
             val account = accounts.current(ExtraService.LISTENBRAINZ)
-            if (!account.connected) return@launch
-            _uiState.update { it.copy(isSyncingListenBrainz = true, syncStatus = "Syncing ListenBrainz listens...") }
-            val recent = extraStats.fetchRecent(ExtraService.LISTENBRAINZ, account)
-                .getOrNull()?.tracks.orEmpty()
-            val added = listenBrainzImport.syncRecentTracks(account, recent)
-            if (account.user.isNotBlank()) {
-                listenBrainzImport.start(account)
-            }
-            if (added > 0 && _uiState.value.selectedSource == HomeStatsSource.LOCAL) {
-                loadData(forceRefresh = false)
-            }
+            if (account.connected) listenBrainzImport.start(account)
         }
     }
 
-    /**
-     * Copies recent listens from every connected scrobbler onto the device, skipping plays already
-     * saved, so Local always holds the full picture. Failures are silent: Local still works.
-     */
-    private suspend fun syncScrobblersToLocal() {
-        val rows = ArrayList<ListeningHistoryEntity>()
-        val session = sessionPreferences.session.value
-        if (session.isAuthenticated && session.hasApiKey) {
-            quietly { homeRepository.fetchInitialData(session.username, forceRefresh = false).getOrThrow() }
-                ?.recent?.tracks?.forEach { row ->
-                    val ts = row.date?.uts?.toLongOrNull()?.times(1000L) ?: return@forEach
-                    rows += scrobbleListen("lastfm", session.username.lowercase(Locale.ROOT), row.name, row.artist.displayName, row.album.displayName, ts)
-                }
-        }
-        for ((service, tag) in listOf(ExtraService.LISTENBRAINZ to "listenbrainz", ExtraService.LIBREFM to "librefm")) {
-            val account = accounts.current(service)
-            if (!account.connected) continue
-            quietly { extraStats.fetchRecent(service, account).getOrThrow() }?.tracks?.forEach { t ->
-                val ts = t.timestampMillis ?: return@forEach
-                rows += scrobbleListen(tag, account.user.lowercase(Locale.ROOT), t.name, t.artist, t.album, ts, t.durationMs)
-            }
-        }
-        quietly { historyDao.insertNewListens(rows) }
-    }
-
-    private suspend fun <T> quietly(block: suspend () -> T): T? = try {
-        block()
-    } catch (c: kotlinx.coroutines.CancellationException) {
-        throw c
-    } catch (_: Exception) {
-        null
-    }
-
-    private fun loadData(forceRefresh: Boolean = false) {
+    private fun loadData() {
         loadJob?.cancel()
         calculationJob?.cancel()
         val generation = ++loadGeneration
-        val source = _uiState.value.selectedSource
-        _uiState.update { it.copy(isLoading = !it.isRefreshing && dataSnapshot?.source != source, error = null) }
+        _uiState.update { it.copy(isLoading = !it.isRefreshing && dataSnapshot == null, error = null) }
         loadJob = viewModelScope.launch {
-            fun snapshot(history: List<ListeningHistoryEntity>, artwork: Map<String, String>, completeSinceMillis: Long = 0L) = StatsSnapshot(
-                generation = generation,
-                source = source,
-                history = history,
-                heatmap = activityHeatmap(history),
-                artworkByTrackKey = artwork,
-                completeSinceMillis = completeSinceMillis,
-            )
-            suspend fun publish(value: StatsSnapshot) {
-                currentCoroutineContext().ensureActive()
-                if (generation == loadGeneration && _uiState.value.selectedSource == source) {
-                    dataSnapshot = value
-                    recalculate()
-                }
-            }
             try {
-                withContext(Dispatchers.IO) {
-                    when (source) {
-                        HomeStatsSource.LOCAL -> {
-                            val data = localStatsRepository.loadStatsScreenData(statsHistoryCutoff())
-                            publish(snapshot(data.history, data.artworkByTrackKey))
-                            if (!scrobblersSynced) {
-                                scrobblersSynced = true
-                                viewModelScope.launch(Dispatchers.IO) { syncScrobblersToLocal() }
-                            }
-                        }
-                        HomeStatsSource.LAST_FM -> {
-                            val username = sessionPreferences.session.value.username
-                            val data = homeRepository.fetchInitialData(username, forceRefresh = forceRefresh).getOrThrow()
-                            val events = data.recent.tracks.mapNotNull { row ->
-                                val timestamp = row.date?.uts?.toLongOrNull()?.times(1000L) ?: return@mapNotNull null
-                                event(row.name, row.artist.displayName, timestamp, source, album = row.album.displayName)
-                            }
-                            publish(snapshot(events, buildTrackArtMap(data.topTracks),
-                                if (data.recent.totalPages > 1) events.minOfOrNull { it.listenedAtMillis } ?: Long.MAX_VALUE else 0L))
-                        }
-                        else -> coroutineScope {
-                            val service = requireNotNull(source.service)
-                            val account = accounts.current(service)
-                            val remote = async {
-                                extraStats.fetchRecent(service, account)
-                            }
-                            val local = if (service == ExtraService.LISTENBRAINZ) {
-                                runCatching { localStatsRepository.loadStatsScreenData(statsHistoryCutoff(), "listenbrainz") }
-                                    .getOrElse { currentCoroutineContext().ensureActive(); null }
-                            } else null
-                            fun merged(tracks: List<HomeTrack>, artworkTracks: List<HomeTrack> = tracks, hasMore: Boolean = true): StatsSnapshot {
-                                val recent = tracks.mapNotNull { row ->
-                                    row.timestampMillis?.let {
-                                        event(row.name, row.artist, it, source, album = row.album, durationMs = row.durationMs)
-                                    }
-                                }
-                                val events = mergeStatsHistory(recent + local?.history.orEmpty())
-                                val artwork = local?.artworkByTrackKey.orEmpty() + buildTrackArtMap(artworkTracks)
-                                return snapshot(events, artwork,
-                                    if (hasMore) recent.minOfOrNull { it.listenedAtMillis } ?: Long.MAX_VALUE else 0L)
-                            }
-                            // Imported or saved listens remain usable while the service refreshes.
-                            val cached = extraStats.cachedStats(service, account)
-                            if (!local?.history.isNullOrEmpty() || cached != null) {
-                                publish(merged(cached?.recent.orEmpty(), cached?.recent.orEmpty() + cached?.topTracks.orEmpty()))
-                            }
-                            val data = remote.await().getOrThrow()
-                            publish(merged(data.tracks, hasMore = data.totalPages > data.page))
-                            if (service == ExtraService.LISTENBRAINZ && data.tracks.isNotEmpty()) {
-                                viewModelScope.launch(Dispatchers.IO) {
-                                    runCatching { listenBrainzImport.syncRecentTracks(account, data.tracks) }
-                                }
-                            }
-                        }
-                    }
+                val data = withContext(Dispatchers.IO) { localStatsRepository.loadStatsScreenData(statsHistoryCutoff()) }
+                currentCoroutineContext().ensureActive()
+                if (generation == loadGeneration) {
+                    dataSnapshot = StatsSnapshot(generation, data.history, activityHeatmap(data.history), data.artworkByTrackKey)
+                    recalculate()
                 }
             } catch (error: Exception) {
                 currentCoroutineContext().ensureActive()
-                if (generation == loadGeneration && _uiState.value.selectedSource == source) {
-                    val hasPreview = dataSnapshot?.let { it.generation == generation && it.source == source } == true
-                    if (!hasPreview && source != HomeStatsSource.LOCAL) {
-                        // An unreachable scrobbler quietly falls back to the plays saved on this device.
-                        _uiState.update { it.copy(selectedSource = HomeStatsSource.LOCAL, isRefreshing = false) }
-                        loadData(forceRefresh = false)
-                    } else {
-                        _uiState.update { it.copy(isLoading = false, isRefreshing = false,
-                            error = if (hasPreview) null else "Couldn't load ${source.label} statistics. Check the connection and try again.") }
-                    }
+                if (generation == loadGeneration) {
+                    _uiState.update { it.copy(isLoading = false, isRefreshing = false, error = "Couldn't load statistics. Try again.") }
                 }
             }
         }
     }
-
-    private fun buildTrackArtMap(tracks: List<HomeTrack>): Map<String, String> {
-        val map = HashMap<String, String>(tracks.size)
-        for (t in tracks) {
-            val art = t.artworkUrl
-            if (!art.isNullOrBlank()) {
-                map.putIfAbsent(listeningTrackKey(t.name, t.artist), art)
-                map.putIfAbsent(t.key, art)
-            }
-        }
-        return map
-    }
-
-    private fun event(
-        title: String,
-        artist: String,
-        timestamp: Long,
-        source: HomeStatsSource,
-        album: String = "",
-        durationMs: Long = 0L,
-    ) = ListeningHistoryEntity(
-        eventId = "$timestamp|$title|$artist",
-        trackKey = listeningTrackKey(title, artist),
-        title = title,
-        artist = artist,
-        album = album,
-        listenedAtMillis = timestamp,
-        durationMs = durationMs.coerceAtLeast(0L),
-        source = source.name.lowercase(Locale.ROOT),
-    )
 
     private fun recalculate() {
         calculationJob?.cancel()
         val snapshot = dataSnapshot ?: return
         val state = _uiState.value
-        if (snapshot.generation != loadGeneration || snapshot.source != state.selectedSource) return
+        if (snapshot.generation != loadGeneration) return
         calculationJob = viewModelScope.launch(Dispatchers.Default) {
             val calculated = calculate(state, snapshot)
             currentCoroutineContext().ensureActive()
             withContext(Dispatchers.Main.immediate) {
                 val current = _uiState.value
                 if (dataSnapshot === snapshot && snapshot.generation == loadGeneration &&
-                    current.selectedSource == state.selectedSource && current.selectedRange == state.selectedRange &&
+                    current.selectedRange == state.selectedRange &&
                     current.selectedCategory == state.selectedCategory && current.selectedTimelineMetric == state.selectedTimelineMetric
                 ) {
                     _uiState.value = calculated.copy(
-                        sources = current.sources,
                         canSyncListenBrainz = current.canSyncListenBrainz,
                         isSyncingListenBrainz = current.isSyncingListenBrainz,
                         syncStatus = current.syncStatus,
@@ -493,9 +306,7 @@ class ListeningStatsViewModel @Inject constructor(
             )
         }
 
-        val totalsAreLowerBounds = statsRangeIsPartial(cutoff, snapshot.completeSinceMillis)
-        val scope = "${state.selectedRange.label} · ${events.size} dated listens from ${state.selectedSource.label}" +
-            (if (totalsAreLowerBounds) " (available history; more listens may be missing)" else "") +
+        val scope = "${state.selectedRange.label} · ${events.size} dated listens on this device" +
             if (isDurationEstimated) " (~3.5m/play assumed where track duration wasn't provided)." else "."
         context.ensureActive()
         val streak = longestListeningStreak(events.map { it.listenedAtMillis })
@@ -681,7 +492,6 @@ class ListeningStatsViewModel @Inject constructor(
         return state.copy(
             totalListeningLabel = durationLabel(totalDurationMs, estimated = isDurationEstimated),
             totalPlays = resolvedPlays,
-            totalsAreLowerBounds = totalsAreLowerBounds,
             activeDays = activeDayKeys.size,
             uniqueTracks = ranked.size,
             uniqueArtists = uniqueArtistCount,
@@ -712,23 +522,6 @@ class ListeningStatsViewModel @Inject constructor(
         )
     }
 }
-
-/** Recent service results and imported rows describe the same listen despite account aliases. */
-internal fun mergeStatsHistory(events: List<ListeningHistoryEntity>): List<ListeningHistoryEntity> {
-    val merged = LinkedHashMap<Pair<String, Long>, ListeningHistoryEntity>(events.size)
-    for (event in events) {
-        val key = event.trackKey to (event.listenedAtMillis / 1000L)
-        val previous = merged[key]
-        merged[key] = if (previous == null) event else previous.copy(
-            durationMs = maxOf(previous.durationMs, event.durationMs),
-            album = previous.album.ifBlank { event.album },
-        )
-    }
-    return merged.values.sortedByDescending { it.listenedAtMillis }
-}
-
-internal fun statsRangeIsPartial(rangeCutoff: Long, completeSinceMillis: Long): Boolean =
-    completeSinceMillis > rangeCutoff
 
 internal fun statsRangeCutoff(range: StatsTimeRange, nowMillis: Long = System.currentTimeMillis()): Long {
     return Calendar.getInstance().apply {

@@ -274,7 +274,6 @@ import com.lastwave.app.ui.common.safeDrawingBottomPadding
 import com.lastwave.app.ui.common.safeHorizontalContentPadding
 import com.lastwave.app.ui.common.adaptiveContentWidth
 import com.lastwave.app.ui.theme.ExpressivePillShape
-import androidx.compose.material.icons.rounded.BarChart
 import androidx.compose.material.icons.rounded.BrightnessAuto
 import androidx.compose.material.icons.rounded.LightMode
 import androidx.compose.material.icons.rounded.DarkMode
@@ -376,63 +375,6 @@ internal fun RecommendationSourceDialog(
                     icon = if (source == RecommendationSource.SPOTIFY) Icons.Rounded.GraphicEq else Icons.Rounded.PlayCircle,
                     enabled = !needsSpotify,
                     onClick = { if (!needsSpotify) onSelect(source) },
-                )
-            }
-        }
-    }
-}
-
-@Composable
-internal fun StatsProviderDialog(
-    current: com.lastwave.app.ui.home.HomeStatsSource,
-    lastFmConnected: Boolean,
-    lastFmUsername: String,
-    listenBrainzConnected: Boolean,
-    listenBrainzUsername: String,
-    libreFmConnected: Boolean,
-    libreFmUsername: String,
-    onSelect: (com.lastwave.app.ui.home.HomeStatsSource) -> Unit,
-    onDismiss: () -> Unit,
-) {
-    val textContext = LocalContext.current
-    val options = listOf(
-        Triple(
-            com.lastwave.app.ui.home.HomeStatsSource.LOCAL,
-            true,
-            "Plays recorded on this device",
-        ),
-        Triple(
-            com.lastwave.app.ui.home.HomeStatsSource.LAST_FM,
-            lastFmConnected,
-            if (lastFmConnected) textContext.getString(R.string.set_scrobbler_connected, lastFmUsername) else "Connect Last.fm below to use",
-        ),
-        Triple(
-            com.lastwave.app.ui.home.HomeStatsSource.LISTENBRAINZ,
-            listenBrainzConnected,
-            if (listenBrainzConnected) textContext.getString(R.string.set_scrobbler_connected, listenBrainzUsername) else "Connect ListenBrainz below to use",
-        ),
-        Triple(
-            com.lastwave.app.ui.home.HomeStatsSource.LIBREFM,
-            libreFmConnected,
-            if (libreFmConnected) textContext.getString(R.string.set_scrobbler_connected, libreFmUsername) else "Connect Libre.fm below to use",
-        ),
-    )
-
-    ExpressiveModalSheet(
-        title = textContext.getString(R.string.set_stats_provider),
-        subtitle = textContext.getString(R.string.set_stats_source_sub),
-        icon = Icons.Rounded.BarChart,
-        onDismiss = onDismiss,
-    ) {
-        ExpressiveSegmentedGroup {
-            options.forEachIndexed { index, (source, enabled, subtitle) ->
-                ExpressiveSegmentedOptionRow(
-                    selected = source == current,
-                    position = groupPositionFor(index, options.size),
-                    title = source.label,
-                    subtitle = subtitle,
-                    enabled = enabled,
-                    onClick = { if (enabled) onSelect(source) },
                 )
             }
         }

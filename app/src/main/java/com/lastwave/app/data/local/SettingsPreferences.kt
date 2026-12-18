@@ -272,8 +272,6 @@ data class MiscSettings(
     val lyricsProvider: LyricsProvider = LyricsProvider.AUTO,
     /** Which service seeds recommendations (Settings -> Spotify). */
     val recommendationSource: RecommendationSource = RecommendationSource.YOUTUBE_MUSIC,
-    /** Explicit provider selected for the Statistics tab (null = automatic connected account). */
-    val statsProvider: String? = null,
     /** Whether Spotify account playlists & Liked Songs are shown in the Playlists library. */
     val spotifyPlaylistsSyncEnabled: Boolean = false,
     val lyricsOffsetMs: Long = 0L,
@@ -563,7 +561,6 @@ class SettingsPreferences @Inject constructor(
         val CONTRIBUTE_LYRICS = booleanPreferencesKey("lw_contribute_lyrics")
         val LYRICS_PROVIDER = stringPreferencesKey("lw_lyrics_provider")
         val RECOMMENDATION_SOURCE = stringPreferencesKey("lw_recommendation_source")
-        val STATS_PROVIDER = stringPreferencesKey("lw_stats_provider")
         val SPOTIFY_PLAYLISTS_SYNC_ENABLED = booleanPreferencesKey("lw_spotify_playlists_sync_enabled")
         val LYRICS_OFFSET_MS = longPreferencesKey("lw_lyrics_offset_ms")
         val QUICK_PLAYLIST_ID = longPreferencesKey("lw_quick_playlist_id")
@@ -710,7 +707,6 @@ class SettingsPreferences @Inject constructor(
                 contributeLyrics = p.readSafely(Keys.CONTRIBUTE_LYRICS) ?: true,
                 lyricsProvider = LyricsProvider.fromId(p.readSafely(Keys.LYRICS_PROVIDER)),
                 recommendationSource = RecommendationSource.fromId(p.readSafely(Keys.RECOMMENDATION_SOURCE)),
-                statsProvider = p.readSafely(Keys.STATS_PROVIDER)?.takeIf { it.isNotBlank() },
                 spotifyPlaylistsSyncEnabled = p.readSafely(Keys.SPOTIFY_PLAYLISTS_SYNC_ENABLED) ?: false,
                 lyricsOffsetMs = (p.readSafely(Keys.LYRICS_OFFSET_MS) ?: 0L).coerceIn(-10000L, 10000L),
                 lyricsFontScale = (p.readSafely(Keys.LYRICS_FONT_SCALE) ?: 1.0f).coerceIn(0.7f, 1.5f),
@@ -1193,13 +1189,6 @@ class SettingsPreferences @Inject constructor(
 
     suspend fun setRecommendationSource(source: RecommendationSource) {
         dataStore.edit { it[Keys.RECOMMENDATION_SOURCE] = source.id }
-    }
-
-    suspend fun setStatsProvider(provider: String?) {
-        dataStore.edit { prefs ->
-            if (provider.isNullOrBlank()) prefs.remove(Keys.STATS_PROVIDER)
-            else prefs[Keys.STATS_PROVIDER] = provider
-        }
     }
 
     suspend fun setSpotifyPlaylistsSyncEnabled(enabled: Boolean) {

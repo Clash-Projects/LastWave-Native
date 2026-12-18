@@ -67,7 +67,6 @@ import androidx.compose.ui.text.style.TextOverflow
 import com.lastwave.app.ui.common.ArtworkImage
 import com.lastwave.app.ui.common.ExpressiveHeader
 import com.lastwave.app.ui.common.HeaderActionIcon
-import com.lastwave.app.ui.common.LocalAmbientAnimationsActive
 import com.lastwave.app.ui.common.safeHorizontalContentPadding
 import com.lastwave.app.ui.common.adaptiveContentWidth
 import com.lastwave.app.ui.common.TrackContextMenuSheet
@@ -141,10 +140,7 @@ import kotlinx.coroutines.flow.map
 // they must not allocate.
 
 @Composable
-internal fun HeaderRow(
-    displayUsername: String,
-    viewModel: HomeViewModel,
-) {
+internal fun HeaderRow(viewModel: HomeViewModel) {
     Row(
         modifier = Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 8.dp),
         verticalAlignment = Alignment.CenterVertically,
@@ -160,7 +156,7 @@ internal fun HeaderRow(
                 verticalAlignment = Alignment.CenterVertically,
             ) {
                 Text(
-                    displayUsername.ifBlank { "—" },
+                    "On this device",
                     style = MaterialTheme.typography.labelLarge,
                     fontWeight = FontWeight.SemiBold,
                     color = MaterialTheme.colorScheme.onSurface,
@@ -177,11 +173,8 @@ internal fun HeaderRow(
 @Composable
 internal fun LiveListenTimer(viewModel: HomeViewModel) {
     val uiState by viewModel.uiState.collectAsStateWithLifecycle()
-    // Hidden (other tab, under the player) it would still recompose every second.
-    val listenElapsedSeconds = if (LocalAmbientAnimationsActive.current) {
-        viewModel.listenElapsedSeconds.collectAsStateWithLifecycle().value
-    } else 0
-    val totalSeconds = homeListeningTimeSeconds(uiState.stats, uiState.isLocalStatsMode, listenElapsedSeconds)
+    // Saved plays already include recorded playback, so no live session clock is added.
+    val totalSeconds = uiState.stats?.knownListeningSeconds ?: 0L
     val isPlaying = uiState.nowPlaying != null
 
     Surface(
@@ -210,15 +203,7 @@ internal fun LiveListenTimer(viewModel: HomeViewModel) {
 }
 
 internal fun formatTimer(totalSeconds: Long): String {
-    // This is an ESTIMATED LIFETIME total (scrobble count × an average
-    // track length — see HomeRepository.HomeStats.timerBaseSeconds), not a
-    // session/session-elapsed timer, so it legitimately runs into weeks or
-    // months for anyone with a large scrobble history — 18,838 scrobbles
-    // at ~3.5 min average really is ~46 days of total listening. The raw
-    // "DD:HH:MM:SS" digits made that read as a broken/runaway counter
-    // instead of what it actually is; spelling out the units (matching how
-    // the rest of the app writes durations elsewhere) makes the same
-    // number immediately legible as "45 days" instead of a wall of colons.
+    // A lifetime total runs into days; spelled-out units read as "45d", not a runaway counter.
     if (totalSeconds <= 0) return "--"
     val d = totalSeconds / 86400
     val h = (totalSeconds % 86400) / 3600

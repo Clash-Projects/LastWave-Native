@@ -146,8 +146,6 @@ data class ListeningStagesData(
 
 @Immutable
 data class ListeningStatsUiState(
-    val selectedSource: com.lastwave.app.ui.home.HomeStatsSource = com.lastwave.app.ui.home.HomeStatsSource.LOCAL,
-    val sources: List<com.lastwave.app.ui.home.HomeStatsOption> = listOf(com.lastwave.app.ui.home.HomeStatsOption(com.lastwave.app.ui.home.HomeStatsSource.LOCAL)),
     val scopeLabel: String = "",
     val error: String? = null,
     val activeDays: Int = 0,
@@ -161,7 +159,6 @@ data class ListeningStatsUiState(
     val selectedCategory: CategoryFilter = CategoryFilter.SONG,
     val totalListeningLabel: String = "0m",
     val totalPlays: Int = 0,
-    val totalsAreLowerBounds: Boolean = false,
     val timelineBars: List<TimelineBar> = emptyList(),
     val peakSegmentName: String = "",
     val peakSegmentDuration: String = "",

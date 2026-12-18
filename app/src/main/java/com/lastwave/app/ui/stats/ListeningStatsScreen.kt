@@ -22,14 +22,10 @@ import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.BarChart
-import androidx.compose.material.icons.rounded.Check
-import androidx.compose.material.icons.rounded.ExpandMore
 import androidx.compose.material.icons.rounded.MusicNote
 import androidx.compose.material.icons.rounded.Sync
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonGroupDefaults
-import androidx.compose.material3.DropdownMenu
-import androidx.compose.material3.DropdownMenuItem
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalToggleButton
 import androidx.compose.material3.FilledTonalToggleButtonDefaults
@@ -43,13 +39,9 @@ import androidx.compose.material3.pulltorefresh.PullToRefreshDefaults
 import androidx.compose.material3.pulltorefresh.rememberPullToRefreshState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -68,8 +60,6 @@ import com.lastwave.app.ui.common.GlassHeaderLayout
 import com.lastwave.app.ui.common.adaptiveContentWidth
 import com.lastwave.app.ui.common.safeDrawingBottomPadding
 import com.lastwave.app.ui.common.safeHorizontalContentPadding
-import com.lastwave.app.ui.home.HomeStatsOption
-import com.lastwave.app.ui.home.HomeStatsSource
 import com.lastwave.app.ui.player.LocalMiniPlayerScrollClearance
 import com.lastwave.app.ui.wrapped.components.Xp
 
@@ -151,7 +141,7 @@ fun ListeningStatsScreen(
 }
 
 private fun LazyListScope.statsContent(state: ListeningStatsUiState, viewModel: ListeningStatsViewModel) {
-    item { HeroCard(state, viewModel::selectSource) }
+    item { HeroCard(state) }
     item {
         Row(Modifier.fillMaxWidth().height(IntrinsicSize.Min), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
             CountTile(stringResource(R.string.pd_tracks_label), state.uniqueTracks.toString(), Modifier.weight(1f))
@@ -159,11 +149,11 @@ private fun LazyListScope.statsContent(state: ListeningStatsUiState, viewModel: 
             CountTile(stringResource(R.string.stats_active_days), state.activeDays.toString(), Modifier.weight(1f))
         }
     }
-    if (state.canSyncListenBrainz && state.selectedSource == HomeStatsSource.LOCAL) {
+    if (state.canSyncListenBrainz) {
         item { ImportCard(state, viewModel::syncListenBrainzToLocal) }
     }
     if (state.totalPlays == 0) {
-        item { EmptyCard(state.selectedSource) }
+        item { EmptyCard() }
         return
     }
 
@@ -284,7 +274,7 @@ private fun <T> Segmented(
 }
 
 @Composable
-private fun HeroCard(state: ListeningStatsUiState, onSelectSource: (HomeStatsSource) -> Unit) {
+private fun HeroCard(state: ListeningStatsUiState) {
     val onColor = MaterialTheme.colorScheme.onPrimaryContainer
     Surface(shape = RoundedCornerShape(32.dp), color = MaterialTheme.colorScheme.primaryContainer, contentColor = onColor) {
         Column(Modifier.fillMaxWidth().padding(start = 24.dp, end = 16.dp, top = 18.dp, bottom = 24.dp)) {
@@ -300,49 +290,16 @@ private fun HeroCard(state: ListeningStatsUiState, onSelectSource: (HomeStatsSou
                     color = onColor.copy(alpha = 0.75f),
                     modifier = Modifier.weight(1f),
                 )
-                if (state.sources.size > 1) SourcePill(state.sources, state.selectedSource, onSelectSource, onColor)
             }
             Spacer(Modifier.height(12.dp))
             Text(state.totalListeningLabel, style = Xp.hero(60.sp), maxLines = 1, softWrap = false)
             Text(stringResource(R.string.stats_recorded_time), style = Xp.label, color = onColor.copy(alpha = 0.75f))
             Spacer(Modifier.height(16.dp))
             Text(
-                (if (state.totalsAreLowerBounds) "≥ " else "") + "${state.totalPlays} " +
+                "${state.totalPlays} " +
                     stringResource(R.string.stats_plays).lowercase(),
                 style = Xp.soft(24.sp),
             )
-        }
-    }
-}
-
-@Composable
-private fun SourcePill(
-    options: List<HomeStatsOption>,
-    selected: HomeStatsSource,
-    onSelect: (HomeStatsSource) -> Unit,
-    onColor: Color,
-) {
-    var expanded by remember { mutableStateOf(false) }
-    Box {
-        Surface(onClick = { expanded = true }, shape = CircleShape, color = onColor.copy(alpha = 0.1f), contentColor = onColor) {
-            Row(Modifier.padding(start = 14.dp, end = 8.dp, top = 8.dp, bottom = 8.dp), verticalAlignment = Alignment.CenterVertically) {
-                Text(selected.label.substringBefore(" ("), style = MaterialTheme.typography.labelLarge, maxLines = 1, softWrap = false)
-                Icon(Icons.Rounded.ExpandMore, stringResource(R.string.stats_provider), Modifier.size(20.dp))
-            }
-        }
-        DropdownMenu(expanded, onDismissRequest = { expanded = false }) {
-            options.forEach { option ->
-                DropdownMenuItem(
-                    text = {
-                        Column {
-                            Text(option.source.label)
-                            if (option.username.isNotBlank()) Text(option.username, style = MaterialTheme.typography.bodySmall)
-                        }
-                    },
-                    trailingIcon = { if (option.source == selected) Icon(Icons.Rounded.Check, null) },
-                    onClick = { expanded = false; onSelect(option.source) },
-                )
-            }
         }
     }
 }
@@ -542,7 +499,7 @@ private fun ImportCard(state: ListeningStatsUiState, onSync: () -> Unit) {
 }
 
 @Composable
-private fun EmptyCard(source: HomeStatsSource) {
+private fun EmptyCard() {
     Surface(shape = RoundedCornerShape(28.dp), color = MaterialTheme.colorScheme.surfaceContainer) {
         Column(
             Modifier.fillMaxWidth().padding(28.dp),
@@ -552,7 +509,7 @@ private fun EmptyCard(source: HomeStatsSource) {
             Icon(Icons.Rounded.BarChart, null, tint = MaterialTheme.colorScheme.primary, modifier = Modifier.size(44.dp))
             Text(stringResource(R.string.stats_empty), style = Xp.title, textAlign = TextAlign.Center)
             Text(
-                stringResource(if (source == HomeStatsSource.LOCAL) R.string.stats_empty_local else R.string.stats_empty_remote),
+                stringResource(R.string.stats_empty_local),
                 style = MaterialTheme.typography.bodyMedium,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                 textAlign = TextAlign.Center,

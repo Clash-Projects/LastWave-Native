@@ -23,7 +23,6 @@ import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.LazyListState
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.lazy.itemsIndexed
@@ -110,7 +109,6 @@ import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
-import androidx.compose.runtime.snapshotFlow
 import androidx.compose.ui.Alignment
 
 import androidx.compose.ui.Modifier
@@ -201,10 +199,7 @@ fun HomeScreen(
     ) { scaffoldPadding ->
         if (uiState.isLoading) {
             Column(Modifier.fillMaxSize().padding(scaffoldPadding).safeHorizontalContentPadding()) {
-                HeaderRow(
-                    displayUsername = uiState.username.ifBlank { "On this device" },
-                    viewModel = viewModel,
-                )
+                HeaderRow(viewModel = viewModel)
                 Box(Modifier.weight(1f).fillMaxWidth(), contentAlignment = Alignment.Center) {
                     com.lastwave.app.ui.common.ExpressiveLoadingIndicator(message = "Loading your listening history")
                 }
@@ -227,18 +222,11 @@ fun HomeScreen(
                     .safeHorizontalContentPadding()
                     .nestedScroll(statsScrollConnection),
             ) {
-            HeaderRow(
-                displayUsername = when {
-                    uiState.username.isNotBlank() -> uiState.username
-                    uiState.isLocalStatsMode -> "On this device"
-                    else -> uiState.username
-                },
-                viewModel = viewModel,
-            )
+            HeaderRow(viewModel = viewModel)
             val stats = uiState.stats
             if (stats != null) {
                 // Honest label: local Room aggregates are plays, not global scrobbles.
-                val headlineLabel = if (uiState.isLocalStatsMode) "Plays" else "Scrobbles"
+                val headlineLabel = "Plays"
                 // Banner and card condense into one row as the list scrolls up,
                 // and open again when the list is scrolled back to its top.
                 CollapsingStatsHeader(
@@ -288,10 +276,6 @@ fun HomeScreen(
                 },
                 modifier = Modifier.weight(1f).fillMaxWidth(),
             ) {
-                LaunchedEffect(listState, uiState.allTracks.size) {
-                    snapshotFlowNearEnd(listState) { viewModel.loadNextPage() }
-                }
-
                 // Computed off the main thread in HomeViewModel — see its
                 // doc comment on `rows` for why this used to jank on every
                 // Last.fm poll tick when it ran inline here instead.
@@ -354,17 +338,14 @@ fun HomeScreen(
                         MixHeader(sortMode = uiState.sortMode, onSortModeChange = viewModel::setSortMode)
                     }
 
-                    if (uiState.extraService != null || uiState.statsSource == HomeStatsSource.LOCAL) {
-                        val message = uiState.error ?: uiState.notice
-                        if (message != null) {
-                            Row(
-                                modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 8.dp),
-                                verticalAlignment = Alignment.CenterVertically,
-                            ) {
-                                Text(message, style = MaterialTheme.typography.bodySmall,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.weight(1f))
-                                if (uiState.error != null) TextButton(onClick = viewModel::refresh) { Text("Retry") }
-                            }
+                    uiState.error?.let { message ->
+                        Row(
+                            modifier = Modifier.fillMaxWidth().padding(horizontal = 14.dp, vertical = 8.dp),
+                            verticalAlignment = Alignment.CenterVertically,
+                        ) {
+                            Text(message, style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant, modifier = Modifier.weight(1f))
+                            TextButton(onClick = viewModel::refresh) { Text("Retry") }
                         }
                     }
 
@@ -484,15 +465,6 @@ fun HomeScreen(
             onDismiss = { showJamSheet = false },
         )
     }
-}
-
-internal suspend fun snapshotFlowNearEnd(listState: LazyListState, onNearEnd: () -> Unit) {
-    snapshotFlow {
-        val info = listState.layoutInfo
-        val total = info.totalItemsCount
-        val lastVisible = info.visibleItemsInfo.lastOrNull()?.index ?: 0
-        total > 0 && lastVisible >= total - 5
-    }.collect { isNear -> if (isNear) onNearEnd() }
 }
 
 @dagger.hilt.android.lifecycle.HiltViewModel

@@ -35,23 +35,6 @@ class ListeningStatsCalculationsTest {
         assertThat(earliest.timeInMillis).isAtMost(now.timeInMillis - 83L * 86_400_000L)
     }
 
-    @Test fun recentAndImportedStatsCountOneListenWhileKeepingDurationAndAlbum() {
-        val recent = ListeningHistoryEntity("remote", "song|artist", "Song", "Artist", listenedAtMillis = 42_000L,
-            source = "LISTENBRAINZ")
-        val imported = recent.copy(eventId = "imported", source = "listenbrainz", sourceAccount = "user",
-            durationMs = 123_000L, album = "Album")
-        val merged = mergeStatsHistory(listOf(recent, imported, recent.copy(eventId = "next", listenedAtMillis = 43_000L)))
-        assertThat(merged.map { it.listenedAtMillis }).containsExactly(43_000L, 42_000L).inOrder()
-        assertThat(merged.last().durationMs).isEqualTo(123_000L)
-        assertThat(merged.last().album).isEqualTo("Album")
-    }
-
-    @Test fun truncatedRemoteHistoryKeepsCountsMarkedAsLowerBounds() {
-        assertThat(statsRangeIsPartial(rangeCutoff = 1_000L, completeSinceMillis = 2_000L)).isTrue()
-        assertThat(statsRangeIsPartial(rangeCutoff = 3_000L, completeSinceMillis = 2_000L)).isFalse()
-        assertThat(statsRangeIsPartial(rangeCutoff = 1_000L, completeSinceMillis = 0L)).isFalse()
-    }
-
     @Test fun monthRangeStartsAtRealCalendarMonthBoundary() {
         val cutoff = Calendar.getInstance().apply { timeInMillis = statsRangeCutoff(StatsTimeRange.MONTH_TO_DATE) }
         assertThat(cutoff.get(Calendar.DAY_OF_MONTH)).isEqualTo(1)

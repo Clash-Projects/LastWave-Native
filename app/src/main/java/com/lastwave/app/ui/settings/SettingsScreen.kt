@@ -29,7 +29,6 @@ import com.lastwave.app.playback.haptics.MusicHapticsIntensity
 import com.lastwave.app.playback.haptics.MusicHapticsMode
 import com.lastwave.app.ui.player.QualityGlyphs
 import androidx.compose.material.icons.rounded.Android
-import androidx.compose.material.icons.rounded.BarChart
 import androidx.compose.material.icons.rounded.Computer
 import androidx.compose.material.icons.rounded.Group
 import androidx.compose.material.icons.rounded.Search
@@ -556,15 +555,6 @@ fun SettingsScreen(
             }
         }
     }
-    val lastFmStatsReady = session.username.isNotBlank() &&
-        !session.username.equals("Guest User", ignoreCase = true) &&
-        session.apiKey.isNotBlank()
-    val activeStatsProvider = com.lastwave.app.ui.home.resolveStatsSource(
-        preferredId = misc.statsProvider,
-        lastFmConnected = lastFmStatsReady,
-        listenBrainzConnected = listenBrainzAccount.connected,
-        libreFmConnected = libreFmAccount.connected,
-    )
     var showQualityDialog by remember { mutableStateOf(false) }
     var editingCellularQuality by remember { mutableStateOf(false) }
     var showDownloadQualityDialog by remember { mutableStateOf(false) }
@@ -592,7 +582,6 @@ fun SettingsScreen(
     var showYtDisconnectConfirm by remember { mutableStateOf(false) }
     var showSpotifyDisconnectConfirm by remember { mutableStateOf(false) }
     var showRecommendationSourceDialog by remember { mutableStateOf(false) }
-    var showStatsProviderDialog by remember { mutableStateOf(false) }
     var showCookieLoginDialog by remember { mutableStateOf(false) }
     var showLanguageDialog by remember { mutableStateOf(false) }
     var showJamSheet by remember { mutableStateOf(false) }
@@ -2405,35 +2394,6 @@ fun SettingsScreen(
                         if (scrobblerPage == null) {
                             item {
                                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
-                                    SectionLabel(textContext.getString(R.string.common_statistics))
-                                    SettingsGroup(rowCount = 1) { _, position ->
-                                        val providerSubtitle = when (activeStatsProvider) {
-                                            com.lastwave.app.ui.home.HomeStatsSource.LOCAL -> activeStatsProvider.label
-                                            com.lastwave.app.ui.home.HomeStatsSource.LAST_FM ->
-                                                if (session.username.isNotBlank()) textContext.getString(R.string.set_clarity_row, (activeStatsProvider.label).toString(), (session.username).toString())
-                                                else activeStatsProvider.label
-                                            com.lastwave.app.ui.home.HomeStatsSource.LISTENBRAINZ ->
-                                                if (listenBrainzAccount.user.isNotBlank()) textContext.getString(R.string.set_clarity_row, (activeStatsProvider.label).toString(), (listenBrainzAccount.user).toString())
-                                                else activeStatsProvider.label
-                                            com.lastwave.app.ui.home.HomeStatsSource.LIBREFM ->
-                                                if (libreFmAccount.user.isNotBlank()) textContext.getString(R.string.set_clarity_row, (activeStatsProvider.label).toString(), (libreFmAccount.user).toString())
-                                                else activeStatsProvider.label
-                                        }
-                                        SettingsActionCard(
-                                            icon = Icons.Rounded.BarChart,
-                                            iconContainer = MaterialTheme.colorScheme.secondaryContainer,
-                                            iconTint = MaterialTheme.colorScheme.onSecondaryContainer,
-                                            title = textContext.getString(R.string.set_stats_provider),
-                                            subtitle = providerSubtitle,
-                                            onClick = { showStatsProviderDialog = true },
-                                            position = position,
-                                            isHighlighted = highlightedSettingId == "scrobblers.stats_provider",
-                                        )
-                                    }
-                                }
-                            }
-                            item {
-                                Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                                     SectionLabel(stringResource(R.string.set_cat_scrobblers))
                                     SettingsGroup(rowCount = ScrobblerSettingsPage.entries.size) { index, position ->
                                         val page = ScrobblerSettingsPage.entries[index]
@@ -3003,23 +2963,6 @@ fun SettingsScreen(
                 showRecommendationSourceDialog = false
             },
             onDismiss = { showRecommendationSourceDialog = false },
-        )
-    }
-
-    if (showStatsProviderDialog) {
-        StatsProviderDialog(
-            current = activeStatsProvider,
-            lastFmConnected = lastFmStatsReady,
-            lastFmUsername = session.username,
-            listenBrainzConnected = listenBrainzAccount.connected,
-            listenBrainzUsername = listenBrainzAccount.user,
-            libreFmConnected = libreFmAccount.connected,
-            libreFmUsername = libreFmAccount.user,
-            onSelect = { source ->
-                viewModel.setStatsProvider(source.name)
-                showStatsProviderDialog = false
-            },
-            onDismiss = { showStatsProviderDialog = false },
         )
     }
 
