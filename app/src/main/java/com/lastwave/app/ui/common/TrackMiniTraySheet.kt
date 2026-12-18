@@ -292,7 +292,7 @@ private fun MiniTrayRow(
     onClick: () -> Unit,
 ) {
     val interactionSource = remember { androidx.compose.foundation.interaction.MutableInteractionSource() }
-    val scale = rememberGroupPressScale(interactionSource)
+    val scale by rememberGroupPressScale(interactionSource)
     Card(
         onClick = onClick,
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),

@@ -176,7 +176,7 @@ fun ExpressiveSegmentedOptionRow(
 ) {
     val haptic = LocalHapticFeedback.current
     val interactionSource = remember { MutableInteractionSource() }
-    val pressScale = rememberGroupPressScale(interactionSource)
+    val pressScale by rememberGroupPressScale(interactionSource)
     val innerRadius by animateDpAsState(
         targetValue = if (selected) 16.dp else GroupInnerRadius,
         animationSpec = ExpressiveMotion.spatialFast(),
