@@ -59,8 +59,11 @@ class LastWaveApplication : Application(), ImageLoaderFactory {
         // This replaces CrashGuard: it records the same uncaught exceptions plus
         // ANRs, native crashes and low-memory kills, keeping the last 10 as
         // separate readable files instead of one truncating log.
-        com.lastwave.app.diagnostics.Diagnostics.install(this)
+        // The trail starts first: Diagnostics records the previous session end on
+        // its own thread, and that thread writes a trail marker. Started before
+        // begin(), the marker found no file and vanished silently.
         StartupTrail.begin(this)
+        com.lastwave.app.diagnostics.Diagnostics.install(this)
         StartupTrail.mark("app.attach")
     }
 
