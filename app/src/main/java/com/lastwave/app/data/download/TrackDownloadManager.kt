@@ -23,6 +23,7 @@ import com.lastwave.app.data.local.db.DownloadedTrackDao
 import com.lastwave.app.data.local.db.DownloadedTrackEntity
 import com.lastwave.app.data.lyrics.LyricsRepository
 import com.lastwave.app.data.lyrics.LyricsResult
+import com.lastwave.app.data.lyrics.toLrc
 import com.lastwave.app.data.music.InnerTubeMusicApi
 import com.lastwave.app.data.music.TextMatch
 import com.lastwave.app.data.music.YouTubeMusicTrack
@@ -1877,18 +1878,7 @@ class TrackDownloadManager internal constructor(
             }
 
             if (lyricsRecord is LyricsResult.Success) {
-                syncedLyrics = lyricsRecord.lines.takeIf { lyricsRecord.isSynced && it.isNotEmpty() }
-                    ?.joinToString("\n") { line ->
-                        val timeMs = line.timeMs.coerceAtLeast(0L)
-                        String.format(
-                            java.util.Locale.ROOT,
-                            "[%02d:%02d.%02d]%s",
-                            timeMs / 60_000,
-                            timeMs / 1_000 % 60,
-                            timeMs / 10 % 100,
-                            line.text,
-                        )
-                    }
+                syncedLyrics = lyricsRecord.lines.takeIf { lyricsRecord.isSynced && it.isNotEmpty() }?.toLrc()
                 plainLyrics = lyricsRecord.plainLyrics?.takeIf(String::isNotBlank)
                     ?: lyricsRecord.lines.takeIf { it.isNotEmpty() }?.joinToString("\n") { it.text }
                 hasLyrics = !(syncedLyrics.isNullOrBlank() && plainLyrics.isNullOrBlank())
