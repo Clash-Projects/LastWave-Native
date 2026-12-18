@@ -43,7 +43,7 @@ jobs:
           cache-read-only: ${{ github.event_name == 'pull_request' }}
 
       - name: Cache Android build cache
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: ~/.android/build-cache
           key: ${{ runner.os }}-android-build-cache-${{ hashFiles('gradle/libs.versions.toml', '**/build.gradle.kts') }}
@@ -189,7 +189,7 @@ jobs:
           cache-read-only: ${{ github.event_name == 'pull_request' }}
 
       - name: Cache Android build cache
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: ~/.android/build-cache
           key: ${{ runner.os }}-android-build-cache-${{ hashFiles('gradle/libs.versions.toml', '**/build.gradle.kts') }}
@@ -205,7 +205,7 @@ jobs:
 
       - name: Cache CMake/NDK .cxx build state
         if: startsWith(matrix.task, ':app:')
-        uses: actions/cache@v4
+        uses: actions/cache@v6
         with:
           path: |
             app/.cxx
