@@ -6137,9 +6137,13 @@ class MusicPlayer @Inject constructor(
         )
         if (windowResolved && attempt == 1) {
             resetRenderWatchdog()
-            runCatching { player.seekTo(positionMs) }
-            if (player.playbackState == Player.STATE_IDLE) runCatching { player.prepare() }
-            runCatching { player.play() }
+            // A seek keeps a wedged AudioTrack; stop() releases the sink so prepare() opens a fresh one.
+            runCatching {
+                player.stop()
+                player.seekTo(positionMs)
+                player.prepare()
+                player.play()
+            }
             return
         }
         resetRenderWatchdog()
