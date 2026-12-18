@@ -104,6 +104,10 @@ class LaunchGateViewModel @Inject constructor(
 
 private var lastPopTimeMs = 0L
 
+/** An async result may only navigate while the shell entry that asked is still the current one. */
+internal fun shouldNavigateFromShell(currentEntryId: String?, shellEntryId: String): Boolean =
+    currentEntryId == shellEntryId
+
 /**
  * Safely pops the back stack to prevent blank black screens from consecutive back presses.
  * - Prevents popping the root screen (MainShell, Splash, Login).
@@ -250,7 +254,7 @@ private fun KeptShell(
                 onOpenFeedPlaylist = { playlistId ->
                     // The id resolves asynchronously; if the user already left this shell entry,
                     // navigating from it throws "State must be at least CREATED to be moved to DESTROYED".
-                    if (currentEntry.value?.id == entry.id) {
+                    if (shouldNavigateFromShell(currentEntry.value?.id, entry.id)) {
                         navController.navigate(Screen.FeedPlaylistDetail.createRoute(playlistId))
                     }
                 },
