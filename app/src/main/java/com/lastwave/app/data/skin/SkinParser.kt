@@ -86,7 +86,23 @@ object SkinParser {
             },
             motionFps = o.float("motionFps")?.toInt()?.coerceIn(4, 30) ?: 12,
             press = if (o.string("press")?.lowercase() == "flicker") SkinPress.FLICKER else SkinPress.DEFAULT,
+            lyrics = lyrics(o["lyrics"]),
             screenShader = shader(o["screenShader"]),
+        )
+    }
+
+    /** `"terminal"` or `{ "style": "terminal", "header": ..., "prompt": ..., ... }`. */
+    private fun lyrics(element: JsonElement?): SkinLyrics? {
+        val o = element as? JsonObject
+        val style = (o?.string("style") ?: (element as? JsonPrimitive)?.contentOrNull)?.lowercase()
+        if (style != "terminal") return null
+        val defaults = SkinLyrics()
+        return SkinLyrics(
+            header = o?.string("header")?.take(40) ?: defaults.header,
+            prompt = o?.string("prompt")?.take(8) ?: defaults.prompt,
+            timestamps = o?.bool("timestamps") ?: defaults.timestamps,
+            cursor = o?.bool("cursor") ?: defaults.cursor,
+            transport = o?.bool("transport") ?: defaults.transport,
         )
     }
 

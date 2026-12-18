@@ -61,6 +61,7 @@ Numbers are clamped to the ranges below and unknown keys are ignored.
 | `motionFps` | `4`–`30`, the frame rate of `flicker` and `glitch` |
 | `press` | `flicker`: a tap flashes and flickers out instead of rippling (plain clickable rows; Material buttons keep their ripple) |
 | `screenShader` | an AGSL pass over the whole app (Android 13+) |
+| `lyrics` | `"terminal"` or `{ "style": "terminal", "header", "prompt", "timestamps", "cursor", "transport" }`: the lyrics page as plain text, the sung line at the prompt; tap a line to jump to it |
 
 ## `player`: the Now Playing page
 

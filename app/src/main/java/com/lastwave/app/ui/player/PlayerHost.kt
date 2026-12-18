@@ -838,6 +838,20 @@ internal fun ExpandedPlayer(
         )
         return
     }
+    val skinLyrics = skin?.theme?.lyrics
+    if (skin != null && skinLyrics != null && currentTab == FullPlayerTab.LYRICS) {
+        com.lastwave.app.ui.skin.SkinTerminalLyrics(
+            skin = skin,
+            spec = skinLyrics,
+            lyricsState = lyricsState,
+            progressState = viewModel.progressState,
+            state = state,
+            player = viewModel.player,
+            lyricsOffsetMs = lyricsOffsetMs,
+            onClose = { onTabChange(FullPlayerTab.NOW_PLAYING) },
+        )
+        return
+    }
     FullPlayer(
         state = state,
         progressState = viewModel.progressState,

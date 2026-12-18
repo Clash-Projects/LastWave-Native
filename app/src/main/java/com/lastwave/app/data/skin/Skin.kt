@@ -51,6 +51,15 @@ enum class SkinMotion { DEFAULT, FADE, CUT, FLICKER, GLITCH }
 
 enum class SkinPress { DEFAULT, FLICKER }
 
+/** A plain-text lyrics page: every line as a row of a text file, the sung one at the prompt. */
+data class SkinLyrics(
+    val header: String = "lyrics.txt",
+    val prompt: String = "$ ",
+    val timestamps: Boolean = true,
+    val cursor: Boolean = true,
+    val transport: Boolean = true,
+)
+
 data class SkinShaderRef(
     val file: String,
     /** Re-run every frame with a `time` uniform; off keeps the shader static and free. */
@@ -77,6 +86,8 @@ data class SkinTheme(
     val motionFps: Int = 12,
     /** What a tap leaves behind. */
     val press: SkinPress = SkinPress.DEFAULT,
+    /** The lyrics page: null keeps LastWave's. */
+    val lyrics: SkinLyrics? = null,
     /** Full-screen AGSL pass over the whole app (Android 13+). */
     val screenShader: SkinShaderRef? = null,
 )
