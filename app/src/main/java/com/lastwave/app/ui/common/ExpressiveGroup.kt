@@ -32,6 +32,7 @@ import androidx.compose.material3.ripple
 import androidx.compose.material3.SwitchDefaults
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.State
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.remember
 import androidx.compose.ui.hapticfeedback.HapticFeedbackType
@@ -116,15 +117,15 @@ fun ExpressiveGroup(
     }
 }
 
+// Returns State so callers read it inside graphicsLayer: a plain Float recomposed the whole row every spring frame.
 @Composable
-fun rememberGroupPressScale(interactionSource: MutableInteractionSource): Float {
+fun rememberGroupPressScale(interactionSource: MutableInteractionSource): State<Float> {
     val pressed by interactionSource.collectIsPressedAsState()
-    val scale by animateFloatAsState(
+    return animateFloatAsState(
         targetValue = if (pressed) 0.97f else 1f,
         animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessMedium),
         label = "groupPressScale",
     )
-    return scale
 }
 
 @Composable
@@ -164,7 +165,7 @@ fun ExpressiveGroupRow(
     trailing: (@Composable () -> Unit)? = null,
 ) {
     val interactionSource = remember { MutableInteractionSource() }
-    val scale = rememberGroupPressScale(interactionSource)
+    val scale by rememberGroupPressScale(interactionSource)
     val titleColor = if (danger) MaterialTheme.colorScheme.error else MaterialTheme.colorScheme.onSurface
     val shape = groupShape(position)
 
@@ -250,7 +251,7 @@ fun ExpressiveGroupTrackRow(
     trailing: (@Composable () -> Unit)? = null,
 ) {
     val interactionSource = remember { MutableInteractionSource() }
-    val scale = rememberGroupPressScale(interactionSource)
+    val scale by rememberGroupPressScale(interactionSource)
     val haptics = LocalHapticFeedback.current
     val shape = groupShape(position)
     val playingContainer = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.45f)

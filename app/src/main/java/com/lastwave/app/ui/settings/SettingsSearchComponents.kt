@@ -499,7 +499,7 @@ internal fun SearchResultCard(
     onClick: () -> Unit,
 ) {
     val interactionSource = remember { MutableInteractionSource() }
-    val scale = rememberPressScale(interactionSource)
+    val scale by rememberPressScale(interactionSource)
     val highlightColor = MaterialTheme.colorScheme.primary
 
     val annotatedTitle = remember(result.entry.title, result.titleMatchedRanges, highlightColor) {
