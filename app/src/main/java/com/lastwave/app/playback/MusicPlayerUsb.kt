@@ -336,11 +336,14 @@ internal object SpatializerHelper {
 internal fun MusicPlayer.setupSpatializerListener() {
         if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S_V2) {
             val am = audioManager ?: return
-            runCatching {
-                SpatializerHelper.registerListener(appContext, am) {
-                    updateSignalPath()
-                    if (isSpatialAudioCodec(_state.value.audioCodec)) {
-                        applyDacRoutingFor(48000)
+            // Spatializer lookup and registration are binder calls; the callback still runs on the main executor.
+            applicationScope.launch(Dispatchers.Default) {
+                runCatching {
+                    SpatializerHelper.registerListener(appContext, am) {
+                        updateSignalPath()
+                        if (isSpatialAudioCodec(_state.value.audioCodec)) {
+                            applyDacRoutingFor(48000)
+                        }
                     }
                 }
             }
