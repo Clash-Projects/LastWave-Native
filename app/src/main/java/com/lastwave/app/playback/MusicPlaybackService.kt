@@ -753,8 +753,8 @@ class MusicPlaybackService : MediaBrowserServiceCompat() {
         createNotificationChannel()
         // Browse-only Android Auto connections stay notification-free. A
         // started playback request promotes the already-bound service here.
-        val notification = buildNotification(musicPlayer.state.value, artworkBitmap)
         val promoted = runCatching {
+            val notification = buildNotification(musicPlayer.state.value, artworkBitmap)
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
                 startForeground(
                     NOTIFICATION_ID,
