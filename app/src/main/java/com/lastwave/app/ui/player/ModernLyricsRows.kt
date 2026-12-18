@@ -130,40 +130,36 @@ internal fun ModernSyncedLyricsList(
                 if (userScroll > 0L && remaining > 0L) delay(remaining)
                 if (userScrollActive[0] || isDraggedState.value || items.isEmpty()) return@collectLatest
                 try {
-                    // The first step runs in the frame that moved the focus; waiting for the next
-                    // frame put the scroll one frame behind the rows' scale and fade.
-                    var awaitFrame = false
-                    do {
-                        val now = if (awaitFrame) withFrameNanos { it } else System.nanoTime()
-                        awaitFrame = true
-                        val dt = if (lastFrameNanos == 0L) 16f else
-                            ((now - lastFrameNanos) / 1_000_000f).coerceIn(0f, 50f)
-                        lastFrameNanos = now
+                    val (nextRecovering, nextFrameNanos) = runLyricsAutoFollowPass(
+                        isRecovering = recovering,
+                        lastFrameNanos = lastFrameNanos,
+                        awaitFrameNanos = { withFrameNanos { it } },
+                    ) { dt, currentlyRecovering ->
                         val focus = focusValue().coerceIn(0f, items.lastIndex.toFloat())
                         val lower = focus.toInt()
                         val fraction = focus - lower
                         val info = listState.layoutInfo
-                        if (info.viewportSize.height <= 0) break
+                        if (info.viewportSize.height <= 0) return@runLyricsAutoFollowPass LyricsAutoFollowStep.STOP
                         val anchor = info.viewportSize.height *
                             (themeSpec.scrollAnchorFraction ?: LYRIC_ANCHOR_FRACTION)
                         val first = info.visibleItemsInfo.find { it.index == lower }
                         if (first == null) {
                             // A seek can cross a whole verse; do not animate through unrelated lyrics.
                             listState.scrollToItem(lower, -anchor.roundToInt())
-                            recovering = true
-                            continue
+                            return@runLyricsAutoFollowPass LyricsAutoFollowStep.JUMPED
                         }
                         val nextOffset = info.visibleItemsInfo.find { it.index == lower + 1 }?.offset
                             ?: (first.offset + first.size)
                         val delta = first.offset + (nextOffset - first.offset) * fraction - anchor
                         if (kotlin.math.abs(delta) < 0.5f) {
-                            recovering = false
-                            break
+                            return@runLyricsAutoFollowPass LyricsAutoFollowStep.SETTLED
                         }
-                        val gain = if (recovering) 1f - kotlin.math.exp(-dt / 100f) else 1f
+                        val gain = if (currentlyRecovering) 1f - kotlin.math.exp(-dt / 100f) else 1f
                         val consumed = listState.scrollBy(delta * gain)
-                        if (kotlin.math.abs(consumed) < 0.01f) break
-                    } while (recovering)
+                        if (kotlin.math.abs(consumed) < 0.01f) LyricsAutoFollowStep.STOP else LyricsAutoFollowStep.CONTINUE
+                    }
+                    recovering = nextRecovering
+                    lastFrameNanos = nextFrameNanos
                 } catch (_: kotlinx.coroutines.CancellationException) {
                     // A drag may cancel the scroll mutation, but never swallow host cancellation.
                     kotlinx.coroutines.currentCoroutineContext().ensureActive()
@@ -280,6 +276,45 @@ internal fun ModernSyncedLyricsList(
     }
 }
 
+
+internal enum class LyricsAutoFollowStep {
+    CONTINUE,
+    JUMPED,
+    SETTLED,
+    STOP,
+}
+
+/**
+ * Runs one auto-follow pass for the current snapshot emission.
+ * Always awaits a frame before scrolling: scrollBy mutates layoutInfo, which
+ * re-emits into snapshotFlow and restarts collectLatest, so running the first
+ * step synchronously would spin on the main thread until ANR.
+ */
+internal suspend fun runLyricsAutoFollowPass(
+    isRecovering: Boolean,
+    lastFrameNanos: Long,
+    awaitFrameNanos: suspend () -> Long,
+    step: suspend (dtMs: Float, recovering: Boolean) -> LyricsAutoFollowStep,
+): Pair<Boolean, Long> {
+    var recovering = isRecovering
+    var prevFrame = lastFrameNanos
+    do {
+        val now = awaitFrameNanos()
+        val dt = if (prevFrame == 0L) 16f else
+            ((now - prevFrame) / 1_000_000f).coerceIn(0f, 50f)
+        prevFrame = now
+        when (step(dt, recovering)) {
+            LyricsAutoFollowStep.JUMPED -> recovering = true
+            LyricsAutoFollowStep.SETTLED -> {
+                recovering = false
+                break
+            }
+            LyricsAutoFollowStep.STOP -> break
+            LyricsAutoFollowStep.CONTINUE -> Unit
+        }
+    } while (recovering)
+    return recovering to prevFrame
+}
 
 internal class LyricsRowBlurCache(private val maximum: Float) {
     private val effects = if (android.os.Build.VERSION.SDK_INT >= android.os.Build.VERSION_CODES.S && maximum > 0f) {
