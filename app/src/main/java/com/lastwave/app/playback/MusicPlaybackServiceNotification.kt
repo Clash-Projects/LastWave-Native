@@ -377,6 +377,7 @@ internal fun MusicPlaybackService.buildNotification(state: MusicPlayerState, art
             @Suppress("DEPRECATION") Notification.Builder(this)
         }
 
+        val largeIcon = scaledBitmap(art, 384)
         // System-rendered MediaStyle path. Used on Android 13+ (SystemUI /
         // Samsung One UI host the player natively and reject custom
         // RemoteViews) and on Chinese-OEM skins (Vivo/OriginOS, OPPO/ColorOS,
@@ -400,7 +401,6 @@ internal fun MusicPlaybackService.buildNotification(state: MusicPlayerState, art
                 .setContentText(state.current?.artist ?: "Music player")
                 .setSubText(state.current?.album)
                 .setContentIntent(openAppPendingIntent())
-                .setLargeIcon(scaledBitmap(art, 384))
                 .setOnlyAlertOnce(true)
                 .setOngoing(state.isPlaying)
                 .setShowWhen(false)
@@ -415,6 +415,8 @@ internal fun MusicPlaybackService.buildNotification(state: MusicPlayerState, art
                 .addAction(Notification.Action.Builder(repeatIcon, repeatLabel, serviceAction(ACTION_TOGGLE_REPEAT, 6)).build())
                 .addAction(Notification.Action.Builder(android.R.drawable.ic_menu_close_clear_cancel, "Stop", serviceAction(ACTION_STOP, 4)).build())
                 .apply {
+                    // Android 17's Notification.Builder.setLargeIcon calls Bitmap.isShared() without a null check.
+                    if (largeIcon != null) setLargeIcon(largeIcon)
                     // setColorized is API 26+; calling it on Android 7.x throws
                     // NoSuchMethodError the moment playback posts its notification.
                     if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) setColorized(true)
@@ -466,7 +468,6 @@ internal fun MusicPlaybackService.buildNotification(state: MusicPlayerState, art
             .setContentText(state.current?.artist ?: "Music player")
             .setSubText(state.current?.album)
             .setContentIntent(openAppPendingIntent())
-            .setLargeIcon(scaledBitmap(art, 384))
             .setOnlyAlertOnce(true)
             .setOngoing(state.isPlaying)
             .setShowWhen(false)
@@ -484,6 +485,7 @@ internal fun MusicPlaybackService.buildNotification(state: MusicPlayerState, art
             .addAction(Notification.Action.Builder(repeatIcon, repeatLabel, serviceAction(ACTION_TOGGLE_REPEAT, 6)).build())
             .addAction(Notification.Action.Builder(android.R.drawable.ic_menu_close_clear_cancel, "Stop", serviceAction(ACTION_STOP, 4)).build())
             .apply {
+                if (largeIcon != null) setLargeIcon(largeIcon)
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) setColorized(true)
                 if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.S) {
                     setForegroundServiceBehavior(Notification.FOREGROUND_SERVICE_IMMEDIATE)
@@ -504,7 +506,8 @@ internal fun MusicPlaybackService.notificationRemoteViews(
         setImageViewBitmap(R.id.notification_background, glassBackground(widthDp, heightDp, palette))
         // Expanded art is shown at 96dp (288px @3x); compact at 54dp where
         // 192px is already sharp. Two sizes keep the Binder parcel small.
-        if (art != null) setImageViewBitmap(R.id.notification_artwork, scaledBitmap(art, if (expanded) 288 else 192))
+        val notificationArt = scaledBitmap(art, if (expanded) 288 else 192)
+        if (notificationArt != null) setImageViewBitmap(R.id.notification_artwork, notificationArt)
         else setImageViewResource(R.id.notification_artwork, R.mipmap.ic_launcher)
         setTextViewText(R.id.notification_title, state.current?.title ?: "LastWave")
         setTextViewText(R.id.notification_artist, state.current?.artist ?: "Music player")
