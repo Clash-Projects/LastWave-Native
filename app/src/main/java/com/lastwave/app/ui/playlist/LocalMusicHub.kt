@@ -1426,7 +1426,7 @@ fun LocalMusicHub(
                 }
             },
             onToggleFilterNonMusic = viewModel::setFilterNonMusicAudio,
-            onPickFolder = { folderPicker.launch(null) },
+            onPickFolder = { com.lastwave.app.ui.common.launchSafely(folderPicker, null, context) },
             onRescan = viewModel::rescan,
             onForgetFolder = viewModel::forgetFolder,
         )

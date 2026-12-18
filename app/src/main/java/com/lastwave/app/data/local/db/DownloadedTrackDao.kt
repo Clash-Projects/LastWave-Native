@@ -10,7 +10,12 @@ import kotlinx.coroutines.flow.Flow
 @Dao
 interface DownloadedTrackDao {
 
-    @Query("SELECT * FROM downloaded_tracks ORDER BY downloadedAtMillis DESC")
+    // Lyrics blobs are left out so a big library never overflows the 2 MB CursorWindow.
+    @Query(
+        "SELECT id, trackKey, title, artist, album, artworkUrl, filePath, mediaStoreUri, fileSizeBytes, " +
+            "formatBadge, durationMs, bitrateKbps, isLossless, hasLyrics, NULL AS syncedLyrics, " +
+            "NULL AS plainLyrics, lrcFilePath, downloadedAtMillis FROM downloaded_tracks ORDER BY downloadedAtMillis DESC",
+    )
     fun getAll(): Flow<List<DownloadedTrackEntity>>
 
     @Query("SELECT * FROM downloaded_tracks ORDER BY downloadedAtMillis DESC")

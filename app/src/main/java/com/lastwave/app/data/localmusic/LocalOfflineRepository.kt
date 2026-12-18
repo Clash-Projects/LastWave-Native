@@ -2,7 +2,10 @@ package com.lastwave.app.data.localmusic
 
 import android.content.Context
 import dagger.hilt.android.qualifiers.ApplicationContext
+import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -50,13 +53,31 @@ class LocalOfflineRepository @Inject constructor(
     private val storeFile: File
         get() = File(File(context.filesDir, "local_music").apply { mkdirs() }, "offline_library.json")
 
-    private var snapshot: StoreSnapshot = loadFromDisk()
+    private var snapshot = StoreSnapshot()
 
     private val _likedUrls = MutableStateFlow(snapshot.likedUrls.mapTo(LinkedHashSet()) { normalizeUrl(it) })
     val likedUrls: StateFlow<Set<String>> = _likedUrls.asStateFlow()
 
     private val _playlists = MutableStateFlow(snapshot.playlists)
     val playlists: StateFlow<List<OfflinePlaylist>> = _playlists.asStateFlow()
+
+    init {
+        // Held until the disk load finishes so writers cannot clobber the stored library; Hilt builds this on main.
+        check(mutex.tryLock())
+        CoroutineScope(SupervisorJob() + Dispatchers.IO).launch {
+            try {
+                val loaded = loadFromDisk()
+                snapshot = loaded
+                _likedUrls.value = loaded.likedUrls.mapTo(LinkedHashSet()) { normalizeUrl(it) }
+                _playlists.value = loaded.playlists
+            } finally {
+                mutex.unlock()
+            }
+        }
+    }
+
+    /** Returns once the initial disk load has finished. */
+    internal suspend fun awaitLoaded() = mutex.withLock { }
 
     fun isLiked(url: String?): Boolean {
         val norm = url?.let(::normalizeUrl)?.takeIf { it.isNotBlank() } ?: return false

@@ -136,11 +136,18 @@ internal fun Modifier.videoTapGestures(
 
 /** IPv4-first on ordinary networks; VPN transport detection preserves the VPN resolver's address order. */
 internal fun videoMediaHttp(context: android.content.Context): okhttp3.OkHttpClient =
-    okhttp3.OkHttpClient.Builder()
-        .dns(com.lastwave.app.data.network.Ipv4FirstDnsResolver(context = context))
+    videoHttpClient ?: synchronized(videoHttpLock) {
+        videoHttpClient ?: okhttp3.OkHttpClient.Builder()
+            .dns(com.lastwave.app.data.network.Ipv4FirstDnsResolver(context = context.applicationContext))
         .connectTimeout(15, java.util.concurrent.TimeUnit.SECONDS)
         .readTimeout(20, java.util.concurrent.TimeUnit.SECONDS)
         .build()
+            .also { videoHttpClient = it }
+    }
+
+// One client for every video player so each dialog does not spawn its own dispatcher threads.
+private val videoHttpLock = Any()
+@Volatile private var videoHttpClient: okhttp3.OkHttpClient? = null
 
 /**
  * Starts with enough estimated bandwidth to reach high-resolution renditions,

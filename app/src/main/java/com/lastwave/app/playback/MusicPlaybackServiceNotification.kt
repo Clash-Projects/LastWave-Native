@@ -298,7 +298,12 @@ internal fun MusicPlaybackService.fetchArtwork(url: String) {
                         .size(512)
                         .allowHardware(false)
                         .build(),
-                )
+                ).also { res ->
+                    runCatching {
+                        (res as? SuccessResult)?.drawable?.toBitmap()?.takeUnless { it.isRecycled }
+                            ?.let(::prewarmNotificationArtwork)
+                    }
+                }
             }
             if (expectedUrl != artworkUrl) return@launch
             artworkBitmap = (result as? SuccessResult)?.drawable?.toBitmap()?.takeUnless { it.isRecycled }
@@ -612,17 +617,30 @@ private fun renderGlassBackground(width: Int, height: Int, palette: Notification
         return bitmap
     }
 
-internal fun MusicPlaybackService.scaledBitmap(source: Bitmap?, maxEdge: Int): Bitmap? {
+// Notification rebuilds repeat for the same artwork; scale once per source and edge, prewarmed off main.
+private val scaledArtworkCache = HashMap<Int, Pair<Bitmap, Bitmap>>()
+
+internal fun prewarmNotificationArtwork(source: Bitmap) {
+    intArrayOf(384, 288, 192).forEach { scaledBitmap(source, it) }
+}
+
+internal fun scaledBitmap(source: Bitmap?, maxEdge: Int): Bitmap? {
         if (source == null || source.isRecycled || source.width <= 0 || source.height <= 0) return null
         val largest = maxOf(source.width, source.height)
         if (largest <= maxEdge) return source
+        synchronized(scaledArtworkCache) {
+            scaledArtworkCache[maxEdge]?.takeIf { it.first === source && !it.second.isRecycled }
+                ?.let { return it.second }
+        }
         val scale = maxEdge.toFloat() / largest
-        return Bitmap.createScaledBitmap(
+        val scaled = Bitmap.createScaledBitmap(
             source,
             (source.width * scale).toInt().coerceAtLeast(1),
             (source.height * scale).toInt().coerceAtLeast(1),
             true,
         )
+        synchronized(scaledArtworkCache) { scaledArtworkCache[maxEdge] = source to scaled }
+        return scaled
     }
 
 internal fun MusicPlaybackService.serviceAction(action: String, requestCode: Int): PendingIntent =

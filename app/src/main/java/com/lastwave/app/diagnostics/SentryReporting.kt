@@ -26,6 +26,8 @@ object SentryReporting {
 
     fun start(context: Context) {
         if (!isEnabled(context) || BuildConfig.SENTRY_DSN.isBlank() || Sentry.isEnabled()) return
+        // Repackaged copies keep our DSN but run under another package id; their crashes aren't ours.
+        if (context.packageName != BuildConfig.APPLICATION_ID) return
         SentryAndroid.init(context.applicationContext) { options ->
             options.dsn = BuildConfig.SENTRY_DSN
             options.environment = if (BuildConfig.DEBUG) "debug" else "production"
@@ -48,7 +50,7 @@ object SentryReporting {
      * leaves the blocking call unidentifiable.
      */
     fun reportMainThreadStall(stalledMillis: Long, mainThreadStack: Array<StackTraceElement>) {
-        if (!Sentry.isEnabled()) return
+        if (!Sentry.isEnabled() || !MainThreadStallReport.isActionable(stalledMillis)) return
         val mechanism = Mechanism().apply {
             type = MainThreadStallReport.MECHANISM
             isHandled = true

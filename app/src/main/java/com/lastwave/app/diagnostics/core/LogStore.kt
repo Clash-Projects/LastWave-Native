@@ -104,6 +104,17 @@ class LogStore(
         writer = null
     }
 
+    /**
+     * Drops the current file handle after an I/O failure so the next append reopens or
+     * recreates the file, instead of silently writing nowhere.
+     */
+    fun abandon() {
+        runCatching { writer?.close() }
+        writer = null
+        current = null
+        bytesWritten = 0
+    }
+
     /** Reopens [record]'s newest existing file, or creates one if none exists. */
     private fun openForAppend(atMillis: Long) {
         val existing = files().firstOrNull()
