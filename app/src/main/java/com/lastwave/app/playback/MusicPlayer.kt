@@ -3434,8 +3434,8 @@ class MusicPlayer @Inject constructor(
         java.util.Collections.synchronizedSet(java.util.Collections.newSetFromMap(java.util.IdentityHashMap()))
 
     /** "Play next" requests made while the first song is still resolving; applied once its items are in the player. */
-    private class DeferredNext(val tracks: List<PlayableTrack>, val behindQueued: Boolean)
-    private val deferredNextAdds = ArrayList<DeferredNext>()
+    internal class DeferredNext(val tracks: List<PlayableTrack>, val behindQueued: Boolean)
+    internal val deferredNextAdds = ArrayList<DeferredNext>()
 
     internal fun clearManualQueueState() {
         queuedNextIds.clear()
