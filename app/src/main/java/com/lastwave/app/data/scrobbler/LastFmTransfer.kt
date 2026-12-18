@@ -1,6 +1,8 @@
 package com.lastwave.app.data.scrobbler
 
 import android.content.Context
+import android.content.Intent
+import androidx.core.content.ContextCompat
 import androidx.lifecycle.ViewModel
 import com.lastwave.app.BuildConfig
 import com.lastwave.app.data.local.SessionPreferences
@@ -208,6 +210,7 @@ class LastFmTransfer @Inject constructor(
                 exportFile.delete()
             }
         }
+        runCatching { ContextCompat.startForegroundService(context, Intent(context, LastFmTransferService::class.java)) }
     }
 
     fun cancel() { job?.cancel() }
