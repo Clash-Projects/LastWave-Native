@@ -27,7 +27,6 @@ import com.lastwave.app.data.podcast.PodcastShow
 import com.lastwave.app.data.local.SettingsPreferences
 import com.lastwave.app.data.playlist.PlaylistRepository
 import com.lastwave.app.data.recommend.RecommendationRepository
-import com.lastwave.app.data.repository.HomeRepository
 import com.lastwave.app.data.ytmusic.YtConnection
 import com.lastwave.app.data.ytmusic.YtMusicAuthManager
 import java.util.concurrent.ConcurrentHashMap
@@ -141,7 +140,6 @@ data class FeedData(
 class FeedRepository @Inject constructor(
     private val innerTube: InnerTubeMusicApi,
     private val recommendationRepository: RecommendationRepository,
-    private val homeRepository: HomeRepository,
     private val tasteProfileProvider: TasteProfileProvider,
     private val ytAuth: YtMusicAuthManager,
     private val playlistRepository: PlaylistRepository,
@@ -234,13 +232,6 @@ class FeedRepository @Inject constructor(
             } else null
         }
 
-        val recentTracksDef = async(Dispatchers.IO) {
-            if (!username.isNullOrBlank()) {
-                runCatching {
-                    homeRepository.fetchRecentTracks(page = 1, limit = 30, username = username).getOrNull()?.tracks.orEmpty()
-                }.getOrDefault(emptyList())
-            } else emptyList()
-        }
         val tasteProfileDef = async(Dispatchers.IO) {
             runCatching { tasteProfileProvider.get() }.getOrNull()
         }
@@ -281,7 +272,6 @@ class FeedRepository @Inject constructor(
         }
         val homeChips = homePage.chips
         val homeContinuationToken = homePage.continuationToken
-        val recentTracks = recentTracksDef.await()
         val tasteProfile = tasteProfileDef.await()
         val ytTaste = ytTasteDef.await()
         val likedSongsId = likedSongsIdDef.await()
@@ -602,11 +592,7 @@ class FeedRepository @Inject constructor(
                 )
             }
         }
-        val lastFmJumpCandidates = recentTracks.map {
-            it.copy(artist = ArtistRef(name = ArtistHelper.primaryArtist(it.artist.displayName)))
-        }
-        // Local-first "Jump Back In": saved plays, then Room liked + saved,
-        // when Last.fm/YT history is unavailable (guest/offline).
+        // "Jump Back In": YouTube Music history alongside plays saved on this phone, then liked + saved.
         val savedPlays = tasteProfile?.takeIf { it.hasPersonalSignals }?.recentTracksRaw.orEmpty()
         val localJumpCandidates = (savedPlays + localLibrary).distinctBy { it.key }.take(20).map {
             RecentTrack(
@@ -617,7 +603,7 @@ class FeedRepository @Inject constructor(
                 url = it.url,
             )
         }
-        val jumpCandidates = (blend(ytJumpCandidates, lastFmJumpCandidates) + localJumpCandidates)
+        val jumpCandidates = blend(ytJumpCandidates, localJumpCandidates)
             .distinctBy { it.artist.displayName.trim().lowercase() to it.name.trim().lowercase() }
         val jumpBackIn = diversify(jumpCandidates, { it.artist.displayName }, maxPerArtist = 2).take(15)
 
@@ -822,7 +808,7 @@ class FeedRepository @Inject constructor(
         }
 
         val hasPersonalContent = tasteProfile?.hasPersonalSignals == true ||
-            ytRecentSongs.isNotEmpty() || ytLikedSongs.isNotEmpty() || recentTracks.isNotEmpty()
+            ytRecentSongs.isNotEmpty() || ytLikedSongs.isNotEmpty()
         // The podcast shelf joins the final feed; the first paint (familiar
         // picks) never waits for it.
         val podcastShelf = podcastShelfDef.await()

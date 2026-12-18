@@ -1,26 +1,18 @@
 package com.lastwave.app.data.generate
 
 import com.google.common.truth.Truth.assertThat
-import com.lastwave.app.data.local.SessionData
-import com.lastwave.app.data.local.SessionPreferences
 import com.lastwave.app.data.music.InnerTubeMusicApi
 import com.lastwave.app.data.music.YouTubeMusicTrack
 import com.lastwave.app.data.network.ITunesSearchClient
-import com.lastwave.app.data.network.LastFmClient
+import com.lastwave.app.data.repository.HomeArtistItem
+import com.lastwave.app.data.repository.HomeStats
+import com.lastwave.app.data.repository.HomeTrack
 import com.lastwave.app.data.repository.LocalStatsRepository
-import com.lastwave.app.data.scrobbler.ExtraScrobblerPreferences
-import com.lastwave.app.data.scrobbler.ExtraService
-import com.lastwave.app.data.scrobbler.ExtraStatsRepository
-import com.lastwave.app.data.scrobbler.ScrobblerAccount
 import io.mockk.coEvery
 import io.mockk.coVerify
-import io.mockk.every
 import io.mockk.mockk
 import kotlinx.coroutines.CompletableDeferred
-import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.test.runTest
-import kotlinx.serialization.json.Json
-import kotlinx.serialization.json.jsonObject
 import kotlin.time.Duration.Companion.seconds
 import org.junit.Before
 import org.junit.Test
@@ -33,62 +25,34 @@ import org.robolectric.annotation.Config
 @Config(manifest = Config.NONE)
 class GenresPeriodStatsTest {
     private val generator = mockk<GenerateRepository>()
-    private val lastFm = mockk<LastFmClient>()
-    private val preferences = mockk<SessionPreferences>()
     private val profiles = mockk<TasteProfileProvider>()
-    private val session = MutableStateFlow(SessionData(username = "listener"))
     private val profile = TasteProfile(
         topTrackKeys = emptySet(), recentTrackKeys = emptySet(), topTracksRaw = emptyList(),
         recentTracksRaw = emptyList(), topArtistsRaw = listOf("All-time artist"), builtAtMillis = 0L,
         ytMusicFeedRaw = listOf(GeneratedTrack("Feed song", "Feed artist")),
     )
-    private val extraPrefs = mockk<ExtraScrobblerPreferences>(relaxed = true)
-    private val extraStatsRepository = mockk<ExtraStatsRepository>(relaxed = true)
     private val localStatsRepository = mockk<LocalStatsRepository>(relaxed = true)
     private val innerTube = mockk<InnerTubeMusicApi>(relaxed = true)
     private val iTunes = mockk<ITunesSearchClient>()
     private val repository by lazy { newRepository() }
     private fun newRepository() =
-        GenresRepository(
-            lastFm,
-            preferences,
-            generator,
-            profiles,
-            extraPrefs,
-            extraStatsRepository,
-            localStatsRepository,
-            innerTube,
-            iTunes,
-            RuntimeEnvironment.getApplication(),
-        )
+        GenresRepository(generator, profiles, localStatsRepository, innerTube, iTunes, RuntimeEnvironment.getApplication())
 
-    private fun json(raw: String) = Json.parseToJsonElement(raw).jsonObject
+    private fun local(vararg artists: HomeArtistItem) =
+        LocalStatsRepository.LocalStats(HomeStats(0, 0, 0, 0), emptyList(), artists.toList(), emptyList())
+
+    /** Plays saved on the phone: the last week is one artist, the month another. */
+    private fun playsSince(cutoff: Long): List<HomeTrack> {
+        val eightDaysAgo = System.currentTimeMillis() - 8L * 86_400_000L
+        return if (cutoff > eightDaysAgo) listOf(HomeTrack("Song", "Week artist", null, null, 3))
+        else listOf(HomeTrack("Song", "Month artist", null, null, 9))
+    }
 
     @Before
     fun setUp() {
-        every { preferences.session } returns session
-        coEvery { extraPrefs.current(ExtraService.LISTENBRAINZ) } returns ScrobblerAccount()
-        val emptyLocal = LocalStatsRepository.LocalStats(
-            stats = com.lastwave.app.data.repository.HomeStats(0, 0, 0, 0),
-            topTracks = emptyList(),
-            topArtists = emptyList(),
-            topAlbums = emptyList(),
-        )
-        coEvery { localStatsRepository.load() } returns emptyLocal
-        coEvery { localStatsRepository.loadFast(any()) } returns emptyLocal
-        coEvery { localStatsRepository.loadPeriodTracks(any(), any()) } returns emptyList()
+        coEvery { localStatsRepository.loadFast(any()) } returns local(HomeArtistItem("Month artist", 9))
+        coEvery { localStatsRepository.loadPeriodTracks(any(), any()) } answers { playsSince(firstArg()) }
         coEvery { profiles.get(any()) } returns profile
-        coEvery { lastFm.call(any()) } coAnswers {
-            val params = firstArg<Map<String, String>>()
-            when (params["method"]) {
-                "user.gettopartists" -> if (params["period"] == "7day") {
-                    json("""{"topartists":{"artist":[{"name":"Week artist","playcount":"3"}]}}""")
-                } else {
-                    json("""{"topartists":{"artist":[{"name":"Month artist","playcount":"9"}]}}""")
-                }
-                else -> error("Unexpected request: $params")
-            }
-        }
         coEvery { iTunes.artistGenre(any()) } returns "Electronic"
         coEvery { iTunes.artistGenre("Week artist") } returns "Jazz"
         coEvery { iTunes.artistGenre("Month artist") } returns "Classical"
@@ -96,10 +60,8 @@ class GenresPeriodStatsTest {
     }
 
     @Test
-    fun weekUsesDatedArtistsDespiteProfileSeeds() = runTest {
-        val result = repository.fetchGenreStats("7day")
-        assertThat(result).containsExactly(GenreStat("jazz", 3, 1f))
-        coVerify(exactly = 1) { lastFm.call(match { it["method"] == "user.gettopartists" && it["period"] == "7day" }) }
+    fun weekUsesPhonePlaysDespiteProfileSeeds() = runTest {
+        assertThat(repository.fetchGenreStats("7day")).containsExactly(GenreStat("jazz", 3, 1f))
         coVerify(exactly = 0) { profiles.get(any()) }
         coVerify(exactly = 1) { iTunes.artistGenre(any()) }
     }
@@ -111,43 +73,34 @@ class GenresPeriodStatsTest {
     }
 
     @Test
-    fun genreNamesComeFromITunesAndNeverFromLastFmTags() = runTest {
+    fun overallRanksTheTopArtistsSavedOnThePhone() = runTest {
         assertThat(repository.fetchGenreStats("overall")).containsExactly(GenreStat("classical", 9, 1f))
-        coVerify(exactly = 0) { lastFm.call(match { it["method"]?.endsWith("gettoptags") == true }) }
+        coVerify(exactly = 0) { profiles.get(any()) }
     }
 
     @Test
-    fun emptyPeriodDoesNotPretendProfileOrChartsAreListeningHistory() = runTest {
-        coEvery { lastFm.call(match { it["method"] == "user.gettopartists" }) } returns
-            json("""{"topartists":{"artist":[]}}""")
+    fun emptyPeriodDoesNotPretendProfileIsListeningHistory() = runTest {
+        coEvery { localStatsRepository.loadPeriodTracks(any(), any()) } returns emptyList()
+        coEvery { localStatsRepository.loadFast(any()) } returns local()
         assertThat(repository.fetchGenreStats("7day")).isEmpty()
         coVerify(exactly = 0) { profiles.get(any()) }
-        coVerify(exactly = 0) { lastFm.call(match { it["method"] == "chart.gettoptags" }) }
     }
 
     @Test
-    fun guestOverallKeepsUndatedProfileFallbackButWeekIsEmpty() = runTest {
-        session.value = SessionData()
-        assertThat(repository.fetchGenreStats("overall").map { it.name })
-            .containsExactly("ambient", "electronic")
-        assertThat(repository.fetchGenreStats("7day")).isEmpty()
-        coVerify(exactly = 0) { lastFm.call(match { it["method"]?.startsWith("user.") == true }) }
+    fun overallWithoutPlaysFallsBackToTheTasteProfileThenDefaults() = runTest {
+        coEvery { localStatsRepository.loadFast(any()) } returns local()
+        assertThat(repository.fetchGenreStats("overall").map { it.name }).containsExactly("ambient", "electronic")
+
+        coEvery { profiles.get(any()) } returns profile.copy(topArtistsRaw = emptyList(), ytMusicFeedRaw = emptyList())
+        assertThat(newRepository().fetchGenreStats("overall").first().name).isEqualTo("rock")
     }
 
     @Test
-    fun guestWithoutProfileSeedsFallsBackToDefaultGenresNotLastFmCharts() = runTest {
-        session.value = SessionData()
-        coEvery { profiles.get(any()) } returns
-            profile.copy(topArtistsRaw = emptyList(), ytMusicFeedRaw = emptyList())
-        assertThat(repository.fetchGenreStats("overall").first().name).isEqualTo("rock")
-        coVerify(exactly = 0) { lastFm.call(match { it["method"]?.startsWith("chart.") == true }) }
-    }
-    @Test
-    fun reopeningPeriodReusesGenreSnapshotWithoutRepeatingNetwork() = runTest {
+    fun reopeningPeriodReusesGenreSnapshot() = runTest {
         repository.fetchGenreStats("7day")
         repository.fetchGenreStats("7day")
-        coVerify(exactly = 1) { lastFm.call(match { it["method"] == "user.gettopartists" }) }
         coVerify(exactly = 1) { iTunes.artistGenre("Week artist") }
+        assertThat(repository.peekCachedGenreStats("7day")).containsExactly(GenreStat("jazz", 3, 1f))
     }
 
     @Test
@@ -155,12 +108,6 @@ class GenresPeriodStatsTest {
         newRepository().fetchGenreStats("7day")
         assertThat(newRepository().fetchGenreStats("7day")).containsExactly(GenreStat("jazz", 3, 1f))
         coVerify(exactly = 1) { iTunes.artistGenre("Week artist") }
-    }
-
-    @Test
-    fun rankedOverallArtistsDoNotWaitForFullTasteProfile() = runTest {
-        repository.fetchGenreStats("overall")
-        coVerify(exactly = 0) { profiles.get(any()) }
     }
 
     @Test
@@ -173,26 +120,19 @@ class GenresPeriodStatsTest {
         coEvery { generator.filterRecommendationExclusions(any()) } coAnswers { firstArg() }
         assertThat(repository.fetchGenreTracks("rock", 1).map { it.name })
             .containsExactly("Known song", "New song").inOrder()
-        coVerify(exactly = 0) { lastFm.call(any()) }
     }
 
     @Test
     fun artistGenresDoNotWaitForTheFirstArtistsResponse() = runTest(timeout = 10.seconds) {
         val secondStarted = CompletableDeferred<Unit>()
-        coEvery { lastFm.call(match { it["method"] == "user.gettopartists" }) } returns
-            json("""{"topartists":{"artist":[{"name":"First","playcount":"2"},{"name":"Second","playcount":"1"}]}}""")
+        coEvery { localStatsRepository.loadPeriodTracks(any(), any()) } returns listOf(
+            HomeTrack("A", "First", null, null, 2),
+            HomeTrack("B", "Second", null, null, 1),
+        )
         coEvery { iTunes.artistGenre(any()) } coAnswers {
             if (firstArg<String>() == "First") secondStarted.await() else secondStarted.complete(Unit)
             "Rock"
         }
         assertThat(repository.fetchGenreStats("7day")).containsExactly(GenreStat("rock", 3, 1f))
-    }
-
-    @Test
-    fun failedDatedPeriodWithoutAnyFallbackHistoryReportsTheFailure() = runTest {
-        coEvery { lastFm.call(match { it["method"] == "user.gettopartists" }) } throws
-            IllegalStateException("Network unavailable")
-        assertThat(runCatching { repository.fetchGenreStats("7day") }.exceptionOrNull())
-            .hasMessageThat().contains("Network unavailable")
     }
 }

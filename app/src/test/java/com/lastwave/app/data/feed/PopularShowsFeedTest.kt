@@ -13,7 +13,6 @@ import com.lastwave.app.data.music.YouTubeMusicTrack
 import com.lastwave.app.data.music.YtMusicTasteSignals
 import com.lastwave.app.data.playlist.PlaylistRepository
 import com.lastwave.app.data.podcast.PodcastRepository
-import com.lastwave.app.data.repository.HomeRepository
 import com.lastwave.app.data.recommend.RecommendationRepository
 import com.lastwave.app.data.ytmusic.YtConnection
 import com.lastwave.app.data.ytmusic.YtMusicAuthManager
@@ -38,7 +37,6 @@ class PopularShowsFeedTest {
 
     private val innerTube: InnerTubeMusicApi = mockk(relaxed = true)
     private val recommendationRepository: RecommendationRepository = mockk(relaxed = true)
-    private val homeRepository: HomeRepository = mockk(relaxed = true)
     private val tasteProfileProvider: TasteProfileProvider = mockk(relaxed = true)
     private val ytAuth: YtMusicAuthManager = mockk(relaxed = true)
     private val playlistRepository: PlaylistRepository = mockk(relaxed = true)
@@ -49,7 +47,6 @@ class PopularShowsFeedTest {
         return FeedRepository(
             innerTube,
             recommendationRepository,
-            homeRepository,
             tasteProfileProvider,
             ytAuth,
             playlistRepository,
@@ -75,14 +72,6 @@ class PopularShowsFeedTest {
         coEvery { ytAuth.awaitLoadedConnection() } returns YtConnection()
         coEvery { ytAuth.connection } returns MutableStateFlow(YtConnection())
         coEvery { settingsPreferences.settings } returns MutableStateFlow(MiscSettings(podcastsEnabled = true))
-        coEvery { homeRepository.fetchRecentTracks(any(), any(), any(), any()) } returns Result.success(
-            com.lastwave.app.data.repository.RecentTracksPage(
-                nowPlaying = null,
-                tracks = emptyList(),
-                page = 1,
-                totalPages = 1,
-            )
-        )
         coEvery { innerTube.fetchHomePage() } returns HomePage(
             shelves = emptyList(),
             chips = listOf(HomeChip(title = "Podcasts", params = "podcast_params_1")),

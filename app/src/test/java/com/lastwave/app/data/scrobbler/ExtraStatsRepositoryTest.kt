@@ -289,7 +289,7 @@ class ExtraStatsRepositoryTest {
         assertThat(second.totalPages).isEqualTo(2)
     }
 
-    @Test fun listenBrainzPreservesAlbumDurationCaaArtAndTopArtistsWithRange() = runBlocking {
+    @Test fun listenBrainzPreservesAlbumDurationCaaArtAndTopArtists() = runBlocking {
         val mbid = "11111111-1111-1111-1111-111111111111"
         val caa = "22222222-2222-2222-2222-222222222222"
         val repo = repository { request ->
@@ -310,8 +310,6 @@ class ExtraStatsRepositoryTest {
         assertThat(data.recent.single().artworkUrl).contains(caa)
         assertThat(data.topAlbums.single().artworkUrl).contains(caa)
         assertThat(data.topArtists.single().mbid).isEqualTo(mbid)
-        val rangedArtists = repo.fetchBrainzTopArtists(account, range = "week")
-        assertThat(rangedArtists.single().mbid).isEqualTo(mbid)
     }
 
 }

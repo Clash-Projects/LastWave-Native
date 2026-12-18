@@ -68,19 +68,13 @@ class ExtraStatsRepository @Inject constructor(
     private val inFlight = ConcurrentHashMap<String, Deferred<Result<ExtraStatsData>>>()
     private val requestScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     private val requestMutex = Mutex()
-    private val brainzArtistsCache = ConcurrentHashMap<String, Pair<List<HomeArtistItem>, Long>>()
 
     private fun accountCacheKey(service: ExtraService, account: ScrobblerAccount): String =
         "${service.name}|${account.user}|${account.server}|${account.credential.hashCode()}"
 
     fun invalidate(service: ExtraService? = null) {
-        if (service == null) {
-            statsCache.clear()
-            brainzArtistsCache.clear()
-        } else {
-            statsCache.keys.removeAll { it.startsWith("${service.name}|") }
-            if (service == ExtraService.LISTENBRAINZ) brainzArtistsCache.clear()
-        }
+        if (service == null) statsCache.clear()
+        else statsCache.keys.removeAll { it.startsWith("${service.name}|") }
     }
 
     fun cachedStats(service: ExtraService, account: ScrobblerAccount): ExtraStatsData? =
@@ -130,41 +124,6 @@ class ExtraStatsRepository @Inject constructor(
         }
         return deferred.await()
     }
-
-    suspend fun fetchBrainzTopArtists(
-        account: ScrobblerAccount,
-        range: String = "all_time",
-        count: Int = 30,
-    ): List<HomeArtistItem> {
-        if (!account.connected) return emptyList()
-        val resolved = runCatching { resolveBrainzUser(account) }.getOrNull() ?: return emptyList()
-        val cacheKey = "${accountCacheKey(ExtraService.LISTENBRAINZ, resolved)}|$range|$count"
-        val nowMs = System.currentTimeMillis()
-        brainzArtistsCache[cacheKey]?.takeIf { nowMs - it.second < STATS_CACHE_TTL_MS }?.let { return it.first }
-        val payload = runCatching {
-            brainz(
-                resolved,
-                "1/stats/user/${userPath(resolved)}/artists",
-                mapOf("range" to range, "count" to count.toString()),
-                stats = true,
-            )
-        }.getOrNull() ?: return emptyList()
-        val artists = payload.items("artists").mapNotNull { item ->
-            val name = item.text("artist_name")?.takeIf(String::isNotBlank) ?: return@mapNotNull null
-            HomeArtistItem(
-                name = name,
-                playCount = item.number("listen_count") ?: 0L,
-                mbid = item.firstMbid("artist_mbids", "artist_mbid"),
-            )
-        }
-        if (artists.isNotEmpty()) {
-            brainzArtistsCache[cacheKey] = artists to nowMs
-        }
-        return artists
-    }
-
-    fun cachedBrainzStats(account: ScrobblerAccount): ExtraStatsData? =
-        statsCache[accountCacheKey(ExtraService.LISTENBRAINZ, account)]?.data
 
     suspend fun fetchRecent(
         service: ExtraService,
