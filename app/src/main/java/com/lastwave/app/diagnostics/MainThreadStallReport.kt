@@ -25,7 +25,7 @@ internal object MainThreadStallReport {
     const val MECHANISM = "AnrWatchdog"
     // Match Android's real input-dispatch ANR ceiling (10s) so brief 5s GC/cold-start
     // pauses don't drown real stalls in thousands of low-signal Sentry issues.
-    private const val MIN_ACTIONABLE_STALL_MS = 10_000L
+    internal const val MIN_ACTIONABLE_STALL_MS = 10_000L
     // A "stall" this long is the process frozen in the background or in doze, not blocked code.
     private const val MAX_ACTIONABLE_STALL_MS = 5 * 60_000L
 
@@ -45,6 +45,7 @@ internal object MainThreadStallReport {
             it.className.startsWith(APP_PACKAGE) && !it.className.startsWith(WATCHDOG_CLASS)
         }
         val bucket = when {
+            mainThreadStack.isEmpty() -> "unknown"
             frame == null -> "framework"
             frame.className.startsWith("com.lastwave.app.playback.") -> "playback"
             frame.className.startsWith("com.lastwave.app.data.") -> "data"

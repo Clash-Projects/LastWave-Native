@@ -41,9 +41,13 @@ class SentryReportingFilterTest {
         assertThat(PlaybackDiagnostics.isHighSignalAudioEvent("Direct PCM16 fallback failed")).isTrue()
         assertThat(PlaybackDiagnostics.isHighSignalAudioEvent("underrun recovery triggered")).isTrue()
         assertThat(PlaybackDiagnostics.isHighSignalAudioEvent("AudioTrack rejected 192000 Hz")).isTrue()
+        assertThat(PlaybackDiagnostics.isHighSignalAudioEvent("stage=play videoId=abc retry=0 http=403 error=IOException")).isTrue()
+        assertThat(PlaybackDiagnostics.isHighSignalAudioEvent("USB stream error during write")).isTrue()
 
         assertThat(PlaybackDiagnostics.isHighSignalAudioEvent("stream open 48000 Hz stereo")).isFalse()
         assertThat(PlaybackDiagnostics.isHighSignalAudioEvent("bit-perfect requested=true")).isFalse()
         assertThat(PlaybackDiagnostics.isHighSignalAudioEvent("gapless reuse succeeded")).isFalse()
+        assertThat(PlaybackDiagnostics.isHighSignalAudioEvent("stage=stream-upgrade-cached videoId=abc client=WEB itag=251 mime=audio/webm expiry=fresh retry=0 http=200 error=")).isFalse()
+        assertThat(PlaybackDiagnostics.isHighSignalAudioEvent("stage=play videoId=abc retry=0 http=200 error=null")).isFalse()
     }
 }
