@@ -47,19 +47,35 @@ object FfmpegCompat {
      * Genuine spatial/Atmos hardware decoders (`audio/eac3-joc`, `ac4`, MPEG-H).
      * Plain `audio/eac3`/`audio/ac3` codecs are often video-passthrough blocks that
      * fail music JOC manifests unless FFmpeg handles the E-AC-3 core.
+     *
+     * Never blocks the main thread on `MediaCodecList` binder IPC (LASTWAVE-ANDROID-3DZ):
+     * if not yet computed when queried on the main thread, warms asynchronously and returns `false`.
      */
-    private val platformAtmosDecoderAvailable: Boolean by lazy {
-        runCatching {
-            val codecList = MediaCodecList(MediaCodecList.ALL_CODECS)
-            codecList.codecInfos.any { info ->
-                !info.isEncoder && info.supportedTypes.any { type ->
-                    type.lowercase() in PLATFORM_ATMOS_MIMES
-                }
-            }
-        }.getOrDefault(false)
-    }
+    @Volatile
+    private var platformAtmosDecoderCached: Boolean? = null
+    private val platformAtmosProbeStarted = java.util.concurrent.atomic.AtomicBoolean(false)
 
-    fun hasPlatformAtmosDecoder(): Boolean = platformAtmosDecoderAvailable
+    private fun probePlatformAtmosDecoder(): Boolean = runCatching {
+        val codecList = MediaCodecList(MediaCodecList.ALL_CODECS)
+        codecList.codecInfos.any { info ->
+            !info.isEncoder && info.supportedTypes.any { type ->
+                type.lowercase() in PLATFORM_ATMOS_MIMES
+            }
+        }
+    }.getOrDefault(false)
+
+    fun hasPlatformAtmosDecoder(): Boolean {
+        platformAtmosDecoderCached?.let { return it }
+        if (android.os.Looper.myLooper() == android.os.Looper.getMainLooper()) {
+            if (platformAtmosProbeStarted.compareAndSet(false, true)) {
+                Thread({ platformAtmosDecoderCached = probePlatformAtmosDecoder() }, "atmos-codec-probe")
+                    .apply { isDaemon = true }
+                    .start()
+            }
+            return false
+        }
+        return probePlatformAtmosDecoder().also { platformAtmosDecoderCached = it }
+    }
 
     fun isAtmosCapable(): Boolean =
         isAtmosCapable(

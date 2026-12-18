@@ -298,14 +298,7 @@ internal fun MusicPlayer.recomputeUsbExclusivePref() {
         usbExclusivePrefEnabled = bitPerfectEnabled && usbExclusiveRawPref
     }
 
-    private val isAtmosDecoderAvailable: Boolean by lazy {
-        val platform = FfmpegCompat.hasPlatformAtmosDecoder()
-        val ffmpeg = FfmpegCompat.supportsMime(MimeTypes.AUDIO_E_AC3)
-        android.util.Log.i("MusicPlayer", "[ATMOS] decoder availability platform=$platform ffmpeg=$ffmpeg")
-        platform || ffmpeg
-    }
-
-fun MusicPlayer.isSpatialAudioSupportedOnDevice(): Boolean = isAtmosDecoderAvailable
+fun MusicPlayer.isSpatialAudioSupportedOnDevice(): Boolean = FfmpegCompat.isAtmosCapable()
 
     @androidx.annotation.RequiresApi(Build.VERSION_CODES.S_V2)
 internal object SpatializerHelper {
