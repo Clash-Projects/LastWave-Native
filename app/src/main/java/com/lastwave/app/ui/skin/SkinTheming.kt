@@ -35,7 +35,7 @@ fun ColorScheme.withSkin(colors: SkinColors, outline: Boolean = false): ColorSch
     val muted = colors.muted?.toColor() ?: colors.ink?.toColor()?.copy(alpha = 0.7f) ?: onSurfaceVariant
     val accent = colors.accent?.toColor() ?: primary
     val onAccent = colors.onAccent?.toColor() ?: colors.accent?.toColor()?.let(::inkOn) ?: onPrimary
-    val line = colors.line?.toColor() ?: colors.ink?.toColor()?.copy(alpha = 0.3f) ?: outline
+    val line = colors.line?.toColor() ?: colors.ink?.toColor()?.copy(alpha = 0.3f) ?: this.outline
     return copy(
         background = background,
         onBackground = ink,

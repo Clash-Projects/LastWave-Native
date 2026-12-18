@@ -1,6 +1,9 @@
 package com.lastwave.app.ui.skin
 
+import androidx.compose.foundation.shape.CornerSize
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.ui.geometry.Size
+import androidx.compose.ui.unit.Density
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import com.lastwave.app.data.skin.SkinCorners
@@ -74,6 +77,21 @@ fun SkinCornerShape(size: Dp): RoundedCornerShape = SkinShapes.single(size)
 fun SkinCornerShape(percent: Int): RoundedCornerShape = SkinShapes.percent(percent)
 
 fun SkinCornerShape(size: Float): RoundedCornerShape = RoundedCornerShape(size * SkinShapes.factor)
+
+fun SkinCornerShape(
+    topStart: CornerSize,
+    topEnd: CornerSize,
+    bottomEnd: CornerSize,
+    bottomStart: CornerSize,
+): RoundedCornerShape = SkinShapes.factor.let { f ->
+    if (f == 1f) RoundedCornerShape(topStart, topEnd, bottomEnd, bottomStart)
+    else RoundedCornerShape(ScaledCorner(topStart, f), ScaledCorner(topEnd, f), ScaledCorner(bottomEnd, f), ScaledCorner(bottomStart, f))
+}
+
+/** A corner whose size can only be read at draw time, scaled once it is. */
+private data class ScaledCorner(private val corner: CornerSize, private val factor: Float) : CornerSize {
+    override fun toPx(shapeSize: Size, density: Density) = corner.toPx(shapeSize, density) * factor
+}
 
 fun SkinCornerShape(
     topStart: Dp = 0.dp,
