@@ -46,8 +46,6 @@
     <string name="nav_feed">פיד</string>
     <string name="nav_stats">סטטיסטיקה</string>
     <string name="nav_playlists">ספרייה</string>
-    <string name="nav_create_playlist">צור / חולל פלייליסט</string>
-    <string name="nav_generator">מחולל</string>
     <string name="update_available">עדכון זמין</string>
     <string name="update">עדכן</string>
     <string name="dismiss_update">התעלם מהעדכון</string>
@@ -462,6 +460,8 @@
     <string name="signal_detail_usb_sysvol_unused">USB בלעדי — עוצמת המיקסר של Android אינה בשימוש</string>
     <string name="signal_detail_route_unverified">התבקש ניתוב ל-DAC; נתיב הפלט בפועל לא אומת</string>
     <string name="signal_detail_exclusive_failed">גישה בלעדית נכשלה: %1$s — נעשה שימוש במיקסר משותף</string>
+    <string name="settings_bit_perfect_on_detail">עיבוד DSP נעקף; התקני USB DAC משתמשים ב-usbdevfs בלעדי (תג זהב מופיע רק כאשר שעון ה-DAC תואם)</string>
+    <string name="settings_bit_perfect_off_detail">עקיפת DSP, ובשימוש עם USB DAC, הזרמה בלעדית דרך usbdevfs אל ההתקן</string>
     <string name="signal_detail_mixer_src">דוגם מחדש %1$d Hz → %2$d Hz</string>
     <string name="signal_detail_mixer_unreadable">קצב המיקסר לא ניתן לקריאה</string>
     <string name="signal_detail_no_dac">לא מחובר USB DAC</string>
@@ -599,8 +599,10 @@
     <string name="badge_mode_direct">ישיר</string>
     <string name="badge_mode_mixer">מיקסר</string>
     <string name="settings_internal_direct">פלט ישיר פנימי</string>
+    <string name="settings_internal_direct_on">עוקף את המיקסר של Android (רמקול, שקע שמע, Bluetooth) • מפעיל מצב Bit-Perfect</string>
     <string name="settings_internal_direct_off">כבוי • כמו UAPP HiRes Direct, ללא USB DAC</string>
     <string name="settings_internal_direct_inactive">מופעל, לא פעיל כאן — %1$s</string>
+    <string name="settings_internal_direct_enabled_toast">פלט ישיר פנימי מופעל — גם Bit-Perfect הופעל</string>
     <string name="settings_qualcomm_direct">Qualcomm ישיר (ניסיוני)</string>
     <string name="settings_qualcomm_direct_on">משתמש ב-API הפרטי של Android מסוג C++ AudioTrack (דגל DIRECT, 24 סיביות בקצב המקור) עם חזרה אוטומטית</string>
     <string name="settings_qualcomm_direct_off">כבוי • נתיב פרטי ניסיוני עבור Qualcomm direct_pcm_out (Android 10+)</string>
@@ -756,7 +758,6 @@
     <string name="pl_create_cd">צור רשימת השמעה מותאמת אישית</string>
     <string name="pl_sort_cd">מיין רשימות השמעה</string>
     <string name="pl_sort_label">מיון</string>
-    <string name="pl_empty_hint">עבור אל Generate כדי ליצור את המיקס הראשון שלך.</string>
     <string name="pl_pinned_cd">מוצמד</string>
     <string name="pl_yt_tracks">רצועות %1$d</string>
     <string name="pl_yt_connected">חשבון מחובר</string>
@@ -765,8 +766,6 @@
     <string name="pl_options_cd">אפשרויות רשימת השמעה</string>
     <string name="pl_pin">סיכה</string>
     <string name="pl_unpin">בטל את ההצמדה</string>
-    <string name="pl_regenerate">תתחדש</string>
-    <string name="pl_regenerating">מחדש…</string>
     <string name="pl_format_csv_desc">תואם גיליון אלקטרוני</string>
     <string name="pl_format_m3u_desc">קובץ רשימת השמעה של נגן מדיה</string>
     <!-- Playlist detail -->
@@ -792,7 +791,6 @@
     <string name="pd_reorder_hint">עבור לסדר מותאם אישית כדי לסדר מחדש</string>
     <string name="playlist_rearrange_songs">סידור מחדש של שירים</string>
     <string name="playlist_rearrange_clear_search">נקה את החיפוש כדי לסדר מחדש את השירים</string>
-    <string name="pd_building">בניית רשימת השמעה חדשה...</string>
     <string name="pd_sort_custom">הזמנה אישית</string>
     <string name="pd_sort_date">תאריך נוסף</string>
     <string name="pd_sort_name">שם</string>
@@ -808,7 +806,6 @@
     <string name="pd_reorder_unlocked_cd">הסדר מחדש לא נעול</string>
     <string name="pd_pin_top">הצמד למעלה</string>
     <string name="pd_unpin">בטל את ההצמדה של רשימת השמעה</string>
-    <string name="pd_regenerate_playlist">צור רשימת השמעה מחדש</string>
     <string name="pd_sync_yt">סנכרון ל-YouTube Music</string>
     <string name="pd_syncing_yt">מסנכרן ל-YouTube Music</string>
     <string name="pd_delete_item">מחק רשימת השמעה</string>
@@ -877,52 +874,7 @@
     <string name="home_menu_cd">תפריט</string>
     <string name="home_play">שחק</string>
     <string name="home_mix">מערבבים</string>
-    <!-- Generate -->
-    <string name="gen_mode_top">רצועות מובילות</string>
-    <string name="gen_mode_top_desc">הרצועות המושמעות ביותר שלך בכל הזמנים</string>
-    <string name="gen_mode_recent">רצועות אחרונות</string>
-    <string name="gen_mode_recent_desc">מה שהקשבת לו לאחרונה</string>
-    <string name="gen_mode_song_radio">רדיו שירים</string>
-    <string name="gen_mode_song_radio_desc">רדיו YouTube Music מכל שיר</string>
-    <string name="gen_mode_sim_artists">אמנים דומים</string>
-    <string name="gen_mode_sim_artists_desc">גילוי האמן הראשון ביוטיוב</string>
-    <string name="gen_mode_tag">לפי תג / ז\'אנר</string>
-    <string name="gen_mode_tag_desc">בחירות ז\'אנר ראשונות ביוטיוב</string>
-    <string name="gen_mode_mix">המיקס שלי</string>
-    <string name="gen_mode_mix_desc">הטעם שלך, מערבב &amp; מקומיים מועדפים</string>
-    <string name="gen_mode_reco">ההמלצה שלי</string>
-    <string name="gen_mode_reco_desc">35 תגליות יוטיוב ראשונות</string>
-    <string name="gen_mode_never">מעולם לא שמעו</string>
-    <string name="gen_mode_never_desc">תגליות טריות שמעולם לא הקשבת להן</string>
-    <string name="gen_mode_library">הספרייה שלי</string>
-    <string name="gen_mode_library_desc">גלה מחדש את צלילי העבר שלך</string>
-    <string name="gen_period_all">כל הזמן</string>
-    <string name="gen_period_12mo">12 חודשים</string>
-    <string name="gen_period_6mo">6 חודשים</string>
-    <string name="gen_period_3mo">3 חודשים</string>
-    <string name="gen_period_1mo">1 חודש</string>
-    <string name="gen_period_7d">7 ימים</string>
-    <string name="gen_options">אפשרויות</string>
-    <string name="gen_hint_recent">משתמש ב-scrobbles העדכניים ביותר שלך</string>
-    <string name="gen_hint_mix">שירים מובילים, השמעות אחרונות, חיתוכים עמוקים ורדיו יוטיוב חסר חשבון.</string>
-    <string name="gen_hint_reco">מסלולי %1$d דו-מנועי, מכבדים את ההחרגות שלך</string>
-    <string name="gen_hint_never">תגליות טריות המותאמות לטעמכם, תוך אי הכללה מוחלטת של שירים ששמעתם בעבר בהיסטוריית ההאזנה, בספרייה ובלייקים.</string>
-    <string name="gen_track_count">ספירת רצועות: %1$d</string>
-    <string name="gen_track_count_fixed">ספירת רצועות: %1$d (קבוע)</string>
-    <string name="gen_build_radio">בניית רדיו שירים</string>
-    <string name="gen_generate">צור רשימת השמעה</string>
-    <string name="gen_dismiss">לבטל</string>
-    <string name="gen_period_label">פרק זמן</string>
-    <string name="gen_tag_label">ז\'אנר או תג</string>
-    <string name="gen_tag_hint">למשל רוק, לופי, ג\'אז...</string>
-    <string name="gen_seed_track">מסלול זרעים</string>
-    <string name="gen_seed_track_desc">בחר כל שיר; רדיו YouTube חסר החשבונות שלו משולב עם דמיון Last.fm.</string>
-    <string name="gen_track_name_hint">שם הרצועה...</string>
-    <string name="gen_search">חפש</string>
-    <string name="gen_seed_artist">אמן זרעים</string>
-    <string name="gen_artist_name_hint">שם האמן…</string>
-    <string name="gen_load_top_tracks">טען את הרצועות המובילות שלי</string>
-    <string name="gen_load_top_artists">טען את האמנים המובילים שלי</string>
+    <string name="login_dismiss">לבטל</string>
     <!-- Search -->
     <string name="search_cd">חפש</string>
     <string name="search_clear_cd">ברור</string>
@@ -1127,6 +1079,7 @@
     <string name="toast_yt_off">YouTube Music מנותק</string>
     <string name="toast_yt_channels_fail">לא ניתן לטעון ערוצי YouTube. אנא נסה שוב.</string>
     <string name="toast_yt_switched">עבר ל-%1$s - מרענן את הספרייה...</string>
+    <string name="toast_usb_on">USB בלעדי מופעל - Bit-Perfect ישתמש ב-usbdevfs כאשר DAC מוענק</string>
     <string name="toast_usb_old">USB בלעדי צריך אנדרואיד 10 ומעלה</string>
     <string name="toast_backup_ok">הגיבוי נשמר בהצלחה (%1$d KB)</string>
     <string name="toast_backup_fail">הגיבוי נכשל: %1$s</string>
@@ -1320,7 +1273,6 @@
     <string name="ge_beyond_top">מעבר לז\'אנר המוביל שלך</string>
     <string name="ge_strength_percent">%1$d%%</string>
     <string name="ge_updating">עדכון ז\'אנרים</string>
-    <string name="ge_tracks">המסלולים שלך</string>
     <string name="ge_discover">גלה עוד</string>
     <string name="ge_no_tracks">לא נמצאו רצועות</string>
     <!-- Login -->
@@ -1367,7 +1319,6 @@
     <string name="lyshare_accessibility_line_selected">נבחר, שורה %1$d של %2$d</string>
     <string name="lyshare_accessibility_line_unselected">שורה %1$d של %2$d</string>
     <!-- Remaining screen strings -->
-    <string name="gen_progress_title">יצירת רשימת השמעה</string>
     <string name="disc_error_title">משהו השתבש</string>
     <string name="disc_empty_title">עדיין אין המלצות</string>
     <string name="disc_empty_hint">האזן למוזיקה נוספת ב-Last.fm, ולאחר מכן משוך כדי לרענן.</string>
