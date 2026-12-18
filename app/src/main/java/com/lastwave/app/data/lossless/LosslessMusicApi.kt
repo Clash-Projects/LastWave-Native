@@ -1207,7 +1207,7 @@ class LosslessMusicApi @Inject constructor(
         var candidatePositions: Map<String, Int> = emptyMap()
         for (query in queries) {
             currentCoroutineContext().ensureActive()
-            val searchResult = addonClient.search(query, qualityParam, isAtmosPreferred)
+            val searchResult = addonClient.search(query, qualityParam, isAtmosPreferred, fresh = excludedUrls.isNotEmpty())
             val searchError = searchResult.exceptionOrNull()
             if (searchError != null) {
                 // A 429 was already waited out once; it costs this query, not the addon.

@@ -56,6 +56,7 @@ class AddonClient(
     private val manifestScope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     @Volatile private var cachedManifest: Pair<Long, Result<AddonManifest>>? = null
     @Volatile private var manifestCall: Deferred<Result<AddonManifest>>? = null
+    private var manifestWaitUntilMs = 0L
     private val searches = SharedCalls<List<AddonTrack>>(SEARCH_TTL_MS)
     private val streams = SharedCalls<AddonStream>(STREAM_TTL_MS)
 
@@ -120,17 +121,34 @@ class AddonClient(
      * one is not asked before every search. Fetched off the caller's job, so a wait
      * that timed out still leaves it for the next request.
      */
-    suspend fun manifest(): Result<AddonManifest> {
-        cachedManifest?.let { (at, result) ->
-            val ttl = if (result.isSuccess) MANIFEST_TTL_MS else MANIFEST_RETRY_MS
-            if (System.currentTimeMillis() - at < ttl) return result
+    suspend fun manifest(): Result<AddonManifest> = freshManifest() ?: manifestCall().await()
+
+    private fun freshManifest(): Result<AddonManifest>? = cachedManifest?.let { (at, result) ->
+        val ttl = if (result.isSuccess) MANIFEST_TTL_MS else MANIFEST_RETRY_MS
+        result.takeIf { System.currentTimeMillis() - at < ttl }
+    }
+
+    private fun manifestCall(): Deferred<Result<AddonManifest>> = synchronized(this) {
+        manifestCall?.takeIf { it.isActive } ?: manifestScope.async {
+            fetchManifest().also { cachedManifest = System.currentTimeMillis() to it }
+        }.also { manifestCall = it }
+    }
+
+    /**
+     * The manifest for building a request. Only the first [MANIFEST_WAIT_MS] of this
+     * client's life are spent waiting for it; after that a slow addon gets the last
+     * known one while it refreshes, so the wait never repeats on every request.
+     */
+    private suspend fun requestManifest(): AddonManifest? {
+        freshManifest()?.let { return it.getOrNull() }
+        val call = manifestCall()
+        val waitMs = synchronized(this) {
+            val now = System.currentTimeMillis()
+            if (manifestWaitUntilMs == 0L) manifestWaitUntilMs = now + MANIFEST_WAIT_MS
+            manifestWaitUntilMs - now
         }
-        val call = synchronized(this) {
-            manifestCall?.takeIf { it.isActive } ?: manifestScope.async {
-                fetchManifest().also { cachedManifest = System.currentTimeMillis() to it }
-            }.also { manifestCall = it }
-        }
-        return call.await()
+        if (waitMs > 0) withTimeoutOrNull(waitMs) { call.await() }?.let { return it.getOrNull() }
+        return cachedManifest?.second?.getOrNull()
     }
 
     private suspend fun fetchManifest(): Result<AddonManifest> = withContext(Dispatchers.IO) {
@@ -160,7 +178,7 @@ class AddonClient(
      * quality word it does not know answers with its own default, often lossy.
      */
     private suspend fun settingsQuery(quality: String, atmos: Boolean): String {
-        val declared = withTimeoutOrNull(MANIFEST_WAIT_MS) { manifest().getOrNull() }?.settings.orEmpty()
+        val declared = requestManifest()?.settings.orEmpty()
         val params = LinkedHashMap<String, String>()
         declared.forEach { setting -> setting.defaultValue?.let { if (setting.key.isNotBlank()) params[setting.key] = it } }
         val options = declared.firstOrNull { it.key == QUALITY_KEY }?.options.orEmpty()
@@ -178,12 +196,15 @@ class AddonClient(
         quality: String,
         atmos: Boolean = false,
         warmTarget: String? = null,
+        fresh: Boolean = false,
     ): Result<List<AddonTrack>> = withContext(Dispatchers.IO) {
         if (baseUrl.isBlank()) return@withContext Result.failure(IllegalArgumentException("Empty addon URL"))
         val q = query.trim()
         if (q.isBlank()) return@withContext Result.success(emptyList())
 
         val url = "$baseUrl/search?q=${encode(q)}&${settingsQuery(quality, atmos)}"
+        // Search results can carry expiring stream URLs; recovery from a dead one asks again.
+        if (fresh) searches.forget(url)
         searches.get(url) { fetchSearch(url, warmTarget) }
     }
 
@@ -366,7 +387,7 @@ class AddonClient(
         private const val SEARCH_TTL_MS = 10 * 60_000L
         // Short: stream URLs and hybrid plans are signed and expire.
         private const val STREAM_TTL_MS = 2 * 60_000L
-        // Start-up waits at most this long for a manifest; it keeps loading for the next request.
+        // Total time a client ever waits for its manifest; it keeps loading for later requests.
         private const val MANIFEST_WAIT_MS = 2_000L
         private const val BUSY_WAIT_DEFAULT_MS = 1_000L
         private const val BUSY_WAIT_CAP_MS = 2_000L
