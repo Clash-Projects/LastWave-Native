@@ -12,10 +12,10 @@ class LyricsAutoFollowPassTest {
 
     @Test
     fun firstStepAlwaysAwaitsFrameBeforeScrolling() = runTest {
+        val state = LyricsAutoFollowState()
         val events = mutableListOf<String>()
-        val result = runLyricsAutoFollowPass(
-            isRecovering = false,
-            lastFrameNanos = 0L,
+        runLyricsAutoFollowPass(
+            state = state,
             awaitFrameNanos = {
                 events += "awaitFrame"
                 1_000_000_000L
@@ -28,50 +28,82 @@ class LyricsAutoFollowPassTest {
         }
 
         assertThat(events).containsExactly("awaitFrame", "step").inOrder()
-        assertThat(result).isEqualTo(false to 1_000_000_000L)
+        assertThat(state.recovering).isFalse()
+        assertThat(state.lastFrameNanos).isEqualTo(1_000_000_000L)
     }
 
     @Test
-    fun layoutInfoReEmissionCancelsAtFrameBoundaryWithoutSynchronousSpin() = runTest {
+    fun layoutInfoReEmissionWaitsForNextFrameAndPreservesRecoveryState() = runTest {
+        val state = LyricsAutoFollowState()
         val layoutInfo = MutableStateFlow(0)
-        val frameGate = CompletableDeferred<Long>()
+        var frameGate = CompletableDeferred<Long>()
         var scrollCalls = 0
-        var awaitCalls = 0
+        var activeAwaits = 0
+        val observed = mutableListOf<Pair<Float, Boolean>>()
 
         val collector = launch {
             layoutInfo.collectLatest {
                 runLyricsAutoFollowPass(
-                    isRecovering = false,
-                    lastFrameNanos = 0L,
+                    state = state,
                     awaitFrameNanos = {
-                        awaitCalls++
-                        frameGate.await()
+                        activeAwaits++
+                        try {
+                            frameGate.await()
+                        } finally {
+                            activeAwaits--
+                        }
                     },
-                ) { _, _ ->
+                ) { dt, recovering ->
                     scrollCalls++
-                    // Mirror listState.scrollBy(...) mutating layoutInfo.
+                    observed += dt to recovering
+                    // Mirror listState.scrollBy / scrollToItem mutating layoutInfo.
                     layoutInfo.value += 1
-                    LyricsAutoFollowStep.CONTINUE
+                    if (scrollCalls == 1) {
+                        LyricsAutoFollowStep.JUMPED
+                    } else {
+                        LyricsAutoFollowStep.CONTINUE
+                    }
                 }
             }
         }
 
         testScheduler.runCurrent()
-        assertThat(awaitCalls).isEqualTo(1)
+        assertThat(activeAwaits).isEqualTo(1)
         assertThat(scrollCalls).isEqualTo(0)
 
-        // Simulate a burst of layoutInfo re-emissions before the next frame.
-        repeat(5) {
-            layoutInfo.value += 1
-            testScheduler.runCurrent()
-        }
-        assertThat(scrollCalls).isEqualTo(0)
+        // Frame 1 runs the first step (JUMPED), mutates layoutInfo, and the
+        // restarted pass must wait for frame 2 instead of spinning synchronously.
+        val firstGate = frameGate
+        frameGate = CompletableDeferred()
+        firstGate.complete(1_000_000_000L)
+        testScheduler.runCurrent()
+
+        assertThat(scrollCalls).isEqualTo(1)
+        assertThat(activeAwaits).isEqualTo(1)
+        assertThat(state.recovering).isTrue()
+        assertThat(state.lastFrameNanos).isEqualTo(1_000_000_000L)
+
+        // Frame 2 sees the preserved recovery state and timestamp delta from the canceled pass.
+        val secondGate = frameGate
+        frameGate = CompletableDeferred()
+        secondGate.complete(1_020_000_000L)
+        testScheduler.runCurrent()
+
+        assertThat(scrollCalls).isEqualTo(2)
+        assertThat(activeAwaits).isEqualTo(1)
+        assertThat(observed).containsExactly(
+            16f to false,
+            20f to true,
+        ).inOrder()
+        assertThat(state.recovering).isTrue()
+        assertThat(state.lastFrameNanos).isEqualTo(1_020_000_000L)
 
         collector.cancel()
     }
 
     @Test
     fun jumpedSetsRecoveringAndContinuesUntilSettled() = runTest {
+        val state = LyricsAutoFollowState()
         val frames = ArrayDeque(listOf(100_000_000L, 116_000_000L, 136_000_000L))
         val observed = mutableListOf<Pair<Float, Boolean>>()
         val steps = ArrayDeque(
@@ -82,9 +114,8 @@ class LyricsAutoFollowPassTest {
             ),
         )
 
-        val result = runLyricsAutoFollowPass(
-            isRecovering = false,
-            lastFrameNanos = 0L,
+        runLyricsAutoFollowPass(
+            state = state,
             awaitFrameNanos = { frames.removeFirst() },
         ) { dt, recovering ->
             observed += dt to recovering
@@ -96,15 +127,16 @@ class LyricsAutoFollowPassTest {
             16f to true,
             20f to true,
         ).inOrder()
-        assertThat(result).isEqualTo(false to 136_000_000L)
+        assertThat(state.recovering).isFalse()
+        assertThat(state.lastFrameNanos).isEqualTo(136_000_000L)
     }
 
     @Test
     fun stopEndsRecoveryLoopAndPreservesRecoveringFlag() = runTest {
+        val state = LyricsAutoFollowState(recovering = true, lastFrameNanos = 1_000_000L)
         var calls = 0
-        val result = runLyricsAutoFollowPass(
-            isRecovering = true,
-            lastFrameNanos = 1_000_000L,
+        runLyricsAutoFollowPass(
+            state = state,
             awaitFrameNanos = { 200_000_000L },
         ) { dt, recovering ->
             calls++
@@ -114,6 +146,7 @@ class LyricsAutoFollowPassTest {
         }
 
         assertThat(calls).isEqualTo(1)
-        assertThat(result).isEqualTo(true to 200_000_000L)
+        assertThat(state.recovering).isTrue()
+        assertThat(state.lastFrameNanos).isEqualTo(200_000_000L)
     }
 }

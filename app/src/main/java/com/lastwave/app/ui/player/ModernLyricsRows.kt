@@ -118,21 +118,19 @@ internal fun ModernSyncedLyricsList(
     }
 
     LaunchedEffect(stage, themeSpec, isPlaying) {
-        var recovering = false
+        val autoFollowState = LyricsAutoFollowState()
         var lastUserScroll = 0L
-        var lastFrameNanos = 0L
         snapshotFlow { Triple(focusValue(), userScrolledTime, listState.layoutInfo) }
             .collectLatest { (_, userScroll, _) ->
-                if (userScroll != lastUserScroll) recovering = userScroll > 0L
+                if (userScroll != lastUserScroll) autoFollowState.recovering = userScroll > 0L
                 lastUserScroll = userScroll
                 val graceMs = if (isPlaying) 600L else 5000L
                 val remaining = graceMs - (android.os.SystemClock.uptimeMillis() - userScroll)
                 if (userScroll > 0L && remaining > 0L) delay(remaining)
                 if (userScrollActive[0] || isDraggedState.value || items.isEmpty()) return@collectLatest
                 try {
-                    val (nextRecovering, nextFrameNanos) = runLyricsAutoFollowPass(
-                        isRecovering = recovering,
-                        lastFrameNanos = lastFrameNanos,
+                    runLyricsAutoFollowPass(
+                        state = autoFollowState,
                         awaitFrameNanos = { withFrameNanos { it } },
                     ) { dt, currentlyRecovering ->
                         val focus = focusValue().coerceIn(0f, items.lastIndex.toFloat())
@@ -158,8 +156,6 @@ internal fun ModernSyncedLyricsList(
                         val consumed = listState.scrollBy(delta * gain)
                         if (kotlin.math.abs(consumed) < 0.01f) LyricsAutoFollowStep.STOP else LyricsAutoFollowStep.CONTINUE
                     }
-                    recovering = nextRecovering
-                    lastFrameNanos = nextFrameNanos
                 } catch (_: kotlinx.coroutines.CancellationException) {
                     // A drag may cancel the scroll mutation, but never swallow host cancellation.
                     kotlinx.coroutines.currentCoroutineContext().ensureActive()
@@ -277,6 +273,11 @@ internal fun ModernSyncedLyricsList(
 }
 
 
+internal class LyricsAutoFollowState(
+    var recovering: Boolean = false,
+    var lastFrameNanos: Long = 0L,
+)
+
 internal enum class LyricsAutoFollowStep {
     CONTINUE,
     JUMPED,
@@ -289,31 +290,30 @@ internal enum class LyricsAutoFollowStep {
  * Always awaits a frame before scrolling: scrollBy mutates layoutInfo, which
  * re-emits into snapshotFlow and restarts collectLatest, so running the first
  * step synchronously would spin on the main thread until ANR.
+ *
+ * Updates [state] after each step so a pass canceled while awaiting the next
+ * frame never discards jump recovery or frame timing progress.
  */
 internal suspend fun runLyricsAutoFollowPass(
-    isRecovering: Boolean,
-    lastFrameNanos: Long,
+    state: LyricsAutoFollowState,
     awaitFrameNanos: suspend () -> Long,
     step: suspend (dtMs: Float, recovering: Boolean) -> LyricsAutoFollowStep,
-): Pair<Boolean, Long> {
-    var recovering = isRecovering
-    var prevFrame = lastFrameNanos
+) {
     do {
         val now = awaitFrameNanos()
-        val dt = if (prevFrame == 0L) 16f else
-            ((now - prevFrame) / 1_000_000f).coerceIn(0f, 50f)
-        prevFrame = now
-        when (step(dt, recovering)) {
-            LyricsAutoFollowStep.JUMPED -> recovering = true
+        val dt = if (state.lastFrameNanos == 0L) 16f else
+            ((now - state.lastFrameNanos) / 1_000_000f).coerceIn(0f, 50f)
+        state.lastFrameNanos = now
+        when (step(dt, state.recovering)) {
+            LyricsAutoFollowStep.JUMPED -> state.recovering = true
             LyricsAutoFollowStep.SETTLED -> {
-                recovering = false
+                state.recovering = false
                 break
             }
             LyricsAutoFollowStep.STOP -> break
             LyricsAutoFollowStep.CONTINUE -> Unit
         }
-    } while (recovering)
-    return recovering to prevFrame
+    } while (state.recovering)
 }
 
 internal class LyricsRowBlurCache(private val maximum: Float) {
