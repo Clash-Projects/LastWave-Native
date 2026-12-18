@@ -23,6 +23,7 @@ import kotlinx.coroutines.CancellationException
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.Job
+import kotlinx.coroutines.cancelAndJoin
 import kotlinx.coroutines.currentCoroutineContext
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.ensureActive
@@ -240,6 +241,9 @@ class LastFmTransfer @Inject constructor(
     }
 
     fun cancel() { job?.cancel() }
+
+    /** Stops a running transfer and waits, so nothing it saves can land after history is cleared. */
+    suspend fun cancelAndJoin() { job?.cancelAndJoin() }
 
     private fun listenBrainzUrl(account: ScrobblerAccount, path: String) =
         "${normalizeServer(account.server, ListenBrainzClient.DEFAULT_SERVER)}/1/$path"

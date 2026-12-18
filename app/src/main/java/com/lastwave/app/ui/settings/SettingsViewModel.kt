@@ -119,6 +119,7 @@ class SettingsViewModel @Inject constructor(
     private val scrobblerPreferences: ScrobblerPreferences,
     private val extraScrobblerPreferences: ExtraScrobblerPreferences,
     private val listenBrainzHistoryImport: com.lastwave.app.data.scrobbler.ListenBrainzHistoryImport,
+    private val lastFmTransfer: com.lastwave.app.data.scrobbler.LastFmTransfer,
     private val listenBrainzClient: ListenBrainzClient,
     private val libreFmClient: LibreFmClient,
     private val discordPresencePreferences: com.lastwave.app.presence.DiscordPresencePreferences,
@@ -1190,6 +1191,7 @@ class SettingsViewModel @Inject constructor(
             runCatching { ytAuthManager.signOut() }
             // Screen-exit authentication can still be saving; reset must win that race.
             scrobblerActionJobs.values.toList().forEach { it.join() }
+            lastFmTransfer.cancelAndJoin()
             listenBrainzHistoryImport.clear()
             ExtraService.entries.forEach { extraScrobblerPreferences.clear(it) }
             // Session last: clearing it navigates to login and can cancel this

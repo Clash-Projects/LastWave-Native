@@ -73,6 +73,7 @@ class SettingsClearAllDataTest {
     private val scrobblerPreferences = mockk<com.lastwave.app.data.local.ScrobblerPreferences>(relaxed = true)
     private val extraScrobblerPreferences = mockk<com.lastwave.app.data.scrobbler.ExtraScrobblerPreferences>(relaxed = true)
     private val listenBrainzHistoryImport = mockk<com.lastwave.app.data.scrobbler.ListenBrainzHistoryImport>(relaxed = true)
+    private val lastFmTransfer = mockk<com.lastwave.app.data.scrobbler.LastFmTransfer>(relaxed = true)
     private val listenBrainzClient = mockk<com.lastwave.app.data.scrobbler.ListenBrainzClient>(relaxed = true)
     private val libreFmClient = mockk<com.lastwave.app.data.scrobbler.LibreFmClient>(relaxed = true)
     private val discordPresencePreferences = mockk<com.lastwave.app.presence.DiscordPresencePreferences>(relaxed = true)
@@ -149,6 +150,7 @@ class SettingsClearAllDataTest {
             scrobblerPreferences = scrobblerPreferences,
             extraScrobblerPreferences = extraScrobblerPreferences,
             listenBrainzHistoryImport = listenBrainzHistoryImport,
+            lastFmTransfer = lastFmTransfer,
             listenBrainzClient = listenBrainzClient,
             libreFmClient = libreFmClient,
             discordPresencePreferences = discordPresencePreferences,
@@ -176,6 +178,16 @@ class SettingsClearAllDataTest {
         if (::viewModel.isInitialized) viewModel.viewModelScope.cancel()
         Dispatchers.resetMain()
         unmockkAll()
+    }
+
+    @Test
+    fun clearAllData_stopsTheLastFmTransferBeforeClearingHistory() {
+        viewModel.confirmClearAllData { }
+
+        coVerifyOrder {
+            lastFmTransfer.cancelAndJoin()
+            listenBrainzHistoryImport.clear()
+        }
     }
 
     @Test
