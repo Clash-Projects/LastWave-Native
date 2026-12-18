@@ -69,6 +69,8 @@ data class SkinTheme(
     val outline: Float = 0f,
     /** False turns liquid glass off while the skin is on. */
     val glass: Boolean = true,
+    /** False drops the colour washes taken from cover art (feed cards, search). */
+    val coverTint: Boolean = true,
     /** How screens come and go. */
     val motion: SkinMotion = SkinMotion.DEFAULT,
     /** Frame rate of the stepped flicker and glitch styles (4–30). */

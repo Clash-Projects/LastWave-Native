@@ -74,7 +74,8 @@ fun ShelfCommunityPlaylistCard(
     val fontScale = LocalDensity.current.fontScale.coerceAtLeast(1f)
     val rowHeight = 56.dp * fontScale
     val coverUrl = artworkUrl?.takeIf(String::isNotBlank) ?: collageUrls.firstOrNull(String::isNotBlank)
-    val tint = rememberCommunityPlaylistTint(playlistId, coverUrl)
+    val coverTintAllowed = com.lastwave.app.ui.skin.skinAllowsCoverTint()
+    val tint = rememberCommunityPlaylistTint(playlistId, coverUrl).takeIf { coverTintAllowed }
     val defaultSurface = MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.76f)
     val background by animateColorAsState(
         targetValue = tint?.copy(alpha = 0.50f)?.compositeOver(defaultSurface) ?: defaultSurface,

@@ -74,6 +74,10 @@ private fun ColorScheme.unfilled() = copy(
 
 private fun inkOn(color: Color) = if (color.luminance() > 0.5f) Color.Black else Color.White
 
+/** False while the skin asks for no colour washes from cover art. */
+@Composable
+fun skinAllowsCoverTint(): Boolean = LocalSkin.current?.theme?.coverTint != false
+
 /** True when a skin's background needs dark status-bar icons. */
 fun SkinColors.wantsDarkBarIcons(): Boolean? = background?.toColor()?.let { it.luminance() > 0.5f }
 

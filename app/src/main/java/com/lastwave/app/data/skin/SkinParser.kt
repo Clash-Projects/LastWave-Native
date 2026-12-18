@@ -76,6 +76,7 @@ object SkinParser {
             font = o.path("font"),
             outline = o.float("outline")?.coerceIn(0f, 4f) ?: 0f,
             glass = o.bool("glass") ?: true,
+            coverTint = o.bool("coverTint") ?: true,
             motion = when (o.string("motion")?.lowercase()) {
                 "fade" -> SkinMotion.FADE
                 "cut", "none" -> SkinMotion.CUT
