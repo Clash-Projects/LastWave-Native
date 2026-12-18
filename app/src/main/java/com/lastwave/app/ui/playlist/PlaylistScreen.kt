@@ -46,16 +46,13 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.QueueMusic
 import androidx.compose.material.icons.automirrored.rounded.Sort
 import androidx.compose.material.icons.rounded.Add
-import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Clear
 import androidx.compose.material.icons.rounded.CloudSync
 import androidx.compose.foundation.clickable
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.Search
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.ButtonGroupDefaults
-import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.FilledTonalToggleButton
 import androidx.compose.material3.FilledTonalToggleButtonDefaults
 import androidx.compose.material3.OutlinedTextFieldDefaults
@@ -133,8 +130,7 @@ import java.util.Locale
 /**
  * Faithful port of playlist.js's saved-playlists screen (§4): card list
  * backed by Room via PlaylistViewModel, expand/collapse with lazy track
- * rendering, the "just generated" regenerate bar, export bottom sheet
- * (CSV/M3U), Generate Similar, and delete — plus the shared track context
+ * rendering, export bottom sheet (CSV/M3U) and delete — plus the shared track context
  * menu (§1.7) with Copy + Delete Scrobble enabled (this screen's full
  * capability set, matching the original's playlist.js menu exactly).
  */
@@ -193,7 +189,6 @@ private fun connectedShape(index: Int, count: Int): RoundedCornerShape {
 fun PlaylistScreen(
     onOpenPlaylist: (Long) -> Unit = {},
     onOpenFeedPlaylist: (String) -> Unit = {},
-    onOpenGenerator: () -> Unit = {},
     viewModel: PlaylistViewModel = hiltViewModel(),
 ) {
     val textContext = LocalContext.current
@@ -220,7 +215,7 @@ fun PlaylistScreen(
     }
 
     // Re-reads from Room whenever this tab regains visibility — this is how
-    // a playlist just saved by Generate shows up here without polling.
+    // a playlist just saved elsewhere shows up here without polling.
     LifecycleResumeEffect(Unit) {
         viewModel.load()
         onPauseOrDispose { }
@@ -388,7 +383,7 @@ fun PlaylistScreen(
                 }
             }
 
-            // Search Bar + Generator button matching Downloads tab design
+            // Search bar matching Downloads tab design
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
@@ -428,26 +423,6 @@ fun PlaylistScreen(
                         .weight(1f)
                         .heightIn(min = 52.dp),
                 )
-
-                FilledTonalButton(
-                    onClick = onOpenGenerator,
-                    shapes = ButtonDefaults.shapes(shape = RoundedCornerShape(16.dp)),
-                    contentPadding = PaddingValues(horizontal = 14.dp, vertical = 8.dp),
-                    modifier = Modifier.heightIn(min = 52.dp),
-                ) {
-                    Icon(
-                        Icons.Rounded.AutoAwesome,
-                        contentDescription = textContext.getString(R.string.nav_generator),
-                        modifier = Modifier.size(20.dp),
-                        tint = MaterialTheme.colorScheme.primary,
-                    )
-                    Spacer(Modifier.width(6.dp))
-                    Text(
-                        textContext.getString(R.string.nav_generator),
-                        style = MaterialTheme.typography.labelLarge,
-                        fontWeight = FontWeight.Bold,
-                    )
-                }
             }
 
             val localSongsPlaylist = remember(state.playlists, searchQuery, selectedFilter) {
@@ -508,8 +483,8 @@ fun PlaylistScreen(
                     .windowInsetsPadding(WindowInsets.safeDrawing.only(WindowInsetsSides.Horizontal)),
             ) {
                 when {
-                    state.isLoading && state.playlists.isEmpty() && !state.isGenerating -> LoadingState()
-                    !hasHeroRow && filteredPlaylists.isEmpty() && !state.isGenerating &&
+                    state.isLoading && state.playlists.isEmpty() -> LoadingState()
+                    !hasHeroRow && filteredPlaylists.isEmpty() &&
                         effectiveSpotify.isEmpty() -> EmptyState()
                     else -> LazyColumn(
                         // Keep the header gap fixed instead of scrolling extra top padding away.
@@ -570,12 +545,6 @@ fun PlaylistScreen(
                             }
                         }
 
-                        if (state.isGenerating) {
-                            item(key = "generationProgress", contentType = "generationProgress") {
-                                com.lastwave.app.ui.common.GenerationProgressCard(message = state.generatingMessage)
-                            }
-                        }
-
                         if (state.justSavedBannerVisible) {
                             item(key = "banner") {
                                 LaunchedEffect(state.justSavedBannerVisible) {
@@ -631,7 +600,6 @@ fun PlaylistScreen(
                                     playlist = playlist,
                                     isNewest = isNewest,
                                     position = playlistGroupPosition(globalIndex),
-                                    isRegenerating = state.regeneratingId == playlist.id,
                                     currentTrack = playbackState.current,
                                     isPlaying = playbackState.isPlaying,
                                     playbackSource = playbackState.sourceLabel,
@@ -647,11 +615,6 @@ fun PlaylistScreen(
                                     onEditCover = { coverEditorPlaylistId = playlist.id },
                                     onTogglePin = { viewModel.togglePinned(playlist.id) },
                                     onDownload = { viewModel.downloadPlaylist(playlist.id) },
-                                    onRegenerate = {
-                                        viewModel.regenerate(playlist.id) { newId ->
-                                            onOpenPlaylist(newId)
-                                        }
-                                    },
                                     onDelete = { viewModel.requestDelete(playlist.id) },
                                     onMakeLocal = { viewModel.makeLocal(playlist.id) },
                                     onPlay = {

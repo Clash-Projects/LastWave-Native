@@ -55,6 +55,7 @@ import com.lastwave.app.R
 import androidx.hilt.navigation.compose.hiltViewModel
 import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.lastwave.app.data.generate.GeneratedTrack
+import com.lastwave.app.ui.common.swipeToQueue
 import com.lastwave.app.ui.common.ArtworkImage
 import com.lastwave.app.ui.common.ExpressiveHeader
 import com.lastwave.app.ui.common.GlassHeaderLayout
@@ -76,17 +77,9 @@ import com.lastwave.app.ui.player.LocalMiniPlayerScrollClearance
 @Composable
 fun GenresScreen(
     onBack: () -> Unit = {},
-    onNavigateToPlaylist: () -> Unit = {},
     viewModel: GenresViewModel = hiltViewModel(),
 ) {
     val state by viewModel.uiState.collectAsStateWithLifecycle()
-
-    LaunchedEffect(state.navigateToPlaylist) {
-        if (state.navigateToPlaylist) {
-            onNavigateToPlaylist()
-            viewModel.consumeNavigateToPlaylist()
-        }
-    }
 
     Box(
         modifier = Modifier.fillMaxSize(),
@@ -181,7 +174,7 @@ fun GenresScreen(
             onDiscoverMore = { viewModel.discoverMore(genre) },
             onShowYourTracks = viewModel::showYourTracks,
             onSelectSort = viewModel::setDetailSort,
-            onExploreGenre = { viewModel.exploreGenre(it) },
+            onExploreGenre = viewModel::openDetail,
         )
     }
 }
@@ -281,7 +274,7 @@ private fun GenreDetailSheet(
             Column(Modifier.fillMaxWidth().padding(horizontal = 20.dp, vertical = 8.dp)) {
                 Text(genre.replaceFirstChar { it.uppercase() }, style = MaterialTheme.typography.titleLarge, fontWeight = FontWeight.Bold)
                 Text(
-                    if (state.isDiscoverMode) "Discoveries \u2022 Fresh recommendations" else "Your Tracks \u2022 Based on your scrobbles",
+                    if (state.isDiscoverMode) "Discoveries \u2022 Fresh recommendations" else "Songs \u2022 From YouTube Music",
                     style = MaterialTheme.typography.bodySmall,
                     color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
@@ -293,7 +286,7 @@ private fun GenreDetailSheet(
                 }
                 if (state.isDiscoverMode) {
                     androidx.compose.material3.OutlinedButton(onClick = onShowYourTracks, modifier = Modifier.weight(1f)) {
-                        Text(stringResource(R.string.ge_tracks))
+                        Text(stringResource(R.string.local_tab_songs))
                     }
                 } else {
                     androidx.compose.material3.OutlinedButton(onClick = onDiscoverMore, modifier = Modifier.weight(1f)) {
@@ -369,6 +362,9 @@ private fun GenreTrackRow(
     val musicPlayer = com.lastwave.app.ui.player.LocalMusicPlayer.current
     Row(
         modifier = modifier
+            .swipeToQueue {
+                com.lastwave.app.playback.PlayableTrack(track.name, track.artist, album = track.album, artworkUrl = track.artworkUrl)
+            }
             .fillMaxWidth()
             .clickable {
                 val queue = allTracks.map {

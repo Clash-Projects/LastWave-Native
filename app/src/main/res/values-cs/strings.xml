@@ -46,8 +46,6 @@
     <string name="nav_feed">Zdroj</string>
     <string name="nav_stats">Statistiky</string>
     <string name="nav_playlists">Knihovna</string>
-    <string name="nav_create_playlist">Vytvořit / Vygenerovat playlist</string>
-    <string name="nav_generator">Generátor</string>
     <string name="update_available">Dostupná aktualizace</string>
     <string name="update">Aktualizovat</string>
     <string name="dismiss_update">Zrušit aktualizaci</string>
@@ -761,7 +759,6 @@
     <string name="pl_create_cd">Vytvořit vlastní seznam skladeb</string>
     <string name="pl_sort_cd">Řadit playlisty</string>
     <string name="pl_sort_label">Seřadit</string>
-    <string name="pl_empty_hint">Vytvořte si svou první skladbu.</string>
     <string name="pl_pinned_cd">Připnuté</string>
     <string name="pl_yt_tracks">%1$d skladeb</string>
     <string name="pl_yt_connected">Připojený účet</string>
@@ -770,8 +767,6 @@
     <string name="pl_options_cd">Možnosti playlistu</string>
     <string name="pl_pin">Připnout</string>
     <string name="pl_unpin">Unpin</string>
-    <string name="pl_regenerate">Regenerovat</string>
-    <string name="pl_regenerating">Vytváření…</string>
     <string name="pl_format_csv_desc">Štětovnice</string>
     <string name="pl_format_m3u_desc">Soubor seznamu stop přehrávačů médií</string>
     <!-- Playlist detail -->
@@ -797,7 +792,6 @@
     <string name="pd_reorder_hint">Přepnout na vlastní pořadí pro změnu</string>
     <string name="playlist_rearrange_songs">Uspořádat skladby</string>
     <string name="playlist_rearrange_clear_search">Vymazat hledání pro úpravu skladeb</string>
-    <string name="pd_building">Vytváření nového playlistu…</string>
     <string name="pd_sort_custom">Vlastní objednávka</string>
     <string name="pd_sort_date">Datum přidání</string>
     <string name="pd_sort_name">Název</string>
@@ -813,7 +807,6 @@
     <string name="pd_reorder_unlocked_cd">Změna pořadí odemčeno</string>
     <string name="pd_pin_top">Připnout nahoru</string>
     <string name="pd_unpin">Odepnout seznam skladeb</string>
-    <string name="pd_regenerate_playlist">Obnovit seznam skladeb</string>
     <string name="pd_sync_yt">Synchronizovat do YouTube Music</string>
     <string name="pd_syncing_yt">Synchronizace do YouTube Music</string>
     <string name="pd_delete_item">Odstranit seznam skladeb</string>
@@ -882,52 +875,7 @@
     <string name="home_menu_cd">Menu</string>
     <string name="home_play">Hrát</string>
     <string name="home_mix">Míchat</string>
-    <!-- Generate -->
-    <string name="gen_mode_top">Nejlepší skladby</string>
-    <string name="gen_mode_top_desc">Vaše nejhranější skladby po celou dobu</string>
-    <string name="gen_mode_recent">Nedávné skladby</string>
-    <string name="gen_mode_recent_desc">Co jste v poslední době poslouchali</string>
-    <string name="gen_mode_song_radio">Rádio skladby</string>
-    <string name="gen_mode_song_radio_desc">YouTube Music rádio z jakékoliv skladby</string>
-    <string name="gen_mode_sim_artists">Podobní umělci</string>
-    <string name="gen_mode_sim_artists_desc">Objev YouTube-first umělce</string>
-    <string name="gen_mode_tag">Podle tagu / žánru</string>
-    <string name="gen_mode_tag_desc">Výběr žánru YouTube-first</string>
-    <string name="gen_mode_mix">Můj smíšený</string>
-    <string name="gen_mode_mix_desc">Tvá chuť, mísí &amp; lokální oblíbené</string>
-    <string name="gen_mode_reco">Moje doporučení</string>
-    <string name="gen_mode_reco_desc">35 Objevy první na YouTubech</string>
-    <string name="gen_mode_never">Nikdy srdce</string>
-    <string name="gen_mode_never_desc">Čerstvé objevy, které jste nikdy předtím neposlouchali</string>
-    <string name="gen_mode_library">Moje knihovna</string>
-    <string name="gen_mode_library_desc">Znovu objevte zvuky své minulosti</string>
-    <string name="gen_period_all">Celý čas</string>
-    <string name="gen_period_12mo">12 měsíců</string>
-    <string name="gen_period_6mo">6 měsíců</string>
-    <string name="gen_period_3mo">3 měsíce</string>
-    <string name="gen_period_1mo">1 měsíc</string>
-    <string name="gen_period_7d">7 dní</string>
-    <string name="gen_options">Možnosti</string>
-    <string name="gen_hint_recent">Používá nejnovější scrobbles</string>
-    <string name="gen_hint_mix">Nejlepší skladby, nedávné hry, hluboké škrty a bezúročné rádio YouTube.</string>
-    <string name="gen_hint_reco">%1$d dual-engine stop, respektujte vaše vyloučení</string>
-    <string name="gen_hint_never">Čerstvé objevy šité na míru vaší chuti, striktně kromě písní, které jste slyšeli před tím, než jste poslouchali historii, knihovnu a rádi.</string>
-    <string name="gen_track_count">Počet skladeb: %1$d</string>
-    <string name="gen_track_count_fixed">Počet skladeb: %1$d (pevný)</string>
-    <string name="gen_build_radio">Sestavit Rádio skladby</string>
-    <string name="gen_generate">Generovat playlist</string>
-    <string name="gen_dismiss">Odmítnout</string>
-    <string name="gen_period_label">Časové období</string>
-    <string name="gen_tag_label">Žánr nebo štítek</string>
-    <string name="gen_tag_hint">např. skal, lofi, jazz…</string>
-    <string name="gen_seed_track">Seed stopa</string>
-    <string name="gen_seed_track_desc">Vyberte si jakoukoli skladbu, její YouTube rádio je smícháno s podobností Last.fm.</string>
-    <string name="gen_track_name_hint">Název trasy…</string>
-    <string name="gen_search">Hledat</string>
-    <string name="gen_seed_artist">Seed interpreta</string>
-    <string name="gen_artist_name_hint">Jméno umělce…</string>
-    <string name="gen_load_top_tracks">Načíst mé nejlepší skladby</string>
-    <string name="gen_load_top_artists">Načíst mé nejlepší umělce</string>
+    <string name="login_dismiss">Odmítnout</string>
     <!-- Search -->
     <string name="search_cd">Hledat</string>
     <string name="search_clear_cd">Vyčistit</string>
@@ -1329,7 +1277,6 @@
     <string name="ge_beyond_top">Za Vaším horním žánrem</string>
     <string name="ge_strength_percent">%1$d%%</string>
     <string name="ge_updating">Aktualizace žánrů</string>
-    <string name="ge_tracks">Vaše skladby</string>
     <string name="ge_discover">Objevte více</string>
     <string name="ge_no_tracks">Nenalezeny žádné skladby</string>
     <!-- Login -->
@@ -1376,7 +1323,6 @@
     <string name="lyshare_accessibility_line_selected">Vybráno, řádek %1$d z %2$d</string>
     <string name="lyshare_accessibility_line_unselected">Linka %1$d z %2$d</string>
     <!-- Remaining screen strings -->
-    <string name="gen_progress_title">Generování playlistu</string>
     <string name="disc_error_title">Něco se pokazilo</string>
     <string name="disc_empty_title">Zatím žádná doporučení</string>
     <string name="disc_empty_hint">Poslouchejte více hudby na Last.fm, pak táhněte pro obnovení.</string>

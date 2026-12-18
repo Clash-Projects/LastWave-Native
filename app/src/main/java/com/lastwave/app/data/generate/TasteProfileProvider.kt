@@ -1,59 +1,34 @@
 package com.lastwave.app.data.generate
 
-import com.lastwave.app.data.local.SessionPreferences
-import com.lastwave.app.data.local.awaitLoadedSession
 import com.lastwave.app.data.local.db.ListeningHistoryDao
 import com.lastwave.app.data.local.db.SongPlayStatsDao
 import com.lastwave.app.data.music.InnerTubeMusicApi
 import com.lastwave.app.data.music.YouTubeMusicTrack
-import com.lastwave.app.data.network.LastFmApiService
-import com.lastwave.app.data.scrobbler.ExtraScrobblerPreferences
-import com.lastwave.app.data.scrobbler.ExtraService
-import com.lastwave.app.data.scrobbler.ExtraStatsRepository
-import com.lastwave.app.data.scrobbler.ListenBrainzClient
 import com.lastwave.app.data.ytmusic.YtMusicAuthManager
 import com.lastwave.app.util.ArtistHelper
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
 import kotlinx.coroutines.coroutineScope
-import kotlinx.coroutines.currentCoroutineContext
-import kotlinx.coroutines.ensureActive
-import kotlinx.coroutines.withTimeoutOrNull
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.sync.withLock
-import kotlinx.serialization.json.Json
-import kotlinx.serialization.json.JsonObject
-import kotlinx.serialization.json.jsonObject
 import javax.inject.Inject
 import javax.inject.Singleton
 
-/** 1 hour — exact TTL from app.js's _TASTE_PROFILE_TTL. */
 private const val TASTE_PROFILE_TTL_MILLIS = 60L * 60 * 1000
 
-/**
- * Port of _buildUserTasteProfile()'s caching wrapper: rebuilds the 4-call
- * profile snapshot at most once per hour per username, since My Mix,
- * Recommendations, and Explore-This-Genre would otherwise each pay for it
- * separately on every single playlist generation.
- */
+/** Builds [TasteProfile] at most once per hour per YouTube Music account. */
 @Singleton
 class TasteProfileProvider @Inject constructor(
-    private val api: LastFmApiService,
-    private val sessionPreferences: SessionPreferences,
     private val innerTube: InnerTubeMusicApi,
     private val ytMusicAuth: YtMusicAuthManager,
     private val listeningHistoryDao: ListeningHistoryDao,
     private val songPlayStatsDao: SongPlayStatsDao,
-    private val extraScrobblerPreferences: ExtraScrobblerPreferences,
-    private val extraStatsRepository: ExtraStatsRepository,
-    private val listenBrainzClient: ListenBrainzClient,
 ) {
-    private val json = Json { ignoreUnknownKeys = true }
     private val mutex = Mutex()
-    private var cached: TasteProfile? = null
-    private var cachedForUsername: String? = null
+    @Volatile private var cached: TasteProfile? = null
+    // Bumped by invalidate() so a load that began before a reset cannot repopulate the cache.
+    @Volatile private var generation = 0
     private var cachedForYtAccount: String? = null
-    private var cachedForLbAccount: String? = null
 
     private fun YouTubeMusicTrack.toGeneratedTrack() = GeneratedTrack(
         name = title,
@@ -63,37 +38,21 @@ class TasteProfileProvider @Inject constructor(
         album = album,
     )
 
-    private suspend fun call(params: Map<String, String>): JsonObject? {
-        // No shared key: blank means "no Last.fm" — callers treat null as
-        // absent taste and fall back to YouTube/local signals.
-        val apiKey = sessionPreferences.awaitLoadedSession().apiKey
-        if (apiKey.isBlank()) return null
-        return try {
-            val response = api.get(params + ("api_key" to apiKey) + ("format" to "json"))
-            val body = response.body()?.string() ?: return null
-            val parsed = json.parseToJsonElement(body).jsonObject
-            if (parsed["error"] != null) null else parsed
-        } catch (e: Exception) {
-            null
-        }
+    /** Drops the cached profile, e.g. after Clear all data removed the history it was built from. */
+    fun invalidate() {
+        generation++
+        cached = null
     }
 
     suspend fun get(forceRefresh: Boolean = false): TasteProfile = mutex.withLock {
-        val session = sessionPreferences.awaitLoadedSession()
-        val username = session.username
-        val isGuest = username.isBlank() || username.equals("Guest User", ignoreCase = true)
+        val startedGeneration = generation
         val ytAccountKey = ytMusicAuth.connection.value
             .takeIf { it.isConnected }
             ?.let { "${it.accountName}|${it.connectedAtMillis}|${it.onBehalfOfUser}|${it.authUserIndex}|${it.pageId}" }
             .orEmpty()
-        val lbAccount = runCatching { extraScrobblerPreferences.current(ExtraService.LISTENBRAINZ) }.getOrNull()
-        val lbAccountKey = lbAccount?.takeIf { it.connected }
-            ?.let { "${it.user}|${it.server}|${it.credential.hashCode()}" }
-            .orEmpty()
 
         cached?.let {
-            if (!forceRefresh && cachedForUsername == username && cachedForYtAccount == ytAccountKey &&
-                cachedForLbAccount == lbAccountKey &&
+            if (!forceRefresh && cachedForYtAccount == ytAccountKey &&
                 System.currentTimeMillis() - it.builtAtMillis < TASTE_PROFILE_TTL_MILLIS
             ) {
                 return@withLock it
@@ -102,29 +61,18 @@ class TasteProfileProvider @Inject constructor(
 
         var topTracksRaw: List<GeneratedTrack> = emptyList()
         var recentRaw: List<GeneratedTrack> = emptyList()
-        var topArtistNames: Set<String> = emptySet()
         var topArtistsRaw: List<String> = emptyList()
-        var topTags: Set<String> = emptySet()
         var ytMusicRecentRaw: List<GeneratedTrack> = emptyList()
         var ytMusicLikedRaw: List<GeneratedTrack> = emptyList()
         var ytMusicFeedRaw: List<GeneratedTrack> = emptyList()
-        var lbTopTracks: List<GeneratedTrack> = emptyList()
-        var lbRecentTracks: List<GeneratedTrack> = emptyList()
-        var lbTopArtists: List<String> = emptyList()
         var localPlayTopTracks: List<GeneratedTrack> = emptyList()
         var localHistoryRecent: List<GeneratedTrack> = emptyList()
         var localHistoryTopTracks: List<GeneratedTrack> = emptyList()
         var localArtists: List<String> = emptyList()
-        var lbData: com.lastwave.app.data.scrobbler.ExtraStatsData? = null
 
         coroutineScope {
             val ytTasteDeferred = async(Dispatchers.IO) {
                 runCatching { innerTube.fetchTasteSignals() }.getOrNull()
-            }
-            val lbDeferred = async(Dispatchers.IO) {
-                if (lbAccount?.connected == true) {
-                    extraStatsRepository.fetchBrainzTaste(lbAccount).getOrNull()
-                } else null
             }
             val playStatsDeferred = async(Dispatchers.IO) {
                 runCatching { songPlayStatsDao.getAll() }.getOrDefault(emptyList())
@@ -135,52 +83,10 @@ class TasteProfileProvider @Inject constructor(
             val historySummariesDeferred = async(Dispatchers.IO) {
                 runCatching { listeningHistoryDao.getTrackSummaries() }.getOrDefault(emptyList())
             }
-            if (!isGuest) {
-                val topTracksDeferred = async(Dispatchers.IO) { call(mapOf("method" to "user.gettoptracks", "user" to username, "period" to "overall", "limit" to "50")) }
-                val recentDeferred = async(Dispatchers.IO) { call(mapOf("method" to "user.getrecenttracks", "user" to username, "limit" to "50")) }
-                val topArtistsDeferred = async(Dispatchers.IO) { call(mapOf("method" to "user.gettopartists", "user" to username, "period" to "overall", "limit" to "30")) }
-                val topTagsDeferred = async(Dispatchers.IO) { call(mapOf("method" to "user.gettoptags", "user" to username, "limit" to "15")) }
-
-                val topTracksResult = topTracksDeferred.await()
-                val recentResult = recentDeferred.await()
-                val topArtistsResult = topArtistsDeferred.await()
-                val topTagsResult = topTagsDeferred.await()
-
-                topTracksRaw = topTracksResult?.let { GenerateJson.normalise(it["toptracks"]?.jsonObject?.get("track")) } ?: emptyList()
-
-                recentRaw = recentResult?.let { r ->
-                    val raw = r["recenttracks"]?.jsonObject?.get("track")
-                    val withoutNowPlaying = GenerateJson.asObjectList(raw)
-                        .filterNot { it["@attr"]?.jsonObject?.get("nowplaying") != null }
-                    GenerateJson.normalise(kotlinx.serialization.json.JsonArray(withoutNowPlaying))
-                } ?: emptyList()
-
-                topArtistsRaw = topArtistsResult
-                    ?.let { GenerateJson.namesOf(it["topartists"]?.jsonObject?.get("artist")) }
-                    ?: emptyList()
-                topArtistNames = topArtistsRaw.map { it.trim().lowercase() }.toSet()
-
-                topTags = topTagsResult
-                    ?.let { GenerateJson.namesOf(it["toptags"]?.jsonObject?.get("tag")) }
-                    ?.map { it.lowercase() }
-                    ?.toSet() ?: emptySet()
-            }
             val ytTaste = ytTasteDeferred.await()
             ytMusicRecentRaw = ytTaste?.recentTracks.orEmpty().map { it.toGeneratedTrack() }
             ytMusicLikedRaw = ytTaste?.likedTracks.orEmpty().map { it.toGeneratedTrack() }
             ytMusicFeedRaw = ytTaste?.feedTracks.orEmpty().map { it.toGeneratedTrack() }
-
-            lbData = lbDeferred.await()
-            val lbSnapshot = lbData
-            if (lbSnapshot != null) {
-                lbTopTracks = lbSnapshot.topTracks.map {
-                    GeneratedTrack(name = it.name, artist = it.artist, artworkUrl = it.artworkUrl, album = it.album, playcount = it.playCount.toLong())
-                }
-                lbRecentTracks = lbSnapshot.recent.map {
-                    GeneratedTrack(name = it.name, artist = it.artist, artworkUrl = it.artworkUrl, album = it.album)
-                }
-                lbTopArtists = lbSnapshot.topArtists.map { it.name }.filter { it.isNotBlank() }
-            }
 
             val playStats = playStatsDeferred.await()
             localPlayTopTracks = playStats
@@ -212,14 +118,10 @@ class TasteProfileProvider @Inject constructor(
                 }
             }
             localArtists = artistCounts.values.sortedByDescending { it.second }.take(30).map { it.first }
-
         }
 
-        val hadLastFmTaste = topTracksRaw.isNotEmpty() || recentRaw.isNotEmpty() ||
-            topArtistNames.isNotEmpty() || topTags.isNotEmpty()
-        val hasPersonalSignals = hadLastFmTaste || ytMusicRecentRaw.isNotEmpty() ||
+        val hasPersonalSignals = ytMusicRecentRaw.isNotEmpty() ||
             ytMusicLikedRaw.isNotEmpty() || ytMusicFeedRaw.isNotEmpty() ||
-            lbTopTracks.isNotEmpty() || lbRecentTracks.isNotEmpty() || lbTopArtists.isNotEmpty() ||
             localPlayTopTracks.isNotEmpty() || localHistoryRecent.isNotEmpty()
 
         // No listening yet (fresh install or guest): seed from YouTube Music's global chart.
@@ -231,13 +133,11 @@ class TasteProfileProvider @Inject constructor(
             topTracksRaw = chart
             recentRaw = chart
             topArtistsRaw = chart.map { it.artist.trim() }.distinctBy { it.lowercase() }.take(30)
-            topArtistNames = topArtistsRaw.map { it.trim().lowercase() }.toSet()
-            topTags = setOf("rock", "indie", "pop", "electronic", "hip-hop", "synthwave", "alternative", "rnb", "jazz")
         }
 
-        val lastFmOrChartTop = (topTracksRaw + lbTopTracks + localPlayTopTracks + localHistoryTopTracks).distinctBy { it.key }
-        val lastFmOrChartRecent = (recentRaw + lbRecentTracks + localHistoryRecent).distinctBy { it.key }
-        val lastFmOrChartTopArtists = (topArtistsRaw + lbTopArtists + localArtists).distinctBy { it.lowercase() }
+        val localOrChartTop = (topTracksRaw + localPlayTopTracks + localHistoryTopTracks).distinctBy { it.key }
+        val localOrChartRecent = (recentRaw + localHistoryRecent).distinctBy { it.key }
+        val localOrChartTopArtists = (topArtistsRaw + localArtists).distinctBy { it.lowercase() }
         val ytArtistNames = (ytMusicRecentRaw + ytMusicLikedRaw + ytMusicFeedRaw)
             .filter { it.artist.isNotBlank() }
             .groupingBy { it.artist.trim() }
@@ -245,31 +145,30 @@ class TasteProfileProvider @Inject constructor(
             .entries
             .sortedByDescending { it.value }
             .map { it.key }
-        topArtistsRaw = (lastFmOrChartTopArtists + ytArtistNames.take(8))
+        topArtistsRaw = (localOrChartTopArtists + ytArtistNames.take(8))
             .distinctBy { it.lowercase() }
-        topArtistNames = topArtistsRaw.map { it.trim().lowercase() }.toSet()
 
         // YT Music supplements historical/local profile with bounded samples.
-        topTracksRaw = (lastFmOrChartTop + ytMusicLikedRaw.take(8)).distinctBy { it.key }
-        recentRaw = (lastFmOrChartRecent + ytMusicRecentRaw.take(10)).distinctBy { it.key }
+        topTracksRaw = (localOrChartTop + ytMusicLikedRaw.take(8)).distinctBy { it.key }
+        recentRaw = (localOrChartRecent + ytMusicRecentRaw.take(10)).distinctBy { it.key }
 
         val affinity = mutableMapOf<String, Double>()
         fun addAffinity(artist: String, amount: Double) {
             val key = artist.trim().lowercase()
             if (key.isNotBlank()) affinity[key] = (affinity[key] ?: 0.0) + amount
         }
-        lastFmOrChartTopArtists.take(30).forEachIndexed { index, artist ->
+        localOrChartTopArtists.take(30).forEachIndexed { index, artist ->
             addAffinity(artist, 1.45 / (1.0 + index / 12.0))
         }
-        lastFmOrChartRecent.take(50).forEachIndexed { index, track ->
+        localOrChartRecent.take(50).forEachIndexed { index, track ->
             addAffinity(track.artist, 1.30 / (1.0 + index / 14.0))
         }
-        val maxTrackPlaycount = lastFmOrChartTop
+        val maxTrackPlaycount = localOrChartTop
             .mapNotNull { it.playcount }
             .maxOrNull()
             ?.takeIf { it > 0L }
             ?: 0L
-        lastFmOrChartTop.take(50).forEachIndexed { index, track ->
+        localOrChartTop.take(50).forEachIndexed { index, track ->
             val playSignal = if (maxTrackPlaycount > 0L) {
                 (track.playcount ?: 0L).toDouble() / maxTrackPlaycount.toDouble()
             } else 0.0
@@ -298,42 +197,9 @@ class TasteProfileProvider @Inject constructor(
         val maxAffinity = affinity.values.maxOrNull()?.takeIf { it > 0.0 } ?: 1.0
         val normalizedAffinity = affinity.mapValues { (_, value) -> (value / maxAffinity).coerceIn(0.0, 1.0) }
 
-        val brainzData = lbData
-        val derivedBrainzTags = if (topTags.isEmpty() && brainzData != null && lbAccount?.connected == true) {
-            val tagCandidates: List<Pair<String, String?>> = brainzData.topArtists.take(10)
-                .map { Pair<String, String?>(it.name, it.mbid) }
-                .ifEmpty { lbRecentTracks.take(10).map { Pair<String, String?>(it.artist, null) } }
-            val hints = hashMapOf<String, String>()
-            (brainzData.recent + brainzData.topTracks).forEach { t ->
-                val ak = ArtistHelper.primaryArtist(t.artist).ifBlank { t.artist }.trim().lowercase()
-                if (ak.isNotBlank() && t.name.isNotBlank()) hints.putIfAbsent(ak, t.name)
-            }
-            val resolvedMap = withTimeoutOrNull(3_500L) {
-                runCatching { listenBrainzClient.artistTagsBatch(tagCandidates, lbAccount, hints) }
-                    .onFailure { currentCoroutineContext().ensureActive() }.getOrDefault(emptyMap())
-            }.orEmpty()
-            val tagScores = linkedMapOf<String, Int>()
-            tagCandidates.forEachIndexed { idx, (artistName, _) ->
-                val weight = (12 - idx).coerceAtLeast(1)
-                resolvedMap[artistName.trim().lowercase()].orEmpty().take(4).forEach { tag ->
-                    val cleanTag = tag.trim().lowercase()
-                    if (cleanTag.isNotBlank()) tagScores[cleanTag] = (tagScores[cleanTag] ?: 0) + weight
-                }
-            }
-            tagScores.entries.sortedByDescending { it.value }.take(12).map { it.key }.toSet()
-        } else emptySet()
-
-        val recentArtists = recentRaw.map { it.artist.trim().lowercase() }.toSet()
         val topTrackKeys = (topTracksRaw + ytMusicLikedRaw + localPlayTopTracks).map { it.key }.toSet()
         val recentTrackKeys = (recentRaw + ytMusicRecentRaw + localHistoryRecent).map { it.key }.toSet()
-        val resolvedTags = topTags.ifEmpty { derivedBrainzTags }.ifEmpty {
-            setOf("rock", "indie", "pop", "electronic", "hip-hop", "synthwave", "alternative", "rnb")
-        }
-
         val profile = TasteProfile(
-            topArtistNames = topArtistNames,
-            recentArtists = recentArtists,
-            topTags = resolvedTags,
             topTrackKeys = topTrackKeys,
             recentTrackKeys = recentTrackKeys,
             topTracksRaw = topTracksRaw,
@@ -346,10 +212,10 @@ class TasteProfileProvider @Inject constructor(
             ytMusicFeedRaw = ytMusicFeedRaw,
             hasPersonalSignals = hasPersonalSignals,
         )
-        cached = profile
-        cachedForUsername = username
-        cachedForYtAccount = ytAccountKey
-        cachedForLbAccount = lbAccountKey
+        if (startedGeneration == generation) {
+            cached = profile
+            cachedForYtAccount = ytAccountKey
+        }
         profile
     }
 }

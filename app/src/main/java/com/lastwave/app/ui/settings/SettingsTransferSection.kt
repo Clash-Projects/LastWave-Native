@@ -46,10 +46,10 @@ internal fun LastFmTransferCard(
         modifier = Modifier.fillMaxWidth().animateContentSize(ExpressiveMotion.spatialDefault()),
     ) {
         Column(Modifier.padding(16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            Text("Last.fm → ListenBrainz", style = MaterialTheme.typography.titleMedium)
+            Text("Copy Last.fm history", style = MaterialTheme.typography.titleMedium)
             Text(
-                "Imports every scrobble from a Last.fm profile into your ListenBrainz account with its original date. " +
-                    "Running it again won't create duplicates.",
+                "Copies every scrobble from a Last.fm profile, with its original date, to this phone or to your " +
+                    "ListenBrainz account. Running it again won't create duplicates.",
                 style = MaterialTheme.typography.bodySmall,
                 color = MaterialTheme.colorScheme.onSurfaceVariant,
             )
@@ -70,9 +70,9 @@ internal fun LastFmTransferCard(
                 )
             } else {
                 Text(
-                    "Connect ListenBrainz first to choose where the scrobbles go.",
+                    "Connect ListenBrainz to also copy them there.",
                     style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.error,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
                 )
                 TextButton(onClick = onConnectListenBrainz) { Text("Connect ListenBrainz") }
             }
@@ -88,13 +88,21 @@ internal fun LastFmTransferCard(
                 OutlinedButton(onClick = viewModel::cancel, shape = ExpressivePillShape, modifier = Modifier.fillMaxWidth()) {
                     Text("Cancel")
                 }
-            } else if (listenBrainz.connected) {
+            } else {
                 Button(
-                    onClick = { viewModel.start(username) },
+                    onClick = { viewModel.start(username, toPhone = true) },
                     enabled = username.isNotBlank(),
                     shape = ExpressivePillShape,
                     modifier = Modifier.fillMaxWidth(),
-                ) { Text("Transfer") }
+                ) { Text("Save to this phone") }
+                if (listenBrainz.connected) {
+                    OutlinedButton(
+                        onClick = { viewModel.start(username) },
+                        enabled = username.isNotBlank(),
+                        shape = ExpressivePillShape,
+                        modifier = Modifier.fillMaxWidth(),
+                    ) { Text("Copy to ListenBrainz") }
+                }
             }
             state.message?.let {
                 Text(it, style = MaterialTheme.typography.bodySmall, color = MaterialTheme.colorScheme.onSurfaceVariant)

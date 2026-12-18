@@ -46,8 +46,6 @@
     <string name="nav_feed">ফিড</string>
     <string name="nav_stats">পরিসংখ্যান</string>
     <string name="nav_playlists">লাইব্রেরি</string>
-    <string name="nav_create_playlist">প্লেলিস্ট তৈরি/জেনারেট করুন</string>
-    <string name="nav_generator">জেনারেটর</string>
     <string name="update_available">আপডেট উপলব্ধ</string>
     <string name="update">আপডেট</string>
     <string name="dismiss_update">আপডেট খারিজ করুন</string>
@@ -769,7 +767,6 @@
     <string name="pl_create_cd">কাস্টম প্লেলিস্ট তৈরি করুন</string>
     <string name="pl_sort_cd">প্লেলিস্ট সাজান</string>
     <string name="pl_sort_label">সাজান</string>
-    <string name="pl_empty_hint">আপনার প্রথম মিশ্রণ তৈরি করতে তৈরি করুন।</string>
     <string name="pl_pinned_cd">পিন করা হয়েছে</string>
     <string name="pl_yt_tracks">%1$dটি ট্র্যাক</string>
     <string name="pl_yt_connected">সংযুক্ত অ্যাকাউন্ট</string>
@@ -778,8 +775,6 @@
     <string name="pl_options_cd">প্লেলিস্ট বিকল্প</string>
     <string name="pl_pin">পিন</string>
     <string name="pl_unpin">আনপিন করুন</string>
-    <string name="pl_regenerate">পুনর্জন্ম</string>
-    <string name="pl_regenerating">পুনরুত্থিত হচ্ছে...</string>
     <string name="pl_format_csv_desc">স্প্রেডশীট-সামঞ্জস্যপূর্ণ</string>
     <string name="pl_format_m3u_desc">মিডিয়া-প্লেয়ার প্লেলিস্ট ফাইল</string>
     <!-- Playlist detail -->
@@ -805,7 +800,6 @@
     <string name="pd_reorder_hint">পুনর্বিন্যাস করতে কাস্টম অর্ডারে স্যুইচ করুন</string>
     <string name="playlist_rearrange_songs">গান পুনর্বিন্যাস করুন</string>
     <string name="playlist_rearrange_clear_search">গান পুনর্বিন্যাস করতে সাফ অনুসন্ধান</string>
-    <string name="pd_building">একটি নতুন প্লেলিস্ট তৈরি করা হচ্ছে...</string>
     <string name="pd_sort_custom">কাস্টম অর্ডার</string>
     <string name="pd_sort_date">তারিখ যোগ করা হয়েছে</string>
     <string name="pd_sort_name">নাম</string>
@@ -821,7 +815,6 @@
     <string name="pd_reorder_unlocked_cd">পুনঃক্রম আনলক করা হয়েছে৷</string>
     <string name="pd_pin_top">উপরে পিন করুন</string>
     <string name="pd_unpin">প্লেলিস্ট আনপিন করুন</string>
-    <string name="pd_regenerate_playlist">প্লেলিস্ট পুনরায় তৈরি করুন</string>
     <string name="pd_sync_yt">YouTube Music-এ সিঙ্ক করুন</string>
     <string name="pd_syncing_yt">YouTube Music-এ সিঙ্ক হচ্ছে</string>
     <string name="pd_delete_item">প্লেলিস্ট মুছুন</string>
@@ -891,52 +884,7 @@
     <string name="home_menu_cd">মেনু</string>
     <string name="home_play">প্লে</string>
     <string name="home_mix">মিক্স</string>
-    <!-- Generate -->
-    <string name="gen_mode_top">শীর্ষ ট্র্যাক</string>
-    <string name="gen_mode_top_desc">আপনার সর্বকালের সবচেয়ে বেশি খেলা ট্র্যাক</string>
-    <string name="gen_mode_recent">সাম্প্রতিক ট্র্যাক</string>
-    <string name="gen_mode_recent_desc">আপনি ইদানীং যা শুনছেন</string>
-    <string name="gen_mode_song_radio">গানের রেডিও</string>
-    <string name="gen_mode_song_radio_desc">যেকোন গান থেকে YouTube Music রেডিও</string>
-    <string name="gen_mode_sim_artists">অনুরূপ শিল্পী</string>
-    <string name="gen_mode_sim_artists_desc">YouTube- প্রথম শিল্পী আবিষ্কার</string>
-    <string name="gen_mode_tag">ট্যাগ / জেনার দ্বারা</string>
-    <string name="gen_mode_tag_desc">YouTube-প্রথম জেনার বাছাই</string>
-    <string name="gen_mode_mix">আমার মিক্স</string>
-    <string name="gen_mode_mix_desc">আপনার স্বাদ, মিশ্রণ এবং স্থানীয় পছন্দ</string>
-    <string name="gen_mode_reco">আমার সুপারিশ</string>
-    <string name="gen_mode_reco_desc">35 YouTube-প্রথম আবিষ্কার</string>
-    <string name="gen_mode_never">কখনও শুনিনি</string>
-    <string name="gen_mode_never_desc">নতুন আবিষ্কার যা আপনি আগে কখনো শোনেননি</string>
-    <string name="gen_mode_library">আমার লাইব্রেরি</string>
-    <string name="gen_mode_library_desc">আপনার অতীতের শব্দগুলি পুনরায় আবিষ্কার করুন</string>
-    <string name="gen_period_all">সব সময়</string>
-    <string name="gen_period_12mo">12 মাস</string>
-    <string name="gen_period_6mo">6 মাস</string>
-    <string name="gen_period_3mo">3 মাস</string>
-    <string name="gen_period_1mo">1 মাস</string>
-    <string name="gen_period_7d">7 দিন</string>
-    <string name="gen_options">বিকল্প</string>
-    <string name="gen_hint_recent">আপনার সাম্প্রতিক স্ক্রাবলগুলি ব্যবহার করে৷</string>
-    <string name="gen_hint_mix">শীর্ষ ট্র্যাক, সাম্প্রতিক নাটক, গভীর কাট এবং অ্যাকাউন্টহীন YouTube রেডিও৷</string>
-    <string name="gen_hint_reco">%1$d ডুয়াল-ইঞ্জিন ট্র্যাক, আপনার বর্জনের সম্মান</string>
-    <string name="gen_hint_never">নতুন আবিষ্কারগুলি আপনার স্বাদ অনুসারে তৈরি করা হয়েছে, শোনার ইতিহাস, লাইব্রেরি এবং পছন্দগুলি জুড়ে আপনি আগে শুনেছেন এমন গানগুলিকে কঠোরভাবে বাদ দিয়ে৷</string>
-    <string name="gen_track_count">ট্র্যাক সংখ্যা: %1$d</string>
-    <string name="gen_track_count_fixed">ট্র্যাক সংখ্যা: %1$d (স্থির)</string>
-    <string name="gen_build_radio">গানের রেডিও তৈরি করুন</string>
-    <string name="gen_generate">প্লেলিস্ট তৈরি করুন</string>
-    <string name="gen_dismiss">খারিজ</string>
-    <string name="gen_period_label">সময়কাল</string>
-    <string name="gen_tag_label">জেনার বা ট্যাগ</string>
-    <string name="gen_tag_hint">যেমন রক, লোফি, জ্যাজ…</string>
-    <string name="gen_seed_track">বীজ ট্র্যাক</string>
-    <string name="gen_seed_track_desc">যেকোনো গান বাছাই করুন; এর অ্যাকাউন্টলেস ইউটিউব রেডিও Last.fm সাদৃশ্যের সাথে মিশ্রিত।</string>
-    <string name="gen_track_name_hint">ট্র্যাকের নাম...</string>
-    <string name="gen_search">অনুসন্ধান করুন</string>
-    <string name="gen_seed_artist">বীজ শিল্পী</string>
-    <string name="gen_artist_name_hint">শিল্পীর নাম…</string>
-    <string name="gen_load_top_tracks">আমার শীর্ষ ট্র্যাকগুলি লোড করুন৷</string>
-    <string name="gen_load_top_artists">আমার শীর্ষ শিল্পী লোড করুন</string>
+    <string name="login_dismiss">খারিজ</string>
     <!-- Search -->
     <string name="search_cd">অনুসন্ধান করুন</string>
     <string name="search_clear_cd">সাফ</string>
@@ -1341,7 +1289,6 @@
     <string name="ge_beyond_top">আপনার শীর্ষ ঘরানার বাইরে</string>
     <string name="ge_strength_percent">%1$d%%</string>
     <string name="ge_updating">জেনার আপডেট করা হচ্ছে</string>
-    <string name="ge_tracks">আপনার ট্র্যাক</string>
     <string name="ge_discover">আরও আবিষ্কার করুন</string>
     <string name="ge_no_tracks">কোন ট্র্যাক পাওয়া যায়নি</string>
     <!-- Login -->
@@ -1388,7 +1335,6 @@
     <string name="lyshare_accessibility_line_selected">নির্বাচিত, %2$d এর মধ্যে %1$d লাইন</string>
     <string name="lyshare_accessibility_line_unselected">লাইন %2$d এর মধ্যে %1$d</string>
     <!-- Remaining screen strings -->
-    <string name="gen_progress_title">তৈরি করা প্লেলিস্ট</string>
     <string name="disc_error_title">কিছু ভুল হয়েছে</string>
     <string name="disc_empty_title">এখনও কোন সুপারিশ নেই</string>
     <string name="disc_empty_hint">Last.fm-এ আরও মিউজিক শুনুন, তারপর রিফ্রেশ করতে টানুন।</string>

@@ -91,7 +91,6 @@ import com.lastwave.app.data.playlist.PlaylistRepository
 import com.lastwave.app.data.plugin.ModuleDrmFactory
 import com.lastwave.app.data.plugin.SegmentedDashBridge
 import com.lastwave.app.data.plugin.stableCacheKey
-import com.lastwave.app.data.recommend.RecommendationRepository
 import com.lastwave.app.data.ytmusic.YtMusicAuthManager
 import com.lastwave.app.playback.resolve.MetadataLog
 import com.lastwave.app.playback.resolve.PlaybackStartupLog
@@ -223,6 +222,9 @@ internal fun MusicPlayer.placeInsertedIndexInShuffleOrder(index: Int, last: Bool
     @MainThread
 internal fun MusicPlayer.replaceMediaItemPreservingShuffle(index: Int, mediaItem: MediaItem) {
         if (index !in 0 until player.mediaItemCount) return
+        val targetItem = player.getMediaItemAt(index).manualQueueId()?.let { id ->
+            if (mediaItem.manualQueueId() == null) mediaItem.withManualQueueId(id) else mediaItem
+        } ?: mediaItem
         // Replacing an item the renderers already read into resets the playing song; name the caller.
         PlaybackDiagnostics.event(
             "Queue",
@@ -230,7 +232,7 @@ internal fun MusicPlayer.replaceMediaItemPreservingShuffle(index: Int, mediaItem
                 "buffered=${player.bufferedPosition}ms by=${Throwable().stackTrace.getOrNull(1)?.let { "${it.className.substringAfterLast('.')}.${it.methodName}" }}",
         )
         if (!player.shuffleModeEnabled || player.currentTimeline.isEmpty) {
-            player.replaceMediaItem(index, mediaItem)
+            player.replaceMediaItem(index, targetItem)
         } else {
             val timeline = player.currentTimeline
             val count = player.mediaItemCount
@@ -241,14 +243,14 @@ internal fun MusicPlayer.replaceMediaItemPreservingShuffle(index: Int, mediaItem
                 order.add(cursor)
                 cursor = timeline.getNextWindowIndex(cursor, Player.REPEAT_MODE_OFF, true)
             }
-            player.replaceMediaItem(index, mediaItem)
+            player.replaceMediaItem(index, targetItem)
             if (order.size == count && index in order) {
                 player.setShuffleOrder(DefaultShuffleOrder(order.toIntArray(), Random.nextLong()))
             }
         }
         val standby = secondaryPlayer
         if (standby != null && crossfadeStandbyArmed && index in 0 until standby.mediaItemCount) {
-            standby.replaceMediaItem(index, mediaItem)
+            standby.replaceMediaItem(index, targetItem)
         }
     }
 

@@ -1,17 +1,14 @@
 package com.lastwave.app.data.naming
 
 /**
- * Faithful port of app.js's playlist naming system (v4): every generated or
- * saved playlist gets a unique, premium-feeling 1-3 word name assembled from
+ * Faithful port of app.js's playlist naming system (v4): every auto-named
+ * playlist gets a unique, premium-feeling 1-3 word name assembled from
  * large adjective/noun word banks (colors, weather, light, mood, space,
  * nature, mythology, time) — e.g. "Velvet Horizon", "Neon Mirage",
  * "Arctic Dreams". Never appends numbers; if a composed name collides with
  * an existing title, another is composed from the same banks until unique.
  *
- * Used by every playlist-creation flow: Generate (all modes), Start Mix From
- * Track, Genre Detail's Start Mix / Discover More / Explore This Genre, and
- * Discover's Save As Playlist — exactly as in the original, so names stay
- * varied across the whole app rather than repeating within one mode/genre.
+ * Used by Discover's Save As Playlist.
  */
 object PlaylistNamer {
 
@@ -89,24 +86,4 @@ object PlaylistNamer {
         }
         return candidate
     }
-
-    /** Subtitle text shown under a playlist title — port of
-     *  _generatePlaylistSubtitle(). [mode] matches PlaylistMode.storageValue. */
-    fun subtitleFor(mode: String, tagInput: String? = null, seedTrackName: String? = null, seedArtistInput: String? = null): String =
-        when (mode) {
-            "tag" -> if (!tagInput.isNullOrBlank()) {
-                "Genre Mix \u2022 ${tagInput.split(" ").joinToString(" ") { w -> w.replaceFirstChar(Char::uppercase) }}"
-            } else {
-                "Genre Mix"
-            }
-            "recent" -> "Recent Tracks"
-            "top", "library" -> "Top Tracks"
-            "mix" -> "My Mix"
-            "recommendations" -> "Recommendations"
-            "never-heard" -> "Never-Heard Mix"
-            "similar-tracks", "start-mix" -> if (!seedTrackName.isNullOrBlank()) "Track Mix \u2022 $seedTrackName" else "Track Mix"
-            "similar-artists" -> if (!seedArtistInput.isNullOrBlank()) "Artist Mix \u2022 $seedArtistInput" else "Artist Mix"
-            "discover" -> "Discover Feed"
-            else -> "Mix"
-        }
 }

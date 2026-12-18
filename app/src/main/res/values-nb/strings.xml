@@ -46,8 +46,6 @@
     <string name="nav_feed">MATE</string>
     <string name="nav_stats">Statistikk</string>
     <string name="nav_playlists">Bibliotek</string>
-    <string name="nav_create_playlist">Lag / Generer spilleliste</string>
-    <string name="nav_generator">Generator</string>
     <string name="update_available">Oppdatering tilgjengelig</string>
     <string name="update">Oppdater</string>
     <string name="dismiss_update">Avvis oppdatering</string>
@@ -759,7 +757,6 @@
     <string name="pl_create_cd">Opprett en egendefinert spilleliste</string>
     <string name="pl_sort_cd">Sorter spillelister</string>
     <string name="pl_sort_label">Sorter</string>
-    <string name="pl_empty_hint">Dra for å generere for å opprette din første sammensetning.</string>
     <string name="pl_pinned_cd">Festet</string>
     <string name="pl_yt_tracks">%1$d spor</string>
     <string name="pl_yt_connected">Tilkoblet konto</string>
@@ -768,8 +765,6 @@
     <string name="pl_options_cd">Alternativer for spilleliste</string>
     <string name="pl_pin">Fest</string>
     <string name="pl_unpin">Unpin</string>
-    <string name="pl_regenerate">Regenerer</string>
-    <string name="pl_regenerating">Regenererer…</string>
     <string name="pl_format_csv_desc">Regneark-kompatibelt</string>
     <string name="pl_format_m3u_desc">Media-spiller spilleliste fil</string>
     <!-- Playlist detail -->
@@ -795,7 +790,6 @@
     <string name="pd_reorder_hint">Bytt til egendefinert ordre for å omorganisere</string>
     <string name="playlist_rearrange_songs">Omorganisere sanger</string>
     <string name="playlist_rearrange_clear_search">Tøm søk for å omorganisere sanger</string>
-    <string name="pd_building">Lager en fersk spilleliste…</string>
     <string name="pd_sort_custom">Egendefinert ordre</string>
     <string name="pd_sort_date">Dato lagt til</string>
     <string name="pd_sort_name">Navn</string>
@@ -811,7 +805,6 @@
     <string name="pd_reorder_unlocked_cd">Omorganiser ulåst</string>
     <string name="pd_pin_top">Fest øverst</string>
     <string name="pd_unpin">Løsne spilleliste</string>
-    <string name="pd_regenerate_playlist">Regenerer spilleliste</string>
     <string name="pd_sync_yt">Synkroniser til YouTube Music</string>
     <string name="pd_syncing_yt">Synkroniserer med YouTube Music</string>
     <string name="pd_delete_item">Slett spilleliste</string>
@@ -880,52 +873,7 @@
     <string name="home_menu_cd">Meny</string>
     <string name="home_play">Spill</string>
     <string name="home_mix">Bland</string>
-    <!-- Generate -->
-    <string name="gen_mode_top">Topp sporing</string>
-    <string name="gen_mode_top_desc">Dine mest spilte spor av all tid</string>
-    <string name="gen_mode_recent">Nylige sporing</string>
-    <string name="gen_mode_recent_desc">Det du har lyttet til</string>
-    <string name="gen_mode_song_radio">Sang Radio</string>
-    <string name="gen_mode_song_radio_desc">YouTube Musikkradio fra hvilken som helst sang</string>
-    <string name="gen_mode_sim_artists">Lignende artister</string>
-    <string name="gen_mode_sim_artists_desc">YouTube-første artistfunn</string>
-    <string name="gen_mode_tag">Etter Tag / Sjanger</string>
-    <string name="gen_mode_tag_desc">YouTube-første sjanger-plukker</string>
-    <string name="gen_mode_mix">Min Blanding</string>
-    <string name="gen_mode_mix_desc">Din smak, blander &amp; lokale favoritter</string>
-    <string name="gen_mode_reco">Min anbefaling</string>
-    <string name="gen_mode_reco_desc">35 YouTube-første funn</string>
-    <string name="gen_mode_never">Aldri hjerte</string>
-    <string name="gen_mode_never_desc">Ferske funn du aldri har lyttet til før</string>
-    <string name="gen_mode_library">Mitt bibliotek</string>
-    <string name="gen_mode_library_desc">Oppdag lyden av din fortid på nytt</string>
-    <string name="gen_period_all">Hele tiden</string>
-    <string name="gen_period_12mo">12 måneder</string>
-    <string name="gen_period_6mo">6 måneder</string>
-    <string name="gen_period_3mo">3 måneder</string>
-    <string name="gen_period_1mo">1 måned</string>
-    <string name="gen_period_7d">7 dager</string>
-    <string name="gen_options">Alternativer</string>
-    <string name="gen_hint_recent">Benytter de siste scrobbles</string>
-    <string name="gen_hint_mix">Flest spor, nylige spill, dype kutt og kontofri YouTube radio.</string>
-    <string name="gen_hint_reco">%1$d dual-engine track, respekterer dine ekskluderinger</string>
-    <string name="gen_hint_never">Ferske funn tilpasset smaken din, utelukker sanger du har hørt før hele historien, biblioteket, og liknende.</string>
-    <string name="gen_track_count">Antall spor: %1$d</string>
-    <string name="gen_track_count_fixed">Antall spor: %1$d (rettet)</string>
-    <string name="gen_build_radio">Bygg Song Radio</string>
-    <string name="gen_generate">Lag Spilleliste</string>
-    <string name="gen_dismiss">Avvis</string>
-    <string name="gen_period_label">Tidsperiode</string>
-    <string name="gen_tag_label">Sjanger eller tagg</string>
-    <string name="gen_tag_hint">f.eks rock, lofi, jazz…</string>
-    <string name="gen_seed_track">\"Frø\" spor</string>
-    <string name="gen_seed_track_desc">Velg hvilken som helst sang; dens kontoløse YouTube radio er blandet med Last.fm likhet.</string>
-    <string name="gen_track_name_hint">Spor navn…</string>
-    <string name="gen_search">Søk</string>
-    <string name="gen_seed_artist">Frø artist</string>
-    <string name="gen_artist_name_hint">Artistens navn…</string>
-    <string name="gen_load_top_tracks">Last Mine topp spor</string>
-    <string name="gen_load_top_artists">Last mine beste artister</string>
+    <string name="login_dismiss">Avvis</string>
     <!-- Search -->
     <string name="search_cd">Søk</string>
     <string name="search_clear_cd">Tøm</string>
@@ -1327,7 +1275,6 @@
     <string name="ge_beyond_top">Utover din sjanger</string>
     <string name="ge_strength_percent">%1$d%%</string>
     <string name="ge_updating">Oppdaterer sjangre</string>
-    <string name="ge_tracks">Dine slepestreker</string>
     <string name="ge_discover">Oppdag mer</string>
     <string name="ge_no_tracks">Ingen spor funnet</string>
     <!-- Login -->
@@ -1374,7 +1321,6 @@
     <string name="lyshare_accessibility_line_selected">Selected, line %1$d of %2$d</string>
     <string name="lyshare_accessibility_line_unselected">Line %1$d of %2$d</string>
     <!-- Remaining screen strings -->
-    <string name="gen_progress_title">Genererer spilleliste</string>
     <string name="disc_error_title">Noe gikk galt</string>
     <string name="disc_empty_title">Ingen anbefalinger ennå</string>
     <string name="disc_empty_hint">Hør på mer musikk på Last.fm, og trekk deretter for å oppdatere.</string>

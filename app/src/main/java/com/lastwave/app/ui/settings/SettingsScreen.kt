@@ -1319,7 +1319,13 @@ fun SettingsScreen(
                                     iconContainer = MaterialTheme.colorScheme.errorContainer,
                                     iconTint = MaterialTheme.colorScheme.onErrorContainer,
                                     title = stringResource(R.string.settings_battery_title),
-                                    subtitle = stringResource(R.string.set_battery_restricted),
+                                    subtitle = stringResource(
+                                        if (BatteryOptimizationHelper.isBackgroundRestricted(context)) {
+                                            R.string.battery_restricted_warning
+                                        } else {
+                                            R.string.set_battery_restricted
+                                        },
+                                    ),
                                     onClick = { BatteryOptimizationHelper.requestIgnoreBatteryOptimizations(context) },
                                     position = position,
                                     isHighlighted = (highlightedSettingId == "audio.battery_optimization"),

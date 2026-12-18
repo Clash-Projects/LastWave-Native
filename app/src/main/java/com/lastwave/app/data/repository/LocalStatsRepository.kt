@@ -159,13 +159,13 @@ class LocalStatsRepository @Inject constructor(
     }
 
     /** Period-window track rankings for Local mode without scanning full history. */
-    suspend fun loadPeriodTracks(sinceMillis: Long): List<HomeTrack> = withContext(Dispatchers.Default) {
+    suspend fun loadPeriodTracks(sinceMillis: Long, limit: Int = 20): List<HomeTrack> = withContext(Dispatchers.Default) {
         val (legacy, listens) = coroutineScope {
             val legacyDef = async { songPlayStatsDao.getSummariesSince(sinceMillis) }
             val listensDef = async { historyDao.getTrackSummariesSince(sinceMillis) }
             legacyDef.await() to listensDef.await()
         }
-        mergeSummaryTracks(legacy, listens).take(20)
+        mergeSummaryTracks(legacy, listens).take(limit)
     }
 
     /** SQL summary for a single scrobble source (e.g. 'listenbrainz') enriched with local metadata. */
@@ -260,7 +260,7 @@ class LocalStatsRepository @Inject constructor(
                 countsAreLowerBounds = lowerBound,
             ),
             topTracks = tracks.take(maxRankings),
-            topArtists = artists.take(maxRankings),
+            topArtists = artists.take(50),
             topAlbums = albums.take(maxRankings),
             history = history,
             knownListeningMs = knownMs,

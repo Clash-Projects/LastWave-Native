@@ -46,8 +46,6 @@
     <string name="nav_feed">フィード</string>
     <string name="nav_stats">統計</string>
     <string name="nav_playlists">ライブラリ</string>
-    <string name="nav_create_playlist">プレイリストを作成 / 生成</string>
-    <string name="nav_generator">発電機</string>
     <string name="update_available">アップデートあり</string>
     <string name="update">更新</string>
     <string name="dismiss_update">アップデートを閉じる</string>
@@ -758,7 +756,6 @@
     <string name="pl_create_cd">カスタムプレイリストを作成する</string>
     <string name="pl_sort_cd">プレイリストを並べ替える</string>
     <string name="pl_sort_label">並べ替え</string>
-    <string name="pl_empty_hint">「生成」に進み、最初のミックスを作成します。</string>
     <string name="pl_pinned_cd">固定された</string>
     <string name="pl_yt_tracks">%1$d トラック</string>
     <string name="pl_yt_connected">接続されたアカウント</string>
@@ -767,8 +764,6 @@
     <string name="pl_options_cd">プレイリストのオプション</string>
     <string name="pl_pin">ピン</string>
     <string name="pl_unpin">固定を解除する</string>
-    <string name="pl_regenerate">再生する</string>
-    <string name="pl_regenerating">再生中…</string>
     <string name="pl_format_csv_desc">スプレッドシート互換</string>
     <string name="pl_format_m3u_desc">メディアプレーヤーのプレイリストファイル</string>
     <!-- Playlist detail -->
@@ -794,7 +789,6 @@
     <string name="pd_reorder_hint">カスタムオーダーに切り替えて並べ替えます</string>
     <string name="playlist_rearrange_songs">曲を並べ替えます</string>
     <string name="playlist_rearrange_clear_search">曲の並び替えを行うには検索をクリア</string>
-    <string name="pd_building">新しいプレイリストを構築中…</string>
     <string name="pd_sort_custom">カスタムオーダー</string>
     <string name="pd_sort_date">追加日</string>
     <string name="pd_sort_name">名前</string>
@@ -810,7 +804,6 @@
     <string name="pd_reorder_unlocked_cd">再注文のロックが解除されました</string>
     <string name="pd_pin_top">トップにピン留めする</string>
     <string name="pd_unpin">プレイリストの固定を解除する</string>
-    <string name="pd_regenerate_playlist">プレイリストを再生成する</string>
     <string name="pd_sync_yt">YouTube Music に同期</string>
     <string name="pd_syncing_yt">YouTube Music に同期しています</string>
     <string name="pd_delete_item">プレイリストを削除する</string>
@@ -879,52 +872,7 @@
     <string name="home_menu_cd">メニュー</string>
     <string name="home_play">遊ぶ</string>
     <string name="home_mix">ミックス</string>
-    <!-- Generate -->
-    <string name="gen_mode_top">トップトラック</string>
-    <string name="gen_mode_top_desc">史上最も再生されたトラック</string>
-    <string name="gen_mode_recent">最近のトラック</string>
-    <string name="gen_mode_recent_desc">最近聞いているもの</string>
-    <string name="gen_mode_song_radio">ソングラジオ</string>
-    <string name="gen_mode_song_radio_desc">YouTube Music あらゆる曲のラジオ</string>
-    <string name="gen_mode_sim_artists">似ているアーティスト</string>
-    <string name="gen_mode_sim_artists_desc">YouTube 初のアーティスト発見</string>
-    <string name="gen_mode_tag">タグ・ジャンル別</string>
-    <string name="gen_mode_tag_desc">YouTube ファーストのジャンルのピックアップ</string>
-    <string name="gen_mode_mix">私のミックス</string>
-    <string name="gen_mode_mix_desc">あなたの好み、ミックス、地元のお気に入り</string>
-    <string name="gen_mode_reco">私のおすすめ</string>
-    <string name="gen_mode_reco_desc">YouTube で初めての 35 の発見</string>
-    <string name="gen_mode_never">聞いたことがない</string>
-    <string name="gen_mode_never_desc">これまで聴いたことのない新鮮な発見</string>
-    <string name="gen_mode_library">私のライブラリ</string>
-    <string name="gen_mode_library_desc">過去の音を再発見する</string>
-    <string name="gen_period_all">オールタイム</string>
-    <string name="gen_period_12mo">12ヶ月</string>
-    <string name="gen_period_6mo">6ヶ月</string>
-    <string name="gen_period_3mo">3ヶ月</string>
-    <string name="gen_period_1mo">1ヶ月</string>
-    <string name="gen_period_7d">7日間</string>
-    <string name="gen_options">オプション</string>
-    <string name="gen_hint_recent">最新のスクロブルを使用します</string>
-    <string name="gen_hint_mix">人気のトラック、最近の再生、ディープカット、アカウントレスの YouTube ラジオ。</string>
-    <string name="gen_hint_reco">%1$d デュアル エンジン トラック、除外を尊重</string>
-    <string name="gen_hint_never">視聴履歴、ライブラリ、「いいね」などから以前に聞いたことのある曲を厳密に除外して、あなたの好みに合わせた新鮮な発見を提供します。</string>
-    <string name="gen_track_count">トラック数: %1$d</string>
-    <string name="gen_track_count_fixed">トラック数: %1$d (固定)</string>
-    <string name="gen_build_radio">ビルドソングラジオ</string>
-    <string name="gen_generate">プレイリストの生成</string>
-    <string name="gen_dismiss">解雇する</string>
-    <string name="gen_period_label">期間</string>
-    <string name="gen_tag_label">ジャンルまたはタグ</string>
-    <string name="gen_tag_hint">例:ロック、ロフィ、ジャズ…</string>
-    <string name="gen_seed_track">シードトラック</string>
-    <string name="gen_seed_track_desc">任意の曲を選択してください。アカウントのない YouTube ラジオには、Last.fm の類似性が融合しています。</string>
-    <string name="gen_track_name_hint">トラック名…</string>
-    <string name="gen_search">検索</string>
-    <string name="gen_seed_artist">シードアーティスト</string>
-    <string name="gen_artist_name_hint">アーティスト名…</string>
-    <string name="gen_load_top_tracks">私のトップトラックをロードする</string>
-    <string name="gen_load_top_artists">私のトップアーティストをロードする</string>
+    <string name="login_dismiss">解雇する</string>
     <!-- Search -->
     <string name="search_cd">検索</string>
     <string name="search_clear_cd">クリア</string>
@@ -1326,7 +1274,6 @@
     <string name="ge_beyond_top">あなたのトップジャンルを超えて</string>
     <string name="ge_strength_percent">%1$d%%</string>
     <string name="ge_updating">ジャンルの更新</string>
-    <string name="ge_tracks">あなたの軌跡</string>
     <string name="ge_discover">もっと発見する</string>
     <string name="ge_no_tracks">トラックが見つかりません</string>
     <!-- Login -->
@@ -1373,7 +1320,6 @@
     <string name="lyshare_accessibility_line_selected">選択中、%1$d / %2$d 行目</string>
     <string name="lyshare_accessibility_line_unselected">%1$d / %2$d 行目</string>
     <!-- Remaining screen strings -->
-    <string name="gen_progress_title">プレイリストを生成中</string>
     <string name="disc_error_title">問題が発生しました</string>
     <string name="disc_empty_title">おすすめはまだありません</string>
     <string name="disc_empty_hint">Last.fmでもっと音楽を聴き、リフレッシュします。</string>

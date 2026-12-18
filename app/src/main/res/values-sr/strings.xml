@@ -46,8 +46,6 @@
     <string name="nav_feed">Фид</string>
     <string name="nav_stats">Статистика</string>
     <string name="nav_playlists">Библиотека</string>
-    <string name="nav_create_playlist">Направи / генериши плејлисту</string>
-    <string name="nav_generator">Генератор</string>
     <string name="update_available">Доступно је ажурирање</string>
     <string name="update">Ажурирај</string>
     <string name="dismiss_update">Одбаци ажурирање</string>
@@ -760,7 +758,6 @@
     <string name="pl_create_cd">Create custom playlist</string>
     <string name="pl_sort_cd">Sort playlists</string>
     <string name="pl_sort_label">Sort</string>
-    <string name="pl_empty_hint">Head to Generate to create your first mix.</string>
     <string name="pl_pinned_cd">Pinned</string>
     <string name="pl_yt_tracks">%1$d tracks</string>
     <string name="pl_yt_connected">Connected account</string>
@@ -769,8 +766,6 @@
     <string name="pl_options_cd">Playlist options</string>
     <string name="pl_pin">Pin</string>
     <string name="pl_unpin">Unpin</string>
-    <string name="pl_regenerate">Regenerate</string>
-    <string name="pl_regenerating">Regenerating…</string>
     <string name="pl_format_csv_desc">Spreadsheet-compatible</string>
     <string name="pl_format_m3u_desc">Media-player playlist file</string>
     <!-- Playlist detail -->
@@ -796,7 +791,6 @@
     <string name="pd_reorder_hint">Switch to Custom order to rearrange</string>
     <string name="playlist_rearrange_songs">Rearrange songs</string>
     <string name="playlist_rearrange_clear_search">Clear search to rearrange songs</string>
-    <string name="pd_building">Building a fresh playlist…</string>
     <string name="pd_sort_custom">Custom order</string>
     <string name="pd_sort_date">Date added</string>
     <string name="pd_sort_name">Name</string>
@@ -812,7 +806,6 @@
     <string name="pd_reorder_unlocked_cd">Reorder unlocked</string>
     <string name="pd_pin_top">Pin to top</string>
     <string name="pd_unpin">Unpin playlist</string>
-    <string name="pd_regenerate_playlist">Regenerate playlist</string>
     <string name="pd_sync_yt">Sync to YouTube Music</string>
     <string name="pd_syncing_yt">Syncing to YouTube Music</string>
     <string name="pd_delete_item">Delete playlist</string>
@@ -881,52 +874,7 @@
     <string name="home_menu_cd">Menu</string>
     <string name="home_play">Play</string>
     <string name="home_mix">Mix</string>
-    <!-- Generate -->
-    <string name="gen_mode_top">Top Tracks</string>
-    <string name="gen_mode_top_desc">Your most played tracks of all time</string>
-    <string name="gen_mode_recent">Recent Tracks</string>
-    <string name="gen_mode_recent_desc">What you\'ve been listening to lately</string>
-    <string name="gen_mode_song_radio">Song Radio</string>
-    <string name="gen_mode_song_radio_desc">YouTube Music radio from any song</string>
-    <string name="gen_mode_sim_artists">Similar Artists</string>
-    <string name="gen_mode_sim_artists_desc">YouTube-first artist discovery</string>
-    <string name="gen_mode_tag">By Tag / Genre</string>
-    <string name="gen_mode_tag_desc">YouTube-first genre picks</string>
-    <string name="gen_mode_mix">My Mix</string>
-    <string name="gen_mode_mix_desc">Your taste, mixes &amp; local favorites</string>
-    <string name="gen_mode_reco">My Recommendation</string>
-    <string name="gen_mode_reco_desc">35 YouTube-first discoveries</string>
-    <string name="gen_mode_never">Never Heard</string>
-    <string name="gen_mode_never_desc">Fresh discoveries you\'ve never listened to before</string>
-    <string name="gen_mode_library">My Library</string>
-    <string name="gen_mode_library_desc">Re-discover the sounds of your past</string>
-    <string name="gen_period_all">All Time</string>
-    <string name="gen_period_12mo">12 Months</string>
-    <string name="gen_period_6mo">6 Months</string>
-    <string name="gen_period_3mo">3 Months</string>
-    <string name="gen_period_1mo">1 Month</string>
-    <string name="gen_period_7d">7 Days</string>
-    <string name="gen_options">Options</string>
-    <string name="gen_hint_recent">Uses your most recent scrobbles</string>
-    <string name="gen_hint_mix">Top tracks, recent plays, deep cuts and accountless YouTube radio.</string>
-    <string name="gen_hint_reco">%1$d dual-engine tracks, respecting your exclusions</string>
-    <string name="gen_hint_never">Fresh discoveries tailored to your taste, strictly excluding songs you\'ve heard before across listening history, library, and likes.</string>
-    <string name="gen_track_count">Track count: %1$d</string>
-    <string name="gen_track_count_fixed">Track count: %1$d (fixed)</string>
-    <string name="gen_build_radio">Build Song Radio</string>
-    <string name="gen_generate">Generate Playlist</string>
-    <string name="gen_dismiss">Dismiss</string>
-    <string name="gen_period_label">Time Period</string>
-    <string name="gen_tag_label">Genre or Tag</string>
-    <string name="gen_tag_hint">e.g. rock, lofi, jazz…</string>
-    <string name="gen_seed_track">Seed Track</string>
-    <string name="gen_seed_track_desc">Pick any song; its accountless YouTube radio is blended with Last.fm similarity.</string>
-    <string name="gen_track_name_hint">Track name…</string>
-    <string name="gen_search">Search</string>
-    <string name="gen_seed_artist">Seed Artist</string>
-    <string name="gen_artist_name_hint">Artist name…</string>
-    <string name="gen_load_top_tracks">Load My Top Tracks</string>
-    <string name="gen_load_top_artists">Load My Top Artists</string>
+    <string name="login_dismiss">Dismiss</string>
     <!-- Search -->
     <string name="search_cd">Search</string>
     <string name="search_clear_cd">Clear</string>
@@ -1328,7 +1276,6 @@
     <string name="ge_beyond_top">Beyond your top genre</string>
     <string name="ge_strength_percent">%1$d%%</string>
     <string name="ge_updating">Updating genres</string>
-    <string name="ge_tracks">Your Tracks</string>
     <string name="ge_discover">Discover More</string>
     <string name="ge_no_tracks">No tracks found</string>
     <!-- Login -->
@@ -1375,7 +1322,6 @@
     <string name="lyshare_accessibility_line_selected">Selected, line %1$d of %2$d</string>
     <string name="lyshare_accessibility_line_unselected">Line %1$d of %2$d</string>
     <!-- Remaining screen strings -->
-    <string name="gen_progress_title">Generating Playlist</string>
     <string name="disc_error_title">Something went wrong</string>
     <string name="disc_empty_title">No recommendations yet</string>
     <string name="disc_empty_hint">Listen to more music on Last.fm, then pull to refresh.</string>

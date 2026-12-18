@@ -198,7 +198,6 @@ class DiscoverRepository @Inject constructor(
             }
         }
         val feedSeeds = _feed.value.shuffled()
-        val trackSeedLimit = if (recommendationRepository.isSpotifyActive()) 2 else MAX_TRACK_SEEDS
         val trackSeeds = buildList {
             addAll(profile?.recentTracksRaw.orEmpty().shuffled().take(2).map { TasteSeed(it, 100) })
             addAll(profile?.topTracksRaw.orEmpty().shuffled().take(2).map { TasteSeed(it, 88) })
@@ -212,7 +211,8 @@ class DiscoverRepository @Inject constructor(
             .groupBy { it.track.key }
             .map { (_, seeds) -> seeds.maxBy { it.weight } }
             .sortedByDescending(TasteSeed::weight)
-            .take(trackSeedLimit)
+            // Every Spotify pick costs a YouTube search.
+            .take(if (recommendationRepository.isSpotifyActive()) 3 else MAX_TRACK_SEEDS)
 
         for (seed in trackSeeds) {
             jobs += async(Dispatchers.IO) {
@@ -259,14 +259,9 @@ class DiscoverRepository @Inject constructor(
             }
         }
 
-        val tagPool = profile?.topTags.orEmpty().ifEmpty {
-            if (profile?.hasPersonalSignals == true) emptySet() else CURATED_GENRE_SEEDS.toSet()
-        }
-        val availableTags = tagPool
-            .filter(String::isNotBlank)
-            .distinct()
-            .shuffled()
-            .take(2)
+        // Genres only stand in until there is listening to go on.
+        val availableTags =
+            if (profile?.hasPersonalSignals == true) emptyList() else CURATED_GENRE_SEEDS.shuffled().take(2)
 
         for (tag in availableTags) {
             jobs += async(Dispatchers.IO) {
@@ -362,10 +357,9 @@ class DiscoverRepository @Inject constructor(
             .map { candidate ->
                 val affinity = profile?.artistAffinity?.get(candidate.track.artist.trim().lowercase()) ?: 0.0
                 val consensus = minOf(24, (candidate.sources.size - 1).coerceAtLeast(0) * 8)
-                val similarity = (candidate.track.match ?: 0.0).coerceIn(0.0, 1.0) * 24.0
                 val savedPenalty = if (candidate.track.key in savedPlaylistKeys) SAVED_TRACK_SCORE_PENALTY else 0.0
                 val jitter = Random.nextDouble() * 3.0
-                val finalScore = candidate.strongestWeight + consensus + similarity +
+                val finalScore = candidate.strongestWeight + consensus +
                     affinity * 26.0 - savedPenalty + jitter
                 ScoredCandidate(candidate, finalScore)
             }

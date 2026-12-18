@@ -3,13 +3,9 @@ package com.lastwave.app.ui.genres
 import androidx.compose.runtime.Immutable
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
-import com.lastwave.app.data.generate.GenerateRepository
 import com.lastwave.app.data.generate.GeneratedTrack
 import com.lastwave.app.data.generate.GenreStat
 import com.lastwave.app.data.generate.GenresRepository
-import com.lastwave.app.data.generate.mergeGenreTrackPopularity
-import com.lastwave.app.data.naming.PlaylistNamer
-import com.lastwave.app.data.playlist.PlaylistRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import java.util.concurrent.ConcurrentHashMap
 import kotlinx.coroutines.Dispatchers
@@ -41,14 +37,11 @@ data class GenresUiState(
     val detailPage: Int = 1,
     val detailSort: GenreDetailSort = GenreDetailSort.POPULAR,
     val detailHasMore: Boolean = true,
-    val navigateToPlaylist: Boolean = false,
 )
 
 @HiltViewModel
 class GenresViewModel @Inject constructor(
     private val genresRepository: GenresRepository,
-    private val generateRepository: GenerateRepository,
-    private val playlistRepository: PlaylistRepository,
     private val genreExplorer: GenreExplorer,
     private val musicPlayer: com.lastwave.app.playback.MusicPlayer,
 ) : ViewModel() {
@@ -184,13 +177,15 @@ class GenresViewModel @Inject constructor(
                 val fetched = genresRepository.fetchGenreTracks(genre, page)
                 // Repository fallbacks may swallow cancellation; a replaced sheet must never receive this result.
                 coroutineContext.ensureActive()
-                val popular = (if (reset) fetched else detailPopularTracks + fetched).byPopularity()
+                val popular = (if (reset) fetched else detailPopularTracks + fetched).distinctBy { it.key }
                 val az = popular.sortedBy { it.name.lowercase() }
+                // YouTube search never runs out of pages, so stop once a page adds nothing new.
+                val hasMore = popular.size > if (reset) 0 else detailPopularTracks.size
                 detailPopularTracks = popular
                 detailAzTracks = az
                 _uiState.update { s ->
                     val ordered = if (s.detailSort == GenreDetailSort.AZ) az else popular
-                    s.copy(detailTracks = ordered, detailLoading = false, detailPage = page + 1, detailHasMore = fetched.isNotEmpty())
+                    s.copy(detailTracks = ordered, detailLoading = false, detailPage = page + 1, detailHasMore = hasMore)
                 }
             } catch (e: Exception) {
                 coroutineContext.ensureActive()
@@ -199,7 +194,7 @@ class GenresViewModel @Inject constructor(
         }
     }
 
-    /** §5.3's "Start Mix" — instantly begins playback of the visible genre queue and saves to playlists. */
+    /** §5.3's "Start Mix" — instantly begins playback of the visible genre queue. */
     fun startMix(genre: String) {
         val currentTracks = _uiState.value.detailTracks
         val isDiscover = _uiState.value.isDiscoverMode
@@ -209,7 +204,7 @@ class GenresViewModel @Inject constructor(
                 val tracks = if (currentTracks.isNotEmpty()) {
                     currentTracks
                 } else {
-                    genresRepository.explorePersonalizedGenre(genre)
+                    genresRepository.fetchGenreTracks(genre, 1)
                 }
                 val playable = tracks.map { track ->
                     com.lastwave.app.playback.PlayableTrack(
@@ -226,10 +221,6 @@ class GenresViewModel @Inject constructor(
                         sourceLabel = "${genre.replaceFirstChar { it.uppercase() }} ${if (isDiscover) "Discovery" else "Mix"}",
                     )
                 }
-                val finalTracks = generateRepository.precheck(tracks).take(35).ifEmpty { tracks.take(35) }
-                val title = PlaylistNamer.generateUniqueName(playlistRepository.titles())
-                val subtitle = PlaylistNamer.subtitleFor("tag", tagInput = genre)
-                playlistRepository.save(title, subtitle, "tag", finalTracks)
                 _uiState.update { it.copy(detailGenre = null, detailLoading = false) }
             } catch (e: Exception) {
                 _uiState.update { it.copy(detailLoading = false, error = e.message) }
@@ -246,7 +237,7 @@ class GenresViewModel @Inject constructor(
             try {
                 val fresh = genresRepository.discoverMore(genre)
                 coroutineContext.ensureActive()
-                val tracks = fresh.ifEmpty { _uiState.value.detailTracks }.byPopularity()
+                val tracks = fresh.ifEmpty { _uiState.value.detailTracks }.distinctBy { it.key }
                 detailPopularTracks = tracks
                 detailAzTracks = tracks.sortedBy { it.name.lowercase() }
                 _uiState.update { s ->
@@ -264,28 +255,5 @@ class GenresViewModel @Inject constructor(
         }
     }
 
-    /** §5.4 "Explore This Genre" — reachable from any track's context menu app-wide. */
-    fun exploreGenre(genre: String) {
-        viewModelScope.launch {
-            try {
-                val tracks = genresRepository.explorePersonalizedGenre(genre)
-                val title = PlaylistNamer.generateUniqueName(playlistRepository.titles())
-                val subtitle = PlaylistNamer.subtitleFor("tag", tagInput = genre)
-                playlistRepository.save(title, subtitle, "tag", tracks)
-                _uiState.update { it.copy(navigateToPlaylist = true) }
-            } catch (e: Exception) {
-                _uiState.update { it.copy(error = e.message) }
-            }
-        }
-    }
-
-    fun consumeNavigateToPlaylist() = _uiState.update { it.copy(navigateToPlaylist = false) }
     fun dismissError() = _uiState.update { it.copy(error = null) }
 }
-
-private fun List<GeneratedTrack>.byPopularity(): List<GeneratedTrack> =
-    mergeGenreTrackPopularity().sortedWith(
-        compareByDescending<GeneratedTrack> { it.playcount ?: 0L }
-            .thenByDescending { it.listeners ?: 0L }
-            .thenBy { it.sourceRank ?: Int.MAX_VALUE },
-    )

@@ -93,26 +93,16 @@ class ExtraStatsRepository @Inject constructor(
     suspend fun fetch(service: ExtraService, account: ScrobblerAccount, forceRefresh: Boolean = false): Result<ExtraStatsData> =
         fetchStats(service, account, forceRefresh)
 
-    // Generators need taste samples, not the dashboard's 1000-item rankings and activity totals.
-    suspend fun fetchBrainzTaste(account: ScrobblerAccount): Result<ExtraStatsData> {
-        val saved = statsCache[accountCacheKey(ExtraService.LISTENBRAINZ, account)]
-        if (saved != null && saved.stamp == ExtraScrobbleStamp.version.get() &&
-            System.currentTimeMillis() - saved.cachedAtMs < STATS_CACHE_TTL_MS
-        ) return Result.success(saved.data)
-        return fetchStats(ExtraService.LISTENBRAINZ, account, tasteOnly = true)
-    }
-
     private suspend fun fetchStats(
         service: ExtraService,
         account: ScrobblerAccount,
         forceRefresh: Boolean = false,
-        tasteOnly: Boolean = false,
     ): Result<ExtraStatsData> {
         if (!account.connected) {
             return Result.failure(IOException("Connect ${service.displayName} to load stats."))
         }
         val stamp = ExtraScrobbleStamp.version.get()
-        val key = accountCacheKey(service, account) + if (tasteOnly) "|taste" else ""
+        val key = accountCacheKey(service, account)
         val nowMs = System.currentTimeMillis()
         statsCache[key]?.takeIf { !forceRefresh && it.stamp == stamp && nowMs - it.cachedAtMs < STATS_CACHE_TTL_MS }?.let {
             return Result.success(it.data)
@@ -123,10 +113,7 @@ class ExtraStatsRepository @Inject constructor(
                     require(account.connected) { "Connect ${service.displayName} to load stats." }
                     when (service) {
                         ExtraService.LIBREFM -> libreStats(account)
-                        ExtraService.LISTENBRAINZ -> {
-                            val resolved = resolveBrainzUser(account)
-                            if (tasteOnly) brainzTaste(resolved) else brainzStats(resolved)
-                        }
+                        ExtraService.LISTENBRAINZ -> brainzStats(resolveBrainzUser(account))
                     }
                 }.also { res ->
                     res.getOrNull()?.let { data ->
@@ -178,43 +165,6 @@ class ExtraStatsRepository @Inject constructor(
 
     fun cachedBrainzStats(account: ScrobblerAccount): ExtraStatsData? =
         statsCache[accountCacheKey(ExtraService.LISTENBRAINZ, account)]?.data
-            ?: statsCache[accountCacheKey(ExtraService.LISTENBRAINZ, account) + "|taste"]?.data
-
-    suspend fun fetchBrainzTopTracks(
-        account: ScrobblerAccount,
-        range: String = "all_time",
-        count: Int = 50,
-    ): List<HomeTrack> {
-        if (!account.connected) return emptyList()
-        return result(ExtraService.LISTENBRAINZ) {
-            val resolved = resolveBrainzUser(account)
-            val payload = try {
-                brainz(
-                    resolved,
-                    "1/stats/user/${userPath(resolved)}/recordings",
-                    mapOf("range" to range, "count" to count.coerceIn(1, 1000).toString()),
-                    stats = true,
-                )
-            } catch (error: Exception) {
-                currentCoroutineContext().ensureActive()
-                null
-            }
-            val ranked = payload?.items("recordings").orEmpty().mapNotNull { item ->
-                brainzTrack(item, item.number("listen_count")?.toInt() ?: 0)
-            }
-            if (ranked.isNotEmpty()) return@result ranked
-            val recent = brainzRecent(resolved, 1, null).tracks
-            val days = when (range) {
-                "week" -> 7
-                "month" -> 30
-                "quarter" -> 90
-                "half_yearly" -> 180
-                "year" -> 365
-                else -> null
-            }
-            rankTracks(if (days == null) recent else within(recent, days)).take(count)
-        }.getOrDefault(emptyList())
-    }
 
     suspend fun fetchRecent(
         service: ExtraService,
@@ -361,48 +311,6 @@ class ExtraStatsRepository @Inject constructor(
                     ?: metadata.obj("additional_info")?.text("release_mbid")
                 Triple(releaseName, metadata.text("artist_name").orEmpty(), caaUrl(caa))
             }))
-    }
-
-    private suspend fun brainzTaste(account: ScrobblerAccount): ExtraStatsData = coroutineScope {
-        val recentRequest = async {
-            withTimeoutOrNull(8_000L) {
-                result(ExtraService.LISTENBRAINZ) { brainzRecent(account, 1, null, count = 100) }.getOrNull()
-            }
-        }
-        val tracksRequest = async {
-            withTimeoutOrNull(4_000L) {
-                result(ExtraService.LISTENBRAINZ) {
-                    brainz(account, "1/stats/user/${userPath(account)}/recordings",
-                        mapOf("range" to "all_time", "count" to "50"), stats = true)
-                        ?.items("recordings").orEmpty().mapNotNull { item ->
-                            brainzTrack(item, item.number("listen_count")?.toInt() ?: 0)
-                        }
-                }.getOrDefault(emptyList())
-            }.orEmpty()
-        }
-        val artistsRequest = async {
-            withTimeoutOrNull(4_000L) { fetchBrainzTopArtists(account) }.orEmpty()
-        }
-        val recentResult = recentRequest.await()
-        val rankedTracks = tracksRequest.await()
-        val rankedArtists = artistsRequest.await()
-        if (recentResult == null && rankedTracks.isEmpty() && rankedArtists.isEmpty()) {
-            throw IOException("ListenBrainz taste unavailable")
-        }
-        val recent = recentResult ?: ExtraStatsPage(emptyList())
-        val tracks = rankedTracks.ifEmpty { rankTracks(recent.tracks) }
-        val artists = rankedArtists.ifEmpty { rankArtists(recent.tracks) }
-        ExtraStatsData(
-            stats = HomeStats(recent.tracks.size.toLong(), tracks.size.toLong(), artists.size.toLong(), recent.albums.size.toLong()),
-            recent = recent.tracks,
-            nowPlaying = null,
-            topTracks = tracks,
-            topTracks7Days = rankTracks(within(recent.tracks, 7)),
-            topTracks30Days = rankTracks(within(recent.tracks, 30)),
-            topArtists = artists,
-            topAlbums = recent.albums,
-            username = account.user,
-        )
     }
 
     private suspend fun brainzStats(account: ScrobblerAccount): ExtraStatsData = coroutineScope {

@@ -4,11 +4,8 @@ import androidx.compose.runtime.Immutable
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.lastwave.app.data.artwork.ArtworkRepository
-import com.lastwave.app.data.generate.GenerateRepository
 import com.lastwave.app.data.generate.GeneratedTrack
-import com.lastwave.app.data.generate.RECOMMENDATION_TRACK_COUNT
 import com.lastwave.app.data.generate.sameSongAs
-import com.lastwave.app.data.naming.PlaylistNamer
 import com.lastwave.app.data.playlist.PlaylistRepository
 import com.lastwave.app.data.playlist.PlaylistExportEvents
 import com.lastwave.app.data.playlist.SavedPlaylist
@@ -61,11 +58,8 @@ data class PlaylistUiState(
     val justSavedBannerVisible: Boolean = false,
     val exportSheetForPlaylistId: Long? = null,
     val deleteConfirmForPlaylistId: Long? = null,
-    val regeneratingId: Long? = null,
     val toastMessage: String? = null,
     val deleteScrobbleAuthRequired: Boolean = false,
-    val isGenerating: Boolean = false,
-    val generatingMessage: String = "",
     val createDialogVisible: Boolean = false,
     val renamePlaylistId: Long? = null,
     val detailPlaylist: SavedPlaylist? = null,
@@ -74,9 +68,8 @@ data class PlaylistUiState(
 
 /**
  * Full port of playlist.js's saved-playlist screen state: list + expand/
- * collapse + the "just generated" regenerate bar (§4.2) + export (§4.6) +
- * Generate Similar (§4.7) + delete. Reads/writes through PlaylistRepository
- * (Room), so anything GenerateViewModel saves shows up here automatically
+ * collapse + export (§4.6) + delete. Reads/writes through PlaylistRepository
+ * (Room), so a playlist saved anywhere else shows up here automatically
  * on next load() — this ViewModel calls load() from init and whenever the
  * screen becomes visible again (the Composable re-triggers it via a
  * lifecycle-aware LaunchedEffect key, not polling).
@@ -84,11 +77,9 @@ data class PlaylistUiState(
 @HiltViewModel
 class PlaylistViewModel @Inject constructor(
     private val playlistRepository: PlaylistRepository,
-    private val generateRepository: GenerateRepository,
     private val artworkRepository: ArtworkRepository,
     private val authRepository: AuthRepository,
     private val fileExportHelper: FileExportHelper,
-    private val generationStatus: com.lastwave.app.data.generate.GenerationStatus,
     private val exportEvents: PlaylistExportEvents,
     private val ytMusicPreferences: com.lastwave.app.data.ytmusic.YtMusicPreferences,
     private val ytMusicSyncManager: com.lastwave.app.data.ytmusic.YtMusicSyncManager,
@@ -178,16 +169,6 @@ class PlaylistViewModel @Inject constructor(
             }
         }
         viewModelScope.launch {
-            var wasGenerating = false
-            generationStatus.state.collect { progress ->
-                _uiState.update { it.copy(isGenerating = progress.isGenerating, generatingMessage = progress.message) }
-                if (wasGenerating && !progress.isGenerating) {
-                    load()
-                }
-                wasGenerating = progress.isGenerating
-            }
-        }
-        viewModelScope.launch {
             exportEvents.failures.collect { message ->
                 _uiState.update { it.copy(toastMessage = message) }
             }
@@ -226,9 +207,6 @@ class PlaylistViewModel @Inject constructor(
         }
     }
 
-    /** Re-reads from Room. Called on first composition and again whenever
-     *  the Playlist tab regains visibility (e.g. right after Generate
-     *  saves a new playlist) — see PlaylistScreen's LaunchedEffect. */
     fun loadSpotifyPlaylists() {
         viewModelScope.launch {
             _uiState.update { it.copy(isSpotifyLoading = true) }
@@ -263,7 +241,9 @@ class PlaylistViewModel @Inject constructor(
         }
     }
 
-    fun load(justGeneratedId: Long? = null) {
+    /** Re-reads from Room. Called on first composition and again whenever
+     *  the Playlist tab regains visibility — see PlaylistScreen. */
+    fun load(justSavedId: Long? = null) {
         if (_uiState.value.isSpotifySyncEnabled) {
             loadSpotifyPlaylists()
         }
@@ -288,7 +268,7 @@ class PlaylistViewModel @Inject constructor(
             }
             val remote = runCatching { ytMusicLibraryManager.playlists.value }.getOrDefault(emptyList())
             val all = mergeAndDeduplicatePlaylists(local, remote, _uiState.value.sortMode)
-            val newest = justGeneratedId ?: all.maxByOrNull { it.createdAtMillis }?.id
+            val newest = justSavedId ?: all.maxByOrNull { it.createdAtMillis }?.id
             _uiState.update { current ->
                 val currentById = current.playlists.associateBy { it.id }
                 val refreshed = all.map { playlist ->
@@ -306,12 +286,12 @@ class PlaylistViewModel @Inject constructor(
                     playlists = refreshed,
                     detailPlaylist = updatedDetail ?: current.detailPlaylist,
                     newestId = newest,
-                    expandedIds = if (justGeneratedId != null) setOf(justGeneratedId) else current.expandedIds,
-                    justSavedBannerVisible = justGeneratedId != null,
+                    expandedIds = if (justSavedId != null) setOf(justSavedId) else current.expandedIds,
+                    justSavedBannerVisible = justSavedId != null,
                 )
             }
-            if (justGeneratedId != null) {
-                all.firstOrNull { it.id == justGeneratedId }?.let { pl ->
+            if (justSavedId != null) {
+                all.firstOrNull { it.id == justSavedId }?.let { pl ->
                     try {
                         artworkRepository.enrichBatch(pl.tracks.take(6).map { it.name to it.artist })
                     } catch (cancellation: CancellationException) {
@@ -438,11 +418,6 @@ class PlaylistViewModel @Inject constructor(
         return sortPlaylists(local + dedupedRemote, mode).distinctBy { it.id }
     }
 
-    fun regenerateLatest() {
-        val newest = _uiState.value.playlists.maxByOrNull { it.createdAtMillis } ?: return
-        regenerate(newest.id)
-    }
-
     fun dismissJustSavedBanner() = _uiState.update { it.copy(justSavedBannerVisible = false) }
 
     fun toggleExpanded(id: Long) {
@@ -500,7 +475,7 @@ class PlaylistViewModel @Inject constructor(
                     detailPlaylist = saved ?: it.detailPlaylist,
                 )
             }
-            if (saved != null) load(justGeneratedId = saved.id)
+            if (saved != null) load(justSavedId = saved.id)
         }
     }
 
@@ -877,84 +852,6 @@ class PlaylistViewModel @Inject constructor(
                 it.copy(
                     toastMessage = if (cancelled > 0) "Cancelled $cancelled downloads" else "No active downloads in playlist",
                 )
-            }
-        }
-    }
-
-    /** Port of §4.2's "Generate Fresh" — re-runs the same mode with the
-     *  same inputs and saves a brand-new playlist inspired from the original. */
-    fun regenerate(id: Long, onRegenerated: ((Long) -> Unit)? = null) {
-        if (_uiState.value.regeneratingId != null) return
-        _uiState.update {
-            it.copy(regeneratingId = id, toastMessage = "Regenerating inspired mix\u2026")
-        }
-        viewModelScope.launch {
-            val playlist = _uiState.value.playlists.firstOrNull { it.id == id }
-                ?: _uiState.value.detailPlaylist?.takeIf { it.id == id }
-                ?: try { playlistRepository.getById(id) } catch (_: Exception) { null }
-            if (playlist == null) {
-                _uiState.update {
-                    it.copy(regeneratingId = null, toastMessage = "Playlist could not be loaded")
-                }
-                return@launch
-            }
-
-            try {
-                val targetCount = (30..35).random()
-                val candidateCount = (targetCount + 15).coerceAtMost(50)
-                val candidates = if (playlist.tracks.isNotEmpty()) {
-                    // fetchTasteMixForPlaylist already dedupes, filters and
-                    // caps artists itself (relaxing the cap to protect the
-                    // 20+ floor) — re-prechecking here would re-shrink the
-                    // result, so the mix is taken as-is.
-                    generateRepository.fetchTasteMixForPlaylist(playlist.tracks, candidateCount)
-                } else {
-                    val raw = when (playlist.mode) {
-                        "top", "library" -> generateRepository.fetchTopTracks(candidateCount, "overall")
-                        "recent" -> generateRepository.fetchRecentTracks(candidateCount)
-                        "recommendations" -> generateRepository.fetchRecommendations(targetCount)
-                        else -> generateRepository.fetchMix(candidateCount)
-                    }
-                    generateRepository.precheck(raw).ifEmpty {
-                        generateRepository.deduplicate(raw)
-                    }
-                }
-                val finalTracks = generateRepository.preferPlaylistFreshness(
-                    tracks = candidates,
-                    limit = targetCount,
-                    savedKeys = generateRepository.savedPlaylistTrackKeys(),
-                )
-
-                if (finalTracks.isEmpty()) {
-                    throw IllegalStateException("No tracks found to mix for this playlist.")
-                }
-
-                val existingTitles = playlistRepository.titles().toSet()
-                val baseTitle = if (playlist.title.endsWith(" Mix", ignoreCase = true) || playlist.title.contains("Inspired", ignoreCase = true)) {
-                    playlist.title
-                } else {
-                    "${playlist.title} Mix"
-                }
-                var title = baseTitle
-                var counter = 2
-                while (title in existingTitles) {
-                    title = "$baseTitle $counter"
-                    counter++
-                }
-
-                val subtitle = "Inspired by ${playlist.title}"
-                val saved = playlistRepository.save(title, subtitle, playlist.mode, finalTracks)
-                _uiState.update { it.copy(toastMessage = "Created \"$title\" (${finalTracks.size} tracks)") }
-                load(justGeneratedId = saved.id)
-                onRegenerated?.invoke(saved.id)
-            } catch (error: CancellationException) {
-                throw error
-            } catch (e: Exception) {
-                _uiState.update { it.copy(toastMessage = e.message ?: "Couldn't regenerate playlist") }
-            } finally {
-                _uiState.update { current ->
-                    if (current.regeneratingId == id) current.copy(regeneratingId = null) else current
-                }
             }
         }
     }

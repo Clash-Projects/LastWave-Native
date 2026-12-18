@@ -46,8 +46,6 @@
     <string name="nav_feed">Hírfolyam</string>
     <string name="nav_stats">Statisztika</string>
     <string name="nav_playlists">Könyvtár</string>
-    <string name="nav_create_playlist">Lejátszási lista létrehozása / generálása</string>
-    <string name="nav_generator">Generátor</string>
     <string name="update_available">Frissítés érhető el</string>
     <string name="update">Frissítés</string>
     <string name="dismiss_update">Frissítés elvetése</string>
@@ -759,7 +757,6 @@
     <string name="pl_create_cd">Hozzon létre egyéni lejátszási listát</string>
     <string name="pl_sort_cd">Lejátszási listák rendezése</string>
     <string name="pl_sort_label">Rendezés</string>
-    <string name="pl_empty_hint">Lépjen a Generate oldalra, és készítse el első mixét.</string>
     <string name="pl_pinned_cd">Rögzítve</string>
     <string name="pl_yt_tracks">%1$d sávok</string>
     <string name="pl_yt_connected">Kapcsolt fiók</string>
@@ -768,8 +765,6 @@
     <string name="pl_options_cd">Lejátszási lista opciók</string>
     <string name="pl_pin">Pin</string>
     <string name="pl_unpin">Oldja fel</string>
-    <string name="pl_regenerate">Regenerálni</string>
-    <string name="pl_regenerating">Regenerálás…</string>
     <string name="pl_format_csv_desc">Táblázatkompatibilis</string>
     <string name="pl_format_m3u_desc">Médialejátszó lejátszási lista fájl</string>
     <!-- Playlist detail -->
@@ -795,7 +790,6 @@
     <string name="pd_reorder_hint">Az átrendezéshez váltson az Egyéni sorrendre</string>
     <string name="playlist_rearrange_songs">Rendezd át a dalokat</string>
     <string name="playlist_rearrange_clear_search">Törölje a keresést a dalok átrendezéséhez</string>
-    <string name="pd_building">Új lejátszási lista készítése…</string>
     <string name="pd_sort_custom">Egyedi rendelés</string>
     <string name="pd_sort_date">Hozzáadás dátuma</string>
     <string name="pd_sort_name">Név</string>
@@ -811,7 +805,6 @@
     <string name="pd_reorder_unlocked_cd">Újrarendelés feloldva</string>
     <string name="pd_pin_top">Rögzítés a tetejére</string>
     <string name="pd_unpin">Lejátszási lista rögzítésének feloldása</string>
-    <string name="pd_regenerate_playlist">Lejátszási lista újragenerálása</string>
     <string name="pd_sync_yt">Szinkronizálás YouTube Music-el</string>
     <string name="pd_syncing_yt">Szinkronizálás az YouTube Music-hez</string>
     <string name="pd_delete_item">Lejátszási lista törlése</string>
@@ -880,52 +873,7 @@
     <string name="home_menu_cd">Menü</string>
     <string name="home_play">Játssz</string>
     <string name="home_mix">Keverjük össze</string>
-    <!-- Generate -->
-    <string name="gen_mode_top">Legjobb számok</string>
-    <string name="gen_mode_top_desc">Minden idők legtöbbet játszott számai</string>
-    <string name="gen_mode_recent">Legutóbbi számok</string>
-    <string name="gen_mode_recent_desc">Amit mostanában hallgattál</string>
-    <string name="gen_mode_song_radio">Dal Rádió</string>
-    <string name="gen_mode_song_radio_desc">YouTube Music rádió bármilyen dalból</string>
-    <string name="gen_mode_sim_artists">Hasonló művészek</string>
-    <string name="gen_mode_sim_artists_desc">A YouTube-első előadó felfedezése</string>
-    <string name="gen_mode_tag">Címke / műfaj szerint</string>
-    <string name="gen_mode_tag_desc">YouTube-első műfaji választások</string>
-    <string name="gen_mode_mix">Saját Mix</string>
-    <string name="gen_mode_mix_desc">Az Ön ízlése, keveri az &amp; helyi kedvenceket</string>
-    <string name="gen_mode_reco">Az én ajánlásom</string>
-    <string name="gen_mode_reco_desc">35 YouTube-első felfedezés</string>
-    <string name="gen_mode_never">Soha nem hallottam</string>
-    <string name="gen_mode_never_desc">Friss felfedezések, amelyeket még soha nem hallgattál</string>
-    <string name="gen_mode_library">Saját könyvtár</string>
-    <string name="gen_mode_library_desc">Fedezze fel újra a múlt hangjait</string>
-    <string name="gen_period_all">Minden idők</string>
-    <string name="gen_period_12mo">12 hónap</string>
-    <string name="gen_period_6mo">6 hónap</string>
-    <string name="gen_period_3mo">3 hónap</string>
-    <string name="gen_period_1mo">1 hónap</string>
-    <string name="gen_period_7d">7 nap</string>
-    <string name="gen_options">Opciók</string>
-    <string name="gen_hint_recent">A legutóbbi scrobbleit használja</string>
-    <string name="gen_hint_mix">Legnépszerűbb számok, legutóbbi lejátszások, mély vágások és számtalan YouTube-rádió.</string>
-    <string name="gen_hint_reco">%1$d kétmotoros pályák, tiszteletben tartva a kizárásokat</string>
-    <string name="gen_hint_never">Friss felfedezések az Ön ízlésére szabva, szigorúan kizárva a korábban hallott dalokat a hallgatási előzményekből, a könyvtárból és a kedvelésekből.</string>
-    <string name="gen_track_count">A műsorszámok száma: %1$d</string>
-    <string name="gen_track_count_fixed">Számok száma: %1$d (fix)</string>
-    <string name="gen_build_radio">Build Song Radio</string>
-    <string name="gen_generate">Lejátszási lista létrehozása</string>
-    <string name="gen_dismiss">Elvetés</string>
-    <string name="gen_period_label">Időszak</string>
-    <string name="gen_tag_label">Műfaj vagy címke</string>
-    <string name="gen_tag_hint">pl. rock, lofi, jazz…</string>
-    <string name="gen_seed_track">Seed Track</string>
-    <string name="gen_seed_track_desc">Válasszon egy dalt; számtalan YouTube-rádiója Last.fm hasonlósággal keveredik.</string>
-    <string name="gen_track_name_hint">A szám neve…</string>
-    <string name="gen_search">Keresés</string>
-    <string name="gen_seed_artist">Seed Artist</string>
-    <string name="gen_artist_name_hint">Művész neve…</string>
-    <string name="gen_load_top_tracks">Legnépszerűbb számaim betöltése</string>
-    <string name="gen_load_top_artists">A legjobb előadóim betöltése</string>
+    <string name="login_dismiss">Elvetés</string>
     <!-- Search -->
     <string name="search_cd">Keresés</string>
     <string name="search_clear_cd">Világos</string>
@@ -1327,7 +1275,6 @@
     <string name="ge_beyond_top">A legjobb műfajon túl</string>
     <string name="ge_strength_percent">%1$d%%</string>
     <string name="ge_updating">Műfajok frissítése</string>
-    <string name="ge_tracks">Az Ön nyomai</string>
     <string name="ge_discover">Fedezzen fel többet</string>
     <string name="ge_no_tracks">Nem találhatók számok</string>
     <!-- Login -->
@@ -1374,7 +1321,6 @@
     <string name="lyshare_accessibility_line_selected">Kijelölve, %2$d/%1$d sora</string>
     <string name="lyshare_accessibility_line_unselected">%2$d/%1$d sor</string>
     <!-- Remaining screen strings -->
-    <string name="gen_progress_title">Lejátszási lista generálása</string>
     <string name="disc_error_title">Valami elromlott</string>
     <string name="disc_empty_title">Még nincsenek ajánlások</string>
     <string name="disc_empty_hint">Hallgasson több zenét az Last.fm készüléken, majd húzza meg a frissítéshez.</string>

@@ -3,7 +3,6 @@ package com.lastwave.app.ui.playlist
 import android.app.Application
 import androidx.lifecycle.viewModelScope
 import com.lastwave.app.data.generate.GeneratedTrack
-import com.lastwave.app.data.generate.GenerationStatus
 import com.lastwave.app.data.playlist.LIKED_SONGS_MODE
 import com.lastwave.app.data.playlist.LikedSongsManager
 import com.lastwave.app.data.playlist.PlaylistExportEvents
@@ -68,11 +67,9 @@ class PlaylistMoveTracksTest {
 
     private fun viewModel() = PlaylistViewModel(
         playlistRepository = playlistRepository,
-        generateRepository = mockk(relaxed = true),
         artworkRepository = mockk(relaxed = true),
         authRepository = mockk(relaxed = true),
         fileExportHelper = mockk(relaxed = true),
-        generationStatus = GenerationStatus(),
         exportEvents = PlaylistExportEvents(),
         ytMusicPreferences = mockk(relaxed = true),
         ytMusicSyncManager = mockk(relaxed = true),

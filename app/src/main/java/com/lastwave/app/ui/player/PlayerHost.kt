@@ -7,7 +7,6 @@ import com.lastwave.app.ui.support.SupportPromptHost
 import com.lastwave.app.ui.player.automix.rememberAutoMixWaveforms
 import androidx.compose.material.icons.rounded.AddCircleOutline
 import androidx.compose.material.icons.rounded.CheckCircle
-import com.lastwave.app.data.playlist.isLikedIn
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.border
 import androidx.compose.ui.graphics.luminance
@@ -280,7 +279,6 @@ import com.lastwave.app.playback.PlaybackProgressState
 import androidx.hilt.navigation.compose.hiltViewModel
 import com.lastwave.app.data.artwork.ArtworkNormalizer
 import com.lastwave.app.playback.PlayableTrack
-import com.lastwave.app.playback.toGeneratedTrack
 import com.lastwave.app.playback.resolve.MetadataLog
 import com.lastwave.app.ui.common.ArtworkImage
 import com.lastwave.app.ui.common.ArtworkViewModel
@@ -450,12 +448,6 @@ fun PlayerHost(
     }
     LaunchedEffect(Unit) {
         viewModel.navEvents.collect {
-            expanded = false
-            currentTab = FullPlayerTab.NOW_PLAYING
-        }
-    }
-    LaunchedEffect(Unit) {
-        viewModel.mixLauncher.requests.collect {
             expanded = false
             currentTab = FullPlayerTab.NOW_PLAYING
         }
@@ -825,9 +817,7 @@ internal fun ExpandedPlayer(
     val settings by viewModel.settings.collectAsStateWithLifecycle()
     val likedTrackKeys by viewModel.likedTrackKeys.collectAsStateWithLifecycle()
     val currentTrack = state.current
-    // Same test Liked Songs storage uses: normalized title|artist OR YouTube id.
-    val isLiked = currentTrack != null &&
-        currentTrack.toGeneratedTrack().isLikedIn(likedTrackKeys)
+    val isLiked = currentTrack != null && viewModel.isLiked(currentTrack, likedTrackKeys)
     val youTubeLiked by viewModel.youTubeLiked.collectAsStateWithLifecycle()
     val lyricsOffsetMs by viewModel.liveLyricsOffsetMs.collectAsStateWithLifecycle()
     FullPlayer(

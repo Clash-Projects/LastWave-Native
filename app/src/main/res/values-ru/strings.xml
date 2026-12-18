@@ -46,8 +46,6 @@
     <string name="nav_feed">Лента</string>
     <string name="nav_stats">Статистика</string>
     <string name="nav_playlists">Библиотека</string>
-    <string name="nav_create_playlist">Создать / Сгенерировать плейлист</string>
-    <string name="nav_generator">Генератор</string>
     <string name="update_available">Доступно обновление</string>
     <string name="update">Обновить</string>
     <string name="dismiss_update">Скрыть обновление</string>
@@ -761,7 +759,6 @@
     <string name="pl_create_cd">Создать собственный плейлист</string>
     <string name="pl_sort_cd">Сортировка плейлистов</string>
     <string name="pl_sort_label">Сортировать</string>
-    <string name="pl_empty_hint">Перейдите в раздел «Создать», чтобы создать свой первый микс.</string>
     <string name="pl_pinned_cd">Закреплено</string>
     <string name="pl_yt_tracks">%1$d треков</string>
     <string name="pl_yt_connected">Подключенный аккаунт</string>
@@ -770,8 +767,6 @@
     <string name="pl_options_cd">Параметры плейлиста</string>
     <string name="pl_pin">Пин-код</string>
     <string name="pl_unpin">Открепить</string>
-    <string name="pl_regenerate">Регенерировать</string>
-    <string name="pl_regenerating">Регенерация…</string>
     <string name="pl_format_csv_desc">Совместимость с электронными таблицами</string>
     <string name="pl_format_m3u_desc">Файл плейлиста медиаплеера</string>
     <!-- Playlist detail -->
@@ -797,7 +792,6 @@
     <string name="pd_reorder_hint">Переключитесь на индивидуальный заказ, чтобы изменить порядок</string>
     <string name="playlist_rearrange_songs">Изменить порядок песен</string>
     <string name="playlist_rearrange_clear_search">Очистить поиск для перераспределения треков</string>
-    <string name="pd_building">Создаем новый плейлист…</string>
     <string name="pd_sort_custom">Индивидуальный заказ</string>
     <string name="pd_sort_date">Дата добавления</string>
     <string name="pd_sort_name">Имя</string>
@@ -813,7 +807,6 @@
     <string name="pd_reorder_unlocked_cd">Повторный заказ разблокирован</string>
     <string name="pd_pin_top">Закрепить вверху</string>
     <string name="pd_unpin">Открепить плейлист</string>
-    <string name="pd_regenerate_playlist">Восстановить плейлист</string>
     <string name="pd_sync_yt">Синхронизировать с YouTube Music</string>
     <string name="pd_syncing_yt">Синхронизация с YouTube Music</string>
     <string name="pd_delete_item">Удалить плейлист</string>
@@ -882,52 +875,7 @@
     <string name="home_menu_cd">Меню</string>
     <string name="home_play">Играть</string>
     <string name="home_mix">Микс</string>
-    <!-- Generate -->
-    <string name="gen_mode_top">Лучшие треки</string>
-    <string name="gen_mode_top_desc">Ваши самые популярные треки за все время</string>
-    <string name="gen_mode_recent">Последние треки</string>
-    <string name="gen_mode_recent_desc">Что вы слушали в последнее время</string>
-    <string name="gen_mode_song_radio">Песня Радио</string>
-    <string name="gen_mode_song_radio_desc">YouTube Music радио из любой песни</string>
-    <string name="gen_mode_sim_artists">Похожие артисты</string>
-    <string name="gen_mode_sim_artists_desc">Первое открытие артиста на YouTube</string>
-    <string name="gen_mode_tag">По тегу/жанру</string>
-    <string name="gen_mode_tag_desc">Выбор жанров на YouTube</string>
-    <string name="gen_mode_mix">Мой микс</string>
-    <string name="gen_mode_mix_desc">Ваш вкус, миксы и местные фавориты</string>
-    <string name="gen_mode_reco">Моя рекомендация</string>
-    <string name="gen_mode_reco_desc">35 открытий, впервые сделанных на YouTube</string>
-    <string name="gen_mode_never">Никогда не слышал</string>
-    <string name="gen_mode_never_desc">Свежие открытия, о которых вы никогда раньше не слышали</string>
-    <string name="gen_mode_library">Моя библиотека</string>
-    <string name="gen_mode_library_desc">Откройте для себя заново звуки вашего прошлого</string>
-    <string name="gen_period_all">Все время</string>
-    <string name="gen_period_12mo">12 месяцев</string>
-    <string name="gen_period_6mo">6 месяцев</string>
-    <string name="gen_period_3mo">3 месяца</string>
-    <string name="gen_period_1mo">1 месяц</string>
-    <string name="gen_period_7d">7 дней</string>
-    <string name="gen_options">Опции</string>
-    <string name="gen_hint_recent">Использует ваши последние скробблы</string>
-    <string name="gen_hint_mix">Лучшие треки, недавние прослушивания, глубокие нарезки и бесчисленное радио на YouTube.</string>
-    <string name="gen_hint_reco">%1$d двухмоторные гусеницы с учетом ваших исключений</string>
-    <string name="gen_hint_never">Свежие открытия на ваш вкус, исключая песни, которые вы слышали раньше, в истории прослушивания, библиотеке и лайках.</string>
-    <string name="gen_track_count">Количество треков: %1$d</string>
-    <string name="gen_track_count_fixed">Количество треков: %1$d (исправлено)</string>
-    <string name="gen_build_radio">Создать песенное радио</string>
-    <string name="gen_generate">Создать плейлист</string>
-    <string name="gen_dismiss">Уволить</string>
-    <string name="gen_period_label">Период времени</string>
-    <string name="gen_tag_label">Жанр или тег</string>
-    <string name="gen_tag_hint">например рок, лофи, джаз…</string>
-    <string name="gen_seed_track">Семенной трек</string>
-    <string name="gen_seed_track_desc">Выберите любую песню; его безответственное радио на YouTube сочетается с Last.fm сходством.</string>
-    <string name="gen_track_name_hint">Название трека…</string>
-    <string name="gen_search">Поиск</string>
-    <string name="gen_seed_artist">Семенной художник</string>
-    <string name="gen_artist_name_hint">Имя исполнителя…</string>
-    <string name="gen_load_top_tracks">Загрузить мои лучшие треки</string>
-    <string name="gen_load_top_artists">Загрузите моих лучших исполнителей</string>
+    <string name="login_dismiss">Уволить</string>
     <!-- Search -->
     <string name="search_cd">Поиск</string>
     <string name="search_clear_cd">Очистить</string>
@@ -1329,7 +1277,6 @@
     <string name="ge_beyond_top">За пределами вашего топ-жанра</string>
     <string name="ge_strength_percent">%1$d%%</string>
     <string name="ge_updating">Обновление жанров</string>
-    <string name="ge_tracks">Ваши треки</string>
     <string name="ge_discover">Узнайте больше</string>
     <string name="ge_no_tracks">Треков не найдено</string>
     <!-- Login -->
@@ -1376,7 +1323,6 @@
     <string name="lyshare_accessibility_line_selected">Выбрана, строка %1$d из %2$d</string>
     <string name="lyshare_accessibility_line_unselected">Строка %1$d из %2$d</string>
     <!-- Remaining screen strings -->
-    <string name="gen_progress_title">Создание плейлиста</string>
     <string name="disc_error_title">Что-то пошло не так</string>
     <string name="disc_empty_title">Пока нет рекомендаций</string>
     <string name="disc_empty_hint">Слушайте больше музыки на Last.fm, а затем потяните для обновления.</string>

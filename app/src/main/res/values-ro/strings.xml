@@ -46,8 +46,6 @@
     <string name="nav_feed">Flux</string>
     <string name="nav_stats">Statistici</string>
     <string name="nav_playlists">Bibliotecă</string>
-    <string name="nav_create_playlist">Creează / Generează Playlist</string>
-    <string name="nav_generator">Generator</string>
     <string name="update_available">Actualizare disponibilă</string>
     <string name="update">Actualizare</string>
     <string name="dismiss_update">Renunțați la actualizare</string>
@@ -760,7 +758,6 @@
     <string name="pl_create_cd">Creați playlist personalizat</string>
     <string name="pl_sort_cd">Sortați listele de redare</string>
     <string name="pl_sort_label">Sortează</string>
-    <string name="pl_empty_hint">Capturează pentru a genera primul tău amestec.</string>
     <string name="pl_pinned_cd">Fixat</string>
     <string name="pl_yt_tracks">Melodii %1$d</string>
     <string name="pl_yt_connected">Cont conectat</string>
@@ -769,8 +766,6 @@
     <string name="pl_options_cd">Opțiuni listă de redare</string>
     <string name="pl_pin">Fixează</string>
     <string name="pl_unpin">Unpin</string>
-    <string name="pl_regenerate">Regenerează</string>
-    <string name="pl_regenerating">Regenerare…</string>
     <string name="pl_format_csv_desc">compatibil cu foile</string>
     <string name="pl_format_m3u_desc">Fișier listă de redare media-jucător</string>
     <!-- Playlist detail -->
@@ -796,7 +791,6 @@
     <string name="pd_reorder_hint">Comutați la ordine personalizată pentru a rearanja</string>
     <string name="playlist_rearrange_songs">Rearanjează melodiile</string>
     <string name="playlist_rearrange_clear_search">Șterge căutarea pentru a rearanja melodiile</string>
-    <string name="pd_building">Construiește o listă de redare nouă…</string>
     <string name="pd_sort_custom">Comandă personalizată</string>
     <string name="pd_sort_date">Data adăugării</string>
     <string name="pd_sort_name">Nume</string>
@@ -812,7 +806,6 @@
     <string name="pd_reorder_unlocked_cd">Reordonare deblocată</string>
     <string name="pd_pin_top">Fixează în sus</string>
     <string name="pd_unpin">Anulează fixarea</string>
-    <string name="pd_regenerate_playlist">Regenerează playlist</string>
     <string name="pd_sync_yt">Sincronizare cu muzica YouTube</string>
     <string name="pd_syncing_yt">Sincronizare cu Muzica YouTube</string>
     <string name="pd_delete_item">Șterge playlist</string>
@@ -881,52 +874,7 @@
     <string name="home_menu_cd">Meniu</string>
     <string name="home_play">Redare</string>
     <string name="home_mix">Amestecă</string>
-    <!-- Generate -->
-    <string name="gen_mode_top">Piese de top</string>
-    <string name="gen_mode_top_desc">Cele mai redate melodii din toate timpurile</string>
-    <string name="gen_mode_recent">Melodii recente</string>
-    <string name="gen_mode_recent_desc">Ce ați ascultat în ultima vreme</string>
-    <string name="gen_mode_song_radio">Radio Melodie</string>
-    <string name="gen_mode_song_radio_desc">Radio Muzica YouTube din orice melodie</string>
-    <string name="gen_mode_sim_artists">Artişti similari</string>
-    <string name="gen_mode_sim_artists_desc">Descoperirea primului artist YouTube</string>
-    <string name="gen_mode_tag">După Etichetă / Gen</string>
-    <string name="gen_mode_tag_desc">Alegeri pentru primul gen YouTube</string>
-    <string name="gen_mode_mix">Amestecul meu</string>
-    <string name="gen_mode_mix_desc">Gustul tău, amestecă &amp; favorite locale</string>
-    <string name="gen_mode_reco">Recomandarea mea</string>
-    <string name="gen_mode_reco_desc">35 Descoperiri inițiale YouTube</string>
-    <string name="gen_mode_never">Nu auziți niciodată</string>
-    <string name="gen_mode_never_desc">Descoperiri noi pe care nu le-ai ascultat niciodată</string>
-    <string name="gen_mode_library">Biblioteca mea</string>
-    <string name="gen_mode_library_desc">Re-descoperă sunetele trecutului tău</string>
-    <string name="gen_period_all">Tot timpul</string>
-    <string name="gen_period_12mo">12 Luni</string>
-    <string name="gen_period_6mo">6 luni</string>
-    <string name="gen_period_3mo">3 luni</string>
-    <string name="gen_period_1mo">1 lună</string>
-    <string name="gen_period_7d">7 zile</string>
-    <string name="gen_options">Opţiuni</string>
-    <string name="gen_hint_recent">Foloseste cele mai recente scrobe</string>
-    <string name="gen_hint_mix">Melodii de top, redări recente, tăieturi adânci şi radio pe YouTube contabil.</string>
-    <string name="gen_hint_reco">%1$d piese dual-motor, cu respectarea excluderilor tale</string>
-    <string name="gen_hint_never">Descoperiri noi adaptate gustului tău, excluzând în mod strict melodiile pe care le-ai auzit de-a lungul istoriei de ascultare, bibliotecă și like.</string>
-    <string name="gen_track_count">Număr de melodii: %1$d</string>
-    <string name="gen_track_count_fixed">Număr de melodii: %1$d (reparat)</string>
-    <string name="gen_build_radio">Construiește Radio Cântece</string>
-    <string name="gen_generate">Generează Playlist</string>
-    <string name="gen_dismiss">Renunţaţi</string>
-    <string name="gen_period_label">Perioada de timp</string>
-    <string name="gen_tag_label">Gen sau etichetă</string>
-    <string name="gen_tag_hint">ex. rock, lofi, jazz…</string>
-    <string name="gen_seed_track">Piesa seed-ului</string>
-    <string name="gen_seed_track_desc">Alege orice melodie; radioul său pe YouTube este amestecat cu similaritatea Last.fm.</string>
-    <string name="gen_track_name_hint">Urmărește numele…</string>
-    <string name="gen_search">Caută</string>
-    <string name="gen_seed_artist">Artist Seed</string>
-    <string name="gen_artist_name_hint">Numele artistului…</string>
-    <string name="gen_load_top_tracks">Încarcă piesele mele de top</string>
-    <string name="gen_load_top_artists">Încarcă artiștii mei de top</string>
+    <string name="login_dismiss">Renunţaţi</string>
     <!-- Search -->
     <string name="search_cd">Caută</string>
     <string name="search_clear_cd">Curăță</string>
@@ -1328,7 +1276,6 @@
     <string name="ge_beyond_top">Dincolo de genul superior</string>
     <string name="ge_strength_percent">%1$d%</string>
     <string name="ge_updating">Actualizarea genurilor</string>
-    <string name="ge_tracks">Melodiile tale</string>
     <string name="ge_discover">Descoperă mai multe</string>
     <string name="ge_no_tracks">Nici o melodie găsită</string>
     <!-- Login -->
@@ -1375,7 +1322,6 @@
     <string name="lyshare_accessibility_line_selected">Selectat, linia %1$d din %2$d</string>
     <string name="lyshare_accessibility_line_unselected">Linia %1$d din %2$d</string>
     <!-- Remaining screen strings -->
-    <string name="gen_progress_title">Generare Playlist</string>
     <string name="disc_error_title">Ceva nu a funcționat</string>
     <string name="disc_empty_title">Încă nu există recomandări</string>
     <string name="disc_empty_hint">Ascultă mai multe muzică pe Last.fm, apoi trage pentru a reîmprospăta.</string>

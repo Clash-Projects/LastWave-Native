@@ -46,8 +46,6 @@
     <string name="nav_feed">피드</string>
     <string name="nav_stats">통계</string>
     <string name="nav_playlists">라이브러리</string>
-    <string name="nav_create_playlist">플레이리스트 만들기 / 생성</string>
-    <string name="nav_generator">발전기</string>
     <string name="update_available">업데이트 있음</string>
     <string name="update">업데이트</string>
     <string name="dismiss_update">업데이트 닫기</string>
@@ -758,7 +756,6 @@
     <string name="pl_create_cd">맞춤 재생목록 만들기</string>
     <string name="pl_sort_cd">재생목록 정렬</string>
     <string name="pl_sort_label">정렬</string>
-    <string name="pl_empty_hint">첫 번째 믹스를 만들려면 생성으로 이동하세요.</string>
     <string name="pl_pinned_cd">고정됨</string>
     <string name="pl_yt_tracks">%1$d 트랙</string>
     <string name="pl_yt_connected">연결된 계정</string>
@@ -767,8 +764,6 @@
     <string name="pl_options_cd">재생목록 옵션</string>
     <string name="pl_pin">핀</string>
     <string name="pl_unpin">고정 해제</string>
-    <string name="pl_regenerate">재생성</string>
-    <string name="pl_regenerating">재생성 중…</string>
     <string name="pl_format_csv_desc">스프레드시트 호환</string>
     <string name="pl_format_m3u_desc">미디어 플레이어 재생 목록 파일</string>
     <!-- Playlist detail -->
@@ -794,7 +789,6 @@
     <string name="pd_reorder_hint">재정렬하려면 맞춤 순서로 전환하세요.</string>
     <string name="playlist_rearrange_songs">곡 순서 변경</string>
     <string name="playlist_rearrange_clear_search">곡 순서를 변경하려면 검색어를 지우세요</string>
-    <string name="pd_building">새로운 재생목록을 만드는 중…</string>
     <string name="pd_sort_custom">맞춤 주문</string>
     <string name="pd_sort_date">추가된 날짜</string>
     <string name="pd_sort_name">이름</string>
@@ -810,7 +804,6 @@
     <string name="pd_reorder_unlocked_cd">재주문 잠금 해제됨</string>
     <string name="pd_pin_top">상단에 고정</string>
     <string name="pd_unpin">재생목록 고정 해제</string>
-    <string name="pd_regenerate_playlist">재생목록 재생성</string>
     <string name="pd_sync_yt">YouTube Music에 동기화</string>
     <string name="pd_syncing_yt">YouTube Music에 동기화 중</string>
     <string name="pd_delete_item">재생목록 삭제</string>
@@ -879,52 +872,7 @@
     <string name="home_menu_cd">메뉴</string>
     <string name="home_play">플레이</string>
     <string name="home_mix">믹스</string>
-    <!-- Generate -->
-    <string name="gen_mode_top">인기 트랙</string>
-    <string name="gen_mode_top_desc">역대 가장 많이 재생된 트랙</string>
-    <string name="gen_mode_recent">최근 트랙</string>
-    <string name="gen_mode_recent_desc">최근에 듣고 있는 것</string>
-    <string name="gen_mode_song_radio">노래라디오</string>
-    <string name="gen_mode_song_radio_desc">YouTube Music 모든 노래의 라디오</string>
-    <string name="gen_mode_sim_artists">유사 아티스트</string>
-    <string name="gen_mode_sim_artists_desc">YouTube 최초의 아티스트 발굴</string>
-    <string name="gen_mode_tag">태그 / 장르별</string>
-    <string name="gen_mode_tag_desc">YouTube 우선 장르 추천</string>
-    <string name="gen_mode_mix">내 믹스</string>
-    <string name="gen_mode_mix_desc">당신의 취향, 믹스, 현지 인기 메뉴</string>
-    <string name="gen_mode_reco">나의 추천</string>
-    <string name="gen_mode_reco_desc">35가지 YouTube 우선 발견</string>
-    <string name="gen_mode_never">들어본 적 없는</string>
-    <string name="gen_mode_never_desc">지금까지 들어본 적 없는 신선한 발견</string>
-    <string name="gen_mode_library">내 라이브러리</string>
-    <string name="gen_mode_library_desc">과거의 소리를 재발견하세요</string>
-    <string name="gen_period_all">모든 시간</string>
-    <string name="gen_period_12mo">12개월</string>
-    <string name="gen_period_6mo">6개월</string>
-    <string name="gen_period_3mo">3개월</string>
-    <string name="gen_period_1mo">1개월</string>
-    <string name="gen_period_7d">7일</string>
-    <string name="gen_options">옵션</string>
-    <string name="gen_hint_recent">가장 최근의 스크롤을 사용합니다.</string>
-    <string name="gen_hint_mix">인기 트랙, 최근 재생목록, 딥컷, 계정 없는 YouTube 라디오.</string>
-    <string name="gen_hint_reco">%1$d 이중 엔진 트랙, 제외 항목 존중</string>
-    <string name="gen_hint_never">청취 기록, 라이브러리, 좋아요 등에서 이전에 들어본 적이 있는 노래를 엄격히 제외하여 귀하의 취향에 맞는 신선한 발견을 제공합니다.</string>
-    <string name="gen_track_count">트랙 수: %1$d</string>
-    <string name="gen_track_count_fixed">트랙 수: %1$d(고정)</string>
-    <string name="gen_build_radio">노래 라디오 구축</string>
-    <string name="gen_generate">재생목록 생성</string>
-    <string name="gen_dismiss">닫기</string>
-    <string name="gen_period_label">기간</string>
-    <string name="gen_tag_label">장르 또는 태그</string>
-    <string name="gen_tag_hint">예를 들어 록, 로피, 재즈…</string>
-    <string name="gen_seed_track">종자 트랙</string>
-    <string name="gen_seed_track_desc">노래를 선택하세요. 계정 없는 YouTube 라디오는 Last.fm 유사성과 혼합되어 있습니다.</string>
-    <string name="gen_track_name_hint">트랙 이름…</string>
-    <string name="gen_search">검색</string>
-    <string name="gen_seed_artist">시드 아티스트</string>
-    <string name="gen_artist_name_hint">아티스트 이름…</string>
-    <string name="gen_load_top_tracks">내 인기 트랙 로드</string>
-    <string name="gen_load_top_artists">내 최고 아티스트 로드</string>
+    <string name="login_dismiss">닫기</string>
     <!-- Search -->
     <string name="search_cd">검색</string>
     <string name="search_clear_cd">지우기</string>
@@ -1326,7 +1274,6 @@
     <string name="ge_beyond_top">최상위 장르 외의 취향</string>
     <string name="ge_strength_percent">%1$d%%</string>
     <string name="ge_updating">장르 업데이트 중</string>
-    <string name="ge_tracks">당신의 트랙</string>
     <string name="ge_discover">더 알아보기</string>
     <string name="ge_no_tracks">트랙을 찾을 수 없습니다.</string>
     <!-- Login -->
@@ -1373,7 +1320,6 @@
     <string name="lyshare_accessibility_line_selected">선택됨, %2$d줄 중 %1$d번째 줄</string>
     <string name="lyshare_accessibility_line_unselected">%2$d줄 중 %1$d번째 줄</string>
     <!-- Remaining screen strings -->
-    <string name="gen_progress_title">플레이리스트 생성 중</string>
     <string name="disc_error_title">문제가 발생했습니다</string>
     <string name="disc_empty_title">아직 추천 항목이 없습니다</string>
     <string name="disc_empty_hint">Last.fm에서 음악을 더 감상한 후 당겨서 새로고침하세요.</string>

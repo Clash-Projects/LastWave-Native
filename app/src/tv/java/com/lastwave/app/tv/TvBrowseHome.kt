@@ -88,7 +88,6 @@ fun TvHomeScreen(onNavigate: (String) -> Unit, viewModel: FeedViewModel = hiltVi
             TvBrowseCard(tile.title, tile.subtitle, tile.artworkUrl) {
                 when {
                     tile.collection == "radio" -> onNavigate(Screen.Discover.route)
-                    tile.collection == "mix" -> onNavigate(Screen.Create.route)
                     tile.collection == "my_mix" -> play {
                         if (tile.playlistId != null) viewModel.playPlaylistById(tile.playlistId, tile.title)
                         else viewModel.playInfiniteRadio()

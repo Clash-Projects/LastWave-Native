@@ -5,13 +5,9 @@ import com.lastwave.app.data.local.awaitLoadedSession
 import com.lastwave.app.data.artwork.ArtworkNormalizer
 import com.lastwave.app.data.model.ArtistAlbumItem
 import com.lastwave.app.data.model.ArtistPageData
-import com.lastwave.app.data.model.ArtistSummaryItem
 import com.lastwave.app.data.music.InnerTubeMusicApi
 import com.lastwave.app.data.network.ITunesSearchClient
 import com.lastwave.app.data.network.LastFmApiService
-import com.lastwave.app.data.scrobbler.ExtraScrobblerPreferences
-import com.lastwave.app.data.scrobbler.ExtraService
-import com.lastwave.app.data.scrobbler.ListenBrainzClient
 import com.lastwave.app.playback.PlayableTrack
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.async
@@ -31,8 +27,6 @@ class ArtistRepository @Inject constructor(
     private val relatedGraph: RelatedGraphRepository,
     private val lastFmApi: LastFmApiService,
     private val sessionPreferences: SessionPreferences,
-    private val extraScrobblerPreferences: ExtraScrobblerPreferences,
-    private val listenBrainzClient: ListenBrainzClient,
     private val iTunesSearchClient: ITunesSearchClient,
 ) {
     private val json = Json { ignoreUnknownKeys = true }
@@ -74,17 +68,10 @@ class ArtistRepository @Inject constructor(
                 runCatching { fetchLastFmArtistInfo(cleanName) }.getOrNull()
             }
 
-            val brainzAccount = runCatching {
-                extraScrobblerPreferences.current(ExtraService.LISTENBRAINZ)
-            }.getOrNull() ?: com.lastwave.app.data.scrobbler.ScrobblerAccount()
-            val brainzTagsDeferred = async {
-                runCatching { listenBrainzClient.artistTags(cleanName, brainzAccount) }.getOrDefault(emptyList())
-            }
-
             val ytData = innerTubeDeferred.await()
             ytData?.takeIf { it.topSongs.isNotEmpty() }?.let(onLoaded)
 
-            // Merge InnerTube rich playable songs & discography with Last.fm bio & tags
+            // Merge InnerTube rich playable songs & discography with Last.fm bio
             val finalName = ytData?.name?.takeIf(String::isNotBlank)?.let { com.lastwave.app.util.ArtistHelper.primaryArtist(it).trim() }
                 ?: cleanName.ifBlank { "Artist" }
             if (!ArtworkNormalizer.isRealImage(ytData?.artworkUrl) && searchArtwork == null) {
@@ -142,28 +129,14 @@ class ArtistRepository @Inject constructor(
             )
             if (topSongs.isNotEmpty()) onLoaded(pageData)
             val lfmData = lastFmDeferred.await()
-            // iTunes genre is always primary; ListenBrainz only when iTunes has none, Last.fm tags after both.
-            val itunesGenres = runCatching {
-                iTunesSearchClient.searchSongs(finalName, limit = 5)
-                    .filter { it.artistName?.contains(finalName, ignoreCase = true) == true }
-                    .mapNotNull { it.primaryGenreName?.takeIf { g -> g.isNotBlank() && !g.equals("Music", ignoreCase = true) } }
-                    .distinct()
-            }.onFailure { if (it is kotlinx.coroutines.CancellationException) throw it }.getOrDefault(emptyList())
-            var lbTags = brainzTagsDeferred.await()
-            if (itunesGenres.isEmpty() && lbTags.isEmpty()) {
-                val hintTrack = topSongs.firstOrNull()?.title
-                lbTags = runCatching {
-                    listenBrainzClient.artistTags(finalName, brainzAccount, trackName = hintTrack)
-                }.getOrDefault(emptyList())
-            }
+            val genre = iTunesSearchClient.artistGenre(finalName)
             pageData.copy(
                 artworkUrl = pageData.artworkUrl ?: lfmData?.artworkUrl?.takeIf(ArtworkNormalizer::isRealImage),
                 bannerUrl = pageData.bannerUrl ?: lfmData?.artworkUrl?.takeIf(ArtworkNormalizer::isRealImage),
                 bio = pageData.bio ?: lfmData?.bio,
-                tags = (itunesGenres + lbTags + lfmData?.tags.orEmpty()).distinctBy { it.lowercase().trim() }.take(8),
+                tags = listOfNotNull(genre),
                 monthlyListeners = pageData.monthlyListeners ?: lfmData?.listeners,
                 subscribers = pageData.subscribers ?: lfmData?.listeners,
-                similarArtists = pageData.similarArtists.ifEmpty { lfmData?.similarArtists.orEmpty() },
             )
             }
         } ?: throw java.io.IOException("Couldn't load \"$cleanName\". Check your connection and try again.")
@@ -183,8 +156,6 @@ class ArtistRepository @Inject constructor(
         val bio: String? = null,
         val artworkUrl: String? = null,
         val listeners: String? = null,
-        val tags: List<String> = emptyList(),
-        val similarArtists: List<ArtistSummaryItem> = emptyList(),
     )
 
     private suspend fun fetchLastFmArtistInfo(artistName: String): LastFmArtistMeta? {
@@ -226,29 +197,15 @@ class ArtistRepository @Inject constructor(
             }
         }
 
-        val tags = artistObj["tags"]?.jsonObject?.get("tag")?.jsonArray?.mapNotNull {
-            it.jsonObject["name"]?.jsonPrimitive?.contentOrNull
-        }.orEmpty()
-
         val images = artistObj["image"]?.jsonArray?.mapNotNull { it.jsonObject }
         val artworkUrl = images?.lastOrNull {
             it["#text"]?.jsonPrimitive?.contentOrNull?.isNotBlank() == true
         }?.get("#text")?.jsonPrimitive?.contentOrNull
 
-        val similar = artistObj["similar"]?.jsonObject?.get("artist")?.jsonArray?.flatMap { elem ->
-            val name = elem.jsonObject["name"]?.jsonPrimitive?.contentOrNull ?: return@flatMap emptyList()
-            val img = elem.jsonObject["image"]?.jsonArray?.lastOrNull()?.jsonObject?.get("#text")?.jsonPrimitive?.contentOrNull
-            com.lastwave.app.util.ArtistHelper.splitArtists(name).map { singleName ->
-                ArtistSummaryItem(name = singleName, artworkUrl = img)
-            }
-        }.orEmpty().distinctBy { it.name.lowercase().trim() }
-
         return LastFmArtistMeta(
             bio = bio,
             artworkUrl = artworkUrl,
             listeners = listenersFormatted,
-            tags = tags,
-            similarArtists = similar,
         )
     }
 

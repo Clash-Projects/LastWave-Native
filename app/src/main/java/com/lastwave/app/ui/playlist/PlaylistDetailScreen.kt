@@ -71,7 +71,6 @@ import androidx.compose.material.icons.rounded.Pause
 import androidx.compose.material.icons.rounded.PhotoLibrary
 import androidx.compose.material.icons.rounded.PlayArrow
 import androidx.compose.material.icons.rounded.PushPin
-import androidx.compose.material.icons.rounded.Refresh
 import androidx.compose.material.icons.rounded.Share
 import androidx.compose.material.icons.rounded.Shuffle
 import androidx.compose.material.icons.rounded.SwapVert
@@ -126,7 +125,6 @@ import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import com.lastwave.app.data.generate.GeneratedTrack
 import com.lastwave.app.data.playlist.LIKED_SONGS_MODE
 import com.lastwave.app.data.playlist.LOCAL_SONGS_MODE
-import com.lastwave.app.data.generate.isLocalFile
 import com.lastwave.app.data.generate.youtubeVideoIdOrNull
 import com.lastwave.app.data.playlist.SavedPlaylist
 import com.lastwave.app.data.playlist.isYouTubeOnly
@@ -192,7 +190,6 @@ internal object PlaylistSortMemory {
 fun PlaylistDetailScreen(
     playlistId: Long,
     onBack: () -> Unit,
-    onOpenPlaylist: ((Long) -> Unit)? = null,
     viewModel: PlaylistViewModel = hiltViewModel(),
 ) {
     val textContext = LocalContext.current
@@ -1167,31 +1164,6 @@ fun PlaylistDetailScreen(
                                     },
                                 )
                             } else {
-                                if (playlist.mode != LIKED_SONGS_MODE) {
-                                    DropdownMenuItem(
-                                        text = {
-                                            Text(
-                                                if (state.regeneratingId == playlistId) stringResource(R.string.pl_regenerating)
-                                                else stringResource(R.string.pd_regenerate_playlist),
-                                            )
-                                        },
-                                        leadingIcon = {
-                                            Icon(
-                                                Icons.Rounded.Refresh,
-                                                contentDescription = null,
-                                                tint = MaterialTheme.colorScheme.primary,
-                                            )
-                                        },
-                                        enabled = state.regeneratingId == null,
-                                        onClick = {
-                                            haptic.performHapticFeedback(HapticFeedbackType.ContextClick)
-                                            viewModel.regenerate(playlistId) { newId ->
-                                                onOpenPlaylist?.invoke(newId)
-                                            }
-                                            overflowMenuOpen = false
-                                        },
-                                    )
-                                }
                                 DropdownMenuItem(
                                     text = { Text(stringResource(R.string.pd_change_cover)) },
                                     leadingIcon = { Icon(Icons.Rounded.PhotoLibrary, contentDescription = null) },
@@ -1285,38 +1257,6 @@ fun PlaylistDetailScreen(
                     Button(onClick = { moveDialogOpen = true }, enabled = picked.isNotEmpty()) {
                         Text(stringResource(R.string.pd_move_songs))
                     }
-                }
-            }
-        }
-
-        AnimatedVisibility(
-            visible = state.regeneratingId == playlistId,
-            enter = fadeIn() + scaleIn(),
-            exit = fadeOut() + scaleOut(),
-            modifier = Modifier
-                .align(Alignment.BottomCenter)
-                .padding(bottom = FloatingNavDefaults.contentBottomPadding() + 12.dp),
-        ) {
-            Surface(
-                shape = ExpressivePillShape,
-                color = MaterialTheme.colorScheme.inverseSurface,
-                shadowElevation = 8.dp,
-            ) {
-                Row(
-                    modifier = Modifier.padding(horizontal = 18.dp, vertical = 12.dp),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                ) {
-                    com.lastwave.app.ui.common.ExpressiveInlineLoadingIndicator(
-                        size = 20.dp,
-                        color = MaterialTheme.colorScheme.inverseOnSurface,
-                        strokeWidth = 2.dp,
-                    )
-                    Text(
-                        stringResource(R.string.pd_building),
-                        color = MaterialTheme.colorScheme.inverseOnSurface,
-                        style = MaterialTheme.typography.labelLarge,
-                    )
                 }
             }
         }
@@ -1487,8 +1427,8 @@ fun PlaylistDetailScreen(
         TrackContextMenuSheet(
             target = TrackMenuTarget.Track(track.name, track.artist, track.url),
             capabilities = TrackMenuCapabilities(showDeleteScrobble = true, showRecommendationExclusion = true),
-            // Keep the file path so menu actions play / add the local copy.
-            playableTrack = track.takeIf { it.isLocalFile() }?.toPlayableTrack(),
+            // Keep the file path or video id so menu actions use this exact copy.
+            playableTrack = track.toPlayableTrack(),
             playbackSourceLabel = playlist.title,
             onDismiss = { menuTarget = null },
             onRemoveFromPlaylist = {
@@ -1532,6 +1472,8 @@ private fun NativeTrackRow(
         onClick = onClick,
         onLongClick = onLongClick,
         modifier = modifier,
+        // Off while selecting songs.
+        queueTrack = if (selected != null) null else ({ track.toPlayableTrack() }),
         leading = {
             Box(modifier = Modifier.size(52.dp)) {
                 ArtworkImage(

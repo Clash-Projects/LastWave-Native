@@ -46,8 +46,6 @@
     <string name="nav_feed">الموجز</string>
     <string name="nav_stats">الإحصائيات</string>
     <string name="nav_playlists">المكتبة</string>
-    <string name="nav_create_playlist">إنشاء / توليد قائمة</string>
-    <string name="nav_generator">مولد</string>
     <string name="update_available">يتوفر تحديث</string>
     <string name="update">تحديث</string>
     <string name="dismiss_update">إغلاق التحديث</string>
@@ -763,7 +761,6 @@
     <string name="pl_create_cd">إنشاء قائمة تشغيل مخصصة</string>
     <string name="pl_sort_cd">فرز قوائم التشغيل</string>
     <string name="pl_sort_label">فرز</string>
-    <string name="pl_empty_hint">توجه إلى إنشاء لإنشاء المزيج الأول الخاص بك.</string>
     <string name="pl_pinned_cd">مثبت</string>
     <string name="pl_yt_tracks">%1$d المسارات</string>
     <string name="pl_yt_connected">حساب متصل</string>
@@ -772,8 +769,6 @@
     <string name="pl_options_cd">خيارات قائمة التشغيل</string>
     <string name="pl_pin">دبوس</string>
     <string name="pl_unpin">إزالة التثبيت</string>
-    <string name="pl_regenerate">تجديد</string>
-    <string name="pl_regenerating">تجديد…</string>
     <string name="pl_format_csv_desc">متوافق مع جداول البيانات</string>
     <string name="pl_format_m3u_desc">ملف قائمة تشغيل مشغل الوسائط</string>
     <!-- Playlist detail -->
@@ -799,7 +794,6 @@
     <string name="pd_reorder_hint">قم بالتبديل إلى ترتيب مخصص لإعادة الترتيب</string>
     <string name="playlist_rearrange_songs">إعادة ترتيب الأغاني</string>
     <string name="playlist_rearrange_clear_search">امسح البحث لإعادة ترتيب الأغاني</string>
-    <string name="pd_building">إنشاء قائمة تشغيل جديدة...</string>
     <string name="pd_sort_custom">ترتيب مخصص</string>
     <string name="pd_sort_date">تاريخ الإضافة</string>
     <string name="pd_sort_name">الاسم</string>
@@ -815,7 +809,6 @@
     <string name="pd_reorder_unlocked_cd">إعادة الطلب مقفلة</string>
     <string name="pd_pin_top">دبوس إلى الأعلى</string>
     <string name="pd_unpin">قم بإلغاء تثبيت قائمة التشغيل</string>
-    <string name="pd_regenerate_playlist">إعادة إنشاء قائمة التشغيل</string>
     <string name="pd_sync_yt">المزامنة مع YouTube Music</string>
     <string name="pd_syncing_yt">المزامنة مع YouTube Music</string>
     <string name="pd_delete_item">حذف قائمة التشغيل</string>
@@ -884,52 +877,7 @@
     <string name="home_menu_cd">القائمة</string>
     <string name="home_play">العب</string>
     <string name="home_mix">مزيج</string>
-    <!-- Generate -->
-    <string name="gen_mode_top">أفضل المقاطع الصوتية</string>
-    <string name="gen_mode_top_desc">المسارات الأكثر تشغيلًا على الإطلاق</string>
-    <string name="gen_mode_recent">المسارات الأخيرة</string>
-    <string name="gen_mode_recent_desc">ما كنت تستمع إليه مؤخرًا</string>
-    <string name="gen_mode_song_radio">راديو الأغنية</string>
-    <string name="gen_mode_song_radio_desc">YouTube Music راديو من أي أغنية</string>
-    <string name="gen_mode_sim_artists">فنانين مشابهين</string>
-    <string name="gen_mode_sim_artists_desc">يوتيوب أول اكتشاف للفنان</string>
-    <string name="gen_mode_tag">حسب العلامة / النوع</string>
-    <string name="gen_mode_tag_desc">يوتيوب النوع الأول يختار</string>
-    <string name="gen_mode_mix">مزيج بلدي</string>
-    <string name="gen_mode_mix_desc">ذوقك، ويمزج والمفضلات المحلية</string>
-    <string name="gen_mode_reco">توصيتي</string>
-    <string name="gen_mode_reco_desc">35 اكتشافًا لأول مرة على YouTube</string>
-    <string name="gen_mode_never">لم يسمع قط</string>
-    <string name="gen_mode_never_desc">اكتشافات جديدة لم تسمع بها من قبل</string>
-    <string name="gen_mode_library">مكتبتي</string>
-    <string name="gen_mode_library_desc">أعد اكتشاف أصوات ماضيك</string>
-    <string name="gen_period_all">كل الوقت</string>
-    <string name="gen_period_12mo">12 شهرا</string>
-    <string name="gen_period_6mo">6 أشهر</string>
-    <string name="gen_period_3mo">3 أشهر</string>
-    <string name="gen_period_1mo">1 شهر</string>
-    <string name="gen_period_7d">7 أيام</string>
-    <string name="gen_options">خيارات</string>
-    <string name="gen_hint_recent">يستخدم أحدث scrobbles الخاص بك</string>
-    <string name="gen_hint_mix">أفضل المقاطع الصوتية والمسرحيات الأخيرة والتخفيضات العميقة وراديو YouTube غير الخاضع للمحاسبة.</string>
-    <string name="gen_hint_reco">%1$d مسارات ذات محرك مزدوج، مع احترام الاستثناءات الخاصة بك</string>
-    <string name="gen_hint_never">اكتشافات جديدة مصممة خصيصًا لتناسب ذوقك، مع استبعاد الأغاني التي سمعتها من قبل عبر سجل الاستماع والمكتبة والإعجابات بشكل صارم.</string>
-    <string name="gen_track_count">عدد المسارات: %1$d</string>
-    <string name="gen_track_count_fixed">عدد المسارات: %1$d (ثابت)</string>
-    <string name="gen_build_radio">بناء راديو الأغنية</string>
-    <string name="gen_generate">إنشاء قائمة التشغيل</string>
-    <string name="gen_dismiss">استبعاد</string>
-    <string name="gen_period_label">الفترة الزمنية</string>
-    <string name="gen_tag_label">النوع أو العلامة</string>
-    <string name="gen_tag_hint">على سبيل المثال موسيقى الروك، لوفي، الجاز…</string>
-    <string name="gen_seed_track">مسار البذور</string>
-    <string name="gen_seed_track_desc">اختر أي أغنية. يتم مزج راديو YouTube غير المعتمد مع تشابه Last.fm.</string>
-    <string name="gen_track_name_hint">اسم المسار...</string>
-    <string name="gen_search">بحث</string>
-    <string name="gen_seed_artist">فنان البذور</string>
-    <string name="gen_artist_name_hint">اسم الفنان…</string>
-    <string name="gen_load_top_tracks">قم بتحميل أفضل المسارات الخاصة بي</string>
-    <string name="gen_load_top_artists">قم بتحميل أفضل الفنانين</string>
+    <string name="login_dismiss">استبعاد</string>
     <!-- Search -->
     <string name="search_cd">بحث</string>
     <string name="search_clear_cd">واضح</string>
@@ -1331,7 +1279,6 @@
     <string name="ge_beyond_top">ما بعد نوعك الأعلى</string>
     <string name="ge_strength_percent">%1$d%%</string>
     <string name="ge_updating">جارٍ تحديث الأنواع</string>
-    <string name="ge_tracks">المسارات الخاصة بك</string>
     <string name="ge_discover">اكتشف المزيد</string>
     <string name="ge_no_tracks">لم يتم العثور على مسارات</string>
     <!-- Login -->
@@ -1378,7 +1325,6 @@
     <string name="lyshare_accessibility_line_selected">محدد، السطر %1$d من %2$d</string>
     <string name="lyshare_accessibility_line_unselected">السطر %1$d من %2$d</string>
     <!-- Remaining screen strings -->
-    <string name="gen_progress_title">جارٍ إنشاء قائمة التشغيل</string>
     <string name="disc_error_title">حدث خطأ ما</string>
     <string name="disc_empty_title">لا توجد توصيات بعد</string>
     <string name="disc_empty_hint">استمع إلى المزيد من الموسيقى على Last.fm، ثم اسحب للتحديث.</string>

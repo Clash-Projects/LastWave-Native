@@ -126,8 +126,7 @@ import java.util.Locale
 /**
  * Faithful port of playlist.js's saved-playlists screen (§4): card list
  * backed by Room via PlaylistViewModel, expand/collapse with lazy track
- * rendering, the "just generated" regenerate bar, export bottom sheet
- * (CSV/M3U), Generate Similar, and delete — plus the shared track context
+ * rendering, export bottom sheet (CSV/M3U) and delete — plus the shared track context
  * menu (§1.7) with Copy + Delete Scrobble enabled (this screen's full
  * capability set, matching the original's playlist.js menu exactly).
  */

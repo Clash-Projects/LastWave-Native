@@ -46,8 +46,6 @@
     <string name="nav_feed">Feed</string>
     <string name="nav_stats">Statistiken</string>
     <string name="nav_playlists">Bibliothek</string>
-    <string name="nav_create_playlist">Playlist erstellen / generieren</string>
-    <string name="nav_generator">Generator</string>
     <string name="update_available">Update verfügbar</string>
     <string name="update">Aktualisieren</string>
     <string name="dismiss_update">Update verwerfen</string>
@@ -759,7 +757,6 @@
     <string name="pl_create_cd">Erstellen Sie eine benutzerdefinierte Wiedergabeliste</string>
     <string name="pl_sort_cd">Playlists sortieren</string>
     <string name="pl_sort_label">Sortieren</string>
-    <string name="pl_empty_hint">Gehen Sie zu „Generieren“, um Ihren ersten Mix zu erstellen.</string>
     <string name="pl_pinned_cd">Angepinnt</string>
     <string name="pl_yt_tracks">%1$d Spuren</string>
     <string name="pl_yt_connected">Verbundenes Konto</string>
@@ -768,8 +765,6 @@
     <string name="pl_options_cd">Playlist-Optionen</string>
     <string name="pl_pin">Pin</string>
     <string name="pl_unpin">Lösen</string>
-    <string name="pl_regenerate">Regenerieren</string>
-    <string name="pl_regenerating">Regenerierend…</string>
     <string name="pl_format_csv_desc">Tabellenkalkulationskompatibel</string>
     <string name="pl_format_m3u_desc">Media-Player-Playlist-Datei</string>
     <!-- Playlist detail -->
@@ -795,7 +790,6 @@
     <string name="pd_reorder_hint">Wechseln Sie zur benutzerdefinierten Reihenfolge, um sie neu anzuordnen</string>
     <string name="playlist_rearrange_songs">Lieder neu anordnen</string>
     <string name="playlist_rearrange_clear_search">Suche zum Umordnen von Liedern löschen</string>
-    <string name="pd_building">Erstellen Sie eine neue Playlist…</string>
     <string name="pd_sort_custom">Sonderanfertigung</string>
     <string name="pd_sort_date">Datum hinzugefügt</string>
     <string name="pd_sort_name">Name</string>
@@ -811,7 +805,6 @@
     <string name="pd_reorder_unlocked_cd">Nachbestellung freigeschaltet</string>
     <string name="pd_pin_top">Oben feststecken</string>
     <string name="pd_unpin">Playlist lösen</string>
-    <string name="pd_regenerate_playlist">Playlist neu generieren</string>
     <string name="pd_sync_yt">Mit YouTube Music synchronisieren</string>
     <string name="pd_syncing_yt">Synchronisierung mit YouTube Music</string>
     <string name="pd_delete_item">Playlist löschen</string>
@@ -880,52 +873,7 @@
     <string name="home_menu_cd">Menü</string>
     <string name="home_play">Spielen</string>
     <string name="home_mix">Mischen</string>
-    <!-- Generate -->
-    <string name="gen_mode_top">Top-Titel</string>
-    <string name="gen_mode_top_desc">Ihre meistgespielten Titel aller Zeiten</string>
-    <string name="gen_mode_recent">Aktuelle Titel</string>
-    <string name="gen_mode_recent_desc">Was Sie in letzter Zeit gehört haben</string>
-    <string name="gen_mode_song_radio">Songradio</string>
-    <string name="gen_mode_song_radio_desc">YouTube Music Radio von jedem Lied</string>
-    <string name="gen_mode_sim_artists">Ähnliche Künstler</string>
-    <string name="gen_mode_sim_artists_desc">YouTube-erste Künstlerentdeckung</string>
-    <string name="gen_mode_tag">Nach Tag / Genre</string>
-    <string name="gen_mode_tag_desc">YouTube-First-Genre-Picks</string>
-    <string name="gen_mode_mix">Mein Mix</string>
-    <string name="gen_mode_mix_desc">Ihr Geschmack, Mischungen und lokale Favoriten</string>
-    <string name="gen_mode_reco">Meine Empfehlung</string>
-    <string name="gen_mode_reco_desc">35 YouTube-erste Entdeckungen</string>
-    <string name="gen_mode_never">Noch nie gehört</string>
-    <string name="gen_mode_never_desc">Neue Entdeckungen, die Sie noch nie zuvor gehört haben</string>
-    <string name="gen_mode_library">Meine Bibliothek</string>
-    <string name="gen_mode_library_desc">Entdecken Sie die Klänge Ihrer Vergangenheit neu</string>
-    <string name="gen_period_all">Alle Zeit</string>
-    <string name="gen_period_12mo">12 Monate</string>
-    <string name="gen_period_6mo">6 Monate</string>
-    <string name="gen_period_3mo">3 Monate</string>
-    <string name="gen_period_1mo">1 Monat</string>
-    <string name="gen_period_7d">7 Tage</string>
-    <string name="gen_options">Optionen</string>
-    <string name="gen_hint_recent">Verwendet Ihre neuesten Scrobbles</string>
-    <string name="gen_hint_mix">Top-Titel, aktuelle Stücke, tiefe Einschnitte und kostenloses YouTube-Radio.</string>
-    <string name="gen_hint_reco">%1$d zweimotorige Gleise unter Beachtung Ihrer Ausschlüsse</string>
-    <string name="gen_hint_never">Neue Entdeckungen, die auf Ihren Geschmack zugeschnitten sind, wobei Songs, die Sie zuvor gehört haben, aus Hörverlauf, Bibliothek und Likes strikt ausgeschlossen sind.</string>
-    <string name="gen_track_count">Anzahl der Titel: %1$d</string>
-    <string name="gen_track_count_fixed">Titelanzahl: %1$d (fest)</string>
-    <string name="gen_build_radio">Baue ein Songradio</string>
-    <string name="gen_generate">Playlist generieren</string>
-    <string name="gen_dismiss">Entlassen</string>
-    <string name="gen_period_label">Zeitraum</string>
-    <string name="gen_tag_label">Genre oder Tag</string>
-    <string name="gen_tag_hint">z.B. Rock, Lofi, Jazz…</string>
-    <string name="gen_seed_track">Saatspur</string>
-    <string name="gen_seed_track_desc">Wählen Sie ein beliebiges Lied. Sein kostenloses YouTube-Radio ist mit Last.fm-Ähnlichkeit kombiniert.</string>
-    <string name="gen_track_name_hint">Titelname…</string>
-    <string name="gen_search">Suchen</string>
-    <string name="gen_seed_artist">Samenkünstler</string>
-    <string name="gen_artist_name_hint">Künstlername…</string>
-    <string name="gen_load_top_tracks">Laden Sie meine Top-Titel</string>
-    <string name="gen_load_top_artists">Laden Sie meine Top-Künstler</string>
+    <string name="login_dismiss">Entlassen</string>
     <!-- Search -->
     <string name="search_cd">Suchen</string>
     <string name="search_clear_cd">Klar</string>
@@ -1327,7 +1275,6 @@
     <string name="ge_beyond_top">Jenseits deines Top-Genres</string>
     <string name="ge_strength_percent">%1$d%%</string>
     <string name="ge_updating">Genres aktualisieren</string>
-    <string name="ge_tracks">Deine Tracks</string>
     <string name="ge_discover">Entdecken Sie mehr</string>
     <string name="ge_no_tracks">Keine Titel gefunden</string>
     <!-- Login -->
@@ -1374,7 +1321,6 @@
     <string name="lyshare_accessibility_line_selected">Ausgewählt, Zeile %1$d von %2$d</string>
     <string name="lyshare_accessibility_line_unselected">Zeile %1$d von %2$d</string>
     <!-- Remaining screen strings -->
-    <string name="gen_progress_title">Playlist wird erstellt</string>
     <string name="disc_error_title">Etwas ist schief gelaufen</string>
     <string name="disc_empty_title">Noch keine Empfehlungen</string>
     <string name="disc_empty_hint">Hören Sie mehr Musik auf Last.fm, dann ziehen Sie zum Aktualisieren.</string>

@@ -336,6 +336,7 @@ internal fun QueuePanel(
     var dragStartOffsetY by remember { mutableFloatStateOf(0f) }
     var menuIndex by remember { mutableStateOf<Int?>(null) }
     var showClearQueueDialog by remember { mutableStateOf(false) }
+    var showSaveQueueDialog by remember { mutableStateOf(false) }
     var edgeScrollJob by remember { mutableStateOf<kotlinx.coroutines.Job?>(null) }
     fun cancelEdgeScroll() {
         edgeScrollJob?.cancel()
@@ -484,6 +485,19 @@ internal fun QueuePanel(
                 contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
             ) {
                 Row(Modifier.padding(horizontal = 4.dp)) {
+                    if (playerViewModel != null) {
+                        IconButton(
+                            onClick = hapticClick { showSaveQueueDialog = true },
+                            enabled = state.queue.isNotEmpty(),
+                            modifier = Modifier.size(48.dp),
+                        ) {
+                            Icon(
+                                Icons.Rounded.PlaylistAdd,
+                                contentDescription = stringResource(com.lastwave.app.R.string.queue_save_title),
+                                modifier = Modifier.size(22.dp),
+                            )
+                        }
+                    }
                     IconButton(
                         onClick = hapticClick { showClearQueueDialog = true },
                         enabled = state.queue.size > 1 && !isQueueLocked,
@@ -818,6 +832,44 @@ internal fun QueuePanel(
         }
     }
 }
+
+    if (showSaveQueueDialog) {
+        var name by remember {
+            mutableStateOf(
+                // These labels say where playback began, not what the queue is.
+                state.sourceLabel.takeUnless { it.isBlank() || it in setOf("LastWave", "Search", "Recent") }
+                    ?: "${state.current?.title.orEmpty()} Mix".trim(),
+            )
+        }
+        AlertDialog(
+            onDismissRequest = { showSaveQueueDialog = false },
+            title = { Text(stringResource(com.lastwave.app.R.string.queue_save_title)) },
+            text = {
+                OutlinedTextField(
+                    value = name,
+                    onValueChange = { name = it },
+                    label = { Text(stringResource(com.lastwave.app.R.string.pl_name_label)) },
+                    singleLine = true,
+                )
+            },
+            confirmButton = {
+                TextButton(
+                    enabled = name.isNotBlank(),
+                    onClick = {
+                        showSaveQueueDialog = false
+                        playerViewModel?.saveQueueAsPlaylist(name, state.queue)
+                    },
+                ) {
+                    Text(stringResource(com.lastwave.app.R.string.common_save))
+                }
+            },
+            dismissButton = {
+                TextButton(onClick = { showSaveQueueDialog = false }) {
+                    Text(stringResource(com.lastwave.app.R.string.common_cancel))
+                }
+            },
+        )
+    }
 
     if (showClearQueueDialog) {
         AlertDialog(

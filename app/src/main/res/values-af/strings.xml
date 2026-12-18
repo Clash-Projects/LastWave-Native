@@ -47,8 +47,6 @@
     <string name="nav_feed">Musiekvoer</string>
     <string name="nav_stats">Statistieke</string>
     <string name="nav_playlists">Biblioteek</string>
-    <string name="nav_create_playlist">Maak / Genereer Snitlys</string>
-    <string name="nav_generator">Genereerer</string>
     <string name="update_available">Opdatering beskikbaar</string>
     <string name="update">Dateer op</string>
     <string name="dismiss_update">Verwerp opdatering</string>
@@ -760,7 +758,6 @@
     <string name="pl_create_cd">Skep pasgemaakte speellys</string>
     <string name="pl_sort_cd">Sorteer speellyste</string>
     <string name="pl_sort_label">Sorteer</string>
-    <string name="pl_empty_hint">Gaan na Genereer om jou eerste mengsel te skep.</string>
     <string name="pl_pinned_cd">Vasgespeld</string>
     <string name="pl_yt_tracks">%1$d snitte</string>
     <string name="pl_yt_connected">Gekoppelde rekening</string>
@@ -769,8 +766,6 @@
     <string name="pl_options_cd">Speellys-opsies</string>
     <string name="pl_pin">Speld vas</string>
     <string name="pl_unpin">Maak los</string>
-    <string name="pl_regenerate">Hergenereer</string>
-    <string name="pl_regenerating">Hergenereer tans…</string>
     <string name="pl_format_csv_desc">Sigblad-versoenbaar</string>
     <string name="pl_format_m3u_desc">Mediaspeler-speellyslêer</string>
     <!-- Playlist detail -->
@@ -796,7 +791,6 @@
     <string name="pd_reorder_hint">Skakel oor na Pasgemaakte volgorde om te herrangskik</string>
     <string name="playlist_rearrange_songs">Herrangskik liedjies</string>
     <string name="playlist_rearrange_clear_search">Maak soektog skoon om liedjies te herrangskik</string>
-    <string name="pd_building">Bou \'n vars speellys…</string>
     <string name="pd_sort_custom">Pasgemaakte volgorde</string>
     <string name="pd_sort_date">Datum bygevoeg</string>
     <string name="pd_sort_name">Naam</string>
@@ -812,7 +806,6 @@
     <string name="pd_reorder_unlocked_cd">Herrangskikking ontsluit</string>
     <string name="pd_pin_top">Speld bo vas</string>
     <string name="pd_unpin">Maak speellys los</string>
-    <string name="pd_regenerate_playlist">Hergenereer speellys</string>
     <string name="pd_sync_yt">Sinkroniseer met YouTube Music</string>
     <string name="pd_syncing_yt">Sinkroniseer tans met YouTube Music</string>
     <string name="pd_delete_item">Skrap speellys</string>
@@ -881,52 +874,7 @@
     <string name="home_menu_cd">Kieslys</string>
     <string name="home_play">Speel</string>
     <string name="home_mix">Mengsel</string>
-    <!-- Generate -->
-    <string name="gen_mode_top">Topsnitte</string>
-    <string name="gen_mode_top_desc">Jou mees gespeelde snitte van alle tye</string>
-    <string name="gen_mode_recent">Onlangse Snitte</string>
-    <string name="gen_mode_recent_desc">Waarna jy die afgelope tyd geluister het</string>
-    <string name="gen_mode_song_radio">Liedjieradio</string>
-    <string name="gen_mode_song_radio_desc">YouTube Music-radio vanaf enige liedjie</string>
-    <string name="gen_mode_sim_artists">Soortgelyke Kunstenaars</string>
-    <string name="gen_mode_sim_artists_desc">YouTube-eerste kunstenaarsontdekking</string>
-    <string name="gen_mode_tag">Volgens Etiket / Genre</string>
-    <string name="gen_mode_tag_desc">YouTube-eerste genrekeuses</string>
-    <string name="gen_mode_mix">My Mengsel</string>
-    <string name="gen_mode_mix_desc">Jou smaak, mengsels &amp; plaaslike gunstelinge</string>
-    <string name="gen_mode_reco">My Aanbeveling</string>
-    <string name="gen_mode_reco_desc">35 YouTube-eerste ontdekkings</string>
-    <string name="gen_mode_never">Nooit Gehoor nie</string>
-    <string name="gen_mode_never_desc">Vars ontdekkings waarna jy nog nooit vantevore geluister het nie</string>
-    <string name="gen_mode_library">My Biblioteek</string>
-    <string name="gen_mode_library_desc">Herontdek die klanke van jou verlede</string>
-    <string name="gen_period_all">Alle tye</string>
-    <string name="gen_period_12mo">12 Maande</string>
-    <string name="gen_period_6mo">6 Maande</string>
-    <string name="gen_period_3mo">3 Maande</string>
-    <string name="gen_period_1mo">1 maand</string>
-    <string name="gen_period_7d">7 Dae</string>
-    <string name="gen_options">Opsies</string>
-    <string name="gen_hint_recent">Gebruik jou mees onlangse scrobbles</string>
-    <string name="gen_hint_mix">Topsnitte, onlangse toneelstukke, diep snitte en rekeninglose YouTube-radio.</string>
-    <string name="gen_hint_reco">%1$d dubbelenjin spore, met respek vir jou uitsluitings</string>
-    <string name="gen_hint_never">Vars ontdekkings wat volgens jou smaak aangepas is, streng uitgesluit liedjies wat jy al voorheen in luistergeskiedenis, biblioteek en laaiks gehoor het.</string>
-    <string name="gen_track_count">Snittelling: %1$d</string>
-    <string name="gen_track_count_fixed">Snittelling: %1$d (vasgestel)</string>
-    <string name="gen_build_radio">Bou Song Radio</string>
-    <string name="gen_generate">Genereer snitlys</string>
-    <string name="gen_dismiss">Verwerp</string>
-    <string name="gen_period_label">Tydsperiode</string>
-    <string name="gen_tag_label">Genre of Tag</string>
-    <string name="gen_tag_hint">bv. rock, lofi, jazz...</string>
-    <string name="gen_seed_track">Saadspoor</string>
-    <string name="gen_seed_track_desc">Kies enige liedjie; sy rekeninglose YouTube-radio is gemeng met Last.fm-ooreenkoms.</string>
-    <string name="gen_track_name_hint">Snitnaam…</string>
-    <string name="gen_search">Soek</string>
-    <string name="gen_seed_artist">Saadkunstenaar</string>
-    <string name="gen_artist_name_hint">Kunstenaar se naam...</string>
-    <string name="gen_load_top_tracks">Laai my topsnitte</string>
-    <string name="gen_load_top_artists">Laai My Top Kunstenaars</string>
+    <string name="login_dismiss">Verwerp</string>
     <!-- Search -->
     <string name="search_cd">Soek</string>
     <string name="search_clear_cd">Duidelik</string>
@@ -1328,7 +1276,6 @@
     <string name="ge_beyond_top">Verby jou top genre</string>
     <string name="ge_strength_percent">%1$d%%</string>
     <string name="ge_updating">Opdatering van genres</string>
-    <string name="ge_tracks">Jou spore</string>
     <string name="ge_discover">Ontdek Meer</string>
     <string name="ge_no_tracks">Geen snitte gevind nie</string>
     <!-- Login -->
@@ -1375,7 +1322,6 @@
     <string name="lyshare_accessibility_line_selected">Gekies, lyn %1$d van %2$d</string>
     <string name="lyshare_accessibility_line_unselected">Lyn %1$d van %2$d</string>
     <!-- Remaining screen strings -->
-    <string name="gen_progress_title">Genereer snitlys</string>
     <string name="disc_error_title">Iets het verkeerd geloop</string>
     <string name="disc_empty_title">Nog geen aanbevelings nie</string>
     <string name="disc_empty_hint">Luister na meer musiek op Last.fm, trek dan om te verfris.</string>

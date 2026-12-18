@@ -210,7 +210,7 @@ fun LoginScreen(
                         TextButton(onClick = {
                             restoreReadError = null
                             onDismissError()
-                        }) { Text(stringResource(R.string.gen_dismiss)) }
+                        }) { Text(stringResource(R.string.login_dismiss)) }
                     }
                 }
             }

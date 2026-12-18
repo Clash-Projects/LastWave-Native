@@ -90,7 +90,6 @@ import com.lastwave.app.data.playlist.PlaylistRepository
 import com.lastwave.app.data.plugin.ModuleDrmFactory
 import com.lastwave.app.data.plugin.SegmentedDashBridge
 import com.lastwave.app.data.plugin.stableCacheKey
-import com.lastwave.app.data.recommend.RecommendationRepository
 import com.lastwave.app.data.ytmusic.YtMusicAuthManager
 import com.lastwave.app.playback.resolve.MetadataLog
 import com.lastwave.app.playback.resolve.PlaybackStartupLog
@@ -182,8 +181,11 @@ internal fun MusicPlayer.readRestoredSessionSnapshot(): RestoredSessionSnapshot?
 
 internal fun MusicPlayer.applyRestoredSessionSnapshot(snapshot: RestoredSessionSnapshot): Boolean {
     val (session, restoredQueue, restoredIndex, restoredDuration) = snapshot
+    clearManualQueueState()
     discoverQueueActive = session.isEndlessQueue && session.sourceLabel == "Discover"
-    radioQueueActive = session.isEndlessQueue && session.sourceLabel != "Discover" && autoplaySimilarEnabled
+    explicitMixActive = session.isEndlessQueue && session.isExplicitMix
+    radioQueueActive = session.isEndlessQueue && session.sourceLabel != "Discover" &&
+        (autoplaySimilarEnabled || explicitMixActive)
     _state.update { live -> MusicPlayerState(
         current = restoredQueue[restoredIndex],
         queue = restoredQueue,
@@ -329,6 +331,7 @@ internal fun MusicPlayer.persistPlaybackSession() {
             append(sourceQueue[sourceIndex].persistable().queueKey()).append('|')
             append(snapshot.sourceLabel).append('|')
             append(snapshot.isEndlessQueue).append('|')
+            append(explicitMixActive).append('|')
             append(snapshot.shuffleEnabled).append('|')
             append(snapshot.repeatMode).append('|')
             append(snapshot.speed).append('|')
@@ -344,6 +347,7 @@ internal fun MusicPlayer.persistPlaybackSession() {
                 positionMs = positionMs,
                 sourceLabel = snapshot.sourceLabel,
                 isEndlessQueue = snapshot.isEndlessQueue,
+                isExplicitMix = explicitMixActive,
                 shuffleEnabled = snapshot.shuffleEnabled,
                 repeatMode = snapshot.repeatMode,
                 speed = snapshot.speed,

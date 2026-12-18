@@ -141,40 +141,6 @@ class ExtraStatsRepositoryTest {
         }
     }
 
-    @Test fun tasteSamplesSkipDashboardRequestsAndKeepDashboardCacheSeparate() = runBlocking {
-        val requests = java.util.Collections.synchronizedList(mutableListOf<Request>())
-        val repo = repository { request -> requests += request; brainzResponse(request) }
-        val taste = repo.fetchBrainzTaste(account).getOrThrow()
-        assertThat(taste.recent.single().name).isEqualTo("Song")
-        assertThat(taste.topTracks.single().playCount).isEqualTo(12)
-        assertThat(taste.topArtists.single().name).isEqualTo("Artist")
-        assertThat(requests.map { it.url.pathSegments.last() })
-            .containsExactly("listens", "recordings", "artists")
-        assertThat(requests.single { it.url.pathSegments.last() == "listens" }.url.queryParameter("count"))
-            .isEqualTo("100")
-        assertThat(repo.fetchBrainzTaste(account).getOrThrow()).isEqualTo(taste)
-        assertThat(requests).hasSize(3)
-        assertThat(repo.cachedStats(ExtraService.LISTENBRAINZ, account)).isNull()
-
-        val dashboard = repo.fetch(ExtraService.LISTENBRAINZ, account).getOrThrow()
-        assertThat(dashboard.stats.scrobbles).isEqualTo(47)
-        assertThat(requests.filter { it.url.pathSegments.last() == "listens" }
-            .map { it.url.queryParameter("count") }).containsExactly("100", "1000").inOrder()
-        val requestCount = requests.size
-        assertThat(repo.fetchBrainzTaste(account).getOrThrow()).isEqualTo(dashboard)
-        assertThat(requests).hasSize(requestCount)
-    }
-
-    @Test fun tasteRetainsRankingsWhenRecentListensFail() = runBlocking {
-        val repo = repository { request ->
-            if (request.url.pathSegments.last() == "listens") 401 to "" else brainzResponse(request)
-        }
-        val taste = repo.fetchBrainzTaste(account).getOrThrow()
-        assertThat(taste.recent).isEmpty()
-        assertThat(taste.topTracks.single().name).isEqualTo("Song")
-        assertThat(taste.topArtists.single().name).isEqualTo("Artist")
-    }
-
     @Test fun transientListenBrainzFailuresRetryAutomatically() = runBlocking {
         val attempts = java.util.concurrent.atomic.AtomicInteger()
         val repo = repository { request ->
@@ -346,26 +312,6 @@ class ExtraStatsRepositoryTest {
         assertThat(data.topArtists.single().mbid).isEqualTo(mbid)
         val rangedArtists = repo.fetchBrainzTopArtists(account, range = "week")
         assertThat(rangedArtists.single().mbid).isEqualTo(mbid)
-    }
-    @Test fun generatorReadsListenBrainzPeriodRecordings() = runBlocking<Unit> {
-        val repo = repository { request ->
-            assertThat(request.url.encodedPath).isEqualTo("/1/stats/user/listener/recordings")
-            assertThat(request.url.queryParameter("range")).isEqualTo("quarter")
-            assertThat(request.url.queryParameter("count")).isEqualTo("35")
-            brainzResponse(request)
-        }
-        val tracks = repo.fetchBrainzTopTracks(account, "quarter", 35)
-        assertThat(tracks.single().name).isEqualTo("Song")
-        assertThat(tracks.single().playCount).isEqualTo(12)
-    }
-
-    @Test fun generatorFallsBackToDatedListensWhenRankingsAreNotReady() = runBlocking<Unit> {
-        val old = now - 40 * 86_400
-        val repo = repository { request ->
-            if (request.url.pathSegments.last() == "recordings") 204 to ""
-            else 200 to """{"payload":{"listens":[{"listened_at":$now,"track_metadata":{"track_name":"Recent","artist_name":"Artist"}},{"listened_at":$old,"track_metadata":{"track_name":"Old","artist_name":"Artist"}}]}}"""
-        }
-        assertThat(repo.fetchBrainzTopTracks(account, "month", 35).map { it.name }).containsExactly("Recent")
     }
 
 }

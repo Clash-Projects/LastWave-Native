@@ -19,7 +19,6 @@ internal fun TvExploreScreen(onNavigate: (String) -> Unit) {
         "Discover" to Screen.Discover.route,
         "New releases" to Screen.NewReleases.route,
         "Identify music" to "tv_recognition",
-        "Generate mix" to Screen.Create.route,
         "History & top music" to "tv_history",
         "Listening stats" to Screen.ListeningStats.route,
         "Listen Together" to Screen.Jam.createRoute(),

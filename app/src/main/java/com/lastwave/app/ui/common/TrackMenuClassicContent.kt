@@ -119,7 +119,7 @@ internal fun ColumnScope.ClassicTrackMenuContent(
             val isSong = playable.mediaType == com.lastwave.app.playback.MediaType.SONG
             if (isSong) ClassicStartMixCard(enabled = !dismissing) {
                 if (onStartMix != null) onStartMix(t.name, t.artist)
-                else startMixViewModel.startMix(t.name, t.artist, playable.videoId)
+                else startMixViewModel.startMix(playable)
                 dismissMenu()
             }
             ClassicQuickActionsRow(

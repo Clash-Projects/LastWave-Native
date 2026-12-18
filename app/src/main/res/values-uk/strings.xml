@@ -46,8 +46,6 @@
     <string name="nav_feed">Стрічка подій</string>
     <string name="nav_stats">Статистика</string>
     <string name="nav_playlists">Бібліотека</string>
-    <string name="nav_create_playlist">Створити / Згенерувати список відтворення</string>
-    <string name="nav_generator">Генератор</string>
     <string name="update_available">Доступне оновлення</string>
     <string name="update">Оновити</string>
     <string name="dismiss_update">Відхилити оновлення</string>
@@ -761,7 +759,6 @@
     <string name="pl_create_cd">Створити свій плейліст</string>
     <string name="pl_sort_cd">Сортувати списки відтворення</string>
     <string name="pl_sort_label">Упорядкувати</string>
-    <string name="pl_empty_hint">Головна, щоб створити свій перший суміш.</string>
     <string name="pl_pinned_cd">Закріплено</string>
     <string name="pl_yt_tracks">%1$d доріжки</string>
     <string name="pl_yt_connected">Підключений обліковий запис</string>
@@ -770,8 +767,6 @@
     <string name="pl_options_cd">Опції списку відтворення</string>
     <string name="pl_pin">Закріплення повідомлень</string>
     <string name="pl_unpin">Unpin</string>
-    <string name="pl_regenerate">Згенерувати новий</string>
-    <string name="pl_regenerating">Повторна генерація…</string>
     <string name="pl_format_csv_desc">Спреадшет-сумісні</string>
     <string name="pl_format_m3u_desc">Файл плейлиста зі списками медіа-плеєра</string>
     <!-- Playlist detail -->
@@ -797,7 +792,6 @@
     <string name="pd_reorder_hint">Для зміни порядку їх розташування</string>
     <string name="playlist_rearrange_songs">Упорядкувати пісні</string>
     <string name="playlist_rearrange_clear_search">Очистити пошук, щоб змінити композиції</string>
-    <string name="pd_building">Building a fresh playlist…</string>
     <string name="pd_sort_custom">Власне замовлення</string>
     <string name="pd_sort_date">Дата додавання</string>
     <string name="pd_sort_name">Ім\'я</string>
@@ -813,7 +807,6 @@
     <string name="pd_reorder_unlocked_cd">Замовлення розблоковано</string>
     <string name="pd_pin_top">Закріпити</string>
     <string name="pd_unpin">Відкріпити список відтворення</string>
-    <string name="pd_regenerate_playlist">Оновити список відтворення</string>
     <string name="pd_sync_yt">Синхронізація з YouTube музикою</string>
     <string name="pd_syncing_yt">Синхронізація з YouTube Music</string>
     <string name="pd_delete_item">Видалити список відтворення</string>
@@ -882,52 +875,7 @@
     <string name="home_menu_cd">Меню</string>
     <string name="home_play">Відтворити</string>
     <string name="home_mix">Змішати</string>
-    <!-- Generate -->
-    <string name="gen_mode_top">Кращі треки</string>
-    <string name="gen_mode_top_desc">Ваші найчастіші треки часу</string>
-    <string name="gen_mode_recent">Останні треки</string>
-    <string name="gen_mode_recent_desc">Що ви останнім часом слухали</string>
-    <string name="gen_mode_song_radio">Радіо пісні</string>
-    <string name="gen_mode_song_radio_desc">YouTube музичне радіо з будь-якої пісні</string>
-    <string name="gen_mode_sim_artists">Схожі виконавці</string>
-    <string name="gen_mode_sim_artists_desc">YouTube-перше визначення виконавця</string>
-    <string name="gen_mode_tag">За тегом/жанром</string>
-    <string name="gen_mode_tag_desc">Обрання YouTube-першим жанром</string>
-    <string name="gen_mode_mix">Моя суміш</string>
-    <string name="gen_mode_mix_desc">На смак, мікшує &amp; локальне улюблене</string>
-    <string name="gen_mode_reco">Моя рекомендація</string>
-    <string name="gen_mode_reco_desc">35 YouTube-перших відкриттів</string>
-    <string name="gen_mode_never">Ніколи не слухайте</string>
-    <string name="gen_mode_never_desc">Свіжі відкриття, до яких ви ніколи не слухали</string>
-    <string name="gen_mode_library">Моя бібліотека</string>
-    <string name="gen_mode_library_desc">Повторно відкрийте звуки вашого минулого</string>
-    <string name="gen_period_all">За весь час</string>
-    <string name="gen_period_12mo">12 місяців</string>
-    <string name="gen_period_6mo">за останні 6 місяців</string>
-    <string name="gen_period_3mo">3 місяці</string>
-    <string name="gen_period_1mo">1 місяць</string>
-    <string name="gen_period_7d">за 7 днів</string>
-    <string name="gen_options">Опції</string>
-    <string name="gen_hint_recent">Використовує найновіші скроббліти</string>
-    <string name="gen_hint_mix">Кращі композиції, недавні відтворення, глибокі скорочення та радіо YouTube без акаунта.</string>
-    <string name="gen_hint_reco">%1$d подвійний двигун, поважаючи виключення</string>
-    <string name="gen_hint_never">Свіжі відкриття приходили до вашого смаку, строго виключивши пісень, які ви чули до того, що слухали історію, бібліотеку й схожі на неї.</string>
-    <string name="gen_track_count">Кількість треків: %1$d</string>
-    <string name="gen_track_count_fixed">Кількість пісень: %1$d (виправлено)</string>
-    <string name="gen_build_radio">Аудіо збірки пісень</string>
-    <string name="gen_generate">Згенерувати список відтворення</string>
-    <string name="gen_dismiss">Відхилити</string>
-    <string name="gen_period_label">Період часу</string>
-    <string name="gen_tag_label">Жанр або тег</string>
-    <string name="gen_tag_hint">напр. rock, lofi, jazz…</string>
-    <string name="gen_seed_track">Сівалка</string>
-    <string name="gen_seed_track_desc">Оберіть будь-яку пісню; її безбухгалтерське радіо зливається з подібністю Last.fm.</string>
-    <string name="gen_track_name_hint">Track name…</string>
-    <string name="gen_search">Пошук</string>
-    <string name="gen_seed_artist">Насіння виконавця</string>
-    <string name="gen_artist_name_hint">Artist name…</string>
-    <string name="gen_load_top_tracks">Завантажити мої верхні треки</string>
-    <string name="gen_load_top_artists">Завантажити моїх найпопулярніших виконавців</string>
+    <string name="login_dismiss">Відхилити</string>
     <!-- Search -->
     <string name="search_cd">Пошук</string>
     <string name="search_clear_cd">Очистити</string>
@@ -1329,7 +1277,6 @@
     <string name="ge_beyond_top">Поза твоїм верхнім жанром</string>
     <string name="ge_strength_percent">%1$d%%</string>
     <string name="ge_updating">Оновлення жанрів</string>
-    <string name="ge_tracks">Ваші композиції</string>
     <string name="ge_discover">Дізнатися більше</string>
     <string name="ge_no_tracks">Жодної пісні не знайдено</string>
     <!-- Login -->
@@ -1376,7 +1323,6 @@
     <string name="lyshare_accessibility_line_selected">Обрано, рядок %1$d з %2$d</string>
     <string name="lyshare_accessibility_line_unselected">Рядок %1$d %2$d</string>
     <!-- Remaining screen strings -->
-    <string name="gen_progress_title">Створення плейлісту</string>
     <string name="disc_error_title">Сталася помилка</string>
     <string name="disc_empty_title">Поки що немає рекомендацій</string>
     <string name="disc_empty_hint">Слухайте більше музики на Last.fm, а потім завантажте оновлення.</string>

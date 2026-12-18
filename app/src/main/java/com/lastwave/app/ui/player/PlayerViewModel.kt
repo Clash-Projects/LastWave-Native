@@ -349,7 +349,6 @@ class PlayerViewModel @Inject constructor(
     private val settingsPreferences: com.lastwave.app.data.local.SettingsPreferences,
     val navigator: com.lastwave.app.ui.navigation.ArtistAlbumNavigator,
     val genreExplorer: com.lastwave.app.ui.genres.GenreExplorer,
-    val mixLauncher: com.lastwave.app.ui.generate.MixLauncher,
     private val ytMusicLibraryManager: com.lastwave.app.data.ytmusic.YtMusicLibraryManager,
     private val trackLikeController: com.lastwave.app.data.playlist.TrackLikeController,
     private val downloadManager: com.lastwave.app.data.download.TrackDownloadManager,
@@ -389,6 +388,7 @@ class PlayerViewModel @Inject constructor(
     val offlinePlaylists = localOfflineRepository.playlists
     private var customPlaylistsLoaded = false
     val likedTrackKeys = trackLikeController.likedTrackKeys
+    fun isLiked(track: PlayableTrack, likedKeys: Set<String>) = trackLikeController.isLiked(track, likedKeys)
 
     // Account controls project the same state as the heart. A second status read
     // could arrive after a tap and make the next request perform the opposite action.
@@ -923,6 +923,25 @@ class PlayerViewModel @Inject constructor(
         val generatedTrack = track.toGeneratedTrack()
         val remoteIds = playlistIds.filterTo(mutableSetOf()) { it < 0L }
         return ytMusicLibraryManager.findCachedDuplicatePlaylistIds(remoteIds, generatedTrack)
+    }
+
+    fun saveQueueAsPlaylist(title: String, queue: List<PlayableTrack>) {
+        // Playlists hold songs only; a podcast episode would be looked up as a song.
+        val tracks = queue.filter { it.mediaType == com.lastwave.app.playback.MediaType.SONG }.map { it.toGeneratedTrack() }
+        viewModelScope.launch {
+            try {
+                if (tracks.isEmpty()) {
+                    _toastMessage.emit("No songs to save")
+                    return@launch
+                }
+                val saved = playlistRepository.save(title.trim(), "Custom playlist", "custom", tracks)
+                _toastMessage.emit("Saved as \"${saved.title}\"")
+            } catch (cancellation: CancellationException) {
+                throw cancellation
+            } catch (_: Exception) {
+                _toastMessage.emit("Couldn't save playlist. Try again.")
+            }
+        }
     }
 
     fun createPlaylistAndAdd(title: String, track: PlayableTrack) {

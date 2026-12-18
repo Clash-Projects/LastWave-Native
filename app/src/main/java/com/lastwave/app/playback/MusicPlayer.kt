@@ -439,6 +439,8 @@ class MusicPlayer @Inject constructor(
     internal var radioQueueLoadJob: Job? = null
     private val radioQueueMutex = Mutex()
     internal var radioQueueActive = false
+    /** True when the active radio queue came from Start Mix, so it refills even if autoplay-similar is off. */
+    @Volatile internal var explicitMixActive = false
     private val radioUsedSeeds = ConcurrentHashMap.newKeySet<String>()
     @Volatile
     private var currentRadioContinuationToken: String? = null
@@ -1112,7 +1114,7 @@ class MusicPlayer @Inject constructor(
 
     /**
      * Feeds SongPlayStatsRepository â€” the real "how much did you actually
-     * listen to this" + skip signal that LocalTasteSuggestionEngine scores
+     * listen to this" + skip signal that TasteProfileProvider scores
      * on. Called right before onMediaItemTransition overwrites [_state],
      * since that's the last moment the outgoing track's position is known.
      * AUTO transition = the track played out naturally; anything else
@@ -2770,7 +2772,9 @@ class MusicPlayer @Inject constructor(
                 musicHapticsController.updateConfig(settings.musicHapticsConfig)
                 crossfadeEnabled = settings.crossfadeEnabled
                 if (autoplaySimilarEnabled && !settings.autoplaySimilarEnabled) {
-                    withContext(Dispatchers.Main.immediate) { disableRadioQueue() }
+                    withContext(Dispatchers.Main.immediate) {
+                        if (!explicitMixActive) disableRadioQueue()
+                    }
                 }
                 autoplaySimilarEnabled = settings.autoplaySimilarEnabled
                 crossfadeDurationMs = settings.crossfadeSeconds.coerceIn(1, 12) * 1000L
@@ -2967,6 +2971,7 @@ class MusicPlayer @Inject constructor(
         pendingRestoredSession = null
         disableDiscoverQueue()
         disableRadioQueue()
+        clearManualQueueState()
         queueEnrichmentJob?.cancel()
         unavailableSkipJob?.cancel()
         unavailableMediaIds.clear()
@@ -3067,12 +3072,14 @@ class MusicPlayer @Inject constructor(
         preserveQueueOrder: Boolean = false,
     ) {
         if (tracks.isEmpty() || zeroVolumePlaybackObserver.shouldBlockPlayAction()) return
+        clearManualQueueState()
         pendingRestoredSession = null
         discoverQueueLoadJob?.cancel()
         discoverQueueActive = endlessDiscover
         if (!enableRadioContinuation || !autoplaySimilarEnabled) {
             disableRadioQueue()
         } else {
+            explicitMixActive = false
             radioQueueActive = true
             radioUsedSeeds.clear()
             tracks.getOrNull(startIndex)?.videoId?.takeIf(String::isNotBlank)?.let { radioUsedSeeds.add(it) }
@@ -3135,6 +3142,7 @@ class MusicPlayer @Inject constructor(
                 ensureForegroundService()
 
                 if (!preserveExistingQueueOrder) {
+                    clearManualQueueState()
                     if (oneTimePlan != null) {
                         originalUnshuffledQueue = oneTimePlan.originalQueue
                         oneTimeShuffleActive = true
@@ -3170,6 +3178,7 @@ class MusicPlayer @Inject constructor(
             errorRetryCount = 0
             retryMediaId = null
             if (!preserveExistingQueueOrder) {
+                clearManualQueueState()
                 if (oneTimePlan != null) {
                     originalUnshuffledQueue = oneTimePlan.originalQueue
                     oneTimeShuffleActive = true
@@ -3258,6 +3267,7 @@ class MusicPlayer @Inject constructor(
                     resetRenderWatchdog()
                     player.prepare()
                     if (playWhenReady) player.play() else player.pause()
+                    flushDeferredNextAdds()
                     enrichUpcomingQueue(effectiveIndex)
                     resolved?.let { stream ->
                         if (!stream.isLossless && stream.audioCodec != "DOLBY ATMOS") {
@@ -3319,6 +3329,7 @@ class MusicPlayer @Inject constructor(
                             player.repeatMode = _state.value.repeatMode
                             player.prepare()
                             if (playWhenReady) player.play() else player.pause()
+                            flushDeferredNextAdds()
                             enrichUpcomingQueue(effectiveIndex)
                             if (endlessDiscover) {
                                 appendMissingDiscoverTracks(discoverRepository.getCachedFeed().map(GeneratedTrack::toPlayableTrack))
@@ -3411,33 +3422,89 @@ class MusicPlayer @Inject constructor(
 
     fun playNext(track: PlayableTrack) = playNext(listOf(track))
 
-    fun playNext(tracks: List<PlayableTrack>) = onMain {
+    fun playNext(tracks: List<PlayableTrack>) = insertNext(tracks, behindQueued = false)
+
+    /** Plays [track] after the current song and after songs already queued this way, like Spotify's queue. */
+    fun queueAfterCurrent(track: PlayableTrack) = insertNext(listOf(track), behindQueued = true)
+
+    /** Unique ids of upcoming entries the user queued by hand; they sit right after the current song. */
+    private val nextManualQueueId = AtomicLong(1L)
+    internal val queuedNextIds: MutableSet<Long> = ConcurrentHashMap.newKeySet()
+    internal val castQueuedNextEntries: MutableSet<PlayableTrack> =
+        java.util.Collections.synchronizedSet(java.util.Collections.newSetFromMap(java.util.IdentityHashMap()))
+
+    /** "Play next" requests made while the first song is still resolving; applied once its items are in the player. */
+    internal class DeferredNext(val tracks: List<PlayableTrack>, val behindQueued: Boolean)
+    internal val deferredNextAdds = ArrayList<DeferredNext>()
+
+    internal fun clearManualQueueState() {
+        queuedNextIds.clear()
+        castQueuedNextEntries.clear()
+        deferredNextAdds.clear()
+    }
+
+    private fun flushDeferredNextAdds() {
+        if (deferredNextAdds.isEmpty()) return
+        val adds = deferredNextAdds.toList()
+        deferredNextAdds.clear()
+        adds.forEach { insertNext(it.tracks, it.behindQueued) }
+    }
+
+    private fun insertNext(tracks: List<PlayableTrack>, behindQueued: Boolean) = onMain {
         val fresh = tracks.distinctBy(PlayableTrack::queueKey).map { it.withYoutubeArtwork() }
         if (fresh.isEmpty()) return@onMain
         if (isCasting) {
+            // Distinct instances so a manually queued copy of an album track never aliases the album's own entry.
+            val queuedFresh = fresh.map { it.copy() }
+            val queued = _state.value.run { queue.asSequence().drop((currentIndex + 1).coerceAtLeast(0)) }
+                .takeWhile { it in castQueuedNextEntries }.toList()
+            castQueuedNextEntries.clear()
+            castQueuedNextEntries.addAll(queued)
+            castQueuedNextEntries.addAll(queuedFresh)
             _state.update { snapshot ->
                 val queue = snapshot.queue.toMutableList()
-                queue.addAll((snapshot.currentIndex + 1).coerceIn(0, queue.size), fresh)
+                val skipped = if (behindQueued) queued.size else 0
+                queue.addAll((snapshot.currentIndex + 1 + skipped).coerceIn(0, queue.size), queuedFresh)
                 snapshot.copy(queue = queue)
             }
             persistPlaybackSession()
             return@onMain
         }
+        // The song is still resolving, so the player holds nothing yet: adding now would start the new song
+        // (even after a pause) and the arriving first song would wipe it.
+        if (shouldDeferQueueInsert(isCasting, player.mediaItemCount, playRequest?.isActive == true)) {
+            deferredNextAdds.add(DeferredNext(fresh, behindQueued))
+            return@onMain
+        }
         val wasEnded = player.playbackState == Player.STATE_ENDED
         val wasEmpty = player.mediaItemCount == 0
         val currentIndex = player.currentMediaItemIndex
-        val index = (currentIndex + 1).coerceIn(0, player.mediaItemCount)
-        val order = if (player.shuffleModeEnabled) currentPlayOrder() else emptyList()
-        player.addMediaItems(index, fresh.map { it.toMediaItem() })
+        val playOrder = currentPlayOrder()
+        val queued = playOrder.asSequence().drop(playOrder.indexOf(currentIndex) + 1)
+            .map { it to player.getMediaItemAt(it).manualQueueId() }
+            .takeWhile { it.second != null && it.second in queuedNextIds }
+            .toList()
+        queuedNextIds.clear()
+        queued.mapNotNullTo(queuedNextIds) { it.second }
+        val freshItems = fresh.map { track ->
+            val id = nextManualQueueId.getAndIncrement()
+            queuedNextIds.add(id)
+            track.toMediaItem().withManualQueueId(id)
+        }
+        // The song the new ones follow.
+        val anchor = queued.lastOrNull()?.first?.takeIf { behindQueued } ?: currentIndex
+        val index = (anchor + 1).coerceIn(0, player.mediaItemCount)
+        val order = if (player.shuffleModeEnabled) playOrder else emptyList()
+        player.addMediaItems(index, freshItems)
         if (order.isNotEmpty()) {
             player.setShuffleOrder(DefaultShuffleOrder(
-                playOrderWithInsertedNext(order, currentIndex, index, fresh.size).toIntArray(),
+                playOrderWithInsertedNext(order, anchor, index, freshItems.size).toIntArray(),
                 Random.nextLong(),
             ))
         }
         refresh(player)
         enrichUpcomingQueue(currentIndex.coerceAtLeast(0))
-        preloadNextTrack(index, player.getMediaItemAt(index).toPlayableTrack())
+        if (anchor == currentIndex) preloadNextTrack(index, player.getMediaItemAt(index).toPlayableTrack())
         if (wasEmpty || wasEnded) {
             player.seekToDefaultPosition(index)
             player.prepare()
@@ -3507,7 +3574,36 @@ class MusicPlayer @Inject constructor(
     }
 
     /**
-     * "Start Mix": the playing song carries on untouched and everything after
+     * "Start Mix" as YouTube Music does it: [track] plays and the whole queue is swapped for its
+     * mix, which keeps growing. The mix is YouTube's own, or Spotify's when that is the chosen
+     * provider. If it is already the current song it carries on without a restart.
+     */
+    fun startMix(track: PlayableTrack) = onMain {
+        if (zeroVolumePlaybackObserver.shouldBlockPlayAction()) return@onMain
+        val label = "${track.title} Mix"
+        val current = if (playerDelegate.isInitialized()) player.currentMediaItem?.toPlayableTrack() else null
+        val alreadyCurrent = current != null &&
+            (player.playbackState == Player.STATE_READY || player.playbackState == Player.STATE_BUFFERING) &&
+            PureRadioQueue.normalizedSongKey(current.title, current.artist) ==
+            PureRadioQueue.normalizedSongKey(track.title, track.artist)
+        if (alreadyCurrent) {
+            disableDiscoverQueue()
+            disableRadioQueue()
+            playHistory.clear()
+            clearQueueKeepCurrent()
+            if (!player.playWhenReady) resume()
+        } else {
+            play(track, sourceLabel = label, startRadio = false)
+        }
+        // Asked for by hand, so it loads even when autoplay of similar songs is off.
+        radioQueueActive = true
+        explicitMixActive = true
+        _state.update { it.copy(sourceLabel = label, isEndlessQueue = true) }
+        startRadioQueue(if (alreadyCurrent) current!! else track)
+    }
+
+    /**
+     * Start Mix while casting: the playing song carries on untouched and everything after
      * it becomes [tracks]. One main-thread step, so nothing can be queued
      * between the clear and the append; clearing also stops radio/discover
      * from refilling the queue around the mix. With nothing playing, the
@@ -4552,6 +4648,7 @@ class MusicPlayer @Inject constructor(
         }
     }
     fun clearUpcoming() = onMain {
+        clearManualQueueState()
         if (isCasting) {
             _state.update { it.copy(queue = it.queue.take(it.currentIndex + 1), isEndlessQueue = false) }
             persistPlaybackSession()
@@ -4590,6 +4687,7 @@ class MusicPlayer @Inject constructor(
         queueEnrichmentJob?.cancel()
         disableDiscoverQueue()
         disableRadioQueue()
+        if (clearSession) clearManualQueueState() else { queuedNextIds.clear(); deferredNextAdds.clear() }
         unavailableSkipJob?.cancel()
         sleepTimerDeadlineMs = null
         sleepTimerStep = 0
@@ -4627,7 +4725,9 @@ class MusicPlayer @Inject constructor(
             persistPlaybackSession()
         }
         if (clearSession) resumeAfterStopPositionMs = null
-        appContext.stopService(Intent(appContext, MusicPlaybackService::class.java))
+        // Stopping before the service has called startForeground() crashes the app, so let it start first.
+        if (foregroundStartPending) stopServiceOnceStarted = true
+        else appContext.stopService(Intent(appContext, MusicPlaybackService::class.java))
     }
     fun removeQueueItem(index: Int) = onMain {
         if (isCasting) {
@@ -4668,6 +4768,7 @@ class MusicPlayer @Inject constructor(
     }
     fun clearQueueKeepCurrent() = onMain {
         cancelCrossfade()
+        clearManualQueueState()
         if (isCasting) {
             val snapshot = _state.value
             val currentTrack = snapshot.current ?: return@onMain
@@ -5336,6 +5437,7 @@ class MusicPlayer @Inject constructor(
 
     private fun disableRadioQueue() {
         radioQueueActive = false
+        explicitMixActive = false
         radioQueueLoadJob?.cancel()
         radioQueueLoadJob = null
         radioUsedSeeds.clear()
@@ -5380,35 +5482,21 @@ class MusicPlayer @Inject constructor(
             radioUsedSeeds.clear()
             currentQueue.lastOrNull { !it.videoId.isNullOrBlank() }
         }
-        val seedVideoId = candidateTrack?.videoId
-        if (seedVideoId == null) {
+        // Songs queued from Last.fm, Spotify or local files often have no video id; look one up so radio can still continue.
+        val seedTrack = candidateTrack ?: currentQueue.lastOrNull()?.let { last ->
+            retryRadioRequest(times = 1) { innerTube.findBestMatchOrNull(last.title, last.artist, prefetchStreams = false) }
+                ?.videoId?.takeIf { it.isNotBlank() }?.let { last.copy(videoId = it) }
+        }
+        val seedVideoId = seedTrack?.videoId
+        if (seedTrack == null || seedVideoId == null) {
             android.util.Log.d("MusicPlayer", "No fresh seed track available for radio re-seeding; stopping extending quietly")
             return emptyList()
         }
         radioUsedSeeds.add(seedVideoId)
-        if (recommendationRepository.isSpotifyActive()) {
-            android.util.Log.i("MusicPlayer", "Re-seeding Spotify recommendations from queue track: $seedVideoId")
-            val seeded = recommendationRepository.relatedFor(
-                seedVideoId = seedVideoId,
-                title = candidateTrack.title,
-                artist = candidateTrack.artist,
-                limit = 30,
-                durationSeconds = candidateTrack.durationMs?.let { (it / 1000L).toInt() },
-            )
-            return PureRadioQueue.filterStrictYtmRadioBatch(
-                excludedSongKeys = discoverRepository.recommendationExclusionKeys(),
-                incomingTracks = seeded.map { it.toPlayableTrack() },
-                existingVideoIds = knownVideoIds,
-                existingKeys = knownKeys,
-                existingSongKeys = knownSongKeys,
-                recentVideoIds = recentHistoryKeys,
-                recentKeys = recentHistoryKeys,
-                seedVideoId = seedVideoId,
-                seedSongKey = PureRadioQueue.normalizedSongKey(candidateTrack.title, candidateTrack.artist),
-            )
-        }
         android.util.Log.i("MusicPlayer", "Re-seeding YTM radio with RDAMVM of queue track: $seedVideoId")
-        val reseedResult = retryRadioRequest { innerTube.fetchRadio(seedVideoId) }
+        val reseedResult = retryRadioRequest {
+            recommendationRepository.radioFor(seedVideoId, seedTrack.title, seedTrack.artist, seedTrack.durationMs)
+        }
         return if (reseedResult != null && reseedResult.tracks.isNotEmpty()) {
             currentRadioContinuationToken = reseedResult.continuationToken
             currentRadioAutomixPlaylistId = reseedResult.automixPlaylistId
@@ -5421,7 +5509,7 @@ class MusicPlayer @Inject constructor(
                 recentVideoIds = recentHistoryKeys,
                 recentKeys = recentHistoryKeys,
                 seedVideoId = seedVideoId,
-                seedSongKey = PureRadioQueue.normalizedSongKey(candidateTrack.title, candidateTrack.artist),
+                seedSongKey = PureRadioQueue.normalizedSongKey(seedTrack.title, seedTrack.artist),
             )
             if (filtered.isEmpty()) {
                 PureRadioQueue.filterStrictYtmRadioBatch(
@@ -5433,7 +5521,7 @@ class MusicPlayer @Inject constructor(
                     recentVideoIds = emptySet(),
                     recentKeys = emptySet(),
                     seedVideoId = seedVideoId,
-                    seedSongKey = PureRadioQueue.normalizedSongKey(candidateTrack.title, candidateTrack.artist),
+                    seedSongKey = PureRadioQueue.normalizedSongKey(seedTrack.title, seedTrack.artist),
                 )
             } else {
                 filtered
@@ -5442,6 +5530,28 @@ class MusicPlayer @Inject constructor(
             android.util.Log.d("MusicPlayer", "Re-seeding with RDAMVM returned no tracks; stopping extending quietly")
             emptyList()
         }
+    }
+
+    /** Last resort so an endless queue never stops at its end: more songs by the last song's artist. */
+    private suspend fun artistSongsForEndlessQueue(
+        currentQueue: List<PlayableTrack>,
+        knownVideoIds: Set<String>,
+        knownKeys: Set<String>,
+        knownSongKeys: Set<String>,
+    ): List<PlayableTrack> {
+        val last = currentQueue.lastOrNull { it.mediaType == MediaType.SONG && it.artist.isNotBlank() } ?: return emptyList()
+        val found = retryRadioRequest(times = 2) { innerTube.searchSongs(last.artist, limit = 25) } ?: return emptyList()
+        return PureRadioQueue.filterStrictYtmRadioBatch(
+            excludedSongKeys = discoverRepository.recommendationExclusionKeys(),
+            incomingTracks = found.map { it.toPlayableTrack() },
+            existingVideoIds = knownVideoIds,
+            existingKeys = knownKeys,
+            existingSongKeys = knownSongKeys,
+            recentVideoIds = emptySet(),
+            recentKeys = emptySet(),
+            seedVideoId = "",
+            seedSongKey = PureRadioQueue.normalizedSongKey(last.title, last.artist),
+        )
     }
 
     private fun startRadioQueue(seed: PlayableTrack, resumePlaybackImmediately: Boolean = false) {
@@ -5479,28 +5589,10 @@ class MusicPlayer @Inject constructor(
                     val existingSongKeys = existingTracks.mapTo(mutableSetOf()) { PureRadioQueue.normalizedSongKey(it.title, it.artist) }
                     val recentHistoryKeys = playHistory.takeLast(50).toSet()
 
-                    val toAdd: List<PlayableTrack> = if (seedVideoId != null && recommendationRepository.isSpotifyActive()) {
-                        val seeded = recommendationRepository.relatedFor(
-                            seedVideoId = seedVideoId,
-                            title = seed.title,
-                            artist = seed.artist,
-                            limit = 30,
-                            durationSeconds = seed.durationMs?.let { (it / 1000L).toInt() },
-                        )
-                        if (expectedGeneration != playRequestGeneration.get() || !radioQueueActive) return@withLock
-                        PureRadioQueue.filterStrictYtmRadioBatch(
-                            excludedSongKeys = discoverRepository.recommendationExclusionKeys(),
-                            incomingTracks = seeded.map { it.toPlayableTrack() },
-                            existingVideoIds = existingVideoIds,
-                            existingKeys = existingKeys,
-                            existingSongKeys = existingSongKeys,
-                            recentVideoIds = recentHistoryKeys,
-                            recentKeys = recentHistoryKeys,
-                            seedVideoId = seedVideoId,
-                            seedSongKey = PureRadioQueue.normalizedSongKey(seed.title, seed.artist),
-                        )
-                    } else if (seedVideoId != null) {
-                        val radioResult = retryRadioRequest { innerTube.fetchRadio(seedVideoId) }
+                    val toAdd: List<PlayableTrack> = if (seedVideoId != null) {
+                        val radioResult = retryRadioRequest {
+                            recommendationRepository.radioFor(seedVideoId, seed.title, seed.artist, seed.durationMs)
+                        }
                         if (expectedGeneration != playRequestGeneration.get() || !radioQueueActive) return@withLock
 
                         if (radioResult != null && radioResult.tracks.isNotEmpty()) {
@@ -5562,6 +5654,9 @@ class MusicPlayer @Inject constructor(
 
                     if (toAdd.isEmpty() || !radioQueueActive || expectedGeneration != playRequestGeneration.get()) return@withLock
 
+                    // The mix often arrives before the song itself has loaded; adding it then would lose it.
+                    playRequest?.join()
+
                     withContext(Dispatchers.Main.immediate) {
                         if (!radioQueueActive || !playerDelegate.isInitialized() || expectedGeneration != playRequestGeneration.get()) return@withContext
                         val current = player.currentMediaItem?.toPlayableTrack()
@@ -5604,7 +5699,7 @@ class MusicPlayer @Inject constructor(
     }
 
     private fun extendRadioQueueIfNeeded(currentIndex: Int, forceIfAtEnd: Boolean = false) {
-        if (!radioQueueActive || !autoplaySimilarEnabled || radioQueueLoadJob?.isActive == true) return
+        if (!radioQueueActive || (!autoplaySimilarEnabled && !explicitMixActive) || radioQueueLoadJob?.isActive == true) return
         val currentCount = player.mediaItemCount
         val remaining = currentCount - currentIndex - 1
         if (!forceIfAtEnd && (currentIndex < 0 || remaining > RADIO_QUEUE_REFILL_THRESHOLD)) return
@@ -5715,6 +5810,7 @@ class MusicPlayer @Inject constructor(
 
                 val finalToAdd = if (toAdd.isEmpty() && forceIfAtEnd) {
                     reseedWithLastQueueSong(currentQueue, knownVideoIds, knownKeys, knownSongKeys, emptySet())
+                        .ifEmpty { artistSongsForEndlessQueue(currentQueue, knownVideoIds, knownKeys, knownSongKeys) }
                 } else toAdd
 
                 if (finalToAdd.isEmpty() || !radioQueueActive || expectedGeneration != playRequestGeneration.get()) return@launch
@@ -9696,7 +9792,20 @@ class MusicPlayer @Inject constructor(
         }
     }
 
+    /** True from startForegroundService() until the service has called startForeground(). */
+    @Volatile internal var foregroundStartPending = false
+        private set
+    @Volatile private var stopServiceOnceStarted = false
+
+    /** Called by the service once promoted. Returns true when playback was stopped while it was starting. */
+    internal fun onForegroundServiceStarted(): Boolean {
+        foregroundStartPending = false
+        return stopServiceOnceStarted.also { stopServiceOnceStarted = false }
+    }
+
     internal fun ensureForegroundService() {
+        stopServiceOnceStarted = false
+        foregroundStartPending = true
         val intent = Intent(appContext, MusicPlaybackService::class.java)
         // Background-start restrictions (Android 12+) can reject this when
         // playback is triggered from widget/tile paths â€” that must never take
@@ -9705,6 +9814,7 @@ class MusicPlayer @Inject constructor(
             if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.O) appContext.startForegroundService(intent)
             else appContext.startService(intent)
         }.onFailure {
+            foregroundStartPending = false
             android.util.Log.w("MusicPlayer", "Foreground service start rejected", it)
         }
     }
@@ -10208,6 +10318,10 @@ internal fun com.lastwave.app.playback.resolve.StreamCache.toPlayerStream(): Mus
     )
 }
 
+/** True while a song is being resolved: the player has no items yet, so a queue insert must wait for them. */
+internal fun shouldDeferQueueInsert(isCasting: Boolean, mediaItemCount: Int, playRequestActive: Boolean): Boolean =
+    !isCasting && mediaItemCount == 0 && playRequestActive
+
 internal fun PlayableTrack.mediaIdKey(): String = when {
     !playbackUrl.isNullOrBlank() -> "local:${playbackUrl}"
     !videoId.isNullOrBlank() -> videoId
@@ -10292,6 +10406,21 @@ fun YouTubeMusicTrack.toPlayableTrack(): PlayableTrack =
 
 internal fun PlayableTrack.queueKey(): String =
     PureRadioQueue.queueKey(this)
+
+private const val MANUAL_QUEUE_ID_EXTRA = "com.lastwave.app.MANUAL_QUEUE_ID"
+
+internal fun MediaItem.manualQueueId(): Long? =
+    mediaMetadata.extras?.getLong(MANUAL_QUEUE_ID_EXTRA, 0L)?.takeIf { it > 0L }
+
+internal fun MediaItem.withManualQueueId(id: Long): MediaItem {
+    val updatedExtras = android.os.Bundle().apply {
+        mediaMetadata.extras?.let(::putAll)
+        putLong(MANUAL_QUEUE_ID_EXTRA, id)
+    }
+    return buildUpon()
+        .setMediaMetadata(mediaMetadata.buildUpon().setExtras(updatedExtras).build())
+        .build()
+}
 
 /**
  * Samsung One UI ships vendor FLAC decoders (c2.sec.flac.decoder,

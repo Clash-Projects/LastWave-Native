@@ -691,6 +691,7 @@ fun ArtistDetailScreen(
                                             viewModel.playAll(startIndex = fullIndex)
                                         },
                                         modifier = Modifier.fillMaxWidth(),
+                                        queueTrack = { track },
                                         leading = {
                                             Box(
                                                 modifier = Modifier

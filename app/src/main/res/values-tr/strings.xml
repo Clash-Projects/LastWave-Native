@@ -46,8 +46,6 @@
     <string name="nav_feed">Akış</string>
     <string name="nav_stats">İstatistik</string>
     <string name="nav_playlists">Kitaplık</string>
-    <string name="nav_create_playlist">Liste Oluştur / Üret</string>
-    <string name="nav_generator">jeneratör</string>
     <string name="update_available">Güncelleme Mevcut</string>
     <string name="update">Güncelle</string>
     <string name="dismiss_update">Güncellemeyi kapat</string>
@@ -759,7 +757,6 @@
     <string name="pl_create_cd">Özel liste oluştur</string>
     <string name="pl_sort_cd">Listeleri sırala</string>
     <string name="pl_sort_label">Sırala</string>
-    <string name="pl_empty_hint">İlk mix’inizi oluşturmak için Üret sekmesine gidin.</string>
     <string name="pl_pinned_cd">Sabitlendi</string>
     <string name="pl_yt_tracks">%1$d parça</string>
     <string name="pl_yt_connected">Bağlı hesap</string>
@@ -768,8 +765,6 @@
     <string name="pl_options_cd">Liste seçenekleri</string>
     <string name="pl_pin">Sabitle</string>
     <string name="pl_unpin">Sabiti kaldır</string>
-    <string name="pl_regenerate">Yeniden üret</string>
-    <string name="pl_regenerating">Üretiliyor…</string>
     <string name="pl_format_csv_desc">Tabloyla uyumlu</string>
     <string name="pl_format_m3u_desc">Medya oynatıcı liste dosyası</string>
     <!-- Playlist detail -->
@@ -795,7 +790,6 @@
     <string name="pd_reorder_hint">Yeniden sıralamak için Özel sıraya geçin</string>
     <string name="playlist_rearrange_songs">Şarkıları yeniden sırala</string>
     <string name="playlist_rearrange_clear_search">Şarkıları yeniden sıralamak için aramayı temizleyin</string>
-    <string name="pd_building">Yeni liste hazırlanıyor…</string>
     <string name="pd_sort_custom">Özel sıra</string>
     <string name="pd_sort_date">Eklenme tarihi</string>
     <string name="pd_sort_name">Ad</string>
@@ -811,7 +805,6 @@
     <string name="pd_reorder_unlocked_cd">Yeniden sıralama açık</string>
     <string name="pd_pin_top">Başa sabitle</string>
     <string name="pd_unpin">Sabiti kaldır</string>
-    <string name="pd_regenerate_playlist">Listeyi yeniden üret</string>
     <string name="pd_sync_yt">YouTube Music’e eşitle</string>
     <string name="pd_syncing_yt">YouTube Music’e eşitleniyor</string>
     <string name="pd_delete_item">Listeyi sil</string>
@@ -880,52 +873,7 @@
     <string name="home_menu_cd">Menü</string>
     <string name="home_play">Çal</string>
     <string name="home_mix">Miks</string>
-    <!-- Generate -->
-    <string name="gen_mode_top">En Çok Dinlenenler</string>
-    <string name="gen_mode_top_desc">Tüm zamanların en çok çaldıklarınız</string>
-    <string name="gen_mode_recent">Son Dinlenenler</string>
-    <string name="gen_mode_recent_desc">Son zamanlarda dinledikleriniz</string>
-    <string name="gen_mode_song_radio">Şarkı Radyosu</string>
-    <string name="gen_mode_song_radio_desc">Herhangi bir şarkıdan YouTube Music radyosu</string>
-    <string name="gen_mode_sim_artists">Benzer Sanatçılar</string>
-    <string name="gen_mode_sim_artists_desc">Önce YouTube ile sanatçı keşfi</string>
-    <string name="gen_mode_tag">Etiket / Türe Göre</string>
-    <string name="gen_mode_tag_desc">Önce YouTube ile tür seçimleri</string>
-    <string name="gen_mode_mix">Mix’im</string>
-    <string name="gen_mode_mix_desc">Zevkiniz, mix’ler ve yerel favoriler</string>
-    <string name="gen_mode_reco">Önerim</string>
-    <string name="gen_mode_reco_desc">35 YouTube öncelikli keşif</string>
-    <string name="gen_mode_never">Hiç Dinlenmedi</string>
-    <string name="gen_mode_never_desc">Daha önce hiç dinlemediğiniz taze keşifler</string>
-    <string name="gen_mode_library">Kütüphanem</string>
-    <string name="gen_mode_library_desc">Geçmişinizdeki sesleri yeniden keşfedin</string>
-    <string name="gen_period_all">Tüm Zamanlar</string>
-    <string name="gen_period_12mo">12 Ay</string>
-    <string name="gen_period_6mo">6 Ay</string>
-    <string name="gen_period_3mo">3 Ay</string>
-    <string name="gen_period_1mo">1 Ay</string>
-    <string name="gen_period_7d">7 Gün</string>
-    <string name="gen_options">Seçenekler</string>
-    <string name="gen_hint_recent">En son scrobble’larınızı kullanır</string>
-    <string name="gen_hint_mix">En çok dinlenenler, son çalınanlar, derin kesimler ve hesapsız YouTube radyosu.</string>
-    <string name="gen_hint_reco">Hariç tuttuklarınıza saygılı %1$d çift motorlu parça</string>
-    <string name="gen_hint_never">Zevkinize özel taze keşifler; dinleme geçmişi, kütüphane ve beğeniler dahil daha önce duyduğunuz şarkılar kesinlikle hariç.</string>
-    <string name="gen_track_count">Parça sayısı: %1$d</string>
-    <string name="gen_track_count_fixed">Parça sayısı: %1$d (sabit)</string>
-    <string name="gen_build_radio">Şarkı Radyosu Kur</string>
-    <string name="gen_generate">Liste Üret</string>
-    <string name="gen_dismiss">Kapat</string>
-    <string name="gen_period_label">Zaman Aralığı</string>
-    <string name="gen_tag_label">Tür veya Etiket</string>
-    <string name="gen_tag_hint">örn. rock, lofi, caz…</string>
-    <string name="gen_seed_track">Tohum Şarkı</string>
-    <string name="gen_seed_track_desc">Herhangi bir şarkı seçin; hesapsız YouTube radyosu Last.fm benzerliğiyle harmanlanır.</string>
-    <string name="gen_track_name_hint">Şarkı adı…</string>
-    <string name="gen_search">Ara</string>
-    <string name="gen_seed_artist">Tohum Sanatçı</string>
-    <string name="gen_artist_name_hint">Sanatçı adı…</string>
-    <string name="gen_load_top_tracks">En İyilerimi Yükle</string>
-    <string name="gen_load_top_artists">En İyi Sanatçılarımı Yükle</string>
+    <string name="login_dismiss">Kapat</string>
     <!-- Search -->
     <string name="search_cd">Ara</string>
     <string name="search_clear_cd">Temizle</string>
@@ -1327,7 +1275,6 @@
     <string name="ge_beyond_top">En baskın türünüzün ötesinde</string>
     <string name="ge_strength_percent">%%%1$d</string>
     <string name="ge_updating">Türler güncelleniyor</string>
-    <string name="ge_tracks">Parçalarınız</string>
     <string name="ge_discover">Daha Fazla Keşfet</string>
     <string name="ge_no_tracks">Parça bulunamadı</string>
     <!-- Login -->
@@ -1374,7 +1321,6 @@
     <string name="lyshare_accessibility_line_selected">Seçildi, %1$d / %2$d. satır</string>
     <string name="lyshare_accessibility_line_unselected">%1$d / %2$d. satır</string>
     <!-- Remaining screen strings -->
-    <string name="gen_progress_title">Liste Üretiliyor</string>
     <string name="disc_error_title">Bir sorun oluştu</string>
     <string name="disc_empty_title">Henüz öneri yok</string>
     <string name="disc_empty_hint">Last.fm’de daha fazla müzik dinleyin, sonra yenilemek için aşağı çekin.</string>

@@ -10,13 +10,10 @@ import com.lastwave.app.data.music.HomeShelf
 import com.lastwave.app.data.music.HomeShelfItem
 import com.lastwave.app.data.music.InnerTubeMusicApi
 import com.lastwave.app.data.music.YouTubeMusicTrack
-import com.lastwave.app.data.music.YouTubeMusicEntity
-import com.lastwave.app.data.music.YouTubeMusicEntityKind
 import com.lastwave.app.data.music.YtMusicTasteSignals
 import com.lastwave.app.data.playlist.PlaylistRepository
 import com.lastwave.app.data.podcast.PodcastRepository
 import com.lastwave.app.data.repository.HomeRepository
-import com.lastwave.app.data.repository.HomeAlbum
 import com.lastwave.app.data.recommend.RecommendationRepository
 import com.lastwave.app.data.ytmusic.YtConnection
 import com.lastwave.app.data.ytmusic.YtMusicAuthManager
@@ -40,8 +37,7 @@ import org.robolectric.annotation.Config
 class PopularShowsFeedTest {
 
     private val innerTube: InnerTubeMusicApi = mockk(relaxed = true)
-    private val recommendationRepository: com.lastwave.app.data.recommend.RecommendationRepository =
-        mockk(relaxed = true)
+    private val recommendationRepository: RecommendationRepository = mockk(relaxed = true)
     private val homeRepository: HomeRepository = mockk(relaxed = true)
     private val tasteProfileProvider: TasteProfileProvider = mockk(relaxed = true)
     private val ytAuth: YtMusicAuthManager = mockk(relaxed = true)
@@ -155,7 +151,7 @@ class PopularShowsFeedTest {
         coEvery { innerTube.fetchTasteSignals(any(), any(), any()) } returns YtMusicTasteSignals(
             likedTracks = listOf(YouTubeMusicTrack("video", "Song", "Artist")),
         )
-        coEvery { recommendationRepository.relatedFor(any(), any(), any(), 30, any()) } coAnswers {
+        coEvery { recommendationRepository.relatedFor(any(), any(), any(), 30, any(), any(), any()) } coAnswers {
             try {
                 awaitCancellation()
             } finally {
@@ -165,40 +161,6 @@ class PopularShowsFeedTest {
 
         withTimeout(10_000) { createRepository().loadFeed("test_user") }
         assertThat(discoveryCancelled.isCompleted).isTrue()
-    }
-
-    @Test
-    fun albumSourcesLoadInParallel() = runBlocking {
-        val artistPageStarted = CompletableDeferred<Unit>()
-        val releaseArtistPage = CompletableDeferred<Unit>()
-        val albumSearchStarted = CompletableDeferred<Unit>()
-        coEvery { innerTube.fetchHomeSongs() } returns listOf(YouTubeMusicTrack("video", "Song", "Artist"))
-        coEvery { innerTube.searchArtists("Artist", any()) } returns listOf(
-            YouTubeMusicEntity(YouTubeMusicEntityKind.ARTIST, "Artist", browseId = "artist_id"),
-        )
-        coEvery { homeRepository.fetchTopAlbums(any(), any(), any()) } returns Result.success(
-            listOf(HomeAlbum("Album", "Artist")),
-        )
-        coEvery { innerTube.fetchArtistPage(any(), any(), any(), any()) } coAnswers {
-            artistPageStarted.complete(Unit)
-            releaseArtistPage.await()
-            null
-        }
-        coEvery { innerTube.searchAlbums(any(), any()) } coAnswers {
-            albumSearchStarted.complete(Unit)
-            emptyList()
-        }
-
-        val load = async { createRepository().loadFeed("test_user") }
-        try {
-            withTimeout(5_000) { artistPageStarted.await() }
-            withTimeout(5_000) { albumSearchStarted.await() }
-            assertThat(load.isCompleted).isFalse()
-        } finally {
-            releaseArtistPage.complete(Unit)
-        }
-        load.await()
-        Unit
     }
 
     @Test

@@ -46,8 +46,6 @@
     <string name="nav_feed">Flöde</string>
     <string name="nav_stats">Statistik</string>
     <string name="nav_playlists">Bibliotek</string>
-    <string name="nav_create_playlist">Skapa / Generera spellista</string>
-    <string name="nav_generator">Generator</string>
     <string name="update_available">Uppdatering tillgänglig</string>
     <string name="update">Uppdatera</string>
     <string name="dismiss_update">Avfärda uppdatering</string>
@@ -759,7 +757,6 @@
     <string name="pl_create_cd">Skapa anpassad spellista</string>
     <string name="pl_sort_cd">Sortera spellistor</string>
     <string name="pl_sort_label">Sortera</string>
-    <string name="pl_empty_hint">Huvud att Generera för att skapa din första blandning.</string>
     <string name="pl_pinned_cd">Klistrad</string>
     <string name="pl_yt_tracks">%1$d spår</string>
     <string name="pl_yt_connected">Anslutet konto</string>
@@ -768,8 +765,6 @@
     <string name="pl_options_cd">Alternativ för spellista</string>
     <string name="pl_pin">Fäst</string>
     <string name="pl_unpin">Unpin</string>
-    <string name="pl_regenerate">Regenerera</string>
-    <string name="pl_regenerating">Regenererar…</string>
     <string name="pl_format_csv_desc">Kalkylbladet kompatibelt</string>
     <string name="pl_format_m3u_desc">Mediaspelarens spellistfil</string>
     <!-- Playlist detail -->
@@ -795,7 +790,6 @@
     <string name="pd_reorder_hint">Växla till Anpassad ordning för att ordna om</string>
     <string name="playlist_rearrange_songs">Ordna om låtar</string>
     <string name="playlist_rearrange_clear_search">Rensa sökning för att ordna om låtar</string>
-    <string name="pd_building">Bygger en ny spellista…</string>
     <string name="pd_sort_custom">Anpassad beställning</string>
     <string name="pd_sort_date">Datum tillagd</string>
     <string name="pd_sort_name">Namn</string>
@@ -811,7 +805,6 @@
     <string name="pd_reorder_unlocked_cd">Ordna om upplåst</string>
     <string name="pd_pin_top">Fäst på toppen</string>
     <string name="pd_unpin">Lossa spellistan</string>
-    <string name="pd_regenerate_playlist">Återskapa spellista</string>
     <string name="pd_sync_yt">Synkronisera med YouTube Musik</string>
     <string name="pd_syncing_yt">Synkroniserar till YouTube Musik</string>
     <string name="pd_delete_item">Ta bort spellista</string>
@@ -880,52 +873,7 @@
     <string name="home_menu_cd">Meny</string>
     <string name="home_play">Spela</string>
     <string name="home_mix">Blanda</string>
-    <!-- Generate -->
-    <string name="gen_mode_top">Topp spår</string>
-    <string name="gen_mode_top_desc">Dina mest spelade låtar genom tiderna</string>
-    <string name="gen_mode_recent">Senaste spår</string>
-    <string name="gen_mode_recent_desc">Vad du har lyssnat på nyligen</string>
-    <string name="gen_mode_song_radio">Sång Radio</string>
-    <string name="gen_mode_song_radio_desc">YouTube Musikradio från vilken låt som helst</string>
-    <string name="gen_mode_sim_artists">Liknande artister</string>
-    <string name="gen_mode_sim_artists_desc">YouTube-första artist upptäckt</string>
-    <string name="gen_mode_tag">Efter tagg / genre</string>
-    <string name="gen_mode_tag_desc">YouTube-första genren plockar</string>
-    <string name="gen_mode_mix">Min mix</string>
-    <string name="gen_mode_mix_desc">Din smak, blandar &amp; lokala favoriter</string>
-    <string name="gen_mode_reco">Min rekommendation</string>
-    <string name="gen_mode_reco_desc">35 YouTube-första upptäckter</string>
-    <string name="gen_mode_never">Aldrig hört</string>
-    <string name="gen_mode_never_desc">Nya upptäckter som du aldrig har lyssnat på tidigare</string>
-    <string name="gen_mode_library">Mitt bibliotek</string>
-    <string name="gen_mode_library_desc">Återupptäck ljudet av ditt förflutna</string>
-    <string name="gen_period_all">Hela tiden</string>
-    <string name="gen_period_12mo">12 månader</string>
-    <string name="gen_period_6mo">6 månader</string>
-    <string name="gen_period_3mo">3 månader</string>
-    <string name="gen_period_1mo">1 månad</string>
-    <string name="gen_period_7d">7 dagar</string>
-    <string name="gen_options">Alternativ</string>
-    <string name="gen_hint_recent">Använder dina senaste scrobbles</string>
-    <string name="gen_hint_mix">Toppspår, senaste spelningar, djupa nedskärningar och kontolös YouTube-radio.</string>
-    <string name="gen_hint_reco">%1$d dual-motor spår, respektera dina undantag</string>
-    <string name="gen_hint_never">Nya upptäckter skräddarsydda efter din smak, strikt exklusive låtar du har hört tidigare genom att lyssna historia, bibliotek och liknande.</string>
-    <string name="gen_track_count">Antal spår: %1$d</string>
-    <string name="gen_track_count_fixed">Antal spår: %1$d (fast)</string>
-    <string name="gen_build_radio">Bygg låtradion</string>
-    <string name="gen_generate">Generera spellista</string>
-    <string name="gen_dismiss">Avfärda</string>
-    <string name="gen_period_label">Tidsperiod</string>
-    <string name="gen_tag_label">Genre eller tagg</string>
-    <string name="gen_tag_hint">t.ex. rock, lofi, jazz…</string>
-    <string name="gen_seed_track">Frö spår</string>
-    <string name="gen_seed_track_desc">Välj någon låt; dess kontolösa YouTube-radio blandas med Last.fm likhet.</string>
-    <string name="gen_track_name_hint">Spåra namn…</string>
-    <string name="gen_search">Sök</string>
-    <string name="gen_seed_artist">Seed Artist</string>
-    <string name="gen_artist_name_hint">Konstnärens namn…</string>
-    <string name="gen_load_top_tracks">Ladda mina översta spår</string>
-    <string name="gen_load_top_artists">Ladda mina toppartister</string>
+    <string name="login_dismiss">Avfärda</string>
     <!-- Search -->
     <string name="search_cd">Sök</string>
     <string name="search_clear_cd">Rensa</string>
@@ -1327,7 +1275,6 @@
     <string name="ge_beyond_top">Bortom din toppgenre</string>
     <string name="ge_strength_percent">%1$d%%</string>
     <string name="ge_updating">Uppdaterar genrer</string>
-    <string name="ge_tracks">Dina spår</string>
     <string name="ge_discover">Upptäck mer</string>
     <string name="ge_no_tracks">Inga spår hittades</string>
     <!-- Login -->
@@ -1374,7 +1321,6 @@
     <string name="lyshare_accessibility_line_selected">Vald, rad %1$d %2$d</string>
     <string name="lyshare_accessibility_line_unselected">Rad %1$d av %2$d</string>
     <!-- Remaining screen strings -->
-    <string name="gen_progress_title">Genererar spellista</string>
     <string name="disc_error_title">Något gick fel</string>
     <string name="disc_empty_title">Inga rekommendationer ännu</string>
     <string name="disc_empty_hint">Lyssna på mer musik på Last.fm, dra sedan för att uppdatera.</string>

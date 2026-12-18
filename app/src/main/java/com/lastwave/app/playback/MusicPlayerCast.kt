@@ -90,7 +90,6 @@ import com.lastwave.app.data.playlist.PlaylistRepository
 import com.lastwave.app.data.plugin.ModuleDrmFactory
 import com.lastwave.app.data.plugin.SegmentedDashBridge
 import com.lastwave.app.data.plugin.stableCacheKey
-import com.lastwave.app.data.recommend.RecommendationRepository
 import com.lastwave.app.data.ytmusic.YtMusicAuthManager
 import com.lastwave.app.playback.resolve.MetadataLog
 import com.lastwave.app.playback.resolve.PlaybackStartupLog
@@ -195,7 +194,7 @@ internal suspend fun MusicPlayer.initializeCastAsyncImpl(): Boolean {
 internal fun MusicPlayer.prepareForCast(): MusicPlayerState {
         onTransportAction()
         abandonMediaAudioFocus()
-        val snapshot = _state.value
+        val snapshot = withDeferredNextAdded(_state.value)
         pendingRestoredSession = null
         cancelPendingPlaybackResolution()
         queueEnrichmentJob?.cancel()
@@ -207,11 +206,30 @@ internal fun MusicPlayer.prepareForCast(): MusicPlayerState {
             player.stop()
             player.clearMediaItems()
         }
+        queuedNextIds.clear()
         if (snapshot.current != null) ensureForegroundService()
         musicHapticsController.setCastingOrAutoActive(true)
         // While casting, the volume UI shows/controls the cast device.
-        _state.update { it.copy(isCasting = true, appVolume = castVolume) }
+        _state.update { it.copy(isCasting = true, appVolume = castVolume, queue = snapshot.queue) }
         return snapshot
+    }
+
+/** "Play next" songs still waiting for the first song to load go into the queue handed to Cast. */
+internal fun MusicPlayer.withDeferredNextAdded(base: MusicPlayerState): MusicPlayerState {
+        if (deferredNextAdds.isEmpty()) return base
+        var queue = base.queue
+        deferredNextAdds.toList().forEach { add ->
+            val fresh = add.tracks.map { it.copy() }
+            val queued = queue.asSequence().drop((base.currentIndex + 1).coerceAtLeast(0))
+                .takeWhile { it in castQueuedNextEntries }.toList()
+            val skipped = if (add.behindQueued) queued.size else 0
+            val updated = queue.toMutableList()
+            updated.addAll((base.currentIndex + 1 + skipped).coerceIn(0, updated.size), fresh)
+            castQueuedNextEntries.addAll(fresh)
+            queue = updated
+        }
+        deferredNextAdds.clear()
+        return base.copy(queue = queue)
     }
 
 internal suspend fun MusicPlayer.resolveCastStream(track: PlayableTrack): ResolvedStream =

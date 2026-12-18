@@ -46,8 +46,6 @@
     <string name="nav_feed">फ़ीड</string>
     <string name="nav_stats">आँकड़े</string>
     <string name="nav_playlists">लाइब्रेरी</string>
-    <string name="nav_create_playlist">प्लेलिस्ट बनाएँ / जनरेट करें</string>
-    <string name="nav_generator">जेनरेटर</string>
     <string name="update_available">अपडेट उपलब्ध</string>
     <string name="update">अपडेट करें</string>
     <string name="dismiss_update">अपडेट हटाएँ</string>
@@ -759,7 +757,6 @@
     <string name="pl_create_cd">कस्टम प्लेलिस्ट बनाएं</string>
     <string name="pl_sort_cd">प्लेलिस्ट क्रमबद्ध करें</string>
     <string name="pl_sort_label">क्रमबद्ध करें</string>
-    <string name="pl_empty_hint">अपना पहला मिश्रण बनाने के लिए जनरेट पर जाएँ।</string>
     <string name="pl_pinned_cd">पिन किया गया</string>
     <string name="pl_yt_tracks">%1$d ट्रैक</string>
     <string name="pl_yt_connected">जुड़ा हुआ खाता</string>
@@ -768,8 +765,6 @@
     <string name="pl_options_cd">प्लेलिस्ट विकल्प</string>
     <string name="pl_pin">पिन</string>
     <string name="pl_unpin">अनपिन करें</string>
-    <string name="pl_regenerate">पुनर्जीवित करें</string>
-    <string name="pl_regenerating">पुनर्जीवित हो रहा है...</string>
     <string name="pl_format_csv_desc">स्प्रेडशीट-संगत</string>
     <string name="pl_format_m3u_desc">मीडिया-प्लेयर प्लेलिस्ट फ़ाइल</string>
     <!-- Playlist detail -->
@@ -795,7 +790,6 @@
     <string name="pd_reorder_hint">पुनर्व्यवस्थित करने के लिए कस्टम ऑर्डर पर स्विच करें</string>
     <string name="playlist_rearrange_songs">गानों का क्रम बदलें</string>
     <string name="playlist_rearrange_clear_search">गानों का क्रम बदलने के लिए खोज साफ़ करें</string>
-    <string name="pd_building">एक नई प्लेलिस्ट का निर्माण...</string>
     <string name="pd_sort_custom">कस्टम ऑर्डर</string>
     <string name="pd_sort_date">दिनांक जोड़ा गया</string>
     <string name="pd_sort_name">नाम</string>
@@ -811,7 +805,6 @@
     <string name="pd_reorder_unlocked_cd">पुन: व्यवस्थित करें अनलॉक किया गया</string>
     <string name="pd_pin_top">शीर्ष पर पिन करें</string>
     <string name="pd_unpin">प्लेलिस्ट अनपिन करें</string>
-    <string name="pd_regenerate_playlist">प्लेलिस्ट पुन: उत्पन्न करें</string>
     <string name="pd_sync_yt">YouTube Music से सिंक करें</string>
     <string name="pd_syncing_yt">YouTube Music से सिंक हो रहा है</string>
     <string name="pd_delete_item">प्लेलिस्ट हटाएँ</string>
@@ -880,52 +873,7 @@
     <string name="home_menu_cd">मेनू</string>
     <string name="home_play">खेलो</string>
     <string name="home_mix">मिश्रण</string>
-    <!-- Generate -->
-    <string name="gen_mode_top">शीर्ष ट्रैक</string>
-    <string name="gen_mode_top_desc">आपका अब तक का सबसे अधिक बजाया जाने वाला ट्रैक</string>
-    <string name="gen_mode_recent">हाल के ट्रैक</string>
-    <string name="gen_mode_recent_desc">आप हाल ही में क्या सुन रहे हैं</string>
-    <string name="gen_mode_song_radio">गीत रेडियो</string>
-    <string name="gen_mode_song_radio_desc">किसी भी गाने से YouTube Music रेडियो</string>
-    <string name="gen_mode_sim_artists">समान कलाकार</string>
-    <string name="gen_mode_sim_artists_desc">YouTube-प्रथम कलाकार खोज</string>
-    <string name="gen_mode_tag">टैग/शैली के अनुसार</string>
-    <string name="gen_mode_tag_desc">YouTube-प्रथम शैली चयन</string>
-    <string name="gen_mode_mix">मेरा मिश्रण</string>
-    <string name="gen_mode_mix_desc">आपका स्वाद, मिश्रण और स्थानीय पसंदीदा</string>
-    <string name="gen_mode_reco">मेरी सिफ़ारिश</string>
-    <string name="gen_mode_reco_desc">35 यूट्यूब-पहली खोजें</string>
-    <string name="gen_mode_never">कभी नहीं सुना</string>
-    <string name="gen_mode_never_desc">ताज़ा खोजें जिनके बारे में आपने पहले कभी नहीं सुना होगा</string>
-    <string name="gen_mode_library">मेरी लाइब्रेरी</string>
-    <string name="gen_mode_library_desc">अपने अतीत की आवाज़ों को फिर से खोजें</string>
-    <string name="gen_period_all">हर समय</string>
-    <string name="gen_period_12mo">12 महीने</string>
-    <string name="gen_period_6mo">6 महीने</string>
-    <string name="gen_period_3mo">3 महीने</string>
-    <string name="gen_period_1mo">1 महीना</string>
-    <string name="gen_period_7d">7 दिन</string>
-    <string name="gen_options">विकल्प</string>
-    <string name="gen_hint_recent">आपके सबसे हाल के स्क्रोबल्स का उपयोग करता है</string>
-    <string name="gen_hint_mix">शीर्ष ट्रैक, हालिया नाटक, डीप कट्स और अकाउंटलेस यूट्यूब रेडियो।</string>
-    <string name="gen_hint_reco">%1$d दोहरे इंजन ट्रैक, आपके बहिष्करण का सम्मान करते हुए</string>
-    <string name="gen_hint_never">आपके स्वाद के अनुरूप ताज़ा खोजें, सुनने के इतिहास, लाइब्रेरी और पसंद में आपके द्वारा पहले सुने गए गानों को सख्ती से छोड़कर।</string>
-    <string name="gen_track_count">ट्रैक गिनती: %1$d</string>
-    <string name="gen_track_count_fixed">ट्रैक गिनती: %1$d (निश्चित)</string>
-    <string name="gen_build_radio">गीत रेडियो बनाएँ</string>
-    <string name="gen_generate">प्लेलिस्ट बनाएं</string>
-    <string name="gen_dismiss">ख़ारिज करें</string>
-    <string name="gen_period_label">समय अवधि</string>
-    <string name="gen_tag_label">शैली या टैग</string>
-    <string name="gen_tag_hint">जैसे रॉक, लोफ़ी, जैज़...</string>
-    <string name="gen_seed_track">बीज ट्रैक</string>
-    <string name="gen_seed_track_desc">कोई भी गाना चुनें; इसका खाता रहित YouTube रेडियो Last.fm समानता के साथ मिश्रित है।</string>
-    <string name="gen_track_name_hint">ट्रैक का नाम…</string>
-    <string name="gen_search">खोजें</string>
-    <string name="gen_seed_artist">बीज कलाकार</string>
-    <string name="gen_artist_name_hint">कलाकार का नाम...</string>
-    <string name="gen_load_top_tracks">मेरे शीर्ष ट्रैक लोड करें</string>
-    <string name="gen_load_top_artists">मेरे शीर्ष कलाकारों को लोड करें</string>
+    <string name="login_dismiss">ख़ारिज करें</string>
     <!-- Search -->
     <string name="search_cd">खोजें</string>
     <string name="search_clear_cd">स्पष्ट</string>
@@ -1327,7 +1275,6 @@
     <string name="ge_beyond_top">आपकी शीर्ष शैली से परे</string>
     <string name="ge_strength_percent">%1$d%%</string>
     <string name="ge_updating">शैलियाँ अपडेट हो रही हैं</string>
-    <string name="ge_tracks">आपके ट्रैक</string>
     <string name="ge_discover">और अधिक खोजें</string>
     <string name="ge_no_tracks">कोई ट्रैक नहीं मिला</string>
     <!-- Login -->
@@ -1374,7 +1321,6 @@
     <string name="lyshare_accessibility_line_selected">चयनित, पंक्ति %1$d / %2$d</string>
     <string name="lyshare_accessibility_line_unselected">पंक्ति %1$d / %2$d</string>
     <!-- Remaining screen strings -->
-    <string name="gen_progress_title">प्लेलिस्ट जनरेट हो रही है</string>
     <string name="disc_error_title">कुछ गड़बड़ हो गई</string>
     <string name="disc_empty_title">अभी तक कोई सिफारिश नहीं</string>
     <string name="disc_empty_hint">Last.fm पर और संगीत सुनें, फिर रीफ़्रेश करने के लिए नीचे खींचें।</string>

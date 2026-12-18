@@ -49,6 +49,10 @@ internal fun GeneratedTrack.likedMarkers(): List<String> =
 fun GeneratedTrack.isLikedIn(likedKeys: Set<String>): Boolean =
     likedMarkers().any { it in likedKeys }
 
+/** The heart also needs the title|artist key of rows saved with a file path: [sameSongAs] matches on it. */
+private fun List<GeneratedTrack>.heartKeys(): Set<String> =
+    flatMapTo(mutableSetOf()) { it.likedMarkers() + it.key }
+
 /** Owns the built-in local Liked Songs playlist and the player's heart state. */
 @Singleton
 class LikedSongsManager @Inject constructor(
@@ -129,7 +133,7 @@ class LikedSongsManager @Inject constructor(
                     pendingHeartTaps++
                     heartTapGeneration++
                     val optimistic = if (liked) listOf(track) + saved.tracks.filterNot { it.sameSongAs(track) } else saved.tracks.filterNot { it.sameSongAs(track) }
-                    _likedTrackKeys.value = optimistic.flatMapTo(mutableSetOf()) { it.likedMarkers() }
+                    _likedTrackKeys.value = optimistic.heartKeys()
                 }
                 try {
                     writeLikedPlaylist(track, liked)
@@ -273,7 +277,7 @@ class LikedSongsManager @Inject constructor(
                 android.util.Log.w("LikedSongsManager", "Liked Songs refresh failed", error)
                 return
             }
-            liked?.tracks?.flatMapTo(mutableSetOf()) { it.likedMarkers() }.orEmpty()
+            liked?.tracks?.heartKeys().orEmpty()
         }
         synchronized(heartLock) {
             // A tap that started during this read owns the heart until its own

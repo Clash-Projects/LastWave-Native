@@ -46,8 +46,6 @@
     <string name="nav_feed">فید</string>
     <string name="nav_stats">آمار</string>
     <string name="nav_playlists">کتابخانه</string>
-    <string name="nav_create_playlist">ایجاد / تولید فهرست پخش</string>
-    <string name="nav_generator">تولیدکننده</string>
     <string name="update_available">به‌روزرسانی موجود است</string>
     <string name="update">به‌روزرسانی</string>
     <string name="dismiss_update">رد کردن به‌روزرسانی</string>
@@ -759,7 +757,6 @@
     <string name="pl_create_cd">لیست پخش سفارشی ایجاد کنید</string>
     <string name="pl_sort_cd">لیست های پخش را مرتب کنید</string>
     <string name="pl_sort_label">مرتب کردن</string>
-    <string name="pl_empty_hint">برای ایجاد اولین ترکیب خود به Generate بروید.</string>
     <string name="pl_pinned_cd">پین شده</string>
     <string name="pl_yt_tracks">آهنگ های %1$d</string>
     <string name="pl_yt_connected">حساب متصل</string>
@@ -768,8 +765,6 @@
     <string name="pl_options_cd">گزینه های لیست پخش</string>
     <string name="pl_pin">سنجاق</string>
     <string name="pl_unpin">پین را بردارید</string>
-    <string name="pl_regenerate">بازسازی کنید</string>
-    <string name="pl_regenerating">در حال بازسازی…</string>
     <string name="pl_format_csv_desc">سازگار با صفحه گسترده</string>
     <string name="pl_format_m3u_desc">فایل لیست پخش مدیا پلیر</string>
     <!-- Playlist detail -->
@@ -795,7 +790,6 @@
     <string name="pd_reorder_hint">برای تنظیم مجدد به سفارش سفارشی بروید</string>
     <string name="playlist_rearrange_songs">تنظیم مجدد آهنگ ها</string>
     <string name="playlist_rearrange_clear_search">جستجو را برای تنظیم مجدد آهنگ ها پاک کنید</string>
-    <string name="pd_building">ساخت یک لیست پخش جدید…</string>
     <string name="pd_sort_custom">سفارش سفارشی</string>
     <string name="pd_sort_date">تاریخ اضافه شدن</string>
     <string name="pd_sort_name">نام</string>
@@ -811,7 +805,6 @@
     <string name="pd_reorder_unlocked_cd">دوباره سفارش باز شد</string>
     <string name="pd_pin_top">سنجاق به بالا</string>
     <string name="pd_unpin">پین لیست پخش را بردارید</string>
-    <string name="pd_regenerate_playlist">بازسازی لیست پخش</string>
     <string name="pd_sync_yt">همگام سازی با YouTube Music</string>
     <string name="pd_syncing_yt">در حال همگام سازی با YouTube Music</string>
     <string name="pd_delete_item">حذف لیست پخش</string>
@@ -880,52 +873,7 @@
     <string name="home_menu_cd">منو</string>
     <string name="home_play">بازی کنید</string>
     <string name="home_mix">مخلوط کنید</string>
-    <!-- Generate -->
-    <string name="gen_mode_top">آهنگ های برتر</string>
-    <string name="gen_mode_top_desc">آهنگ های پخش شده شما در تمام دوران</string>
-    <string name="gen_mode_recent">آهنگ های اخیر</string>
-    <string name="gen_mode_recent_desc">چیزی که اخیراً به آن گوش می دهید</string>
-    <string name="gen_mode_song_radio">رادیو آهنگ</string>
-    <string name="gen_mode_song_radio_desc">رادیو YouTube Music از هر آهنگی</string>
-    <string name="gen_mode_sim_artists">هنرمندان مشابه</string>
-    <string name="gen_mode_sim_artists_desc">اولین کشف هنرمند در YouTube</string>
-    <string name="gen_mode_tag">بر اساس برچسب / ژانر</string>
-    <string name="gen_mode_tag_desc">انتخاب های ژانر اول یوتیوب</string>
-    <string name="gen_mode_mix">میکس من</string>
-    <string name="gen_mode_mix_desc">سلیقه شما، موارد مورد علاقه محلی &amp; را با هم ترکیب می کند</string>
-    <string name="gen_mode_reco">توصیه من</string>
-    <string name="gen_mode_reco_desc">35 اولین اکتشاف یوتیوب</string>
-    <string name="gen_mode_never">هرگز شنیده نشد</string>
-    <string name="gen_mode_never_desc">اکتشافات جدیدی که قبلاً هرگز به آنها گوش نداده اید</string>
-    <string name="gen_mode_library">کتابخانه من</string>
-    <string name="gen_mode_library_desc">صداهای گذشته خود را دوباره کشف کنید</string>
-    <string name="gen_period_all">همه زمان ها</string>
-    <string name="gen_period_12mo">12 ماه</string>
-    <string name="gen_period_6mo">6 ماه</string>
-    <string name="gen_period_3mo">3 ماه</string>
-    <string name="gen_period_1mo">1 ماه</string>
-    <string name="gen_period_7d">7 روز</string>
-    <string name="gen_options">گزینه ها</string>
-    <string name="gen_hint_recent">از جدیدترین اسکرابل های شما استفاده می کند</string>
-    <string name="gen_hint_mix">آهنگ‌های برتر، پخش‌های اخیر، برش‌های عمیق و رادیو یوتیوب بی‌حساب.</string>
-    <string name="gen_hint_reco">آهنگ های دو موتوره %1$d، با رعایت موارد حذفی شما</string>
-    <string name="gen_hint_never">اکتشافات جدید متناسب با سلیقه شما، آهنگ‌هایی را که قبلاً در تاریخچه گوش دادن، کتابخانه و موارد مورد پسند شنیده‌اید، به‌شدت مستثنی می‌کند.</string>
-    <string name="gen_track_count">تعداد آهنگ: %1$d</string>
-    <string name="gen_track_count_fixed">تعداد آهنگ: %1$d (ثابت)</string>
-    <string name="gen_build_radio">ساخت رادیو آهنگ</string>
-    <string name="gen_generate">ایجاد لیست پخش</string>
-    <string name="gen_dismiss">رد کردن</string>
-    <string name="gen_period_label">دوره زمانی</string>
-    <string name="gen_tag_label">ژانر یا برچسب</string>
-    <string name="gen_tag_hint">به عنوان مثال راک، لوفی، جاز…</string>
-    <string name="gen_seed_track">مسیر بذر</string>
-    <string name="gen_seed_track_desc">هر آهنگی را انتخاب کنید. رادیو یوتیوب بی حساب آن با شباهت Last.fm ترکیب شده است.</string>
-    <string name="gen_track_name_hint">نام آهنگ…</string>
-    <string name="gen_search">جستجو کنید</string>
-    <string name="gen_seed_artist">هنرمند بذر</string>
-    <string name="gen_artist_name_hint">نام هنرمند…</string>
-    <string name="gen_load_top_tracks">آهنگ های برتر من را بارگیری کنید</string>
-    <string name="gen_load_top_artists">هنرمندان برتر من را بارگیری کنید</string>
+    <string name="login_dismiss">رد کردن</string>
     <!-- Search -->
     <string name="search_cd">جستجو کنید</string>
     <string name="search_clear_cd">پاک کردن</string>
@@ -1327,7 +1275,6 @@
     <string name="ge_beyond_top">فراتر از ژانر برتر شما</string>
     <string name="ge_strength_percent">%1$d%%</string>
     <string name="ge_updating">به روز رسانی ژانرها</string>
-    <string name="ge_tracks">آهنگ های شما</string>
     <string name="ge_discover">بیشتر کشف کنید</string>
     <string name="ge_no_tracks">هیچ آهنگی پیدا نشد</string>
     <!-- Login -->
@@ -1374,7 +1321,6 @@
     <string name="lyshare_accessibility_line_selected">انتخاب شد، خط %1$d از %2$d</string>
     <string name="lyshare_accessibility_line_unselected">خط %1$d از %2$d</string>
     <!-- Remaining screen strings -->
-    <string name="gen_progress_title">ایجاد لیست پخش</string>
     <string name="disc_error_title">مشکلی پیش آمد</string>
     <string name="disc_empty_title">هنوز هیچ توصیه ای وجود ندارد</string>
     <string name="disc_empty_hint">به موسیقی بیشتری در Last.fm گوش دهید، سپس برای بازخوانی بکشید.</string>

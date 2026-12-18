@@ -119,6 +119,8 @@ class SettingsViewModel @Inject constructor(
     private val scrobblerPreferences: ScrobblerPreferences,
     private val extraScrobblerPreferences: ExtraScrobblerPreferences,
     private val listenBrainzHistoryImport: com.lastwave.app.data.scrobbler.ListenBrainzHistoryImport,
+    private val lastFmTransfer: com.lastwave.app.data.scrobbler.LastFmTransfer,
+    private val tasteProfileProvider: com.lastwave.app.data.generate.TasteProfileProvider,
     private val listenBrainzClient: ListenBrainzClient,
     private val libreFmClient: LibreFmClient,
     private val discordPresencePreferences: com.lastwave.app.presence.DiscordPresencePreferences,
@@ -484,7 +486,10 @@ class SettingsViewModel @Inject constructor(
     private val scrobblerActionJobs = mutableMapOf<ExtraService, Job>()
 
     fun connectListenBrainz(token: String, server: String) = runScrobblerAction(ExtraService.LISTENBRAINZ) {
-        listenBrainzClient.connect(token, server)
+        val error = listenBrainzClient.connect(token, server)
+        // Keep the whole history on the phone, so it outlives the account.
+        if (error == null) listenBrainzHistoryImport.start(extraScrobblerPreferences.current(ExtraService.LISTENBRAINZ))
+        error
     }
 
     fun connectLibreFm(user: String, password: String, server: String) = runScrobblerAction(ExtraService.LIBREFM) {
@@ -1184,10 +1189,13 @@ class SettingsViewModel @Inject constructor(
             discoverRepository.clearRecommendationExclusions()
             podcastProgressStore.clear()
             playlistRepository.clearAll()
-            listenBrainzHistoryImport.clear()
             runCatching { ytAuthManager.signOut() }
             // Screen-exit authentication can still be saving; reset must win that race.
             scrobblerActionJobs.values.toList().forEach { it.join() }
+            lastFmTransfer.cancelAndJoin()
+            listenBrainzHistoryImport.clear()
+            // After the history wipe, so a profile built from the old history is never cached again.
+            tasteProfileProvider.invalidate()
             ExtraService.entries.forEach { extraScrobblerPreferences.clear(it) }
             // Session last: clearing it navigates to login and can cancel this
             // scope, which used to interrupt the reset halfway through.
@@ -1385,6 +1393,10 @@ class SettingsViewModel @Inject constructor(
         }.getOrNull() ?: "unknown"
         sb.appendLine("app=${context.packageName} version=$versionName ($versionCode)")
         sb.appendLine("device=${android.os.Build.MANUFACTURER} ${android.os.Build.MODEL} sdk=${android.os.Build.VERSION.SDK_INT}")
+        sb.appendLine(
+            "backgroundRestricted=${com.lastwave.app.util.BatteryOptimizationHelper.isBackgroundRestricted(context)} " +
+                "batteryExempt=${com.lastwave.app.util.BatteryOptimizationHelper.isIgnoringBatteryOptimizations(context)}",
+        )
         val snapshot = runCatching { com.lastwave.app.widget.NowPlayingWidgetSnapshot.read(context) }.getOrNull()
         if (snapshot == null) {
             sb.appendLine("widgetSnapshot=<unreadable>")

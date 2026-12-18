@@ -46,8 +46,6 @@
     <string name="nav_feed">Lenta</string>
     <string name="nav_stats">Statistika</string>
     <string name="nav_playlists">Kutubxona</string>
-    <string name="nav_create_playlist">Pleylist yaratish / generatsiya qilish</string>
-    <string name="nav_generator">Generator</string>
     <string name="update_available">Yangilanish mavjud</string>
     <string name="update">Yangilash</string>
     <string name="dismiss_update">Yangilanishni yopish</string>
@@ -759,7 +757,6 @@
     <string name="pl_create_cd">Shaxsiy pleylist yarating</string>
     <string name="pl_sort_cd">Pleylistlarni saralash</string>
     <string name="pl_sort_label">Saralash</string>
-    <string name="pl_empty_hint">Birinchi miksni yaratish uchun Generate-ga o\'ting.</string>
     <string name="pl_pinned_cd">Qadalgan</string>
     <string name="pl_yt_tracks">%1$d treklari</string>
     <string name="pl_yt_connected">Ulangan hisob</string>
@@ -768,8 +765,6 @@
     <string name="pl_options_cd">Pleylist variantlari</string>
     <string name="pl_pin">Pin</string>
     <string name="pl_unpin">Yechish</string>
-    <string name="pl_regenerate">Qayta tiklash</string>
-    <string name="pl_regenerating">Qayta tiklanmoqda…</string>
     <string name="pl_format_csv_desc">Elektron jadvalga mos</string>
     <string name="pl_format_m3u_desc">Media-pleer pleylist fayli</string>
     <!-- Playlist detail -->
@@ -795,7 +790,6 @@
     <string name="pd_reorder_hint">Qayta tartibga solish uchun Maxsus tartibga o‘ting</string>
     <string name="playlist_rearrange_songs">Qo\'shiqlarni qayta tartiblang</string>
     <string name="playlist_rearrange_clear_search">Qo\'shiqlarni qayta tartiblash uchun qidiruvni tozalang</string>
-    <string name="pd_building">Yangi pleylist yaratilmoqda…</string>
     <string name="pd_sort_custom">Maxsus buyurtma</string>
     <string name="pd_sort_date">Qo\'shilgan sana</string>
     <string name="pd_sort_name">Ism</string>
@@ -811,7 +805,6 @@
     <string name="pd_reorder_unlocked_cd">Qayta tartiblash qulfdan chiqarildi</string>
     <string name="pd_pin_top">Yuqoriga mahkamlang</string>
     <string name="pd_unpin">Pleylistni olib tashlash</string>
-    <string name="pd_regenerate_playlist">Pleylistni qayta tiklash</string>
     <string name="pd_sync_yt">YouTube Music bilan sinxronlash</string>
     <string name="pd_syncing_yt">YouTube Music bilan sinxronlanmoqda</string>
     <string name="pd_delete_item">Pleylistni oʻchirish</string>
@@ -880,52 +873,7 @@
     <string name="home_menu_cd">Menyu</string>
     <string name="home_play">O\'ynang</string>
     <string name="home_mix">Aralashtiring</string>
-    <!-- Generate -->
-    <string name="gen_mode_top">Eng yaxshi treklar</string>
-    <string name="gen_mode_top_desc">Barcha vaqtlardagi eng koʻp ijro etilgan treklaringiz</string>
-    <string name="gen_mode_recent">Oxirgi treklar</string>
-    <string name="gen_mode_recent_desc">So\'nggi paytlarda tinglayotgan narsangiz</string>
-    <string name="gen_mode_song_radio">Qo\'shiq radio</string>
-    <string name="gen_mode_song_radio_desc">YouTube Music radiosi har qanday qo\'shiqdan</string>
-    <string name="gen_mode_sim_artists">O\'xshash rassomlar</string>
-    <string name="gen_mode_sim_artists_desc">YouTube - birinchi rassom kashfiyoti</string>
-    <string name="gen_mode_tag">Teg/janr bo\'yicha</string>
-    <string name="gen_mode_tag_desc">YouTube-ning birinchi janrlari</string>
-    <string name="gen_mode_mix">Mening aralashmasim</string>
-    <string name="gen_mode_mix_desc">Sizning didingiz, &amp; mahalliy sevimlilarini aralashtiradi</string>
-    <string name="gen_mode_reco">Mening tavsiyam</string>
-    <string name="gen_mode_reco_desc">35 ta YouTube-ning birinchi kashfiyoti</string>
-    <string name="gen_mode_never">Hech qachon eshitmagan</string>
-    <string name="gen_mode_never_desc">Siz ilgari hech qachon tinglamagan yangi kashfiyotlar</string>
-    <string name="gen_mode_library">Mening kutubxonam</string>
-    <string name="gen_mode_library_desc">O\'tmishdagi tovushlarni qayta kashf eting</string>
-    <string name="gen_period_all">Hamma vaqt</string>
-    <string name="gen_period_12mo">12 oy</string>
-    <string name="gen_period_6mo">6 oy</string>
-    <string name="gen_period_3mo">3 oy</string>
-    <string name="gen_period_1mo">1 oy</string>
-    <string name="gen_period_7d">7 kun</string>
-    <string name="gen_options">Variantlar</string>
-    <string name="gen_hint_recent">Oxirgi skrobblelaringizdan foydalanadi</string>
-    <string name="gen_hint_mix">Eng sara treklar, so‘nggi ijrolar, chuqur parchalar va hisobsiz YouTube radiosi.</string>
-    <string name="gen_hint_reco">%1$d ikki dvigatelli treklar, istisnolaringizni hisobga olgan holda</string>
-    <string name="gen_hint_never">Tinglash tarixi, kutubxona va yoqtirishlar boʻyicha ilgari eshitgan qoʻshiqlar bundan mustasno, didingizga moslashtirilgan yangi kashfiyotlar.</string>
-    <string name="gen_track_count">Trek soni: %1$d</string>
-    <string name="gen_track_count_fixed">Trek soni: %1$d (qattiq)</string>
-    <string name="gen_build_radio">Song Radio yaratish</string>
-    <string name="gen_generate">Pleylist yaratish</string>
-    <string name="gen_dismiss">Rad etish</string>
-    <string name="gen_period_label">Vaqt davri</string>
-    <string name="gen_tag_label">Janr yoki teg</string>
-    <string name="gen_tag_hint">masalan. rok, lofi, jazz...</string>
-    <string name="gen_seed_track">Seed Track</string>
-    <string name="gen_seed_track_desc">Har qanday qo\'shiqni tanlang; uning hisobsiz YouTube radiosi Last.fm o\'xshashligi bilan birlashtirilgan.</string>
-    <string name="gen_track_name_hint">Trek nomi…</string>
-    <string name="gen_search">Qidiruv</string>
-    <string name="gen_seed_artist">Urug\' rassomi</string>
-    <string name="gen_artist_name_hint">Rassom nomi…</string>
-    <string name="gen_load_top_tracks">Mening eng yaxshi treklarimni yuklash</string>
-    <string name="gen_load_top_artists">Mening eng yaxshi ijrochilarimni yuklash</string>
+    <string name="login_dismiss">Rad etish</string>
     <!-- Search -->
     <string name="search_cd">Qidiruv</string>
     <string name="search_clear_cd">Toza</string>
@@ -1327,7 +1275,6 @@
     <string name="ge_beyond_top">Yuqori janringizdan tashqari</string>
     <string name="ge_strength_percent">%1$d%%</string>
     <string name="ge_updating">Janrlarni yangilash</string>
-    <string name="ge_tracks">Sizning treklaringiz</string>
     <string name="ge_discover">Ko\'proq kashf qiling</string>
     <string name="ge_no_tracks">Hech qanday trek topilmadi</string>
     <!-- Login -->
@@ -1374,7 +1321,6 @@
     <string name="lyshare_accessibility_line_selected">%2$dning %1$d qatori tanlandi</string>
     <string name="lyshare_accessibility_line_unselected">%2$dning %1$d qatori</string>
     <!-- Remaining screen strings -->
-    <string name="gen_progress_title">Pleylist yaratilmoqda</string>
     <string name="disc_error_title">Nimadir xato ketdi</string>
     <string name="disc_empty_title">Hali tavsiyalar yo\'q</string>
     <string name="disc_empty_hint">Last.fm da koʻproq musiqa tinglang, soʻng yangilash uchun torting.</string>
