@@ -147,11 +147,7 @@ class LogWriter(
         // instead of a separate formatted copy and flush for every record.
         // A full disk or a vanished log directory must cost this batch, not the process:
         // an IOException here used to kill the writer thread and crash the app.
-        try {
-            store.append(batch) { lines -> tail.add(lines.first()) }
-        } catch (_: IOException) {
-            store.abandon()
-        }
+        appendQuietly(batch) { lines -> tail.add(lines.first()) }
         reportDropsIfAny()
         return batch.size == BATCH_SIZE
     }
@@ -171,6 +167,15 @@ class LogWriter(
             message = "Dropped $dropped log record(s) under load; the log is incomplete",
         )
         formatter.lines(notice).first().let { tail.add(it) }
-        store.append(listOf(notice))
+        appendQuietly(listOf(notice))
+    }
+
+    /** A failed write costs these records, never the writer thread. */
+    private fun appendQuietly(records: List<LogRecord>, onLines: (List<String>) -> Unit = {}) {
+        try {
+            store.append(records, onLines)
+        } catch (_: IOException) {
+            store.abandon()
+        }
     }
 }

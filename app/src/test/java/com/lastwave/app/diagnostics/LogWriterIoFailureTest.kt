@@ -26,4 +26,15 @@ class LogWriterIoFailureTest {
 
         writer.flush()
     }
+
+    @Test
+    fun `an unwritable log directory also survives the dropped-records notice`() {
+        val blocked = temp.newFile("logs")
+        val queue = LogQueue(capacity = 1)
+        val writer = LogWriter(LogStore(blocked), queue, LogTail())
+        queue.offer(record("kept"))
+        queue.offer(record("dropped"))
+
+        writer.flush()
+    }
 }

@@ -76,6 +76,9 @@ class LocalOfflineRepository @Inject constructor(
         }
     }
 
+    /** Returns once the initial disk load has finished. */
+    internal suspend fun awaitLoaded() = mutex.withLock { }
+
     fun isLiked(url: String?): Boolean {
         val norm = url?.let(::normalizeUrl)?.takeIf { it.isNotBlank() } ?: return false
         return norm in _likedUrls.value
