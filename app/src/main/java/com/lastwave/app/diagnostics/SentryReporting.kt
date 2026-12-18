@@ -26,6 +26,8 @@ object SentryReporting {
 
     fun start(context: Context) {
         if (!isEnabled(context) || BuildConfig.SENTRY_DSN.isBlank() || Sentry.isEnabled()) return
+        // Repackaged copies keep our DSN but run under another package id; their crashes aren't ours.
+        if (context.packageName != BuildConfig.APPLICATION_ID) return
         SentryAndroid.init(context.applicationContext) { options ->
             options.dsn = BuildConfig.SENTRY_DSN
             options.environment = if (BuildConfig.DEBUG) "debug" else "production"
