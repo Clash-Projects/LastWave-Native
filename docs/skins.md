@@ -22,6 +22,7 @@ Numbers are clamped to the ranges below and unknown keys are ignored.
       "light": { "background": "#F4FFF4", "ink": "#0B1F0B" }
     },
     "corners": "square",
+    "outline": 1,
     "cornerScale": 1,
     "font": "fonts/mono.ttf",
     "glass": false,
@@ -48,8 +49,9 @@ Numbers are clamped to the ranges below and unknown keys are ignored.
 | Key | Values |
 |---|---|
 | `colors` | Shared keys apply to both modes; `dark` / `light` override them. Roles: `background`, `surface`, `container`, `ink` (text and icons), `muted` (secondary text), `accent`, `onAccent`, `line`, `error`. Colours are `#RGB`, `#RRGGBB` or `#AARRGGBB`. |
-| `corners` | `default`, `square` or `round` |
-| `cornerScale` | `0`–`2`, multiplies every Material corner |
+| `corners` | `default`, `square` or `round`: every rounded corner in the app, pills and circles included (`square` flattens them) |
+| `cornerScale` | `0`–`2`, multiplies every corner radius |
+| `outline` | `0`–`4` dp: cards lose their fill and get a line this wide in the `line` colour |
 | `font` | a `.ttf` / `.otf` in the zip, used for all text |
 | `glass` | `false` turns liquid glass off while the skin is on |
 | `screenShader` | an AGSL pass over the whole app (Android 13+) |

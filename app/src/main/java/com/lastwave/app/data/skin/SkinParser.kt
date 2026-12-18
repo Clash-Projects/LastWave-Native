@@ -74,6 +74,7 @@ object SkinParser {
             },
             cornerScale = o.float("cornerScale")?.coerceIn(0f, 2f) ?: 1f,
             font = o.path("font"),
+            outline = o.float("outline")?.coerceIn(0f, 4f) ?: 0f,
             glass = o.bool("glass") ?: true,
             screenShader = shader(o["screenShader"]),
         )

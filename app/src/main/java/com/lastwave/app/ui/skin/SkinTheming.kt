@@ -17,7 +17,6 @@ import androidx.compose.ui.unit.dp
 import com.lastwave.app.data.skin.Skin
 import com.lastwave.app.data.skin.SkinColor
 import com.lastwave.app.data.skin.SkinColors
-import com.lastwave.app.data.skin.SkinCorners
 import com.lastwave.app.data.skin.SkinTheme
 import com.lastwave.app.ui.theme.LastWaveShapes
 
@@ -27,8 +26,8 @@ val LocalSkin = staticCompositionLocalOf<Skin?> { null }
 fun SkinColor.toColor() = Color(argb.toInt())
 
 /** The scheme with the skin's colours laid over it; roles the skin leaves out keep the scheme's own. */
-fun ColorScheme.withSkin(colors: SkinColors): ColorScheme {
-    if (colors.isEmpty) return this
+fun ColorScheme.withSkin(colors: SkinColors, outline: Boolean = false): ColorScheme {
+    if (colors.isEmpty) return if (outline) unfilled() else this
     val background = colors.background?.toColor() ?: this.background
     val surface = colors.surface?.toColor() ?: colors.background?.toColor() ?: this.surface
     val container = colors.container?.toColor() ?: colors.surface?.toColor()?.let { lerp(it, inkOn(it), 0.06f) }
@@ -60,8 +59,18 @@ fun ColorScheme.withSkin(colors: SkinColors): ColorScheme {
         outline = line,
         outlineVariant = colors.line?.toColor()?.copy(alpha = 0.5f) ?: colors.ink?.toColor()?.copy(alpha = 0.15f) ?: outlineVariant,
         error = colors.error?.toColor() ?: error,
-    )
+    ).let { if (outline) it.unfilled() else it }
 }
+
+// Outline skins draw cards as lines, so every container fill drops to the plain surface.
+private fun ColorScheme.unfilled() = copy(
+    surfaceVariant = surface,
+    surfaceContainerLowest = surface,
+    surfaceContainerLow = surface,
+    surfaceContainer = surface,
+    surfaceContainerHigh = surface,
+    surfaceContainerHighest = surface,
+)
 
 private fun inkOn(color: Color) = if (color.luminance() > 0.5f) Color.Black else Color.White
 
@@ -70,11 +79,7 @@ fun SkinColors.wantsDarkBarIcons(): Boolean? = background?.toColor()?.let { it.l
 
 /** Material corner radii for the skin, from LastWave's own 8/12/18/24/30 scale. */
 fun SkinTheme.shapes(): Shapes {
-    val scale = cornerScale * when (corners) {
-        SkinCorners.SQUARE -> 0f
-        SkinCorners.ROUND -> 1.5f
-        SkinCorners.DEFAULT -> 1f
-    }
+    val scale = cornerFactor()
     if (scale == 1f) return LastWaveShapes
     fun r(base: Float) = RoundedCornerShape((base * scale).dp)
     return Shapes(extraSmall = r(8f), small = r(12f), medium = r(18f), large = r(24f), extraLarge = r(30f))

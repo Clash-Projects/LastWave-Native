@@ -29,6 +29,11 @@ import androidx.core.view.WindowCompat
 import com.lastwave.app.data.repository.ThemeUiState
 import com.lastwave.app.data.skin.Skin
 import com.lastwave.app.ui.skin.LocalSkin
+import com.lastwave.app.ui.skin.LocalSkinOutline
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.ui.unit.dp
+import com.lastwave.app.ui.skin.SkinShapes
+import com.lastwave.app.ui.skin.cornerFactor
 import com.lastwave.app.ui.skin.rememberSkinShader
 import com.lastwave.app.ui.skin.rememberSkinFont
 import com.lastwave.app.ui.skin.shapes
@@ -76,10 +81,15 @@ fun LastWaveTheme(
     // and froze the full player opening on a new song for ~0.5 s.
     val baseColorScheme = if (isDark) themeState.darkColorScheme else themeState.lightColorScheme
     val skinColors = skin?.theme?.let { if (isDark) it.dark else it.light }
-    val activeColorScheme = remember(baseColorScheme, skinColors) {
-        skinColors?.let(baseColorScheme::withSkin) ?: baseColorScheme
+    val skinOutline = skin?.theme?.outline ?: 0f
+    val activeColorScheme = remember(baseColorScheme, skinColors, skinOutline) {
+        skinColors?.let { baseColorScheme.withSkin(it, outline = skinOutline > 0f) } ?: baseColorScheme
+    }
+    val cardOutline = remember(skinOutline, activeColorScheme.outline) {
+        if (skinOutline > 0f) BorderStroke(skinOutline.dp, activeColorScheme.outline) else null
     }
     val skinFont = rememberSkinFont(skin, skin?.theme?.font)
+    SkinShapes.factor = skin?.theme?.cornerFactor() ?: 1f
 
     // A screen that paints its own surface (the full player) can state what its bar
     // icons need; this theme is still the one place that writes the window, so a
@@ -154,6 +164,7 @@ fun LastWaveTheme(
                 LocalUseBoldFont provides themeState.useBoldFont,
                 LocalIsDarkTheme provides isDark,
                 LocalSkin provides skin,
+                LocalSkinOutline provides cardOutline,
             ) {
                 content()
             }

@@ -60,6 +60,8 @@ data class SkinTheme(
     /** Multiplies every Material corner radius; 1 keeps them. */
     val cornerScale: Float = 1f,
     val font: String? = null,
+    /** Cards drawn as a line this wide (dp) in the skin's line colour instead of filled; 0 keeps fills. */
+    val outline: Float = 0f,
     /** False turns liquid glass off while the skin is on. */
     val glass: Boolean = true,
     /** Full-screen AGSL pass over the whole app (Android 13+). */
