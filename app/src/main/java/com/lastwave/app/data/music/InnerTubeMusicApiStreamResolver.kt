@@ -1209,12 +1209,8 @@ internal fun InnerTubeMusicApi.pruneStreamCache() {
     }
 
 internal suspend fun InnerTubeMusicApi.preWarmPlaybackImpl() {
-        val config = runCatching { getWebConfig() }.getOrNull()
-        val visitor = config?.visitorData?.takeIf { isValidVisitorData(it) } ?: FALLBACK_TOKEN_SESSION
-        // BotGuard builds its WebView on the main thread (~85 ms on the OnePlus Pad);
-        // started 0.8 s after launch it landed in the feed's first frames.
-        delay(BOTGUARD_PREWARM_DELAY_MS)
-        runCatching { BotGuardTokenGenerator.preWarm(visitor) }
+        // Only warm visitorData/web config on IO; initializing WebView on cold start
+        // triggered Chromium init ANRs (LASTWAVE-ANDROID-109 / LASTWAVE-ANDROID-1ME).
+        // BotGuardTokenGenerator.mintToken() creates the WebView lazily when needed.
+        runCatching { getWebConfig() }
     }
-
-private const val BOTGUARD_PREWARM_DELAY_MS = 6_000L
