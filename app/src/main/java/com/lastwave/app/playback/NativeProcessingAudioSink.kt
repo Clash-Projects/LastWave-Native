@@ -522,6 +522,7 @@ class NativeProcessingAudioSink(
             mixerIgnoresVolume = false
             usbOutput?.setFormat(null)
             Log.w(TAG, "Bit-Perfect direct configure failed", error)
+            PlaybackDiagnostics.event("AudioSink", "Bit-Perfect direct configure failed: ${error.javaClass.simpleName}: ${error.message}")
             false
         } catch (error: LinkageError) {
             directOutputEncoding = 0
@@ -1135,6 +1136,7 @@ class NativeProcessingAudioSink(
             true
         } catch (fallbackError: Exception) {
             Log.e(TAG, "Direct PCM16 fallback configuration failed", fallbackError)
+            PlaybackDiagnostics.event("AudioSink", "Direct PCM16 fallback failed: ${fallbackError.javaClass.simpleName}: ${fallbackError.message}")
             false
         } catch (fallbackError: LinkageError) {
             Log.e(TAG, "Direct PCM16 fallback linkage failed", fallbackError)
@@ -2368,6 +2370,7 @@ class NativeProcessingAudioSink(
             true
         } catch (fallbackError: Exception) {
             Log.w(TAG, "Processed PCM16 recovery failed", fallbackError)
+            PlaybackDiagnostics.event("AudioSink", "Processed PCM16 recovery failed: ${fallbackError.javaClass.simpleName}: ${fallbackError.message}")
             false
         } catch (fallbackError: LinkageError) {
             Log.w(TAG, "Processed PCM16 recovery linkage failed", fallbackError)
@@ -2399,6 +2402,7 @@ class NativeProcessingAudioSink(
             true
         } catch (fallbackError: Exception) {
             Log.e(TAG, "PCM16 fallback configuration failed", fallbackError)
+            PlaybackDiagnostics.event("AudioSink", "PCM16 fallback failed: ${fallbackError.javaClass.simpleName}: ${fallbackError.message}")
             false
         } catch (fallbackError: LinkageError) {
             Log.e(TAG, "PCM16 fallback linkage failed", fallbackError)
