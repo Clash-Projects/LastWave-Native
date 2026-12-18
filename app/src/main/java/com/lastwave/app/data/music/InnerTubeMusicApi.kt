@@ -2962,6 +2962,10 @@ class InnerTubeMusicApi @Inject constructor(
                 }
 
                 override fun onResponse(call: okhttp3.Call, response: okhttp3.Response) {
+                    if (!continuation.isActive) {
+                        runCatching { response.close() }
+                        return
+                    }
                     continuation.resumeWith(runCatching { response.use(read) })
                 }
             })
