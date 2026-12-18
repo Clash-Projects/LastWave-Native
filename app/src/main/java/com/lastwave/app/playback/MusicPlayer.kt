@@ -3267,6 +3267,7 @@ class MusicPlayer @Inject constructor(
                     resetRenderWatchdog()
                     player.prepare()
                     if (playWhenReady) player.play() else player.pause()
+                    flushDeferredNextAdds()
                     enrichUpcomingQueue(effectiveIndex)
                     resolved?.let { stream ->
                         if (!stream.isLossless && stream.audioCodec != "DOLBY ATMOS") {
@@ -3328,6 +3329,7 @@ class MusicPlayer @Inject constructor(
                             player.repeatMode = _state.value.repeatMode
                             player.prepare()
                             if (playWhenReady) player.play() else player.pause()
+                            flushDeferredNextAdds()
                             enrichUpcomingQueue(effectiveIndex)
                             if (endlessDiscover) {
                                 appendMissingDiscoverTracks(discoverRepository.getCachedFeed().map(GeneratedTrack::toPlayableTrack))
@@ -3431,9 +3433,21 @@ class MusicPlayer @Inject constructor(
     internal val castQueuedNextEntries: MutableSet<PlayableTrack> =
         java.util.Collections.synchronizedSet(java.util.Collections.newSetFromMap(java.util.IdentityHashMap()))
 
+    /** "Play next" requests made while the first song is still resolving; applied once its items are in the player. */
+    private class DeferredNext(val tracks: List<PlayableTrack>, val behindQueued: Boolean)
+    private val deferredNextAdds = ArrayList<DeferredNext>()
+
     internal fun clearManualQueueState() {
         queuedNextIds.clear()
         castQueuedNextEntries.clear()
+        deferredNextAdds.clear()
+    }
+
+    private fun flushDeferredNextAdds() {
+        if (deferredNextAdds.isEmpty()) return
+        val adds = deferredNextAdds.toList()
+        deferredNextAdds.clear()
+        adds.forEach { insertNext(it.tracks, it.behindQueued) }
     }
 
     private fun insertNext(tracks: List<PlayableTrack>, behindQueued: Boolean) = onMain {
@@ -3454,6 +3468,12 @@ class MusicPlayer @Inject constructor(
                 snapshot.copy(queue = queue)
             }
             persistPlaybackSession()
+            return@onMain
+        }
+        // The song is still resolving, so the player holds nothing yet: adding now would start the new song
+        // (even after a pause) and the arriving first song would wipe it.
+        if (shouldDeferQueueInsert(isCasting, player.mediaItemCount, playRequest?.isActive == true)) {
+            deferredNextAdds.add(DeferredNext(fresh, behindQueued))
             return@onMain
         }
         val wasEnded = player.playbackState == Player.STATE_ENDED
@@ -4667,7 +4687,7 @@ class MusicPlayer @Inject constructor(
         queueEnrichmentJob?.cancel()
         disableDiscoverQueue()
         disableRadioQueue()
-        if (clearSession) clearManualQueueState() else queuedNextIds.clear()
+        if (clearSession) clearManualQueueState() else { queuedNextIds.clear(); deferredNextAdds.clear() }
         unavailableSkipJob?.cancel()
         sleepTimerDeadlineMs = null
         sleepTimerStep = 0
@@ -10269,6 +10289,10 @@ internal fun com.lastwave.app.playback.resolve.StreamCache.toPlayerStream(): Mus
         sourceName = "YouTube Music",
     )
 }
+
+/** True while a song is being resolved: the player has no items yet, so a queue insert must wait for them. */
+internal fun shouldDeferQueueInsert(isCasting: Boolean, mediaItemCount: Int, playRequestActive: Boolean): Boolean =
+    !isCasting && mediaItemCount == 0 && playRequestActive
 
 internal fun PlayableTrack.mediaIdKey(): String = when {
     !playbackUrl.isNullOrBlank() -> "local:${playbackUrl}"
