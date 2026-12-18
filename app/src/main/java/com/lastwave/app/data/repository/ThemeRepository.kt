@@ -78,7 +78,6 @@ class ThemeRepository @Inject constructor(
     private val settingsPreferences: SettingsPreferences,
     private val paletteExtractor: NowPlayingPaletteExtractor,
     private val artworkRepository: ArtworkRepository,
-    private val homeRepository: HomeRepository,
     private val applicationScope: CoroutineScope,
 ) {
     /** Hex captured from the device wallpaper, when accentMode == DYNAMIC and
@@ -386,28 +385,7 @@ class ThemeRepository @Inject constructor(
     suspend fun setHideNavTabs(enabled: Boolean) = themePreferences.setHideNavTabs(enabled)
     suspend fun setUiHaptics(enabled: Boolean) = themePreferences.setUiHaptics(enabled)
 
-    /** Turning this on used to just flip the DataStore flag and wait for
-     *  Home's own poll loop to eventually call updateNowPlayingArtwork() —
-     *  if the user was sitting on Settings (as anyone testing the toggle
-     *  would be) that could mean no visible change until they next visited
-     *  Home. Now enabling it also fetches the current now-playing status
-     *  directly, so the accent updates right away wherever the toggle was
-     *  flipped from, same as Home's own poll cycle would produce. */
-    suspend fun setDynamicNowPlaying(enabled: Boolean) {
-        settingsPreferences.setDynamicNowPlaying(enabled)
-        if (enabled) refreshNowPlayingImmediately()
-    }
-
-    private suspend fun refreshNowPlayingImmediately() {
-        try {
-            val page = homeRepository.fetchRecentTracks(page = 1, limit = 1).getOrNull()
-            val track = page?.nowPlaying
-            updateNowPlayingArtwork(track?.name, track?.artist?.displayName)
-        } catch (e: Exception) {
-            // Best-effort only — the regular Home poll loop will catch up
-            // once the user visits Home, same as before this method existed.
-        }
-    }
+    suspend fun setDynamicNowPlaying(enabled: Boolean) = settingsPreferences.setDynamicNowPlaying(enabled)
 
     fun refreshWallpaperAccent() {
         dynamicHex.value = getSystemWallpaperColorHex()
