@@ -338,6 +338,16 @@ class MusicPlayer @Inject constructor(
     @Volatile internal var sessionRestoreGeneration = 0L
     @Volatile internal var persistenceGeneration = 0L
     internal val playbackPersistenceLock = Any()
+    // Declared above init so restorePlaybackSessionAsync() cannot call clearManualQueueState()
+    // while these fields are still uninitialized on the JVM.
+    /** Unique ids of upcoming entries the user queued by hand; they sit right after the current song. */
+    private val nextManualQueueId = AtomicLong(1L)
+    internal val queuedNextIds: MutableSet<Long> = ConcurrentHashMap.newKeySet()
+    internal val castQueuedNextEntries: MutableSet<PlayableTrack> =
+        java.util.Collections.synchronizedSet(java.util.Collections.newSetFromMap(java.util.IdentityHashMap()))
+    /** "Play next" requests made while the first song is still resolving; applied once its items are in the player. */
+    internal class DeferredNext(val tracks: List<PlayableTrack>, val behindQueued: Boolean)
+    internal val deferredNextAdds = ArrayList<DeferredNext>()
     private var ticker: Job? = null
     internal var playRequest: Job? = null
     @Volatile private var pausedResolutionMediaId: String? = null
@@ -3426,16 +3436,6 @@ class MusicPlayer @Inject constructor(
 
     /** Plays [track] after the current song and after songs already queued this way, like Spotify's queue. */
     fun queueAfterCurrent(track: PlayableTrack) = insertNext(listOf(track), behindQueued = true)
-
-    /** Unique ids of upcoming entries the user queued by hand; they sit right after the current song. */
-    private val nextManualQueueId = AtomicLong(1L)
-    internal val queuedNextIds: MutableSet<Long> = ConcurrentHashMap.newKeySet()
-    internal val castQueuedNextEntries: MutableSet<PlayableTrack> =
-        java.util.Collections.synchronizedSet(java.util.Collections.newSetFromMap(java.util.IdentityHashMap()))
-
-    /** "Play next" requests made while the first song is still resolving; applied once its items are in the player. */
-    internal class DeferredNext(val tracks: List<PlayableTrack>, val behindQueued: Boolean)
-    internal val deferredNextAdds = ArrayList<DeferredNext>()
 
     internal fun clearManualQueueState() {
         queuedNextIds.clear()
