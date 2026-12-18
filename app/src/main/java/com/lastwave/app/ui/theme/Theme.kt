@@ -27,6 +27,14 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalView
 import androidx.core.view.WindowCompat
 import com.lastwave.app.data.repository.ThemeUiState
+import com.lastwave.app.data.skin.Skin
+import com.lastwave.app.ui.skin.LocalSkin
+import com.lastwave.app.ui.skin.rememberSkinShader
+import com.lastwave.app.ui.skin.rememberSkinFont
+import com.lastwave.app.ui.skin.shapes
+import com.lastwave.app.ui.skin.wantsDarkBarIcons
+import com.lastwave.app.ui.skin.withFontFamily
+import com.lastwave.app.ui.skin.withSkin
 
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.staticCompositionLocalOf
@@ -53,6 +61,7 @@ private object SilentHapticFeedback : HapticFeedback {
 @Composable
 fun LastWaveTheme(
     themeState: ThemeUiState,
+    skin: Skin? = null,
     content: @Composable () -> Unit,
 ) {
     val isSystemDark = isSystemInDarkTheme()
@@ -65,13 +74,18 @@ fun LastWaveTheme(
     // Monet on S+), so the UI, widgets and notification agree. Not animated: the
     // scheme is a static local, so each animation frame recomposed the whole app
     // and froze the full player opening on a new song for ~0.5 s.
-    val activeColorScheme = if (isDark) themeState.darkColorScheme else themeState.lightColorScheme
+    val baseColorScheme = if (isDark) themeState.darkColorScheme else themeState.lightColorScheme
+    val skinColors = skin?.theme?.let { if (isDark) it.dark else it.light }
+    val activeColorScheme = remember(baseColorScheme, skinColors) {
+        skinColors?.let(baseColorScheme::withSkin) ?: baseColorScheme
+    }
+    val skinFont = rememberSkinFont(skin, skin?.theme?.font)
 
     // A screen that paints its own surface (the full player) can state what its bar
     // icons need; this theme is still the one place that writes the window, so a
     // theme update re-applies the override instead of undoing it.
     val darkIconsOverride by SystemBarIconAppearance.darkIconsOverride.collectAsState()
-    val darkIcons = darkIconsOverride ?: !isDark
+    val darkIcons = darkIconsOverride ?: skinColors?.wantsDarkBarIcons() ?: !isDark
 
     val view = LocalView.current
     if (!view.isInEditMode) {
@@ -97,11 +111,11 @@ fun LastWaveTheme(
             !themeState.useCustomFont -> if (themeState.useBoldFont) SystemBoldTypography else SystemTypography
             themeState.useBoldFont -> LastWaveBoldTypography
             else -> LastWaveTypography
-        },
-        shapes = LastWaveShapes,
+        }.let { base -> skinFont?.let(base::withFontFamily) ?: base },
+        shapes = skin?.theme?.shapes() ?: LastWaveShapes,
     ) {
         Surface(
-            modifier = Modifier.fillMaxSize(),
+            modifier = Modifier.fillMaxSize().then(rememberSkinShader(skin, skin?.theme?.screenShader)),
             color = MaterialTheme.colorScheme.background,
         ) {
             // Settings > Haptic Feedback gates every LocalHapticFeedback call in
@@ -134,11 +148,12 @@ fun LastWaveTheme(
                 LocalDensity provides rememberFittedDensity(),
                 LocalFontFamilyResolver provides fontResolver,
                 LocalHapticFeedback provides appHaptics,
-                LocalLiquidGlass provides themeState.liquidGlass,
+                LocalLiquidGlass provides (themeState.liquidGlass && skin?.theme?.glass != false),
                 LocalMd3NavBar provides themeState.md3NavBar,
                 LocalHideNavTabs provides themeState.hideNavTabs,
                 LocalUseBoldFont provides themeState.useBoldFont,
                 LocalIsDarkTheme provides isDark,
+                LocalSkin provides skin,
             ) {
                 content()
             }

@@ -5,6 +5,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.lastwave.app.data.local.AccentMode
 import com.lastwave.app.data.repository.ThemeRepository
+import com.lastwave.app.data.skin.SkinStore
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.launch
 import javax.inject.Inject
@@ -12,9 +13,11 @@ import javax.inject.Inject
 @HiltViewModel
 class ThemeViewModel @Inject constructor(
     private val themeRepository: ThemeRepository,
+    skinStore: SkinStore,
 ) : ViewModel() {
 
     val uiState = themeRepository.uiState
+    val skin = skinStore.active
 
     fun setManualAccent(color: Color) = viewModelScope.launch {
         themeRepository.setManualAccent(color)
