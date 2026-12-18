@@ -804,7 +804,11 @@ class MusicPlaybackService : MediaBrowserServiceCompat() {
             false,
         ) == true
         val promoted = promoteForPlayback(forceForeground = true)
-        if (!promoted && intent?.action == null) return START_NOT_STICKY
+        if (!promoted && intent?.action == null) {
+            // Ending the start request cancels the system's startForeground deadline.
+            stopSelf(startId)
+            return START_NOT_STICKY
+        }
         when (intent?.action) {
             Intent.ACTION_MEDIA_BUTTON -> {
                 if (fromWaveWidget) handleWaveWidgetMediaButton(intent)
