@@ -77,6 +77,7 @@ fun SkinsScreen(
             is SkinsViewModel.ImportNotice.Installed -> context.getString(R.string.skin_installed, n.name)
             is SkinsViewModel.ImportNotice.Failed -> n.reason?.let { context.getString(R.string.skin_import_failed_reason, it) }
                 ?: context.getString(R.string.skin_import_failed)
+            SkinsViewModel.ImportNotice.TurnedOffAfterCrashes -> context.getString(R.string.skin_turned_off_after_crashes)
         }
         viewModel.clearNotice()
         snackbar.showSnackbar(message)

@@ -31,6 +31,7 @@ class SkinsViewModel @Inject constructor(
 
     init {
         viewModelScope.launch { store.refresh() }
+        if (store.consumeTurnedOffAfterCrashes()) _notice.value = ImportNotice.TurnedOffAfterCrashes
     }
 
     fun import(uri: Uri) = viewModelScope.launch {
@@ -59,5 +60,6 @@ class SkinsViewModel @Inject constructor(
     sealed interface ImportNotice {
         data class Installed(val name: String) : ImportNotice
         data class Failed(val reason: String?) : ImportNotice
+        data object TurnedOffAfterCrashes : ImportNotice
     }
 }

@@ -7,6 +7,7 @@ import com.lastwave.app.data.local.AccentMode
 import com.lastwave.app.data.repository.ThemeRepository
 import com.lastwave.app.data.skin.SkinStore
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import javax.inject.Inject
 
@@ -18,6 +19,14 @@ class ThemeViewModel @Inject constructor(
 
     val uiState = themeRepository.uiState
     val skin = skinStore.active
+
+    init {
+        // Running this long with the skin on clears the skin crash guard's count.
+        viewModelScope.launch {
+            delay(SKIN_STABLE_AFTER_MS)
+            skinStore.markStable()
+        }
+    }
 
     fun setManualAccent(color: Color) = viewModelScope.launch {
         themeRepository.setManualAccent(color)
@@ -39,3 +48,5 @@ class ThemeViewModel @Inject constructor(
         themeRepository.setLastWaveTheme(enabled)
     }
 }
+
+private const val SKIN_STABLE_AFTER_MS = 10_000L

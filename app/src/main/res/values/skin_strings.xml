@@ -9,6 +9,7 @@
     <string name="skin_installed">%1$s is on</string>
     <string name="skin_import_failed">This file is not a LastWave skin</string>
     <string name="skin_import_failed_reason">Could not import skin: %1$s</string>
+    <string name="skin_turned_off_after_crashes">The last skin was turned off because the app kept closing with it on</string>
     <string name="skin_delete">Delete</string>
     <string name="skin_delete_title">Delete %1$s?</string>
     <string name="skin_cd_collapse">Close player</string>

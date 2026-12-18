@@ -25,8 +25,32 @@ class SkinStore @Inject constructor(
 
     // Read on the calling thread: an async load would draw the first frames in
     // the default look and then snap to the skin. Only costs anything when a skin is on.
-    private val _active = MutableStateFlow(prefs.getString(KEY_ACTIVE, null)?.let(::load))
+    private val _active = MutableStateFlow(loadActiveGuarded())
     val active: StateFlow<Skin?> = _active.asStateFlow()
+
+    /** True once after the crash guard turned a skin off, so Settings can say why. */
+    fun consumeTurnedOffAfterCrashes(): Boolean =
+        prefs.getBoolean(KEY_TURNED_OFF, false).also { if (it) prefs.edit().remove(KEY_TURNED_OFF).apply() }
+
+    /** The app ran long enough with the skin on; it is not what keeps crashing it. */
+    fun markStable() {
+        if (prefs.getInt(KEY_UNSTABLE_STARTS, 0) != 0) prefs.edit().putInt(KEY_UNSTABLE_STARTS, 0).apply()
+    }
+
+    // A skin that crashes the app at every start would lock the user out of the
+    // Settings page that turns it off; after a few unstable starts it turns itself off.
+    private fun loadActiveGuarded(): Skin? {
+        val id = prefs.getString(KEY_ACTIVE, null) ?: return null
+        val starts = prefs.getInt(KEY_UNSTABLE_STARTS, 0)
+        if (starts >= MAX_UNSTABLE_STARTS) {
+            Log.w(TAG, "skin $id turned off after $starts unstable starts")
+            prefs.edit().remove(KEY_ACTIVE).putInt(KEY_UNSTABLE_STARTS, 0).putBoolean(KEY_TURNED_OFF, true).apply()
+            return null
+        }
+        // commit, not apply: the count must be on disk before a crash can happen.
+        prefs.edit().putInt(KEY_UNSTABLE_STARTS, starts + 1).commit()
+        return load(id)
+    }
 
     private val _installed = MutableStateFlow<List<Skin>>(emptyList())
     val installed: StateFlow<List<Skin>> = _installed.asStateFlow()
@@ -37,7 +61,7 @@ class SkinStore @Inject constructor(
     }
 
     fun setActive(id: String?) {
-        prefs.edit().putString(KEY_ACTIVE, id).apply()
+        prefs.edit().putString(KEY_ACTIVE, id).putInt(KEY_UNSTABLE_STARTS, 0).apply()
         _active.value = id?.let { key -> _installed.value.firstOrNull { it.id == key } ?: load(key) }
     }
 
@@ -123,6 +147,9 @@ class SkinStore @Inject constructor(
     private companion object {
         const val TAG = "SkinStore"
         const val KEY_ACTIVE = "active"
+        const val KEY_UNSTABLE_STARTS = "unstable_starts"
+        const val KEY_TURNED_OFF = "turned_off_after_crashes"
+        const val MAX_UNSTABLE_STARTS = 3
         const val MAX_FILES = 300
         const val MAX_FILE_BYTES = 24L * 1024 * 1024
         const val MAX_TOTAL_BYTES = 64L * 1024 * 1024
