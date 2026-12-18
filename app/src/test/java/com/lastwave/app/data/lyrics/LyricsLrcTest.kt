@@ -52,4 +52,33 @@ class LyricsLrcTest {
     fun `negative times are clamped to zero`() {
         assertThat(listOf(LyricLine(timeMs = -5L, text = "Early")).toLrc()).isEqualTo("[00:00.00]Early")
     }
+
+    @Test
+    fun `characters written without spaces stay joined even when appendToPrevious is unset`() {
+        val line = LyricLine(
+            timeMs = 3_000L,
+            text = "我爱你",
+            syllables = listOf(
+                LyricSyllable(timeMs = 3_000L, durationMs = 200L, text = "我"),
+                LyricSyllable(timeMs = 3_200L, durationMs = 200L, text = "爱"),
+                LyricSyllable(timeMs = 3_400L, durationMs = 200L, text = "你"),
+            ),
+        )
+        assertThat(listOf(line).toLrc()).isEqualTo("[00:03.00]<00:03.00>我<00:03.20>爱<00:03.40>你")
+    }
+
+    @Test
+    fun `background voices get their own parenthesised row`() {
+        val line = LyricLine(
+            timeMs = 2_000L,
+            text = "Go",
+            syllables = listOf(
+                LyricSyllable(timeMs = 2_000L, durationMs = 200L, text = "Go"),
+                LyricSyllable(timeMs = 2_200L, durationMs = 200L, text = "ooh", isBackground = true),
+                LyricSyllable(timeMs = 2_400L, durationMs = 200L, text = "yeah", isBackground = true),
+            ),
+        )
+        assertThat(listOf(line).toLrc())
+            .isEqualTo("[00:02.00]<00:02.00>Go\n[00:02.20]<00:02.20>(ooh <00:02.40>yeah)")
+    }
 }
