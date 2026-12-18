@@ -248,7 +248,11 @@ private fun KeptShell(
                     navController.navigate(Screen.PlaylistDetail.createRoute(playlistId))
                 },
                 onOpenFeedPlaylist = { playlistId ->
-                    navController.navigate(Screen.FeedPlaylistDetail.createRoute(playlistId))
+                    // The id resolves asynchronously; if the user already left this shell entry,
+                    // navigating from it throws "State must be at least CREATED to be moved to DESTROYED".
+                    if (currentEntry.value?.id == entry.id) {
+                        navController.navigate(Screen.FeedPlaylistDetail.createRoute(playlistId))
+                    }
                 },
                 onOpenGenerator = {
                     navController.navigate(Screen.Create.route) { launchSingleTop = true }
