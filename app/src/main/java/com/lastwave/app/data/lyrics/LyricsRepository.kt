@@ -1619,9 +1619,18 @@ class LyricsRepository @Inject constructor(
             }
             raws.sortBy { it.timeMs }
 
+            // A word-timed backing row can start while the lead is still singing, so it must not end the lead row.
+            val enhancedBackground = raws.map { raw ->
+                WORD_STAMP_REGEX.containsMatchIn(raw.body) &&
+                    isBackgroundVocalText(raw.body.replace(WORD_STAMP_REGEX, "").trim())
+            }
             val result = mutableListOf<LyricLine>()
             raws.forEachIndexed { index, raw ->
-                val nextStart = raws.getOrNull(index + 1)?.timeMs
+                var nextIndex = index + 1
+                if (!enhancedBackground[index]) {
+                    while (nextIndex < raws.size && enhancedBackground[nextIndex]) nextIndex++
+                }
+                val nextStart = raws.getOrNull(nextIndex)?.timeMs
                 val cleanText = decodeEntities(raw.body.replace(WORD_STAMP_REGEX, "").trim())
                 val words = parseWordRuns(raw.body, raw.timeMs, nextStart)
                 // Backing vocals ride as dim rows, never bright lead rows.
