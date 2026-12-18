@@ -232,9 +232,6 @@ class MusicPlaybackService : MediaBrowserServiceCompat() {
             ?: (320 * resources.displayMetrics.density).toInt()
     }
     internal var notificationSignature = ""
-    internal var cachedOpenAppPendingIntent: PendingIntent? = null
-    internal val cachedServiceActions = java.util.concurrent.ConcurrentHashMap<String, PendingIntent>()
-    internal val cachedGlassBackgrounds = HashMap<String, Bitmap>()
     internal var widgetSignature = ""
     internal var waveWidgetSignature = ""
     internal val carPrefs by lazy { getSharedPreferences("android_auto", MODE_PRIVATE) }

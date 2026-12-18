@@ -7085,16 +7085,22 @@ class MusicPlayer @Inject constructor(
                     }
 
                     override fun onResponse(call: okhttp3.Call, response: okhttp3.Response) {
-                        val readable = response.use {
-                            val type = it.body?.contentType()
-                            it.isSuccessful && type?.type != "text" && type?.subtype != "json" &&
-                                runCatching {
-                                    val source = it.body?.source() ?: return@runCatching false
-                                    source.request(1L).also { ok ->
-                                        if (ok) source.request(STARTUP_PROBE_BYTES)
-                                    }
-                                }.getOrDefault(false)
+                        if (!continuation.isActive) {
+                            runCatching { response.close() }
+                            return
                         }
+                        val readable = runCatching {
+                            response.use {
+                                val type = it.body?.contentType()
+                                it.isSuccessful && type?.type != "text" && type?.subtype != "json" &&
+                                    runCatching {
+                                        val source = it.body?.source() ?: return@runCatching false
+                                        source.request(1L).also { ok ->
+                                            if (ok) source.request(STARTUP_PROBE_BYTES)
+                                        }
+                                    }.getOrDefault(false)
+                            }
+                        }.getOrDefault(false)
                         android.util.Log.i(
                             "MusicPlayer",
                             "[STARTUP SOURCE] provider probe http=${response.code} readable=$readable " +
