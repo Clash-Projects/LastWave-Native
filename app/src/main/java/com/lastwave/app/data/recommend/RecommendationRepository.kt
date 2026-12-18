@@ -38,6 +38,9 @@ class RecommendationRepository @Inject constructor(
 
     private val stations = ConcurrentHashMap<String, Station>()
 
+    // Picks are per Spotify account: a different session must never be served the previous one's station.
+    @Volatile private var stationsAccount: Int? = null
+
     /** Spotify's picks that were ready within [maxWaitMs], filled up to [limit] from YouTube Music within [totalWaitMs]. */
     suspend fun relatedFor(
         seedVideoId: String?,
@@ -76,6 +79,11 @@ class RecommendationRepository @Inject constructor(
         maxWaitMs: Long,
     ): List<YouTubeMusicTrack> {
         if (!isSpotifyActive()) return emptyList()
+        val account = spotifyPreferences.getSpdc().orEmpty().hashCode()
+        if (stationsAccount != account) {
+            stations.clear()
+            stationsAccount = account
+        }
         val key = "${title.trim().lowercase()}|${artist.trim().lowercase()}"
         if (stations.size >= MAX_STATIONS) stations.clear()
         // Runs in the app scope: a screen that stops waiting must not throw the work away.

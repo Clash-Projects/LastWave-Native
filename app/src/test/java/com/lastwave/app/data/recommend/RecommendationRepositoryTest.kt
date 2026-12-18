@@ -48,6 +48,27 @@ class RecommendationRepositoryTest {
     }
 
     @Test
+    fun switchingSpotifyAccountsDoesNotReuseTheOldAccountsPicks() = runTest {
+        val repo = repository(RecommendationSource.SPOTIFY, connected = true)
+        val candidate = SpotifyWebSearchResponse.TracksContainer.TrackItem(
+            id = "sp1",
+            name = "Pick",
+            artists = listOf(SpotifyWebSearchResponse.TracksContainer.TrackItem.ArtistItem("Artist")),
+        )
+        coEvery { spotify.recommendationsFor(any(), any(), any(), any()) } returns listOf(candidate)
+        coEvery { innerTube.findBestMatchOrNull(any(), any(), any(), any()) } returns youtubeTrack1
+
+        coEvery { spotifyPreferences.getSpdc() } returns "account-a"
+        repo.relatedFor(seedVideoId = null, title = "Seed", artist = "Artist")
+        repo.relatedFor(seedVideoId = null, title = "Seed", artist = "Artist")
+        coVerify(exactly = 1) { spotify.recommendationsFor(any(), any(), any(), any()) }
+
+        coEvery { spotifyPreferences.getSpdc() } returns "account-b"
+        repo.relatedFor(seedVideoId = null, title = "Seed", artist = "Artist")
+        coVerify(exactly = 2) { spotify.recommendationsFor(any(), any(), any(), any()) }
+    }
+
+    @Test
     fun spotifyCandidate_withMultipleArtistsAndDuration_passesDetailsToInnerTube() = runTest {
         val repo = repository(RecommendationSource.SPOTIFY, connected = true)
         val candidate = SpotifyWebSearchResponse.TracksContainer.TrackItem(

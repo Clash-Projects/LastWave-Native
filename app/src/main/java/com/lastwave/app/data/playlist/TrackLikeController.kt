@@ -3,6 +3,7 @@ package com.lastwave.app.data.playlist
 import com.lastwave.app.data.generate.GeneratedTrack
 import com.lastwave.app.data.generate.LocalAudioFormats
 import com.lastwave.app.data.generate.youtubeVideoIdOrNull
+import com.lastwave.app.data.local.db.DownloadedTrackDao
 import com.lastwave.app.data.localmusic.LocalOfflineRepository
 import com.lastwave.app.data.ytmusic.YtMusicAuthManager
 import com.lastwave.app.playback.PlayableTrack
@@ -30,6 +31,7 @@ class TrackLikeController @Inject constructor(
     private val likedSongsManager: LikedSongsManager,
     private val localOfflineRepository: LocalOfflineRepository,
     private val ytAuth: YtMusicAuthManager,
+    private val downloadedTrackDao: DownloadedTrackDao,
     applicationScope: CoroutineScope,
 ) {
     val youTubeConnection = ytAuth.connection
@@ -61,8 +63,8 @@ class TrackLikeController @Inject constructor(
     suspend fun toggle(track: PlayableTrack): Boolean {
         val localUrl = deviceLocalUrl(track)
         if (localUrl != null) {
-            // The heart is already on through Liked Songs, so this tap must turn it off.
-            if (isInLikedSongs(track)) return setLiked(track, false)
+            // A downloaded copy stays tied to its Liked Songs entry in both directions.
+            if (isInLikedSongs(track) || isDownloadedCopy(track)) return setLiked(track, !isLiked(track))
             return localOfflineRepository.toggleLike(localUrl)
         }
         return likedSongsManager.toggle(track.onlineSong())
@@ -73,6 +75,7 @@ class TrackLikeController @Inject constructor(
         val localUrl = deviceLocalUrl(track)
         if (localUrl != null) {
             localOfflineRepository.setLiked(localUrl, true)
+            if (isDownloadedCopy(track)) likedSongsManager.like(track.onlineSong())
             return true
         }
         return likedSongsManager.like(track.onlineSong())
@@ -84,10 +87,15 @@ class TrackLikeController @Inject constructor(
         if (localUrl != null) {
             localOfflineRepository.setLiked(localUrl, liked)
             if (!liked && isInLikedSongs(track)) likedSongsManager.setLiked(track.onlineSong(), false)
+            else if (liked && isDownloadedCopy(track)) likedSongsManager.setLiked(track.onlineSong(), true)
             return liked
         }
         return likedSongsManager.setLiked(track.onlineSong(), liked)
     }
+
+    /** A local file that matches a download is the downloaded copy of an online song, not a user's own file. */
+    private suspend fun isDownloadedCopy(track: PlayableTrack): Boolean =
+        runCatching { downloadedTrackDao.findByTitleAndArtist(track.title, track.artist) != null }.getOrDefault(false)
 
     private fun isInLikedSongs(track: PlayableTrack): Boolean =
         track.onlineSong().isLikedIn(likedSongsManager.likedTrackKeys.value)

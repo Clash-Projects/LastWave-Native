@@ -25,7 +25,9 @@ class TasteProfileProvider @Inject constructor(
     private val songPlayStatsDao: SongPlayStatsDao,
 ) {
     private val mutex = Mutex()
-    private var cached: TasteProfile? = null
+    @Volatile private var cached: TasteProfile? = null
+    // Bumped by invalidate() so a load that began before a reset cannot repopulate the cache.
+    @Volatile private var generation = 0
     private var cachedForYtAccount: String? = null
 
     private fun YouTubeMusicTrack.toGeneratedTrack() = GeneratedTrack(
@@ -36,7 +38,14 @@ class TasteProfileProvider @Inject constructor(
         album = album,
     )
 
+    /** Drops the cached profile, e.g. after Clear all data removed the history it was built from. */
+    fun invalidate() {
+        generation++
+        cached = null
+    }
+
     suspend fun get(forceRefresh: Boolean = false): TasteProfile = mutex.withLock {
+        val startedGeneration = generation
         val ytAccountKey = ytMusicAuth.connection.value
             .takeIf { it.isConnected }
             ?.let { "${it.accountName}|${it.connectedAtMillis}|${it.onBehalfOfUser}|${it.authUserIndex}|${it.pageId}" }
@@ -203,8 +212,10 @@ class TasteProfileProvider @Inject constructor(
             ytMusicFeedRaw = ytMusicFeedRaw,
             hasPersonalSignals = hasPersonalSignals,
         )
-        cached = profile
-        cachedForYtAccount = ytAccountKey
+        if (startedGeneration == generation) {
+            cached = profile
+            cachedForYtAccount = ytAccountKey
+        }
         profile
     }
 }
