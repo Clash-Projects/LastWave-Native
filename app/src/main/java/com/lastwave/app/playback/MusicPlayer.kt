@@ -5482,15 +5482,20 @@ class MusicPlayer @Inject constructor(
             radioUsedSeeds.clear()
             currentQueue.lastOrNull { !it.videoId.isNullOrBlank() }
         }
-        val seedVideoId = candidateTrack?.videoId
-        if (seedVideoId == null) {
+        // Songs queued from Last.fm, Spotify or local files often have no video id; look one up so radio can still continue.
+        val seedTrack = candidateTrack ?: currentQueue.lastOrNull()?.let { last ->
+            retryRadioRequest(times = 1) { innerTube.findBestMatchOrNull(last.title, last.artist, prefetchStreams = false) }
+                ?.videoId?.takeIf { it.isNotBlank() }?.let { last.copy(videoId = it) }
+        }
+        val seedVideoId = seedTrack?.videoId
+        if (seedTrack == null || seedVideoId == null) {
             android.util.Log.d("MusicPlayer", "No fresh seed track available for radio re-seeding; stopping extending quietly")
             return emptyList()
         }
         radioUsedSeeds.add(seedVideoId)
         android.util.Log.i("MusicPlayer", "Re-seeding YTM radio with RDAMVM of queue track: $seedVideoId")
         val reseedResult = retryRadioRequest {
-            recommendationRepository.radioFor(seedVideoId, candidateTrack.title, candidateTrack.artist, candidateTrack.durationMs)
+            recommendationRepository.radioFor(seedVideoId, seedTrack.title, seedTrack.artist, seedTrack.durationMs)
         }
         return if (reseedResult != null && reseedResult.tracks.isNotEmpty()) {
             currentRadioContinuationToken = reseedResult.continuationToken
@@ -5504,7 +5509,7 @@ class MusicPlayer @Inject constructor(
                 recentVideoIds = recentHistoryKeys,
                 recentKeys = recentHistoryKeys,
                 seedVideoId = seedVideoId,
-                seedSongKey = PureRadioQueue.normalizedSongKey(candidateTrack.title, candidateTrack.artist),
+                seedSongKey = PureRadioQueue.normalizedSongKey(seedTrack.title, seedTrack.artist),
             )
             if (filtered.isEmpty()) {
                 PureRadioQueue.filterStrictYtmRadioBatch(
@@ -5516,7 +5521,7 @@ class MusicPlayer @Inject constructor(
                     recentVideoIds = emptySet(),
                     recentKeys = emptySet(),
                     seedVideoId = seedVideoId,
-                    seedSongKey = PureRadioQueue.normalizedSongKey(candidateTrack.title, candidateTrack.artist),
+                    seedSongKey = PureRadioQueue.normalizedSongKey(seedTrack.title, seedTrack.artist),
                 )
             } else {
                 filtered
@@ -5525,6 +5530,28 @@ class MusicPlayer @Inject constructor(
             android.util.Log.d("MusicPlayer", "Re-seeding with RDAMVM returned no tracks; stopping extending quietly")
             emptyList()
         }
+    }
+
+    /** Last resort so an endless queue never stops at its end: more songs by the last song's artist. */
+    private suspend fun artistSongsForEndlessQueue(
+        currentQueue: List<PlayableTrack>,
+        knownVideoIds: Set<String>,
+        knownKeys: Set<String>,
+        knownSongKeys: Set<String>,
+    ): List<PlayableTrack> {
+        val last = currentQueue.lastOrNull { it.mediaType == MediaType.SONG && it.artist.isNotBlank() } ?: return emptyList()
+        val found = retryRadioRequest(times = 2) { innerTube.searchSongs(last.artist, limit = 25) } ?: return emptyList()
+        return PureRadioQueue.filterStrictYtmRadioBatch(
+            excludedSongKeys = discoverRepository.recommendationExclusionKeys(),
+            incomingTracks = found.map { it.toPlayableTrack() },
+            existingVideoIds = knownVideoIds,
+            existingKeys = knownKeys,
+            existingSongKeys = knownSongKeys,
+            recentVideoIds = emptySet(),
+            recentKeys = emptySet(),
+            seedVideoId = "",
+            seedSongKey = PureRadioQueue.normalizedSongKey(last.title, last.artist),
+        )
     }
 
     private fun startRadioQueue(seed: PlayableTrack, resumePlaybackImmediately: Boolean = false) {
@@ -5783,6 +5810,7 @@ class MusicPlayer @Inject constructor(
 
                 val finalToAdd = if (toAdd.isEmpty() && forceIfAtEnd) {
                     reseedWithLastQueueSong(currentQueue, knownVideoIds, knownKeys, knownSongKeys, emptySet())
+                        .ifEmpty { artistSongsForEndlessQueue(currentQueue, knownVideoIds, knownKeys, knownSongKeys) }
                 } else toAdd
 
                 if (finalToAdd.isEmpty() || !radioQueueActive || expectedGeneration != playRequestGeneration.get()) return@launch
