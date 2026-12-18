@@ -60,6 +60,31 @@ object PlaybackDiagnostics {
             events.addLast(Event(System.currentTimeMillis(), source, truncated))
         }
         if (debuggable == true) Log.d(TAG, "[$source] $truncated")
+        if (isHighSignalAudioEvent(truncated)) {
+            com.lastwave.app.diagnostics.SentryReporting.reportAudioAnomaly(source, truncated)
+        } else {
+            com.lastwave.app.diagnostics.SentryReporting.recordPlaybackBreadcrumb(source, truncated)
+        }
+    }
+
+    private val NON_EMPTY_ERROR_FIELD = Regex("""\berror=(?!null\b|none\b|\s|$)\S""")
+    private val BARE_ERROR_WORD = Regex("""\berror\b(?!=)""")
+
+    /**
+     * Identifies real playback, bit-perfect, mute/silent-output, underrun,
+     * and audio-sink failures that should emit a structured Sentry log.
+     */
+    internal fun isHighSignalAudioEvent(message: String): Boolean {
+        val lower = message.lowercase(Locale.ROOT)
+        return lower.contains("silent") ||
+            lower.contains("mute") ||
+            (lower.contains("bit-perfect") && (lower.contains("fail") || lower.contains("fallback") || lower.contains("rejected") || lower.contains("silent") || lower.contains("skipped"))) ||
+            lower.contains("fallback") ||
+            lower.contains("underrun") ||
+            lower.contains("failed") ||
+            NON_EMPTY_ERROR_FIELD.containsMatchIn(lower) ||
+            BARE_ERROR_WORD.containsMatchIn(lower) ||
+            lower.contains("rejected")
     }
 
     fun counter(counter: AtomicLong, source: String, message: String) {
