@@ -186,6 +186,7 @@ import androidx.compose.material.icons.rounded.Logout
 import androidx.compose.material.icons.rounded.MoreVert
 import androidx.compose.material.icons.rounded.BlurOn
 import androidx.compose.material.icons.rounded.Palette
+import androidx.compose.material.icons.rounded.Style
 import androidx.compose.material.icons.rounded.RestartAlt
 import androidx.compose.material.icons.rounded.HighQuality
 import androidx.compose.material.icons.rounded.Tune
@@ -484,6 +485,7 @@ fun SettingsScreen(
     onOpenDownloads: () -> Unit = {},
     onOpenStorage: () -> Unit = {},
     onOpenModules: () -> Unit = {},
+    onOpenSkins: () -> Unit = {},
     onOpenHomeSections: () -> Unit = {},
     onOpenExcludedSongs: () -> Unit = {},
     onOpenYouTubeImport: () -> Unit = {},
@@ -1524,6 +1526,19 @@ fun SettingsScreen(
                     }
 
                     SettingsTab.APPEARANCE -> {
+                        item {
+                            SettingsGroup(rowCount = 1) { _, position ->
+                                SettingsActionCard(
+                                    icon = Icons.Rounded.Style,
+                                    iconContainer = MaterialTheme.colorScheme.primaryContainer,
+                                    iconTint = MaterialTheme.colorScheme.onPrimaryContainer,
+                                    title = stringResource(R.string.skin_title),
+                                    subtitle = stringResource(R.string.skin_settings_sub),
+                                    onClick = onOpenSkins,
+                                    position = position,
+                                )
+                            }
+                        }
                         item {
                 Column(verticalArrangement = Arrangement.spacedBy(6.dp)) {
                     SectionLabel(stringResource(R.string.settings_section_appearance))

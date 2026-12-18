@@ -422,6 +422,7 @@ private fun RootNavHost(navController: NavHostController) {
                     onOpenDownloads = { navController.navigate(Screen.Downloads.route) },
                     onOpenStorage = { navController.navigate(Screen.Storage.route) },
                     onOpenModules = { navController.navigate(Screen.ProviderModules.route) },
+                    onOpenSkins = { navController.navigate(Screen.Skins.route) },
                     onOpenHomeSections = { navController.navigate(Screen.HomeSections.route) },
                     onOpenExcludedSongs = { navController.navigate(Screen.ExcludedSongs.route) },
                     onOpenYouTubeImport = { navController.navigate(Screen.YouTubeImport.route) },
@@ -536,6 +537,12 @@ private fun RootNavHost(navController: NavHostController) {
         composable(Screen.ProviderModules.route) { backStackEntry ->
             PredictiveBackScreen(onBack = { navController.safePopBackStack(backStackEntry) }) {
                 com.lastwave.app.ui.settings.ModulesScreen(onBack = { navController.safePopBackStack(backStackEntry) })
+            }
+        }
+
+        composable(Screen.Skins.route) { backStackEntry ->
+            PredictiveBackScreen(onBack = { navController.safePopBackStack(backStackEntry) }) {
+                com.lastwave.app.ui.skin.SkinsScreen(onBack = { navController.safePopBackStack(backStackEntry) })
             }
         }
 

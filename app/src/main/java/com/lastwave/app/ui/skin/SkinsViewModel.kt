@@ -1,0 +1,63 @@
+package com.lastwave.app.ui.skin
+
+import android.net.Uri
+import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.lastwave.app.data.skin.SkinParser
+import com.lastwave.app.data.skin.SkinStore
+import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.NonCancellable
+import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import javax.inject.Inject
+
+@HiltViewModel
+class SkinsViewModel @Inject constructor(
+    private val store: SkinStore,
+) : ViewModel() {
+
+    val installed = store.installed
+    val active = store.active
+
+    private val _busy = MutableStateFlow(false)
+    val busy: StateFlow<Boolean> = _busy.asStateFlow()
+
+    /** The last import's outcome for a snackbar: an installed skin's name, or why the zip was refused. */
+    private val _notice = MutableStateFlow<ImportNotice?>(null)
+    val notice: StateFlow<ImportNotice?> = _notice.asStateFlow()
+
+    init {
+        viewModelScope.launch { store.refresh() }
+    }
+
+    fun import(uri: Uri) = viewModelScope.launch {
+        _busy.value = true
+        _notice.value = runCatching { store.import(uri) }.fold(
+            onSuccess = { skin ->
+                store.setActive(skin.id)
+                ImportNotice.Installed(skin.name)
+            },
+            onFailure = { ImportNotice.Failed((it as? SkinParser.InvalidSkin)?.message) },
+        )
+        _busy.value = false
+    }
+
+    fun apply(id: String?) = store.setActive(id)
+
+    // A half-deleted folder would linger if the screen closed mid-delete.
+    fun delete(id: String) = viewModelScope.launch {
+        withContext(NonCancellable) { store.delete(id) }
+    }
+
+    fun clearNotice() {
+        _notice.value = null
+    }
+
+    sealed interface ImportNotice {
+        data class Installed(val name: String) : ImportNotice
+        data class Failed(val reason: String?) : ImportNotice
+    }
+}

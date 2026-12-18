@@ -1,0 +1,202 @@
+package com.lastwave.app.ui.skin
+
+import androidx.activity.compose.rememberLauncherForActivityResult
+import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.rounded.Add
+import androidx.compose.material.icons.rounded.Delete
+import androidx.compose.material3.AlertDialog
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.ListItem
+import androidx.compose.material3.ListItemDefaults
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.RadioButton
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.SnackbarHostState
+import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
+import androidx.compose.material3.TopAppBar
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.dp
+import androidx.hilt.navigation.compose.hiltViewModel
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
+import com.lastwave.app.R
+import com.lastwave.app.data.skin.Skin
+import com.lastwave.app.ui.common.ExpressiveInlineLoadingIndicator
+import com.lastwave.app.ui.player.MiniPlayerAwareSnackbarHost
+import com.lastwave.app.ui.theme.LocalIsDarkTheme
+
+/** Settings → Skins: import a skin zip, pick which one is on, remove one. */
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun SkinsScreen(
+    onBack: () -> Unit,
+    viewModel: SkinsViewModel = hiltViewModel(),
+) {
+    val context = LocalContext.current
+    val installed by viewModel.installed.collectAsStateWithLifecycle()
+    val active by viewModel.active.collectAsStateWithLifecycle()
+    val busy by viewModel.busy.collectAsStateWithLifecycle()
+    val notice by viewModel.notice.collectAsStateWithLifecycle()
+    val snackbar = remember { SnackbarHostState() }
+    var pendingDelete by remember { mutableStateOf<Skin?>(null) }
+
+    // "*/*": file providers often report a .zip as octet-stream; the store checks the contents.
+    val picker = rememberLauncherForActivityResult(ActivityResultContracts.OpenDocument()) { uri ->
+        if (uri != null) viewModel.import(uri)
+    }
+
+    LaunchedEffect(notice) {
+        val message = when (val n = notice ?: return@LaunchedEffect) {
+            is SkinsViewModel.ImportNotice.Installed -> context.getString(R.string.skin_installed, n.name)
+            is SkinsViewModel.ImportNotice.Failed -> n.reason?.let { context.getString(R.string.skin_import_failed_reason, it) }
+                ?: context.getString(R.string.skin_import_failed)
+        }
+        viewModel.clearNotice()
+        snackbar.showSnackbar(message)
+    }
+
+    pendingDelete?.let { skin ->
+        AlertDialog(
+            onDismissRequest = { pendingDelete = null },
+            title = { Text(stringResource(R.string.skin_delete_title, skin.name)) },
+            confirmButton = {
+                TextButton(onClick = {
+                    viewModel.delete(skin.id)
+                    pendingDelete = null
+                }) { Text(stringResource(R.string.skin_delete)) }
+            },
+            dismissButton = {
+                TextButton(onClick = { pendingDelete = null }) { Text(stringResource(R.string.common_cancel)) }
+            },
+        )
+    }
+
+    Scaffold(
+        topBar = {
+            TopAppBar(
+                title = { Text(stringResource(R.string.skin_title)) },
+                navigationIcon = {
+                    IconButton(onClick = onBack) {
+                        Icon(Icons.AutoMirrored.Rounded.ArrowBack, contentDescription = null)
+                    }
+                },
+                actions = {
+                    if (busy) {
+                        Box(Modifier.size(48.dp), contentAlignment = Alignment.Center) { ExpressiveInlineLoadingIndicator() }
+                    } else {
+                        IconButton(onClick = { picker.launch(arrayOf("application/zip", "*/*")) }) {
+                            Icon(Icons.Rounded.Add, contentDescription = stringResource(R.string.skin_import))
+                        }
+                    }
+                },
+            )
+        },
+        snackbarHost = { MiniPlayerAwareSnackbarHost(snackbar) },
+    ) { padding ->
+        LazyColumn(
+            modifier = Modifier.fillMaxSize().padding(padding),
+            contentPadding = PaddingValues(horizontal = 8.dp, vertical = 8.dp),
+        ) {
+            item(key = "default") {
+                SkinRow(
+                    title = stringResource(R.string.skin_default),
+                    subtitle = stringResource(R.string.skin_default_sub),
+                    selected = active == null,
+                    onSelect = { viewModel.apply(null) },
+                )
+            }
+            items(installed, key = { it.id }) { skin ->
+                SkinRow(
+                    title = skin.name,
+                    subtitle = listOfNotNull(skin.author, skin.version?.let { "v$it" }).joinToString(" · ").ifEmpty { null },
+                    selected = active?.id == skin.id,
+                    onSelect = { viewModel.apply(skin.id) },
+                    skin = skin,
+                    onDelete = { pendingDelete = skin },
+                )
+            }
+            if (installed.isEmpty()) {
+                item(key = "empty") {
+                    Text(
+                        stringResource(R.string.skin_empty),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.padding(16.dp),
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun SkinRow(
+    title: String,
+    subtitle: String?,
+    selected: Boolean,
+    onSelect: () -> Unit,
+    skin: Skin? = null,
+    onDelete: (() -> Unit)? = null,
+) {
+    ListItem(
+        modifier = Modifier.fillMaxWidth().clickable(onClick = onSelect),
+        colors = ListItemDefaults.colors(containerColor = MaterialTheme.colorScheme.background),
+        leadingContent = { RadioButton(selected = selected, onClick = onSelect) },
+        headlineContent = { Text(title) },
+        supportingContent = subtitle?.let { text -> @Composable { Text(text) } },
+        trailingContent = {
+            Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                skin?.let { SkinSwatch(it) }
+                onDelete?.let {
+                    IconButton(onClick = it) {
+                        Icon(Icons.Rounded.Delete, contentDescription = stringResource(R.string.skin_delete))
+                    }
+                }
+            }
+        },
+    )
+}
+
+/** The skin's background and accent for the current mode, so skins can be told apart at a glance. */
+@Composable
+private fun SkinSwatch(skin: Skin) {
+    val colors = if (LocalIsDarkTheme.current) skin.theme.dark else skin.theme.light
+    val swatch = listOfNotNull(colors.background, colors.accent ?: skin.player?.accent).map { it.toColor() }
+    Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+        swatch.forEach { color ->
+            Box(
+                Modifier
+                    .size(20.dp)
+                    .background(color, CircleShape)
+                    .border(1.dp, MaterialTheme.colorScheme.outlineVariant, CircleShape),
+            )
+        }
+    }
+}
