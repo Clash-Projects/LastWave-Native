@@ -129,19 +129,7 @@ internal fun TvIntegrationsScreen(onNavigate: (String) -> Unit, viewModel: Setti
                     item(key = "jam") { TvButton("Listen Together", { onNavigate(Screen.Jam.createRoute()) }) }
                 }
                 "Scrobbling" -> {
-                    item(key = "master") { TvButton("Scrobbling: ${enabled(scrobbler.enabled)}", { viewModel.setScrobblerEnabled(!scrobbler.enabled) }) }
                     item(key = "now_playing") { TvButton("Submit Now Playing: ${enabled(scrobbler.submitNowPlaying)}", { viewModel.setSubmitNowPlaying(!scrobbler.submitNowPlaying) }) }
-                    item(key = "threshold") {
-                        TvMessage("Scrobble after ${scrobbler.scrobblePercent}% of a track")
-                        LazyRow(horizontalArrangement = Arrangement.spacedBy(12.dp)) {
-                            item { TvButton("Earlier", { viewModel.setScrobblePercent(scrobbler.scrobblePercent - 5) }) }
-                            item { TvButton("Later", { viewModel.setScrobblePercent(scrobbler.scrobblePercent + 5) }) }
-                        }
-                    }
-                    item(key = "notification_access") { TvButton("Android notification listener access", {
-                        try { context.startActivity(Intent(android.provider.Settings.ACTION_NOTIFICATION_LISTENER_SETTINGS)) }
-                        catch (_: android.content.ActivityNotFoundException) { notice = "Notification listener settings are unavailable on this TV." }
-                    }) }
                     item(key = "listenbrainz") { TvScrobblerAccount(ExtraService.LISTENBRAINZ, viewModel) }
                     item(key = "librefm") { TvScrobblerAccount(ExtraService.LIBREFM, viewModel) }
                 }

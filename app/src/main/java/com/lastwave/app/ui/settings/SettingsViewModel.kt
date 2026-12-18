@@ -1473,21 +1473,7 @@ class SettingsViewModel @Inject constructor(
 
     // ── Scrobbler ──
 
-    /** The master toggle only turns scrobbling on if a session key already
-     *  exists — track.scrobble/updateNowPlaying are signed calls this app
-     *  can't make without one. If it's missing, this opens the password
-     *  dialog instead of silently flipping a switch that wouldn't actually
-     *  do anything yet; the toggle itself gets set once that succeeds. */
-    fun setScrobblerEnabled(enabled: Boolean) {
-        if (enabled && session.value.sessionKey.isBlank()) {
-            _uiState.update { it.copy(showSessionKeyDialog = true) }
-            return
-        }
-        launchSettingsAction("update scrobbling") { scrobblerPreferences.setEnabled(enabled) }
-    }
-
     fun setSubmitNowPlaying(enabled: Boolean) = launchSettingsAction("update Now Playing submission") { scrobblerPreferences.setSubmitNowPlaying(enabled) }
-    fun setScrobblePercent(percent: Int) = launchSettingsAction("update the scrobble threshold") { scrobblerPreferences.setScrobblePercent(percent) }
 
     // ── YouTube Music account ──
 
@@ -1654,7 +1640,6 @@ class SettingsViewModel @Inject constructor(
         launchSettingsAction("enable scrobbling") {
             when (val result = authRepository.obtainSessionKey(password)) {
                 AuthRepository.SessionKeyResult.Success -> {
-                    scrobblerPreferences.setEnabled(true)
                     _uiState.update { it.copy(showSessionKeyDialog = false, sessionKeyLoading = false, toastMessage = appContext.getString(com.lastwave.app.R.string.toast_scrobble_on)) }
                 }
                 is AuthRepository.SessionKeyResult.Failed -> {
