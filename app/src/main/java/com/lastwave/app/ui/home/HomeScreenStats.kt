@@ -375,7 +375,9 @@ private fun rememberAnimatedCount(target: Long): Long {
             ),
         )
     }
-    return animated.value.toLong()
+    // The very-low-stiffness spring runs for seconds; recompose only when the shown integer changes.
+    val count by remember { derivedStateOf { animated.value.toLong() } }
+    return count
 }
 
 @Composable
