@@ -292,30 +292,33 @@ private val restoredMotionRoutes = setOf(
 
 @Composable
 private fun RootNavHost(navController: NavHostController) {
+    val skinTheme = com.lastwave.app.ui.skin.LocalSkin.current?.theme
+    val skinEnter = com.lastwave.app.ui.skin.SkinTransitions.enter(skinTheme)
+    val skinExit = com.lastwave.app.ui.skin.SkinTransitions.exit(skinTheme)
     NavHost(
         navController = navController,
         startDestination = Screen.Splash.route,
         enterTransition = {
-            if (targetState.destination.route in restoredMotionRoutes) {
+            skinEnter ?: if (targetState.destination.route in restoredMotionRoutes) {
                 fadeIn(ExpressiveMotion.effectsDefault()) +
                     scaleIn(ExpressiveMotion.spatialDefault(), initialScale = 0.92f) +
                     slideInHorizontally(ExpressiveMotion.spatialDefault()) { it / 24 }
             } else ExpressiveMotion.forwardEnter()
         },
         exitTransition = {
-            if (targetState.destination.route in restoredMotionRoutes) {
+            skinExit ?: if (targetState.destination.route in restoredMotionRoutes) {
                 fadeOut(ExpressiveMotion.effectsDefault()) +
                     scaleOut(ExpressiveMotion.effectsDefault(), targetScale = 0.95f)
             } else ExpressiveMotion.forwardExit()
         },
         popEnterTransition = {
-            if (initialState.destination.route in restoredMotionRoutes) {
+            skinEnter ?: if (initialState.destination.route in restoredMotionRoutes) {
                 fadeIn(ExpressiveMotion.effectsDefault()) +
                     scaleIn(ExpressiveMotion.spatialDefault(), initialScale = 0.95f)
             } else ExpressiveMotion.backEnter()
         },
         popExitTransition = {
-            if (initialState.destination.route in restoredMotionRoutes) {
+            skinExit ?: if (initialState.destination.route in restoredMotionRoutes) {
                 fadeOut(ExpressiveMotion.effectsFast()) +
                     scaleOut(ExpressiveMotion.effectsDefault(), targetScale = 0.92f) +
                     slideOutHorizontally(ExpressiveMotion.spatialDefault()) { it / 24 }

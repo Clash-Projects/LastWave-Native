@@ -76,6 +76,15 @@ object SkinParser {
             font = o.path("font"),
             outline = o.float("outline")?.coerceIn(0f, 4f) ?: 0f,
             glass = o.bool("glass") ?: true,
+            motion = when (o.string("motion")?.lowercase()) {
+                "fade" -> SkinMotion.FADE
+                "cut", "none" -> SkinMotion.CUT
+                "flicker" -> SkinMotion.FLICKER
+                "glitch" -> SkinMotion.GLITCH
+                else -> SkinMotion.DEFAULT
+            },
+            motionFps = o.float("motionFps")?.toInt()?.coerceIn(4, 30) ?: 12,
+            press = if (o.string("press")?.lowercase() == "flicker") SkinPress.FLICKER else SkinPress.DEFAULT,
             screenShader = shader(o["screenShader"]),
         )
     }

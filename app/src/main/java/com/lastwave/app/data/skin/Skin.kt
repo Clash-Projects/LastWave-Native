@@ -46,6 +46,11 @@ data class SkinColors(
 
 enum class SkinCorners { DEFAULT, SQUARE, ROUND }
 
+/** DEFAULT keeps LastWave's springs; FADE crossfades; CUT swaps at once; FLICKER and GLITCH step in like an old screen. */
+enum class SkinMotion { DEFAULT, FADE, CUT, FLICKER, GLITCH }
+
+enum class SkinPress { DEFAULT, FLICKER }
+
 data class SkinShaderRef(
     val file: String,
     /** Re-run every frame with a `time` uniform; off keeps the shader static and free. */
@@ -64,6 +69,12 @@ data class SkinTheme(
     val outline: Float = 0f,
     /** False turns liquid glass off while the skin is on. */
     val glass: Boolean = true,
+    /** How screens come and go. */
+    val motion: SkinMotion = SkinMotion.DEFAULT,
+    /** Frame rate of the stepped flicker and glitch styles (4–30). */
+    val motionFps: Int = 12,
+    /** What a tap leaves behind. */
+    val press: SkinPress = SkinPress.DEFAULT,
     /** Full-screen AGSL pass over the whole app (Android 13+). */
     val screenShader: SkinShaderRef? = null,
 )

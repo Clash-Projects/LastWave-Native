@@ -15,7 +15,7 @@ class SkinParserTest {
               "id": "Neon TTY!", "name": "Neon", "author": "me",
               "theme": {
                 "colors": { "accent": "#0f0", "dark": { "background": "#000000" }, "light": { "accent": "#FF112233" } },
-                "corners": "square", "cornerScale": 9, "outline": 9, "glass": false,
+                "corners": "square", "cornerScale": 9, "outline": 9, "glass": false, "motion": "glitch", "motionFps": 99, "press": "flicker",
                 "screenShader": { "file": "fx/crt.agsl", "animated": true, "uniforms": { "amount": 0.4, "bad": "x" } }
               },
               "player": {
@@ -38,6 +38,9 @@ class SkinParserTest {
         assertThat(skin.theme.cornerScale).isEqualTo(2f)
         assertThat(skin.theme.outline).isEqualTo(4f)
         assertThat(skin.theme.glass).isFalse()
+        assertThat(skin.theme.motion).isEqualTo(SkinMotion.GLITCH)
+        assertThat(skin.theme.motionFps).isEqualTo(30)
+        assertThat(skin.theme.press).isEqualTo(SkinPress.FLICKER)
         assertThat(skin.theme.screenShader).isEqualTo(SkinShaderRef("fx/crt.agsl", animated = true, uniforms = mapOf("amount" to 0.4f)))
         val player = skin.player!!
         assertThat(player.layout).containsExactly(

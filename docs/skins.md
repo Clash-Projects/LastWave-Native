@@ -26,6 +26,8 @@ Numbers are clamped to the ranges below and unknown keys are ignored.
     "cornerScale": 1,
     "font": "fonts/mono.ttf",
     "glass": false,
+    "motion": "flicker",
+    "press": "flicker",
     "screenShader": { "file": "shaders/scanlines.agsl", "animated": false }
   },
 
@@ -54,6 +56,9 @@ Numbers are clamped to the ranges below and unknown keys are ignored.
 | `outline` | `0`–`4` dp: cards lose their fill and get a line this wide in the `line` colour |
 | `font` | a `.ttf` / `.otf` in the zip, used for all text |
 | `glass` | `false` turns liquid glass off while the skin is on |
+| `motion` | how screens come and go: `default`, `fade`, `cut`, `flicker` or `glitch` (stepped, with sync jitter) |
+| `motionFps` | `4`–`30`, the frame rate of `flicker` and `glitch` |
+| `press` | `flicker`: a tap flashes and flickers out instead of rippling (plain clickable rows; Material buttons keep their ripple) |
 | `screenShader` | an AGSL pass over the whole app (Android 13+) |
 
 ## `player`: the Now Playing page

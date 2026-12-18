@@ -29,6 +29,9 @@ import androidx.core.view.WindowCompat
 import com.lastwave.app.data.repository.ThemeUiState
 import com.lastwave.app.data.skin.Skin
 import com.lastwave.app.ui.skin.LocalSkin
+import com.lastwave.app.ui.skin.FlickerIndication
+import com.lastwave.app.data.skin.SkinPress
+import androidx.compose.foundation.LocalIndication
 import com.lastwave.app.ui.skin.LocalSkinOutline
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.ui.unit.dp
@@ -154,7 +157,13 @@ fun LastWaveTheme(
                     defaultFontResolver
                 }
             }
+            val skinIndication = if (skin?.theme?.press == SkinPress.FLICKER) {
+                FlickerIndication(MaterialTheme.colorScheme.onSurface)
+            } else {
+                LocalIndication.current
+            }
             CompositionLocalProvider(
+                LocalIndication provides skinIndication,
                 LocalDensity provides rememberFittedDensity(),
                 LocalFontFamilyResolver provides fontResolver,
                 LocalHapticFeedback provides appHaptics,
