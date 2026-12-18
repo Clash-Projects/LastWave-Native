@@ -916,9 +916,17 @@ class MusicPlaybackService : MediaBrowserServiceCompat() {
         }
         cancelNotificationOrdered()
         val releasedToken = platformSessionToken
-        runCatching { mediaSession?.isActive = false }
-        runCatching { mediaSession?.release() }
+        val releasedSession = mediaSession
         mediaSession = null
+        // MediaSession teardown is a blocking binder call; keep it off the main thread.
+        runCatching {
+            legacyBroadcastExecutor.execute {
+                runCatching { releasedSession?.isActive = false }
+                runCatching { releasedSession?.release() }
+            }
+        }.onFailure {
+            runCatching { releasedSession?.release() }
+        }
         castVolumeProvider = null
         // Let KWGT-style listeners clear their cached track if no newer service replaced us.
         val appCtx = applicationContext
