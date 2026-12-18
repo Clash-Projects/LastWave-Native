@@ -1,5 +1,6 @@
 package com.lastwave.app.ui.wrapped.slides
 
+import com.lastwave.app.ui.skin.SkinCornerShape
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Column
@@ -93,7 +94,7 @@ private fun ListeningHours(habits: HabitsData, modifier: Modifier) {
             counts.forEachIndexed { hour, count ->
                 Spacer(
                     Modifier.weight(1f).fillMaxHeight((count.toFloat() / peak).coerceIn(0f, 1f))
-                        .clip(RoundedCornerShape(topStart = 4.dp, topEnd = 4.dp))
+                        .clip(SkinCornerShape(topStart = 4.dp, topEnd = 4.dp))
                         .background(if (hour == habits.peakHour24) p.accent else p.fgMuted.copy(alpha = 0.55f)),
                 )
             }

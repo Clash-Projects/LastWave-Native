@@ -1,5 +1,7 @@
 package com.lastwave.app.ui.settings
 
+import com.lastwave.app.ui.skin.SkinCard
+import com.lastwave.app.ui.skin.SkinCornerShape
 import androidx.compose.material3.HorizontalDivider
 import com.lastwave.app.data.scrobbler.ExtraService
 import com.lastwave.app.data.local.SeekbarStyle
@@ -2894,7 +2896,7 @@ fun SettingsScreen(
                                     )
                                 }
                                 Surface(
-                                    shape = RoundedCornerShape(14.dp),
+                                    shape = SkinCornerShape(14.dp),
                                     color = MaterialTheme.colorScheme.primary,
                                 ) {
                                     Text(
@@ -3661,8 +3663,8 @@ fun SettingsScreen(
                             onClick = { activeSettingDetail = null },
                         ),
                 )
-                Card(
-                    shape = RoundedCornerShape(28.dp),
+                SkinCard(
+                    shape = SkinCornerShape(28.dp),
                     colors = CardDefaults.cardColors(
                         containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
                     ),
@@ -3700,7 +3702,7 @@ fun SettingsScreen(
                                 }
                             }
                             Surface(
-                                shape = RoundedCornerShape(12.dp),
+                                shape = SkinCornerShape(12.dp),
                                 color = if (emphasized) MaterialTheme.colorScheme.primary.copy(alpha = 0.15f) else MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.25f),
                             ) {
                                 Text(

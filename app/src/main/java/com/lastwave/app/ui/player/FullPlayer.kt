@@ -2,6 +2,7 @@
 
 package com.lastwave.app.ui.player
 
+import com.lastwave.app.ui.skin.SkinCornerShape
 import com.lastwave.app.R
 
 import com.lastwave.app.data.local.NowPlayingDesign
@@ -1904,7 +1905,7 @@ internal fun FullPlayer(
                                                 )
 
                                                 Surface(
-                                                    shape = RoundedCornerShape(0.dp),
+                                                    shape = SkinCornerShape(0.dp),
                                                     color = Color.Black,
                                                     border = null,
                                                     tonalElevation = 0.dp,
@@ -1963,7 +1964,7 @@ internal fun FullPlayer(
                                             )
 
                                             Surface(
-                                                shape = RoundedCornerShape(22.dp),
+                                                shape = SkinCornerShape(22.dp),
                                                 color = MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.88f * sleeveAlpha),
                                                 tonalElevation = 6.dp * sleeveAlpha,
                                                 shadowElevation = if (state.isPlaying) 28.dp * sleeveAlpha else 12.dp * sleeveAlpha,
@@ -2037,7 +2038,7 @@ internal fun FullPlayer(
                                             Box(
                                                 modifier = Modifier
                                                     .fillMaxSize()
-                                                    .clip(RoundedCornerShape(topStart = 32.dp, bottomStart = 32.dp, topEnd = 72.dp, bottomEnd = 72.dp))
+                                                    .clip(SkinCornerShape(topStart = 32.dp, bottomStart = 32.dp, topEnd = 72.dp, bottomEnd = 72.dp))
                                                     .background(Color.Black.copy(alpha = 0.58f)),
                                                 contentAlignment = Alignment.Center,
                                             ) {
@@ -2082,7 +2083,7 @@ internal fun FullPlayer(
                                             Box(
                                                 modifier = Modifier
                                                     .fillMaxSize()
-                                                    .clip(RoundedCornerShape(topEnd = 32.dp, bottomEnd = 32.dp, topStart = 72.dp, bottomStart = 72.dp))
+                                                    .clip(SkinCornerShape(topEnd = 32.dp, bottomEnd = 32.dp, topStart = 72.dp, bottomStart = 72.dp))
                                                     .background(Color.Black.copy(alpha = 0.58f)),
                                                 contentAlignment = Alignment.Center,
                                             ) {
@@ -2327,7 +2328,7 @@ internal fun FullPlayer(
                 state.error?.takeIf { showError }?.let { message ->
                     Surface(
                         onClick = hapticClick(action = player::retry),
-                        shape = RoundedCornerShape(20.dp),
+                        shape = SkinCornerShape(20.dp),
                         color = MaterialTheme.colorScheme.errorContainer,
                         contentColor = MaterialTheme.colorScheme.onErrorContainer,
                         modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp + bottomInset),

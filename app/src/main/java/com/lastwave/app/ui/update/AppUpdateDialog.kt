@@ -1,5 +1,6 @@
 package com.lastwave.app.ui.update
 
+import com.lastwave.app.ui.skin.SkinCornerShape
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.BoxWithConstraints
@@ -115,7 +116,7 @@ private fun AppUpdateDialog(
             val dialogScroll = rememberScrollState()
             val notesScroll = rememberScrollState()
             Surface(
-                shape = RoundedCornerShape(28.dp),
+                shape = SkinCornerShape(28.dp),
                 color = MaterialTheme.colorScheme.surfaceContainerHigh,
                 modifier = Modifier.widthIn(max = 560.dp).fillMaxWidth(),
             ) {

@@ -2,6 +2,7 @@
 
 package com.lastwave.app.ui.player
 
+import com.lastwave.app.ui.skin.SkinCornerShape
 import com.lastwave.app.R
 import androidx.compose.material.icons.rounded.AddCircleOutline
 import androidx.compose.material.icons.rounded.CheckCircle
@@ -517,7 +518,7 @@ internal fun AddToPlaylistDialog(
                                     }
                                 },
                                 enabled = canAddAnother,
-                                shape = RoundedCornerShape(14.dp),
+                                shape = SkinCornerShape(14.dp),
                                 color = if (addAgain) {
                                     MaterialTheme.colorScheme.secondaryContainer
                                 } else {
@@ -578,14 +579,14 @@ internal fun AddToPlaylistDialog(
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
-        shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
+        shape = SkinCornerShape(topStart = 28.dp, topEnd = 28.dp),
         // Opaque sheet: player controls / quality pill behind must not bleed through.
         containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
         scrimColor = Color.Black.copy(alpha = 0.55f),
         contentWindowInsets = { WindowInsets(0, 0, 0, 0) },
         dragHandle = {
             Surface(
-                shape = RoundedCornerShape(50),
+                shape = SkinCornerShape(50),
                 color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f),
                 modifier = Modifier
                     .padding(top = 12.dp, bottom = 8.dp)
@@ -675,7 +676,7 @@ internal fun AddToPlaylistDialog(
             }
 
             Surface(
-                shape = RoundedCornerShape(16.dp),
+                shape = SkinCornerShape(16.dp),
                 color = MaterialTheme.colorScheme.surfaceContainerHigh,
                 modifier = Modifier.fillMaxWidth(),
             ) {
@@ -882,13 +883,13 @@ private fun AddToOfflinePlaylistDialog(
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
-        shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
+        shape = SkinCornerShape(topStart = 28.dp, topEnd = 28.dp),
         containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
         scrimColor = Color.Black.copy(alpha = 0.55f),
         contentWindowInsets = { WindowInsets(0, 0, 0, 0) },
         dragHandle = {
             Surface(
-                shape = RoundedCornerShape(50),
+                shape = SkinCornerShape(50),
                 color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f),
                 modifier = Modifier
                     .padding(top = 12.dp, bottom = 8.dp)
@@ -938,7 +939,7 @@ private fun AddToOfflinePlaylistDialog(
             }
 
             Surface(
-                shape = RoundedCornerShape(16.dp),
+                shape = SkinCornerShape(16.dp),
                 color = MaterialTheme.colorScheme.surfaceContainerHigh,
                 modifier = Modifier.fillMaxWidth(),
             ) {
@@ -989,7 +990,7 @@ private fun AddToOfflinePlaylistDialog(
                             onClick = {
                                 selectedIds = if (selected) selectedIds - playlist.id else selectedIds + playlist.id
                             },
-                            shape = RoundedCornerShape(18.dp),
+                            shape = SkinCornerShape(18.dp),
                             color = rowColor,
                             modifier = Modifier.fillMaxWidth(),
                         ) {
@@ -998,7 +999,7 @@ private fun AddToOfflinePlaylistDialog(
                                 verticalAlignment = Alignment.CenterVertically,
                             ) {
                                 Surface(
-                                    shape = RoundedCornerShape(12.dp),
+                                    shape = SkinCornerShape(12.dp),
                                     color = MaterialTheme.colorScheme.primaryContainer,
                                     modifier = Modifier.size(44.dp),
                                 ) {

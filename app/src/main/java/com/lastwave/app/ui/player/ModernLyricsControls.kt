@@ -1,5 +1,6 @@
 package com.lastwave.app.ui.player
 
+import com.lastwave.app.ui.skin.SkinCornerShape
 import com.lastwave.app.R
 import androidx.compose.ui.platform.LocalContext
 import com.lastwave.app.data.local.SeekbarStyle
@@ -133,7 +134,7 @@ internal fun ModernLyricsControls(
             exit = fadeOut(tween(150)) + shrinkVertically(tween(200)),
         ) {
             Surface(
-                shape = RoundedCornerShape(16.dp),
+                shape = SkinCornerShape(16.dp),
                 color = if (com.lastwave.app.ui.theme.LocalIsDarkTheme.current) {
                     Color.Black.copy(alpha = 0.35f)
                 } else {
@@ -446,7 +447,7 @@ internal fun ModernLyricsControls(
                     animationSpec = ExpressiveMotion.spatialSpring(),
                     label = "lyricsPlayCorner",
                 )
-                val playShape = RoundedCornerShape(playCorner)
+                val playShape = SkinCornerShape(playCorner)
                 IconButton(
                     onClick = hapticClick(if (state.isPlaying) HapticFeedbackType.ToggleOff else HapticFeedbackType.ToggleOn) {
                         transportScope.launch {

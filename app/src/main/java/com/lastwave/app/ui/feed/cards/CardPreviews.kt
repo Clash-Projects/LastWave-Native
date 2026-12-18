@@ -1,5 +1,6 @@
 package com.lastwave.app.ui.feed.cards
 
+import com.lastwave.app.ui.skin.SkinCornerShape
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -41,7 +42,7 @@ private fun PreviewCardArtworkPlaceholder(
         modifier = Modifier
             .width(width)
             .height(height)
-            .clip(RoundedCornerShape(CardTokens.coverCornerRadius))
+            .clip(SkinCornerShape(CardTokens.coverCornerRadius))
             .background(Color(0xFF282828)),
         contentAlignment = Alignment.Center,
     ) {
@@ -221,7 +222,7 @@ fun CardMixedShelfRowPreview() {
     val wideWidth = coverHeight * (16f / 9f)
 
     Surface(
-        shape = RoundedCornerShape(24.dp),
+        shape = SkinCornerShape(24.dp),
         color = Color(0xFF1E1E1E),
         modifier = Modifier.padding(16.dp),
     ) {
@@ -353,7 +354,7 @@ fun PopularShowsRowPreview() {
     )
 
     Surface(
-        shape = RoundedCornerShape(24.dp),
+        shape = SkinCornerShape(24.dp),
         color = Color(0xFF1E1E1E),
         modifier = Modifier.padding(16.dp),
     ) {

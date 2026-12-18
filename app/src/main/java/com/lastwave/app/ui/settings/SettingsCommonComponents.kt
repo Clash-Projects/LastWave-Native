@@ -1,5 +1,7 @@
 package com.lastwave.app.ui.settings
 
+import com.lastwave.app.ui.skin.SkinCard
+import com.lastwave.app.ui.skin.SkinCornerShape
 import androidx.compose.material3.HorizontalDivider
 
 import androidx.activity.compose.BackHandler
@@ -278,8 +280,8 @@ data class SettingDetailInfo(
 val LocalSettingDetailViewer = staticCompositionLocalOf<((SettingDetailInfo) -> Unit)?> { null }
 
 // -- Expressive shape scale used only within this screen --
-internal val CardOuterShape = RoundedCornerShape(22.dp)
-internal val IconBadgeShape = RoundedCornerShape(14.dp)
+internal val CardOuterShape get() = SkinCornerShape(22.dp)
+internal val IconBadgeShape get() = SkinCornerShape(14.dp)
 
 /** Where a row sits within a visually-connected group of settings rows —
  *  drives per-row corner radii so a multi-row group reads as one premium
@@ -292,13 +294,13 @@ internal val GROUP_INNER_RADIUS = 6.dp
 internal val GROUP_GAP = 2.dp
 
 internal fun groupShape(position: GroupPosition): RoundedCornerShape = when (position) {
-    GroupPosition.SINGLE -> RoundedCornerShape(GROUP_OUTER_RADIUS)
-    GroupPosition.TOP -> RoundedCornerShape(
+    GroupPosition.SINGLE -> SkinCornerShape(GROUP_OUTER_RADIUS)
+    GroupPosition.TOP -> SkinCornerShape(
         topStart = GROUP_OUTER_RADIUS, topEnd = GROUP_OUTER_RADIUS,
         bottomStart = GROUP_INNER_RADIUS, bottomEnd = GROUP_INNER_RADIUS,
     )
-    GroupPosition.MIDDLE -> RoundedCornerShape(GROUP_INNER_RADIUS)
-    GroupPosition.BOTTOM -> RoundedCornerShape(
+    GroupPosition.MIDDLE -> SkinCornerShape(GROUP_INNER_RADIUS)
+    GroupPosition.BOTTOM -> SkinCornerShape(
         topStart = GROUP_INNER_RADIUS, topEnd = GROUP_INNER_RADIUS,
         bottomStart = GROUP_OUTER_RADIUS, bottomEnd = GROUP_OUTER_RADIUS,
     )
@@ -425,7 +427,7 @@ internal fun SettingsToggleCard(
         onCheckedChange(value)
     }
 
-    Card(
+    SkinCard(
         shape = shape,
         colors = CardDefaults.cardColors(
             containerColor = if (isHighlighted) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.25f) else MaterialTheme.colorScheme.surfaceContainer,
@@ -521,7 +523,7 @@ internal fun SettingsToggleCard(
         onCheckedChange(value)
     }
 
-    Card(
+    SkinCard(
         shape = shape,
         colors = CardDefaults.cardColors(
             containerColor = if (isHighlighted) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.25f) else MaterialTheme.colorScheme.surfaceContainer,
@@ -621,7 +623,7 @@ internal fun SettingsActionCard(
         }
     } else null
 
-    Card(
+    SkinCard(
         shape = shape,
         colors = CardDefaults.cardColors(
             containerColor = if (isHighlighted) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.25f) else MaterialTheme.colorScheme.surfaceContainer

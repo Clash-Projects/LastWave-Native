@@ -1,5 +1,7 @@
 package com.lastwave.app.ui.jam
 
+import com.lastwave.app.ui.skin.SkinCard
+import com.lastwave.app.ui.skin.SkinCornerShape
 import android.widget.Toast
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.foundation.background
@@ -141,7 +143,7 @@ fun LastWaveJamSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
         containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
-        shape = RoundedCornerShape(topStart = 24.dp, topEnd = 24.dp),
+        shape = SkinCornerShape(topStart = 24.dp, topEnd = 24.dp),
     ) {
         Column(
             modifier = Modifier
@@ -184,7 +186,7 @@ fun LastWaveJamSheet(
                             )
                             Box(
                                 modifier = Modifier
-                                    .clip(RoundedCornerShape(4.dp))
+                                    .clip(SkinCornerShape(4.dp))
                                     .background(LimeAccent.copy(alpha = 0.15f))
                                     .padding(horizontal = 6.dp, vertical = 2.dp),
                             ) {
@@ -215,7 +217,7 @@ fun LastWaveJamSheet(
                     contentColor = MaterialTheme.colorScheme.onSurface,
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clip(RoundedCornerShape(12.dp)),
+                        .clip(SkinCornerShape(12.dp)),
                     indicator = { tabPositions ->
                         TabRowDefaults.SecondaryIndicator(
                             Modifier.tabIndicatorOffset(tabPositions[selectedTabIndex]),
@@ -248,7 +250,7 @@ fun LastWaveJamSheet(
                     },
                     singleLine = true,
                     modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(12.dp),
+                    shape = SkinCornerShape(12.dp),
                     colors = OutlinedTextFieldDefaults.colors(
                         focusedBorderColor = LimeAccent,
                     ),
@@ -267,9 +269,9 @@ fun LastWaveJamSheet(
                     Spacer(modifier = Modifier.height(12.dp))
 
                     // Join Room Tab
-                    Card(
+                    SkinCard(
                         modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(16.dp),
+                        shape = SkinCornerShape(16.dp),
                         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHighest),
                     ) {
                         Column(
@@ -306,7 +308,7 @@ fun LastWaveJamSheet(
                                     fontWeight = FontWeight.Bold,
                                 ),
                                 modifier = Modifier.fillMaxWidth(),
-                                shape = RoundedCornerShape(12.dp),
+                                shape = SkinCornerShape(12.dp),
                                 colors = OutlinedTextFieldDefaults.colors(
                                     focusedBorderColor = LimeAccent,
                                 ),
@@ -318,7 +320,7 @@ fun LastWaveJamSheet(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .height(50.dp),
-                                shape = RoundedCornerShape(12.dp),
+                                shape = SkinCornerShape(12.dp),
                                 colors = ButtonDefaults.buttonColors(
                                     containerColor = LimeAccent,
                                     contentColor = DarkTeal,
@@ -334,9 +336,9 @@ fun LastWaveJamSheet(
                     }
                 } else {
                     // Create Room Tab
-                    Card(
+                    SkinCard(
                         modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(16.dp),
+                        shape = SkinCornerShape(16.dp),
                         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHighest),
                     ) {
                         Column(
@@ -353,11 +355,11 @@ fun LastWaveJamSheet(
                             Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .clip(RoundedCornerShape(10.dp))
+                                    .clip(SkinCornerShape(10.dp))
                                     .border(
                                         width = if (uiState.roomMode == JamProtocolConstants.MODE_COLLABORATIVE) 1.5.dp else 1.dp,
                                         color = if (uiState.roomMode == JamProtocolConstants.MODE_COLLABORATIVE) LimeAccent else MaterialTheme.colorScheme.outlineVariant,
-                                        shape = RoundedCornerShape(10.dp),
+                                        shape = SkinCornerShape(10.dp),
                                     )
                                     .clickable { viewModel.setPendingRoomMode(JamProtocolConstants.MODE_COLLABORATIVE) }
                                     .padding(12.dp),
@@ -383,11 +385,11 @@ fun LastWaveJamSheet(
                             Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .clip(RoundedCornerShape(10.dp))
+                                    .clip(SkinCornerShape(10.dp))
                                     .border(
                                         width = if (uiState.roomMode == JamProtocolConstants.MODE_HOST_ONLY) 1.5.dp else 1.dp,
                                         color = if (uiState.roomMode == JamProtocolConstants.MODE_HOST_ONLY) LimeAccent else MaterialTheme.colorScheme.outlineVariant,
-                                        shape = RoundedCornerShape(10.dp),
+                                        shape = SkinCornerShape(10.dp),
                                     )
                                     .clickable { viewModel.setPendingRoomMode(JamProtocolConstants.MODE_HOST_ONLY) }
                                     .padding(12.dp),
@@ -415,7 +417,7 @@ fun LastWaveJamSheet(
                                 modifier = Modifier
                                     .fillMaxWidth()
                                     .height(50.dp),
-                                shape = RoundedCornerShape(12.dp),
+                                shape = SkinCornerShape(12.dp),
                                 colors = ButtonDefaults.buttonColors(
                                     containerColor = LimeAccent,
                                     contentColor = DarkTeal,
@@ -439,7 +441,7 @@ fun LastWaveJamSheet(
                 Row(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .clip(RoundedCornerShape(8.dp))
+                        .clip(SkinCornerShape(8.dp))
                         .clickable { showAdvancedServer = !showAdvancedServer }
                         .padding(vertical = 8.dp, horizontal = 4.dp),
                     verticalAlignment = Alignment.CenterVertically,
@@ -469,7 +471,7 @@ fun LastWaveJamSheet(
                             label = { Text("WebSocket Server URL", fontSize = 12.sp) },
                             singleLine = true,
                             modifier = Modifier.fillMaxWidth(),
-                            shape = RoundedCornerShape(10.dp),
+                            shape = SkinCornerShape(10.dp),
                         )
                         Row(
                             modifier = Modifier.fillMaxWidth(),
@@ -491,7 +493,7 @@ fun LastWaveJamSheet(
                                     viewModel.setCustomServerUrl(customServerUrlInput)
                                     Toast.makeText(context, "Server URL saved", Toast.LENGTH_SHORT).show()
                                 },
-                                shape = RoundedCornerShape(8.dp),
+                                shape = SkinCornerShape(8.dp),
                                 colors = ButtonDefaults.buttonColors(
                                     containerColor = MaterialTheme.colorScheme.primaryContainer,
                                     contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
@@ -504,9 +506,9 @@ fun LastWaveJamSheet(
                 }
             } else {
                 // In Active Room State
-                Card(
+                SkinCard(
                     modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(18.dp),
+                    shape = SkinCornerShape(18.dp),
                     colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHighest),
                 ) {
                     Column(
@@ -540,7 +542,7 @@ fun LastWaveJamSheet(
                                     clipboard.setText(AnnotatedString(uiState.roomCode))
                                     Toast.makeText(context, "Code copied: ${uiState.roomCode}", Toast.LENGTH_SHORT).show()
                                 },
-                                shape = RoundedCornerShape(10.dp),
+                                shape = SkinCornerShape(10.dp),
                             ) {
                                 Icon(Icons.Rounded.ContentCopy, contentDescription = null, modifier = Modifier.size(16.dp))
                                 Spacer(Modifier.width(6.dp))
@@ -549,7 +551,7 @@ fun LastWaveJamSheet(
 
                             Button(
                                 onClick = { viewModel.shareInvite(uiState.roomCode) },
-                                shape = RoundedCornerShape(10.dp),
+                                shape = SkinCornerShape(10.dp),
                                 colors = ButtonDefaults.buttonColors(
                                     containerColor = LimeAccent,
                                     contentColor = DarkTeal,
@@ -575,7 +577,7 @@ fun LastWaveJamSheet(
                                 )
                                 Box(
                                     modifier = Modifier
-                                        .clip(RoundedCornerShape(6.dp))
+                                        .clip(SkinCornerShape(6.dp))
                                         .background(if (uiState.roomMode == JamProtocolConstants.MODE_COLLABORATIVE) LimeAccent.copy(alpha = 0.2f) else MaterialTheme.colorScheme.surfaceContainerHigh)
                                         .clickable { viewModel.changeActiveRoomMode(JamProtocolConstants.MODE_COLLABORATIVE) }
                                         .padding(horizontal = 8.dp, vertical = 4.dp),
@@ -589,7 +591,7 @@ fun LastWaveJamSheet(
                                 }
                                 Box(
                                     modifier = Modifier
-                                        .clip(RoundedCornerShape(6.dp))
+                                        .clip(SkinCornerShape(6.dp))
                                         .background(if (uiState.roomMode == JamProtocolConstants.MODE_HOST_ONLY) LimeAccent.copy(alpha = 0.2f) else MaterialTheme.colorScheme.surfaceContainerHigh)
                                         .clickable { viewModel.changeActiveRoomMode(JamProtocolConstants.MODE_HOST_ONLY) }
                                         .padding(horizontal = 8.dp, vertical = 4.dp),
@@ -615,9 +617,9 @@ fun LastWaveJamSheet(
                 Spacer(modifier = Modifier.height(10.dp))
 
                 // Synced Now Playing Card
-                Card(
+                SkinCard(
                     modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(14.dp),
+                    shape = SkinCornerShape(14.dp),
                     colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHighest),
                 ) {
                     Row(
@@ -635,7 +637,7 @@ fun LastWaveJamSheet(
                             Box(
                                 modifier = Modifier
                                     .size(46.dp)
-                                    .clip(RoundedCornerShape(8.dp)),
+                                    .clip(SkinCornerShape(8.dp)),
                             ) {
                                 ArtworkImage(
                                     name = uiState.currentTrackTitle,
@@ -723,7 +725,7 @@ fun LastWaveJamSheet(
                         items(uiState.participants) { p ->
                             Row(
                                 modifier = Modifier
-                                    .clip(RoundedCornerShape(20.dp))
+                                    .clip(SkinCornerShape(20.dp))
                                     .background(MaterialTheme.colorScheme.surfaceContainerHighest)
                                     .padding(horizontal = 10.dp, vertical = 6.dp),
                                 verticalAlignment = Alignment.CenterVertically,
@@ -751,7 +753,7 @@ fun LastWaveJamSheet(
                                 if (p.isHost) {
                                     Box(
                                         modifier = Modifier
-                                            .clip(RoundedCornerShape(4.dp))
+                                            .clip(SkinCornerShape(4.dp))
                                             .background(LimeAccent.copy(alpha = 0.2f))
                                             .padding(horizontal = 4.dp, vertical = 1.dp),
                                     ) {
@@ -777,11 +779,11 @@ fun LastWaveJamSheet(
                 Spacer(modifier = Modifier.height(10.dp))
 
                 // In-room live chat
-                Card(
+                SkinCard(
                     modifier = Modifier
                         .fillMaxWidth()
                         .height(170.dp),
-                    shape = RoundedCornerShape(14.dp),
+                    shape = SkinCornerShape(14.dp),
                     colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHighest),
                 ) {
                     Column(
@@ -847,7 +849,7 @@ fun LastWaveJamSheet(
                                 placeholder = { Text("Type a message...", fontSize = 12.sp) },
                                 singleLine = true,
                                 modifier = Modifier.weight(1f),
-                                shape = RoundedCornerShape(10.dp),
+                                shape = SkinCornerShape(10.dp),
                             )
 
                             IconButton(
@@ -870,7 +872,7 @@ fun LastWaveJamSheet(
                 Button(
                     onClick = { viewModel.leaveSession() },
                     modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(12.dp),
+                    shape = SkinCornerShape(12.dp),
                     colors = ButtonDefaults.buttonColors(
                         containerColor = MaterialTheme.colorScheme.errorContainer,
                         contentColor = MaterialTheme.colorScheme.onErrorContainer,

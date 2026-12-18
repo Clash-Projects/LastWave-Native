@@ -1,5 +1,7 @@
 package com.lastwave.app.ui.settings
 
+import com.lastwave.app.ui.skin.SkinCard
+import com.lastwave.app.ui.skin.SkinCornerShape
 import androidx.compose.material3.HorizontalDivider
 
 import androidx.activity.compose.BackHandler
@@ -288,7 +290,7 @@ internal fun AppIconSelectorCard(
         label = "appIconArrowRotation",
     )
 
-    Card(
+    SkinCard(
         shape = shape,
         colors = CardDefaults.cardColors(
             containerColor = if (isHighlighted) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.25f) else MaterialTheme.colorScheme.surfaceContainer
@@ -304,7 +306,7 @@ internal fun AppIconSelectorCard(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clip(RoundedCornerShape(12.dp))
+                    .clip(SkinCornerShape(12.dp))
                     .clickable { isExpanded = !isExpanded },
                 verticalAlignment = Alignment.CenterVertically,
             ) {
@@ -354,7 +356,7 @@ internal fun AppIconSelectorCard(
                             Column(
                                 horizontalAlignment = Alignment.CenterHorizontally,
                                 modifier = Modifier
-                                    .clip(RoundedCornerShape(14.dp))
+                                    .clip(SkinCornerShape(14.dp))
                                     .clickable {
                                         com.lastwave.app.data.local.AppIconManager.updateSplashTheme(textContext, icon)
                                         onSelectAppIcon(icon)
@@ -408,7 +410,7 @@ internal fun ThemeModeSelectorCard(
 ) {
     val shape = groupShape(position)
 
-    Card(
+    SkinCard(
         shape = shape,
         colors = CardDefaults.cardColors(
             containerColor = if (isHighlighted) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.25f) else MaterialTheme.colorScheme.surfaceContainer
@@ -473,8 +475,8 @@ internal fun ThemeModeSelectorCard(
 internal fun MoreFromUsCard(
     onOpenUrl: (String) -> Unit,
 ) {
-    Card(
-        shape = RoundedCornerShape(20.dp),
+    SkinCard(
+        shape = SkinCornerShape(20.dp),
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
         ),
@@ -491,7 +493,7 @@ internal fun MoreFromUsCard(
             Column(
                 modifier = Modifier
                     .weight(1f)
-                    .clip(RoundedCornerShape(16.dp))
+                    .clip(SkinCornerShape(16.dp))
                     .clickable { onOpenUrl("https://play.google.com/store/apps/details?id=com.sernheise.app") }
                     .padding(vertical = 8.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
@@ -524,7 +526,7 @@ internal fun MoreFromUsCard(
             Column(
                 modifier = Modifier
                     .weight(1f)
-                    .clip(RoundedCornerShape(16.dp))
+                    .clip(SkinCornerShape(16.dp))
                     .clickable { onOpenUrl("https://play.google.com/store/apps/details?id=aman.lyricify") }
                     .padding(vertical = 8.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
@@ -556,7 +558,7 @@ internal fun MoreFromUsCard(
             Column(
                 modifier = Modifier
                     .weight(1f)
-                    .clip(RoundedCornerShape(16.dp))
+                    .clip(SkinCornerShape(16.dp))
                     .clickable { onOpenUrl("https://github.com/duxtami/SleepTracker") }
                     .padding(vertical = 8.dp),
                 horizontalAlignment = Alignment.CenterHorizontally,
@@ -595,7 +597,7 @@ internal fun AboutCard(
     val textContext = LocalContext.current
 
     val context = LocalContext.current
-    Card(
+    SkinCard(
         shape = CardOuterShape,
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
         modifier = Modifier.fillMaxWidth(),

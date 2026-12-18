@@ -1,5 +1,7 @@
 package com.lastwave.app.ui.settings
 
+import com.lastwave.app.ui.skin.SkinCard
+import com.lastwave.app.ui.skin.SkinCornerShape
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.animation.animateContentSize
 import androidx.compose.foundation.layout.Arrangement
@@ -67,7 +69,7 @@ internal fun ScrobblerIntegrationCard(
         if (account.connected) secret = ""
     }
 
-    Card(
+    SkinCard(
         shape = CardOuterShape,
         colors = CardDefaults.cardColors(
             containerColor = if (isHighlighted) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.25f)
@@ -131,7 +133,7 @@ internal fun ScrobblerIntegrationCard(
                         onValueChange = { user = it },
                         label = { Text(stringResource(R.string.set_scrobbler_username)) },
                         singleLine = true,
-                        shape = RoundedCornerShape(16.dp),
+                        shape = SkinCornerShape(16.dp),
                         modifier = Modifier.fillMaxWidth(),
                     )
                 }
@@ -142,7 +144,7 @@ internal fun ScrobblerIntegrationCard(
                     visualTransformation = PasswordVisualTransformation(),
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Password),
                     singleLine = true,
-                    shape = RoundedCornerShape(16.dp),
+                    shape = SkinCornerShape(16.dp),
                     modifier = Modifier.fillMaxWidth(),
                 )
                 OutlinedTextField(
@@ -151,7 +153,7 @@ internal fun ScrobblerIntegrationCard(
                     label = { Text(stringResource(R.string.set_scrobbler_server)) },
                     keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Uri),
                     singleLine = true,
-                    shape = RoundedCornerShape(16.dp),
+                    shape = SkinCornerShape(16.dp),
                     modifier = Modifier.fillMaxWidth(),
                 )
                 Button(

@@ -2,6 +2,7 @@
 
 package com.lastwave.app.ui.settings
 
+import com.lastwave.app.ui.skin.SkinCornerShape
 import com.lastwave.app.R
 import com.lastwave.app.ui.common.PredictiveBackScreen
 import androidx.compose.animation.AnimatedVisibility
@@ -310,7 +311,7 @@ fun DownloadsScreen(
                                 containerColor = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.85f),
                                 contentColor = MaterialTheme.colorScheme.onErrorContainer,
                             ),
-                            shape = RoundedCornerShape(20.dp),
+                            shape = SkinCornerShape(20.dp),
                             contentPadding = PaddingValues(horizontal = 10.dp, vertical = 4.dp),
                             modifier = Modifier.height(34.dp),
                         ) {
@@ -469,7 +470,7 @@ fun DownloadsScreen(
             // Offline Mode Banner
             if (!isOnline) {
                 Surface(
-                    shape = RoundedCornerShape(12.dp),
+                    shape = SkinCornerShape(12.dp),
                     color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.65f),
                     modifier = Modifier
                         .fillMaxWidth()

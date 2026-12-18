@@ -5,6 +5,7 @@
 
 package com.lastwave.app.ui.playlist
 
+import com.lastwave.app.ui.skin.SkinCornerShape
 import android.net.Uri
 import androidx.compose.foundation.background
 import androidx.compose.foundation.combinedClickable
@@ -124,10 +125,10 @@ internal fun LocalHeroHeader(
             if (detailRoute != null) {
                 val artModifier = Modifier
                     .size(92.dp)
-                    .clip(if (detailRoute is LocalDetailRoute.Artist) CircleShape else RoundedCornerShape(20.dp))
+                    .clip(if (detailRoute is LocalDetailRoute.Artist) CircleShape else SkinCornerShape(20.dp))
                 when (detailRoute) {
                     LocalDetailRoute.OfflineLikes -> Surface(
-                        shape = RoundedCornerShape(20.dp),
+                        shape = SkinCornerShape(20.dp),
                         color = MaterialTheme.colorScheme.primaryContainer,
                         contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
                         modifier = Modifier.size(92.dp),
@@ -323,13 +324,13 @@ internal fun LocalTrackListRow(
                     artist = track.artist,
                     embeddedUrl = track.artworkUrl,
                     fallbackIcon = if (isPlaying) Icons.Rounded.GraphicEq else Icons.Rounded.MusicNote,
-                    modifier = Modifier.fillMaxSize().clip(RoundedCornerShape(12.dp)),
+                    modifier = Modifier.fillMaxSize().clip(SkinCornerShape(12.dp)),
                 )
                 if (isSelected) {
                     Box(
                         modifier = Modifier
                             .fillMaxSize()
-                            .clip(RoundedCornerShape(12.dp))
+                            .clip(SkinCornerShape(12.dp))
                             .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.78f)),
                         contentAlignment = Alignment.Center,
                     ) {
@@ -437,11 +438,11 @@ internal fun LocalSquareGridCard(
     onMenu: (() -> Unit)? = null,
 ) {
     Surface(
-        shape = RoundedCornerShape(18.dp),
+        shape = SkinCornerShape(18.dp),
         color = if (selected) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.65f)
         else MaterialTheme.colorScheme.surfaceContainerHigh,
         modifier = modifier
-            .clip(RoundedCornerShape(18.dp))
+            .clip(SkinCornerShape(18.dp))
             .combinedClickable(
                 onClick = onClick,
                 onLongClick = onLongClick,
@@ -452,7 +453,7 @@ internal fun LocalSquareGridCard(
                 modifier = Modifier
                     .fillMaxWidth()
                     .aspectRatio(1f)
-                    .clip(if (circularArtwork) CircleShape else RoundedCornerShape(14.dp)),
+                    .clip(if (circularArtwork) CircleShape else SkinCornerShape(14.dp)),
             ) {
                 ArtworkImage(
                     name = trackName,
@@ -463,7 +464,7 @@ internal fun LocalSquareGridCard(
                 )
                 if (badge != null) {
                     Surface(
-                        shape = RoundedCornerShape(6.dp),
+                        shape = SkinCornerShape(6.dp),
                         color = Color.Black.copy(alpha = 0.68f),
                         modifier = Modifier.align(Alignment.TopStart).padding(6.dp),
                     ) {
@@ -543,7 +544,7 @@ internal fun LocalSquareGridCard(
 @Composable
 private fun LocalCodecPill(label: String) {
     Surface(
-        shape = RoundedCornerShape(6.dp),
+        shape = SkinCornerShape(6.dp),
         color = MaterialTheme.colorScheme.secondaryContainer,
         contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
     ) {
@@ -565,7 +566,7 @@ internal fun LocalSelectionActionChip(
 ) {
     Surface(
         onClick = onClick,
-        shape = RoundedCornerShape(14.dp),
+        shape = SkinCornerShape(14.dp),
         color = Color.Transparent,
     ) {
         Column(
@@ -596,7 +597,7 @@ internal fun LocalPermissionCard(
     onPickFolder: () -> Unit,
 ) {
     Surface(
-        shape = RoundedCornerShape(22.dp),
+        shape = SkinCornerShape(22.dp),
         color = MaterialTheme.colorScheme.surfaceContainerHigh,
         modifier = Modifier.fillMaxWidth().padding(vertical = 4.dp),
     ) {
@@ -629,7 +630,7 @@ internal fun LocalImportStatusCard(
     onAcknowledge: () -> Unit,
 ) {
     Surface(
-        shape = RoundedCornerShape(18.dp),
+        shape = SkinCornerShape(18.dp),
         color = MaterialTheme.colorScheme.surfaceContainerHigh,
         modifier = Modifier.fillMaxWidth().padding(vertical = 2.dp),
     ) {
@@ -759,7 +760,7 @@ internal fun LocalSourcesBottomSheet(
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
-        shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
+        shape = SkinCornerShape(topStart = 28.dp, topEnd = 28.dp),
         containerColor = MaterialTheme.colorScheme.surfaceContainerLow,
         contentWindowInsets = { WindowInsets(0, 0, 0, 0) },
     ) {
@@ -779,7 +780,7 @@ internal fun LocalSourcesBottomSheet(
             )
 
             Surface(
-                shape = RoundedCornerShape(18.dp),
+                shape = SkinCornerShape(18.dp),
                 color = MaterialTheme.colorScheme.surfaceContainerHigh,
                 modifier = Modifier.fillMaxWidth(),
             ) {
@@ -848,7 +849,7 @@ internal fun LocalSourcesBottomSheet(
                 ) {
                     items(safFolders, key = { it.toString() }) { folder ->
                         Surface(
-                            shape = RoundedCornerShape(14.dp),
+                            shape = SkinCornerShape(14.dp),
                             color = MaterialTheme.colorScheme.surfaceContainerHigh,
                             modifier = Modifier.fillMaxWidth(),
                         ) {

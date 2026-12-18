@@ -2,6 +2,7 @@
 
 package com.lastwave.app.ui.player
 
+import com.lastwave.app.ui.skin.SkinCornerShape
 import com.lastwave.app.R
 import androidx.compose.material.icons.rounded.AddCircleOutline
 import androidx.compose.material.icons.rounded.CheckCircle
@@ -437,7 +438,7 @@ internal fun MainControls(state: MusicPlayerState, player: MusicPlayer, isTransl
             animationSpec = ExpressiveMotion.spatialSpring(),
             label = "classicPlayCorner",
         )
-        val pillShape = RoundedCornerShape(pillCorner)
+        val pillShape = SkinCornerShape(pillCorner)
         // Single source of truth for "glass is actually refracting": the
         // container helper returns Transparent only when setting + device
         // capability + backdrop all hold. The old contentColor checked only
@@ -655,7 +656,7 @@ internal fun PlayerUtilityControls(
                 onClick = player::toggleShuffle,
                 background = segmentColor,
                 foreground = pillForeground,
-                shape = RoundedCornerShape(
+                shape = SkinCornerShape(
                     topStart = CornerSize(50), bottomStart = CornerSize(50),
                     topEnd = CornerSize(8.dp), bottomEnd = CornerSize(8.dp),
                 ),
@@ -682,7 +683,7 @@ internal fun PlayerUtilityControls(
                 onClick = onOpenAudioControls,
                 background = segmentColor,
                 foreground = pillForeground,
-                shape = RoundedCornerShape(8.dp),
+                shape = SkinCornerShape(8.dp),
                 iconSize = iconSize,
                 useGlass = glass,
                 isTranslucent = translucent,
@@ -700,7 +701,7 @@ internal fun PlayerUtilityControls(
                 onClick = player::cycleRepeatMode,
                 background = segmentColor,
                 foreground = pillForeground,
-                shape = RoundedCornerShape(
+                shape = SkinCornerShape(
                     topStart = CornerSize(8.dp), bottomStart = CornerSize(8.dp),
                     topEnd = CornerSize(50), bottomEnd = CornerSize(50),
                 ),
@@ -733,7 +734,7 @@ internal fun DeckWaveform(
     val textContext = LocalContext.current
 
     Surface(
-        shape = RoundedCornerShape(14.dp),
+        shape = SkinCornerShape(14.dp),
         color = MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.45f),
         modifier = modifier.fillMaxWidth(),
     ) {
@@ -755,7 +756,7 @@ internal fun DeckWaveform(
                     modifier = Modifier.weight(1f),
                 ) {
                     Surface(
-                        shape = RoundedCornerShape(4.dp),
+                        shape = SkinCornerShape(4.dp),
                         color = channelColor.copy(alpha = 0.22f),
                     ) {
                         Text(
@@ -780,7 +781,7 @@ internal fun DeckWaveform(
 
                 if (isDeckA && isBlending && progress >= 0.65f) {
                     Surface(
-                        shape = RoundedCornerShape(4.dp),
+                        shape = SkinCornerShape(4.dp),
                         color = Color(0xFFDDD6FE).copy(alpha = 0.25f),
                     ) {
                         Text(
@@ -792,7 +793,7 @@ internal fun DeckWaveform(
                     }
                 } else if (!isDeckA && (cueMs ?: 0L) in 100L..15000L) {
                     Surface(
-                        shape = RoundedCornerShape(4.dp),
+                        shape = SkinCornerShape(4.dp),
                         color = Color(0xFFFDE68A).copy(alpha = 0.25f),
                     ) {
                         Text(
@@ -810,7 +811,7 @@ internal fun DeckWaveform(
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(52.dp)
-                    .clip(RoundedCornerShape(8.dp))
+                    .clip(SkinCornerShape(8.dp))
                     .background(Color.Black.copy(alpha = 0.25f)),
             ) {
                 Canvas(modifier = Modifier.fillMaxSize()) {

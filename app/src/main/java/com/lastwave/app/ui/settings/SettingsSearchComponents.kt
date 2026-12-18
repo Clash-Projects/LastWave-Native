@@ -1,5 +1,7 @@
 package com.lastwave.app.ui.settings
 
+import com.lastwave.app.ui.skin.SkinCard
+import com.lastwave.app.ui.skin.SkinCornerShape
 import androidx.compose.material3.HorizontalDivider
 
 import androidx.activity.compose.BackHandler
@@ -406,7 +408,7 @@ internal fun SettingsSearchBar(
         value = query,
         onValueChange = onQueryChange,
         modifier = modifier.focusRequester(focusRequester),
-        shape = RoundedCornerShape(20.dp),
+        shape = SkinCornerShape(20.dp),
         colors = OutlinedTextFieldDefaults.colors(
             focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
             unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
@@ -510,7 +512,7 @@ internal fun SearchResultCard(
         buildHighlightedText(result.entry.subtitle, result.subtitleMatchedRanges, highlightColor)
     }
 
-    Card(
+    SkinCard(
         onClick = onClick,
         shape = CardOuterShape,
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
@@ -530,7 +532,7 @@ internal fun SearchResultCard(
             verticalArrangement = Arrangement.spacedBy(8.dp),
         ) {
             Surface(
-                shape = RoundedCornerShape(8.dp),
+                shape = SkinCornerShape(8.dp),
                 color = MaterialTheme.colorScheme.surfaceContainerHighest,
             ) {
                 Text(

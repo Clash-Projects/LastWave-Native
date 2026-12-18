@@ -1,5 +1,6 @@
 package com.lastwave.app.ui.home
 
+import com.lastwave.app.ui.skin.SkinCornerShape
 import androidx.compose.foundation.border
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.Brush
@@ -139,13 +140,13 @@ import kotlinx.coroutines.flow.map
 // row on every recomposition. Rows are the hottest path while scrolling, so
 // they must not allocate.
 
-internal val ListContainerShape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)
-internal val TrackRowShape = RoundedCornerShape(18.dp)
-internal val NowPlayingCardShape = RoundedCornerShape(22.dp)
-internal val ArtworkShape = RoundedCornerShape(14.dp)
-internal val BadgePillShape = RoundedCornerShape(50)
-internal val StatPillShape = RoundedCornerShape(20.dp)
-internal val HeroInnerShape = RoundedCornerShape(24.dp)
+internal val ListContainerShape get() = SkinCornerShape(topStart = 28.dp, topEnd = 28.dp)
+internal val TrackRowShape get() = SkinCornerShape(18.dp)
+internal val NowPlayingCardShape get() = SkinCornerShape(22.dp)
+internal val ArtworkShape get() = SkinCornerShape(14.dp)
+internal val BadgePillShape get() = SkinCornerShape(50)
+internal val StatPillShape get() = SkinCornerShape(20.dp)
+internal val HeroInnerShape get() = SkinCornerShape(24.dp)
 
 /**
  * Faithful port of home.html/home.js's layout, top to bottom:

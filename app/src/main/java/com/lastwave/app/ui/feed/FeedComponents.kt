@@ -1,5 +1,6 @@
 package com.lastwave.app.ui.feed
 
+import com.lastwave.app.ui.skin.SkinCornerShape
 import com.lastwave.app.ui.common.rememberAmbientFloat
 import androidx.activity.compose.BackHandler
 import com.lastwave.app.playback.toPlayableTrack
@@ -235,7 +236,7 @@ internal fun FeedLoadingSkeleton() {
                     .fillMaxWidth()
                     .padding(horizontal = 16.dp)
                     .height(208.dp)
-                    .clip(RoundedCornerShape(28.dp))
+                    .clip(SkinCornerShape(28.dp))
                     .drawBehind { drawRect(skeletonHigh.copy(alpha = 0.7f * pulse.value + 0.3f)) },
             )
         }
@@ -251,7 +252,7 @@ internal fun FeedLoadingSkeleton() {
                                 modifier = Modifier
                                     .weight(1f)
                                     .height(64.dp)
-                                    .clip(RoundedCornerShape(18.dp))
+                                    .clip(SkinCornerShape(18.dp))
                                     .drawBehind { drawRect(skeletonBase.copy(alpha = 0.7f * pulse.value + 0.3f)) },
                             )
                         }
@@ -266,7 +267,7 @@ internal fun FeedLoadingSkeleton() {
                         .padding(horizontal = 18.dp)
                         .width((140 + row * 30).dp)
                         .height(20.dp)
-                        .clip(RoundedCornerShape(8.dp))
+                        .clip(SkinCornerShape(8.dp))
                         .drawBehind { drawRect(skeletonHigh.copy(alpha = 0.7f * pulse.value + 0.3f)) },
                 )
                 LazyRow(
@@ -279,14 +280,14 @@ internal fun FeedLoadingSkeleton() {
                             Box(
                                 modifier = Modifier
                                     .size(148.dp)
-                                    .clip(RoundedCornerShape(18.dp))
+                                    .clip(SkinCornerShape(18.dp))
                                     .drawBehind { drawRect(skeletonHigh.copy(alpha = 0.7f * pulse.value + 0.3f)) },
                             )
                             Box(
                                 modifier = Modifier
                                     .width(110.dp)
                                     .height(12.dp)
-                                    .clip(RoundedCornerShape(6.dp))
+                                    .clip(SkinCornerShape(6.dp))
                                     .drawBehind { drawRect(skeletonHigh.copy(alpha = 0.7f * pulse.value + 0.3f)) },
                             )
                         }

@@ -2,6 +2,7 @@
 
 package com.lastwave.app.ui.player
 
+import com.lastwave.app.ui.skin.SkinCornerShape
 import com.lastwave.app.R
 import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.selection.selectable
@@ -371,12 +372,12 @@ internal fun AudioControlsSheet(
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
-        shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
+        shape = SkinCornerShape(topStart = 28.dp, topEnd = 28.dp),
         containerColor = MaterialTheme.colorScheme.surfaceContainer,
         contentColor = MaterialTheme.colorScheme.onSurface,
         dragHandle = {
             Surface(
-                shape = RoundedCornerShape(50),
+                shape = SkinCornerShape(50),
                 color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f),
                 modifier = Modifier
                     .padding(top = 12.dp, bottom = 8.dp)
@@ -445,7 +446,7 @@ internal fun AudioControlsSheet(
 
             // 2. In-App Volume Card: Independent playback volume
             Surface(
-                shape = RoundedCornerShape(20.dp),
+                shape = SkinCornerShape(20.dp),
                 color = MaterialTheme.colorScheme.surfaceContainerHigh,
                 modifier = Modifier.fillMaxWidth(),
             ) {
@@ -478,7 +479,7 @@ internal fun AudioControlsSheet(
                             )
                         }
                         Surface(
-                            shape = RoundedCornerShape(8.dp),
+                            shape = SkinCornerShape(8.dp),
                             color = MaterialTheme.colorScheme.surfaceContainerHighest,
                         ) {
                             Text(
@@ -501,7 +502,7 @@ internal fun AudioControlsSheet(
 
             // 3. Slowed & Pitch Section Card
             Surface(
-                shape = RoundedCornerShape(20.dp),
+                shape = SkinCornerShape(20.dp),
                 color = MaterialTheme.colorScheme.surfaceContainerHigh,
                 modifier = Modifier.fillMaxWidth(),
             ) {
@@ -559,7 +560,7 @@ internal fun AudioControlsSheet(
                                     )
                                 },
                                 border = null,
-                                shape = RoundedCornerShape(16.dp),
+                                shape = SkinCornerShape(16.dp),
                                 colors = FilterChipDefaults.filterChipColors(
                                     selectedContainerColor = MaterialTheme.colorScheme.primaryContainer,
                                     selectedLabelColor = MaterialTheme.colorScheme.onPrimaryContainer,
@@ -606,7 +607,7 @@ internal fun AudioControlsSheet(
                                 color = MaterialTheme.colorScheme.onSurface,
                             )
                             Surface(
-                                shape = RoundedCornerShape(8.dp),
+                                shape = SkinCornerShape(8.dp),
                                 color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.7f),
                             ) {
                                 Text(
@@ -653,7 +654,7 @@ internal fun AudioControlsSheet(
                                 color = MaterialTheme.colorScheme.onSurface,
                             )
                             Surface(
-                                shape = RoundedCornerShape(8.dp),
+                                shape = SkinCornerShape(8.dp),
                                 color = MaterialTheme.colorScheme.secondaryContainer.copy(alpha = 0.7f),
                             ) {
                                 Text(
@@ -779,7 +780,7 @@ internal fun AudioControlsSheet(
                     if (hapticsConfig.enabled) {
                         if (isUsbActive) {
                             Surface(
-                                shape = RoundedCornerShape(12.dp),
+                                shape = SkinCornerShape(12.dp),
                                 color = MaterialTheme.colorScheme.errorContainer.copy(alpha = 0.4f),
                                 contentColor = MaterialTheme.colorScheme.onErrorContainer,
                                 modifier = Modifier.fillMaxWidth(),

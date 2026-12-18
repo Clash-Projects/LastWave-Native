@@ -1,5 +1,6 @@
 package com.lastwave.app.ui.common
 
+import com.lastwave.app.ui.skin.SkinCornerShape
 import androidx.activity.BackEventCompat
 import androidx.activity.compose.PredictiveBackHandler
 import androidx.compose.animation.core.Animatable
@@ -134,7 +135,7 @@ fun PredictiveBackScreen(
                     transformOrigin = TransformOrigin(pivotX, touchYFraction)
                     translationX = edgeSign * 28.dp.toPx() * p
                     alpha = 1f - 0.25f * p
-                    shape = RoundedCornerShape(lerp(0.dp, 32.dp, p))
+                    shape = SkinCornerShape(lerp(0.dp, 32.dp, p))
                     // Clipping a full-screen LazyColumn at rest forces extra GPU
                     // work on every frame. It is only visually needed while a
                     // predictive-back gesture has actually rounded the corners.

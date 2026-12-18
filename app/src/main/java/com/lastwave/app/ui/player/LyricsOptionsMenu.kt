@@ -1,5 +1,6 @@
 package com.lastwave.app.ui.player
 
+import com.lastwave.app.ui.skin.SkinCornerShape
 import com.lastwave.app.R
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -87,7 +88,7 @@ internal fun LyricsOptionsMenuDialog(
         properties = androidx.compose.ui.window.DialogProperties(usePlatformDefaultWidth = false),
     ) {
         Surface(
-            shape = RoundedCornerShape(28.dp),
+            shape = SkinCornerShape(28.dp),
             color = MaterialTheme.colorScheme.surfaceContainerHigh,
             tonalElevation = 6.dp,
             modifier = Modifier
@@ -331,7 +332,7 @@ internal fun LyricsOptionsMenuDialog(
 private fun connectedShape(index: Int, count: Int): RoundedCornerShape {
     val outer = 24.dp
     val inner = 6.dp
-    return RoundedCornerShape(
+    return SkinCornerShape(
         topStart = if (index == 0) outer else inner,
         bottomStart = if (index == 0) outer else inner,
         topEnd = if (index == count - 1) outer else inner,
@@ -373,7 +374,7 @@ private fun LyricsOptionsRow(
     Row(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(12.dp))
+            .clip(SkinCornerShape(12.dp))
             .clickable(onClick = onClick)
             .padding(vertical = 2.dp),
         verticalAlignment = Alignment.CenterVertically,

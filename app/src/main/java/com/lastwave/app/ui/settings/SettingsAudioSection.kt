@@ -1,5 +1,7 @@
 package com.lastwave.app.ui.settings
 
+import com.lastwave.app.ui.skin.SkinCard
+import com.lastwave.app.ui.skin.SkinCornerShape
 import androidx.compose.material3.HorizontalDivider
 
 import androidx.activity.compose.BackHandler
@@ -294,7 +296,7 @@ internal fun CrossfadeDurationRow(
         else -> "Extended cinematic crossfade"
     }
 
-    Card(
+    SkinCard(
         shape = shape,
         colors = CardDefaults.cardColors(
             containerColor = if (isHighlighted) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.25f) else MaterialTheme.colorScheme.surfaceContainer
@@ -355,7 +357,7 @@ internal fun CrossfadeDurationRow(
 @Composable
 private fun DurationValueBadge(value: String) {
     Surface(
-        shape = RoundedCornerShape(8.dp),
+        shape = SkinCornerShape(8.dp),
         color = MaterialTheme.colorScheme.primaryContainer,
     ) {
         Text(
@@ -417,7 +419,7 @@ internal fun AutoMixControlsCard(
         "${sliderValue.roundToInt()}s \u2022 Custom DJ blend"
     }
 
-    Card(
+    SkinCard(
         shape = shape,
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surfaceContainer
@@ -429,7 +431,7 @@ internal fun AutoMixControlsCard(
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .clip(RoundedCornerShape(8.dp))
+                    .clip(SkinCornerShape(8.dp))
                     .clickable { isExpanded = !isExpanded }
                     .heightIn(min = 48.dp),
                 verticalAlignment = Alignment.CenterVertically,
@@ -453,7 +455,7 @@ internal fun AutoMixControlsCard(
                     )
                 }
                 Surface(
-                    shape = RoundedCornerShape(8.dp),
+                    shape = SkinCornerShape(8.dp),
                     color = MaterialTheme.colorScheme.primaryContainer,
                 ) {
                     Text(
@@ -551,7 +553,7 @@ internal fun MusicHapticsControlsCard(
 
     val shape = groupShape(position)
 
-    Card(
+    SkinCard(
         shape = shape,
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surfaceContainer
@@ -562,7 +564,7 @@ internal fun MusicHapticsControlsCard(
         Column(Modifier.fillMaxWidth().padding(horizontal = 16.dp, vertical = 14.dp)) {
             if (isUsbExclusiveActive) {
                 Surface(
-                    shape = RoundedCornerShape(12.dp),
+                    shape = SkinCornerShape(12.dp),
                     color = MaterialTheme.colorScheme.tertiaryContainer.copy(alpha = 0.5f),
                     contentColor = MaterialTheme.colorScheme.onTertiaryContainer,
                     modifier = Modifier.fillMaxWidth().padding(bottom = 12.dp),

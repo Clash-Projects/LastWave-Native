@@ -1,5 +1,6 @@
 package com.lastwave.app.ui.player
 
+import com.lastwave.app.ui.skin.SkinCornerShape
 import android.app.Activity
 import android.content.pm.ActivityInfo
 import android.os.SystemClock
@@ -549,7 +550,7 @@ fun SyncedCoverVideoPlayer(
             Box(
                 modifier = Modifier
                     .fillMaxSize()
-                    .clip(RoundedCornerShape(topStart = 20.dp, bottomStart = 20.dp, topEnd = 60.dp, bottomEnd = 60.dp))
+                    .clip(SkinCornerShape(topStart = 20.dp, bottomStart = 20.dp, topEnd = 60.dp, bottomEnd = 60.dp))
                     .background(Color.Black.copy(alpha = 0.60f)),
                 contentAlignment = Alignment.Center,
             ) {
@@ -573,7 +574,7 @@ fun SyncedCoverVideoPlayer(
             Box(
                 modifier = Modifier
                     .fillMaxSize()
-                    .clip(RoundedCornerShape(topEnd = 20.dp, bottomEnd = 20.dp, topStart = 60.dp, bottomStart = 60.dp))
+                    .clip(SkinCornerShape(topEnd = 20.dp, bottomEnd = 20.dp, topStart = 60.dp, bottomStart = 60.dp))
                     .background(Color.Black.copy(alpha = 0.60f)),
                 contentAlignment = Alignment.Center,
             ) {
@@ -607,7 +608,7 @@ fun SyncedCoverVideoPlayer(
             ) {
                 // Sync badge
                 Surface(
-                    shape = RoundedCornerShape(50),
+                    shape = SkinCornerShape(50),
                     color = Color.Black.copy(alpha = 0.55f),
                     border = BorderStroke(0.7.dp, Color.White.copy(alpha = 0.18f)),
                 ) {
@@ -637,7 +638,7 @@ fun SyncedCoverVideoPlayer(
                 Spacer(Modifier.width(6.dp))
                 Surface(
                     onClick = { viewModel.openVideoPicker(track.title, track.artist, track.videoId, track.durationMs) },
-                    shape = RoundedCornerShape(50),
+                    shape = SkinCornerShape(50),
                     color = Color.Black.copy(alpha = 0.55f),
                     border = BorderStroke(0.7.dp, Color.White.copy(alpha = 0.18f)),
                     modifier = Modifier.height(32.dp),
@@ -658,7 +659,7 @@ fun SyncedCoverVideoPlayer(
                 if (uiState is SyncedVideoUiState.Ready) {
                     Surface(
                         onClick = { showQualityDialog = true },
-                        shape = RoundedCornerShape(50),
+                        shape = SkinCornerShape(50),
                         color = Color.Black.copy(alpha = 0.55f),
                         border = BorderStroke(0.7.dp, Color.White.copy(alpha = 0.18f)),
                     ) {
@@ -737,7 +738,7 @@ fun SyncedCoverVideoPlayer(
             ) {
                 Surface(
                     onClick = onEnterPortraitFullscreen,
-                    shape = RoundedCornerShape(50),
+                    shape = SkinCornerShape(50),
                     color = Color.Black.copy(alpha = 0.62f),
                     border = BorderStroke(0.7.dp, Color.White.copy(alpha = 0.22f)),
                     modifier = Modifier.height(32.dp),

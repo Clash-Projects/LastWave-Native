@@ -1,5 +1,6 @@
 package com.lastwave.app.ui.shell
 
+import com.lastwave.app.ui.skin.SkinCornerShape
 import androidx.compose.ui.res.stringResource
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
@@ -107,7 +108,7 @@ object FloatingNavDefaults {
     }
 }
 
-private val DockShape: CornerBasedShape = RoundedCornerShape(32.dp)
+private val DockShape: CornerBasedShape get() = SkinCornerShape(32.dp)
 
 private val PillShape: Shape = CircleShape
 
@@ -167,7 +168,7 @@ internal fun FloatingNavBar(
                         // glass lens SDF only accepts corner-based shapes and
                         // crashes the render pass for a plain rectangle.
                         Modifier.liquidGlassChrome(
-                            RoundedCornerShape(0.dp),
+                            SkinCornerShape(0.dp),
                             liquidGlass,
                             LiquidGlassPreset.BottomNavigation,
                             backdrop,
@@ -184,7 +185,7 @@ internal fun FloatingNavBar(
                         Modifier
                     }
                 ),
-            shape = RoundedCornerShape(0.dp),
+            shape = SkinCornerShape(0.dp),
             color = navContainerColor,
             contentColor = MaterialTheme.colorScheme.onSurfaceVariant,
             tonalElevation = if (liquidGlass) 0.dp else 3.dp,

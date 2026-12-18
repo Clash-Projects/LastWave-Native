@@ -1,5 +1,6 @@
 package com.lastwave.app.ui.feed
 
+import com.lastwave.app.ui.skin.SkinCornerShape
 import androidx.activity.compose.BackHandler
 import com.lastwave.app.playback.toPlayableTrack
 import androidx.compose.material.icons.rounded.Download
@@ -429,7 +430,7 @@ internal fun FeedMediaCard(
             // owns tap + long-press for the whole card. An inner clickable
             // Surface would swallow the press and starve the long-press tray.
             Surface(
-                shape = RoundedCornerShape(CardTokens.coverCornerRadius),
+                shape = SkinCornerShape(CardTokens.coverCornerRadius),
                 color = MaterialTheme.colorScheme.surfaceContainerHigh,
                 tonalElevation = 1.dp,
                 modifier = Modifier.fillMaxSize(),
@@ -519,7 +520,7 @@ internal fun RecentTrackCard(
             ),
     ) {
         Surface(
-            shape = RoundedCornerShape(CardTokens.coverCornerRadius),
+            shape = SkinCornerShape(CardTokens.coverCornerRadius),
             color = MaterialTheme.colorScheme.surfaceContainerHigh,
             tonalElevation = 1.dp,
             modifier = Modifier.width(cardWidth).height(coverHeight),
@@ -567,7 +568,7 @@ internal fun ChartTrackCard(
     val isTop3 = rank <= 3
     val haptics = LocalHapticFeedback.current
     Surface(
-        shape = RoundedCornerShape(14.dp),
+        shape = SkinCornerShape(14.dp),
         color = if (isTop3) MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.25f)
         else Color.Transparent,
         border = null,
@@ -602,7 +603,7 @@ internal fun ChartTrackCard(
                 modifier = Modifier.width(40.dp),
             )
             Surface(
-                shape = RoundedCornerShape(12.dp),
+                shape = SkinCornerShape(12.dp),
                 color = MaterialTheme.colorScheme.surfaceContainerHighest,
                 modifier = Modifier.size(56.dp),
             ) {

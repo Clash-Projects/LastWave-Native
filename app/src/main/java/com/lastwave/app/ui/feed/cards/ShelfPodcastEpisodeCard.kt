@@ -1,5 +1,6 @@
 package com.lastwave.app.ui.feed.cards
 
+import com.lastwave.app.ui.skin.SkinCornerShape
 import androidx.compose.foundation.background
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -64,7 +65,7 @@ fun ShelfPodcastEpisodeCard(
             modifier = Modifier
                 .width(cardWidth)
                 .height(coverHeight)
-                .clip(RoundedCornerShape(CardTokens.coverCornerRadius)),
+                .clip(SkinCornerShape(CardTokens.coverCornerRadius)),
         ) {
             CardArtwork(
                 title = title,
@@ -79,7 +80,7 @@ fun ShelfPodcastEpisodeCard(
             if (!durationText.isNullOrBlank()) {
                 val hasProgress = progressPercentage != null && progressPercentage > 0f
                 Surface(
-                    shape = RoundedCornerShape(4.dp),
+                    shape = SkinCornerShape(4.dp),
                     color = Color.Black.copy(alpha = 0.72f),
                     modifier = Modifier
                         .align(Alignment.BottomEnd)

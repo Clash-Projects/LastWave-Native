@@ -1,5 +1,6 @@
 package com.lastwave.app.ui.playlist
 
+import com.lastwave.app.ui.skin.SkinCornerShape
 import android.content.Intent
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -129,7 +130,7 @@ import java.util.Locale
 @Composable
 internal fun CountPill(text: String) {
     Surface(
-        shape = RoundedCornerShape(50),
+        shape = SkinCornerShape(50),
         color = MaterialTheme.colorScheme.surfaceContainerHigh,
         modifier = Modifier.heightIn(min = 34.dp),
     ) {

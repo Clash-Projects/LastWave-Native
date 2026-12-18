@@ -1,5 +1,7 @@
 package com.lastwave.app.ui.settings
 
+import com.lastwave.app.ui.skin.SkinCard
+import com.lastwave.app.ui.skin.SkinCornerShape
 import android.text.format.Formatter
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.IntentSenderRequest
@@ -70,8 +72,8 @@ import java.text.DateFormat
 import java.util.Date
 
 private val cacheLimitOptions = listOf(128, 192, 256, 320, 512, 768, 1024, 1536, 2048, 3072, 4000)
-private val storageCardShape = RoundedCornerShape(28.dp)
-private val storageIconShape = RoundedCornerShape(14.dp)
+private val storageCardShape get() = SkinCornerShape(28.dp)
+private val storageIconShape get() = SkinCornerShape(14.dp)
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -224,7 +226,7 @@ fun StorageScreen(
                 .padding(bottom = 92.dp),
             verticalArrangement = Arrangement.spacedBy(12.dp),
         ) {
-            Card(
+            SkinCard(
                 shape = storageCardShape,
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
                 elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
@@ -335,7 +337,7 @@ fun StorageScreen(
                 }
             }
 
-            Card(
+            SkinCard(
                 shape = storageCardShape,
                 colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
                 elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),

@@ -1,5 +1,6 @@
 package com.lastwave.app.ui.theme
 
+import com.lastwave.app.ui.skin.SkinCornerShape
 import android.app.ActivityManager
 import android.content.Context
 import android.os.Build
@@ -724,7 +725,7 @@ internal fun Modifier.frostedNavigationGlass(
  * [RoundedCornerShape]: identical rectangle visuals, valid lens input.
  */
 internal fun lensSafeGlassShape(shape: Shape): Shape =
-    if (shape == RectangleShape) RoundedCornerShape(0.dp) else shape
+    if (shape == RectangleShape) SkinCornerShape(0.dp) else shape
 
 /** Interactive liquidGlass: static surfaces use fixed mid-luminance. */
 @Composable
@@ -831,7 +832,7 @@ fun LiquidGlassContainer(
 fun LiquidGlassActionPill(
     backdrop: Backdrop?,
     modifier: Modifier = Modifier,
-    shape: Shape = RoundedCornerShape(24.dp),
+    shape: Shape = SkinCornerShape(24.dp),
     content: @Composable RowScope.() -> Unit,
 ) {
     if (backdrop == null || !isLiquidGlassBackdropSupported()) {

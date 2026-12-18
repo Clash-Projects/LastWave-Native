@@ -1,5 +1,6 @@
 package com.lastwave.app.ui.playlist
 
+import com.lastwave.app.ui.skin.SkinCornerShape
 import android.content.Intent
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -158,14 +159,14 @@ private fun heroPillShape(
     val outer = 24.dp
     val inner = 6.dp
     if (count == 1) {
-        return RoundedCornerShape(
+        return SkinCornerShape(
             topStart = outer,
             topEnd = outer,
             bottomStart = if (hasItemsBelow) inner else outer,
             bottomEnd = if (hasItemsBelow) inner else outer,
         )
     }
-    return RoundedCornerShape(
+    return SkinCornerShape(
         topStart = if (index == 0) outer else inner,
         topEnd = if (index == count - 1) outer else inner,
         bottomStart = if (index == 0 && !hasItemsBelow) outer else inner,
@@ -176,7 +177,7 @@ private fun heroPillShape(
 private fun connectedShape(index: Int, count: Int): RoundedCornerShape {
     val outer = 24.dp
     val inner = 6.dp
-    return RoundedCornerShape(
+    return SkinCornerShape(
         topStart = if (index == 0) outer else inner,
         bottomStart = if (index == 0) outer else inner,
         topEnd = if (index == count - 1) outer else inner,
@@ -268,7 +269,7 @@ fun PlaylistScreen(
                         Box {
                             Surface(
                                 onClick = { sortMenuExpanded = true },
-                                shape = RoundedCornerShape(50),
+                                shape = SkinCornerShape(50),
                                 color = MaterialTheme.colorScheme.surfaceContainerHighest,
                                 tonalElevation = 1.dp,
                                 modifier = Modifier.heightIn(min = 34.dp),
@@ -295,7 +296,7 @@ fun PlaylistScreen(
                             DropdownMenu(
                                 expanded = sortMenuExpanded,
                                 onDismissRequest = { sortMenuExpanded = false },
-                                shape = RoundedCornerShape(22.dp),
+                                shape = SkinCornerShape(22.dp),
                                 containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
                                 tonalElevation = 4.dp,
                                 shadowElevation = 10.dp,
@@ -412,7 +413,7 @@ fun PlaylistScreen(
                         }
                     },
                     singleLine = true,
-                    shape = RoundedCornerShape(16.dp),
+                    shape = SkinCornerShape(16.dp),
                     colors = OutlinedTextFieldDefaults.colors(
                         focusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
                         unfocusedContainerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
@@ -494,7 +495,7 @@ fun PlaylistScreen(
                             .fillMaxWidth()
                             .padding(horizontal = 16.dp)
                             // A rounded rect, not a path: Skia GL masks every row in software under a path clip.
-                            .clip(RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)),
+                            .clip(SkinCornerShape(topStart = 28.dp, topEnd = 28.dp)),
                     ) {
                         if (hasHeroRow) {
                             item(key = "heroes_side_by_side", contentType = "heroes_side_by_side") {
@@ -552,7 +553,7 @@ fun PlaylistScreen(
                                     viewModel.dismissJustSavedBanner()
                                 }
                                 Surface(
-                                    shape = RoundedCornerShape(14.dp),
+                                    shape = SkinCornerShape(14.dp),
                                     color = MaterialTheme.colorScheme.primaryContainer,
                                     modifier = Modifier.fillMaxWidth(),
                                 ) {

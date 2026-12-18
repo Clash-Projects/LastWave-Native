@@ -1,5 +1,6 @@
 package com.lastwave.app.ui.shell
 
+import com.lastwave.app.ui.skin.SkinCornerShape
 import androidx.compose.ui.res.stringResource
 import android.os.Build
 import android.content.Intent
@@ -312,7 +313,7 @@ fun MainShell(
                 if (dontShowAgain) mainShellViewModel.setSuppressYouTubeLoginPrompt(true)
                 promptDismissedThisSession = true
             },
-            shape = RoundedCornerShape(28.dp),
+            shape = SkinCornerShape(28.dp),
             containerColor = if (LocalLiquidGlass.current) {
                 MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.85f)
             } else {
@@ -335,7 +336,7 @@ fun MainShell(
                     Row(
                         verticalAlignment = Alignment.CenterVertically,
                         modifier = Modifier
-                            .clip(RoundedCornerShape(8.dp))
+                            .clip(SkinCornerShape(8.dp))
                             .clickable { dontShowAgain = !dontShowAgain }
                             .padding(vertical = 4.dp),
                     ) {
@@ -597,7 +598,7 @@ fun MainShell(
     if (showAccountMenu) {
         ModalBottomSheet(
             onDismissRequest = { showAccountMenu = false },
-            shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
+            shape = SkinCornerShape(topStart = 28.dp, topEnd = 28.dp),
             containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
         ) {
             Column(
@@ -640,7 +641,7 @@ fun MainShell(
                     ) {
                         Box(
                             modifier = Modifier
-                                .clip(RoundedCornerShape(8.dp))
+                                .clip(SkinCornerShape(8.dp))
                                 .clickable { com.lastwave.app.ui.common.launchSafely(profileImagePicker, arrayOf("image/*"), context) }
                                 .padding(horizontal = 6.dp, vertical = 3.dp),
                             contentAlignment = Alignment.CenterStart,
@@ -653,7 +654,7 @@ fun MainShell(
                         }
                         Box(
                             modifier = Modifier
-                                .clip(RoundedCornerShape(8.dp))
+                                .clip(SkinCornerShape(8.dp))
                                 .clickable(enabled = customProfileImage != null) {
                                     profileImageViewModel.resetImage(context)
                                 }
@@ -679,7 +680,7 @@ fun MainShell(
                         showAccountMenu = false
                         onOpenWrapped()
                     },
-                    shape = RoundedCornerShape(20.dp),
+                    shape = SkinCornerShape(20.dp),
                     color = Color.Transparent,
                     modifier = Modifier
                         .fillMaxWidth()
@@ -688,7 +689,7 @@ fun MainShell(
                     Box(
                         modifier = Modifier
                             .fillMaxWidth()
-                            .clip(RoundedCornerShape(20.dp))
+                            .clip(SkinCornerShape(20.dp))
                             .background(
                                 Brush.linearGradient(
                                     colors = listOf(

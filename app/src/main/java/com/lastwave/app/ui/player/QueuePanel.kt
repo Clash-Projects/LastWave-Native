@@ -2,6 +2,7 @@
 
 package com.lastwave.app.ui.player
 
+import com.lastwave.app.ui.skin.SkinCornerShape
 import androidx.compose.material.icons.rounded.AddCircleOutline
 import androidx.compose.material.icons.rounded.CheckCircle
 import com.lastwave.app.data.playlist.isLikedIn
@@ -535,7 +536,7 @@ internal fun QueuePanel(
             state = listState,
             modifier = Modifier
                 .fillMaxSize()
-                .clip(RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)),
+                .clip(SkinCornerShape(topStart = 28.dp, topEnd = 28.dp)),
             contentPadding = PaddingValues(bottom = bottomPadding),
             verticalArrangement = Arrangement.spacedBy(GroupGap),
         ) {
@@ -708,7 +709,7 @@ internal fun QueuePanel(
                                             modifier = Modifier
                                                 .padding(start = 8.dp)
                                                 .size(40.dp)
-                                                .clip(RoundedCornerShape(14.dp))
+                                                .clip(SkinCornerShape(14.dp))
                                                 .background(
                                                     if (isDragging) MaterialTheme.colorScheme.primary.copy(alpha = 0.18f)
                                                     else MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.6f),
@@ -789,7 +790,7 @@ internal fun QueuePanel(
         val shown = notice
         if (shown != null) {
             Surface(
-                shape = RoundedCornerShape(20.dp),
+                shape = SkinCornerShape(20.dp),
                 color = MaterialTheme.colorScheme.inverseSurface.copy(alpha = 0.95f),
                 contentColor = MaterialTheme.colorScheme.inverseOnSurface,
                 tonalElevation = 6.dp,

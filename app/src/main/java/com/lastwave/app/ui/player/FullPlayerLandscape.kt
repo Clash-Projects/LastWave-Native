@@ -2,6 +2,7 @@
 
 package com.lastwave.app.ui.player
 
+import com.lastwave.app.ui.skin.SkinCornerShape
 import com.lastwave.app.R
 import com.lastwave.app.data.local.SeekbarStyle
 import androidx.compose.material.icons.rounded.AddCircleOutline
@@ -779,7 +780,7 @@ internal fun LandscapeArtworkPane(
                 BoxWithConstraints(Modifier.fillMaxSize(), contentAlignment = Alignment.Center) {
                     val sleeveSize = (minOf(maxWidth, maxHeight) * 0.84f).coerceAtMost(560.dp)
                     Surface(
-                        shape = RoundedCornerShape(22.dp),
+                        shape = SkinCornerShape(22.dp),
                         color = MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.88f),
                         tonalElevation = 6.dp,
                         shadowElevation = if (state.isPlaying) 28.dp else 12.dp,
@@ -819,7 +820,7 @@ internal fun LandscapeArtworkPane(
                 Box(
                     modifier = Modifier
                         .fillMaxSize()
-                        .clip(RoundedCornerShape(topStart = 32.dp, bottomStart = 32.dp, topEnd = 72.dp, bottomEnd = 72.dp))
+                        .clip(SkinCornerShape(topStart = 32.dp, bottomStart = 32.dp, topEnd = 72.dp, bottomEnd = 72.dp))
                         .background(Color.Black.copy(alpha = 0.58f)),
                     contentAlignment = Alignment.Center,
                 ) {
@@ -864,7 +865,7 @@ internal fun LandscapeArtworkPane(
                 Box(
                     modifier = Modifier
                         .fillMaxSize()
-                        .clip(RoundedCornerShape(topEnd = 32.dp, bottomEnd = 32.dp, topStart = 72.dp, bottomStart = 72.dp))
+                        .clip(SkinCornerShape(topEnd = 32.dp, bottomEnd = 32.dp, topStart = 72.dp, bottomStart = 72.dp))
                         .background(Color.Black.copy(alpha = 0.58f)),
                     contentAlignment = Alignment.Center,
                 ) {

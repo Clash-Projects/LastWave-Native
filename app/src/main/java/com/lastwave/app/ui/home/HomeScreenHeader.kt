@@ -1,5 +1,6 @@
 package com.lastwave.app.ui.home
 
+import com.lastwave.app.ui.skin.SkinCornerShape
 import androidx.compose.foundation.border
 import androidx.compose.material.icons.rounded.Download
 import androidx.compose.ui.graphics.graphicsLayer
@@ -331,7 +332,7 @@ internal fun MixHeader(sortMode: HomeSortMode, onSortModeChange: (HomeSortMode) 
         Box(Modifier.widthIn(max = 240.dp)) {
             Surface(
                 onClick = { menuOpen = true },
-                shape = RoundedCornerShape(pillCorner),
+                shape = SkinCornerShape(pillCorner),
                 color = MaterialTheme.colorScheme.secondaryContainer,
                 contentColor = MaterialTheme.colorScheme.onSecondaryContainer,
                 interactionSource = pillInteractionSource,
@@ -371,7 +372,7 @@ internal fun MixHeader(sortMode: HomeSortMode, onSortModeChange: (HomeSortMode) 
             DropdownMenu(
                 expanded = menuOpen,
                 onDismissRequest = { menuOpen = false },
-                shape = RoundedCornerShape(24.dp),
+                shape = SkinCornerShape(24.dp),
                 containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
                 tonalElevation = 3.dp,
                 shadowElevation = 3.dp,
@@ -438,7 +439,7 @@ internal fun SortOption(
             Modifier
                 .padding(horizontal = 6.dp)
                 .heightIn(min = 48.dp)
-                .clip(RoundedCornerShape(14.dp))
+                .clip(SkinCornerShape(14.dp))
                 .background(MaterialTheme.colorScheme.primaryContainer)
         } else {
             Modifier.padding(horizontal = 6.dp).heightIn(min = 48.dp)

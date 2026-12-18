@@ -1,5 +1,6 @@
 package com.lastwave.app.ui.feed.cards
 
+import com.lastwave.app.ui.skin.SkinCornerShape
 import com.lastwave.app.ui.common.rememberAmbientFloat
 import android.graphics.drawable.BitmapDrawable
 import android.util.LruCache
@@ -81,7 +82,7 @@ fun ShelfCommunityPlaylistCard(
     )
     Surface(
         modifier = modifier.width(cardWidth),
-        shape = RoundedCornerShape(12.dp),
+        shape = SkinCornerShape(12.dp),
         color = background,
         border = BorderStroke(0.5.dp, MaterialTheme.colorScheme.onSurface.copy(alpha = 0.09f)),
     ) {
@@ -183,13 +184,13 @@ private fun CollageCover(urls: List<String>, fallback: String?, modifier: Modifi
     val covers = urls.filter(String::isNotBlank).distinct().take(4)
     if (covers.isEmpty()) {
         PreviewArtwork(fallback, Icons.AutoMirrored.Rounded.QueueMusic,
-            modifier.clip(RoundedCornerShape(CardTokens.coverCornerRadius)))
+            modifier.clip(SkinCornerShape(CardTokens.coverCornerRadius)))
         return
     }
     val tiles = List(4) { index ->
         covers.getOrNull(index) ?: covers.getOrNull(index % covers.size.coerceAtLeast(1)) ?: fallback
     }
-    Column(modifier.clip(RoundedCornerShape(CardTokens.coverCornerRadius))) {
+    Column(modifier.clip(SkinCornerShape(CardTokens.coverCornerRadius))) {
         repeat(2) { row ->
             Row(Modifier.weight(1f)) {
                 repeat(2) { column ->
@@ -220,12 +221,12 @@ internal fun PreviewArtwork(url: String?, fallbackIcon: ImageVector, modifier: M
 @Composable
 private fun CommunitySongRow(song: YouTubeMusicTrack, plays: String?, height: Dp, onClick: () -> Unit, onMenuClick: (() -> Unit)?) {
     Row(
-        Modifier.fillMaxWidth().height(height).clip(RoundedCornerShape(CardTokens.coverCornerRadius))
+        Modifier.fillMaxWidth().height(height).clip(SkinCornerShape(CardTokens.coverCornerRadius))
             .cardPressable(onClick = onClick).semantics { contentDescription = "Play ${song.title}, ${song.artist}" },
         verticalAlignment = Alignment.CenterVertically,
     ) {
         PreviewArtwork(song.artworkUrl, Icons.Rounded.MusicNote,
-            Modifier.size(44.dp).clip(RoundedCornerShape(CardTokens.coverCornerRadius)))
+            Modifier.size(44.dp).clip(SkinCornerShape(CardTokens.coverCornerRadius)))
         Spacer(Modifier.width(12.dp))
         Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
             Text(song.title, fontSize = 15.sp, lineHeight = 20.sp, fontWeight = FontWeight.SemiBold,
@@ -253,7 +254,7 @@ private fun CommunityLoadingRows(height: Dp) {
             drawRect(Brush.linearGradient(listOf(Color.Transparent, Color.White.copy(alpha = 0.045f), Color.Transparent),
                 start = Offset(x - size.width / 2, 0f), end = Offset(x, size.height)))
         }.semantics { contentDescription = "Loading playlist preview" }, verticalAlignment = Alignment.CenterVertically) {
-            Box(Modifier.size(44.dp).clip(RoundedCornerShape(4.dp)).background(base))
+            Box(Modifier.size(44.dp).clip(SkinCornerShape(4.dp)).background(base))
             Spacer(Modifier.width(12.dp))
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(8.dp)) {
                 Box(Modifier.fillMaxWidth(0.8f).height(13.dp).clip(CircleShape).background(base))

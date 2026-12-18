@@ -1,5 +1,6 @@
 package com.lastwave.app.ui.settings
 
+import com.lastwave.app.ui.skin.SkinCornerShape
 import androidx.compose.material3.HorizontalDivider
 
 import androidx.activity.compose.BackHandler
@@ -391,7 +392,7 @@ internal fun ColorTile(
         animationSpec = spring(dampingRatio = Spring.DampingRatioMediumBouncy, stiffness = Spring.StiffnessLow),
         label = "tileBorder",
     )
-    val tileShape = RoundedCornerShape(20.dp)
+    val tileShape = SkinCornerShape(20.dp)
 
     Column(
         modifier = modifier.graphicsLayer {

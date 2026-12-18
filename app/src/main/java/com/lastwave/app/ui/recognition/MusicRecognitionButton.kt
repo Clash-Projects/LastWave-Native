@@ -1,5 +1,6 @@
 package com.lastwave.app.ui.recognition
 
+import com.lastwave.app.ui.skin.SkinCornerShape
 import android.Manifest
 import android.app.Activity
 import android.content.Context
@@ -214,7 +215,7 @@ private fun RecognitionSheet(
                             model = song.coverUrl,
                             contentDescription = null,
                             contentScale = ContentScale.Crop,
-                            modifier = Modifier.size(176.dp).clip(RoundedCornerShape(16.dp)),
+                            modifier = Modifier.size(176.dp).clip(SkinCornerShape(16.dp)),
                         )
                     }
                     Column(horizontalAlignment = Alignment.CenterHorizontally) {
@@ -287,7 +288,7 @@ private fun RecognitionSheet(
 private fun RecognitionActionTile(icon: ImageVector, label: String, modifier: Modifier, onClick: () -> Unit) {
     FilledTonalButton(
         onClick = onClick,
-        shape = RoundedCornerShape(16.dp),
+        shape = SkinCornerShape(16.dp),
         modifier = modifier.heightIn(min = 64.dp),
     ) {
         Column(horizontalAlignment = Alignment.CenterHorizontally, verticalArrangement = Arrangement.spacedBy(4.dp)) {

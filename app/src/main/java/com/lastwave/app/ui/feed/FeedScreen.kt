@@ -1,5 +1,6 @@
 package com.lastwave.app.ui.feed
 
+import com.lastwave.app.ui.skin.SkinCornerShape
 import androidx.activity.compose.BackHandler
 import com.lastwave.app.playback.toPlayableTrack
 import androidx.compose.foundation.BorderStroke
@@ -716,7 +717,7 @@ fun FeedScreen(
                 val isQuickTilesVisible = showSynthetic && isSectionVisible(HomeSection.QUICK_TILES) &&
                     (quickTiles.isNotEmpty() || showInitialPlaceholders)
                 val hasSectionsBelowQuickTiles = allContainerKeys.isNotEmpty()
-                val quickTilesShape = RoundedCornerShape(
+                val quickTilesShape = SkinCornerShape(
                     topStart = if (isInfiniteRadioVisible) 0.dp else 28.dp,
                     topEnd = if (isInfiniteRadioVisible) 0.dp else 28.dp,
                     bottomStart = if (hasSectionsBelowQuickTiles) 0.dp else 28.dp,
@@ -728,7 +729,7 @@ fun FeedScreen(
                 val getContainerShape: (String) -> RoundedCornerShape = { key ->
                     val index = allContainerKeys.indexOf(key)
                     if (index == -1) {
-                        RoundedCornerShape(0.dp)
+                        SkinCornerShape(0.dp)
                     } else {
                         val isFirst = index == 0
                         val isLast = index == allContainerKeys.size - 1
@@ -738,7 +739,7 @@ fun FeedScreen(
                         val topRadius = if ((isFirst && !hasPermanentContainerAbove) || isAfterSpotlight) 28.dp else 0.dp
                         val bottomRadius = if (isLast || isBeforeSpotlight) 28.dp else 0.dp
 
-                        RoundedCornerShape(
+                        SkinCornerShape(
                             topStart = topRadius,
                             topEnd = topRadius,
                             bottomStart = bottomRadius,
@@ -822,7 +823,7 @@ fun FeedScreen(
                                     ) {
                                         ExpressiveInlineLoadingIndicator(size = 52.dp)
                                     }
-                                } else HomeContainerSection(shape = RoundedCornerShape(28.dp)) {
+                                } else HomeContainerSection(shape = SkinCornerShape(28.dp)) {
                                     Column(verticalArrangement = Arrangement.spacedBy(CardTokens.sectionGap)) {
                                         com.lastwave.app.ui.feed.cards.ShelfSquareSkeletonRow(
                                             cardWidth = com.lastwave.app.ui.feed.cards.rememberSquareCardWidth(),
@@ -872,14 +873,14 @@ fun FeedScreen(
                                             artist = track.artist,
                                             embeddedUrl = track.artworkUrl,
                                             fallbackIcon = Icons.Rounded.MusicNote,
-                                            modifier = Modifier.size(48.dp).clip(RoundedCornerShape(12.dp)),
+                                            modifier = Modifier.size(48.dp).clip(SkinCornerShape(12.dp)),
                                         )
                                     },
                                 )
                             }
                         } else if (state.chipShelves.isEmpty()) {
                             item(key = "chip_empty_state", contentType = "shelf") {
-                                HomeContainerSection(shape = RoundedCornerShape(28.dp)) {
+                                HomeContainerSection(shape = SkinCornerShape(28.dp)) {
                                     PodcastGuestEmptyState(
                                         onLoginClick = onOpenYouTubeLogin,
                                     )
@@ -890,7 +891,7 @@ fun FeedScreen(
                                 if (shelf.items.isEmpty()) continue
                                 item(key = "chip_shelf_${shelfIndex}_${shelf.title}", contentType = "shelf") {
                                     HomeContainerSection(
-                                        shape = RoundedCornerShape(
+                                        shape = SkinCornerShape(
                                             topStart = if (shelfIndex == 0) 28.dp else 0.dp,
                                             topEnd = if (shelfIndex == 0) 28.dp else 0.dp,
                                             bottomStart = if (shelfIndex == state.chipShelves.size - 1) 28.dp else 0.dp,
@@ -1729,7 +1730,7 @@ fun FeedScreen(
         val isPinned = key in pinnedHomeSections
         AlertDialog(
             onDismissRequest = { sectionMenuTarget = null },
-            shape = RoundedCornerShape(24.dp),
+            shape = SkinCornerShape(24.dp),
             containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
             title = {
                 Text(
@@ -1745,7 +1746,7 @@ fun FeedScreen(
                             viewModel.togglePinHomeSection(key)
                             sectionMenuTarget = null
                         },
-                        shape = RoundedCornerShape(12.dp),
+                        shape = SkinCornerShape(12.dp),
                         color = MaterialTheme.colorScheme.surfaceContainerHighest,
                         modifier = Modifier.fillMaxWidth(),
                     ) {
@@ -1771,7 +1772,7 @@ fun FeedScreen(
                             viewModel.hideHomeSection(key)
                             sectionMenuTarget = null
                         },
-                        shape = RoundedCornerShape(12.dp),
+                        shape = SkinCornerShape(12.dp),
                         color = MaterialTheme.colorScheme.surfaceContainerHighest,
                         modifier = Modifier.fillMaxWidth(),
                     ) {

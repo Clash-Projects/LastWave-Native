@@ -1,5 +1,6 @@
 package com.lastwave.app.ui.shell
 
+import com.lastwave.app.ui.skin.SkinCornerShape
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
@@ -200,7 +201,7 @@ private fun LiquidNavigationBarContent(
                     .liquefiable(railState)
                     .background(pageColor)
                     .liquid(pageState) {
-                        shape = RoundedCornerShape(0.dp)
+                        shape = SkinCornerShape(0.dp)
                         frost = 0.dp
                         refraction = 0f
                         curve = 0f

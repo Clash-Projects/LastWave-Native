@@ -1,5 +1,6 @@
 package com.lastwave.app.ui.player
 
+import com.lastwave.app.ui.skin.SkinCornerShape
 import android.os.SystemClock
 import androidx.compose.foundation.BorderStroke
 import android.view.TextureView
@@ -186,7 +187,7 @@ fun SongVideoPillSwitcher(
     val textContext = LocalContext.current
 
     Surface(
-        shape = RoundedCornerShape(50),
+        shape = SkinCornerShape(50),
         color = Color.White.copy(alpha = 0.10f),
         border = BorderStroke(0.8.dp, Color.White.copy(alpha = 0.18f)),
         modifier = modifier.height(34.dp),
@@ -198,7 +199,7 @@ fun SongVideoPillSwitcher(
             // "Song" Pill Option
             Surface(
                 onClick = { onModeChange(false) },
-                shape = RoundedCornerShape(50),
+                shape = SkinCornerShape(50),
                 color = if (!isVideoActive) Color.White.copy(alpha = 0.28f) else Color.Transparent,
                 border = if (!isVideoActive) BorderStroke(0.6.dp, Color.White.copy(alpha = 0.35f)) else null,
                 modifier = Modifier.height(28.dp),
@@ -228,7 +229,7 @@ fun SongVideoPillSwitcher(
             // "Video" Pill Option
             Surface(
                 onClick = { onModeChange(true) },
-                shape = RoundedCornerShape(50),
+                shape = SkinCornerShape(50),
                 color = if (isVideoActive) Color.White.copy(alpha = 0.28f) else Color.Transparent,
                 border = if (isVideoActive) BorderStroke(0.6.dp, Color.White.copy(alpha = 0.35f)) else null,
                 modifier = Modifier.height(28.dp),

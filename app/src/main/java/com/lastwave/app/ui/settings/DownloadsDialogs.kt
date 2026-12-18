@@ -2,6 +2,7 @@
 
 package com.lastwave.app.ui.settings
 
+import com.lastwave.app.ui.skin.SkinCornerShape
 import com.lastwave.app.ui.common.PredictiveBackScreen
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateColorAsState
@@ -216,7 +217,7 @@ internal fun DownloadFolderDialog(
                     label = { Text(stringResource(com.lastwave.app.R.string.dl_folder_name)) },
                     prefix = { Text("Music/") },
                     singleLine = true,
-                    shape = RoundedCornerShape(14.dp),
+                    shape = SkinCornerShape(14.dp),
                     modifier = Modifier.fillMaxWidth(),
                 )
                 if (isChanged) {

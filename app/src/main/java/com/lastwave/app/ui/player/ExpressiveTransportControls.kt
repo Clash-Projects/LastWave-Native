@@ -1,5 +1,6 @@
 package com.lastwave.app.ui.player
 
+import com.lastwave.app.ui.skin.SkinCornerShape
 import androidx.compose.animation.AnimatedContent
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.animateDpAsState
@@ -59,9 +60,9 @@ internal fun ExpressiveTransportControls(
 ) {
     val shape: Shape = when (design) {
         NowPlayingDesign.ORBIT -> CircleShape
-        NowPlayingDesign.MOSAIC -> RoundedCornerShape(topStart = 32.dp, topEnd = 8.dp, bottomEnd = 32.dp, bottomStart = 8.dp)
-        NowPlayingDesign.FOCUS -> RoundedCornerShape(50)
-        else -> RoundedCornerShape(24.dp)
+        NowPlayingDesign.MOSAIC -> SkinCornerShape(topStart = 32.dp, topEnd = 8.dp, bottomEnd = 32.dp, bottomStart = 8.dp)
+        NowPlayingDesign.FOCUS -> SkinCornerShape(50)
+        else -> SkinCornerShape(24.dp)
     }
     val scope = rememberCoroutineScope()
     val interaction = remember { MutableInteractionSource() }
@@ -79,13 +80,13 @@ internal fun ExpressiveTransportControls(
     )
     val playShape: Shape = when (design) {
         NowPlayingDesign.ORBIT -> CircleShape
-        NowPlayingDesign.MOSAIC -> RoundedCornerShape(
+        NowPlayingDesign.MOSAIC -> SkinCornerShape(
             topStart = expressiveCorner,
             topEnd = 10.dp,
             bottomEnd = expressiveCorner,
             bottomStart = 10.dp,
         )
-        else -> RoundedCornerShape(expressiveCorner)
+        else -> SkinCornerShape(expressiveCorner)
     }
     val previousInteraction = remember { MutableInteractionSource() }
     val previousPressed by previousInteraction.collectIsPressedAsState()

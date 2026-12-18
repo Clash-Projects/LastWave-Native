@@ -1,5 +1,7 @@
 package com.lastwave.app.ui.settings
 
+import com.lastwave.app.ui.skin.SkinCard
+import com.lastwave.app.ui.skin.SkinCornerShape
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.Canvas
@@ -126,7 +128,7 @@ internal fun AccentSettingsPage(
                         saturation = 0.58f + kotlin.random.Random.nextFloat() * 0.36f
                         lightness = 0.38f + kotlin.random.Random.nextFloat() * 0.28f
                     },
-                    shape = RoundedCornerShape(18.dp),
+                    shape = SkinCornerShape(18.dp),
                     contentPadding = androidx.compose.foundation.layout.PaddingValues(horizontal = 14.dp, vertical = 10.dp),
                 ) {
                     Icon(Icons.Rounded.Casino, contentDescription = null, modifier = Modifier.size(18.dp))
@@ -178,7 +180,7 @@ internal fun AccentSettingsPage(
                 OutlinedButton(
                     onClick = { showSaveDialog = true },
                     modifier = Modifier.weight(1f).height(52.dp),
-                    shape = RoundedCornerShape(18.dp),
+                    shape = SkinCornerShape(18.dp),
                 ) {
                     Icon(Icons.Rounded.Save, contentDescription = null, modifier = Modifier.size(18.dp))
                     Spacer(Modifier.width(8.dp))
@@ -187,7 +189,7 @@ internal fun AccentSettingsPage(
                 Button(
                     onClick = { onApply(selectedColor) },
                     modifier = Modifier.weight(1f).height(52.dp),
-                    shape = RoundedCornerShape(18.dp),
+                    shape = SkinCornerShape(18.dp),
                 ) {
                     Text("Apply color")
                 }
@@ -242,8 +244,8 @@ internal fun AccentSettingsPage(
 @Composable
 private fun AccentShowcasePreview(color: Color) {
     val animatedColor by animateColorAsState(color, animationSpec = tween(180), label = "accentPreview")
-    Card(
-        shape = RoundedCornerShape(24.dp),
+    SkinCard(
+        shape = SkinCornerShape(24.dp),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
     ) {
         Row(
@@ -251,13 +253,13 @@ private fun AccentShowcasePreview(color: Color) {
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.spacedBy(14.dp),
         ) {
-            Box(Modifier.size(48.dp).clip(RoundedCornerShape(16.dp)).background(animatedColor))
+            Box(Modifier.size(48.dp).clip(SkinCornerShape(16.dp)).background(animatedColor))
             Column(Modifier.weight(1f), verticalArrangement = Arrangement.spacedBy(3.dp)) {
                 Text("Preview only", style = MaterialTheme.typography.labelMedium, color = MaterialTheme.colorScheme.onSurfaceVariant)
                 Text("Buttons & highlights", style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
             }
             Box(
-                Modifier.clip(RoundedCornerShape(16.dp)).background(animatedColor).padding(horizontal = 16.dp, vertical = 10.dp),
+                Modifier.clip(SkinCornerShape(16.dp)).background(animatedColor).padding(horizontal = 16.dp, vertical = 10.dp),
                 contentAlignment = Alignment.Center,
             ) {
                 Text("Accent", color = contrastingText(animatedColor), style = MaterialTheme.typography.labelLarge, fontWeight = FontWeight.Bold)
@@ -377,15 +379,15 @@ private fun SavedAccentPresetRow(
     onApply: () -> Unit,
     onDelete: () -> Unit,
 ) {
-    Card(
-        shape = RoundedCornerShape(20.dp),
+    SkinCard(
+        shape = SkinCornerShape(20.dp),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainer),
     ) {
         Row(
             modifier = Modifier.fillMaxWidth().clickable(onClick = onApply).padding(start = 12.dp, end = 4.dp, top = 8.dp, bottom = 8.dp),
             verticalAlignment = Alignment.CenterVertically,
         ) {
-            Box(Modifier.size(40.dp).clip(RoundedCornerShape(13.dp)).background(parseAccentColor(preset.hex)))
+            Box(Modifier.size(40.dp).clip(SkinCornerShape(13.dp)).background(parseAccentColor(preset.hex)))
             Column(Modifier.weight(1f).padding(horizontal = 12.dp)) {
                 Text(preset.name, style = MaterialTheme.typography.titleSmall, fontWeight = FontWeight.SemiBold)
                 Text(preset.hex, style = MaterialTheme.typography.labelSmall, color = MaterialTheme.colorScheme.onSurfaceVariant, fontFamily = FontFamily.Monospace)

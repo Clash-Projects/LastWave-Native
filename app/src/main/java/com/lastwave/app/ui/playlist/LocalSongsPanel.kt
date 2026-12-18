@@ -1,5 +1,6 @@
 package com.lastwave.app.ui.playlist
 
+import com.lastwave.app.ui.skin.SkinCornerShape
 import android.net.Uri
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -107,7 +108,7 @@ fun LocalSongsPanel(
     LaunchedEffect(state is ImportState.Finished, trackCount) { viewModel.refreshStorage() }
 
     Surface(
-        shape = RoundedCornerShape(24.dp),
+        shape = SkinCornerShape(24.dp),
         color = MaterialTheme.colorScheme.surfaceContainerHigh,
         modifier = Modifier.fillMaxWidth(),
     ) {

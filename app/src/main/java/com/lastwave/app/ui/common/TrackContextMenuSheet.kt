@@ -1,5 +1,6 @@
 package com.lastwave.app.ui.common
 
+import com.lastwave.app.ui.skin.SkinCornerShape
 import android.widget.Toast
 import androidx.compose.foundation.border
 import androidx.compose.material.icons.rounded.Add
@@ -454,7 +455,7 @@ fun TrackContextMenuSheet(
         }
     }
 
-    val sheetShape = if (useLegacyTrackMenu) RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp) else RoundedCornerShape(topStart = 32.dp, topEnd = 32.dp)
+    val sheetShape = if (useLegacyTrackMenu) SkinCornerShape(topStart = 28.dp, topEnd = 28.dp) else SkinCornerShape(topStart = 32.dp, topEnd = 32.dp)
     ModalBottomSheet(
         onDismissRequest = onDismiss,
         sheetState = sheetState,
@@ -465,7 +466,7 @@ fun TrackContextMenuSheet(
         dragHandle = {
             if (useLegacyTrackMenu) {
                 Surface(
-                    shape = RoundedCornerShape(50),
+                    shape = SkinCornerShape(50),
                     color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.6f),
                     modifier = Modifier
                         .padding(top = 12.dp, bottom = 8.dp)

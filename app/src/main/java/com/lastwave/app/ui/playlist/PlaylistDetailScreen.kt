@@ -1,5 +1,6 @@
 package com.lastwave.app.ui.playlist
 
+import com.lastwave.app.ui.skin.SkinCornerShape
 import com.lastwave.app.R
 import android.content.Intent
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -585,7 +586,7 @@ fun PlaylistDetailScreen(
                                     haptic.performHapticFeedback(HapticFeedbackType.ContextClick)
                                     sortMenuOpen = true
                                 },
-                                shape = RoundedCornerShape(50),
+                                shape = SkinCornerShape(50),
                                 color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.65f),
                                 contentColor = MaterialTheme.colorScheme.onPrimaryContainer,
                                 tonalElevation = 2.dp,
@@ -611,7 +612,7 @@ fun PlaylistDetailScreen(
                             DropdownMenu(
                                 expanded = sortMenuOpen,
                                 onDismissRequest = { sortMenuOpen = false },
-                                shape = RoundedCornerShape(20.dp),
+                                shape = SkinCornerShape(20.dp),
                                 containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
                                 tonalElevation = 6.dp,
                                 shadowElevation = 10.dp,
@@ -713,7 +714,7 @@ fun PlaylistDetailScreen(
                                     }
                                 }
                             },
-                            shape = RoundedCornerShape(12.dp),
+                            shape = SkinCornerShape(12.dp),
                             singleLine = true,
                             modifier = Modifier
                                 .fillMaxWidth()
@@ -854,7 +855,7 @@ fun PlaylistDetailScreen(
                                         modifier = Modifier
                                             .padding(start = 4.dp)
                                             .size(40.dp)
-                                            .clip(RoundedCornerShape(14.dp))
+                                            .clip(SkinCornerShape(14.dp))
                                             .background(
                                                 if (isDragging) MaterialTheme.colorScheme.primary.copy(alpha = 0.18f)
                                                 else MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.6f),
@@ -1049,7 +1050,7 @@ fun PlaylistDetailScreen(
 
                 // Translucent Actions Pill (Search / More Menu)
                 Surface(
-                    shape = RoundedCornerShape(50),
+                    shape = SkinCornerShape(50),
                     color = if (showScrolledHeader) Color.Transparent else Color.Black.copy(alpha = 0.38f),
                 ) {
                     Row {
@@ -1085,7 +1086,7 @@ fun PlaylistDetailScreen(
                         DropdownMenu(
                             expanded = overflowMenuOpen,
                             onDismissRequest = { overflowMenuOpen = false },
-                            shape = RoundedCornerShape(24.dp),
+                            shape = SkinCornerShape(24.dp),
                             containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
                             tonalElevation = 6.dp,
                             shadowElevation = 12.dp,
@@ -1388,7 +1389,7 @@ fun PlaylistDetailScreen(
                     onValueChange = { title = it },
                     label = { Text(stringResource(R.string.pl_name_label)) },
                     singleLine = true,
-                    shape = RoundedCornerShape(16.dp),
+                    shape = SkinCornerShape(16.dp),
                 )
             },
             confirmButton = {
@@ -1468,7 +1469,7 @@ private fun NativeTrackRow(
                     artist = track.artist,
                     embeddedUrl = track.artworkUrl,
                     fallbackIcon = if (isPlaying) Icons.Rounded.GraphicEq else Icons.Rounded.MusicNote,
-                    modifier = Modifier.fillMaxSize().clip(RoundedCornerShape(12.dp)),
+                    modifier = Modifier.fillMaxSize().clip(SkinCornerShape(12.dp)),
                 )
                 if (isPlaying) {
                     com.lastwave.app.ui.player.PlayingWaveBars(

@@ -3,6 +3,7 @@
  */
 package com.lastwave.app.ui.feed.cards
 
+import com.lastwave.app.ui.skin.SkinCornerShape
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Spacer
@@ -52,7 +53,7 @@ fun ShelfWideCard(
             .cardPressable(onClick = onClick, onLongClick = onLongClick),
     ) {
         Surface(
-            shape = RoundedCornerShape(CardTokens.coverCornerRadius),
+            shape = SkinCornerShape(CardTokens.coverCornerRadius),
             color = MaterialTheme.colorScheme.surfaceContainerHigh,
             tonalElevation = 1.dp,
             modifier = Modifier.width(art.width).height(coverHeight),

@@ -1,5 +1,7 @@
 package com.lastwave.app.ui.playlist
 
+import com.lastwave.app.ui.skin.SkinCard
+import com.lastwave.app.ui.skin.SkinCornerShape
 import android.content.Intent
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -185,7 +187,7 @@ internal fun PlaylistCard(
         label = "cardBg",
     )
 
-    Card(
+    SkinCard(
         shape = com.lastwave.app.ui.common.groupShape(position),
         colors = CardDefaults.cardColors(containerColor = cardBackground),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
@@ -296,7 +298,7 @@ internal fun PlaylistCard(
                 DropdownMenu(
                     expanded = menuExpanded,
                     onDismissRequest = { menuExpanded = false },
-                    shape = RoundedCornerShape(22.dp),
+                    shape = SkinCornerShape(22.dp),
                     containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
                     tonalElevation = 4.dp,
                     shadowElevation = 10.dp,
@@ -371,7 +373,7 @@ private fun LibraryHeroCard(
     )
     val contentColor = MaterialTheme.colorScheme.onSurface
 
-    Card(
+    SkinCard(
         shape = shape,
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
@@ -394,7 +396,7 @@ private fun LibraryHeroCard(
         ) {
             Box(Modifier.size(48.dp)) {
                 Surface(
-                    shape = RoundedCornerShape(14.dp),
+                    shape = SkinCornerShape(14.dp),
                     color = MaterialTheme.colorScheme.primaryContainer,
                     modifier = Modifier.fillMaxSize(),
                 ) {
@@ -439,7 +441,7 @@ private fun LibraryHeroCard(
 internal fun DownloadsHeroCard(
     downloadedCount: Int,
     onClick: () -> Unit,
-    shape: androidx.compose.ui.graphics.Shape = RoundedCornerShape(GroupOuterRadius),
+    shape: androidx.compose.ui.graphics.Shape = SkinCornerShape(GroupOuterRadius),
     modifier: Modifier = Modifier,
 ) {
     LibraryHeroCard(
@@ -459,7 +461,7 @@ internal fun LocalSongsHeroCard(
     playbackSource: String,
     onClick: () -> Unit,
     @Suppress("UNUSED_PARAMETER") onPlay: () -> Unit = {},
-    shape: androidx.compose.ui.graphics.Shape = RoundedCornerShape(GroupOuterRadius),
+    shape: androidx.compose.ui.graphics.Shape = SkinCornerShape(GroupOuterRadius),
     modifier: Modifier = Modifier,
 ) {
     val isThisPlaylistPlaying = isPlaying && playbackSource == playlist.title
@@ -501,7 +503,7 @@ internal fun SpotifyPlaylistCard(
         label = "spCardScale",
     )
 
-    Card(
+    SkinCard(
         shape = com.lastwave.app.ui.common.groupShape(position),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
@@ -529,7 +531,7 @@ internal fun SpotifyPlaylistCard(
             Box(
                 modifier = Modifier
                     .size(60.dp)
-                    .clip(RoundedCornerShape(14.dp)),
+                    .clip(SkinCornerShape(14.dp)),
                 contentAlignment = Alignment.Center,
             ) {
                 if (isLiked) {

@@ -1,5 +1,7 @@
 package com.lastwave.app.ui.common
 
+import com.lastwave.app.ui.skin.SkinCard
+import com.lastwave.app.ui.skin.SkinCornerShape
 import android.widget.Toast
 import androidx.compose.material.icons.rounded.ContentCopy
 
@@ -368,12 +370,12 @@ internal fun ColumnScope.ClassicTrackMenuContent(
 @Composable
 private fun ClassicStartMixCard(enabled: Boolean = true, onClick: () -> Unit) {
     val interactionSource = remember { MutableInteractionSource() }
-    Card(
+    SkinCard(
         onClick = onClick,
         enabled = enabled,
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.primary),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
-        shape = RoundedCornerShape(22.dp),
+        shape = SkinCornerShape(22.dp),
         interactionSource = interactionSource,
         modifier = Modifier
             .fillMaxWidth()
@@ -432,12 +434,12 @@ private fun ClassicQuickActionCard(
     onClick: () -> Unit,
 ) {
     val interactionSource = remember { MutableInteractionSource() }
-    Card(
+    SkinCard(
         onClick = onClick,
         enabled = enabled,
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
-        shape = RoundedCornerShape(22.dp),
+        shape = SkinCornerShape(22.dp),
         interactionSource = interactionSource,
         modifier = modifier.expressivePressScale(interactionSource, targetScale = 0.98f),
     ) {
@@ -466,7 +468,7 @@ internal fun ClassicMenuActionRow(
     val badgeColor = if (danger) MaterialTheme.colorScheme.errorContainer else MaterialTheme.colorScheme.primaryContainer
     val badgeContentColor = if (danger) MaterialTheme.colorScheme.onErrorContainer else MaterialTheme.colorScheme.onPrimaryContainer
 
-    Card(
+    SkinCard(
         onClick = onClick,
         enabled = enabled,
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
@@ -482,7 +484,7 @@ internal fun ClassicMenuActionRow(
             Box(
                 Modifier
                     .size(40.dp)
-                    .clip(RoundedCornerShape(13.dp))
+                    .clip(SkinCornerShape(13.dp))
                     .background(badgeColor),
                 contentAlignment = Alignment.Center,
             ) {
@@ -509,7 +511,7 @@ private fun ClassicMenuInfoRow(
     enabled: Boolean = true,
     onClick: (() -> Unit)? = null,
 ) {
-    Card(
+    SkinCard(
         onClick = onClick ?: {},
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.surfaceContainerHigh),
         elevation = CardDefaults.cardElevation(defaultElevation = 0.dp),
