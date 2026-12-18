@@ -76,7 +76,8 @@ object NewReleaseNotifications {
     fun isUserEnabled(context: Context) =
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).getBoolean("enabled", true)
 
-    fun setUserEnabled(context: Context, on: Boolean) {
+    // Same lock as show()'s final check + notify, so an alert can't post right after the switch turns off.
+    fun setUserEnabled(context: Context, on: Boolean) = synchronized(this) {
         context.getSharedPreferences(PREFS, Context.MODE_PRIVATE).edit().putBoolean("enabled", on).apply()
         if (!on) NotificationManagerCompat.from(context).cancel(NOTIFICATION_ID)
     }
@@ -143,7 +144,10 @@ object NewReleaseNotifications {
             .setAutoCancel(true)
             .setCategory(NotificationCompat.CATEGORY_RECOMMENDATION)
             .build()
-        context.getSystemService(NotificationManager::class.java)?.notify(NOTIFICATION_ID, notification)
+        synchronized(this) {
+            if (!enabled(context)) return
+            context.getSystemService(NotificationManager::class.java)?.notify(NOTIFICATION_ID, notification)
+        }
     }
 }
 

@@ -411,6 +411,22 @@ object SettingsSearchIndex {
             )
             add(
                 SettingsEntry(
+                    id = "audio.release_notifications",
+                    title = "New music releases",
+                    subtitle = "Fresh music from your YouTube Music new releases feed",
+                    keywords = listOf(
+                        "notification", "notifications", "new releases", "release alerts", "alerts"
+                    ),
+                    icon = Icons.Rounded.NotificationsActive,
+                    iconContainer = { MaterialTheme.colorScheme.tertiaryContainer },
+                    iconTint = { MaterialTheme.colorScheme.onTertiaryContainer },
+                    parentTab = SettingsTab.AUDIO,
+                    section = "Audio & Playback",
+                    type = EntryType.TOGGLE,
+                )
+            )
+            add(
+                SettingsEntry(
                     id = "audio.download_lyrics",
                     title = "Download Lyrics",
                     subtitle = "Save .lrc companion files & embed lyrics in downloaded tracks",
