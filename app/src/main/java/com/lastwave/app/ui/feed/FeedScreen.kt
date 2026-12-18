@@ -708,7 +708,7 @@ fun FeedScreen(
                     state.pagedShelves.mapIndexed { index, shelf -> "paged_shelf_${index}_${shelf.title}" to shelf }.toMap()
                 }
                 val allContainerKeys = remember(orderedFeedSections, visiblePagedShelfKeys) {
-                    orderedFeedSections + visiblePagedShelfKeys
+                    (orderedFeedSections + visiblePagedShelfKeys).distinct()
                 }
 
                 val showInitialPlaceholders = showSynthetic && state.isFeedUpdating && state.feedData.lastUpdatedMillis == 0L

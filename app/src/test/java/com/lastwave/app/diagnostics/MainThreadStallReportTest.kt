@@ -40,4 +40,11 @@ class MainThreadStallReportTest {
         assertThat(MainThreadStallReport.fingerprint(frameworkOnly)[1]).isEqualTo("android.os.Binder.transact")
         assertThat(MainThreadStallReport.fingerprint(emptyArray())[1]).isEqualTo("unknown")
     }
+
+    @Test
+    fun stallsLongerThanFiveMinutesAreNotReported() {
+        assertThat(MainThreadStallReport.isActionable(5_000)).isTrue()
+        assertThat(MainThreadStallReport.isActionable(46_000)).isTrue()
+        assertThat(MainThreadStallReport.isActionable(1_465_738)).isFalse()
+    }
 }

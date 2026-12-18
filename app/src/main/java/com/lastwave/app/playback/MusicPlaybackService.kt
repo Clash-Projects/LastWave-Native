@@ -814,7 +814,11 @@ class MusicPlaybackService : MediaBrowserServiceCompat() {
             backgroundWarningShown = true
             android.widget.Toast.makeText(this, R.string.battery_restricted_warning, android.widget.Toast.LENGTH_LONG).show()
         }
-        if (!promoted && intent?.action == null) return START_NOT_STICKY
+        if (!promoted && intent?.action == null) {
+            // Ending the start request cancels the system's startForeground deadline.
+            stopSelf(startId)
+            return START_NOT_STICKY
+        }
         when (intent?.action) {
             Intent.ACTION_MEDIA_BUTTON -> {
                 if (fromWaveWidget) handleWaveWidgetMediaButton(intent)
@@ -928,9 +932,17 @@ class MusicPlaybackService : MediaBrowserServiceCompat() {
         }
         cancelNotificationOrdered()
         val releasedToken = platformSessionToken
-        runCatching { mediaSession?.isActive = false }
-        runCatching { mediaSession?.release() }
+        val releasedSession = mediaSession
         mediaSession = null
+        // MediaSession teardown is a blocking binder call; keep it off the main thread.
+        runCatching {
+            legacyBroadcastExecutor.execute {
+                runCatching { releasedSession?.isActive = false }
+                runCatching { releasedSession?.release() }
+            }
+        }.onFailure {
+            runCatching { releasedSession?.release() }
+        }
         castVolumeProvider = null
         // Let KWGT-style listeners clear their cached track if no newer service replaced us.
         val appCtx = applicationContext

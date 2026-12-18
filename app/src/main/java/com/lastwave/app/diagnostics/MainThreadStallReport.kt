@@ -23,6 +23,10 @@ class MainThreadStallException(
 
 internal object MainThreadStallReport {
     const val MECHANISM = "AnrWatchdog"
+    // A "stall" this long is the process frozen in the background or in doze, not blocked code.
+    private const val MAX_ACTIONABLE_STALL_MS = 5 * 60_000L
+
+    fun isActionable(stalledMillis: Long): Boolean = stalledMillis in 0..MAX_ACTIONABLE_STALL_MS
     private const val APP_PACKAGE = "com.lastwave."
     private const val WATCHDOG_CLASS = "com.lastwave.app.diagnostics.AnrWatchdog"
 

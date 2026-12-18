@@ -10418,8 +10418,11 @@ internal fun PlayableTrack.searchQueueTitleKey(): String = title
     .replace(SEARCH_TITLE_VARIANT, " ")
     .replace(SEARCH_TITLE_NON_CHARACTER, "")
 
-internal val SEARCH_TITLE_VARIANT = Regex(
+// Lazy: keeps Regex compilation out of MusicPlayerKt.<clinit> (main thread).
+internal val SEARCH_TITLE_VARIANT by lazy {
+    Regex(
     """\s*[\[(][^)\]]*\b(?:official|video|audio|lyrics?|cover|karaoke|remaster(?:ed)?|live|version|edit|mix|slowed|reverb)[^)\]]*[])]""",
     RegexOption.IGNORE_CASE,
-)
-internal val SEARCH_TITLE_NON_CHARACTER = Regex("[^\\p{L}\\p{N}]+")
+    )
+}
+internal val SEARCH_TITLE_NON_CHARACTER by lazy { Regex("[^\\p{L}\\p{N}]+") }

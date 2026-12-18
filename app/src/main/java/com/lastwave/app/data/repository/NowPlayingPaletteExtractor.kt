@@ -50,6 +50,9 @@ class NowPlayingPaletteExtractor @Inject constructor(
             pickArtworkAccent(palette.swatches.map { it.rgb to it.population })
         } catch (e: Exception) {
             null
+        } catch (_: OutOfMemoryError) {
+            // The accent is optional; ThemeRepository falls back to the chosen colour.
+            null
         }
     }
 }

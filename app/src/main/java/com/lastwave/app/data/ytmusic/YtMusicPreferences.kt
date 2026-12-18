@@ -12,6 +12,7 @@ import com.lastwave.app.data.local.recoverPreferences
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.first
+import kotlinx.coroutines.flow.flowOn
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.sync.Mutex
 import kotlinx.coroutines.withContext
@@ -111,6 +112,7 @@ class YtMusicPreferences @Inject constructor(
                 )
             }
         }
+        .flowOn(Dispatchers.IO)
 
     /** True only while a connection exists AND the user left sync on — both
      *  must hold before any background write to the account happens. */
@@ -127,6 +129,7 @@ class YtMusicPreferences @Inject constructor(
             prefs.readSafely(SYNC_ENABLED_KEY)
                 ?: !prefs.readSafely(COOKIES_KEY).isNullOrBlank()
         }
+        .flowOn(Dispatchers.IO)
 
     /**
      * "Sync playback to YouTube Music history": records songs actually

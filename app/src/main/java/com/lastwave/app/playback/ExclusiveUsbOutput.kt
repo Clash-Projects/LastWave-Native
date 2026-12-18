@@ -71,7 +71,8 @@ class ExclusiveUsbOutput @Inject constructor(
     @Volatile private var isDsdStream = false
     @Volatile private var focusGain = 1f
 
-    private val usbAudio = UsbAudioDevice.getInstance(appContext)
+    // Lazy: Hilt builds this on the main thread during service onCreate.
+    private val usbAudio by lazy { UsbAudioDevice.getInstance(appContext) }
     private var stream: UsbAudioStream? = null
     @Volatile private var bufferDurationMs = UsbExclusivePrefs.DEFAULT_BUFFER_MS
     private val pcmLock = Object()
@@ -110,8 +111,9 @@ class ExclusiveUsbOutput @Inject constructor(
     @Volatile private var currentDeviceKey: String? = null
     @Volatile private var sessionSummary: String = ""
 
-    private val volumePrefs =
+    private val volumePrefs by lazy {
         appContext.getSharedPreferences("lastwave_exclusive_usb", Context.MODE_PRIVATE)
+    }
     private val volumeController = UsbVolumeController(
         appContext = appContext,
         executor = lifecycleExecutor,
@@ -121,7 +123,7 @@ class ExclusiveUsbOutput @Inject constructor(
     private val stateLock get() = volumeController.stateLock
 
     init {
-        clearBlockedDevices()
+        lifecycleExecutor.execute { clearBlockedDevices() }
     }
 
     fun setWanted(enabled: Boolean, onClosed: (() -> Unit)? = null) {
