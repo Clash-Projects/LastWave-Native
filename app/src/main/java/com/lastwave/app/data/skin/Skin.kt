@@ -1,0 +1,133 @@
+package com.lastwave.app.data.skin
+
+import java.io.File
+
+/**
+ * An installed skin: a zip with `skin.json` plus its pictures, fonts and shaders,
+ * unpacked into [dir]. Every value here was clamped by [SkinParser]; anything the
+ * manifest leaves out stays null and keeps LastWave's own look.
+ */
+data class Skin(
+    val id: String,
+    val name: String,
+    val author: String?,
+    val version: String?,
+    val dir: File,
+    val theme: SkinTheme,
+    val player: SkinPlayer?,
+) {
+    /** A file the manifest names, only if it really is inside the skin's folder. */
+    fun file(relative: String?): File? {
+        if (relative.isNullOrBlank()) return null
+        val file = File(dir, relative)
+        val root = dir.canonicalPath + File.separator
+        return file.takeIf { it.canonicalPath.startsWith(root) && it.isFile }
+    }
+}
+
+/** ARGB colour as a Long so the model stays free of Compose and Android types. */
+@JvmInline
+value class SkinColor(val argb: Long)
+
+/** Colours laid over the app's scheme. Any left null keep the scheme's own. */
+data class SkinColors(
+    val background: SkinColor? = null,
+    val surface: SkinColor? = null,
+    val container: SkinColor? = null,
+    val ink: SkinColor? = null,
+    val muted: SkinColor? = null,
+    val accent: SkinColor? = null,
+    val onAccent: SkinColor? = null,
+    val line: SkinColor? = null,
+    val error: SkinColor? = null,
+) {
+    val isEmpty: Boolean get() = this == SkinColors()
+}
+
+enum class SkinCorners { DEFAULT, SQUARE, ROUND }
+
+data class SkinShaderRef(
+    val file: String,
+    /** Re-run every frame with a `time` uniform; off keeps the shader static and free. */
+    val animated: Boolean = false,
+    val uniforms: Map<String, Float> = emptyMap(),
+)
+
+data class SkinTheme(
+    val dark: SkinColors = SkinColors(),
+    val light: SkinColors = SkinColors(),
+    val corners: SkinCorners = SkinCorners.DEFAULT,
+    /** Multiplies every Material corner radius; 1 keeps them. */
+    val cornerScale: Float = 1f,
+    val font: String? = null,
+    /** False turns liquid glass off while the skin is on. */
+    val glass: Boolean = true,
+    /** Full-screen AGSL pass over the whole app (Android 13+). */
+    val screenShader: SkinShaderRef? = null,
+)
+
+enum class SkinPlayerElement { TOP_BAR, ARTWORK, INFO, SEEKBAR, CONTROLS, ACTIONS, SPACER }
+
+enum class SkinBackgroundType { DEFAULT, COLOR, GRADIENT, IMAGE, ARTWORK }
+
+data class SkinBackground(
+    val type: SkinBackgroundType = SkinBackgroundType.DEFAULT,
+    val color: SkinColor? = null,
+    val colors: List<SkinColor> = emptyList(),
+    /** Gradient angle in degrees, 0 = top to bottom. */
+    val angle: Float = 0f,
+    val image: String? = null,
+    val blur: Float = 0f,
+    val dim: Float = 0f,
+)
+
+enum class SkinArtworkShape { ROUNDED, SQUARE, CIRCLE }
+
+data class SkinArtwork(
+    val shape: SkinArtworkShape = SkinArtworkShape.ROUNDED,
+    val corner: Float = 24f,
+    /** Fraction of the player's width. */
+    val size: Float = 0.86f,
+    val spin: Boolean = false,
+    /** Seconds per turn while spinning. */
+    val spinSeconds: Float = 12f,
+    val borderWidth: Float = 0f,
+    val borderColor: SkinColor? = null,
+    val shadow: Float = 0f,
+    val frame: String? = null,
+    val shader: SkinShaderRef? = null,
+)
+
+enum class SkinAlign { START, CENTER }
+
+data class SkinInfo(
+    val align: SkinAlign = SkinAlign.CENTER,
+    val titleSize: Float = 24f,
+    val artistSize: Float = 16f,
+    val font: String? = null,
+    val uppercase: Boolean = false,
+)
+
+enum class SkinSeekbar { DEFAULT, WAVY, WAVEFORM }
+
+enum class SkinIcon { PLAY, PAUSE, NEXT, PREVIOUS, SHUFFLE, REPEAT, LYRICS, QUEUE, COLLAPSE, LIKE, LIKED }
+
+data class SkinControls(
+    val size: Float = 72f,
+    /** Icon images by role; a role without one draws LastWave's icon. */
+    val icons: Map<SkinIcon, String> = emptyMap(),
+)
+
+data class SkinPlayer(
+    val layout: List<SkinPlayerElement>,
+    val background: SkinBackground = SkinBackground(),
+    val foreground: SkinColor? = null,
+    val accent: SkinColor? = null,
+    val artwork: SkinArtwork = SkinArtwork(),
+    val info: SkinInfo = SkinInfo(),
+    val seekbar: SkinSeekbar = SkinSeekbar.DEFAULT,
+    val controls: SkinControls = SkinControls(),
+    /** Picture drawn over the whole player, never taking touches. */
+    val overlay: String? = null,
+    val backgroundShader: SkinShaderRef? = null,
+)

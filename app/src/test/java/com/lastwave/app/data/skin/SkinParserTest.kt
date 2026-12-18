@@ -1,0 +1,78 @@
+package com.lastwave.app.data.skin
+
+import com.google.common.truth.Truth.assertThat
+import org.junit.Assert.assertThrows
+import org.junit.Test
+import java.io.File
+
+class SkinParserTest {
+    private val dir = File("skin")
+
+    @Test fun readsThemeAndPlayer() {
+        val skin = SkinParser.parse(
+            """
+            {
+              "id": "Neon TTY!", "name": "Neon", "author": "me",
+              "theme": {
+                "colors": { "accent": "#0f0", "dark": { "background": "#000000" }, "light": { "accent": "#FF112233" } },
+                "corners": "square", "cornerScale": 9, "glass": false,
+                "screenShader": { "file": "fx/crt.agsl", "animated": true, "uniforms": { "amount": 0.4, "bad": "x" } }
+              },
+              "player": {
+                "layout": ["topbar", "cover", "nope", "spacer", "controls"],
+                "artwork": { "shape": "vinyl", "size": 5, "spin": true },
+                "controls": { "icons": { "play": "icons/play.png", "pause": "../escape.png" } },
+                "seekbar": "wavy"
+              }
+            }
+            """.trimIndent(),
+            dir,
+            "fallback",
+        )
+        assertThat(skin.id).isEqualTo("neon-tty")
+        assertThat(skin.theme.dark.accent).isEqualTo(SkinColor(0xFF00FF00))
+        assertThat(skin.theme.dark.background).isEqualTo(SkinColor(0xFF000000))
+        assertThat(skin.theme.light.accent).isEqualTo(SkinColor(0xFF112233))
+        assertThat(skin.theme.light.background).isNull()
+        assertThat(skin.theme.corners).isEqualTo(SkinCorners.SQUARE)
+        assertThat(skin.theme.cornerScale).isEqualTo(2f)
+        assertThat(skin.theme.glass).isFalse()
+        assertThat(skin.theme.screenShader).isEqualTo(SkinShaderRef("fx/crt.agsl", animated = true, uniforms = mapOf("amount" to 0.4f)))
+        val player = skin.player!!
+        assertThat(player.layout).containsExactly(
+            SkinPlayerElement.TOP_BAR, SkinPlayerElement.ARTWORK, SkinPlayerElement.SPACER, SkinPlayerElement.CONTROLS,
+        ).inOrder()
+        assertThat(player.artwork.shape).isEqualTo(SkinArtworkShape.CIRCLE)
+        assertThat(player.artwork.size).isEqualTo(1f)
+        assertThat(player.controls.icons).containsExactly(SkinIcon.PLAY, "icons/play.png")
+        assertThat(player.seekbar).isEqualTo(SkinSeekbar.WAVY)
+    }
+
+    @Test fun themeOnlySkinKeepsTheStockPlayer() {
+        val skin = SkinParser.parse("""{ "name": "Plain" }""", dir, "My Skin")
+        assertThat(skin.id).isEqualTo("my-skin")
+        assertThat(skin.player).isNull()
+        assertThat(skin.theme).isEqualTo(SkinTheme())
+    }
+
+    @Test fun refusesBrokenOrFutureSkins() {
+        assertThrows(SkinParser.InvalidSkin::class.java) { SkinParser.parse("not json", dir, "x") }
+        assertThrows(SkinParser.InvalidSkin::class.java) { SkinParser.parse("""{ "id": "x" }""", dir, "x") }
+        assertThrows(SkinParser.InvalidSkin::class.java) { SkinParser.parse("""{ "name": "x", "format": 99 }""", dir, "x") }
+    }
+
+    @Test fun pathsCannotLeaveTheSkin() {
+        assertThat(SkinParser.sanitizePath("img/a.png")).isEqualTo("img/a.png")
+        assertThat(SkinParser.sanitizePath("/img\\a.png")).isEqualTo("img/a.png")
+        assertThat(SkinParser.sanitizePath("../a.png")).isNull()
+        assertThat(SkinParser.sanitizePath("img/./a.png")).isNull()
+        assertThat(SkinParser.sanitizePath("img//a.png")).isNull()
+    }
+
+    @Test fun colorsAcceptOnlyHex() {
+        assertThat(SkinParser.color("#abc")).isEqualTo(SkinColor(0xFFAABBCC))
+        assertThat(SkinParser.color("80FFFFFF")).isEqualTo(SkinColor(0x80FFFFFF))
+        assertThat(SkinParser.color("#12345")).isNull()
+        assertThat(SkinParser.color("red")).isNull()
+    }
+}

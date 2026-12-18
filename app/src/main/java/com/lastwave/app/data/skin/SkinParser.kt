@@ -1,0 +1,222 @@
+package com.lastwave.app.data.skin
+
+import kotlinx.serialization.json.Json
+import kotlinx.serialization.json.JsonArray
+import kotlinx.serialization.json.JsonElement
+import kotlinx.serialization.json.JsonObject
+import kotlinx.serialization.json.JsonPrimitive
+import kotlinx.serialization.json.booleanOrNull
+import kotlinx.serialization.json.contentOrNull
+import kotlinx.serialization.json.floatOrNull
+import java.io.File
+
+/**
+ * Reads `skin.json`. A skin comes from anywhere, so every number is clamped,
+ * every string is capped, and unknown keys or bad values fall back to LastWave's
+ * own look instead of failing the whole skin.
+ */
+object SkinParser {
+
+    const val MANIFEST = "skin.json"
+    const val FORMAT = 1
+
+    private val json = Json { ignoreUnknownKeys = true; isLenient = true }
+
+    class InvalidSkin(message: String) : Exception(message)
+
+    fun parse(text: String, dir: File, fallbackId: String): Skin {
+        val root = runCatching { json.parseToJsonElement(text) }.getOrNull() as? JsonObject
+            ?: throw InvalidSkin("skin.json is not a JSON object")
+        val format = root.float("format")?.toInt() ?: FORMAT
+        if (format > FORMAT) throw InvalidSkin("skin needs a newer LastWave (format $format)")
+        val name = root.string("name")?.take(48)?.takeIf { it.isNotBlank() }
+            ?: throw InvalidSkin("skin.json has no name")
+        return Skin(
+            id = safeId(root.string("id")) ?: safeId(fallbackId) ?: "skin",
+            name = name,
+            author = root.string("author")?.take(48),
+            version = root.string("version")?.take(16),
+            dir = dir,
+            theme = theme(root["theme"] as? JsonObject),
+            player = (root["player"] as? JsonObject)?.let(::player),
+        )
+    }
+
+    /** Lower-case letters, digits, dot, dash and underscore only, so an id is always a safe folder name. */
+    fun safeId(raw: String?): String? = raw?.lowercase()
+        ?.map { if (it in 'a'..'z' || it in '0'..'9' || it == '.' || it == '-' || it == '_') it else '-' }
+        ?.joinToString("")?.trim('-', '.')?.take(48)?.takeIf { it.isNotEmpty() }
+
+    /** `#RGB`, `#RRGGBB` or `#AARRGGBB`; anything else is null. */
+    fun color(raw: String?): SkinColor? {
+        val hex = raw?.trim()?.removePrefix("#") ?: return null
+        if (hex.any { it.digitToIntOrNull(16) == null }) return null
+        val argb = when (hex.length) {
+            3 -> 0xFF000000L or hex.map { "$it$it" }.joinToString("").toLong(16)
+            6 -> 0xFF000000L or hex.toLong(16)
+            8 -> hex.toLong(16)
+            else -> return null
+        }
+        return SkinColor(argb)
+    }
+
+    private fun theme(o: JsonObject?): SkinTheme {
+        if (o == null) return SkinTheme()
+        val colors = o["colors"] as? JsonObject
+        val shared = colors(colors)
+        return SkinTheme(
+            dark = colors(colors?.obj("dark"), shared),
+            light = colors(colors?.obj("light"), shared),
+            corners = when (o.string("corners")?.lowercase()) {
+                "square" -> SkinCorners.SQUARE
+                "round", "pill" -> SkinCorners.ROUND
+                else -> SkinCorners.DEFAULT
+            },
+            cornerScale = o.float("cornerScale")?.coerceIn(0f, 2f) ?: 1f,
+            font = o.path("font"),
+            glass = o.bool("glass") ?: true,
+            screenShader = shader(o["screenShader"]),
+        )
+    }
+
+    private fun colors(o: JsonObject?, base: SkinColors = SkinColors()): SkinColors {
+        if (o == null) return base
+        fun c(key: String, fallback: SkinColor?) = color(o.string(key)) ?: fallback
+        return SkinColors(
+            background = c("background", base.background),
+            surface = c("surface", base.surface),
+            container = c("container", base.container),
+            ink = c("ink", base.ink),
+            muted = c("muted", base.muted),
+            accent = c("accent", base.accent),
+            onAccent = c("onAccent", base.onAccent),
+            line = c("line", base.line),
+            error = c("error", base.error),
+        )
+    }
+
+    private fun player(o: JsonObject): SkinPlayer {
+        val layout = (o["layout"] as? JsonArray)?.mapNotNull { element ->
+            when ((element as? JsonPrimitive)?.contentOrNull?.lowercase()) {
+                "topbar", "top_bar", "header" -> SkinPlayerElement.TOP_BAR
+                "artwork", "cover" -> SkinPlayerElement.ARTWORK
+                "info", "title" -> SkinPlayerElement.INFO
+                "seekbar", "progress" -> SkinPlayerElement.SEEKBAR
+                "controls", "transport" -> SkinPlayerElement.CONTROLS
+                "actions" -> SkinPlayerElement.ACTIONS
+                "spacer" -> SkinPlayerElement.SPACER
+                else -> null
+            }
+        }?.take(16)?.takeIf { it.isNotEmpty() } ?: DefaultLayout
+        val controls = o.obj("controls")
+        return SkinPlayer(
+            layout = layout,
+            background = background(o.obj("background")),
+            foreground = color(o.string("foreground")),
+            accent = color(o.string("accent")),
+            artwork = artwork(o.obj("artwork")),
+            info = info(o.obj("info")),
+            seekbar = when (o.string("seekbar")?.lowercase()) {
+                "wavy" -> SkinSeekbar.WAVY
+                "waveform" -> SkinSeekbar.WAVEFORM
+                else -> SkinSeekbar.DEFAULT
+            },
+            controls = SkinControls(
+                size = controls?.float("size")?.coerceIn(48f, 120f) ?: 72f,
+                icons = controls?.obj("icons")?.let { icons ->
+                    SkinIcon.entries.mapNotNull { role -> icons.path(role.name.lowercase())?.let { role to it } }.toMap()
+                } ?: emptyMap(),
+            ),
+            overlay = o.path("overlay"),
+            backgroundShader = shader(o["backgroundShader"]),
+        )
+    }
+
+    private fun background(o: JsonObject?): SkinBackground {
+        if (o == null) return SkinBackground()
+        val type = when (o.string("type")?.lowercase()) {
+            "color" -> SkinBackgroundType.COLOR
+            "gradient" -> SkinBackgroundType.GRADIENT
+            "image" -> SkinBackgroundType.IMAGE
+            "artwork" -> SkinBackgroundType.ARTWORK
+            else -> SkinBackgroundType.DEFAULT
+        }
+        return SkinBackground(
+            type = type,
+            color = color(o.string("color")),
+            colors = (o["colors"] as? JsonArray)?.mapNotNull { color((it as? JsonPrimitive)?.contentOrNull) }?.take(8)
+                ?: emptyList(),
+            angle = o.float("angle")?.mod(360f) ?: 0f,
+            image = o.path("image"),
+            blur = o.float("blur")?.coerceIn(0f, 100f) ?: 0f,
+            dim = o.float("dim")?.coerceIn(0f, 1f) ?: 0f,
+        )
+    }
+
+    private fun artwork(o: JsonObject?): SkinArtwork {
+        if (o == null) return SkinArtwork()
+        return SkinArtwork(
+            shape = when (o.string("shape")?.lowercase()) {
+                "square" -> SkinArtworkShape.SQUARE
+                "circle", "disc", "vinyl" -> SkinArtworkShape.CIRCLE
+                else -> SkinArtworkShape.ROUNDED
+            },
+            corner = o.float("corner")?.coerceIn(0f, 64f) ?: 24f,
+            size = o.float("size")?.coerceIn(0.3f, 1f) ?: 0.86f,
+            spin = o.bool("spin") ?: false,
+            spinSeconds = o.float("spinSeconds")?.coerceIn(2f, 120f) ?: 12f,
+            borderWidth = o.float("borderWidth")?.coerceIn(0f, 16f) ?: 0f,
+            borderColor = color(o.string("borderColor")),
+            shadow = o.float("shadow")?.coerceIn(0f, 48f) ?: 0f,
+            frame = o.path("frame"),
+            shader = shader(o["shader"]),
+        )
+    }
+
+    private fun info(o: JsonObject?): SkinInfo {
+        if (o == null) return SkinInfo()
+        return SkinInfo(
+            align = if (o.string("align")?.lowercase() == "start") SkinAlign.START else SkinAlign.CENTER,
+            titleSize = o.float("titleSize")?.coerceIn(12f, 48f) ?: 24f,
+            artistSize = o.float("artistSize")?.coerceIn(10f, 32f) ?: 16f,
+            font = o.path("font"),
+            uppercase = o.bool("uppercase") ?: false,
+        )
+    }
+
+    /** `"shaders/crt.agsl"` or `{ "file": ..., "animated": true, "uniforms": { "amount": 0.4 } }`. */
+    private fun shader(element: JsonElement?): SkinShaderRef? {
+        val o = element as? JsonObject
+        val file = sanitizePath(o?.string("file") ?: (element as? JsonPrimitive)?.contentOrNull) ?: return null
+        if (!file.endsWith(".agsl", ignoreCase = true)) return null
+        val uniforms = o?.obj("uniforms")?.entries?.take(16)?.mapNotNull { (key, value) ->
+            (value as? JsonPrimitive)?.floatOrNull?.takeIf { it.isFinite() }?.let { key.take(32) to it }
+        }?.toMap() ?: emptyMap()
+        return SkinShaderRef(file, animated = o?.bool("animated") ?: false, uniforms = uniforms)
+    }
+
+    /** A relative path inside the skin, or null for anything that climbs out of it. */
+    fun sanitizePath(raw: String?): String? {
+        val path = raw?.trim()?.replace('\\', '/')?.trimStart('/') ?: return null
+        if (path.isEmpty() || path.length > 128 || '\u0000' in path) return null
+        if (path.split('/').any { it.isEmpty() || it == "." || it == ".." }) return null
+        return path
+    }
+
+    private val DefaultLayout = listOf(
+        SkinPlayerElement.TOP_BAR,
+        SkinPlayerElement.SPACER,
+        SkinPlayerElement.ARTWORK,
+        SkinPlayerElement.SPACER,
+        SkinPlayerElement.INFO,
+        SkinPlayerElement.SEEKBAR,
+        SkinPlayerElement.CONTROLS,
+        SkinPlayerElement.ACTIONS,
+    )
+
+    private fun JsonObject.obj(key: String) = this[key] as? JsonObject
+    private fun JsonObject.string(key: String) = (this[key] as? JsonPrimitive)?.takeIf { it.isString }?.contentOrNull
+    private fun JsonObject.float(key: String) = (this[key] as? JsonPrimitive)?.floatOrNull?.takeIf { it.isFinite() }
+    private fun JsonObject.bool(key: String) = (this[key] as? JsonPrimitive)?.booleanOrNull
+    private fun JsonObject.path(key: String) = sanitizePath(string(key))
+}
