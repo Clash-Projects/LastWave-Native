@@ -1235,6 +1235,24 @@ fun SettingsScreen(
                             )
                         }
                         add { position ->
+                            var releaseAlerts by remember {
+                                mutableStateOf(com.lastwave.app.data.newreleases.NewReleaseNotifications.isUserEnabled(textContext))
+                            }
+                            SettingsToggleCard(
+                                icon = Icons.Rounded.NotificationsActive,
+                                iconContainer = MaterialTheme.colorScheme.tertiaryContainer,
+                                iconTint = MaterialTheme.colorScheme.onTertiaryContainer,
+                                title = stringResource(R.string.release_notifications_channel),
+                                subtitle = stringResource(R.string.release_notifications_description),
+                                checked = releaseAlerts,
+                                onCheckedChange = { on ->
+                                    releaseAlerts = on
+                                    com.lastwave.app.data.newreleases.NewReleaseNotifications.setUserEnabled(textContext, on)
+                                },
+                                position = position,
+                            )
+                        }
+                        add { position ->
                             SettingsToggleCard(
                                 icon = Icons.Filled.Downloading,
                                 iconContainer = MaterialTheme.colorScheme.secondaryContainer,
