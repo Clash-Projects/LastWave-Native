@@ -73,6 +73,7 @@ class SettingsClearAllDataTest {
     private val scrobblerPreferences = mockk<com.lastwave.app.data.local.ScrobblerPreferences>(relaxed = true)
     private val extraScrobblerPreferences = mockk<com.lastwave.app.data.scrobbler.ExtraScrobblerPreferences>(relaxed = true)
     private val listenBrainzHistoryImport = mockk<com.lastwave.app.data.scrobbler.ListenBrainzHistoryImport>(relaxed = true)
+    private val tasteProfileProvider = mockk<com.lastwave.app.data.generate.TasteProfileProvider>(relaxed = true)
     private val lastFmTransfer = mockk<com.lastwave.app.data.scrobbler.LastFmTransfer>(relaxed = true)
     private val listenBrainzClient = mockk<com.lastwave.app.data.scrobbler.ListenBrainzClient>(relaxed = true)
     private val libreFmClient = mockk<com.lastwave.app.data.scrobbler.LibreFmClient>(relaxed = true)
@@ -151,6 +152,7 @@ class SettingsClearAllDataTest {
             extraScrobblerPreferences = extraScrobblerPreferences,
             listenBrainzHistoryImport = listenBrainzHistoryImport,
             lastFmTransfer = lastFmTransfer,
+            tasteProfileProvider = tasteProfileProvider,
             listenBrainzClient = listenBrainzClient,
             libreFmClient = libreFmClient,
             discordPresencePreferences = discordPresencePreferences,
@@ -181,12 +183,13 @@ class SettingsClearAllDataTest {
     }
 
     @Test
-    fun clearAllData_stopsTheLastFmTransferBeforeClearingHistory() {
+    fun clearAllData_stopsTheLastFmTransferAndDropsTheCachedTasteProfile() {
         viewModel.confirmClearAllData { }
 
         coVerifyOrder {
             lastFmTransfer.cancelAndJoin()
             listenBrainzHistoryImport.clear()
+            tasteProfileProvider.invalidate()
         }
     }
 
