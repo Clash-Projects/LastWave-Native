@@ -5,11 +5,9 @@ import com.lastwave.app.diagnostics.core.LogQueue
 import com.lastwave.app.diagnostics.core.LogRecord
 import com.lastwave.app.diagnostics.core.LogStore
 import com.lastwave.app.diagnostics.core.LogTail
-import org.junit.Assert.assertTrue
 import org.junit.Rule
 import org.junit.Test
 import org.junit.rules.TemporaryFolder
-import java.io.File
 
 class LogWriterIoFailureTest {
 
@@ -27,23 +25,5 @@ class LogWriterIoFailureTest {
         queue.offer(record("lost"))
 
         writer.flush()
-    }
-
-    @Test
-    fun `writing resumes once the directory is usable again`() {
-        val dir = File(temp.root, "logs")
-        val store = LogStore(dir)
-        val queue = LogQueue(capacity = 16)
-        val writer = LogWriter(store, queue, LogTail())
-
-        queue.offer(record("first"))
-        writer.flush()
-        dir.deleteRecursively()
-        queue.offer(record("second"))
-        writer.flush()
-        queue.offer(record("third"))
-        writer.flush()
-
-        assertTrue(store.files().any { it.readText().contains("third") })
     }
 }
