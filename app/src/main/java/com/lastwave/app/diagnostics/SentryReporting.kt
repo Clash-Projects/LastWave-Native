@@ -48,7 +48,7 @@ object SentryReporting {
      * leaves the blocking call unidentifiable.
      */
     fun reportMainThreadStall(stalledMillis: Long, mainThreadStack: Array<StackTraceElement>) {
-        if (!Sentry.isEnabled()) return
+        if (!Sentry.isEnabled() || !MainThreadStallReport.isActionable(stalledMillis)) return
         val mechanism = Mechanism().apply {
             type = MainThreadStallReport.MECHANISM
             isHandled = true
