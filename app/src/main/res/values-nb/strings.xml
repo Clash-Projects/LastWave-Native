@@ -121,7 +121,6 @@
     <string name="settings_dynamic_color_sub">Bruk bakgrunnsfargen din</string>
     <string name="settings_dynamic_now_playing">Dynamisk nå spilling</string>
     <string name="settings_dynamic_now_playing_sub">Treff spillers kunstverk</string>
-    <string name="settings_app_font">Bruk programstil</string>
     <string name="settings_app_font_sub">Et tilpasset utseende i hele appen</string>
     <string name="settings_bold_font">Use Bold Font</string>
     <string name="settings_bold_font_sub">Gjør all teksttrigler, sangtekst inkludert</string>
