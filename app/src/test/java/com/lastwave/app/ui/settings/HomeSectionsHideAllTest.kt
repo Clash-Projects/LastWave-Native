@@ -1,0 +1,53 @@
+package com.lastwave.app.ui.settings
+
+import com.google.common.truth.Truth.assertThat
+import com.lastwave.app.data.local.HomeSection
+import org.junit.Test
+
+class HomeSectionsHideAllTest {
+    private val allIds = ALL_DEFAULT_UNIVERSAL_SECTIONS.map { it.id }.toSet()
+
+    @Test
+    fun hideAllMarksEveryToggleableSectionHidden() {
+        assertThat(areAllHomeSectionsHidden(allIds)).isTrue()
+    }
+
+    @Test
+    fun splitHiddenSettingsReassembleIntoHideAll() {
+        val nonYtHidden = allIds.filterNot { it.startsWith("yt:") }.toSet()
+        val ytHiddenTitles = allIds.filter { it.startsWith("yt:") }.map { it.removePrefix("yt:") }.toSet()
+        val feedHiddenIds = nonYtHidden + ytHiddenTitles.map { "yt:$it" }
+
+        assertThat(areAllHomeSectionsHidden(nonYtHidden)).isFalse()
+        assertThat(areAllHomeSectionsHidden(feedHiddenIds)).isTrue()
+    }
+
+    @Test
+    fun leavingOneSectionEnabledKeepsHomeContent() {
+        assertThat(areAllHomeSectionsHidden(allIds - HomeSection.QUICK_PICKS.id)).isFalse()
+        assertThat(areAllHomeSectionsHidden(allIds - HomeSection.QUICK_TILES.id)).isFalse()
+        assertThat(areAllHomeSectionsHidden(allIds - "yt:Sleep")).isFalse()
+    }
+
+    @Test
+    fun emptyOrUnrelatedHiddenIdsDoNotCountAsHideAll() {
+        assertThat(areAllHomeSectionsHidden(emptySet())).isFalse()
+        assertThat(areAllHomeSectionsHidden(setOf("hero", "legacy_section"))).isFalse()
+    }
+
+    @Test
+    fun quickAccessIsToggleableWhileGreetingAndInfiniteRadioStayPermanent() {
+        assertThat(allIds).contains(HomeSection.QUICK_TILES.id)
+        assertThat(allIds).doesNotContain(HomeSection.HERO_GREETING.id)
+        assertThat(allIds).doesNotContain(HomeSection.INFINITE_RADIO.id)
+    }
+
+    @Test
+    fun hiddenHomeSkipsDefaultPagingButKeepsChipPaging() {
+        assertThat(shouldRequestNextHomePage(nearListEnd = true, prefetchMusic = false, allSectionsHidden = true, isChipActive = false)).isFalse()
+        assertThat(shouldRequestNextHomePage(nearListEnd = true, prefetchMusic = false, allSectionsHidden = true, isChipActive = true)).isTrue()
+        assertThat(shouldRequestNextHomePage(nearListEnd = false, prefetchMusic = true, allSectionsHidden = true, isChipActive = true)).isTrue()
+        assertThat(shouldRequestNextHomePage(nearListEnd = true, prefetchMusic = false, allSectionsHidden = false, isChipActive = false)).isTrue()
+        assertThat(shouldRequestNextHomePage(nearListEnd = false, prefetchMusic = false, allSectionsHidden = false, isChipActive = false)).isFalse()
+    }
+}
