@@ -861,7 +861,7 @@ internal fun ExpandedPlayer(
         onOpenArtist = onOpenArtist,
         isLiked = isLiked,
         // One saved state drives the heart and YouTube sync.
-        onToggleLiked = { currentTrack?.let(viewModel::toggleLiked) },
+        onToggleLiked = { onResult -> currentTrack?.let { viewModel.toggleLiked(it, onResult) } },
         onDoubleTapLike = { currentTrack?.let(viewModel::like) },
         youTubeLiked = youTubeLiked,
         onToggleYouTubeLike = { currentTrack?.let(viewModel::toggleYouTubeLike) },

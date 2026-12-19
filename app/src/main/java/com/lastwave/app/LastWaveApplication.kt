@@ -102,6 +102,11 @@ class LastWaveApplication : Application(), ImageLoaderFactory {
             runCatching { themeRepository.get().reconcileAppIcon() }
         }
         applicationScope.launch(Dispatchers.IO) {
+            // Hydrate saved heart keys immediately so Liked Songs show pink on first open.
+            runCatching { likedSongsManager.get().hydrate() }
+                .onFailure { com.lastwave.app.diagnostics.AppLog.e("LastWaveStartup", "Liked Songs hydration failed", it) }
+        }
+        applicationScope.launch(Dispatchers.IO) {
             // Warm the InnerTube web config (visitor data) so the first
             // playback's direct-URL fast path can attach it immediately.
             runCatching { innerTubeMusicApi.get().preWarmPlayback() }

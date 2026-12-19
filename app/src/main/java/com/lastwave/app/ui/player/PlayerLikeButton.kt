@@ -108,12 +108,7 @@ internal fun PlayerLikeButton(
             LiquidGlassPreset.PlayerControls,
             interactionSource = interaction,
         ),
-        onClick = {
-            if (overlayHandlesUnlike) {
-                if (liked) likeMotion?.triggerUnlike() else likeMotion?.cancelUnlike()
-            }
-            onClick()
-        },
+        onClick = onClick,
         interactionSource = interaction,
         shape = CircleShape,
         color = liquidGlassContainerColor(background),
